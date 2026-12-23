@@ -1,0 +1,40 @@
+==============================================================================
+notes/68 -- intend/68: ONE VARIANT, HWUCON'S
+==============================================================================
+Built 2026-12-23 on 4b0c34113a044a775e4c3ffd336ae091af129f25 (bundle 93).
+Sandbox: Linux, 2 cores, no container engine.
+
+------------------------------------------------------------------------------
+1  WHAT CHANGED FOR WHOEVER WRITES A TEST
+------------------------------------------------------------------------------
+  before                                 now
+  -------------------------------------  -------------------------------------
+  variant_group { opt { o3 { ... } } }   refused; 'variants [ @OPT [ O3 ] ]'
+    in setup.conf                        in setup.conf, '@OPT.O3 { }' beside
+                                         what it adapts
+  --variant=o3                           --variant=OPT.O3
+  '{build.target}' in a call kept the    names the variant's target
+    general target
+  two choices with one call under a      refused, as without a variant
+    variant: unseen
+  a variant that changed nothing: unseen a NOTE at the end of the run
+  'hwut.play', 'hwut.config.show': none  '--variant' as in 'hwut.run'
+
+  In the tree 'variant_group' stood in pages alone, in no project's
+  'setup.conf'.
+
+------------------------------------------------------------------------------
+2  FOUND ON THE WAY, AND MENDED
+------------------------------------------------------------------------------
+  A HEADER WHOSE LINES ALL BEGIN WITH '@' LOST IT: 'unwrapper' took the '@'
+  for a part of the comment sign ('#     @OS.WINDOWS {' read 'OS.WINDOWS {').
+  '@' ends the comment sign now.
+
+  ONE CASE, ONE RECORDING, for every variant, as before: 'hwut.accept' after a
+  play for 'OPT.O3' blesses that run's output for the case.
+
+------------------------------------------------------------------------------
+3  STANDING NAMES
+------------------------------------------------------------------------------
+  The requirement 'variant_groups_declared' keeps its id; its text says what
+  holds now. A rename touches 'requirement_db.csv', which intend/63 extends.

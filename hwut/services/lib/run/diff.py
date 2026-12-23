@@ -640,7 +640,7 @@ def _file_form_f(word_list, wish_said_f, directory):
         from ....engine.orchestrator.exploration.reader import read_header
         try:
             spec, _ = read_header(io.open(word, encoding="utf-8").read(),
-                                  word)
+                                  word, os.path.dirname(word))
         except (OSError, UnicodeDecodeError):
             return True
         return spec is None

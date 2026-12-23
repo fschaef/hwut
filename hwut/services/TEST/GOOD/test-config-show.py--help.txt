@@ -6,7 +6,7 @@ $ hwut.config.show --help
 
     USAGE
         hwut.config.show [<source file>] [--no-default] [--provenance] [--gnu]
-                         [-v|--verbose]
+                         [-v|--verbose] [--variant=<ns.name,...>]
                          [--directory=<path>] | hwut.config.show --root-conf-template | hwut.config.show --get requirements.source
                          [--directory=<path>]
 
@@ -32,6 +32,9 @@ $ hwut.config.show --help
                             file and the line it stands on
         --gnu               name it in the GNU error format,
                             'file:line:column', which an editor jumps to
+        --variant=<NS>.<NAME>[,...]
+                            the configuration as it reads for these variants:
+                            '--variant=OPT.O3' applies '@OPT.O3 { ... }'
         --directory=<path>  the directory to read; the current one else
         --get requirements.source
                             one value: the absolute path of the file of

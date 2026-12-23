@@ -6,7 +6,7 @@ PURPOSE: 'hwut.cov.run', THE COVERAGE RUN (coverage D-38) -- every
          leaves is read and stored as a record in hwut's own format.
 
     hwut.cov.run [<wish>] -o|--cov-dir <directory> [--dont-ask]
-                 [--variant=<a>,<b>] [--jobs=<n>]
+                 [--variant=<NS>.<NAME>,...] [--jobs=<n>]
                  [<rendering words>] [--directory=<path>]
     hwut.cov.run --help         this text
 
@@ -88,7 +88,8 @@ from   hwut.engine.orchestrator.exploration.tree_explorer \
                                                      import (RootConfMissing,
                                                              path_from_root_conf,
                                                              root_conf_directory)
-from ....engine.orchestrator.exploration.variant import name_tuple_of
+from ....auxiliary.command import (variants_selected, variants_idle_note,
+                                   VariantRefused)
 from ....engine.orchestrator.plan.wish import (parse_wish,
                                                              with_targets,
                                                              WishError)
@@ -117,7 +118,7 @@ PARSER.add_argument("-o", "--cov-dir", "--output", dest="output",
                     default=None, metavar="directory")
 PARSER.add_argument("--dont-ask", action="store_true")
 PARSER.add_argument("--jobs", default=None, metavar="n")
-PARSER.add_argument("--variant", default="", metavar="a,b")
+PARSER.add_argument("--variant", default="", metavar="NS.NAME,...")
 PARSER.add_argument("--directory", default=None)
 ARG_DB = {"--directory": True, "--cov-dir": True, "--output": True}
 USAGE  = usage_of(PARSER, ARG_DB)
@@ -262,6 +263,11 @@ def main(argv=None, write=None, demand=None, write_error=None, ask=None):
     #  D-52): MEASURED before (07afff0 + bundle 46), a misspelt tool in
     #  'setup.conf' said ERROR, ran on, and emptied the database -- two
     #  test runs to none.
+    #  THE VARIANTS FIRST: every reading from here on is made for them.
+    try:
+        variants_selected(arguments.variant, directory)
+    except VariantRefused as refusal:
+        return _refused(write, str(refusal))
     from ....engine.orchestrator.plan.bubble import ascended_spec
     _spec, root_fault_list = ascended_spec(outermost)
     if root_fault_list:
@@ -286,7 +292,6 @@ def main(argv=None, write=None, demand=None, write_error=None, ask=None):
 
     factory = coverage_run_dispatcher_factory(
                   demand=demand,
-                  variant_tuple=name_tuple_of(arguments.variant),
                   root=directory, run_list=run_list)
     with optional_log_writer(rendering_wish.log_path,
                              write_error) as write_log:
@@ -327,6 +332,8 @@ def main(argv=None, write=None, demand=None, write_error=None, ask=None):
               % (shown_path(output), run_n, source_n))
     #  WHAT THE TOOL DID NOT SAY (E-179): after the summary, where it is
     #  read, and whatever the tier -- it qualifies the record.
+    note = variants_idle_note()
+    if note is not None: write(note)
     for note in note_list:
         write("NOTE: %s" % note)
     return exit_code_of(fold(event_list))

@@ -189,7 +189,7 @@ def enter_into_source(path, choice, options, page):
     if container is None:
         return "it carries no '@hwut { }' header (named under 'apps' in " \
                "'hwut.conf'?)"
-    spec, fault_list = reader.read_header(text, path)
+    spec, fault_list = reader.read_header(text, path, os.path.dirname(path))
     if spec is None or fault_list:
         return "its header does not read cleanly now"
     stated = spec.choice_db.get(choice)
@@ -199,7 +199,8 @@ def enter_into_source(path, choice, options, page):
 
     new_text = amend.scope_set(text, container, "tolerance",
                                stated_pair_list(options, page))
-    spec, fault_list = reader.read_header(new_text, path)
+    spec, fault_list = reader.read_header(new_text, path,
+                                         os.path.dirname(path))
     if spec is None or fault_list:
         return "the header would not read (%s)" % (
                    fault_list[0].message if fault_list else "no header")

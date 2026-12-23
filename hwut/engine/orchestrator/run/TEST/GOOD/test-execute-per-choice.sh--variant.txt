@@ -1,3 +1,9 @@
-RAN: variant
-RAN: variant
+== hwut.run
+RAN: test-p.exe 1
+RAN: test-p.exe 2
+== hwut.run --variant=OPT.O3
+RAN: test-p-O3.exe 1
+RAN: test-p-O3.exe 2
+== hwut.play --variant=OPT.O3 test-p.py b
+RAN: test-p-O3.exe 2
 <hwut-end>

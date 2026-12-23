@@ -1,15 +1,11 @@
-
---- declarations that are refused ---
-         'variant_group' that is no scope     -> 'variant_group' is a scope of groups, each a scope of alternatives
-         a group that is no scope             -> variant group 'cov' is a scope of alternatives
-         an alternative that is no scope      -> variant 'gcov' is a scope of test parameters
-         an unknown key inside an alternative -> unknown key 'bogus' in variant 'gcov'
-         ONE NAME IN TWO GROUPS               -> variant 'gcov' stands in group 'cov' and in group 'load': every variant name is unique, so that '--variant' needs no qualification
-  OK  : refused: 'variant_group' that is no scope
-  OK  : refused: a group that is no scope
-  OK  : refused: an alternative that is no scope
-  OK  : refused: an unknown key inside an alternative
-  OK  : refused: ONE NAME IN TWO GROUPS
-  OK  : the two-groups refusal names BOTH groups: every variant name is unique, so '--variant' never needs qualifying
-SUCCESS: what cannot be read is refused at the declaration.
+## 'variant_group' in the root
+    TEST/test-a.c None: target a, timeout None, execute None
+    HWUT_ROOT/setup.conf:1:8: VOCABULARY: 'variant_group' is struck (intend/68, 2026-12-23) => declare 'variants [ @OPT [ O0, O3 ] ]' in 'HWUT_ROOT/setup.conf', outside 'hwut { }'; state what differs in '@OPT.O3 { ... }', beside what it adapts; select by '--variant=OPT.O3'
+## 'variant_group' in a 'hwut.conf'
+    TEST/test-a.c None: target a, timeout None, execute None
+    hwut.conf:1:8: VOCABULARY: 'variant_group' is struck (intend/68, 2026-12-23) => declare 'variants [ @OPT [ O0, O3 ] ]' in 'HWUT_ROOT/setup.conf', outside 'hwut { }'; state what differs in '@OPT.O3 { ... }', beside what it adapts; select by '--variant=OPT.O3'
+## a section nobody declares
+    test-a.c:2:8: SYNTAX: '@OPT.O33' is not declared; 'OPT' has @OPT.O0, @OPT.O3
+## a key the object does not state
+    test-a.c:2:18: SYNTAX: 'deploy': the object states no 'deploy'; a variant adapts what stands
 <hwut-end>

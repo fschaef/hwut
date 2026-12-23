@@ -33,7 +33,7 @@ from ...              import platforms
 from .configuration_tree import (NO_LIMIT, TestParameters, TestAppSpec, DirectorySpec,
                                  CGetData,
                             LanguageSetup, Build, Deploy, Caps, Tolerance, DiffDisplayParameters, Target, E_Origin,
-                            KEY_TO_FIELD, ROOT_ONLY_KEY_SET, Variant,
+                            KEY_TO_FIELD, ROOT_ONLY_KEY_SET,
                             BUILD_FRAMEWORK_TUPLE)
 
 _STRUCTURAL_KEY_SET = ("title", "doc", "language", "choices")
@@ -65,6 +65,13 @@ SIGN_STRUCK_TEXT = ("'sign' is struck (intend/58, 2026-12-17): hwut "
                     "signs no record, a checksum 'sign=' ends its first "
                     "line => delete the entry; sign the records outside "
                     "hwut where a signature is needed")
+#  THE VARIANT GROUPS ARE STRUCK (intend/68, 2026-12-23): they were merged
+#  over a configuration already read, when every relation in it was filled.
+VARIANT_GROUP_STRUCK_TEXT = (
+    "'variant_group' is struck (intend/68, 2026-12-23) => declare 'variants "
+    "[ @OPT [ O0, O3 ] ]' in 'HWUT_ROOT/setup.conf', outside 'hwut { }'; "
+    "state what differs in '@OPT.O3 { ... }', beside what it adapts; select "
+    "by '--variant=OPT.O3'")
 _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "on_after_test", "script_caps",
                        "ignore", "admit", "collision",
@@ -334,8 +341,10 @@ def validate_conf(hwut_node, file):
             value = _env(entry, file, fault_list)
             if value is not None: field_db["env"] = value
         elif entry.key == "variant_group":
-            value = _variant_group(entry, file, fault_list)
-            if value is not None: field_db["variant_db"] = value
+            #  STRUCK 2026-12-23 (intend/68): one mechanism, HWUCON's.
+            fault_list.append(Fault(
+                E_FaultKind.VOCABULARY, file, entry.key_position,
+                VARIANT_GROUP_STRUCK_TEXT))
         elif entry.key == "apps":
             app_db = _apps(entry, file, fault_list)
         elif entry.key in KEY_TO_FIELD or entry.key in _STRUCTURAL_KEY_SET:
@@ -1384,71 +1393,11 @@ def _app_defaults(entry, file, fault_list):
     return TestParameters(**parameters), position_db
 
 
-def _variant_group(entry, file, fault_list):
-    """
-    RETURN: dict, alternative name -> Variant, of every group inside
-            'variant_group { }'.
-            None, the value is no scope (fault recorded).
-
-    ONE NAMESPACE: an alternative name standing in two groups is
-    refused by name, so '--variant=<name>' never needs qualifying
-    (RATIONALE E-9).
-    """
-    if not isinstance(entry.node, ObjectNode):
-        fault_list.append(Fault(
-            E_FaultKind.TYPE, file, entry.key_position,
-            "'variant_group' is a scope of groups, each a scope of "
-            "alternatives"))
-        return None
-
-    variant_db = {}
-    for group in entry.node.entry_list:
-        if not isinstance(group.node, ObjectNode):
-            fault_list.append(Fault(
-                E_FaultKind.TYPE, file, group.key_position,
-                "variant group '%s' is a scope of alternatives"
-                % group.key))
-            continue
-        for alternative in group.node.entry_list:
-            if not isinstance(alternative.node, ObjectNode):
-                fault_list.append(Fault(
-                    E_FaultKind.TYPE, file, alternative.key_position,
-                    "variant '%s' is a scope of test parameters"
-                    % alternative.key))
-                continue
-            standing = variant_db.get(alternative.key)
-            if standing is not None:
-                fault_list.append(Fault(
-                    E_FaultKind.VOCABULARY, file,
-                    alternative.key_position,
-                    "variant '%s' stands in group '%s' and in group "
-                    "'%s': every variant name is unique, so that "
-                    "'--variant' needs no qualification"
-                    % (alternative.key, standing.group, group.key)))
-                continue
-            parameters = {}
-            for inner in alternative.node.entry_list:
-                if inner.key in KEY_TO_FIELD:
-                    _parameter(inner, parameters, file, fault_list)
-                else:
-                    fault_list.append(Fault(
-                        E_FaultKind.VOCABULARY, file, inner.key_position,
-                        "unknown key '%s' in variant '%s'"
-                        % (inner.key, alternative.key)))
-            variant_db[alternative.key] = Variant(
-                name       = alternative.key,
-                group      = group.key,
-                parameters = TestParameters(**parameters),
-                position   = alternative.key_position)
-    return variant_db
-
-
 #  The STANDARD targets: fixed semantics, their own top-level keys. The
 #  'target { }' dictionary exists so the open-ended namespace can never
 #  collide with them; a standard name inside it is refused by name (E-7).
 _STANDARD_TARGET_SET = ("on_entry", "on_exit", "on_before_test",
                         "on_after_test")
-
 
 def _target_map(entry, file, fault_list):
     """RETURN: dict, target name -> tuple[str], its chain of calls as

@@ -26,7 +26,9 @@
 #   root       root states one, 'b' its own            -> 'a' root's, 'b' own
 #   none       'a' states a call, 'b' and no root does -> 'b' by its language
 #   play       'own', through 'hwut.play'
-#   variant    a selected variant states a call        -> it wins everywhere
+#   variant    a selected variant changes the target   -> the call names it
+#              (intend/68): measured before, 'x-O3.exe' was built and
+#              'x.exe' ran. The first word shown is the program itself.
 #   percent    '%' is the source file's stem, '%%' one '%' (R-74)
 #   coverage   'own', through 'hwut.cov.run'. The program is called by its
 #              own name: coverage.py takes the first word of the call for
@@ -67,6 +69,11 @@ face() {                # face, words: called silently in 'TEST'
     ( cd TEST; python3 -m "$@" > ../face.log 2>&1 )
 }
 
+named_program() {       # the program notes its own name, too
+    sed -i.old 's/sys.argv\[1:\]/[os.path.basename(sys.argv[0])] + sys.argv[1:]/; s/^import sys/import os, sys/' TEST/test-p.py
+    rm TEST/test-p.py.old
+}
+
 ran() {                 # what ran, in the order of the choices
     if [ -f TEST/ran.log ]; then sed 's/^/RAN: /' TEST/ran.log
     else echo "NOTHING RAN"; cat face.log; fi
@@ -89,8 +96,20 @@ none)      page 'choices { a { execute: "$( python3 test-p.py own )" }
 play)      page "$OWN"
            face hwut.services.lib.run.play test-p.py a
            face hwut.services.lib.run.play test-p.py b ;;
-variant)   root 'variant_group { g { v { execute: "$( python3 test-p.py variant )" } } }'
-           page "$OWN"; face $RUN --variant=v ;;
+variant)   root ''
+           sed -i.old '1i variants [ @OPT [ O0, O3 ] ]' HWUT_ROOT/setup.conf
+           rm HWUT_ROOT/setup.conf.old
+           page 'build { framework: "make", target: "%.exe"
+        @OPT.O3 { target: "%-O3.exe" } }
+choices { a { execute: $"$( ./{build.target} 1 )" }
+          b { execute: $"$( ./{build.target} 2 )" } }'
+           named_program
+           printf '%%-O3.exe: test-p.py\n\tcp test-p.py $@\n%%.exe: test-p.py\n\tcp test-p.py $@\n' > TEST/Makefile
+           echo "== hwut.run";     face $RUN; ran; rm TEST/ran.log
+           echo "== hwut.run --variant=OPT.O3"
+           face $RUN --variant=OPT.O3; ran; rm TEST/ran.log
+           echo "== hwut.play --variant=OPT.O3 test-p.py b"
+           face hwut.services.lib.run.play --variant=OPT.O3 test-p.py b ;;
 percent)   page 'choices { a { execute: "$( python3 %.py --stem=% 5%% )" }
           b { execute: "$( python3 test-p.py plain )" } }'
            face $RUN ;;
@@ -103,8 +122,7 @@ coverage-target)
            page 'build { framework: "make", target: "%.exe" }
 choices { a { execute: $"$( ./{build.target} --of {build.target} )" }
           b { execute: $"$( ./{build.target} --log=./{build.target}.log )" } }'
-           sed -i.old 's/sys.argv\[1:\]/[os.path.basename(sys.argv[0])] + sys.argv[1:]/; s/^import sys/import os, sys/' TEST/test-p.py
-           rm TEST/test-p.py.old
+           named_program
            printf '%%.exe: test-p.py\n\tcp test-p.py $@\n' > TEST/Makefile
            echo "== hwut.run";     face $RUN; ran; rm TEST/ran.log
            echo "== hwut.cov.run"

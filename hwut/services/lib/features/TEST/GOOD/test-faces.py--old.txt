@@ -22,7 +22,7 @@
     exit 2
 >>> hwut.config.show --get features.source
     REFUSED: '--get features.source': 'features.source' is 'requirements.source' now (intend/64)
-    usage: hwut.config.show [<source file>] [--no-default] [--provenance] [--gnu] [-v|--verbose] [--directory=<path>] | hwut.config.show --root-conf-template | hwut.config.show --get requirements.source [--directory=<path>]
+    usage: hwut.config.show [<source file>] [--no-default] [--provenance] [--gnu] [-v|--verbose] [--variant=<ns.name,...>] [--directory=<path>] | hwut.config.show --root-conf-template | hwut.config.show --get requirements.source [--directory=<path>]
     exit 2
 --- the old key and sections ------------------------------------
     HWUT_ROOT/setup.conf:2:5: VOCABULARY: 'features' is 'requirements' now (intend/64)

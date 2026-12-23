@@ -54,8 +54,7 @@ def interpreter_of(language, language_setup):
     return [language]
 
 
-def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
-                          timing_f=False, language_setup=None,
+def test_configuration_of(app, directory, timing_f=False, language_setup=None,
                           free_disk_min_mb=None, platform=None):
     """
     RETURN: TestConfiguration for 'app' as it stands in 'directory' --
@@ -66,12 +65,6 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
             own for that choice -- and one TestChoiceConfiguration per choice
             with its pype as the stdout canonicaliser and its stated
             tolerances as compare's Configuration.
-
-    'variant_tuple' names the alternatives '--variant' selected (E-9);
-    what each states is merged over the ROOT choice's parameters,
-    before the build struct and the caps are taken from it. A variant
-    states DIFFERENCES; what it leaves unstated keeps what the author
-    wrote.
 
     'language_setup' is the tree's resolved 'language-setup' dict
     (R-73); None reads as empty, and every language is then called by
@@ -92,9 +85,6 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
     there is nothing for it to say.
     """
     root = _root_of(app)
-    if variant_tuple:
-        from ..exploration.variant import merged_parameters
-        root = merged_parameters(variant_tuple, variant_db, root)
 
     build = _build_of(root, app.source_file)
     #  THE APPLICATION'S CAPS COME FROM ITS RESOLVED ROOT (O-20, O-21):
@@ -128,9 +118,7 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
                                                      platform),
                                             directory),
                                  execute=_execute_of(parameters,
-                                                     app.source_file,
-                                                     variant_tuple,
-                                                     variant_db))
+                                                     app.source_file))
                  for choice, parameters in app.choice_db.items()}
 
     return TestConfiguration(
@@ -160,24 +148,19 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
         interactive    = any(p.interactive for p in
                              app.choice_db.values()),
         execute        = (None if app.root is None
-                          else _execute_of(app.root, app.source_file,
-                                           variant_tuple, variant_db)),
+                          else _execute_of(app.root, app.source_file)),
         store          = (StoreConfig(directory=directory,
                                       record_timing=True)
                           if timing_f else None))
 
 
-def _execute_of(parameters, source_file, variant_tuple, variant_db):
+def _execute_of(parameters, source_file):
     """
     RETURN: tuple[str], the words of the call 'execute' states in
-                        'parameters', a selected variant's word over it
-                        (E-9); '%' in a word is the stem of
+                        'parameters'; '%' in a word is the stem of
                         'source_file' (R-74).
-            None, where neither states one.
+            None, where they state none.
     """
-    if variant_tuple:
-        from ..exploration.variant import merged_parameters
-        parameters = merged_parameters(variant_tuple, variant_db, parameters)
     if parameters.execute is None: return None
     return tuple(stem_expanded(word, source_file)
                  for word in word_list(parameters.execute))
@@ -188,9 +171,8 @@ def _build_of(parameters, source_file):
     RETURN: BuildConfig from the stated 'build' key, 'None' where none
             stands. The framework word must be known; 'target' is the
             one target. '%' in either is the source file's stem (R-74).
-            raises VariantError, where no target is stated: exploration
-            refuses such an application, so a selected variant brought
-            the framework in.
+            That a target stands beside a framework, exploration sees to
+            ('explorer._target_refused').
     """
     stated = parameters.build
     if stated is None or stated.framework is None: return None
@@ -201,11 +183,6 @@ def _build_of(parameters, source_file):
         raise ValueError("unknown build framework '%s' (from '%s'); "
                          "known: %s" % (framework, stated.framework,
                                         ", ".join(BUILD_FRAMEWORK_TUPLE)))
-    if stated.target is None:
-        from ..exploration.variant import VariantError
-        raise VariantError("'%s': the selected variant states 'build { "
-                           "framework: \"%s\" }' and no 'target'"
-                           % (source_file, stated.framework))
     target = stem_expanded(stated.target, source_file)
     return BuildConfig(_BUILD_SYSTEM_DB[framework], [target])
 

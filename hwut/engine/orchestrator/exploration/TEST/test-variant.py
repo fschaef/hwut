@@ -1,277 +1,171 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "Variant groups: dimensions of configuration"
-#     requirements:   ["engine.orchestrator.exploration.variant_groups_declared", "engine.orchestrator.exploration.variant_selected"]
-#     choices:    ["declared", "refused", "selected", "vocabulary"]
-#     tolerance { eq_pattern: ["SUCCESS.*"] }
-#     interactive: true
+#     title:        "Variants: one configuration, read for what '--variant' selects"
+#     requirements: ["engine.orchestrator.exploration.variant_groups_declared", "engine.orchestrator.exploration.variant_selected"]
+#     choices:      ["declared", "selected", "refused", "vocabulary"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-VARIANT GROUPS -- 'variant_group { }' declared, '--variant=a,b'
-selected (RATIONALE E-9).
+PURPOSE: THE VARIANTS ARE HWUCON'S (exploration R-113, intend/68). The root
+         declares them, any configuration below adapts itself in
+         '@OPT.O3 { }', '--variant=OPT.O3' says what is read.
 
-CHOICES: declared, selected, refused, vocabulary;
+         MEASURED before: 'variant_group { }' was merged over a
+         configuration already read. '{build.target}' in a call was filled
+         by then: 'o3' built 'x-O3.exe', the call started 'x.exe' -- and
+         was green where an older 'x.exe' lay there.
 
-declared    'variant_group { }' in 'hwut.conf': every group, every
-            alternative, and the parameters each states. ONE NAMESPACE
-            for every alternative of every group.
-selected    what '--variant=gcov,slow' merges: one alternative per
-            group, over the base. A variant states DIFFERENCES only;
-            what it leaves unstated keeps the base's value. Order
-            carries no meaning, because the groups partition the
-            space.
-refused     an unknown name, and two alternatives of ONE group. Both
-            refused BEFORE anything merges, and both name what the
-            author must fix.
-vocabulary  a declaration that cannot be read: a group that is no
-            scope, an alternative that is no scope, an unknown key
-            inside one, and ONE NAME IN TWO GROUPS -- which would make
-            '--variant' ambiguous.
+CHOICES:
+
+declared    the root's declaration reaches the header, the 'hwut.conf' and
+            the root's own 'app_defaults'; with no variant selected every
+            section reads as if it did not stand. An inner root is
+            governed by its own declaration.
+selected    what is read for '--variant=OPT.O3', for two namespaces, in
+            either order: the target, the CALL that names it, the caps. Two
+            choices that a variant gives one call are refused.
+refused     a name without namespace; one nobody declares; two of one
+            namespace; another system than this one; a selection where the
+            root declares nothing, or no root stands.
+vocabulary  'variant_group' names its successor, wherever it stands; an
+            undeclared section, a key the object does not state.
 ______________________________________________________________________________
 """
 import os
+import re
 import sys
+import tempfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+import config                                            # noqa: F401
 
-import config                                                    # noqa F401
-from   config import HwutRunner                                  # noqa F401,E402
+from hwut.auxiliary import command
+from hwut.auxiliary.remove_tree import remove_tree
+from hwut.engine.orchestrator.exploration.tree_explorer import \
+                                                     explore_tree_stream
 
-from hwut.engine.orchestrator.exploration.reader import read_conf  # noqa E402
-from hwut.engine.orchestrator.exploration.variant import (          # noqa E402
-                                                    merged_parameters,
-                                                    selected_tuple,
-                                                    name_tuple_of,
-                                                    group_db_of,
-                                                    VariantError)
+DECLARATION = "variants [ @OPT [ O0, O3 ], @LOAD [ SLOW ] ]\n"
 
-CONF = '''\
-hwut {
-    variant_group {
-        cov  {
-            gcov { build { target: "cov-app.exe" }
-                   caps  { memory_mb: 2048 } }
-            llvm { build { target: "app-prof.exe" }
-                   caps  { memory_mb: 4096 } }
-        }
-        load {
-            fast { caps { timeout_sec: 30 } }
-            slow { caps { timeout_sec: 600 } }
-        }
-    }
+SETUP = DECLARATION + """hwut {
+    app_defaults { caps { timeout_sec: 30
+                          @LOAD.SLOW { timeout_sec: 600 } } }
 }
-'''
+"""
+
+HEADER = """/* @hwut {
+ *     title: "Shop"
+ *     build { framework: "make", target: "%.exe"
+ *             @OPT.O3 { target: "%-O3.exe" } }
+ *     choices { fast { execute: $"$( ./{build.target} --mode fast )" }
+ *               slow { execute: $"$( ./{build.target} --mode slow )" } }
+ * } */
+"""
 
 
-def banner(label):
-    """RETURN: None. Section heading."""
-    print()
-    print("--- %s ---" % label)
+def shown(label, file_db, variant="", start="."):
+    """RETURN: None. The tree of 'file_db' walked from 'start' for '--variant=<variant>':
+    the refusal, or the faults and what each choice came to."""
+    print("## %s%s" % (label, "  --variant=%s" % variant if variant else ""))
+    work = os.path.realpath(tempfile.mkdtemp(prefix="hwut_variant_"))
+    fault_list = []
+    try:
+        for name, content in file_db.items():
+            path = os.path.join(work, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w") as handle: handle.write(content)
+        try:
+            command.variants_selected(variant, os.path.join(work, start))
+        except command.VariantRefused as refusal:
+            print("    REFUSED: %s" % refusal)
+            return
+        for directory, result in explore_tree_stream(
+                                     os.path.join(work, start), fault_list):
+            for app in result.app_set:
+                for choice, p in app.choice_db.items():
+                    print("    %s/%s %s: target %s, timeout %s, execute %s"
+                          % (directory, app.source_file, choice,
+                             p.build.target if p.build else None,
+                             p.caps.timeout_sec if p.caps else None,
+                             p.execute))
+            fault_list.extend(result.fault_list)
+        for fault in fault_list:
+            print("    %s" % re.sub(r"OS\.\w+", "OS.*", str(fault)))
+        note = command.variants_idle_note()
+        if note is not None: print("    %s" % note)
+    finally:
+        remove_tree(work, ignore_errors=True)
 
 
-def check(pair_list):
-    """RETURN: True, every claim held; False, at least one did not."""
-    ok = True
-    for holds, claim in pair_list:
-        print("  %s: %s" % ("OK  " if holds else "FAIL", claim))
-        if not holds: ok = False
-    return ok
+def declared():
+    tree = {"HWUT_ROOT/setup.conf": SETUP, "TEST/test-shop.c": HEADER}
+    shown("header and root", tree)
+    shown("'hwut.conf'", {
+        "HWUT_ROOT/setup.conf": SETUP,
+        "TEST/hwut.conf": 'hwut { app_defaults { build { framework: "make"\n'
+                          '    target: "%.exe"\n'
+                          '    @OPT.O3 { target: "%-O3.exe" } } } }\n',
+        "TEST/test-a.c": '/* @hwut { title: "A" } */\n'}, "OPT.O3")
+    inner = {"HWUT_ROOT/setup.conf": SETUP,
+             "TEST/test-shop.c": HEADER,
+             "inner/HWUT_ROOT/setup.conf":
+                 "variants [ @MODE [ SAFE ] ]\nhwut { }\n",
+             "inner/TEST/test-i.c":
+                 '/* @hwut { title: "I"\n'
+                 '     build { framework: "make", target: "i.exe"\n'
+                 '             @MODE.SAFE { target: "safe.exe" } } } */\n'}
+    shown("an inner root declares its own", inner, "MODE.SAFE", "inner")
+    shown("... and the outer one's are not its", inner, "OPT.O3", "inner")
 
 
-def verdict(ok, sentence):
-    """RETURN: None. The one closing line HWUT greps for."""
-    print("%s: %s" % ("SUCCESS" if ok else "FAILURE", sentence))
+def selected():
+    tree = {"HWUT_ROOT/setup.conf": SETUP, "TEST/test-shop.c": HEADER}
+    for variant in ("OPT.O3", "OPT.O0", "OPT.O3,LOAD.SLOW",
+                    "LOAD.SLOW, OPT.O3"):
+        shown("the shop", tree, variant)
+    shown("one call for two choices, under the variant alone", {
+        "HWUT_ROOT/setup.conf": SETUP,
+        "TEST/test-shop.c": HEADER.replace(
+            '--mode slow )"', '--mode slow )"\n'
+            ' *                      @OPT.O3 { execute: '
+            '$"$( ./{build.target} --mode fast )" }')}, "OPT.O3")
 
 
-def variant_db_of(text=CONF):
-    """
-    RETURN: [0] dict, alternative name -> Variant, as 'hwut.conf' says.
-            [1] list of Fault, what the declaration got wrong.
-    """
-    spec, _, fault_list = read_conf(text, "HWUT_ROOT/setup.conf")
-    return (spec.variant_db or {}), fault_list
+def refused():
+    tree = {"HWUT_ROOT/setup.conf": SETUP, "TEST/test-shop.c": HEADER}
+    other = "OS.LINUX" if os.name == "nt" else "OS.WINDOWS"
+    for variant in ("O3", "OPT.O9", "opt.o3", "OPT", "OPT.O0,OPT.O3"):
+        shown("the shop", tree, variant)
+    print("## another system")
+    try:
+        command.variants_selected(other, ".")
+        print("    taken")
+    except command.VariantRefused as refusal:
+        print("    REFUSED: %s" % re.sub(r"'OS\.\w+'", "'OS.*'", str(refusal)))
+    shown("nothing declared",
+          {"HWUT_ROOT/setup.conf": "hwut { }\n"}, "OPT.O3")
 
 
-def refusal_of(name_text, variant_db):
-    """
-    RETURN: str, the refusal's own words.
-            'nothing', where the selection was honoured.
-    """
-    try:               merged_parameters(name_tuple_of(name_text), variant_db)
-    except VariantError as fault: return str(fault)
-    return "nothing"
-
-
-# ------------------------------------------------------------- choices
-
-def test_declared():
-    """What the declaration says."""
-    variant_db, fault_list = variant_db_of()
-
-    banner("the groups, and their alternatives")
-    for group, name_tuple in group_db_of(variant_db):
-        print("         %-8s %s" % (group, ", ".join(name_tuple)))
-
-    banner("what each alternative states")
-    for name in sorted(variant_db):
-        variant = variant_db[name]
-        target  = variant.parameters.build.target \
-                  if variant.parameters.build is not None else None
-        caps    = variant.parameters.caps
-        print("         %-6s of group '%-5s'  executable %-16s "
-              "timeout %-6s memory %s"
-              % (name, variant.group, target or "-",
-                 caps.timeout_sec if caps else "-",
-                 caps.memory_mb if caps else "-"))
-
-    ok = check([
-        (not fault_list, "the declaration reads without fault"),
-        (sorted(variant_db) == ["fast", "gcov", "llvm", "slow"],
-         "every alternative of every group stands in ONE namespace"),
-        (variant_db["gcov"].group == "cov"
-         and variant_db["slow"].group == "load",
-         "and each knows the group it belongs to"),
-        (list(group_db_of(variant_db))
-         == [("cov", ("gcov", "llvm")), ("load", ("fast", "slow"))],
-         "the groups are the dimensions the author drew"),
-    ])
-    verdict(ok, "a group is a dimension; its alternatives configure one "
-                "subspace.")
-
-
-def test_selected():
-    """What a selection merges."""
-    variant_db, _ = variant_db_of()
-
-    banner("one alternative from each group")
-    both = merged_parameters(name_tuple_of("gcov,slow"), variant_db)
-    print("         --variant=gcov,slow -> executable %s  "
-          "timeout %s  memory %s"
-          % (both.build.target, both.caps.timeout_sec,
-             both.caps.memory_mb))
-
-    banner("the other order says the same")
-    other = merged_parameters(name_tuple_of("slow,gcov"), variant_db)
-    print("         --variant=slow,gcov -> executable %s  "
-          "timeout %s  memory %s"
-          % (other.build.target, other.caps.timeout_sec,
-             other.caps.memory_mb))
-
-    banner("one alone leaves the other dimension unstated")
-    alone = merged_parameters(name_tuple_of("llvm"), variant_db)
-    print("         --variant=llvm      -> executable %s  "
-          "timeout %s" % (alone.build.target,
-                          alone.caps.timeout_sec))
-
-    banner("no variant at all")
-    none = merged_parameters((), variant_db)
-    print("         --variant absent    -> build %s  caps %s"
-          % (none.build, none.caps))
-
-    ok = check([
-        (both.build.target == "cov-app.exe"
-         and both.caps.timeout_sec == 600.0,
-         "each dimension contributes what it states"),
-        (both.caps.memory_mb == 2048,
-         "and a field only one of them states survives the merge"),
-        (other == both,
-         "ORDER CARRIES NO MEANING: the groups partitioned the space, "
-         "so the two selections cannot meet on a field"),
-        (alone.caps.timeout_sec is None,
-         "an unnamed dimension states nothing -- the base stands"),
-        (none.build is None and none.caps is None,
-         "no name, no change"),
-        (len(selected_tuple(name_tuple_of("gcov,slow"), variant_db)) == 2,
-         "two names, two alternatives"),
-    ])
-    verdict(ok, "a variant states differences; the base carries the rest.")
-
-
-def test_refused():
-    """What a selection may not ask for."""
-    variant_db, _ = variant_db_of()
-
-    banner("two alternatives of ONE group")
-    print("         --variant=gcov,llvm")
-    print("           %s" % refusal_of("gcov,llvm", variant_db))
-    print("         --variant=fast,slow")
-    print("           %s" % refusal_of("fast,slow", variant_db))
-
-    banner("a name no group declares")
-    print("         --variant=nope")
-    print("           %s" % refusal_of("nope", variant_db))
-    print("         --variant=gcov,typo")
-    print("           %s" % refusal_of("gcov,typo", variant_db))
-
-    banner("a tree that declares none")
-    print("         --variant=gcov, against 'hwut { }'")
-    print("           %s" % refusal_of("gcov", {}))
-
-    ok = check([
-        ("group 'cov'" in refusal_of("gcov,llvm", variant_db),
-         "the refusal names the GROUP, so the author sees which "
-         "dimension he asked for twice"),
-        ("'gcov'" in refusal_of("gcov,llvm", variant_db)
-         and "'llvm'" in refusal_of("gcov,llvm", variant_db),
-         "and both alternatives"),
-        ("'fast', 'gcov', 'llvm', 'slow'" in refusal_of("nope", variant_db),
-         "an unknown name is answered with what IS declared"),
-        (refusal_of("gcov,typo", variant_db) != "nothing",
-         "a good name beside a bad one does not rescue it: the "
-         "selection is refused whole, before anything merges"),
-        (refusal_of("gcov,slow", variant_db) == "nothing",
-         "and what is honourable is honoured"),
-    ])
-    verdict(ok, "the refusal is structural: two names, one group.")
-
-
-def test_vocabulary():
-    """A declaration that cannot be read."""
-    case_list = [
-        ("'variant_group' that is no scope",
-         'hwut { variant_group: "gcov" }'),
-        ("a group that is no scope",
-         'hwut { variant_group { cov: "gcov" } }'),
-        ("an alternative that is no scope",
-         'hwut { variant_group { cov { gcov: "yes" } } }'),
-        ("an unknown key inside an alternative",
-         'hwut { variant_group { cov { gcov { bogus: 1 } } } }'),
-        ("ONE NAME IN TWO GROUPS",
-         'hwut { variant_group {\n'
-         '    cov  { gcov { caps { timeout_sec: 30 } } }\n'
-         '    load { gcov { caps { timeout_sec: 60 } } } } }'),
-    ]
-    banner("declarations that are refused")
-    result_list = []
-    for label, text in case_list:
-        _, fault_list = variant_db_of(text)
-        said = fault_list[0].message if fault_list else "nothing"
-        print("         %-36s -> %s" % (label, said))
-        result_list.append((bool(fault_list), "refused: %s" % label))
-
-    _, twice = variant_db_of(case_list[-1][1])
-    result_list.append(
-        ("'cov'" in twice[0].message and "'load'" in twice[0].message,
-         "the two-groups refusal names BOTH groups: every variant name "
-         "is unique, so '--variant' never needs qualifying"))
-
-    ok = check(result_list)
-    verdict(ok, "what cannot be read is refused at the declaration.")
+def vocabulary():
+    struck = "hwut { variant_group { opt { o3 { build { target: \"x\" } } } } }\n"
+    shown("'variant_group' in the root", {
+        "HWUT_ROOT/setup.conf": struck,
+        "TEST/test-a.c": '/* @hwut { title: "A", build { framework: "make", target: "a" } } */\n'})
+    shown("'variant_group' in a 'hwut.conf'", {
+        "HWUT_ROOT/setup.conf": "hwut { }\n", "TEST/hwut.conf": struck,
+        "TEST/test-a.c": '/* @hwut { title: "A", build { framework: "make", target: "a" } } */\n'})
+    shown("a section nobody declares", {
+        "HWUT_ROOT/setup.conf": SETUP,
+        "TEST/test-a.c": '// @hwut { title: "A"\n'
+                         '//     @OPT.O33 { title: "B" } }\n'})
+    shown("a key the object does not state", {
+        "HWUT_ROOT/setup.conf": SETUP,
+        "TEST/test-a.c": '// @hwut { title: "A"\n'
+                         '//     @OPT.O3 { deploy: "$( flash )" } }\n'})
 
 
 if __name__ == "__main__":
-    HwutRunner(
-        argv       = sys.argv,
-        title      = "Variant groups: dimensions of configuration",
-        choice_map = {
-            "declared":   test_declared,
-            "selected":   test_selected,
-            "refused":    test_refused,
-            "vocabulary": test_vocabulary,
-        },
-        happy      = "SUCCESS.*",
-    ).run()
+    {"declared": declared, "selected": selected, "refused": refused,
+     "vocabulary": vocabulary}[sys.argv[1]]()
+    print("<hwut-end>")

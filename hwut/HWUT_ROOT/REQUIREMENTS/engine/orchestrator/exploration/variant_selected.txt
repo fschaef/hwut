@@ -1,2 +1,2 @@
-'--variant' merges one alternative per group over the base, stating differences only and in any order; an unknown name and two alternatives of one group are refused before anything merges.
-README section 5.1a; RATIONALE E-9.
+'--variant=OPT.O3' has every configuration read for that variant, relations included, in any order of names; an undeclared name and two of one namespace are refused before anything runs, a variant that applied nowhere is noted.
+README section 5.1a; RATIONALE R-113.

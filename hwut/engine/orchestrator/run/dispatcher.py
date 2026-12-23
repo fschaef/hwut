@@ -157,8 +157,7 @@ class TestRunDispatcher(CDoorDispatcher):
     real machinery, one door per kind of work. The scheduler never
     holds it: 'for_chunk' answers the dispatcher of a chunk."""
 
-    def __init__(self, directory, entry, record=None, variant_tuple=(),
-                 timing_f=False,
+    def __init__(self, directory, entry, record=None, timing_f=False,
                  despite_stain_f=False, force_run_f=False, platform=None,
                  bookkeeper=None):
         """
@@ -174,9 +173,6 @@ class TestRunDispatcher(CDoorDispatcher):
         'record'   THE STORE KNOB (n-1): None or True stores every
                    subject; False stores nothing; '--no-store' is a
                    later word over it.
-        'variant_tuple' the alternatives named by '--variant' (E-9):
-                   what each states is merged over every application's
-                   configuration, one alternative per variant group.
         'despite_stain_f' runs a STAINED choice anyway. THE PROVER'S
                    SEAM ALONE: 'hwut.run.stability' must be able to run
                    what it disqualified, or a stain could never be
@@ -223,7 +219,6 @@ class TestRunDispatcher(CDoorDispatcher):
         directory_spec  = getattr(getattr(entry, "app_set", None),
                                   "directory_spec", None)
         self.directory_spec = directory_spec
-        variant_db      = getattr(directory_spec, "variant_db", None)
         language_setup  = getattr(directory_spec, "language_setup", None)
         free_disk_min_mb = getattr(directory_spec, "free_disk_min_mb", None)
         #  THE TOOLBOX OF EACH APPLICATION'S PLATFORM (plan/50 PF-C):
@@ -239,8 +234,6 @@ class TestRunDispatcher(CDoorDispatcher):
         self.config_db  = {app.source_file:
                                configuration_with_env(
                                    test_configuration_of(app, directory,
-                                                         variant_tuple,
-                                                         variant_db,
                                                          timing_f,
                                                          language_setup,
                                                          free_disk_min_mb,
@@ -614,18 +607,16 @@ def registered(register, test, choice):
            % (test, "" if choice is None else " " + choice)
 
 
-def test_run_dispatcher_factory(record=None, variant_tuple=(),
-                                timing_f=False,
+def test_run_dispatcher_factory(record=None, timing_f=False,
                                 despite_stain_f=False,
                                 force_run_f=False, platform=None):
     """
     RETURN: callable(directory, entry) -> TestRunDispatcher -- the
-            factory 'orchestrator()' consumes, the store knob, the
-            variant selection and the cadence demand bound.
+            factory 'orchestrator()' consumes, the store knob and the
+            cadence demand bound.
     """
     def made(directory, entry, bookkeeper=None):
         return TestRunDispatcher(directory, entry, record=record,
-                                 variant_tuple=variant_tuple,
                                  timing_f=timing_f,
                                  despite_stain_f=despite_stain_f,
                                  force_run_f=force_run_f,

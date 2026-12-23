@@ -12,6 +12,8 @@ PURPOSE: THE 'hwut.config.show' COMMAND LINE -- what the framework READ. It
     --no-default                drop every value nobody stated
     --provenance                name the place of every stated value
     --gnu                       name it as 'file:line:column'
+    --variant=<NS>.<NAME>[,...] the configuration as it reads for these
+                                variants
     --directory=<path>          where to read; the current one else
     --root-conf-template        the 'HWUT_ROOT/setup.conf' the boundary face
                                 would write -- the language table
@@ -43,6 +45,8 @@ from   hwut.engine.orchestrator.exploration.tree_explorer \
 from ....engine.orchestrator.plan.label import STANDARD_LABEL
 from ..labels import _file
 from hwut.auxiliary.shown_path import shown_path
+from ....auxiliary.command import (variants_selected, variants_idle_note,
+                                    VariantRefused)
 from ....engine.bookkeeper.api import (Bookkeeper,
                                                               TestIdFault)
 from   ..._exit                                       import E_ExitCode
@@ -50,7 +54,8 @@ from   ..._target                                     import entered
 
 
 USAGE = "usage: hwut.config.show [<source file>] [--no-default] " \
-        "[--provenance] [--gnu] [-v|--verbose] [--directory=<path>] | " \
+        "[--provenance] [--gnu] [-v|--verbose] " \
+        "[--variant=<ns.name,...>] [--directory=<path>] | " \
         "hwut.config.show --root-conf-template | " \
         "hwut.config.show --get requirements.source [--directory=<path>]"
 
@@ -77,6 +82,9 @@ OPTIONS
                         file and the line it stands on
     --gnu               name it in the GNU error format,
                         'file:line:column', which an editor jumps to
+    --variant=<NS>.<NAME>[,...]
+                        the configuration as it reads for these variants:
+                        '--variant=OPT.O3' applies '@OPT.O3 { ... }'
     --directory=<path>  the directory to read; the current one else
     --get requirements.source
                         one value: the absolute path of the file of
@@ -255,11 +263,14 @@ def main(argv=None, write=None):
         return got(argv, write)
 
     directory  = "."
+    variant    = ""
     option_set = set()
     name_list  = []
     for argument in argv:
         if argument.startswith("--directory="):
             directory = argument[len("--directory="):]
+        elif argument.startswith("--variant="):
+            variant = argument[len("--variant="):]
         elif argument.startswith("-"):
             option_set.add(argument)
         else:
@@ -279,6 +290,15 @@ def main(argv=None, write=None):
     if len(name_list) > 1:
         write("REFUSED: %d source files named; 'hwut.config.show' reads one, "
               "or the directory" % len(name_list))
+        write(USAGE)
+        return E_ExitCode.REFUSED
+
+    #  THE VARIANTS FIRST: every reading from here on is made for them
+    #  (intend/68).
+    try:
+        variants_selected(variant, directory)
+    except VariantRefused as refusal:
+        write("REFUSED: %s" % refusal)
         write(USAGE)
         return E_ExitCode.REFUSED
 
@@ -302,6 +322,8 @@ def main(argv=None, write=None):
         write(str(fault))
     if text:
         write(text)
+    note = variants_idle_note()
+    if note is not None: write(note)
     label_line_tuple, label_fault = labels_line_tuple(
         directory, name_list[0] if name_list else None)
     if label_fault is not None:

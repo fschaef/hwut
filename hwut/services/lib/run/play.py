@@ -66,6 +66,10 @@ that name several cases are refused rather than guessed at -- but an
 application with several choices, named without one, is ASKED for on
 the terminal: a short menu, answered by index or name (E-189).
 
+'--variant=OPT.O3' plays the case as the configuration reads for that
+variant (exploration README 5.1a), and records THAT run: the case has one
+recording, whatever it was read for.
+
 RECORD, LOOK, BLESS. 'hwut.play' and 'hwut.run' are the only faces
 that run a test. 'hwut.diff', 'hwut.merge' and 'hwut.accept' read the
 recording and run nothing -- so what is blessed is what was seen:
@@ -117,6 +121,8 @@ from ....engine.orchestrator.plan.wish import (PLATFORM_HELP,
                                                            with_targets)
 from ....auxiliary.directory_mutex import (DirectoryBusy,
                                                            MkdirMutex)
+from ....auxiliary.command import (variants_selected, variants_idle_note,
+                                    VariantRefused)
 from ..._exit import E_ExitCode
 from ..._target import entered
 from .diff import reading_view
@@ -141,6 +147,7 @@ PARSER = face_parser("hwut.play", "Run one choice now and show it.",
 for _name in ("--raw", "--pyped", "--stderr", "--plain", "--all"):
     PARSER.add_argument(_name, action="store_true")
 PARSER.add_argument("--directory", default=None)
+PARSER.add_argument("--variant", default="", metavar="NS.NAME,...")
 ARG_DB = {"--directory": True}
 USAGE  = usage_of(PARSER, ARG_DB)
 
@@ -253,6 +260,14 @@ def main(argv=None, write=None):
     found = entered(word_list, directory, write, USAGE)
     if found is None: return E_ExitCode.REFUSED
     directory, word_list = found
+    #  THE VARIANTS FIRST: every reading from here on is made for them
+    #  (intend/68), as 'hwut.run' does it.
+    try:
+        variants_selected(arguments.variant, directory)
+    except VariantRefused as refusal:
+        write("REFUSED: %s" % refusal)
+        write(USAGE)
+        return E_ExitCode.REFUSED
     #  WHERE THE PLAY RUNS (spec/42; ruled 2026-11-03: "yes to play"): the
     #  bubble governing the directory is decided as 'hwut.run' decides it.
     elsewhere = _decided_elsewhere(directory, wish, arguments, word_list,
@@ -280,6 +295,8 @@ def main(argv=None, write=None):
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED
     for line in found.warning_tuple: write(line)
+    note = variants_idle_note()
+    if note is not None: write(note)
     result = found.result_db["."]
     if not _faults_spare(found.fault_tuple, result.app_set, (source_file,),
                          write):
@@ -510,6 +527,8 @@ def _play_all(directory, wish, word_list, plain_f, stderr_f, raw_f,
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED
     for line in found.warning_tuple: write(line)
+    note = variants_idle_note()
+    if note is not None: write(note)
     result = found.result_db["."]
     if not _faults_spare(found.fault_tuple, result.app_set, (), write):
         return E_ExitCode.FAULT

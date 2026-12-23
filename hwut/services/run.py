@@ -16,11 +16,14 @@ PURPOSE: THE 'hwut.run' COMMAND LINE -- the tree run made visible. It
                                 candidate: the delta time per line, in
                                 seconds. An analyst aid, and what
                                 'hwut.run.stability' reads
-    --variant=<a>[,<b>...]      the VARIANT selection (E-9): one
-                                alternative per variant group, merged
-                                over the base configuration. Two
-                                alternatives of ONE group, or a name
-                                no group declares, are refused
+    --variant=<NS>.<NAME>[,...] the VARIANTS every configuration is
+                                read for: '--variant=OPT.O3' applies
+                                the sections '@OPT.O3 { ... }'. The
+                                project declares them in
+                                'HWUT_ROOT/setup.conf': 'variants
+                                [ @OPT [ O0, O3 ] ]'. One name per
+                                namespace; a name not declared is
+                                refused
     --jobs=<n>                  the host-global bound on work standing
                                 at once, across every directory; the
                                 number of CPUs else
@@ -107,7 +110,8 @@ from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP,
                                                              with_targets,
                                                              Wish)
 from ..engine.orchestrator.run.dispatcher import test_run_dispatcher_factory
-from ..engine.orchestrator.exploration.variant import name_tuple_of
+from ..auxiliary.command import (variants_selected, variants_idle_note,
+                                 VariantRefused)
 from ..engine.orchestrator.run.orchestrate import orchestrator
 from ..engine.orchestrator.run.strategy import (
            DEFAULT_STRATEGY, E_RunStrategy, words_of, DETERMINISTIC_SPEC)
@@ -259,11 +263,10 @@ TICK_SECONDS = 0.25
 @dataclass(frozen=True)
 class Execution:
     """WHAT GOVERNS THE RUN (E-101.b): record, concurrency, strategy,
-    variants, timing, and stability bypasses."""
+    timing, and stability bypasses."""
     record:          bool | None = None
     worker_max_n:    int | None  = None
     strategy:        E_RunStrategy = DEFAULT_STRATEGY
-    variant_text:    str         = ""
     timing_f:        bool        = False
     despite_stain_f: bool        = False
     force_run_f:     bool        = False
@@ -421,7 +424,6 @@ async def _drive(root, request: Request, flow, event_sink=None,
     queue = orchestrator(root, request.wish,
                          test_run_dispatcher_factory(
                              record          = exec_conf.record,
-                             variant_tuple   = name_tuple_of(exec_conf.variant_text),
                              timing_f        = exec_conf.timing_f,
                              despite_stain_f = exec_conf.despite_stain_f,
                              force_run_f     = exec_conf.force_run_f),
@@ -659,6 +661,13 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
     if not os.path.isdir(directory):
         return _abort(write, "the directory '%s' does not exist" % shown_path(directory))
 
+    #  THE VARIANTS FIRST: every reading from here on is made for them
+    #  (intend/68) -- none, where none is named.
+    try:
+        variants_selected(arguments.variant, directory)
+    except VariantRefused as refusal:
+        return _abort(write, str(refusal))
+
     request = Request(
         directory = directory,
         wish      = with_targets(wish, word_list),
@@ -666,7 +675,6 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
             record          = False if arguments.no_store else None,
             worker_max_n    = worker_max_n,
             strategy        = strategy,
-            variant_text    = arguments.variant,
             timing_f        = arguments.timing,
             despite_stain_f = despite_stain_f,
             force_run_f     = force_run_f or arguments.force_run,
@@ -714,6 +722,8 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
             if hint is not None: write(hint)
         for line in _link_error_line_list(directory):
             write(line)
+        note = variants_idle_note()
+        if note is not None: write(note)
         #  WHERE THE VERDICTS WENT (intend/53 V-6): after the RESULTS.
         if not tally.empty_f and arguments.no_store is not True:
             for line in revision.note_line_list():

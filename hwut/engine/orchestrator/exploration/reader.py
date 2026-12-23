@@ -21,23 +21,27 @@ from .      import source_file_detector
 from .      import unwrapper
 from .      import validator
 from .fault import Fault, E_FaultKind, Position
-from ....auxiliary.command import system_reading
+from ....auxiliary.command import project_reading, system_reading
 from dataclasses import replace
 
 
-def read_header(text, file):
+def read_header(text, file, directory=None):
     """
     RETURN: [0] TestAppSpec | None, the file's specification; None where
                 the file carries no region or nothing usable.
             [1] list[Fault], every fault found; empty for a file that is
                 simply not a test application.
+
+    'directory' is where the file stands: it is read for the variants of
+    the root above ('command.project_reading'); None, for this system's
+    alone.
     """
     region = source_file_detector.detect(text)
     if region is None: return None, []
 
     line_list             = unwrapper.unwrap(text, region)
     document, parse_faults = hwucon.parse(line_list, file,
-                                              **system_reading())
+                                          **_reading(directory))
     fault_list             = [_converted(f) for f in parse_faults]
 
     hwut_node = validator.document_hwut_node(document, file, fault_list)
@@ -48,15 +52,24 @@ def read_header(text, file):
     return spec, fault_list
 
 
-def read_conf(text, file):
+def _reading(directory, setup_f=False):
+    """RETURN: dict, how a text of 'directory' is read; see 'read_header'."""
+    return system_reading() if directory is None \
+           else project_reading(directory, setup_f)
+
+
+def read_conf(text, file, directory=None, setup_f=False):
     """
     RETURN: [0] DirectorySpec | None, the directory's own keys.
             [1] dict, source file name -> TestAppSpec (origin CONF).
             [2] list[Fault], every fault found.
+
+    'directory' as in 'read_header'; 'setup_f': the text is the
+    'HWUT_ROOT/setup.conf' of that directory.
     """
     line_list             = unwrapper.plain_lines(text)
     document, parse_faults = hwucon.parse(line_list, file,
-                                              **system_reading())
+                                          **_reading(directory, setup_f))
     fault_list             = [_converted(f) for f in parse_faults]
 
     hwut_node = validator.document_hwut_node(document, file, fault_list)
@@ -65,14 +78,15 @@ def read_conf(text, file):
     spec, app_db, more = validator.validate_conf(hwut_node, file)
     fault_list.extend(more)
     if spec is not None and spec.skip_db:
-        fault = _plain_skip_fault(line_list, file)
+        fault = _plain_skip_fault(line_list, file,
+                                  _reading(directory, setup_f))
         if fault is not None:
             fault_list.append(fault)
             spec = replace(spec, skip_db=None)
     return spec, app_db, fault_list
 
 
-def _plain_skip_fault(line_list, file):
+def _plain_skip_fault(line_list, file, reading):
     """
     RETURN: Fault, where 'skip' names a case in 'hwut { }' itself, outside
                    every '@OS.<SYSTEM> { }': it would hold on every
@@ -82,8 +96,8 @@ def _plain_skip_fault(line_list, file):
             None, else.
     """
     document, _fault_list = hwucon.parse(line_list, file,
-                                             **dict(system_reading(),
-                                                    variant_set=set()))
+                                         **dict(reading,
+                                                variant_set=set()))
     node = validator.document_hwut_node(document, file, [])
     if node is None: return None
     for entry in node.entry_list:

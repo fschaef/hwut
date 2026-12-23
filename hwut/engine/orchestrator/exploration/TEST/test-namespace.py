@@ -74,7 +74,6 @@ VALUE_DB = {
     "app_defaults":             "app_defaults { }",
     "apps":                    'apps { "test-y.sh" { title: "Y" } }',
     "language-setup":          'language-setup { bash { extensions: [".sh"] } }',
-    "variant_group":           'variant_group { g { a { } } }',
     #  a person's preference, not a project's
     "colors":                  "colors { }",
 }
@@ -149,9 +148,8 @@ def _read_f(work, place, key):
         spec    = app_set.directory_spec
         for attr in ("title", "on_entry", "on_exit", "test_directory",
                      "ignore", "collision", "dependency", "target_db",
-                     "app_defaults", "language_setup", "variant_db"):
-            if key.replace("-", "_") in attr or (key == "target" and attr == "target_db") \
-               or (key == "variant_group" and attr == "variant_db"):
+                     "app_defaults", "language_setup"):
+            if key.replace("-", "_") in attr or (key == "target" and attr == "target_db"):
                 if getattr(spec, attr, None): return True
         for app in app_set:
             field = KEY_TO_FIELD.get(key)

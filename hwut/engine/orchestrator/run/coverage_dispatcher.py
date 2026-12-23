@@ -193,7 +193,7 @@ class CoverageRunDispatcher(TestRunDispatcher):
     """Drives one directory's plan for coverage: every test case is run
     under its tool and harvested; none is judged, none is booked."""
 
-    def __init__(self, directory, entry, demand=None, variant_tuple=(),
+    def __init__(self, directory, entry, demand=None,
                  relative_directory=None, run_list=None):
         """
         RETURN: CoverageRunDispatcher holding 'directory', its lock
@@ -214,8 +214,7 @@ class CoverageRunDispatcher(TestRunDispatcher):
         why is a notice once per application run (coverage D-47). Raises
         DirectoryBusy where another live process holds the directory.
         """
-        super().__init__(directory, entry, record=False,
-                         variant_tuple=variant_tuple)
+        super().__init__(directory, entry, record=False)
         demand         = demand if demand is not None else CoverageConfig()
         directory_spec = getattr(getattr(entry, "app_set", None),
                                  "directory_spec", None)
@@ -356,12 +355,10 @@ class CoverageRunDispatcher(TestRunDispatcher):
                               node.choice, run_id)
 
 
-def coverage_run_dispatcher_factory(demand=None, variant_tuple=(),
-                                    root=None, run_list=None):
+def coverage_run_dispatcher_factory(demand=None, root=None, run_list=None):
     """
     RETURN: callable(directory, entry) -> CoverageRunDispatcher -- the
-            factory 'orchestrator()' consumes, the demand and the
-            variant selection bound.
+            factory 'orchestrator()' consumes, the demand bound.
 
     'run_list' collects, over every directory, the test runs that left
     a record -- each with its directory's path from 'root' -- for the
@@ -371,7 +368,6 @@ def coverage_run_dispatcher_factory(demand=None, variant_tuple=(),
         relative = os.path.relpath(directory, root or directory) \
                      .replace(os.sep, "/")
         return CoverageRunDispatcher(directory, entry, demand=demand,
-                                     variant_tuple=variant_tuple,
                                      relative_directory=relative,
                                      run_list=run_list)
     return made

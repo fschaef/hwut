@@ -187,7 +187,8 @@ def source_of(directory):
         with open(os.path.join(root, ROOT_CONF_NAME), encoding="utf-8") \
              as handle:
             text = handle.read()
-        spec, _app_db, _fault_list = reader.read_conf(text, ROOT_CONF_NAME)
+        spec, _app_db, _fault_list = reader.read_conf(text, ROOT_CONF_NAME,
+                                                   root, setup_f=True)
         name = getattr(spec, "feature_source", None) if spec else None
     except OSError:
         pass

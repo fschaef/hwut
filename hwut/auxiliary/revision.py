@@ -152,7 +152,7 @@ def root_block_entry(root, name, refusal, reading=None):
     """
     RETURN: hwucon entry, the block 'name' in the 'hwut { }' block of
                  '<root>/HWUT_ROOT/setup.conf', read as 'reading' says
-                 ('command.system_reading()'; this system's where None)
+                 ('command.project_reading()'; the root's where None)
                  -- its '.node', its '.key_position'; None, where the
                  file states none
             raises 'refusal' (an Exception class), where the file cannot
@@ -175,7 +175,8 @@ def root_block_entry(root, name, refusal, reading=None):
         raise refusal("%s%s cannot be read -- %s"
                       % (said, ROOT_CONF_NAME, error))
     line_list = hwucon.source_lines(text)
-    if reading is None: reading = command_line.system_reading()
+    if reading is None:
+        reading = command_line.project_reading(root, setup_f=True)
     document, fault_list = hwucon.parse(line_list, ROOT_CONF_NAME,
                                             **reading)
     if fault_list:

@@ -573,32 +573,39 @@ root, the choice. A value taken from 'app_defaults' reports its provenance
 as 'hwut.conf:<line>' (section 7.1).
 
 
-5.1a  VARIANT GROUPS
+5.1a  VARIANTS
 ______________________________________________________________________________
 
-'HWUT_ROOT/setup.conf' may carry 'variant_group { }'. Each GROUP is a DIMENSION of
-configuration; each of its alternatives is a point on that dimension.
+ONE CONFIGURATION, READ FOR WHAT IS SELECTED (HWUCON README section 16).
+'HWUT_ROOT/setup.conf' declares the project's variants, outside 'hwut { }':
 
-    variant_group {
-        opt  { o0   { build { target: "%-O0.exe" } }
-               o3   { build { target: "%-O3.exe" } } }
-        load { fast { caps { timeout_sec: 30 } }
-               slow { caps { timeout_sec: 600 } } }
+    variants [ @OPT [ O0, O3 ], @LOAD [ SLOW ] ]
+    hwut {
+        app_defaults { caps { timeout_sec: 30
+                              @LOAD.SLOW { timeout_sec: 600 } } }
     }
 
-'--variant=gcov,slow' merges what those alternatives state over the
-base -- one alternative per group. A variant states DIFFERENCES only;
-what it leaves unstated keeps the base's value, and the order of names
-carries no meaning.
+Any configuration below -- a header, a 'hwut.conf', the root's own -- states
+what differs in a section beside what it adapts:
 
-    two alternatives of ONE group      REFUSED, naming the group
-    a name no group declares           REFUSED, naming what is declared
-    one name in TWO groups             REFUSED at the declaration
+    build { framework: "make", target: "%.exe"
+            @OPT.O3 { target: "%-O3.exe" } }
+    choices { fast { execute: $"$( ./{build.target} --mode fast )" }
+              slow { execute: $"$( ./{build.target} --mode slow )" } }
 
-Within a group the alternatives configure the same parameters; across
-groups the subspaces are disjoint (RATIONALE E-9). Every alternative of
-every group stands in ONE namespace, so a selection never needs
-qualifying.
+'--variant=OPT.O3,LOAD.SLOW' of 'hwut.run', 'hwut.cov.run', 'hwut.play' and
+'hwut.config.show' says what is read. The adapted value stands where the general one stands, so every
+relation below names it: the call above starts './shop-O3.exe'.
+
+    a key the object does not state        a fault: a variant adapts
+    a section nobody declares              a fault, whatever is selected
+    two variants of ONE namespace          REFUSED, naming both
+    a name the root does not declare       REFUSED, naming what is declared
+    a variant no section applied for       a NOTE at the end of the run
+
+The namespace 'OS' is hwut's: it selects this system itself. An inner
+'HWUT_ROOT/setup.conf' declares its own; nothing above reaches it. Every
+other face reads for no variant.
 
 
 5.2  TARGETS
@@ -637,7 +644,7 @@ ______________________________________________________________________________
     target                         -        x          -
     apps                           -        x          -
 
-    variant_group                  -        -          x
+    variants [ ] (outside 'hwut')  -        -          x
     language-setup                 -        -          x
     procsitter                     -        -          x
 
@@ -662,9 +669,9 @@ wish may stay out -- '--no-bubbles', or '!<hwut-root>' in a wishlist
 walk that MAINTAINS a root's own files (feature registry, sanitize,
 renovate) always does.
 
-'language-setup' and 'variant_group' are the ROOT'S ALONE (R-73, E-9):
-a language's tooling and a run's dimensions are read in one place, and a
-nearer 'hwut.conf' stating either is refused by name. 'apps' is the
+'language-setup' is the ROOT'S ALONE (R-73): a language's tooling is read
+in one place, and a nearer 'hwut.conf' stating it is refused by name. The
+project's variants are declared there too (5.1a). 'apps' is the
 carrier for header-less files; a header describes one file and needs no
 such key.
 

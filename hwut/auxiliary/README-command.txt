@@ -100,7 +100,8 @@ and so is a bare '@WINDOWS'. A block left in 'env { }' -- a lower-case
 '@OS.WINDOWS'. What is special on one system may stand in
 '@OS.<SYSTEM> { }' in ANY object of hwut's configuration, not in 'env'
 alone: hwut reads every configuration for its system's variant
-('command.system_reading()').
+('command.system_reading()') and for those '--variant' selected
+('command.project_reading()').
 
 'env { }' serves hwut's resolving and expanding. It is not put into the
 environment of what hwut starts.

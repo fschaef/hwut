@@ -1414,6 +1414,7 @@ GRAVEYARD Discovery of 'OUT/' -- retired: no missing-file verdict, and
 
 E-9  VARIANT GROUPS: A DIMENSION OF CONFIGURATION                (2026-08-25)
 ------------------------------------------------------------------------------
+         SUPERSEDED BY R-113 (2026-12-23): 'variant_group' is struck.
 PROBLEM  A tool choice, a build target, a set of caps -- whole MODES of
          operation -- had no home. Naming them on the command line
          ('--coverage=gcov') puts configuration where configuration is
@@ -3190,8 +3191,6 @@ COST      An 'execute' at the root over several choices, once the way to
           apart in tolerance alone cannot share a call.
           A word that carries the product's name as mere data is exchanged
           under coverage too.
-          A variant that states 'execute' gives every choice one call; it
-          is applied after the check and is not refused.
 GRAVEYARD - '$target', a fourth word: a second symbol mechanism.
           - '{name~}', HWUCON naming the key of an enclosing entry: it
             would win back '$choice', which nothing used.
@@ -3200,4 +3199,37 @@ GRAVEYARD - '$target', a fourth word: a second symbol mechanism.
 PINNED    'exploration/TEST/test-target-stated.py', 'test-same-call.py',
           'test-execute.py'; 'run/TEST/test-execute-per-choice.sh' reads
           what RAN; 'services/TEST/test-header-words.sh printed_call'.
+
+
+R-113 THE VARIANTS ARE HWUCON'S; 'variant_group' IS STRUCK        (2026-12-23)
+PROBLEM   Two mechanisms of one name: HWUCON's sections, applied while a
+          text is read, and 'variant_group' (E-9), merged over what was
+          read -- after every relation was filled and every check made.
+          MEASURED at 4b0c3411, 'o3 { build { target: "%-O3.exe" } }' over
+          a test that states './{build.target}': 'x-O3.exe' was built,
+          'x.exe' started. No 'x.exe' there: no-launch. One from an earlier
+          run there: [OK], and the variant had never run.
+DECISION  Ruled 2026-12-23 ("variant_group must go"):
+          1  'variants [ @OPT [ O0, O3 ] ]' stands in
+             'HWUT_ROOT/setup.conf', outside 'hwut { }'; the declaration is
+             handed to every reading below that root
+             ('command.project_reading').
+          2  '--variant=OPT.O3[,...]' selects, once per process, judged
+             before anything runs ('command.variants_selected').
+          3  'variant_group' is refused, naming its successor.
+          4  A selected variant no section applied for is a NOTE (H-51: the
+             caller's word).
+COST      What differs is written beside what it adapts, in each test or in
+          an 'app_defaults' above it -- no longer once, aside, for a tree
+          that does not know it.
+          The selection is a state of the process, not a parameter: every
+          reading of a run is made for one selection.
+          Faces other than 'hwut.run', 'hwut.cov.run', 'hwut.play' and
+          'hwut.config.show' read for none. A case has ONE recording,
+          whatever variant it was read for.
+GRAVEYARD - Exchanging the target's name in the call, as under coverage
+            (R-112, 8), for 'variant_group' too: a patch on the second
+            mechanism.
+PINNED    'exploration/TEST/test-variant.py';
+          'run/TEST/test-execute-per-choice.sh variant' reads what RAN.
 

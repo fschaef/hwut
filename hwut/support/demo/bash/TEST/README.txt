@@ -94,7 +94,7 @@ expects at '<dir>/c'.
 
 NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------
-'language-setup', 'variant_group', 'procsitter', 'free_disk_min_mb'
+'language-setup', 'variants', 'procsitter', 'free_disk_min_mb'
                   the root's alone ('HWUT_ROOT/setup.conf')
 'build'           nothing is built: bash runs each '.sh' as it stands
 '##! unaccepted', '##! constraint-violation'

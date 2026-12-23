@@ -6,6 +6,7 @@
 #     choices {
 #         app_defaults { requirements: ["services.lib.config.show_defaults_merged"] }
 #         provenance   { requirements: ["services.lib.config.show_provenance"] }
+#         variant      { requirements: ["engine.orchestrator.exploration.variant_selected"] }
 #         stray        { requirements: ["services.lib.config.stray_parameter_refused"] }
 #     }
 # }
@@ -21,6 +22,10 @@
 #              whitespace; 'a', with no conf of its own, the root's alone.
 # provenance   every value names the file it stands in: the root's as
 #              'HWUT_ROOT/setup.conf:<n>', the directory's as 'hwut.conf:<n>'.
+# variant      '--variant=OPT.O3' shows the configuration as it reads for
+#              that variant, each value naming its place, the section's
+#              included; a name nobody declares is refused, one that
+#              applies nowhere is noted.
 # stray        a test parameter written directly under 'hwut { }' in a
 #              conf -- outside 'app_defaults' -- is REFUSED by name, not
 #              silently dropped.
@@ -59,6 +64,20 @@ app_defaults)
 provenance)
     echo "--- b, each value naming its file"
     leaves b/TEST/test-x.sh --provenance
+    ;;
+variant)
+    sed -i.old '1i variants [ @OPT [ O0, O3 ] ]' HWUT_ROOT/setup.conf
+    cat > a/TEST/test-v.c <<'EOF'
+/* @hwut { title: "V"
+ *     build { framework: "make", target: "%.exe"
+ *             @OPT.O3 { target: "%-O3.exe" } }
+ *     choices { a { execute: $"$( ./{build.target} 1 )" } } } */
+EOF
+    for option in "" --variant=OPT.O3 --variant=OPT.O0 --variant=OPT.O9; do
+        echo "--- $option"
+        $SHOW a/TEST/test-v.c --no-default --provenance $option 2>&1 \
+            | grep -E "target|execute|NOTE|REFUSED" | sed 's/^ */    /'
+    done
     ;;
 stray)
     printf 'hwut {\n    tolerance { whitespace: false }\n}\n' > a/TEST/hwut.conf

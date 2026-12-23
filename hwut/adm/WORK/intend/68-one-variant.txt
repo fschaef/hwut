@@ -1,0 +1,51 @@
+==============================================================================
+intend/68-one-variant -- THE VARIANTS ARE HWUCON'S, 'variant_group' GOES
+==============================================================================
+Born 2026-12-23, out of intend/66: a variant that changed 'build.target' did
+not reach the call. Frank-Rene:
+
+  "questions in hwucon, was it not 'variants' instead of 'variant_group' and
+   was there not a '@'."
+  "variant_group must go."
+
+BUILT the same day on 4b0c3411; the result is exploration R-113. (r): read
+out of the ruling, not confirmed.
+
+HWUCON IS NOT CHANGED BY THIS FILE.
+
+COMPONENTS CONCERNED:
+  auxiliary                        command.py: selection and declaration
+  engine/orchestrator/exploration  reader.py and its callers; variant.py
+                                   goes; validator.py refuses the key;
+                                   unwrapper.py: '@' is content
+  engine/orchestrator/run          adapter.py, dispatcher.py,
+                                   coverage_dispatcher.py lose the merge
+  services                         hwut.run, hwut.cov.run, hwut.play,
+                                   hwut.config.show: '--variant'
+  support/demo                     17 README.txt naming the key
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+    text --HWUCON--> tree, relations filled --variant_group--> values changed
+                                                               underneath
+
+'variant_group' came after the relations. Whatever named an adapted value kept
+the general one. HWUCON's section comes before: it puts the value where the
+general one stands, and what follows reads it.
+
+------------------------------------------------------------------------------
+WHAT
+------------------------------------------------------------------------------
+  1. 'variant_group' is refused, naming what to write.
+  2. The root declares, 'variants [ @OPT [ O0, O3 ] ]'; everything below it is
+     read with that declaration.
+  3. '--variant=OPT.O3' names a variant with its namespace. (r) No short form
+     'O3': two namespaces may hold one name.
+  4. (r) A name not declared, and two of one namespace, are refused before
+     anything runs.
+  5. (r) A selected variant that applied nowhere is a NOTE, no refusal: a
+     narrowed run may hold no section for it.
+  6. 'hwut.play' and 'hwut.config.show' take '--variant' too ("ja bitte",
+     2026-12-23): a fault that shows under one variant alone can be looked
+     at. Every other face reads for none.

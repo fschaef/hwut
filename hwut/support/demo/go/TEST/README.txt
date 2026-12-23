@@ -118,7 +118,7 @@ archive exceeds the default 10 MB per file on a cold build cache.
 
 NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------
-'language-setup', 'variant_group', 'procsitter', 'free_disk_min_mb'
+'language-setup', 'variants', 'procsitter', 'free_disk_min_mb'
                   the root's alone ('HWUT_ROOT/setup.conf')
 '##! unaccepted', '##! constraint-violation'
                   written by hwut itself, into a recording or a GOOD

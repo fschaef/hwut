@@ -77,8 +77,10 @@ def unwrap(text, region):
 #  Characters a comment leader cannot contain: where the common prefix
 #  reaches one, it has reached CONTENT and is capped there. Keeps '#',
 #  '*', '-', '/', ';' and blanks -- the leaders that occur -- while a
-#  brace, bracket, quote, letter or digit ends the leader.
-_CONTENT_CHARACTER_SET = set('{}[]="\'')
+#  brace, bracket, quote, letter or digit ends the leader. So does '@': it
+#  opens a variant section. MEASURED before (4b0c3411): where every line
+#  after the first began with '@OPT.O3', the '@' went with the leader.
+_CONTENT_CHARACTER_SET = set('{}[]="\'@')
 
 
 def _common_prefix(line_list):

@@ -40,7 +40,7 @@ def text_of_file(directory, name, no_default_f=False,
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         content = fh.read()
 
-    spec, fault_list = reader.read_header(content, name)
+    spec, fault_list = reader.read_header(content, name, directory)
     #  A specification that carries a fault yields NO tree: exploration
     #  refuses it rather than guessing at it, and the service shows what
     #  exploration will do, not more.
@@ -72,7 +72,8 @@ def _governing_of(directory):
     fault_list = list(fault_list)
     text = finder.conf_text(directory)
     if text is not None:
-        own, _app_db, own_fault_list = reader.read_conf(text, finder.CONF_NAME)
+        own, _app_db, own_fault_list = reader.read_conf(text, finder.CONF_NAME,
+                                                        directory)
         fault_list.extend(own_fault_list)
         if own is not None: spec = inherited_spec(spec, own)
     return spec, fault_list

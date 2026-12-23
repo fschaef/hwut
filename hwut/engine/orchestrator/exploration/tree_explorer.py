@@ -53,9 +53,8 @@ directory's own TARGETS name LOCAL files and actions; stated at a tree
 level -- a directory that is not a test directory -- they draw a fault
 and flow nowhere.
 
-AND WHAT BELONGS TO THE ROOT ALONE: 'variant_group'. A variant group
-is a DIMENSION, and the selection is made once for the whole run; it
-is declared once, in 'HWUT_ROOT/setup.conf', and refused anywhere else.
+AND WHAT BELONGS TO THE ROOT ALONE ('ROOT_CONF_ONLY_REASON_DB') is
+stated once, in 'HWUT_ROOT/setup.conf', and refused anywhere else.
 
 The walk descends in sorted order, skips names beginning '.', and does
 not descend INTO a test directory: what stands below one is that
@@ -82,7 +81,7 @@ FALLBACK_TEST_DIRECTORY = "TEST"
 #  The keys that flow down the tree; everything else is local.
 INHERITABLE_FIELD_TUPLE = ("app_defaults", "language_setup", "ignore",
                            "admit",
-                           "test_directory", "variant_db",
+                           "test_directory",
                            "free_disk_min_mb",
                            "script_caps", "platform_tuple",
                            "requires_tuple", "feature_name_db")
@@ -94,21 +93,7 @@ LOCAL_FIELD_TUPLE       = ("on_entry", "on_exit", "on_before_test",
 #  fault that names it. The keys ARE the list -- every check loops over
 #  this table, so a field cannot be checked without a reason to give,
 #  nor given a reason and left unchecked.
-#
-#  A VARIANT GROUP IS A DIMENSION and '--variant=gcov,slow' is ONE
-#  selection made once, on the command line, for the whole run.
-#  Declared per directory, the same name would mean one thing here and
-#  another there, or be unknown in half the tree -- and the refusal
-#  that names what IS declared would have nothing single to name. So
-#  the groups are declared once, at the root, where the boundary is.
-#  It was in NEITHER list before: stated at a tree level it drew no
-#  fault, because it is not local, and reached nothing, because it does
-#  not flow. It was swallowed in silence, which is the worst of the
-#  three answers.
 ROOT_CONF_ONLY_REASON_DB = {
-    "variant_db":     "a variant group is a DIMENSION and the selection "
-                      "is made once for the whole run, so the groups are "
-                      "declared once, at the root",
     "language_setup": "the language table is read in ONE place (R-73): "
                       "a file's language, its interpreter and its "
                       "coverage tools must not depend on where in the "
@@ -142,8 +127,7 @@ def root_only_fault(name, conf_name, position):
 
 #  Field -> the KEY AN AUTHOR WRITES. A fault that names the record
 #  field sends the reader looking for a word that is not in his file.
-KEY_OF_FIELD = {"variant_db":     "variant_group",
-                "target_db":      "target",
+KEY_OF_FIELD = {"target_db":      "target",
                 "language_setup": "language-setup",
                 "platform_tuple": "platform",
                 "requires_tuple": "requires",
@@ -541,7 +525,8 @@ def own_requires(directory):
     """
     text = finder.conf_text(directory)
     if text is None: return ()
-    spec, _app_db, _fault_list = reader.read_conf(text, finder.CONF_NAME)
+    spec, _app_db, _fault_list = reader.read_conf(text, finder.CONF_NAME,
+                                               directory)
     return tuple(spec.requires_tuple or ()) if spec is not None else ()
 
 
@@ -792,12 +777,14 @@ def ascended_spec(start, root_shown=ROOT_CONF_NAME):
                 text = handle.read()
         except OSError:
             continue
-        spec, app_db, conf_fault_list = reader.read_conf(text, shown)
-        fault_list.extend(conf_fault_list)
-        #  A GLOB MEANS WHAT IT SAYS WHERE IT IS WRITTEN (R-103): beside a
-        #  'hwut.conf', or at the root that 'HWUT_ROOT/setup.conf' marks.
+        #  Beside a 'hwut.conf', or at the root 'HWUT_ROOT/setup.conf' marks.
         base = os.path.dirname(path)
-        spec = anchored_spec(spec, os.path.dirname(base) if root_f else base)
+        if root_f: base = os.path.dirname(base)
+        spec, app_db, conf_fault_list = reader.read_conf(
+                                          text, shown, base, setup_f=root_f)
+        fault_list.extend(conf_fault_list)
+        #  A GLOB MEANS WHAT IT SAYS WHERE IT IS WRITTEN (R-103).
+        spec = anchored_spec(spec, base)
         #  'apps' NAMES THE FILES OF ONE DIRECTORY, and a conf met on the
         #  climb is no test directory's own: nothing would ever read the
         #  entries. Refused, not dropped.
@@ -839,7 +826,8 @@ def _folded(directory, relative, effective, fault_list):
     if text is None: return effective
 
     conf_name = _joined(relative, finder.CONF_NAME)
-    spec, _app_db, conf_fault_list = reader.read_conf(text, conf_name)
+    spec, _app_db, conf_fault_list = reader.read_conf(text, conf_name,
+                                                     directory)
     fault_list.extend(conf_fault_list)
     if spec is None: return effective
     spec = anchored_spec(spec, directory)                          # R-103

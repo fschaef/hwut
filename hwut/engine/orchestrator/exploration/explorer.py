@@ -301,11 +301,12 @@ def explore(directory, inherited=None):
                                                     dependency={}), {}
     else:
         directory_spec, conf_app_db, conf_fault_list = \
-                                      reader.read_conf(text, finder.CONF_NAME)
+                                      reader.read_conf(text, finder.CONF_NAME,
+                                                       directory)
         fault_list.extend(conf_fault_list)
         from .tree_explorer import anchored_spec
         directory_spec = anchored_spec(directory_spec, directory)  # R-103
-        #  A VARIANT GROUP IS THE ROOT'S ALONE (tree_explorer). A test
+        #  SOME KEYS ARE THE ROOT'S ALONE (tree_explorer). A test
         #  directory's own conf is read HERE and not by the walk, so
         #  the refusal has to stand here too, or the one place the key
         #  is most tempting to write is the one place nobody checks.
@@ -339,7 +340,7 @@ def explore(directory, inherited=None):
         with open(os.path.join(directory, name), "r",
                   encoding="utf-8", errors="replace") as fh:
             content = fh.read()
-        spec, file_fault_list = reader.read_header(content, name)
+        spec, file_fault_list = reader.read_header(content, name, directory)
         fault_list.extend(file_fault_list)
         if file_fault_list:              continue      # refused, not guessed
         if spec is None:

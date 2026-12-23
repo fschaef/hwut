@@ -100,7 +100,7 @@ the C port's 'hwut_vterm.c': it wants '<dir>/c' beside it.
 
 NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------
-'language-setup', 'variant_group', 'procsitter', 'free_disk_min_mb'
+'language-setup', 'variants', 'procsitter', 'free_disk_min_mb'
                   the root's alone ('HWUT_ROOT/setup.conf')
 'build'           a compiled test application's word: an escript is run
                   as it stands

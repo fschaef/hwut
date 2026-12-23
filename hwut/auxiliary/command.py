@@ -57,7 +57,8 @@ import sys
 from dataclasses import dataclass
 
 from ..hwucon  import parser as hwucon
-from .no_entry import ROOT_CONF_NAME
+from .no_entry import (ROOT_CONF_NAME, TRANSIENT_DIRECTORY_NAME,
+                       own_ground_f)
 
 #  SHELL SYNTAX, each sign by the name a refusal gives it. A word of a
 #  command line holds none of them outside '${NAME}'.
@@ -371,6 +372,134 @@ def system_reading(platform=None):
             "given":       [system_table()]}
 
 
+#  THE PROJECT'S OWN VARIANTS (intend/68): declared once, 'variants [ @OPT
+#  [ O0, O3 ] ]' at the outermost level of 'HWUT_ROOT/setup.conf', beside
+#  'hwut { }'; selected once for the whole process, by '--variant'.
+_SELECTION     = []       # the names '--variant' selected
+_TRIGGERED     = set()    # every variant whose section applied somewhere
+_TABLE_DB      = {}       # root -> (stamp of 'setup.conf', its declaration)
+
+
+class VariantRefused(ValueError):
+    """A '--variant' selection that cannot be honoured: a name that is no
+    '<NAMESPACE>.<NAME>', that nobody declares, or two of one namespace."""
+
+
+def variants_selected(text, directory):
+    """
+    RETURN: None. The variants 'text' names -- '--variant's value, comma
+            separated; '' for none -- are those every configuration of this
+            process is read for from now on, beside the system's own.
+
+    Raises VariantRefused where they cannot be: judged against what the
+    root above 'directory' declares, before anything runs. A name taken
+    in silence would be a run that measured something other than asked.
+    """
+    name_list = [word.strip() for word in text.split(",") if word.strip()]
+    del _SELECTION[:]
+    _TRIGGERED.clear()
+    #  'env { }' was perhaps read for another selection.
+    _ENV_DB.clear(); _AT_DB.clear()
+    if not name_list: return
+    root    = _root_above(directory)
+    own     = tuple(_declaration_of(root).variants or ()) if root else ()
+    reading = project_reading(directory)
+    for name in name_list:
+        if "." not in name:
+            raise VariantRefused(
+                "'--variant=%s': a variant is named with its namespace, "
+                "'<NAMESPACE>.<NAME>'" % name)
+        if name not in own and name not in system_table().variants:
+            known = [path for path in own if "." in path]
+            raise VariantRefused(
+                "no variant '%s' is declared; '%s' declares %s"
+                % (name, ROOT_CONF_NAME,
+                   ", ".join(known) if known else "none"))
+    try:
+        hwucon.parse([], "--variant",
+                     reading["variant_set"] | set(name_list),
+                     given=reading["given"])
+    except ValueError as error:                      # two of one namespace
+        raise VariantRefused(str(error))
+    _SELECTION.extend(name_list)
+
+
+def variants_idle_note():
+    """
+    RETURN: str,  the NOTE naming the selected variants for which no
+                  section applied in anything read since the selection:
+                  the run was the one without them;
+            None, where every one applied somewhere, or none is selected.
+    """
+    idle = [name for name in _SELECTION if name not in _TRIGGERED]
+    if not idle: return None
+    return "NOTE: no section applied for variant(s) %s" % ", ".join(idle)
+
+
+def project_reading(directory, setup_f=False, platform=None):
+    """
+    RETURN: dict, the keyword arguments of 'hwucon.parse' with which hwut
+            reads a configuration standing in 'directory' ('platform' as in
+            'system_reading'): the variant of this system and those
+            '--variant' selected; the tables that declare the systems, and
+            the variants of the root above 'directory'.
+
+    'setup_f' says that the text IS that root's 'setup.conf': it declares
+    its variants itself. A bubble that does not declare a selected variant
+    is read without it.
+    """
+    reading = dict(system_reading(platform), triggered=_TRIGGERED)
+    root    = _root_above(directory)
+    if root is None: return reading
+    table = _declaration_of(root)
+    known = set(table.variants or ())
+    reading["variant_set"] = reading["variant_set"] \
+                             | (known & set(_SELECTION))
+    if known and not setup_f: reading["given"].append(table)
+    return reading
+
+
+def _root_above(directory):
+    """
+    RETURN: str, the nearest directory at or above 'directory' that holds
+                 'HWUT_ROOT/setup.conf';
+            None, where none does, or a transient ground ends the climb.
+    """
+    at = os.path.abspath(str(directory))
+    while True:
+        if os.path.isfile(os.path.join(at, ROOT_CONF_NAME)): return at
+        above = os.path.dirname(at)
+        if above == at \
+           or own_ground_f(at, (TRANSIENT_DIRECTORY_NAME,)): return None
+        at = above
+
+
+def _declaration_of(root):
+    """
+    RETURN: hwucon.ObjectNode, a symbol table without a key that declares
+            what '<root>/HWUT_ROOT/setup.conf' declares; it declares
+            nothing where the file does not read -- its faults are said by
+            who reads it for its content.
+    """
+    path = os.path.join(root, ROOT_CONF_NAME)
+    try:
+        stat  = os.stat(path)
+        stamp = (stat.st_mtime_ns, stat.st_size)
+        if root in _TABLE_DB and _TABLE_DB[root][0] == stamp:
+            return _TABLE_DB[root][1]
+        document, _ = hwucon.parse(
+            hwucon.source_lines(hwucon.read_text(path)), path,
+            given=[system_table()])
+        #  The parser counts what it was handed among the declared.
+        own   = tuple(path for path in document.variants or ()
+                      if path not in system_table().variants)
+        table = hwucon.ObjectNode(document.position, variants=own or None)
+    except (OSError, UnicodeDecodeError):
+        return hwucon.ObjectNode(hwucon.Position(1, 1))
+    _TABLE_DB[root] = (stamp, table)
+    return table
+
+
 def project_env(root, system=None):
     """
     RETURN: CEnv, what 'hwut { env { } }' in '<root>/HWUT_ROOT/setup.conf'
@@ -396,8 +525,8 @@ def project_env(root, system=None):
     ones stated above it, and the environment's.
     """
     root = os.path.realpath(root)
-    reading = system_reading(system)
-    variant = tuple(reading["variant_set"])
+    reading = project_reading(root, setup_f=True, platform=system)
+    variant = tuple(sorted(reading["variant_set"]))
     if (root, variant) in _ENV_DB: return _ENV_DB[(root, variant)]
     from .revision import root_block_entry
     entry = root_block_entry(root, "env", CommandRefused, reading)

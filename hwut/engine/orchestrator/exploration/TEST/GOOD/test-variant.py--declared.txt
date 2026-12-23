@@ -1,16 +1,10 @@
-
---- the groups, and their alternatives ---
-         cov      gcov, llvm
-         load     fast, slow
-
---- what each alternative states ---
-         fast   of group 'load '  executable -                timeout 30.0   memory None
-         gcov   of group 'cov  '  executable cov-app.exe      timeout None   memory 2048
-         llvm   of group 'cov  '  executable app-prof.exe     timeout None   memory 4096
-         slow   of group 'load '  executable -                timeout 600.0  memory None
-  OK  : the declaration reads without fault
-  OK  : every alternative of every group stands in ONE namespace
-  OK  : and each knows the group it belongs to
-  OK  : the groups are the dimensions the author drew
-SUCCESS: a group is a dimension; its alternatives configure one subspace.
+## header and root
+    TEST/test-shop.c fast: target %.exe, timeout 30.0, execute ./%.exe --mode fast
+    TEST/test-shop.c slow: target %.exe, timeout 30.0, execute ./%.exe --mode slow
+## 'hwut.conf'  --variant=OPT.O3
+    TEST/test-a.c None: target %-O3.exe, timeout 30.0, execute None
+## an inner root declares its own  --variant=MODE.SAFE
+    TEST/test-i.c None: target safe.exe, timeout None, execute None
+## ... and the outer one's are not its  --variant=OPT.O3
+    REFUSED: no variant 'OPT.O3' is declared; 'HWUT_ROOT/setup.conf' declares MODE.SAFE
 <hwut-end>

@@ -21,6 +21,7 @@ STDERR {
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [-p <platform>]... [--exclude-platform <platform>]...
                      [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
+                     [--variant=<ns.name,...>]
 }
 --- two words too many
 STATUS: 2
@@ -31,6 +32,7 @@ STDERR {
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [-p <platform>]... [--exclude-platform <platform>]...
                      [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
+                     [--variant=<ns.name,...>]
 }
 --- no application named at all
 STATUS: 2
@@ -41,5 +43,6 @@ STDERR {
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [-p <platform>]... [--exclude-platform <platform>]...
                      [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
+                     [--variant=<ns.name,...>]
 }
 <hwut-end>

@@ -1,0 +1,13 @@
+--- 
+    target: "%.exe"                       # test-v.c:2  => "test-v.exe"
+    execute: "$( ./%.exe 1 )"         # test-v.c:4  $"$( ./{build.target} 1 )"  => "$( ./test-v.exe 1 )"
+--- --variant=OPT.O3
+    target: "%-O3.exe"                    # test-v.c:3  => "test-v-O3.exe"
+    execute: "$( ./%-O3.exe 1 )"      # test-v.c:4  $"$( ./{build.target} 1 )"  => "$( ./test-v-O3.exe 1 )"
+--- --variant=OPT.O0
+    target: "%.exe"                       # test-v.c:2  => "test-v.exe"
+    execute: "$( ./%.exe 1 )"         # test-v.c:4  $"$( ./{build.target} 1 )"  => "$( ./test-v.exe 1 )"
+    NOTE: no section applied for variant(s) OPT.O0
+--- --variant=OPT.O9
+    REFUSED: no variant 'OPT.O9' is declared; 'HWUT_ROOT/setup.conf' declares OPT.O0, OPT.O3
+<hwut-end>

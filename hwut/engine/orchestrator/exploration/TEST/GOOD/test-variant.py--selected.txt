@@ -1,20 +1,16 @@
-
---- one alternative from each group ---
-         --variant=gcov,slow -> executable cov-app.exe  timeout 600.0  memory 2048
-
---- the other order says the same ---
-         --variant=slow,gcov -> executable cov-app.exe  timeout 600.0  memory 2048
-
---- one alone leaves the other dimension unstated ---
-         --variant=llvm      -> executable app-prof.exe  timeout None
-
---- no variant at all ---
-         --variant absent    -> build None  caps None
-  OK  : each dimension contributes what it states
-  OK  : and a field only one of them states survives the merge
-  OK  : ORDER CARRIES NO MEANING: the groups partitioned the space, so the two selections cannot meet on a field
-  OK  : an unnamed dimension states nothing -- the base stands
-  OK  : no name, no change
-  OK  : two names, two alternatives
-SUCCESS: a variant states differences; the base carries the rest.
+## the shop  --variant=OPT.O3
+    TEST/test-shop.c fast: target %-O3.exe, timeout 30.0, execute ./%-O3.exe --mode fast
+    TEST/test-shop.c slow: target %-O3.exe, timeout 30.0, execute ./%-O3.exe --mode slow
+## the shop  --variant=OPT.O0
+    TEST/test-shop.c fast: target %.exe, timeout 30.0, execute ./%.exe --mode fast
+    TEST/test-shop.c slow: target %.exe, timeout 30.0, execute ./%.exe --mode slow
+    NOTE: no section applied for variant(s) OPT.O0
+## the shop  --variant=OPT.O3,LOAD.SLOW
+    TEST/test-shop.c fast: target %-O3.exe, timeout 600.0, execute ./%-O3.exe --mode fast
+    TEST/test-shop.c slow: target %-O3.exe, timeout 600.0, execute ./%-O3.exe --mode slow
+## the shop  --variant=LOAD.SLOW, OPT.O3
+    TEST/test-shop.c fast: target %-O3.exe, timeout 600.0, execute ./%-O3.exe --mode fast
+    TEST/test-shop.c slow: target %-O3.exe, timeout 600.0, execute ./%-O3.exe --mode slow
+## one call for two choices, under the variant alone  --variant=OPT.O3
+    test-shop.c:7:35: TYPE: 'slow' makes the same call as 'fast': "$( ./test-shop-O3.exe --mode fast )"
 <hwut-end>

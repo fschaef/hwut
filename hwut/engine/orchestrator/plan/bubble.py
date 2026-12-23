@@ -199,7 +199,8 @@ def _conf_spec_tuple(outermost):
         if here == outermost: continue
         text = finder.conf_text(here)
         if text is None: continue
-        spec, _app_db, _fault_list = reader.read_conf(text, finder.CONF_NAME)
+        spec, _app_db, _fault_list = reader.read_conf(text, finder.CONF_NAME,
+                                                   here)
         if spec is not None: found.append((here, spec))
     return tuple(found)
 

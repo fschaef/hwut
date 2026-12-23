@@ -32,7 +32,7 @@
     exit 0
 >>> hwut.config.show --get requirements.names
     REFUSED: '--get requirements.names': the keys it answers are requirements.source
-    usage: hwut.config.show [<source file>] [--no-default] [--provenance] [--gnu] [-v|--verbose] [--directory=<path>] | hwut.config.show --root-conf-template | hwut.config.show --get requirements.source [--directory=<path>]
+    usage: hwut.config.show [<source file>] [--no-default] [--provenance] [--gnu] [-v|--verbose] [--variant=<ns.name,...>] [--directory=<path>] | hwut.config.show --root-conf-template | hwut.config.show --get requirements.source [--directory=<path>]
     exit 2
 --- an absolute 'source' is a fault of the root conf ------------
     'requirements.source' is '/etc/ids.csv': an absolute path -- the file is checked in with the tree => a path relative to 'HWUT_ROOT/'

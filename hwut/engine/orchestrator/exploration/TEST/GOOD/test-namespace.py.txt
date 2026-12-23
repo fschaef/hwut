@@ -25,6 +25,5 @@ target                   -         -         +         -         -         -    
 app_defaults             +         -         +         -         -         -         -       
 apps                     -         -         +         -         -         -         -       
 language-setup           +         -         -         -         -         -         -       
-variant_group            +         -         -         -         -         -         -       
 colors                   -         -         -         -         -         -         -       
 <hwut-end>
