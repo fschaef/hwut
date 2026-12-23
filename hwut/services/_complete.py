@@ -60,7 +60,7 @@ POSITIONAL_DB = {
 _WORD_RE   = re.compile(r"""("[^"]*"?|'[^']*'?|\S)+""")
 _MARKER_RE = re.compile(r"@hwut\s*\{")
 _NAME_RE   = re.compile(r"[A-Za-z0-9_.\-]+")
-HEAD_LINE_N = 8          # 'source_file_detector.HEAD_LINE_N'
+HEAD_LINE_N = 8          # 'auxiliary/hwucon_head.HEAD_LINE_N'
 STANDARD_LABEL_TUPLE = ("all", "meta")   # 'plan/label.py': universe, standard
 
 

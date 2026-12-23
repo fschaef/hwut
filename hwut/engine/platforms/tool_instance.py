@@ -42,6 +42,7 @@ path. S-3b moves the callers.
 ______________________________________________________________________________
 """
 from ...auxiliary import command
+from ...auxiliary.hwucon_facade import call_line
 
 from .platform import CStepResult, E_PlatformFailure, E_PlatformStage
 
@@ -93,7 +94,7 @@ class ToolInstance:
             if key not in spec: continue
             text = spec[key]
             try:
-                line = command.call_line(text, chain_f=False) \
+                line = call_line(text, chain_f=False) \
                        if isinstance(text, str) else None
             except command.CommandRefused as refusal:
                 fault_list.append((key, "tool '%s': %s" % (name, refusal)))
@@ -201,7 +202,7 @@ class ToolInstance:
         text = self.spec.get(key)
         if not text: return CStepResult.passed()
         try:
-            line = command.call_line(text, chain_f=False)
+            line = call_line(text, chain_f=False)
         except command.CommandRefused as refusal:
             return CStepResult.failed(_FAILURE_DB[key],
                                       "tool '%s': %s" % (self.name, refusal))

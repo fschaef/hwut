@@ -86,9 +86,9 @@ def shown(label, file_db, variant="", start="."):
                 for choice, p in app.choice_db.items():
                     print("    %s/%s %s: target %s, timeout %s, execute %s"
                           % (directory, app.source_file, choice,
-                             p.build.target if p.build else None,
+                             p.build.target.raw if p.build else None,
                              p.caps.timeout_sec if p.caps else None,
-                             p.execute))
+                             p.execute.raw if p.execute else None))
             fault_list.extend(result.fault_list)
         for fault in fault_list:
             print("    %s" % re.sub(r"OS\.\w+", "OS.*", str(fault)))

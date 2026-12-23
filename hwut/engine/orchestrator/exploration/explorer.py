@@ -24,8 +24,9 @@ from .fault         import Fault, E_FaultKind
 from .              import provenance
 from .configuration_tree import E_Origin
 from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
-                                 caps_platform_position_db, stem_expanded,
+                                 caps_platform_position_db,
                             TestParameters)
+from ....auxiliary.hwucon_facade import CText, CValues, call_text
 
 
 def _execute_interactive_refused(app):
@@ -87,7 +88,7 @@ def _target_refused(app, spec, directory_spec):
     file, position = _stated_at(spec, directory_spec, None, "build", app)
     return [Fault(E_FaultKind.TYPE, file, position,
                   "'build' states no target: build { framework: \"%s\", "
-                  "target: \"<file>\" }" % build.framework)]
+                  "target: \"<file>\" }" % build.framework.raw)]
 
 
 def _same_call_refused(app, spec, directory_spec):
@@ -105,7 +106,7 @@ def _same_call_refused(app, spec, directory_spec):
     choice_list_db = {}                    # shrunk call -> choices, as stated
     for choice, parameters in app.choice_db.items():
         if parameters.execute is None: continue
-        choice_list_db.setdefault(" ".join(parameters.execute.split()),
+        choice_list_db.setdefault(" ".join(parameters.execute.raw.split()),
                                   []).append(choice)
     fault_list = []
     for call, choice_list in choice_list_db.items():
@@ -115,10 +116,11 @@ def _same_call_refused(app, spec, directory_spec):
                                     "execute", app)
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, position,
-            "%s %s the same call as '%s': \"$( %s )\""
+            "%s %s the same call as '%s': \"%s\""
             % (", ".join("'%s'" % choice for choice in again),
                "makes" if len(again) == 1 else "make", first,
-               stem_expanded(call, app.source_file))))
+               call_text(CText(call).filled(
+                   CValues.of_source(app.source_file))))))
     return fault_list
 
 

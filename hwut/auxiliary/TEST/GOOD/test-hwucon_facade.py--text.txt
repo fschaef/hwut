@@ -1,0 +1,17 @@
+## a text
+    hwut {   (1:1)
+        title: 'A page'   (2:5)
+        caps {   (3:5)
+            timeout_sec: 20   (3:12)
+## the same, read for '@OS.ONE'
+    hwut {   (1:1)
+        title: 'A page'   (2:5)
+        caps {   (3:5)
+            timeout_sec: 5   (4:22)
+## a variant that nobody declares
+    RAISED ValueError
+## a key without a value
+    a: 1   (1:1)
+    FAULT x.conf:2:3: SYNTAX: a value is missing after ':'; nothing is written 'null'
+## nothing
+<hwut-end>

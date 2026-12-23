@@ -47,10 +47,10 @@ class SpecificationBuildInterview(I_BuildInterview):
         for case in case_list:
             build = case.parameters.build
             if build is None or build.framework is None: continue
-            key = (case.source_file, build.framework)
+            key = (case.source_file, build.framework.raw)
             if key not in index_db:
                 index_db[key] = len(action_list)
-                action_list.append(("%s %s" % (build.framework,
+                action_list.append(("%s %s" % (build.framework.raw,
                                                case.source_file), []))
             action_list[index_db[key]][1].append((case.source_file,
                                                   case.choice))

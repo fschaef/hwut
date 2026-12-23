@@ -13,10 +13,10 @@ nothing was.
 where fields carry underscores.
 ______________________________________________________________________________
 """
-import os
 from dataclasses import dataclass, replace
 from enum        import Enum, auto
 
+from ....auxiliary.hwucon_facade import CText
 from .fault      import Position
 
 
@@ -160,20 +160,6 @@ class Caps(_Scope):
                      and getattr(self, name) is not None)
 
 
-def stem_expanded(text, source_file):
-    """
-    RETURN: str, 'text' with every '%' replaced by the STEM of
-            'source_file' -- 'test-parse.c' gives 'test-parse' -- and
-            '%%' by one literal '%' (R-74).
-
-    hwut'S ONE VARIABLE, put in when the tree is evaluated, never by
-    HWUCON; it holds in 'build.framework', 'build.target', 'execute' and
-    'coverage_target' (intend/66).
-    """
-    stem = os.path.splitext(os.path.basename(source_file))[0]
-    return text.replace("%%", "\0").replace("%", stem).replace("\0", "%")
-
-
 #  THE FRAMEWORKS A RUN CAN DRIVE -- the one list; the run's adapter maps
 #  each to its build system, and a header naming another is a fault at
 #  the header (the book's D-23), never an assertion at the run.
@@ -194,8 +180,8 @@ class Build(_Scope):
     '%' in 'framework' and 'target' is the SOURCE FILE'S STEM (R-74).
     The coverage target is NOT here: it is the language's word,
     'language-setup.<lang>.coverage_target' (R-73)."""
-    framework:  str  | None = None
-    target:     str  | None = None
+    framework:  CText | None = None
+    target:     CText | None = None
     caps:       Caps | None = None
 
 
@@ -298,7 +284,7 @@ class TestParameters(_Scope):
     diff_display_parameters: DiffDisplayParameters | None = None
     same:        bool  | None = None
     interactive: bool  | None = None
-    execute:     str   | None = None
+    execute:     CText | None = None
     #  WHAT THE TEST PRODUCES (todo-1). None: '<stdout>' alone.
     #  A stated tuple names the subjects in order; '<stdout>' is the
     #  ONE special name marking the channel, every other entry a FILE
@@ -370,7 +356,7 @@ class LanguageSetup:
     interpreter:     str | None = None
     coverage:        str | None = None
     coverage_format: str | None = None
-    coverage_target: str | None = None
+    coverage_target: CText | None = None
 
 
 @dataclass(frozen=True, slots=True)

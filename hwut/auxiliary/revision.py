@@ -42,7 +42,7 @@ import re
 import subprocess
 from dataclasses import dataclass
 
-from ..hwucon  import parser as hwucon
+from .         import hwucon_facade as hwucon
 from .         import command as command_line
 from .no_entry import ROOT_CONF_NAME
 
@@ -114,7 +114,7 @@ def _value(key, value, root):
     """
     #  CmdScheme CAPTURE (intend/65): text, or ONE call as a whole.
     try:
-        command = command_line.call_line(value)
+        command = hwucon.call_line(value)
     except command_line.CommandRefused as refusal:
         raise RevisionRefused(
             "REFUSED: 'get_data.%s': %s\n"
@@ -169,16 +169,15 @@ def root_block_entry(root, name, refusal, reading=None):
            else "REFUSED: "
     #  READ AS HWUCON READS A FILE (README H-67): a byte order mark is no
     #  part of it, UTF-16 is read by its mark, every line end is one.
+    if reading is None:
+        reading = command_line.project_reading(root, setup_f=True)
     try:
-        text = hwucon.read_text(os.path.join(root, ROOT_CONF_NAME))
+        document, fault_list = hwucon.read_file(
+                                   os.path.join(root, ROOT_CONF_NAME),
+                                   ROOT_CONF_NAME, **reading)
     except (OSError, UnicodeDecodeError) as error:
         raise refusal("%s%s cannot be read -- %s"
                       % (said, ROOT_CONF_NAME, error))
-    line_list = hwucon.source_lines(text)
-    if reading is None:
-        reading = command_line.project_reading(root, setup_f=True)
-    document, fault_list = hwucon.parse(line_list, ROOT_CONF_NAME,
-                                            **reading)
     if fault_list:
         raise refusal("%s%s does not parse -- %s"
                       % (said, ROOT_CONF_NAME,
@@ -194,7 +193,7 @@ def command_of(value):
     None, where 'value' is FIXED -- or no call as a whole (CAPTURE,
     intend/65: the reader that runs it refuses that)."""
     try:
-        return command_line.call_line(value)
+        return hwucon.call_line(value)
     except command_line.CommandRefused:
         return None
 

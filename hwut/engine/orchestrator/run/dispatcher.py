@@ -251,7 +251,7 @@ class TestRunDispatcher(CDoorDispatcher):
                     build = parameters.build
                     break
             if build is None: continue
-            action = "%s %s" % (build.framework, app.source_file)
+            action = "%s %s" % (build.framework.raw, app.source_file)
             self.build_db[action] = self.config_db[app.source_file]
         self.session_db = {}
         self.report_db  = {}

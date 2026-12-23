@@ -57,6 +57,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.hwucon_facade import CText  # noqa E402
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.auxiliary.shown_path import marked_path, shown_path  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
@@ -303,7 +304,7 @@ def test_no_target():
         build          = BuildConfig(E_BuildSystem.MAKE, ["test-app.exe"]),
         choice_db      = {None: TestChoiceConfiguration(caps=plain_caps)})
     declared   = LanguageSetup(coverage=("witness",),
-                               coverage_target="%.cov.exe")
+                               coverage_target=CText("%.cov.exe"))
     undeclared = LanguageSetup(coverage=("witness",))
     plain      = CoverageSetup(reader=WitnessFramework(),
                                config=CoverageConfig())

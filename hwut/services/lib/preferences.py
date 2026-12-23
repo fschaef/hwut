@@ -45,7 +45,7 @@ from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 
-from ...hwucon import parser as hwucon
+from ...auxiliary import hwucon_facade as hwucon
 from ...auxiliary.command import system_reading
 from ...engine.display.colour import (word_list_valid, sgr, paint,   # noqa: F401
                                        toolkit_style, ELEMENT_ROLE_DB)
@@ -112,9 +112,7 @@ def _read(path, known_set):
     if not os.path.isfile(path): return {}, []
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         text = fh.read()
-    from ...engine.orchestrator.exploration import unwrapper
-    document, fault_list = hwucon.parse(unwrapper.plain_lines(text), path,
-                                            **system_reading())
+    document, fault_list = hwucon.read_text(text, path, **system_reading())
     if fault_list:
         fault = fault_list[0]
         return {}, ["NOTE: %s:%i: preferences ignored -- %s"

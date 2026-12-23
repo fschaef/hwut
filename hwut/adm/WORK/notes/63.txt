@@ -176,3 +176,57 @@ S-3b -- WHAT MOVING THE CALLERS TOUCHES (measured on e441d02):
                                            __init__.py (of, kinds)
   test pages constructing kinds: run/TEST test-board, test-remote-host,
   test-ssh-host; platforms/TEST test-container.
+
+==============================================================================
+S-0a BUILT -- 2026-12-23, on 9e9b1475109647421acb26d64328075e02bc9932
+             (branch 26y12m23d-15h15-intend-63-s0a-hwucon-facade)
+==============================================================================
+THE FACADE OVER HWUCON (spec/63 section 2, intend/63 H-36). Behaviour is
+unchanged.
+
+BUILT:
+  auxiliary/hwucon_facade.py  the one module of hwut that imports
+                              'hwucon.parser'. Three questions: 'read_text',
+                              'read_file', 'read_head'; the tree's types and
+                              'givens', 'symbol_table', 'key_text',
+                              'key_place', 'path_written' handed on.
+                              'CText' (raw, filled), 'CValues' (stem).
+                              '$( )': 'call_line', 'call_text' (H-40; from
+                              'command.py', which keeps the words, the
+                              program and the start).
+  auxiliary/hwucon_head.py    behind it (H-40): 'extract_hwucon_code' gives
+                              the text of a head and the way back. It is
+                              'exploration/source_file_detector.py' and
+                              'unwrapper.py', both gone from there:
+                              'auxiliary' may not import the engine.
+  'execute', 'build.framework', 'build.target', 'coverage_target' hold a
+  CText (D-3). 'stem_expanded' (configuration_tree) and 'plain_lines'
+  (unwrapper) are gone: the facade does both.
+  adm/LAYERING.txt            'engine/* -> hwucon', 'services* -> hwucon' gone.
+
+A CText REFUSES 'str()' (TypeError): a text used without its variables put in
+fails where it is used. Its 'repr' is that of the raw text, so a record
+printed for a reader reads as before; the suites that print records keep page
+and nominal.
+
+THE WAY BACK (H-40). The facade parses the text taken out as any text, then
+builds the tree anew with every place in the source file; 'SourceLine' is
+needed by nobody but the converter. Two things it has to know, MEASURED:
+  - a list relation ('~[ {FLAGS}, "-c" ]') takes NODES OUT OF A SYMBOL TABLE
+    into the tree; their places are of the table's file and stay;
+  - HWUCON reads a thousand levels: no recursion.
+MEASURED against 9e9b1475: 510 heads of the tree and 12000 damaged ones, 4584
+readings with faults: trees, places and messages alike in all. It costs
+0.2 ms a header (519 headers: 0.23 s -> 0.33 s).
+
+THE ONE EXCEPTION (Frank-Rene, 2026-12-23): 'adm/hwucon_convert.py' makes the
+'SourceLine's that 'hwucon/convert.py' puts its edits back by; it goes with
+the migration.
+
+FOR spec/67 S-1: how HWUCON is given a text stands in the bodies of
+'read_text' and 'read_file' and nowhere else. One wish of spec/67 is more than
+that: its D-7 (preferences with a byte that is no UTF-8 are ignored with a
+NOTE) needs 'services/lib/preferences.py' to ask 'read_file'; today it reads
+with 'errors="replace"' and hands over a text.
+
+NOT AS THE SPEC SAID: the nominals of 'test-import_graph.sh' did not move.

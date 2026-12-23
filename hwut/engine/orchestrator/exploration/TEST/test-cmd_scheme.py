@@ -27,8 +27,8 @@ command    'execute', 'deploy' and 'deploy { flash }': one call; refused
 prefix     'interpreter' of 'language-setup': one call; refused bare.
 capture    'get_data.revision' and '.local_changes_detect': text, or one
            call; refused -- text around a call, two calls.
-call_line  'command.call_line' itself: none, one, blanks around, several,
-           text around, empty, never closed, a ')' inside quotes.
+call_line  'hwucon_facade.call_line' itself: none, one, blanks around,
+           several, text around, empty, never closed, a ')' inside quotes.
 ______________________________________________________________________________
 """
 import sys
@@ -36,6 +36,7 @@ import sys
 import config                                            # noqa: F401
 
 from hwut.auxiliary import command as command_line
+from hwut.auxiliary.hwucon_facade import call_line as call_line_of
 from hwut.engine.orchestrator.exploration import reader
 
 
@@ -144,7 +145,7 @@ def call_line():
                  "$(never closed", "$(tool 'never closed)"):
         print("## %r" % text)
         try:
-            print("    %r" % (command_line.call_line(text),))
+            print("    %r" % (call_line_of(text),))
         except command_line.CommandRefused as refusal:
             print("    REFUSED: %s" % refusal)
 

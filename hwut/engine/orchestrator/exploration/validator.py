@@ -23,10 +23,12 @@ from hwut.auxiliary.requirement_spelling import refusal_text, successor_of
 import re
 
 from .fault         import Fault, E_FaultKind
-from ....hwucon.parser import (ScalarNode,
-                               ListNode,
-                               ObjectNode,
-                               key_place, path_written)
+from ....auxiliary.hwucon_facade import (CText,
+                                         call_line, call_text,
+                                         ScalarNode,
+                                         ListNode,
+                                         ObjectNode,
+                                         key_place, path_written)
 from ...bookkeeper.api import BOOK_FORBIDDEN_IN_NAME
 from ...compare.api import constraint_fault_of
 from ...              import platforms
@@ -706,7 +708,7 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
         if value is not None: parameter_db["pype"] = value
     elif key == "execute":
         value = _execute(entry, file, fault_list)
-        if value is not None: parameter_db["execute"] = value
+        if value is not None: parameter_db["execute"] = CText(value)
     elif key == "tolerance":
         value = _tolerance(entry, file, fault_list)
         if value is not None: parameter_db["tolerance"] = value
@@ -913,7 +915,7 @@ def _build(entry, file, fault_list):
                                           _position_of(inner.node, inner),
                                           fault_list):
                 continue
-            field_db[inner.key] = value
+            field_db[inner.key] = CText(value)
         elif inner.key == "caps":
             value = _caps(inner, file, fault_list)
             if value is not None: field_db["caps"] = value
@@ -1579,7 +1581,7 @@ def _language_setup(entry, file, fault_list):
                 if value is not None: field_db["interpreter"] = value
             elif inner.key == "coverage_target":
                 value = _string(inner, file, fault_list)
-                if value is not None: field_db[inner.key] = value
+                if value is not None: field_db[inner.key] = CText(value)
             elif inner.key == "coverage":
                 if isinstance(inner.node, ListNode):
                     fault_list.append(Fault(
@@ -1737,7 +1739,7 @@ def _nothing_stated(entry, file, fault_list):
 #  CmdScheme (intend/65): '$( )' CALLS, NOTHING ELSE DOES. Per key that
 #  calls, the form its value must have; checked here, where the tree is
 #  read, before anything runs. An ELEMENT is one string that is one call
-#  as a whole ('command.call_line'), its inside split by C-1.
+#  as a whole ('hwucon_facade.call_line'), its inside split by C-1.
 #
 #      COMMANDS   an ELEMENT, or a list of them: a chain, run in order
 #      COMMAND    exactly one ELEMENT
@@ -1764,15 +1766,16 @@ def call_fault(key, text, scheme):
     """
     from ....auxiliary import command as command_line
     try:
-        line = command_line.call_line(text, chain_f=(scheme == COMMANDS))
+        line = call_line(text, chain_f=(scheme == COMMANDS))
         if line is not None:
             command_line.word_list(line)
     except command_line.CommandRefused as refusal:
         return "'%s': %s" % (key, " ".join(part.strip() for part
                                            in str(refusal).splitlines()))
     if line is None and scheme != CAPTURE:
-        return ("'%s' is a call: write \"$( %s )\" (intend/65)"
-                % (key, text.strip() or "<program> <argument>..."))
+        return ("'%s' is a call: write \"%s\" (intend/65)"
+                % (key, call_text(text.strip()
+                                  or "<program> <argument>...")))
     return None
 
 
@@ -1815,8 +1818,7 @@ def _calls(entry, file, fault_list, scheme, key=None):
     if faulty_f: return None
     if scheme == COMMANDS: return tuple(element_list)
     if scheme == CAPTURE:  return element_list[0]
-    from ....auxiliary import command as command_line
-    return command_line.call_line(element_list[0])
+    return call_line(element_list[0])
 
 
 def _string(entry, file, fault_list):

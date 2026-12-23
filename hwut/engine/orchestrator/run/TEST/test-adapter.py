@@ -67,6 +67,7 @@ import dataclasses
 import sys
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.hwucon_facade import CText
 from hwut.engine.orchestrator.exploration.configuration_tree import (
                                                   Build, Caps, Deploy,
                                                   CTestApp, E_Origin,
@@ -130,8 +131,8 @@ def _stated_value(member):
     parameter must be PLACED here, never silently skipped.
     """
     match member.name:
-        case "build":       return Build(framework="make",
-                                         target="app")
+        case "build":       return Build(framework=CText("make"),
+                                         target=CText("app"))
         case "deploy":      return Deploy(flash="./flash.sh uut.img")
         case "requires":    return ("iverilog",)
         case "caps":        return Caps(timeout_sec=11)
@@ -149,7 +150,7 @@ def _stated_value(member):
         case "tolerance.regions":        return False
         case "same":        return True
         case "interactive": return True
-        case "execute":     return "./run-me --now"
+        case "execute":     return CText("./run-me --now")
         case "output":      return ("<stdout>", "extra.log")
         case "features":    return ("line-pairing",)
         case "exit":        return 3

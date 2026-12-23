@@ -45,10 +45,10 @@ this choice's own word (see provenance.py).
                     them.
 ______________________________________________________________________________
 """
-from ....hwucon.parser import key_text
+from ....auxiliary.hwucon_facade import CText, CValues, call_text, key_text
 from .relation      import RELATION, default_of, doc_of
 from .configuration_tree import E_Origin, NO_LIMIT
-from .configuration_tree import KEY_TO_FIELD, ROOT_ONLY_KEY_SET, stem_expanded
+from .configuration_tree import KEY_TO_FIELD, ROOT_ONLY_KEY_SET
 from ....auxiliary.shown_path import shown_path
 
 _INDENT      = "    "
@@ -357,15 +357,14 @@ def _default_f(origin):
 #  WHAT THE TREE HOLDS of a call is the line inside its '$( )': printed as
 #  a specification writes it, so it reads back (X-PRINTED).
 _CALL_KEY_SET = ("execute", "deploy.flash")
-#  THE KEYS '%' HOLDS IN (R-74, R-112), of those a header states.
-_STEM_KEY_SET = ("execute", "build.framework", "build.target")
 
 
 def _as_written(key, value):
     """RETURN: the value of parameter 'key' as a specification writes it:
     a call inside its '$( )', any other as it is."""
+    if isinstance(value, CText): value = value.raw
     if key in _CALL_KEY_SET and isinstance(value, str):
-        return "$( %s )" % value
+        return call_text(value)
     return value
 
 
@@ -376,10 +375,10 @@ def _made_text(key, value, source_file):
                   stem for its '%';
             None, where no '%' stands in it, or the file is not known.
     """
-    if key not in _STEM_KEY_SET or source_file is None: return None
-    if not isinstance(value, str) or "%" not in value:  return None
+    if not isinstance(value, CText) or source_file is None: return None
+    if not value.variable_f():                              return None
     return "=> %s" % value_text(_as_written(
-                         key, stem_expanded(value, source_file)))
+                         key, value.filled(CValues.of_source(source_file))))
 
 
 def _line(name, value, origin, depth, provenance_f=False, gnu_f=False,

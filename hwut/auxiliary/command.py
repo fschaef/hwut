@@ -28,7 +28,6 @@ shell for hwut's own sake.
     system_reading()   how hwut reads every configuration: for this
                        system's variant, with the systems declared
     project_env()      'env { }' of a root, read once per root and process
-    call_line()        a string that is one '$( <command line> )' -> the line
     argv()             a command line -> the argv hwut starts
     resolve()          a program's name -> the file hwut starts
     run()              a command line run to its end, output captured
@@ -56,7 +55,8 @@ import subprocess
 import sys
 from dataclasses import dataclass
 
-from ..hwucon  import parser as hwucon
+from .         import hwucon_facade as hwucon
+from .hwucon_facade import CommandRefused
 from .no_entry import (ROOT_CONF_NAME, TRANSIENT_DIRECTORY_NAME,
                        own_ground_f)
 
@@ -68,13 +68,7 @@ _SHELL_SIGN_DB = {
     "$": "'$' outside '${NAME}'", "*": "a wildcard", "?": "a wildcard",
 }
 _VARIABLE_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
-_COMMAND_OPEN = "$("
 _REMEDY = "'<interpreter> <script>'"
-
-
-class CommandRefused(Exception):
-    """A command line that cannot be started as stated: its text is what
-    is wrong and the remedy, ready to stand behind 'REFUSED: '."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,75 +212,6 @@ def argv(line, cwd, env=None, call_db=None):
     return [program] + expanded[1:]
 
 
-def _piece_list(text):
-    """
-    RETURN: list[(bool, str)], the string value 'text' cut at its
-                 '$( <command line> )': (True, <command line>) for each,
-                 in order, (False, <text>) for what stands between
-            raises CommandRefused, where a '$(' is never closed.
-    A ')' inside quotes belongs to the command line, not to the '$( )'.
-    """
-    answer, i = [], 0
-    while True:
-        begin = text.find(_COMMAND_OPEN, i)
-        if begin == -1:
-            if text[i:]: answer.append((False, text[i:]))
-            return answer
-        #  THE ')' THAT CLOSES stands outside quotes: a quoted one is
-        #  the command's own ("... -c 'f(x)'").
-        end, quote = -1, None
-        for k in range(begin + len(_COMMAND_OPEN), len(text)):
-            c = text[k]
-            if quote is not None:
-                if c == quote: quote = None
-            elif c in "\"'": quote = c
-            elif c == ")":
-                end = k
-                break
-        if end == -1:
-            raise CommandRefused("'%s': a '$(' is never closed" % text)
-        if text[i:begin]: answer.append((False, text[i:begin]))
-        answer.append((True, text[begin + len(_COMMAND_OPEN):end].strip()))
-        i = end + 1
-
-
-def call_line(text, chain_f=True):
-    """
-    RETURN: str,  the command line of 'text' where 'text' is ONE call as a
-                  whole -- '$( <command line> )', blanks around allowed
-                  (intend/65 CmdScheme, ELEMENT);
-            None, where 'text' states no '$(' -- a string, nothing runs;
-            raises CommandRefused, where it holds a '$(' but is not one
-                  call as a whole: several in one string, text around
-                  one, one never closed, or one with nothing inside.
-    '$( )' CALLS; NOTHING ELSE DOES (intend/65). A chain is a list of
-    such strings, one call each -- never several in one. 'chain_f' says
-    whether the key takes a chain: the remedy names the list, or not.
-    """
-    if _COMMAND_OPEN not in text: return None
-    piece_list = _piece_list(text)
-    call_list  = [piece for call_f, piece in piece_list if call_f]
-    text_list  = [piece for call_f, piece in piece_list
-                  if not call_f and piece.strip()]
-    if len(call_list) > 1 and not chain_f:
-        raise CommandRefused(
-            "'%s': %i calls in one string -- it takes one call, the "
-            "whole string" % (text, len(call_list)))
-    if len(call_list) > 1:
-        raise CommandRefused(
-            "'%s': %i calls in one string -- a chain is a list, one "
-            "'$( )' per element: [%s]"
-            % (text, len(call_list),
-               ", ".join('"$( %s )"' % line for line in call_list)))
-    if text_list:
-        raise CommandRefused(
-            "'%s': text around its '$( )' -- a call is the whole string"
-            % text)
-    if not call_list[0]:
-        raise CommandRefused("'%s': a '$( )' with nothing inside" % text)
-    return call_list[0]
-
-
 def run(line, cwd, env=None, call_db=None, timeout=None, input=None):
     """
     RETURN: CompletedProcess, the command line 'line' run to its end in
@@ -334,8 +259,7 @@ def system_table():
     systems ('SYSTEM_DECLARATION') and holds no key -- handed to every
     parse of a configuration ('system_reading')."""
     if not _SYSTEM_TABLE:
-        document, _ = hwucon.parse(
-            hwucon.source_lines(SYSTEM_DECLARATION), "<hwut>")
+        document, _ = hwucon.read_text(SYSTEM_DECLARATION, "<hwut>")
         _SYSTEM_TABLE.append(hwucon.givens(document))
     return _SYSTEM_TABLE[0]
 
@@ -359,12 +283,12 @@ def system_variant(platform=None):
 
 def system_reading(platform=None):
     """
-    RETURN: dict, the keyword arguments of 'hwucon.parse' with which
-            hwut reads a configuration: 'variant_set', this system's
+    RETURN: dict, the reading ('hwucon_facade') with which hwut reads a
+            configuration: 'variant_set', this system's
             variant (none where 'system_variant' gives None), 'given',
             the table that declares the systems.
 
-        document, fault_list = hwucon.parse(line_list, file,
+        document, fault_list = hwucon.read_text(text, file,
                                                 **system_reading())
     """
     variant = system_variant(platform)
@@ -416,9 +340,9 @@ def variants_selected(text, directory):
                 % (name, ROOT_CONF_NAME,
                    ", ".join(known) if known else "none"))
     try:
-        hwucon.parse([], "--variant",
-                     reading["variant_set"] | set(name_list),
-                     given=reading["given"])
+        hwucon.read_text("", "--variant",
+                         variant_set=reading["variant_set"] | set(name_list),
+                         given=reading["given"])
     except ValueError as error:                      # two of one namespace
         raise VariantRefused(str(error))
     _SELECTION.extend(name_list)
@@ -438,7 +362,7 @@ def variants_idle_note():
 
 def project_reading(directory, setup_f=False, platform=None):
     """
-    RETURN: dict, the keyword arguments of 'hwucon.parse' with which hwut
+    RETURN: dict, the reading ('hwucon_facade') with which hwut
             reads a configuration standing in 'directory' ('platform' as in
             'system_reading'): the variant of this system and those
             '--variant' selected; the tables that declare the systems, and
@@ -487,9 +411,7 @@ def _declaration_of(root):
         stamp = (stat.st_mtime_ns, stat.st_size)
         if root in _TABLE_DB and _TABLE_DB[root][0] == stamp:
             return _TABLE_DB[root][1]
-        document, _ = hwucon.parse(
-            hwucon.source_lines(hwucon.read_text(path)), path,
-            given=[system_table()])
+        document, _ = hwucon.read_file(path, given=[system_table()])
         #  The parser counts what it was handed among the declared.
         own   = tuple(path for path in document.variants or ()
                       if path not in system_table().variants)

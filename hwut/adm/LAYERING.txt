@@ -91,8 +91,11 @@ SEALED auxiliary
 
 #  HWUCON, THE LANGUAGE OF EVERY CONF, REACHES NOTHING OF HWUT (intend/67):
 #  its parser stands in 'hwucon/parser.py', below the foundation, so that
-#  'hwucon' can become a repository of its own. Whoever reads a conf may
-#  reach it, 'auxiliary' included. A seal is silent about an import from one
+#  'hwucon' can become a repository of its own. ONE MODULE OF HWUT READS
+#  WITH IT, 'auxiliary/hwucon_facade.py' (intend/63 H-36); the engine and the
+#  faces ask that one, and no rule here lets them past it. That it is one
+#  module within 'auxiliary' too is held by 'auxiliary/TEST/
+#  test-hwucon_facade.py bottleneck'. A seal is silent about an import from one
 #  sealed component into another; what refuses 'hwucon -> auxiliary' is that
 #  no rule here permits it.
 SEALED hwucon
@@ -120,7 +123,6 @@ adm/packaging       -> adm
 #  another in one direction.
 engine/*            -> adm
 engine/*            -> auxiliary
-engine/*            -> hwucon
 engine/*            -> support/test_writing
 
 engine/bookkeeper   -> engine/compare
@@ -160,7 +162,6 @@ engine/orchestrator -> engine/platforms
 #  THE FACES rest on everything, and nothing rests on them.
 services*           -> adm
 services*           -> auxiliary
-services*           -> hwucon
 services*           -> engine/*
 services*           -> support/test_writing
 

@@ -1,0 +1,22 @@
+## UTF-8
+    a: 'grün'   (1:1)
+    b: 2   (2:1)
+## UTF-8 with a byte order mark
+    a: 'grün'   (1:1)
+    b: 2   (2:1)
+## UTF-16 with a byte order mark
+    a: 'grün'   (1:1)
+    b: 2   (2:1)
+## line ends of Windows
+    a: 'grün'   (1:1)
+    b: 2   (2:1)
+## a fault, the file under its own name
+    a: 1   (1:1)
+    FAULT x.conf:2:3: SYNTAX: a value is missing after ':'; nothing is written 'null'
+## bytes that are no text
+    RAISED UnicodeDecodeError
+## a fault, no name given: it carries the path
+    True
+## no such file
+    RAISED FileNotFoundError
+<hwut-end>

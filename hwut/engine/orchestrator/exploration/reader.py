@@ -3,11 +3,11 @@ ______________________________________________________________________________
 
 PURPOSE: One file through the reading pipeline:
 
-    detect -> unwrap -> parse -> validate -> plain record
+    extract -> parse -> validate -> plain record
 
-The parser is that of the language, 'hwucon/parser.py'; it
-states its own faults. They are converted here into the engine's, one for
-one, positions carried.
+The parser is that of the language, 'hwucon/parser.py', reached through
+'auxiliary/hwucon_facade.py'; it states its own faults. They are converted
+here into the engine's, one for one, positions carried.
 
 Faults are values; both a record and faults may come back from one file --
 a header that parses but names an unknown key yields the record for the
@@ -15,10 +15,8 @@ keys that were good and a fault for the one that was not. Whether such a
 record is usable is the explorer's call, not this reader's.
 ______________________________________________________________________________
 """
-from ....hwucon import parser as hwucon
+from ....auxiliary import hwucon_facade as hwucon
 
-from .      import source_file_detector
-from .      import unwrapper
 from .      import validator
 from .fault import Fault, E_FaultKind, Position
 from ....auxiliary.command import project_reading, system_reading
@@ -36,12 +34,11 @@ def read_header(text, file, directory=None):
     the root above ('command.project_reading'); None, for this system's
     alone.
     """
-    region = source_file_detector.detect(text)
-    if region is None: return None, []
+    extract = hwucon.extract_hwucon_code(text)
+    if extract is None: return None, []
 
-    line_list             = unwrapper.unwrap(text, region)
-    document, parse_faults = hwucon.parse(line_list, file,
-                                          **_reading(directory))
+    document, parse_faults = hwucon.read_head(extract, file,
+                                              **_reading(directory))
     fault_list             = [_converted(f) for f in parse_faults]
 
     hwut_node = validator.document_hwut_node(document, file, fault_list)
@@ -67,9 +64,8 @@ def read_conf(text, file, directory=None, setup_f=False):
     'directory' as in 'read_header'; 'setup_f': the text is the
     'HWUT_ROOT/setup.conf' of that directory.
     """
-    line_list             = unwrapper.plain_lines(text)
-    document, parse_faults = hwucon.parse(line_list, file,
-                                          **_reading(directory, setup_f))
+    document, parse_faults = hwucon.read_text(text, file,
+                                              **_reading(directory, setup_f))
     fault_list             = [_converted(f) for f in parse_faults]
 
     hwut_node = validator.document_hwut_node(document, file, fault_list)
@@ -78,7 +74,7 @@ def read_conf(text, file, directory=None, setup_f=False):
     spec, app_db, more = validator.validate_conf(hwut_node, file)
     fault_list.extend(more)
     if spec is not None and spec.skip_db:
-        fault = _plain_skip_fault(line_list, file,
+        fault = _plain_skip_fault(text, file,
                                   _reading(directory, setup_f))
         if fault is not None:
             fault_list.append(fault)
@@ -86,7 +82,7 @@ def read_conf(text, file, directory=None, setup_f=False):
     return spec, app_db, fault_list
 
 
-def _plain_skip_fault(line_list, file, reading):
+def _plain_skip_fault(text, file, reading):
     """
     RETURN: Fault, where 'skip' names a case in 'hwut { }' itself, outside
                    every '@OS.<SYSTEM> { }': it would hold on every
@@ -95,9 +91,9 @@ def _plain_skip_fault(line_list, file, reading):
                    adapts, is none;
             None, else.
     """
-    document, _fault_list = hwucon.parse(line_list, file,
-                                         **dict(reading,
-                                                variant_set=set()))
+    document, _fault_list = hwucon.read_text(text, file,
+                                             **dict(reading,
+                                                    variant_set=set()))
     node = validator.document_hwut_node(document, file, [])
     if node is None: return None
     for entry in node.entry_list:

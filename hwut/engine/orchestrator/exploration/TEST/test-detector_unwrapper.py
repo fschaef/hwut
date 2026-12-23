@@ -54,8 +54,8 @@ ______________________________________________________________________________
 import sys
 from config import HwutRunner                                # noqa: F401
 
-from hwut.engine.orchestrator.exploration.source_file_detector import detect
-from hwut.engine.orchestrator.exploration.unwrapper import unwrap
+from hwut.auxiliary.hwucon_facade import detect_head as detect
+from hwut.auxiliary.hwucon_facade import extract_hwucon_code
 
 
 def banner(label):
@@ -72,9 +72,8 @@ def show(text):
         print("no region")
         return
     print("marker at %d:%d" % (region.line, region.column))
-    for line in unwrap(text, region):
-        print("line %2d  stripped %d  |%s|"
-              % (line.line, line.column_offset, line.text))
+    for line, line_n, offset in extract_hwucon_code(text).line_list():
+        print("line %2d  stripped %d  |%s|" % (line_n, offset, line))
 
 
 def test_detect():

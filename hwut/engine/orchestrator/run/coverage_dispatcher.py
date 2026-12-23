@@ -43,7 +43,7 @@ from ...coverage.api                  import (OUTCOME_OK, CoverageConfig,
                                               CoverageRefused,
                                               CoverageTraceDb,
                                               serving_framework)
-from ..exploration.configuration_tree import stem_expanded
+from ....auxiliary.hwucon_facade import CValues
 from .dispatcher                      import TestRunDispatcher
 
 
@@ -100,8 +100,8 @@ def coverage_configuration_of(configuration, setup, entry):
     exchange = lambda call: call
     if build is not None:
         target          = build.target_list[0]
-        coverage_target = stem_expanded(entry.coverage_target,
-                                        configuration.source_file)
+        coverage_target = entry.coverage_target.filled(
+                              CValues.of_source(configuration.source_file))
         exchange        = lambda call: _call_naming(call, target,
                                                     coverage_target)
         build = BuildConfig(build.build_system, [coverage_target],

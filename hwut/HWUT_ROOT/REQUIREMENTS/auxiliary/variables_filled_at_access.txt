@@ -1,0 +1,2 @@
+A text of a configuration that may name a variable of hwut keeps the text as written beside the text with the variables put in; the variables are put in at the access, for the test at hand: '%' the stem of its source file, '%%' one '%'. HWUCON knows none of them.
+Ruled 2026-12-23; intend/63 H-36, spec/63 section 2.

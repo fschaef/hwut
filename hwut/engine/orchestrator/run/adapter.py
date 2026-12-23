@@ -22,8 +22,7 @@ from dataclasses import replace
 
 from ...bookkeeper.api  import StoreConfig
 from ..exploration.selection import naming_of           # noqa: F401
-from ..exploration.configuration_tree import (BUILD_FRAMEWORK_TUPLE, NO_LIMIT,
-                                              stem_expanded)
+from ..exploration.configuration_tree import BUILD_FRAMEWORK_TUPLE, NO_LIMIT
 from ...operations.build_action  import BuildConfig, E_BuildSystem
 from ...operations.configuration import (E_SourceKind,
                                          TestChoiceConfiguration,
@@ -31,6 +30,7 @@ from ...operations.configuration import (E_SourceKind,
 from ...procsitter.api    import ProcsitterConfig
 from ...operations.run.core import support_env
 from ....auxiliary.command import word_list
+from ....auxiliary.hwucon_facade import CText, CValues
 
 from ...bookkeeper.api    import CAPS_FIELD_DB as _CAPS_FIELD_DB
 
@@ -162,8 +162,9 @@ def _execute_of(parameters, source_file):
             None, where they state none.
     """
     if parameters.execute is None: return None
-    return tuple(stem_expanded(word, source_file)
-                 for word in word_list(parameters.execute))
+    values = CValues.of_source(source_file)
+    return tuple(CText(word).filled(values)
+                 for word in word_list(parameters.execute.raw))
 
 
 def _build_of(parameters, source_file):
@@ -176,14 +177,15 @@ def _build_of(parameters, source_file):
     """
     stated = parameters.build
     if stated is None or stated.framework is None: return None
-    framework = stem_expanded(stated.framework, source_file)
+    values    = CValues.of_source(source_file)
+    framework = stated.framework.filled(values)
     #  A NAME THE HEADER DID NOT ADMIT reaches here only through '%'
     #  (the validator judges every literal one): said by name.
     if framework not in _BUILD_SYSTEM_DB:
         raise ValueError("unknown build framework '%s' (from '%s'); "
-                         "known: %s" % (framework, stated.framework,
+                         "known: %s" % (framework, stated.framework.raw,
                                         ", ".join(BUILD_FRAMEWORK_TUPLE)))
-    target = stem_expanded(stated.target, source_file)
+    target = stated.target.filled(values)
     return BuildConfig(_BUILD_SYSTEM_DB[framework], [target])
 
 

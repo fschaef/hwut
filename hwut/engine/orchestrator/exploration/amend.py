@@ -40,7 +40,7 @@ import re
 
 from dataclasses import dataclass
 
-from . import source_file_detector
+from ....auxiliary import hwucon_facade as hwucon
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,7 @@ def header_container(text):
     RETURN: Container, the '@hwut { }' header of a source file's text.
             None, the text carries no header.
     """
-    region = source_file_detector.detect(text)
+    region = hwucon.detect_head(text)
     if region is None: return None
     decoration = getattr(region, "decoration", "")
     return Container(region.i_open, region.i_close, decoration,
@@ -122,11 +122,10 @@ def scope_container(text, scope, outer):
 
 def _lead_of(text, i_open, i_close, decoration):
     """RETURN: str, what heads the container's first line with an entry
-               -- its decoration and indentation, read the way the
-               unwrapper reads them -- so a new line looks like its
+               -- its decoration and indentation, read the way
+               the extraction reads them -- so a new line looks like its
                neighbours. The decoration and five blanks where no entry
                line stands; four blanks where there is no decoration."""
-    from .unwrapper import _common_prefix
     line_list = text[i_open + 1:i_close].split("\n")[1:]
     content_list = [line for line in line_list if line.strip()]
     if decoration and content_list \
@@ -138,7 +137,7 @@ def _lead_of(text, i_open, i_close, decoration):
                 return line[:len(line) - len(stripped)] + decoration \
                        + rest[:len(rest) - len(rest.lstrip())]
     elif content_list:
-        prefix = _common_prefix(line_list)
+        prefix = hwucon.common_prefix(line_list)
         for line in content_list:
             rest = line[len(prefix):]
             if rest.strip() and rest.strip()[0] not in "{}":

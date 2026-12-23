@@ -67,6 +67,7 @@ _WISH_TAKE_TUPLE = ("--dir", "--exclude-dir", "--no-bubbles",
                     "--no-boundary")       # the last two: refused by name
 from ..auxiliary.no_entry import entered
 from ..auxiliary          import command as command_line
+from ..auxiliary.hwucon_facade import call_line
 from ._exit import E_ExitCode
 from ..engine.procsitter.api import spawn
 from ..engine.orchestrator.run.adapter import script_config_of
@@ -414,7 +415,7 @@ def _phase_two(arguments, plan, skipped_n, write):
                 call_list = [(arguments["command"], arguments["command"],
                               [])]
             else:
-                call_list = [(command_line.call_line(element), element,
+                call_list = [(call_line(element), element,
                               arguments["pass_through"] if i == 0 else [])
                              for i, element in enumerate(chain)]
             executed_f = _chain_run(relative, directory, call_list,
@@ -479,7 +480,7 @@ def _first_call_refusal(directory, chain):
             None, where the first call's program is found.
     """
     try:
-        line_list = [command_line.call_line(element) for element in chain]
+        line_list = [call_line(element) for element in chain]
         for line in line_list: command_line.word_list(line)
         command_line.argv(line_list[0], directory)
     except command_line.CommandRefused as refusal:

@@ -852,9 +852,9 @@ any position in the file, and the matching closing brace.
 
 THE UNWRAPPER strips the longest common leading prefix of the region's lines
 and tolerates a trailing closer on the last line. No table of comment
-syntaxes exists; the prefix is discovered. The unwrapper carries the region's
-line offset and each line's column offset forward; positions are
-file-relative from the start. No position anywhere in the system is
+syntaxes exists; the prefix is discovered. What is taken out keeps the way
+back: each line's place in the file and the number of characters taken off
+it. The facade puts every position back before it hands the tree on. No position anywhere in the system is
 region-relative.
 
 'hwut.conf' enters the pipeline at the HOCON parser; the whole file is the
@@ -872,9 +872,10 @@ behaves the same way; the Python one's GOOD files are the description the
 other ports are measured against. It states its own fault record, which
 'reader.py' converts into the engine's.
 
-What stays here is what is HWUT's and not HOCON's: the detector and the
-unwrapper know that a specification may live inside a comment, and the
-validator knows the vocabulary.
+Between the parser and hwut stands 'auxiliary/hwucon_facade.py', and with it
+what is HWUT's and not HOCON's: the detector and the unwrapper
+('auxiliary/hwucon_head.py') know that a specification may live inside a
+comment. The validator, here, knows the vocabulary.
 
 THE VALIDATOR reads the annotated tree, checks it against the vocabulary and
 the exclusivity of section 6, and refuses by name with a position. On

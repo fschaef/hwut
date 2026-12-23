@@ -1,0 +1,24 @@
+## the source
+    1  #! /usr/bin/env bash
+    2  #  @hwut {
+    3  #      title: "A page"
+    4  #      caps  { timeout_sec: }
+    5  #  }
+    6  echo
+## what is taken out: line, characters taken off, text
+    2  4  |hwut {|
+    3  3  |    title: "A page"|
+    4  3  |    caps  { timeout_sec: }|
+    5  3  |}|
+## the way back
+    1:1 -> 2:5
+    2:5 -> 3:8
+    99:1 -> 5:4
+## the head
+    hwut {   (2:5)
+        title: 'A page'   (3:8)
+        caps {   (4:8)
+    FAULT test-a.sh:4:28: SYNTAX: a value is missing after ':'; nothing is written 'null'
+## 902 levels deep, the innermost at 2:3607
+## a source without a head: None
+<hwut-end>

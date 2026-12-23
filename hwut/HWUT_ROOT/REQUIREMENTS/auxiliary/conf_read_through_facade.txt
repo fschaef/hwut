@@ -1,0 +1,2 @@
+'auxiliary/hwucon_facade.py' is the one module of hwut that imports the parser of HWUCON: every other asks it to read a text, a file, or what was taken out of the head of a source file, and gets the document and its faults, each at its place in the source file. Suites, the ports of 'support/' and the converter 'adm/hwucon_convert.py' stand apart.
+Ruled 2026-12-23; intend/63 H-36 and H-40, spec/63 section 2.

@@ -25,6 +25,7 @@ EVERY HANDLER IS SUPERVISED (B-17): under the directory's 'script_caps'
 ______________________________________________________________________________
 """
 from ....auxiliary      import command as command_line
+from ....auxiliary.hwucon_facade import call_line
 from ...procsitter.api import Procsitter
 from .adapter          import script_config_of
 
@@ -68,7 +69,7 @@ async def run(directory_spec, directory, command, env=None):
                                         in str(refusal).splitlines())
     if isinstance(command, str): command = (command,)
     try:
-        line_list = [command_line.call_line(element) for element in command]
+        line_list = [call_line(element) for element in command]
     except command_line.CommandRefused as refusal:
         return refused(refusal)
     if None in line_list:

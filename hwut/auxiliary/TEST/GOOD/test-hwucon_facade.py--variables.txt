@@ -1,0 +1,15 @@
+## CValues.of_source('sub/test-parse.c'): stem 'test-parse'
+## raw -> filled
+    'make'         'make'                         variable: False
+    '%.exe'        'test-parse.exe'               variable: True
+    'obj/%/%.o'    'obj/test-parse/test-parse.o'  variable: True
+    '100%%'        '100%'                         variable: True
+    '%%%'          '%test-parse'                  variable: True
+    '%%%%'         '%%'                           variable: True
+    './% $HOME'    './test-parse $HOME'           variable: True
+## two of the same text are equal: True
+## a CText is no str: True
+## in a record it is shown as written: '%.exe'
+## put into a text as it is
+    RAISED TypeError: a CText is shown by '.raw', used by '.filled()'
+<hwut-end>

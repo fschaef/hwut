@@ -1,0 +1,10 @@
+## modules read: many
+## who imports 'hwucon.convert'
+    adm/hwucon_convert.py
+## who imports 'hwucon.parser'
+    adm/hwucon_convert.py
+    auxiliary/hwucon_facade.py
+## who imports 'auxiliary/hwucon_head'
+    auxiliary/hwucon_facade.py
+## how a text becomes lines is not handed on: True
+<hwut-end>
