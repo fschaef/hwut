@@ -1,4 +1,4 @@
-# vut-register 5 generation:127 apps:17 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,7=5,8=9,9=6,10=4,11=5,12=2,13=10,14=8,15=3,16=1
+# vut-register 5 generation:128 apps:17 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,7=5,8=9,9=6,10=4,11=5,12=3,13=10,14=8,15=3,16=1
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -94,3 +94,4 @@ test-strategy.py;together;;4;5
 ;words;;4;6
 test-toolbox-probe.py;lacking;;12;0
 ;noshell;;12;1
+;play;;12;2
