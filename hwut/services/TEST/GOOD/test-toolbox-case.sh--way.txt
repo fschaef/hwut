@@ -1,0 +1,7 @@
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 4
+    END   test-y.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail, 1 skip
+    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool absent (not on PATH: hwut-no-such-program; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked.
+<hwut-end>

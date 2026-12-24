@@ -1,0 +1,30 @@
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 4
+    END   test-y.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail, 1 skip
+    NOTE: no toolbox promises 'lonely'; 1 case(s) skipped, not booked => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'.
+$ hwut.run --plain --deterministic --jobs=1 --toolbox box
+    EXIT: 4
+    NOTE  --toolbox box: no test below needs it
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
+    RESULTS: 0 ok, 0 fail, 1 skip
+    NOTE: no toolbox promises 'lonely'; 1 case(s) skipped, not booked => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'.
+$ hwut.run --plain --deterministic --jobs=1 --exclude-toolbox box
+    EXIT: 4
+    NOTE  --exclude-toolbox box: no test below needs it -- nothing is taken out
+    END   test-y.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail, 1 skip
+    NOTE: no toolbox promises 'lonely'; 1 case(s) skipped, not booked => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'.
+$ hwut.play test-x.sh
+    EXIT: 2
+    ERROR: test-x.sh -- no toolbox promises 'lonely'
+           => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 2
+    REFUSED: CONFIGURATION: test-x.sh needs the tool 'nosuch'; HWUT_ROOT/tools.conf does not define it
+$ hwut.play test-x.sh
+    EXIT: 2
+    REFUSED: test-x.sh -- needs the tool 'nosuch'; HWUT_ROOT/tools.conf does not define it
+<hwut-end>

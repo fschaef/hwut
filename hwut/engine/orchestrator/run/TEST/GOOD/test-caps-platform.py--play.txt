@@ -1,0 +1,22 @@
+-- header: local { timeout_sec: 7 }, far { timeout_sec: 10 }; hwut.conf: none
+$ hwut.play --plain test-slow.sh   [exit 0]
+    ===== CONFIGURATION ==========================================
+            caps {
+                toolbox {
+                    far {
+                        timeout_sec: 10.0             # test-slow.sh:5
+    ===== TOOLS ==================================================
+    ===== OUTPUT =================================================
+    ============================================================
+-- header: none; hwut.conf: local { timeout_sec: 7 }, far { timeout_sec: 10 }
+$ hwut.play --plain test-slow.sh   [exit 0]
+    ===== CONFIGURATION ==========================================
+            caps {
+                toolbox {
+                    far {
+                        timeout_sec: 10.0             # hwut.conf:1
+    ===== TOOLS ==================================================
+    ===== OUTPUT =================================================
+    ============================================================
+SUCCESS: the caps of a case are its toolbox's block over the general part.
+<hwut-end>

@@ -1,0 +1,23 @@
+$ hwut.play --toolbox box test-x.sh
+    EXIT: 0
+    RECORDED: test-x.sh.txt (digest)
+$ hwut.play --toolbox box test-y.sh
+    EXIT: 3
+    NOTE  test-y.sh: needs no tool -- runs on local; taken box
+    nothing played: no case is inside the wish
+$ hwut.play --toolbox box --all
+    EXIT: 0
+    NOTE  test-y.sh: needs no tool -- runs on local; taken box
+    RECORDED: test-x.sh.txt (digest)
+$ hwut.play --exclude-toolbox box test-x.sh
+    EXIT: 3
+    NOTE  test-x.sh: needs shell, held by box; taken local
+    nothing played: no case is inside the wish
+$ hwut.play --exclude-toolbox box test-y.sh
+    EXIT: 0
+    RECORDED: test-y.sh.txt (digest)
+$ hwut.play --exclude-toolbox box --all
+    EXIT: 0
+    NOTE  test-x.sh: needs shell, held by box; taken local
+    RECORDED: test-y.sh.txt (digest)
+<hwut-end>
