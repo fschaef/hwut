@@ -2,7 +2,7 @@ $ hwut.run   [exit 4]
     START test-ok.sh
     END   test-ok.sh ......................................... no-disk [SKIP]
     RESULTS: 0 ok, 0 fail, 1 skip
-    NOTE: platform 'local' NOT PROVIDED (provide): no room on the disk (free <n> MB on <root>/TEST; needs 200 MB above the floor of 999999999 MB); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+    NOTE: toolbox 'local' NOT PROVIDED (provide): no room on the disk (free <n> MB on <root>/TEST; needs 200 MB above the floor of 999999999 MB); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
     book: none written
 SUCCESS: the platform's failures leave the book alone; the test's are booked.
 <hwut-end>

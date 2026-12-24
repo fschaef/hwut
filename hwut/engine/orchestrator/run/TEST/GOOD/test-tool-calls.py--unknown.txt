@@ -1,0 +1,19 @@
+'execute'
+    test-a.talk:1: '%{chioce}' is no variable of 'execute' => %{choice}, %{call.<tool>}, %{probe.<tool>}
+'execute', a tool of a kind there is not
+    test-a.talk:1: '%{cal.speak}' is no variable of 'execute' => %{choice}, %{call.<tool>}, %{probe.<tool>}
+'execute', a word of 'tools.conf'
+    test-a.talk:1: '%{root}' is no variable of 'execute' => %{choice}, %{call.<tool>}, %{probe.<tool>}
+not closed
+    test-a.talk:1: '%{choice' of 'execute' is not closed: write '%{choice}'
+a handler
+    hwut.conf:1: '%{choice}' is no variable of 'on_exit' => %{call.<tool>}, %{probe.<tool>}
+a handler, '%%{'
+    reads
+a handler, a key it does not know
+    hwut.conf:1: 'tool' is no key of 'on_exit' => tools, execute
+a handler that calls nothing
+    hwut.conf:1: 'on_exit' calls nothing: state 'execute'
+'interpreter'
+    HWUT_ROOT/setup.conf:5: '%{speak}' is no variable of 'interpreter' => %{call.<tool>}, %{probe.<tool>}
+<hwut-end>

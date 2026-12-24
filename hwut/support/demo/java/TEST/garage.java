@@ -1,6 +1,8 @@
 /* @hwut {
  *     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
+ *     tools:    ["java", "sh"]
  *     build    { framework: "make", target: "%.exe" }
+ *     execute:  "$( %{call.sh} ./%.exe )"
  *     interactive: true
  *     choices {
  *         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]

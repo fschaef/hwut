@@ -4,7 +4,7 @@
 #         edges   { requirements: ["test_writing_support.powershell.space"] }
 #         product { requirements: ["test_writing_support.powershell.space"] }
 #     }
-#     caps { platform { linux { file_size_mb: 2097152 } } }
+#     caps { toolbox { linux { file_size_mb: 2097152 } } }
 #     interactive: true
 # }
 #

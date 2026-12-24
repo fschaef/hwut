@@ -188,7 +188,7 @@ USAGE_TOKEN_TUPLE = ("[--fail]", "[--untested]",
                      "[--dir <glob>]...",
                      "[--exclude-dir <glob>]...",
                      "[--wishlist <file>]...", "[-l|--label <expr>]",
-                     "[--language=<name>]...", "[--requires=<tool>[,<tool>]]",
+                     "[--language=<name>]...", "[--tools=<tool>[,<tool>]]",
                      "[--faster-than=<sec>]")
 
 #  WHERE THE VERDICTS ARE READ (intend/53 V-11): a word of the faces that
@@ -226,26 +226,34 @@ def usage_token_tuple(take_tuple=None):
 #  'PLATFORM_HELP'.
 LOCAL_PLATFORM            = "local"
 PLATFORM_FACE_TEXT        = "hwut.run, hwut.play"
-PLATFORM_WORD_TUPLE       = ("-p", "--exclude-platform", "--exclude-local")
-PLATFORM_USAGE_TOKEN_TUPLE = ("[-p <platform>]...",
-                              "[--exclude-platform <platform>]...",
+PLATFORM_WORD_TUPLE       = ("--toolbox", "--exclude-toolbox",
+                             "--exclude-local")
+PLATFORM_USAGE_TOKEN_TUPLE = ("[--toolbox <name>]...",
+                              "[--exclude-toolbox <name>]...",
                               "[--exclude-local]", "[--ignore=<cap>]...")
-PLATFORM_HELP = """PLATFORM -- where the selected runs run
-    EVERY PLATFORM DEFINED is specified: 'local', this machine, and each
-    one 'HWUT_ROOT/setup.conf' names in 'platform: [...]'. A directory
-    runs on the first defined platform, among those specified, that
-    announces every tool it requires. A platform that cannot be had --
-    its check fails -- is the machine's state, not the author's fault:
-    its cases are SKIPPED, not booked, one NOTE after RESULTS names the
-    reason, exit 4; the rest of the tree runs (run O-59).
-    -p <platform>       ONLY the platforms named are specified. May
-                        stand several times; one no directory requires
-                        is a NOTE
-    --exclude-platform <platform>
-                        takes the platform out of those specified: the
-                        directories needing it are not run. May stand
-                        several times
-    --exclude-local     '--exclude-platform local'
+#  A WORD THAT MOVED (spec/63 section 7), refused by its successor.
+_GONE_WORD_DB = {
+    "-p":                 "'-p' is '--toolbox' now => --toolbox <name>",
+    "--exclude-platform": "'--exclude-platform' is '--exclude-toolbox' now "
+                          "=> --exclude-toolbox <name>",
+    "--requires":         "'--requires' is '--tools' now => "
+                          "--tools=<tool>[,<tool>]",
+}
+PLATFORM_HELP = """TOOLBOX -- where the selected runs take their tools from
+    EVERY TOOLBOX DEFINED is taken: each one that 'HWUT_ROOT/setup.conf'
+    names in 'toolboxes { }'. A case takes the tools it needs from as few
+    places as it can, in the order of the toolboxes: first this host, then a
+    tool that holds others, as a container does ('hwut.tools.list' shows
+    them). One that cannot be had -- its setup fails, a tool in it does not
+    answer -- is the machine's state, not the author's fault: its cases are
+    SKIPPED, not booked, one NOTE after RESULTS names the reason, exit 4;
+    the rest of the tree runs (run O-59).
+    --toolbox <name>    ONLY the toolboxes named are taken. May stand
+                        several times; one no directory needs is a NOTE
+    --exclude-toolbox <name>
+                        takes the toolbox out of those taken: the cases
+                        needing it are not run. May stand several times
+    --exclude-local     '--exclude-toolbox local'
     --ignore=<cap>      runs the cases stating a cap the supervisor cannot
                         enforce on this platform ('network: false', a
                         'file_handle_max_n', ...) WITHOUT it: the host
@@ -320,11 +328,11 @@ HELP = """SELECTION -- the wish; an absent keyword asks nothing
                         (it warns instead)
     --language=<name>   the runs of test applications of that language;
                         several are a union, narrowing against the rest
-    --requires=<tool>[,<tool>]
-                        the runs that REQUIRE one of the tools -- their
-                        directory's 'requires', their header's or their
-                        choice's; a tool no platform the run takes
-                        offers is refused before the run
+    --tools=<tool>[,<tool>]
+                        the runs that NEED one of the tools -- by the
+                        'tools' of their language, their directory, their
+                        header or their choice; a tool no toolbox the run
+                        takes promises is refused before the run
     --faster-than=<seconds>
                         the runs this machine last saw finish faster
                         than that; one this machine never saw is not
@@ -378,7 +386,7 @@ class Wish:
     digest_tuple:      tuple = ()
     #  WHERE THE RUNS RUN (spec/42 section 2; ruled 2026-11-26): the '-p'
     #  names in order, each once -- they NARROW --, the names
-    #  '--exclude-platform' takes out, and '--exclude-local'. Words about
+    #  '--exclude-toolbox' takes out, and '--exclude-local'. Words about
     #  WHERE: they state nothing of what is wanted, as '--no-bubbles'
     #  states nothing.
     platform_tuple:    tuple = ()
@@ -392,9 +400,9 @@ class Wish:
     #  line.
     ignored_cap_tuple: tuple = ()
     #  THE RUNS THAT REQUIRE A TOOL (platforms P-7, ruled 2026-12-01):
-    #  '--requires=<tool>[,<tool>]', spelt as the configuration key; a
+    #  '--tools=<tool>[,<tool>]', spelt as the configuration key; a
     #  run is wanted where what it requires -- its directory's
-    #  'requires' (inherited), its header's, its choice's -- holds one of
+    #  'tools' (inherited), its header's, its choice's -- holds one of
     #  them. A UNION, like '--language'.
     required_tool_tuple: tuple = ()
     #  NOT MEASURED ON THE REVISION READ (intend/53 V-17): '--untested'.
@@ -409,7 +417,7 @@ class Wish:
                 2026-11-26) -- the '-p' names where any stands, else
                 'local' and every name of 'defined_name_tuple' (the
                 platforms the root defines); without each name
-                '--exclude-platform' took out, and 'local' where
+                '--exclude-toolbox' took out, and 'local' where
                 '--exclude-local' did.
         """
         base = frozenset(self.platform_tuple) if self.platform_tuple \
@@ -419,7 +427,7 @@ class Wish:
     def excluded_name_tuple(self):
         """
         RETURN: tuple of str, the platforms taken out -- every
-                '--exclude-platform' name, 'local' where '--exclude-local'
+                '--exclude-toolbox' name, 'local' where '--exclude-local'
                 stands; each once.
         """
         name_list = list(self.excluded_platform_tuple)
@@ -531,17 +539,31 @@ class Wish:
         part_list.extend("--language=%s" % name
                          for name in self.language_tuple)
         if self.required_tool_tuple:
-            part_list.append("--requires=%s"
+            part_list.append("--tools=%s"
                              % ",".join(self.required_tool_tuple))
         if self.faster_than_ms is not None:
             part_list.append("--faster-than=%g"
                              % (self.faster_than_ms / 1000.0))
         if self.exclude_local_f:        part_list.append("--exclude-local")
-        part_list.extend("--exclude-platform %s" % name
+        part_list.extend("--exclude-toolbox %s" % name
                          for name in self.excluded_platform_tuple)
-        part_list.extend("-p %s" % name for name in self.platform_tuple)
+        part_list.extend("--toolbox %s" % name for name in self.platform_tuple)
         part_list.extend("--ignore=%s" % cap for cap in self.ignored_cap_tuple)
         return " ".join(part_list)
+
+
+def _tool_list(argument):
+    """RETURN: list of str, the tools that the word '--tools=<tool>[,<tool>]'
+    names, each once. Raises WishError where it names none, or an empty
+    one."""
+    if "=" not in argument:
+        raise WishError("'--tools' stands without a tool; write "
+                        "'--tools=<tool>[,<tool>]'")
+    tool_list = [tool.strip() for tool in argument.split("=", 1)[1].split(",")]
+    if not any(tool_list): raise WishError("'--tools=' names no tool")
+    if not all(tool_list):
+        raise WishError("'%s': an empty tool between commas" % argument)
+    return list(dict.fromkeys(tool_list))
 
 
 def parse_wish(argv, digest_f=False, take_tuple=None,
@@ -552,7 +574,7 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                 order -- the caller's own.
 
     'platform_f' is a face that RUNS (spec/42 section 2): it alone reads
-    '-p <platform>' and '--exclude-local'; any other face that reads the
+    '--toolbox <name>' and '--exclude-local'; any other face that reads the
     whole wish is refused them by name. '--exclude-local' with no '-p'
     is refused: it leaves no platform.
 
@@ -661,8 +683,9 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                 raise WishError("'--ignore=%s': no such cap => one of %s"
                                 % (cap, ", ".join(CAP_NAME_TUPLE)))
             if cap not in ignored_cap_list: ignored_cap_list.append(cap)
-        elif argument in PLATFORM_WORD_TUPLE or argument.startswith("-p=") \
-             or argument.startswith("--exclude-platform="):
+        elif argument.split("=", 1)[0] in _GONE_WORD_DB:
+            raise WishError(_GONE_WORD_DB[argument.split("=", 1)[0]])
+        elif argument.split("=", 1)[0] in PLATFORM_WORD_TUPLE:
             word = argument.split("=", 1)[0]
             if not platform_f:
                 raise WishError("'%s' is for the faces that run: %s"
@@ -670,30 +693,30 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
             if argument == "--exclude-local":
                 exclude_local_f = True
                 continue
-            if word == "--exclude-platform":
+            if word == "--exclude-toolbox":
                 if argument == word:
                     if index >= len(argv):
-                        raise WishError("'--exclude-platform' stands "
-                                        "without a platform")
+                        raise WishError("'--exclude-toolbox' stands "
+                                        "without a toolbox")
                     name   = argv[index]
                     index += 1
                 else:
                     name = argument[len(word) + 1:]
                 if not name.strip():
-                    raise WishError("'--exclude-platform' names no "
-                                    "platform")
+                    raise WishError("'--exclude-toolbox' names no "
+                                    "toolbox")
                 if name.strip() not in excluded_list:
                     excluded_list.append(name.strip())
                 continue
-            if argument == "-p":
+            if argument == "--toolbox":
                 if index >= len(argv):
-                    raise WishError("'-p' stands without a platform")
+                    raise WishError("'--toolbox' stands without a name")
                 name   = argv[index]
                 index += 1
             else:
-                name = argument[len("-p="):]
+                name = argument[len("--toolbox="):]
             if not name.strip():
-                raise WishError("'-p' names no platform")
+                raise WishError("'--toolbox' names no toolbox")
             if name.strip() not in platform_list:
                 platform_list.append(name.strip())
         elif argument.startswith("--since="):
@@ -811,20 +834,9 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                 raise WishError("'--faster-than=%s': a span must be "
                                 "positive" % text)
             faster_than_ms = int(seconds * 1000)
-        elif argument == "--requires":
-            raise WishError("'--requires' stands without a tool; write "
-                            "'--requires=<tool>[,<tool>]'")
-        elif argument.startswith("--requires="):
-            tool_list = [t.strip() for t in
-                         argument[len("--requires="):].split(",")]
-            if not any(tool_list):
-                raise WishError("'--requires=' names no tool")
-            if not all(tool_list):
-                raise WishError("'%s': an empty tool between commas"
-                                % argument)
-            for tool in tool_list:
-                if tool not in required_tool_list:
-                    required_tool_list.append(tool)
+        elif argument.split("=", 1)[0] == "--tools":
+            required_tool_list += [tool for tool in _tool_list(argument)
+                                   if tool not in required_tool_list]
         elif argument == "--language":
             raise WishError("'--language' stands without a name; write "
                             "'--language=python'")
@@ -836,14 +848,14 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
         else:
             rest_list.append(argument)
 
-    #  WHAT '-p' NAMES AND THE EXCLUSIONS TAKE OUT AGAIN leaves nothing:
+    #  WHAT '--toolbox' NAMES AND THE EXCLUSIONS TAKE OUT AGAIN leaves nothing:
     #  refused here; S of the defined platforms is judged where they are
     #  read ('plan/bubble.py').
     gone_set = set(excluded_list) | ({LOCAL_PLATFORM} if exclude_local_f
                                      else set())
     if platform_list and set(platform_list) <= gone_set:
-        raise WishError("the platform words leave no platform: '-p %s' "
-                        "is excluded" % " -p ".join(platform_list))
+        raise WishError("the words leave no toolbox: '--toolbox %s' "
+                        "is excluded" % " --toolbox ".join(platform_list))
     if label_spec is not None and family_word is not None:
         raise WishError(label_mix_text(label_spec, family_word))
     if fail_f and pass_f:
@@ -887,9 +899,9 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
 def unrequired_platform_note_tuple(wish, required_iterable):
     """
     RETURN: tuple of str, one NOTE per '-p' name that no bubble can use
-            -- 'NOTE  -p lab-3: no bubble below requires it' (spec/42
+            -- 'NOTE  --toolbox lab-3: no directory below needs it' (spec/42
             section 2) -- in the order the names were typed, then one per
-            '--exclude-platform' name that takes nothing out (B-22);
+            '--exclude-toolbox' name that takes nothing out (B-22);
             empty where every one is a candidate of some bubble, or no
             such word stands.
 
@@ -902,13 +914,13 @@ def unrequired_platform_note_tuple(wish, required_iterable):
     required_set = set()
     for name_tuple in required_iterable:
         required_set.update(name_tuple or (LOCAL_PLATFORM,))
-    #  AN '--exclude-platform' THAT TAKES NOTHING OUT is said too (B-22):
+    #  AN '--exclude-toolbox' THAT TAKES NOTHING OUT is said too (B-22):
     #  a typo would else pass, and the platform meant runs on.
-    return tuple("NOTE  -p %s: no directory below requires it" % name
+    return tuple("NOTE  --toolbox %s: no directory below needs it" % name
                  for name in wish.platform_tuple
                  if name not in required_set) \
-           + tuple("NOTE  --exclude-platform %s: no directory below "
-                   "requires it -- nothing is taken out" % name
+           + tuple("NOTE  --exclude-toolbox %s: no directory below "
+                   "needs it -- nothing is taken out" % name
                    for name in wish.excluded_platform_tuple
                    if name not in required_set)
 

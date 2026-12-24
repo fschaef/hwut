@@ -1,37 +1,37 @@
-$ report -p linux
+$ report --toolbox linux
     STATUS: 2
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ lib.report.list -p linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ lib.report.list --toolbox linux
     STATUS: 2
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ accept -p linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ accept --toolbox linux
     STATUS: 2
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ lib.run.diff -p linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ lib.run.diff --toolbox linux
     STATUS: 2
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ lib.accept.interactive -p linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ lib.accept.interactive --toolbox linux
     STATUS: 2
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ plan -p linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ plan --toolbox linux
     STATUS: 2
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ lib.run.stability -p linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ lib.run.stability --toolbox linux
     STATUS: 2
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ lib.cov.run -p linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ lib.cov.run --toolbox linux
     STATUS: 2
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ lib.labels.create -p linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ lib.labels.create --toolbox linux
     STATUS: 2
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ lib.report.list --exclude-local -p linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ lib.report.list --exclude-local --toolbox linux
     STATUS: 2
     REFUSED: '--exclude-local' is for the faces that run: hwut.run, hwut.play
-$ help -p linux
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
-$ execute -p linux build
+$ help --toolbox linux
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
+$ execute --toolbox linux build
     STATUS: 2
-    REFUSED: unknown option '-p'
+    REFUSED: unknown option '--toolbox'
 SUCCESS: refused by name where the face does not run.
 <hwut-end>

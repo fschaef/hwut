@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "hwut_fsm: a state machine as the test's model of the system"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { platform { linux { file_size_mb: 256 } } } }
+//                  caps { toolbox { linux { file_size_mb: 256 } } } }
 //     choices {
 //          syntax    { requirements: ["test_writing_support.go.fsm"] }
 //          refused   { requirements: ["test_writing_support.go.fsm"] }

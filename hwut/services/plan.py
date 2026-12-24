@@ -8,7 +8,7 @@ PURPOSE: THE 'hwut.plan' COMMAND LINE -- what the framework INTENDS. It
          the orchestrator produces in a pretty tree like manner"):
 
              RUN PLAN: 5 task(s) in 2 directory(ies); strategy ...
-                 platform linux   check -> setup -> launch 1 -> shutdown 1
+                 tool hwut-dev  check -> setup -> launch 1 -> shutdown 1
                  a/TEST
                  +--- on_entry
                  +--- build[make test-a]
@@ -89,7 +89,7 @@ HELP = """hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
                         order the run would start them, each under the
                         build or deploy that supports it, a living
                         application's choices under it (one process);
-                        a platform's steps on one line; the exclusion
+                        the steps of a launched tool on one line; the exclusion
                         sets
     --deterministic     the order of '--strategy=linear': the tree's
 
@@ -118,7 +118,7 @@ enter by implication, marked '<= required by <target>'. A case whose
 dependencies cannot be met carries '[MISDEP]': it is selected,
 reported as failure, and does not run. A link that stands inside a
 dependency cycle is listed and carries '[CYCLE]': it orders nothing.
-A test bound to a platform other than 'local' says 'on <platform>'.
+A test for which a tool is launched says 'on <tool>'.
 On a terminal both tags stand on the failure's red.
 
 The configuration the framework READ is the service 'hwut.config.show'.
@@ -410,7 +410,7 @@ def printed(result, write, ink=None):
     if not result.row_tuple and not result.step_tuple:
         write("    (none)")
     for platform, text in result.step_tuple:
-        write("    platform %s   %s" % (platform, text))
+        write("    tool %s   %s" % (platform, text))
     for row in result.row_tuple:
         if row.kind == "DIRECTORY":
             write("    %s" % row.directory)

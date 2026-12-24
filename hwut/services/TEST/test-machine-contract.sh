@@ -126,6 +126,7 @@ case "$1" in
     affected)
         python3 -m hwut.support.test_writing.python.fixture_root \
                 "$WORK/HWUT_ROOT/setup.conf" < "$BIN/../HWUT_ROOT/setup.conf"
+        cp "$BIN/../HWUT_ROOT/tools.conf" "$WORK/HWUT_ROOT/"
         printf '%s\n' '#! /usr/bin/env python3' '# @hwut { title: "m", choices { first { }, second { } } }' \
                'import sys' 'def one():' '    print("one")' 'def two():' '    print("two")' \
                'one() if sys.argv[1] == "first" else two()' 'print("<hwut-end>")' > test-m.py

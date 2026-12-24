@@ -9,9 +9,10 @@
    A TEST THEN WRITES:
        using module <dir>/powershell/hwut_runner.psm1
    NOTE:    or dot-source the demonstration's 'hwut_support.ps1' <modules>, which finds the support by the variable
-   <dir>: TEST c hwut-root.conf powershell
+   <dir>: HWUT_ROOT TEST c powershell
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_POWERSHELL; then only the MAKE IT IMPORTABLE lines
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 <hwut-end>

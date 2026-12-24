@@ -2,6 +2,6 @@ $ hwut.run --plain --jobs=1 --deterministic   [exit 1]
     SKIP  test-slow.sh .......................................... spec [FAIL]
             test-slow.sh   @hwut header does not parse
     RESULTS: 0 ok, 1 fail, <t>
-    ERROR test-slow.sh:4:12: VOCABULARY: 'timeout_sec' for every platform stands in 'HWUT_ROOT/setup.conf' alone => say it for a platform: 'caps { platform { local { timeout_sec: ... } } }' ('hwut.renovate' rewrites it)
-SUCCESS: the caps of a case are its platform's block over the general part.
+    ERROR test-slow.sh:4:12: VOCABULARY: 'timeout_sec' for every toolbox stands in 'HWUT_ROOT/setup.conf' alone => say it for a toolbox: 'caps { toolbox { local { timeout_sec: ... } } }' ('hwut.renovate' rewrites it)
+SUCCESS: the caps of a case are its toolbox's block over the general part.
 <hwut-end>

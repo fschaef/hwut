@@ -45,12 +45,13 @@ from ...bookkeeper.api   import Bookkeeper
 from ...bookkeeper.api import Store, DirectoryBusy, unstable_f
 from ....auxiliary.directory_mutex import busy_text
 from .                              import directory_script
+from .tool_word                     import CToolWords
 from ..scheduler.scheduler          import (CDoorDispatcher, CRecord,
                                             I_Dispatcher)
 from ..plan.form                    import E_TaskKind
 from ..plan.place                   import place_after
 from ..scheduler.disk_guard         import HOST_DISK_GUARD
-from ...operations.configuration    import caps_of, configuration_with_env
+from ...operations.configuration    import caps_of
 from ...bookkeeper.api import ObservationDb, ObservationFault
 from .adapter                       import (naming_of,
                                             test_configuration_of,
@@ -66,13 +67,15 @@ class RunScriptDispatcher(I_Dispatcher):
     U-45): 'on_entry' and 'on_exit' run where hwut runs -- a supervised
     'bash -c <command>' in the directory ('directory_script', E-207)."""
 
-    def __init__(self, directory_spec, directory):
+    def __init__(self, directory_spec, directory, tool_words=None):
         """
         RETURN: RunScriptDispatcher for the frame scripts of 'directory'
-                under the caps 'directory_spec' states for scripts.
+                under the caps 'directory_spec' states for scripts;
+                'tool_words' (CToolWords) knows what they may call.
         """
         self.directory_spec = directory_spec
         self.directory      = directory
+        self.tool_words     = tool_words or CToolWords(directory)
 
     async def run(self, chunk):
         """
@@ -85,8 +88,9 @@ class RunScriptDispatcher(I_Dispatcher):
             assert node.kind is E_TaskKind.FRAME, \
                    "RunScriptDispatcher was handed the %s task '%s'" \
                    % (node.kind.name, node.name())
-            how = await directory_script.run(self.directory_spec,
-                                             self.directory, node.command)
+            how = await directory_script.run(
+                      self.directory_spec, self.directory, node.command,
+                      place=self.tool_words.of_handler(node.role))
             yield CRecord(name=node.name(), good_f=how is None, exit=how)
 
 
@@ -222,25 +226,18 @@ class TestRunDispatcher(CDoorDispatcher):
         self.directory_spec = directory_spec
         language_setup  = getattr(directory_spec, "language_setup", None)
         free_disk_min_mb = getattr(directory_spec, "free_disk_min_mb", None)
-        #  THE TOOLBOX OF EACH APPLICATION'S PLATFORM (plan/50 PF-C):
-        #  what the orchestrator laid down per file ('env_db'), over
-        #  every call of that application.
+        #  WHERE EACH CASE TAKES ITS TOOLS FROM (spec/63 section 5): the
+        #  words of its calls, and the toolbox its caps are read for.
         self.entry = entry
-        env_db = getattr(entry, "env_db", None) or {}
-        #  EACH APPLICATION'S CAPS ARE READ FOR ITS PLATFORM (plan/50
-        #  PF-5): the platform its TEST tasks carry, 'local' else.
-        platform_of_file = {node.file: node.platform
-                            for node in getattr(entry, "plan", ()) or ()
-                            if getattr(node, "platform", None)}
+        self.tool_words = CToolWords(directory,
+                                     getattr(entry, "place_of", None),
+                                     getattr(entry, "handler_place_of", None))
         self.config_db  = {app.source_file:
-                               configuration_with_env(
-                                   test_configuration_of(app, directory,
-                                                         timing_f,
-                                                         language_setup,
-                                                         free_disk_min_mb,
-                                                         platform_of_file.get(
-                                                             app.source_file)),
-                                   env_db.get(app.source_file))
+                               test_configuration_of(
+                                   app, directory, timing_f, language_setup,
+                                   free_disk_min_mb,
+                                   *self.tool_words.of_application(
+                                       app.source_file))
                            for app in entry.app_set}
         #  BUILD action name -> the configuration whose build it is.
         self.build_db   = {}
@@ -280,7 +277,8 @@ class TestRunDispatcher(CDoorDispatcher):
                 workshop else.
         """
         if all(node.kind is E_TaskKind.FRAME for node in chunk):
-            return RunScriptDispatcher(self.directory_spec, self.directory)
+            return RunScriptDispatcher(self.directory_spec, self.directory,
+                                       self.tool_words)
         return CChunkDispatcher(self)
 
     def record_of(self, node_name):
@@ -341,7 +339,9 @@ class TestRunDispatcher(CDoorDispatcher):
                 ('directory_script', E-207).
         """
         how = await directory_script.run(self.directory_spec,
-                                         self.directory, command)
+                                         self.directory, command,
+                                         place=self.tool_words
+                                                   .of_handler(role))
         #  HOW IT ENDED, for the closing note: the exit status, or the
         #  containment where the supervisor ended it.
         if how is not None: self.frame_exit_db[role] = how
@@ -363,7 +363,8 @@ class TestRunDispatcher(CDoorDispatcher):
         if not command: return
         how = await directory_script.run(
                   self.directory_spec, self.directory, command,
-                  directory_script.helper_env(node.file, node.choice))
+                  directory_script.helper_env(node.file, node.choice),
+                  self.tool_words.of_handler(role))
         if how is None: return
         said = "%s of %s" % (role, node.name())
         emit = getattr(self, "frame_emit", None)
@@ -453,15 +454,21 @@ class TestRunDispatcher(CDoorDispatcher):
         answer = self.disk_db.pop(node.file, None)
         if answer is not None: HOST_DISK_GUARD.release(answer)
 
-    def toolbox_lacking(self, file):
+    def toolbox_lacking(self, file, choice):
         """
-        RETURN: str, "platform 'linux' lacks tool iverilog in its image
-                (iverilog, vvp)" where the application 'file' runs on a
-                toolbox whose launch found a tool it requires missing;
+        RETURN: str, "'hwut-dev' lacks the tool 'iverilog' (podman exec ...
+                which iverilog)" where a tool that the case 'file' 'choice',
+                or its build, takes from a launched tool does not answer in
+                it;
                 None, else.
         """
-        bound = (getattr(self.entry, "place_db", None) or {}).get(file)
-        return None if bound is None else place_after(*bound).text
+        place_of = getattr(self.entry, "place_of", None)
+        if place_of is None: return None
+        unit_iterable = (self.entry.unit_db or {}).values()
+        place = place_after(place_of(file, choice), unit_iterable)
+        if place.text is not None: return place.text
+        #  WHAT ITS BUILD NEEDS is the application's.
+        return place_after(place_of(file, None), unit_iterable).text
 
     async def run_test(self, node):
         """
@@ -488,7 +495,7 @@ class TestRunDispatcher(CDoorDispatcher):
         #  A TOOL THE TOOLBOX'S IMAGE LACKS (U-43, plan/50 P-5): a program
         #  the platform cannot call -- the platform's failure, never the
         #  test's: skipped, not booked, the NOTE (run O-43).
-        lacking = self.toolbox_lacking(node.file)
+        lacking = self.toolbox_lacking(node.file, node.choice)
         if lacking:
             self.report_db[node.name()] = "tool-not-provided"
             self.detail_db[node.name()] = lacking

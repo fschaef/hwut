@@ -1,6 +1,8 @@
 -- @hwut {
 --     title:      "space_iterator: every combination of a parameter basis"
+--     tools:      ["ghdl", "sh"]
 --     build      { framework: "make", target: "%.exe" }
+--     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {
 --         product { requirements: ["test_writing_support.vhdl.space"] }
 --         edges   { requirements: ["test_writing_support.vhdl.space"] }

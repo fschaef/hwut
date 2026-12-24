@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "A tool no platform offers: a configuration error, refused before the run"
+#     title:      "A tool nobody defines refuses the run; one no toolbox holds skips its cases"
 #     choices {
 #         directory { requirements: ["engine.orchestrator.run.bubble_refused"] }
 #         header    { requirements: ["engine.orchestrator.run.bubble_refused"] }
@@ -15,39 +15,39 @@
 # PURPOSE: the platform rulings of 2026-12-01 (platforms P-1..P-8,
 # RATIONALE of engine/orchestrator/plan; supersede intend/45 R-6 here).
 #
-#     .            platform = [ { local tools = [iverilog] },
-#                               { linux tools = [iverilog, ghdl] } ]
+#     .            toolboxes { local: [iverilog]
+#                              linux: [iverilog, ghdl] }
 #     none/TEST    test-a.sh
-#     both/        requires = [ iverilog ]          test-d.sh
-#     linux/       requires = [ ghdl ]              test-b.sh
-#     xyz/         requires = [ xyz ]   -- no platform offers it
+#     both/        tools = [ iverilog ]          test-d.sh
+#     linux/       tools = [ ghdl ]              test-b.sh
+#     xyz/         tools = [ xyz ]   -- no toolbox holds it
 #     xyz/inner/   hwut.conf, inherits xyz
 #
-# Every run is '--exclude-platform linux': S = {local}.
+# Every run is '--exclude-toolbox linux': S = {local}.
 #
-# MEASURED BEFORE (c062cd4): xyz/ was a NOTE '[PLATFORM not available]
-# ... no platform holds it' and counted as 'directories not run'; a
-# header requiring xyz was REFUSED per case and the run went on.
+# MEASURED BEFORE S-1c (P-2, P-5): xyz/ REFUSED the run before it began,
+# 'no platform offers it'. Now a tool that no toolbox promises skips what
+# needs it, as one that does not answer (spec/63 section 3, NOT_PROMISED);
+# one that nobody DEFINES still refuses the run.
 #
 # CHOICES: directory, header, tools, requires, play;
 #
-# directory  xyz/ requires xyz, offered by no defined platform: REFUSED
-#            before the run (P-2, P-5), 'CONFIGURATION:', the tool and the
-#            hwut.conf that declares it -- xyz/inner/ inherits it and is
-#            named by that same file; nothing written in any directory
-#            (P-4). '--exclude-dir xyz' -- the way past -- runs the rest;
-#            linux/, taken by no specified platform, is silent (P-6).
-# header     two test applications' headers each require a tool no
-#            platform offers: REFUSED before the run, each case named;
-#            '--exclude <test>' runs the rest. (A choice states no
-#            'requires': ruled 2026-12-08, plan P-25.)
-# tools      'HWUT_ROOT/tools.rst' explains iverilog, ghdl, xyz; a header
-#            requiring vcs: REFUSED, tools.rst does not explain it (P-8).
-# requires   '--requires=iverilog' selects the runs that require it --
-#            both/TEST only (P-7); '--requires=ghdl' asks a tool no
-#            specified platform offers: REFUSED; '--requires' bare and
-#            '--requires=a,,b' refused as words.
-# play       'hwut.play' in xyz/inner/TEST: REFUSED, the same words.
+# directory  xyz/ needs xyz, held by no defined toolbox: its case is
+#            skipped, unbooked, exit 4 (INCOMPLETE), the NOTE names the
+#            tool -- xyz/inner/ inherits it; '--exclude-dir xyz' runs the
+#            rest, exit 0; linux/, whose toolbox is not taken, is silent
+#            (P-6).
+# header     two test applications' headers each need a tool no toolbox
+#            holds: their cases skipped, one NOTE per tool; '--exclude
+#            <test>' runs the rest.
+# tools      'HWUT_ROOT/tools.conf' defines iverilog, ghdl, xyz; a header
+#            needing vcs: REFUSED, nobody defines it (P-8).
+# requires   '--tools=iverilog' selects the runs that need it --
+#            both/TEST only (P-7); '--tools=ghdl' asks a tool no
+#            toolbox taken holds: REFUSED; '--tools' bare and
+#            '--tools=a,,b' refused as words; '--requires' refused, its
+#            successor named.
+# play       'hwut.play' in xyz/inner/TEST: ERROR, the same words.
 import os
 import re
 import subprocess
@@ -57,19 +57,20 @@ import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
-LOCAL = '{ name: "local", tools: ["iverilog"] }'
-LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
-         'recipe: "Containerfile", tools: ["iverilog", "ghdl"] }')
-NO_LINUX = ["--exclude-platform", "linux"]
+LOCAL = 'local: ["iverilog"]'
+LINUX = 'linux: ["iverilog", "ghdl"]'
+#  What the tools are; 'sh' answers for each of them.
+TOOL_NAMES = ("iverilog", "ghdl", "xyz", "qwe")
+NO_LINUX = ["--exclude-toolbox", "linux"]
 
 
 def tree():
     """RETURN: str, the root of a new tree as the PURPOSE draws it."""
     root = tempfile.mkdtemp(prefix="hwut_rulings_")
-    conf_db = {"": "platform: [ %s, %s ]" % (LOCAL, LINUX),
-               "none/": "", "both/": 'requires: ["iverilog"]',
-               "linux/": 'requires: ["ghdl"]',
-               "xyz/": 'requires: ["xyz"]', "xyz/inner/": ""}
+    conf_db = {"": "toolboxes { %s, %s }" % (LOCAL, LINUX),
+               "none/": "", "both/": 'tools: ["iverilog"]',
+               "linux/": 'tools: ["ghdl"]',
+               "xyz/": 'tools: ["xyz"]', "xyz/inner/": ""}
     test_db = {"none/TEST": "test-a.sh", "both/TEST": "test-d.sh",
                "linux/TEST": "test-b.sh", "xyz/inner/TEST": "test-x.sh"}
     for where, text in conf_db.items():
@@ -79,9 +80,17 @@ def tree():
         body = "hwut {\n    %s\n}\n" % text
         with open(path, "w") as fh:
             fh.write(fixture_root.text_of(body) if where == "" else body)
+    defined(root, TOOL_NAMES)
     for where, name in test_db.items():
         test(root, where, name, 'title: "%s"' % name)
     return root
+
+
+def defined(root, name_tuple):
+    """RETURN: None. 'HWUT_ROOT/tools.conf' defining 'name_tuple'."""
+    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+        for name in name_tuple:
+            fh.write('%s { doc: "Tool %s.", probe: "sh" }\n' % (name, name))
 
 
 def test(root, where, name, header, choice_tuple=()):
@@ -135,7 +144,7 @@ def written(root):
 
 
 def test_directory(root):
-    """RETURN: None. A directory requiring a tool no platform offers."""
+    """RETURN: None. A directory requiring a tool no toolbox holds."""
     run(root, NO_LINUX)
     written(root)
     run(root, NO_LINUX + ["--exclude-dir", "xyz"])
@@ -144,9 +153,9 @@ def test_directory(root):
 def test_header(root):
     """RETURN: None. Two applications' headers requiring a tool no
     platform offers."""
-    test(root, "none/TEST", "test-h.sh", 'title: "H", requires: ["xyz"]')
+    test(root, "none/TEST", "test-h.sh", 'title: "H", tools: ["xyz"]')
     test(root, "none/TEST", "test-k.sh",
-         'title: "K", requires: ["qwe"], choices: ["one", "two"]',
+         'title: "K", tools: ["qwe"], choices: ["one", "two"]',
          ("one", "two"))
     run(root, NO_LINUX + ["--exclude-dir", "xyz"])
     written(root)
@@ -155,20 +164,18 @@ def test_header(root):
 
 
 def test_tools(root):
-    """RETURN: None. 'HWUT_ROOT/tools.rst' binds a header's 'requires'."""
-    with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
-        fh.write("[[iverilog]]\n    the simulator\n[[ghdl]]\n    VHDL\n"
-                 "[[xyz]]\n    offered by none\n")
-    test(root, "none/TEST", "test-v.sh", 'title: "V", requires: ["vcs"]')
+    """RETURN: None. 'HWUT_ROOT/tools.conf' binds a header's 'tools'."""
+    test(root, "none/TEST", "test-v.sh", 'title: "V", tools: ["vcs"]')
     run(root, NO_LINUX + ["--exclude-dir", "xyz"])
 
 
 def test_requires(root):
-    """RETURN: None. '--requires=<tool>' as a wish word."""
-    run(root, NO_LINUX + ["--exclude-dir", "xyz", "--requires=iverilog"])
-    run(root, NO_LINUX + ["--exclude-dir", "xyz", "--requires=ghdl"])
-    run(root, NO_LINUX + ["--requires"])
-    run(root, NO_LINUX + ["--requires=a,,b"])
+    """RETURN: None. '--tools=<tool>' as a wish word."""
+    run(root, NO_LINUX + ["--exclude-dir", "xyz", "--tools=iverilog"])
+    run(root, NO_LINUX + ["--exclude-dir", "xyz", "--tools=ghdl"])
+    run(root, NO_LINUX + ["--tools"])
+    run(root, NO_LINUX + ["--tools=a,,b"])
+    run(root, NO_LINUX + ["--requires=iverilog"])
 
 
 def test_play(root):
@@ -186,5 +193,5 @@ if __name__ == "__main__":
          "play": test_play}[sys.argv[1]](the_root)
     finally:
         remove_tree(the_root)
-    print("SUCCESS: refused before the run, named; outside the wish silent.")
+    print("SUCCESS: said, the tool named; outside the wish silent.")
     print("<hwut-end>")

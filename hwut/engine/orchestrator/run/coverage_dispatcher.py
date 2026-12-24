@@ -105,7 +105,8 @@ def coverage_configuration_of(configuration, setup, entry):
         exchange        = lambda call: _call_naming(call, target,
                                                     coverage_target)
         build = BuildConfig(build.build_system, [coverage_target],
-                            build.argument_list, build.tool)
+                            build.argument_list, build.tool,
+                            build.call_word_tuple)
     result = replace(configuration, build=build,
                      caps=uncapped(configuration.caps),
                      execute=exchange(configuration.execute),

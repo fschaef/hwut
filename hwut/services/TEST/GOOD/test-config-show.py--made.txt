@@ -6,7 +6,7 @@ $ hwut.config.show test-m.py --no-default
         choices {                                 # app
             one {
                 caps {
-                    platform {
+                    toolbox {
                         local {
                             # CPU seconds of the whole process group (RLIMIT_CPU);
                             # a call that spins is caught here even where the wall
@@ -34,7 +34,7 @@ $ hwut.config.show test-m.py --no-default --provenance
         choices {                                 # app
             one {
                 caps {
-                    platform {
+                    toolbox {
                         local {
                             # CPU seconds of the whole process group (RLIMIT_CPU);
                             # a call that spins is caught here even where the wall

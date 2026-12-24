@@ -22,10 +22,12 @@ from .              import reader
 from .              import satisfiability
 from .fault         import Fault, E_FaultKind
 from .              import provenance
+from .              import variables
 from .configuration_tree import E_Origin
 from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
                                  caps_platform_position_db,
                             TestParameters)
+from .tools_conf    import tool_db_of
 from ....auxiliary.hwucon_facade import CText, CValues, call_text
 
 
@@ -35,7 +37,13 @@ def _execute_interactive_refused(app):
             'execute' beside 'interactive' -- the session protocol
             assumes the runner, so the pair is refused (R-68); empty
             where the pair does not stand.
+
+    ONE PAIR STANDS (spec/63 section 6): the application's own call that goes
+    through a tool, '$( %{call.sh} ./%.exe )', the same for every choice. It
+    says WHERE the runner is started, which its author can say nowhere else;
+    hwut appends '--interactive' to it as to the runner.
     """
+    if _session_call_f(app): return []
     fault_list = []
     for choice, parameters in sorted(app.choice_db.items(),
                                      key=lambda item: item[0] or ""):
@@ -45,6 +53,17 @@ def _execute_interactive_refused(app):
                 "'execute' beside 'interactive': the session protocol "
                 "assumes the runner; state one"))
     return fault_list
+
+
+def _session_call_f(app):
+    """RETURN: bool, True where the application 'app' is interactive and all
+    its choices share its own call, which names a tool and no choice."""
+    call = app.root.execute if app.root is not None else None
+    if call is None or not app.root.interactive: return False
+    name_list = [name for name, _ in call.name_tuple()]
+    return any(name.startswith("call.") for name in name_list) \
+           and "choice" not in name_list \
+           and all(p.execute == call for p in app.choice_db.values())
 
 
 def _start_refused(app):
@@ -99,15 +118,16 @@ def _same_call_refused(app, spec, directory_spec):
 
     COPIED, AND NEVER LOOKED AT AGAIN: such a choice runs, is accepted
     and stays green, and tests what another one tests. Compared is the
-    string with its whitespace shrunk. The call alone counts: choices
+    string with '%{choice}' put in and its whitespace shrunk. The call alone counts: choices
     apart in caps or tolerance alone are refused too. A choice without
     'execute' is not compared -- it gets its name.
     """
+    if _session_call_f(app): return []     # one process serves them all
     choice_list_db = {}                    # shrunk call -> choices, as stated
     for choice, parameters in app.choice_db.items():
         if parameters.execute is None: continue
-        choice_list_db.setdefault(" ".join(parameters.execute.raw.split()),
-                                  []).append(choice)
+        call = CText(parameters.execute.raw).filled(CValues(choice=choice))
+        choice_list_db.setdefault(" ".join(call.split()), []).append(choice)
     fault_list = []
     for call, choice_list in choice_list_db.items():
         if len(choice_list) < 2: continue
@@ -122,6 +142,78 @@ def _same_call_refused(app, spec, directory_spec):
                call_text(CText(call).filled(
                    CValues.of_source(app.source_file))))))
     return fault_list
+
+
+class _VariableCheck:
+    """The calls of ONE directory whose variables name what is not there
+    (spec/63 D-5). 'tools.conf' is read once, and only where a call names a
+    tool of it."""
+
+    def __init__(self, directory, directory_spec):
+        self.directory  = directory
+        self.spec       = directory_spec
+        self._tool_db   = None
+        self.stated_set = set(directory_spec.requires_tuple or ())
+
+    def tool_db(self):
+        """RETURN: dict, name -> CTool of the project's 'tools.conf'; empty
+        where no root bounds the directory or nothing defines a tool."""
+        if self._tool_db is None:
+            from .tree_explorer import RootConfMissing, outermost_root_directory
+            try:                    root = outermost_root_directory(self.directory)
+            except RootConfMissing: root = None
+            self._tool_db = {} if root is None else tool_db_of(root)[0]
+        return self._tool_db
+
+    def text(self, raw, choice_f, tool_tuple):
+        """RETURN: str, why the call 'raw' cannot be made whole, the case
+        stating 'tool_tuple' beside its directory's; None, where it can."""
+        call = CText(raw)
+        if not call.name_tuple(): return None
+        return variables.case_fault_text(call, choice_f,
+                                         self.stated_set | set(tool_tuple),
+                                         self.tool_db())
+
+    def of_handlers(self):
+        """RETURN: list[Fault], one per handler of the directory with a call
+        that cannot be made whole."""
+        fault_list = []
+        for role, handler in (self.spec.handler_db or {}).items():
+            said = next(filter(None, (self.text(call, True, handler.tools)
+                                      for call in getattr(self.spec, role)
+                                                  or ())), None)
+            if said is not None:
+                fault_list.append(Fault(E_FaultKind.TYPE, finder.CONF_NAME,
+                                        handler.position,
+                                        "'%s': %s" % (role, said)))
+        return fault_list
+
+    def of_application(self, app, spec):
+        """RETURN: list[Fault], the calls of 'app' that cannot be made
+        whole: one per 'execute', and one for its language's interpreter."""
+        setup = (self.spec.language_setup or {}).get(app.language)
+        own   = (() if setup is None else setup.tools) \
+                + tuple(app.root.requires or ())
+        fault_list, said_set = [], set()
+        for choice, parameters in app.choice_db.items():
+            if parameters.execute is None: continue
+            said = self.text(parameters.execute.raw, choice is not None,
+                             own + tuple(parameters.requires or ()))
+            if said is None or said in said_set: continue
+            said_set.add(said)
+            file, position = _stated_at(spec, self.spec, choice, "execute",
+                                        app)
+            fault_list.append(Fault(E_FaultKind.TYPE, file, position,
+                                    "'execute': %s" % said))
+        interpreter = None if setup is None else setup.interpreter
+        said = None if interpreter is None \
+               else self.text(interpreter, True, own)
+        if said is not None:
+            fault_list.append(Fault(
+                E_FaultKind.TYPE, app.source_file, app.position,
+                "'interpreter' of the language '%s': %s"
+                % (app.language, said)))
+        return fault_list
 
 
 def _stated_at(spec, directory_spec, choice, key, app):
@@ -326,6 +418,9 @@ def explore(directory, inherited=None):
         from .tree_explorer import inherited_spec
         directory_spec = inherited_spec(inherited, directory_spec)
 
+    variable_check = _VariableCheck(directory, directory_spec)
+    fault_list.extend(variable_check.of_handlers())
+
     #  THE WALK, then the headers.
     app_db = {}
     silent_list = []
@@ -361,6 +456,7 @@ def explore(directory, inherited=None):
                           + (_start_refused(app) if root_known_f else []) \
                           + _target_refused(app, spec, directory_spec) \
                           + _same_call_refused(app, spec, directory_spec) \
+                          + variable_check.of_application(app, spec) \
                           + _constraint_module_refused(app, directory, spec,
                                                        directory_spec)
         if pair_fault_list:
@@ -386,6 +482,7 @@ def explore(directory, inherited=None):
                           + (_start_refused(app) if root_known_f else []) \
                           + _target_refused(app, spec, directory_spec) \
                           + _same_call_refused(app, spec, directory_spec) \
+                          + variable_check.of_application(app, spec) \
                           + _constraint_module_refused(app, directory, spec,
                                                        directory_spec)
         if pair_fault_list:

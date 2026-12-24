@@ -1,0 +1,96 @@
+## no probe
+    | a { doc: "x" }
+    tools.conf:1:1: VOCABULARY: tool 'a' states no 'probe': how does one see that it is there?
+    tools read: none
+## no doc
+    | a { probe: "a" }
+    tools.conf:1:1: VOCABULARY: tool 'a' states no 'doc': what is it?
+    tools read: none
+## no object
+    | a: "a"
+    tools.conf:1:1: TYPE: tool 'a' must be an object: a { probe: ... }
+    tools read: none
+## a key no tool has
+    | a { doc: "x", probe: "a", image: "i" }
+    tools.conf:1:27: VOCABULARY: tool 'a': unknown key 'image' -- probe, doc, call, setup, launch, shutdown, teardown, tools
+    tools read: none
+## 'jobs' is not built
+    | a { doc: "x", probe: "a", jobs: 1 }
+    tools.conf:1:27: VOCABULARY: tool 'a': unknown key 'jobs' -- probe, doc, call, setup, launch, shutdown, teardown, tools
+    tools read: none
+## a pipe in a call
+    | a { doc: "x", probe: "$( a | b )" }
+    tools.conf:1:15: TYPE: tool 'a': 'probe': $ a | b a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
+    tools read: none
+## a variable it does not know
+    | a { doc: "x", probe: "a", call: "a %{choice}" }
+    tools.conf:1:27: TYPE: tool 'a': '%{choice}' is no variable of 'call' => %{root}, %{directory}, %{run}
+    tools read: none
+## a variable that holds elsewhere: a launch has no directory
+    | a { doc: "x", probe: "a", launch: "$( a %{directory} )" }
+    tools.conf:1:27: TYPE: tool 'a': '%{directory}' is no variable of 'launch' => %{root}, %{run}
+    tools read: none
+## a probe of two words
+    | a { doc: "x", probe: "iverilog vvp" }
+    tools.conf:1:15: TYPE: tool 'a': 'probe' is a program's name, a list of names, or one "$( )"
+    tools read: none
+## a probe with a comma
+    | a { doc: "x", probe: "pwsh,powershell" }
+    tools.conf:1:15: TYPE: tool 'a': 'probe' is a program's name, a list of names, or one "$( )"
+    tools read: none
+## an empty probe
+    | a { doc: "x", probe: [] }
+    tools.conf:1:15: TYPE: tool 'a': 'probe' is a program's name, a list of names, or one "$( )"
+    tools read: none
+## a probe of numbers
+    | a { doc: "x", probe: [1] }
+    tools.conf:1:15: TYPE: tool 'a': 'probe' is a program's name, a list of names, or one "$( )"
+    tools read: none
+## a call in '$( )'
+    | a { doc: "x", probe: "a", call: "$( a )" }
+    tools.conf:1:27: TYPE: tool 'a': 'call' is the words before the arguments, without '$( )': whoever calls writes that
+    tools read: none
+## a script without it
+    | a { doc: "x", probe: "a", launch: "a -d" }
+    tools.conf:1:27: TYPE: tool 'a': 'launch' is a call -- write "$( a -d )"
+    tools read: none
+## two calls in one
+    | a { doc: "x", probe: "$( a ) $( b )" }
+    tools.conf:1:15: TYPE: tool 'a': 'probe': '$( a ) $( b )': 2 calls in one string -- it takes one call, the whole string
+    tools read: none
+## an empty doc
+    | a { doc: " ", probe: "a" }
+    tools.conf:1:5: TYPE: tool 'a': 'doc' must be a text, not empty
+    tools read: none
+## a name with a dot
+    | "a.b" { doc: "x", probe: "a" }
+    tools.conf:1:1: VOCABULARY: tool 'a.b': a tool's name is one word of letters, digits, '_', '+', '-'
+    tools read: none
+## held: no probe
+    | a { doc: "x", probe: "a", tools { b { call: "b" } } }
+    tools.conf:1:35: VOCABULARY: tool 'b' of 'a' states no 'probe': how does one see that it is there?
+    tools read: none
+## held: a script
+    | a { doc: "x", probe: "a", tools { b { probe: "b", setup: "$( b )" } } }
+    tools.conf:1:51: VOCABULARY: tool 'b' of 'a': 'setup' belongs to the tool that holds it: a held tool states probe, doc, call
+    tools read: none
+## held: holds itself
+    | a { doc: "x", probe: "a", tools { b { probe: "b", tools { } } } }
+    tools.conf:1:51: VOCABULARY: tool 'b' of 'a': 'tools' belongs to the tool that holds it: a held tool states probe, doc, call
+    tools read: none
+## 'tools' as a list
+    | a { doc: "x", probe: "a", tools: ["b"] }
+    tools.conf:1:27: TYPE: tool 'a': 'tools' must be an object: tools { <name> { probe, call } }
+    tools read: none
+## one bad, one good
+    | a { doc: "x" }
+    | b { doc: "y", probe: "b" }
+    tools.conf:1:1: VOCABULARY: tool 'a' states no 'probe': how does one see that it is there?
+    tools read: b
+## no HWUCON
+    | a { doc: "x", probe: 
+    | }
+    tools.conf:1:21: SYNTAX: a value is missing after ':'; nothing is written 'null'
+    tools.conf:1:1: VOCABULARY: tool 'a' states no 'probe': how does one see that it is there?
+    tools read: none
+<hwut-end>

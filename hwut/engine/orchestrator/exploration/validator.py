@@ -23,6 +23,7 @@ from hwut.auxiliary.requirement_spelling import refusal_text, successor_of
 import re
 
 from .fault         import Fault, E_FaultKind
+from .              import variables
 from ....auxiliary.hwucon_facade import (CText,
                                          call_line, call_text,
                                          ScalarNode,
@@ -34,7 +35,7 @@ from ...compare.api import constraint_fault_of
 from ...              import platforms
 from .configuration_tree import (NO_LIMIT, TestParameters, TestAppSpec, DirectorySpec,
                                  CGetData,
-                            LanguageSetup, Build, Deploy, Caps, Tolerance, DiffDisplayParameters, Target, E_Origin,
+                            CHandler, LanguageSetup, Build, Deploy, Caps, Tolerance, DiffDisplayParameters, Target, E_Origin,
                             KEY_TO_FIELD, ROOT_ONLY_KEY_SET,
                             BUILD_FRAMEWORK_TUPLE)
 
@@ -74,12 +75,16 @@ VARIANT_GROUP_STRUCK_TEXT = (
     "[ @OPT [ O0, O3 ] ]' in 'HWUT_ROOT/setup.conf', outside 'hwut { }'; "
     "state what differs in '@OPT.O3 { ... }', beside what it adapts; select "
     "by '--variant=OPT.O3'")
+#  A WORD THAT MOVED (spec/63 section 7), refused by its successor.
+_REQUIRES_GONE_TEXT = "'requires' is 'tools' now => tools: [ \"<tool>\" ]"
+_CAPS_PLATFORM_GONE_TEXT = "'platform' in 'caps' is 'toolbox' now => " \
+                           "caps { toolbox { <name> { ... } } }"
 _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "on_after_test", "script_caps",
                        "ignore", "admit", "collision",
                        "dependency", "app_defaults", "language-setup",
                        "apps", "procsitter", "free_disk_min_mb",
-                       "platform", "requires", "requirements", "get_data",
+                       "platform", "toolboxes", "requires", "tools", "requirements", "get_data",
                        "sign", "env")
 
 
@@ -245,8 +250,10 @@ def validate_conf(hwut_node, file):
     for entry in hwut_node.entry_list:
         if entry.key in ("on_entry", "on_exit", "on_before_test",
                          "on_after_test"):
-            value = _calls(entry, file, fault_list, COMMANDS)
-            if value is not None: field_db[entry.key] = value
+            value, handler = _handler(entry, file, fault_list)
+            if value is not None:
+                field_db[entry.key] = value
+                field_db.setdefault("handler_db", {})[entry.key] = handler
         elif entry.key == "test_directory":
             value = _string(entry, file, fault_list)
             if value is not None: field_db[entry.key] = value
@@ -306,22 +313,11 @@ def validate_conf(hwut_node, file):
                     "'free_disk_min_mb' must be greater than zero"))
             elif value is not None:
                 field_db["free_disk_min_mb"] = int(value)
-        elif entry.key == "platform":
-            #  THE PLATFORMS DEFINED (intend/26 o-51, o-53): the outermost
-            #  root's alone -- 'plan/bubble.py' refuses them in an inner one.
-            value = _platform(entry, file, fault_list)
-            if value is not None: field_db["platform_tuple"] = value
-        elif entry.key == "requires":
-            #  THE TOOLS A SUBTREE NEEDS (intend/26 o-51, o-54, o-57).
-            value = _string_list_or_empty(entry, file, fault_list)
-            if value is not None:
-                if any(not name.strip() for name in value):
-                    fault_list.append(Fault(
-                        E_FaultKind.VOCABULARY, file,
-                        _position_of(entry.node, entry),
-                        "'requires' names tools; a name is empty"))
-                else:
-                    field_db["requires_tuple"] = tuple(dict.fromkeys(value))
+        elif entry.key in _TOOL_READER_DB:
+            #  WHERE TOOLS ARE, AND WHICH A SUBTREE NEEDS.
+            field, reader = _TOOL_READER_DB[entry.key]
+            value = reader(entry, file, fault_list)
+            if value is not None: field_db[field] = value
         elif entry.key == "requirements":
             #  THE FEATURE NAMES OF A SUBTREE (spec/46 4.2).
             value, source = _feature_names(entry, file, fault_list)
@@ -349,7 +345,8 @@ def validate_conf(hwut_node, file):
                 VARIANT_GROUP_STRUCK_TEXT))
         elif entry.key == "apps":
             app_db = _apps(entry, file, fault_list)
-        elif entry.key in KEY_TO_FIELD or entry.key in _STRUCTURAL_KEY_SET:
+        elif entry.key in KEY_TO_FIELD \
+             or entry.key in _STRUCTURAL_KEY_SET:
             fault_list.append(Fault(
                 E_FaultKind.VOCABULARY, file, entry.key_position,
                 "'%s' at the root of %s: the root carries directory "
@@ -646,13 +643,9 @@ def _choices(entry, file, fault_list, choice_position_db=None):
                         "'%s' cannot be a choice attribute"
                         % inner.key))
                 elif inner.key == "requires":
-                    #  THE PLATFORM IS THE APPLICATION'S (ruled 2026-12-08;
-                    #  plan P-25): a choice chooses none.
                     fault_list.append(Fault(
                         E_FaultKind.VOCABULARY, file, inner.key_position,
-                        "'requires' cannot be a choice attribute: the "
-                        "platform is chosen for the test application => "
-                        "state it beside 'title'"))
+                        _REQUIRES_GONE_TEXT))
                 elif inner.key in KEY_TO_FIELD:
                     _parameter(inner, parameters, file, fault_list,
                                position_db)
@@ -687,13 +680,13 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
                 position_db["%s.%s" % (key, inner.key)] = \
                                                     key_place(inner)
                 #  EACH CAP OF EACH PLATFORM'S BLOCK has its own place
-                #  (plan/50 PF-5): 'caps.platform.local.timeout_sec'.
-                if key == "caps" and inner.key == "platform" \
+                #  (plan/50 PF-5): 'caps.toolbox.local.timeout_sec'.
+                if key == "caps" and inner.key == "toolbox" \
                    and isinstance(inner.node, ObjectNode):
                     for block in inner.node.entry_list:
                         if not isinstance(block.node, ObjectNode): continue
                         for cap in block.node.entry_list:
-                            position_db["caps.platform.%s.%s"
+                            position_db["caps.toolbox.%s.%s"
                                         % (block.key, cap.key)] = \
                                                     key_place(cap)
             #  WHERE THE LAWS STAND, for a refusal judged after the fold
@@ -735,16 +728,12 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
     elif key == "deploy":
         value = _deploy(entry, file, fault_list)
         if value is not None: parameter_db["deploy"] = value
-    elif key == "requires":
-        #  THE TOOLS ONE TEST APPLICATION NEEDS (intend/26 o-59; ruled
-        #  2026-12-08): the header's, added to its directory's.
-        value = _string_list_or_empty(entry, file, fault_list)
-        if value is not None and any(not t.strip() for t in value):
-            fault_list.append(Fault(
-                E_FaultKind.VOCABULARY, file, _position_of(entry.node, entry),
-                "'requires' names tools; a name is empty"))
-        elif value is not None:
-            parameter_db["requires"] = tuple(dict.fromkeys(value))
+    elif key == "tools":
+        #  THE TOOLS ONE TEST APPLICATION NEEDS (intend/26 o-59), added to
+        #  its directory's; one of its choices, added to both (H-25).
+        value = _tool_names(entry, file, fault_list)
+        if value is not None:
+            parameter_db["requires"] = value
     elif key == "caps":
         value = _caps(entry, file, fault_list)
         if value is not None: parameter_db["caps"] = value
@@ -757,6 +746,80 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
             "'%s' moved into 'tolerance'; write "
             "tolerance { %s: ... }"
             % (key, MOVED_INTO_TOLERANCE_DB[key])))
+
+
+def _tool_names(entry, file, fault_list):
+    """
+    RETURN: tuple of str, the names of the tools that the list 'entry'
+                          states, each once;
+            None, else -- a fault recorded.
+    """
+    value = _string_list_or_empty(entry, file, fault_list)
+    if value is None: return None
+    if any(not name.strip() for name in value):
+        fault_list.append(Fault(
+            E_FaultKind.VOCABULARY, file, _position_of(entry.node, entry),
+            "'%s' names tools; a name is empty" % entry.key))
+        return None
+    return tuple(dict.fromkeys(value))
+
+
+def _requires_gone(entry, file, fault_list):
+    """RETURN: None. The word of before, a fault that names its successor."""
+    fault_list.append(Fault(E_FaultKind.VOCABULARY, file, entry.key_position,
+                            _REQUIRES_GONE_TEXT))
+
+
+def _toolboxes(entry, file, fault_list):
+    """
+    RETURN: tuple of (str, tuple of str), the name of each toolbox of
+                    'toolboxes { }' that reads, and the tools it names, in
+                    their order. What does not read is a fault.
+    """
+    if not isinstance(entry.node, ObjectNode):
+        fault_list.append(Fault(
+            E_FaultKind.TYPE, file, _position_of(entry.node, entry),
+            "'toolboxes' is an object: toolboxes { <name>: [ \"<tool>\" ] }"))
+        return ()
+    found = [(inner.key, _tool_names(inner, file, fault_list))
+             for inner in entry.node.entry_list]
+    return tuple((name, tool_tuple) for name, tool_tuple in found
+                 if tool_tuple is not None)
+
+
+_HANDLER_KEY_TUPLE = ("tools", "execute")
+
+
+def _handler(entry, file, fault_list):
+    """
+    RETURN: [0] tuple of str, the chain of calls of the handler 'entry', as
+                              '_calls' answers COMMANDS;
+                None, else -- a fault recorded.
+            [1] CHandler, the tools it states and its place.
+
+    A handler states its tools as a test does (intend/63 H-41): it is its
+    call, or '{ tools: [ ... ]  execute: "$( ... )" }'.
+    """
+    place = _position_of(entry.node, entry)
+    if not isinstance(entry.node, ObjectNode):
+        return _calls(entry, file, fault_list, COMMANDS), CHandler((), place)
+    value, tool_tuple = None, ()
+    for inner in entry.node.entry_list:
+        if inner.key == "execute":
+            place = _position_of(inner.node, inner)
+            value = _calls(inner, file, fault_list, COMMANDS, key=entry.key)
+        elif inner.key == "tools":
+            tool_tuple = _tool_names(inner, file, fault_list) or ()
+        else:
+            fault_list.append(Fault(
+                E_FaultKind.VOCABULARY, file, inner.key_position,
+                "'%s' is no key of '%s' => %s"
+                % (inner.key, entry.key, ", ".join(_HANDLER_KEY_TUPLE))))
+    if not any(inner.key == "execute" for inner in entry.node.entry_list):
+        fault_list.append(Fault(
+            E_FaultKind.TYPE, file, entry.key_position,
+            "'%s' calls nothing: state 'execute'" % entry.key))
+    return value, CHandler(tool_tuple, place)
 
 
 def _execute(entry, file, fault_list):
@@ -971,6 +1034,7 @@ def _unknown_key_text(key):
     if key in PREFERENCE_KEY_SET:
         return ("'%s' is a person's preference, not a project's: it "
                 "belongs in '~/.hwut.conf'" % key)
+    if key == "requires": return _REQUIRES_GONE_TEXT
     if successor_of(key) is not None:
         #  AN OLD SPELLING, REFUSED NAMING THE NEW ONE (intend/64 T-2).
         return refusal_text(key)
@@ -1203,7 +1267,7 @@ def _caps(entry, file, fault_list, platform_f=False):
             value = _string_list(inner, file, fault_list)
             if value is not None:
                 field_db["write_directory_list"] = value
-        elif inner.key == "platform" and not platform_f:
+        elif inner.key == "toolbox" and not platform_f:
             value = _caps_platform(inner, file, fault_list)
             if value is not None:
                 field_db["platform_db"] = value
@@ -1213,21 +1277,21 @@ def _caps(entry, file, fault_list, platform_f=False):
         else:
             fault_list.append(Fault(
                 E_FaultKind.VOCABULARY, file, inner.key_position,
-                "unknown cap '%s'" % inner.key
-                if inner.key != "platform" else
-                "'platform' stands in 'caps' alone, not in a platform's "
-                "block"))
+                _CAPS_PLATFORM_GONE_TEXT if inner.key == "platform" else
+                "'toolbox' stands in 'caps' alone, not in a toolbox's "
+                "block" if inner.key == "toolbox" else
+                "unknown cap '%s'" % inner.key))
     #  THE GENERAL PART STANDS IN THE ROOT ALONE (plan/50 PF-5c, ruled
-    #  2026-12-09): elsewhere a cap is said for a platform by name.
+    #  2026-12-09): elsewhere a cap is said for a toolbox by name.
     if not platform_f and not _root_conf_f(file):
         for inner in node.entry_list:
             if inner.key in field_db and inner.key != "platform_db" \
-               and inner.key != "platform":
+               and inner.key != "toolbox":
                 fault_list.append(Fault(
                     E_FaultKind.VOCABULARY, file, inner.key_position,
-                    "'%s' for every platform stands in 'HWUT_ROOT/"
-                    "setup.conf' alone => say it for a platform: 'caps { "
-                    "platform { local { %s: ... } } }' ('hwut.renovate' "
+                    "'%s' for every toolbox stands in 'HWUT_ROOT/"
+                    "setup.conf' alone => say it for a toolbox: 'caps { "
+                    "toolbox { local { %s: ... } } }' ('hwut.renovate' "
                     "rewrites it)" % (inner.key, inner.key)))
                 break
     return Caps(**field_db)
@@ -1241,16 +1305,16 @@ def _root_conf_f(file):
 
 def _caps_platform(entry, file, fault_list):
     """
-    RETURN: dict, platform name -> Caps, the region of FREE NAMES in
-            'caps { platform { <name> { ... } } }' (plan/50 PF-5);
+    RETURN: dict, toolbox name -> Caps, the region of FREE NAMES in
+            'caps { toolbox { <name> { ... } } }' (plan/50 PF-5);
             None, the value is no scope (fault recorded).
     """
     node = entry.node
     if not isinstance(node, ObjectNode):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, _position_of(node, entry),
-            "'platform' in 'caps' is a scope: one block per platform "
-            "name, 'platform { board { timeout_sec: 900 } }'"))
+            "'toolbox' in 'caps' is a scope: one block per toolbox "
+            "name, 'toolbox { linux { timeout_sec: 900 } }'"))
         return None
     platform_db = {}
     for inner in node.entry_list:
@@ -1391,6 +1455,7 @@ def _app_defaults(entry, file, fault_list):
         else:
             fault_list.append(Fault(
                 E_FaultKind.VOCABULARY, file, inner.key_position,
+                _REQUIRES_GONE_TEXT if inner.key == "requires" else
                 "unknown key '%s' in 'app_defaults'" % inner.key))
     return TestParameters(**parameters), position_db
 
@@ -1450,8 +1515,7 @@ def _platform(entry, file, fault_list):
     if not entry.node.item_list:
         fault_list.append(Fault(
             E_FaultKind.VOCABULARY, file, _position_of(entry.node, entry),
-            "'platform' names no platform -- leave it out for the local "
-            "machine alone"))
+            "'platform' names no platform -- leave it out"))
         return None
     result, ok_f = [], True
     for item in entry.node.item_list:
@@ -1468,6 +1532,16 @@ def _platform(entry, file, fault_list):
     return tuple(result) if ok_f else None
 
 
+def _toolbox_gone_text(name, tools):
+    """RETURN: str, the refusal of a 'platform' entry that is a toolbox now
+    (spec/63 section 7): 'name' its name, 'tools' what its toolbox names."""
+    more = "" if name == platforms.LOCAL else \
+           "; the container is a tool that holds others, defined in " \
+           "HWUT_ROOT/tools.conf"
+    return "platform '%s' is a toolbox now => toolboxes { %s: [ %s ] }%s" \
+           % (name, name, tools, more)
+
+
 def _platform_entry(item, file, fault_list):
     """
     RETURN: (str, dict), one platform of the list -- the bare "local"
@@ -1476,7 +1550,11 @@ def _platform_entry(item, file, fault_list):
             None, else: its faults recorded.
     """
     if isinstance(item, ScalarNode) and isinstance(item.value, str):
-        if item.value == platforms.LOCAL: return (platforms.LOCAL, {})
+        if item.value == platforms.LOCAL:
+            fault_list.append(Fault(
+                E_FaultKind.VOCABULARY, file, item.position,
+                _toolbox_gone_text(platforms.LOCAL, "\"<tool>\"")))
+            return None
         fault_list.append(Fault(
             E_FaultKind.VOCABULARY, file, item.position,
             "platform '%s': a bare name is \"local\" alone -- any other "
@@ -1485,7 +1563,7 @@ def _platform_entry(item, file, fault_list):
     if not isinstance(item, ObjectNode):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, item.position,
-            "a 'platform' entry is \"local\" or { name: ..., kind: ... }"))
+            "a 'platform' entry is { name: ..., kind: ... }"))
         return None
     spec, position_db, ok_f = {}, {}, True
     for inner in item.entry_list:
@@ -1508,7 +1586,7 @@ def _platform_entry(item, file, fault_list):
         #  it is -- "wants a value" read as if none had been written.
         if inner.key == "caps":
             text = "'caps' is no key of a 'platform' entry: a platform's " \
-                   "caps stand where the test's do, 'caps { platform { " \
+                   "caps stand where the test's do, 'caps { toolbox { " \
                    "<name> { ... } } }' (run O-45)"
         else:
             text = "a 'platform' entry's key '%s' takes one value, a " \
@@ -1522,14 +1600,14 @@ def _platform_entry(item, file, fault_list):
             E_FaultKind.VOCABULARY, file, item.position,
             "a 'platform' entry without 'name'"))
         return None
-    if name == platforms.LOCAL:
-        for key, text in platforms.entry_faults(
-                name, {k: v for k, v in spec.items() if k != "tools"}):
-            fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
-                                    position_db.get(key, item.position),
-                                    text))
-            ok_f = False
-        return (name, spec) if ok_f else None
+    if name == platforms.LOCAL or (spec.get("kind") == "container"
+                                   and spec.get("role") != "host"):
+        fault_list.append(Fault(
+            E_FaultKind.VOCABULARY, file, item.position,
+            _toolbox_gone_text(name, ", ".join(
+                '"%s"' % tool for tool in spec.get("tools", ()))
+                if name == platforms.LOCAL else "\"<the container>\"")))
+        return None
     kind = spec.get("kind")
     if kind is None:
         fault_list.append(Fault(
@@ -1549,6 +1627,32 @@ def _platform_entry(item, file, fault_list):
                                 position_db.get(key, item.position), text))
         ok_f = False
     return (name, spec) if ok_f else None
+
+
+def _extensions(entry, language, claimed_db, file, fault_list):
+    """
+    RETURN: list of str, the extensions that 'entry' gives to 'language',
+                         each noted in 'claimed_db' (extension -> language);
+            None, where it is no list of texts.
+
+    One without its '.', and one that is claimed already, is a fault.
+    """
+    value = _string_list(entry, file, fault_list)
+    if value is None: return None
+    for extension in value:
+        if not extension.startswith("."):
+            said = "extension '%s' of language '%s' must start with '.'" \
+                   % (extension, language)
+        elif extension in claimed_db:
+            said = "extension '%s' is claimed by '%s' and by '%s': one " \
+                   "extension selects one language" \
+                   % (extension, claimed_db[extension], language)
+        else:
+            claimed_db[extension] = language
+            continue
+        fault_list.append(Fault(E_FaultKind.TYPE, file, entry.key_position,
+                                said))
+    return value
 
 
 def _language_setup(entry, file, fault_list):
@@ -1579,6 +1683,9 @@ def _language_setup(entry, file, fault_list):
             if inner.key == "interpreter":
                 value = _calls(inner, file, fault_list, PREFIX)
                 if value is not None: field_db["interpreter"] = value
+            elif inner.key == "tools":
+                value = _tool_names(inner, file, fault_list)
+                if value is not None: field_db["tools"] = value
             elif inner.key == "coverage_target":
                 value = _string(inner, file, fault_list)
                 if value is not None: field_db[inner.key] = CText(value)
@@ -1595,24 +1702,9 @@ def _language_setup(entry, file, fault_list):
                 value = _string(inner, file, fault_list)
                 if value is not None: field_db["coverage_format"] = value
             elif inner.key == "extensions":
-                value = _string_list(inner, file, fault_list)
-                if value is None: continue
-                for extension in value:
-                    if not extension.startswith("."):
-                        fault_list.append(Fault(
-                            E_FaultKind.TYPE, file, inner.key_position,
-                            "extension '%s' of language '%s' must "
-                            "start with '.'" % (extension, language.key)))
-                    elif extension in claimed_db:
-                        fault_list.append(Fault(
-                            E_FaultKind.TYPE, file, inner.key_position,
-                            "extension '%s' is claimed by '%s' and by "
-                            "'%s': one extension selects one language"
-                            % (extension, claimed_db[extension],
-                               language.key)))
-                    else:
-                        claimed_db[extension] = language.key
-                field_db["extensions"] = value
+                value = _extensions(inner, language.key, claimed_db, file,
+                                    fault_list)
+                if value is not None: field_db["extensions"] = value
             else:
                 fault_list.append(Fault(
                     E_FaultKind.VOCABULARY, file, inner.key_position,
@@ -1776,7 +1868,8 @@ def call_fault(key, text, scheme):
         return ("'%s' is a call: write \"%s\" (intend/65)"
                 % (key, call_text(text.strip()
                                   or "<program> <argument>...")))
-    return None
+    return variables.unknown_text(key, CText(text)) \
+           if key in variables.NAME_DB else None
 
 
 def _calls(entry, file, fault_list, scheme, key=None):
@@ -1950,3 +2043,15 @@ def _string_list(entry, file, fault_list):
 def _position_of(node, entry):
     """RETURN: Position, the node's own if it has one, the key's else."""
     return getattr(node, "position", None) or entry.key_position
+
+
+#  WHAT A 'hwut.conf' OR THE ROOT SAYS ABOUT TOOLS: key -> (field of the
+#  DirectorySpec, its reader). 'platform' (intend/26 o-51, o-53) and
+#  'toolboxes' (intend/63 H-24, H-32) are the root's alone -- 'plan/bubble.py'
+#  refuses them below it; 'tools' holds for the subtree (o-54, o-57).
+_TOOL_READER_DB = {
+    "platform":  ("platform_tuple", _platform),
+    "toolboxes": ("toolbox_tuple",  _toolboxes),
+    "tools":     ("requires_tuple", _tool_names),
+    "requires":  ("requires_tuple", _requires_gone),
+}

@@ -90,7 +90,7 @@ from   dataclasses import dataclass
 from   pathlib     import Path
 
 from   ..result        import E_TestRunResult
-from   ..configuration import E_SourceKind, execute_of
+from   ..configuration import E_SourceKind, execute_of, interpreter_of
 from   ..report        import Provision as ProvisionRecord
 from   .provider       import (I_ExecuteProvider,
                                I_CanonicaliseProvider)
@@ -174,7 +174,7 @@ def application_argv(configuration, choice_name):
 
     kind = configuration.source_kind
     if   kind is E_SourceKind.INTERPRETED:
-        argv = [str(x) for x in configuration.interpreter]
+        argv = [str(x) for x in interpreter_of(configuration, choice_name)]
         argv.append(str(configuration.source_file))
     elif kind is E_SourceKind.COMPILED:
         target_list = list(configuration.build.target_list)

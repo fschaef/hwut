@@ -1,0 +1,14 @@
+$ hwut.tools.dependencies --runs   [exit 0]
+    a/TEST/test-one.sh: saw (directory)
+    a/TEST/test-two.sh x: saw (directory)
+    a/TEST/test-two.sh y: saw (directory), rasp (choice)
+    b/TEST/test-b.talk: awk (language)
+    b/TEST/test-i.sh: idle (test)
+    NOBODY NEEDS: none
+    NO PLACE: 1 run(s)
+        b/TEST/test-i.sh: no toolbox promises 'idle'
+  up.txt: none
+$ hwut.tools.dependencies --runs rasp   [exit 0]
+    a/TEST/test-two.sh y: saw (directory), rasp (choice)
+  up.txt: none
+<hwut-end>

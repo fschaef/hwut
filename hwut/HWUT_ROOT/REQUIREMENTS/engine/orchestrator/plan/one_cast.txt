@@ -1,0 +1,2 @@
+A case takes the tools it needs from as few sources as it can: the first source that has all of them, else the one that has the most and the rest from the others by the same rule; the sources stand in the order of the toolboxes, in each first this host, then the tools that hold others. A handler takes its tools from the sources that the cases of its directory use, where these have them.
+Ruled 2026-12-23 and 2026-12-24; intend/63 H-38, H-41 (spec/63 section 5).

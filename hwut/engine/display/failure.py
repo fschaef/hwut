@@ -602,14 +602,14 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
     _failure(_F.ACQUISITION_FAILED, "dependency not acquired",
              "A dependency's acquisition command failed.",
              "Run the command by hand to see why."),
-    _failure(_F.TOOL_NOT_PROVIDED, "platform does not provide tool; not run",
-             "The platform this directory runs on declares a tool it "
-             "requires, and the tool's 'probe:' line in 'HWUT_ROOT/tools.rst' "
-             "finds a program missing on that platform: the declaration "
-             "is the contract, its breach the platform's -- the case is "
-             "skipped, never booked, the NOTE names it (run O-55).",
-             "Install what the reason names on that platform, or take the "
-             "tool out of its 'tools' in 'HWUT_ROOT/setup.conf'."),
+    _failure(_F.TOOL_NOT_PROVIDED, "a tool that is not to be had; not run",
+             "The case needs a tool that no toolbox of 'HWUT_ROOT/setup.conf' "
+             "promises, or whose 'probe:' in 'HWUT_ROOT/tools.conf' does not "
+             "answer: the promise is the toolbox's, its breach too -- the "
+             "case is skipped, never booked, the NOTE names the tool (run "
+             "O-55).",
+             "Install what the reason names, or take the tool out of its "
+             "toolbox in 'HWUT_ROOT/setup.conf'."),
     _failure(_F.UNCAPPED, "cap not enforceable here; not run",
              "The test states a cap the supervisor cannot watch on this "
              "machine, and 'HWUT_ROOT/setup.conf' does not acknowledge it: the "

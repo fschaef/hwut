@@ -110,7 +110,7 @@ RELATION = {
 
     #  WHICH TOOLS THE CASE NEEDS (intend/26 o-59): read where the plan
     #  admits the case on its bubble's platform.
-    "requires":        (ConfigRequires, "tool_tuple"),
+    "tools":           (ConfigRequires, "tool_tuple"),
 }
 
 

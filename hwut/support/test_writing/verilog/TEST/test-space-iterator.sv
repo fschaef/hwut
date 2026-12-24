@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "space_iterator: every combination of a parameter basis"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { platform { linux { memory_mb: 2048 } } } }
+//                  caps { toolbox { linux { memory_mb: 2048 } } } }
 //     choices {
 //         product { requirements: ["test_writing_support.verilog.space"] }
 //         edges   { requirements: ["test_writing_support.verilog.space"] }

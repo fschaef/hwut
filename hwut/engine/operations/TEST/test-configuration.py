@@ -9,7 +9,6 @@
 #         interpreted { requirements: ["engine.operations.unservable_configuration_refused"] }
 #         places      { requirements: ["engine.operations.three_places_derived"] }
 #         refusal     { requirements: ["engine.operations.unservable_configuration_refused"] }
-#         env_laid    { requirements: ["engine.operations.configuration_aggregates_verbatim"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true
@@ -33,13 +32,6 @@ THE CONFIGURATION OF ONE TEST APPLICATION.
              the object is frozen -- read-only after it is handed in, so
              no run can mutate the design it runs under.
 
-    THE TOOLBOX (plan/50 PF-C; 'env_laid')
-             'configuration_with_env' lays an overlay over the env of
-             EVERY call of the application -- its caps, the build's,
-             the deploy's, each choice's that has caps of its own -- and
-             keeps what each env held; an empty overlay leaves the
-             configuration itself.
-
     Each choice prints a complete picture, so wrongness is visible rather
     than merely asserted.
 ______________________________________________________________________________
@@ -59,7 +51,6 @@ from hwut.engine.operations.configuration import (                # noqa E402
                                         TestChoiceConfiguration,
                                         ConfigurationError,
                                         E_SourceKind,
-                                        configuration_with_env,
                                         verify)
 
 
@@ -156,37 +147,6 @@ def test_aggregation():
          "the silence cap arrives through procsitter's own struct"),
     ])
     _verdict(ok, "sub-component structs held verbatim, never restated.")
-
-
-def test_env_laid():
-    """The toolbox's environment over every call of one application."""
-    overlay = {"PATH": "/opt/stand-ins:/usr/bin"}
-    c = _compiled(caps=ProcsitterConfig(env={"LANG": "C"}),
-                  build_caps=ProcsitterConfig(),
-                  choice_db={"basic": TestChoiceConfiguration(),
-                             "deep":  TestChoiceConfiguration(
-                                          caps=ProcsitterConfig(
-                                              env={"DEPTH": "9"}))})
-    laid = configuration_with_env(c, overlay)
-    print("INSPECT: caps        env = %s" % laid.caps.env)
-    print("         build_caps  env = %s" % laid.build_caps.env)
-    print("         deploy_caps     = %s" % laid.deploy_caps)
-    print("         'deep' caps env = %s" % laid.choice_db["deep"].caps.env)
-    print("         'basic' caps    = %s" % laid.choice_db["basic"].caps)
-    ok = _check([
-        (laid.caps.env == {"LANG": "C", **overlay},
-         "the application's env keeps its own and gains the overlay"),
-        (laid.build_caps.env == overlay, "the build's too"),
-        (laid.deploy_caps is None, "no deploy caps stay none"),
-        (laid.choice_db["deep"].caps.env == {"DEPTH": "9", **overlay},
-         "a choice with caps of its own gains it"),
-        (laid.choice_db["basic"].caps is None,
-         "a choice without caps runs under the application's"),
-        (c.caps.env == {"LANG": "C"}, "the original stands untouched"),
-        (configuration_with_env(c, {}) is c,
-         "an empty overlay: the configuration itself"),
-    ])
-    _verdict(ok, "one overlay, every call of the application.")
 
 
 def test_frozen():
@@ -299,7 +259,6 @@ if __name__ == "__main__":
             "aggregation": test_aggregation,
             "frozen":      test_frozen,
             "refusal":     test_refusal,
-            "env_laid":    test_env_laid,
             "interpreted": test_interpreted,
         },
         happy      = "SUCCESS.*",

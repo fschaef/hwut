@@ -1,2 +1,2 @@
-A toolbox container probes its tools in its image at launch ('command -v' per program of each tool's probe, its 'linux' names); a case requiring a tool found missing is skipped, never booked, the NOTE, exit 4 -- the platform's failure (run O-43). An image without a shell is not probed.
+A launched tool that holds others is asked for the ones the run needs by their probes, as 'HWUT_ROOT/tools.conf' calls them, once it stands; a case needing one that does not answer is skipped, never booked, the NOTE, exit 4 (run O-43).
 plan/50 P-5; U-43; run RATIONALE O-53.

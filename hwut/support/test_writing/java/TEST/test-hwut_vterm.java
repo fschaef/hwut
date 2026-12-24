@@ -1,7 +1,8 @@
 /* @hwut {
  *     title:      "A terminal's screen read by a test: libvterm through the Foreign Function & Memory API."
- *     requires:   ["libvterm"]
+ *     tools:      ["java", "sh", "libvterm"]
  *     build      { framework: "make", target: "%.exe" }
+ *     execute:    "$( %{call.sh} ./%.exe )"
  *     choices {
  *         attributes { requirements: ["test_writing_support.java.vterm"] }
  *         colours    { requirements: ["test_writing_support.java.vterm"] }

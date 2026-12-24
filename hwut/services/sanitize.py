@@ -197,12 +197,12 @@ ISSUE_KIND_TUPLE = (
         "book 'constraint'. Nothing is removed; mend the nominal.")),
     CIssueKind("caps-elsewhere", "move_caps", (
         "CAPS FOR ANOTHER PLATFORM: a header's or a 'hwut.conf''s caps name",
-        "a platform its tests do not run on -- the run refuses them before",
+        "a toolbox its tests do not run on -- the run refuses them before",
         "it begins, not run in an unspecified manner (run O-47, O-58).",
-        "'move_caps <dir>/<file> <platform>' makes every such block one of",
-        "the platform its tests run on, by the definitions alone; a block",
-        "standing for that platform keeps its own words. A 'hwut.conf'",
-        "whose tests run on several platforms is left to you, said.")),
+        "'move_caps <dir>/<file> <toolbox>' makes every such block one of",
+        "the toolbox its tests run on, by the definitions alone; a block",
+        "standing for that toolbox keeps its own words. A 'hwut.conf'",
+        "whose tests run on several toolboxes is left to you, said.")),
     CIssueKind("link-broken", "unlink_good", (
         "LINK NAMES NOTHING: a '.link' stands in place of a case's GOOD and",
         "cannot be followed -- its text is gone, it names another link,",
@@ -1024,14 +1024,14 @@ def caps_issue_list(directory, result):
     """
     RETURN: [0] list[CIssue], one 'caps-elsewhere' per carrier of the
                 directory -- a test's header, its 'hwut.conf' -- whose
-                caps name a platform its tests do not run on, and whose
-                tests run on ONE platform: word_tuple (file, platform),
-                'note' the platforms named.
+                caps name a toolbox its tests do not run on, and whose
+                tests run on ONE toolbox: word_tuple (file, toolbox),
+                'note' the toolboxes named.
             [1] list[str], the carriers whose tests run on several
-                platforms: left to the author, said.
+                toolboxes: left to the author, said.
 
     The platform is the definitions' alone ('declared_platform_of'): what
-    the run binds the test to with every platform specified, on any
+    the run binds the test to with every toolbox specified, on any
     machine.
     """
     from .renovate import caps_platform_name_set
@@ -1052,7 +1052,7 @@ def caps_issue_list(directory, result):
         if not foreign or None in bound_set: return
         if len(bound_set) != 1:
             note_list.append("%s: caps name %s; its tests run on %s -- "
-                             "write the blocks per platform yourself"
+                             "write the blocks per toolbox yourself"
                              % (shown_path(os.path.join(directory, file)),
                                 ", ".join("'%s'" % n for n in foreign),
                                 ", ".join("'%s'" % n

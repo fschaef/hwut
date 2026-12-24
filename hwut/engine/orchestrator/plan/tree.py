@@ -98,13 +98,13 @@ class CTreePlanEntry:
     system_skipped_n: int = 0    # of those: '@OS.<SYSTEM> { skip }' (N-26)
     refused_tuple: tuple = ()   # (name, reason): not run, and said so
     conf_fault_tuple: tuple = () # the unreadable configuration governing it
-    #  THE TOOLBOX PER APPLICATION (plan/50 PF-C): source file -> what
-    #  its platform lays over the environment of its calls; None: nothing.
-    env_db:        dict | None = None
-    #  THE PLACE PER APPLICATION on a platform that is started: source file
-    #  -> (CPlace, its Platform); what the start tells of the place is
-    #  asked once it stands ('place.place_after').
-    place_db:      dict | None = None
+    #  WHERE THE CASES RUN (spec/63 section 3): 'place_of(file, choice)' ->
+    #  CPlace, choice None: of the application, its build;
+    #  'handler_place_of(role)' -> CPlace of a handler; 'unit_db', the tools
+    #  launched for the run, name -> Platform. None: everything runs here.
+    place_of:         object = None
+    handler_place_of: object = None
+    unit_db:          dict | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +153,7 @@ class CTreePlan:
 def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
                    label_view=None,
                    build_interview=None, case_gate=None,
-                   case_platform=None):
+                   case_place=None):
     """
     RETURN: CTreePlan, one plan per test directory of
             'tree_exploration', each determined for 'wish'.
@@ -168,9 +168,9 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
     requires and its platform does not announce, intend/26 o-59); None
     admits every case.
 
-    'case_platform' takes the same two and answers a callable
-    'platform_of(test)': the platform of a test application (spec/50
-    section 3), which its TEST nodes carry; None leaves them without.
+    'case_place' takes the same two and answers a callable
+    'place_of(test, choice)' -> CPlace (spec/63 section 3): its TEST nodes
+    carry what must be launched for them; None leaves them without.
 
     Raises AssertionError where the wish asks the base and no factory
     was handed down -- refused at the door, not answered by guessing.
@@ -209,16 +209,17 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
             report_list, refused_list = [], []
         else:
             here  = os.path.join(tree_exploration.root, directory)
-            platform_of = None if case_platform is None else \
-                          case_platform(os.path.abspath(here), result.app_set)
+            place_of = None if case_place is None else \
+                       case_place(os.path.abspath(here), result.app_set)
             admit = admit_of(here, result.app_set, wish.ignored_cap_tuple,
-                             platform_of)
+                             None if place_of is None else
+                             lambda test, choice: place_of(test, choice).name)
             if case_gate is not None:
                 admit = _joined_admit(case_gate(os.path.abspath(here),
                                                 result.app_set), admit)
             plan, report_list, refused_list = determine(
                 result.app_set, task_list, admit=admit,
-                platform_of=platform_of)
+                place_of=place_of)
         refused_list = list(result.refused_tuple) + refused_list
         if label_view is not None and wish.glob_tuple:
             met, visible = task_list.glob_reach(result.app_set)

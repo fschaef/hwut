@@ -118,9 +118,9 @@ def run_plan_of(tree_plan, strategy, duration_db_of):
 
 def bound_db_of(name_tuple, node_list, link_list):
     """
-    RETURN: dict, node key -> the name of the platform of 'name_tuple' the
-            node is BOUND to: a TEST node whose 'platform' it is, and what
-            supports one -- a build, a deploy (a board's flash), with what
+    RETURN: dict, node key -> list of the names of 'name_tuple' the node is
+            BOUND to: the 'unit_tuple' of a node, and that of each node it
+            supports -- a build, a deploy (a board's flash), with what
             supports them in turn ('link_list''s SUPPORTS links). A node
             bound to none is not a key.
     """
@@ -130,14 +130,13 @@ def bound_db_of(name_tuple, node_list, link_list):
             supporter_db.setdefault(link.target, []).append(link.source)
     bound_db = {}
     for node in node_list:
-        #  A TEST NAMING NO PLATFORM RUNS ON 'local' (run O-57).
-        platform = node.platform or "local"
-        if node.kind is E_TaskKind.TEST and platform in name_tuple:
+        for name in node.unit_tuple:
+            if name not in name_tuple: continue
             work_list = [node.key()]
             while work_list:
                 key = work_list.pop()
-                if key in bound_db: continue
-                bound_db[key] = platform
+                if name in bound_db.setdefault(key, []): continue
+                bound_db[key].append(name)
                 work_list.extend(supporter_db.get(key, ()))
     return bound_db
 
@@ -146,9 +145,7 @@ def platform_step_of(platform_name_tuple, node_list, link_list,
                      teardown_set=frozenset()):
     """
     RETURN: [0] list of CTask   the steps of every platform of
-                                    'platform_name_tuple' -- 'local'
-                                    among them only where its entry
-                                    states a script (run O-57) -- and
+                                    'platform_name_tuple' and
                                     the one 'start-tests'; none at all
                                     where no platform stands;
             [1] list of CPlanLink   their links to each other and to the
@@ -158,8 +155,8 @@ def platform_step_of(platform_name_tuple, node_list, link_list,
     A platform of 'teardown_set' -- its entry states a 'teardown'
     script -- has a TEARDOWN step after its shutdown (U-8); no other has.
 
-    A task is BOUND to P where it is a TEST node whose 'platform' is P,
-    or supports one -- a build or deploy of such an application, with
+    A task is BOUND to P where its 'unit_tuple' names P, or where it
+    supports one -- a build or deploy of such an application, with
     what supports them in turn ('link_list').
     """
     name_tuple = tuple(dict.fromkeys(
@@ -187,7 +184,7 @@ def platform_step_of(platform_name_tuple, node_list, link_list,
                 CPlanLink(E_LinkKind.ORDERING, shutdown.key(),
                           teardown.key())]
         for node in node_list:
-            if bound_db.get(node.key()) != name: continue
+            if name not in bound_db.get(node.key(), ()): continue
             step_link_list += [
                 CPlanLink(E_LinkKind.SUPPORTS, launch.key(), node.key()),
                 CPlanLink(E_LinkKind.ORDERING, node.key(), shutdown.key())]
@@ -223,7 +220,8 @@ def joined_of(tree_plan):
         #  entry script would prepare for nothing.
         if not own_list: continue
         if entry.on_entry is not None:
-            frame = CTask.frame(directory, "on_entry", entry.on_entry)
+            frame = CTask.frame(directory, "on_entry", entry.on_entry,
+                                _handler_unit_tuple(entry, "on_entry"))
             node_list.append(frame)
             link_list.extend(CPlanLink(E_LinkKind.ORDERING,
                                        frame.key(), node.key())
@@ -234,7 +232,8 @@ def joined_of(tree_plan):
                                    (directory, link.target))
                          for link in entry.plan.link_tuple)
         if entry.on_exit is not None:
-            frame = CTask.frame(directory, "on_exit", entry.on_exit)
+            frame = CTask.frame(directory, "on_exit", entry.on_exit,
+                                _handler_unit_tuple(entry, "on_exit"))
             node_list.append(frame)
             link_list.extend(CPlanLink(E_LinkKind.ORDERING,
                                        node.key(), frame.key())
@@ -247,6 +246,13 @@ def joined_of(tree_plan):
                                             directory=directory)
                               for exclusion in entry.plan.exclusion_tuple)
     return node_list, link_list, exclusion_list
+
+
+def _handler_unit_tuple(entry, role):
+    """RETURN: tuple of str, the tools to be launched before the handler
+    'role' of the directory of 'entry' runs."""
+    place_of = getattr(entry, "handler_place_of", None)
+    return () if place_of is None else place_of(role).unit_tuple
 
 
 def rank_db_of(node_list, selection_order, duration_db, link_list=()):

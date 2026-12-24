@@ -1,7 +1,7 @@
 // @hwut {
 //     title:     "Demo: a shop's stock -- what the directory's hwut.conf arranges"
 //     build     { framework: "make", target: "%.exe"
-//                 caps { platform { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
+//                 caps { toolbox { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
 //     tolerance { stderr_ignored: true }
 //     choices {
 //         sell   { requirements: ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }

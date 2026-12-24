@@ -1,0 +1,18 @@
+--- exit 0
+$ probe: "$( test 1 -eq 1 )"
+  on PATH: none   [exit 0]
+    END   test-t.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+    NOTE: verdicts for revision=fixture
+--- exit 1
+$ probe: "$( test 1 -eq 2 )"
+  on PATH: none   [exit 4]
+    RESULTS: 0 ok, 0 fail, 1 skip, <t>
+    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool pwsh (not found: test 1 -eq 2; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+--- no such program
+$ probe: "$( hwut-no-such )"
+  on PATH: none   [exit 4]
+    RESULTS: 0 ok, 0 fail, 1 skip, <t>
+    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool pwsh (not on PATH: hwut-no-such; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+SUCCESS: a probe resolves its programs for the system it runs on.
+<hwut-end>

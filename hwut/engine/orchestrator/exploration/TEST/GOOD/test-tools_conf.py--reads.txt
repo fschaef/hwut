@@ -1,0 +1,31 @@
+    erlang
+        doc:      Erlang/OTP.
+        probe:    escript, erlc
+        call:     escript
+    python
+        doc:      Python 3.
+        probe:    python3
+        call:     python3
+    vterm
+        doc:      A library.
+        probe:    library:vterm
+        call:     -
+    de10
+        doc:      A board.
+        probe:    $( jtagconfig --enum )
+        call:     -
+    rig
+        doc:      A container.
+        probe:    podman
+        call:     -
+        setup:    $( podman build -t rig . )
+        launch:   $( podman run -d --name rig-%{run} -v %{root}:%{root} rig )
+        shutdown: $( podman rm -f rig-%{run} )
+        erlang
+            probe:    $( podman exec -i -w %{directory} rig-%{run} which escript )
+            call:     podman exec -i -w %{directory} rig-%{run} escript
+        make
+            probe:    $( podman exec -i -w %{directory} rig-%{run} which make )
+            call:     podman exec -i -w %{directory} rig-%{run} make
+## faults: none
+<hwut-end>

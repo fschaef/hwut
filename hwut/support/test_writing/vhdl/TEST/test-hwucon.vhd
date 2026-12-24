@@ -1,6 +1,8 @@
 -- @hwut {
 --     title:      "HWUCON parser: annotated tree"
+--     tools:      ["ghdl", "sh"]
 --     build      { framework: "make", target: "%.exe" }
+--     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {
 --         comments  { requirements: ["test_writing_support.vhdl.hwucon"] }
 --         own-keys  { requirements: ["test_writing_support.vhdl.hwucon"] }

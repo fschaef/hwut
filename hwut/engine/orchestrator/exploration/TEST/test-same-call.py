@@ -91,7 +91,7 @@ def apart():
     shown("apart in the caps alone",
           '    choices { a { execute: "$( ./x )" }\n'
           '              b { execute: "$( ./x )"\n'
-          '                  caps { platform { local { timeout_sec: 5 } } } } }')
+          '                  caps { toolbox { local { timeout_sec: 5 } } } } }')
 
 
 def root():

@@ -1,0 +1,9 @@
+$ hwut.run --plain --jobs=1 --deterministic   [exit 0]
+    END   test-b.sh .................................................... [OK]
+    END   test-n.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, <t>
+    the rig was told: probe; setup; launch <run>; exec <run> <root> gcc --version; exec <run> <root> make --version; exec <run> <root>/gcc/TEST make helper.exe; exec <run> <root>/gcc/TEST/BUILD/test-b.sh make test-b.exe; exec <run> <root>/gcc/TEST gcc ./test-b.exe; shutdown <run>
+    standing after it: nothing
+    gcc/TEST/BUILD/test-b.sh/test-b.exe: made in the rig
+    gcc/TEST/helper.exe: made in the rig
+<hwut-end>

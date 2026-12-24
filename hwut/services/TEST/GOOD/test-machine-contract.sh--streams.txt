@@ -1,7 +1,7 @@
 $ hwut.play --no-such-word [exit 2]
   err| REFUSED: 'hwut.play' does not take: --no-such-word
   err| usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
-  err|                  [--all] [-p <platform>]... [--exclude-platform <platform>]...
+  err|                  [--all] [--toolbox <name>]... [--exclude-toolbox <name>]...
   err|                  [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
   err|                  [--variant=<ns.name,...>]
 $ hwut.diff --no-such-word [exit 2]

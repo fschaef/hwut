@@ -33,7 +33,7 @@
 #
 # CHOICES: ssh, resend, absent, nodaemon, setup, hostile;
 #
-# ssh       a/ local, b/ requires 'ghdl', the host's: b runs on the host, in
+# ssh       a/ local, b/ needs 'ghdl', the host's: b runs on the host, in
 #           'root' there (another path), END [OK]; its row booked here,
 #           no platform (P-4); its OUT stands THERE, not here; exit 0.
 # resend    two runs: the daemon sent in the first, not in the second --
@@ -152,16 +152,18 @@ def stand_in(cache, hostile_mark=None):
 
 def tree(entry):
     """RETURN: str, the root of a new tree: 'local' and the ssh host
-    'linux' (its keys 'entry'); a/ runs anywhere, b/ requires 'ghdl'."""
+    'linux' (its keys 'entry'); a/ runs anywhere, b/ needs 'ghdl'."""
     root = tempfile.mkdtemp(prefix="hwut_ssh_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    platform: [ { name: "local" }, { name: '
+        fh.write('hwut {\n    toolboxes { local: [] }\n    platform: [ { name: '
                  '"linux", kind: "ssh", %s, tools: ["ghdl"] } ]\n}\n'
                  % entry)
+    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+        fh.write('ghdl { doc: "GHDL.", probe: "ghdl" }\n')
     os.makedirs(os.path.join(root, "b"))
     with open(os.path.join(root, "b", "hwut.conf"), "w") as fh:
-        fh.write('hwut {\n    requires: ["ghdl"]\n}\n')
+        fh.write('hwut {\n    tools: ["ghdl"]\n}\n')
     for where, name, tool in (("a", "test-a.sh", ""),
                               ("b", "test-b.sh", "ghdl\n")):
         os.makedirs(os.path.join(root, where, "TEST", "GOOD"))
@@ -187,7 +189,7 @@ def entry_of(root, host="ci@linux", setup=None, extra=""):
 
 
 def run(root, bin_dir, cache, title, more_env=None):
-    """RETURN: None. 'hwut.run -p local -p linux' in 'root': its exit, its
+    """RETURN: None. 'hwut.run --toolbox local --toolbox linux' in 'root': its exit, its
     lines, b's book here, b's OUT here and there."""
     environment = dict(os.environ,
                        PATH=bin_dir + os.pathsep + os.environ["PATH"],
@@ -196,11 +198,11 @@ def run(root, bin_dir, cache, title, more_env=None):
                        HWUT_DAEMON_READY_SEC="20", **(more_env or {}))
     done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                            "--plain", "--jobs=1", "--deterministic",
-                           "-p", "local", "-p", "linux"],
+                           "--toolbox", "local", "--toolbox", "linux"],
                           cwd=root, env=environment,
                           capture_output=True, text=True, timeout=180)
     print("--- %s" % title)
-    print("$ hwut.run -p local -p linux   [exit %i]" % done.returncode)
+    print("$ hwut.run --toolbox local --toolbox linux   [exit %i]" % done.returncode)
     for line in (done.stdout + done.stderr).splitlines():
         for path, word in ((root, "<root>"), (bin_dir, "<bin>"),
                            (cache, "<cache>")):
@@ -241,7 +243,7 @@ def case(entry_f=None, hostile=False, more_env=None, twice=False, title=""):
     root    = tree("")
     try:
         with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-            fh.write('hwut {\n    platform: [ { name: "local" }, { name: '
+            fh.write('hwut {\n    toolboxes { local: [] }\n    platform: [ { name: '
                      '"linux", kind: "ssh", %s, tools: ["ghdl"] } ]\n}\n'
                      % (entry_f or entry_of)(root))
         if more_env and more_env.get("EMPTY_CACHE"):

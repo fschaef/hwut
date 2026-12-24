@@ -1,0 +1,24 @@
+needs gcc, ghdl                host has gcc; rig has gcc ghdl
+    gcc      from rig
+    ghdl     from rig
+needs de10, ghdl, make         host has de10; rig has ghdl make
+    de10     from host
+    ghdl     from rig
+    make     from rig
+needs a, b, c                  one has a; two has b c; three has a b c
+    a        from three
+    b        from three
+    c        from three
+needs a, b                     one has b; two has a
+    a        from two
+    b        from one
+needs a, b, c                  one has a; two has a b; three has b c
+    a        from two
+    b        from two
+    c        from three
+needs a, b                     one has a
+    a        from one
+    b        from nobody
+needs a                        
+    a        from nobody
+<hwut-end>

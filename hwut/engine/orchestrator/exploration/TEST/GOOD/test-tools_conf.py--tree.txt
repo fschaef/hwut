@@ -1,0 +1,59 @@
+    sh         sh                                 sh
+    make       make                               make
+    python     python3                            python3
+    gcc        gcc, g++, cc                       gcc
+    gfortran   gfortran, cc                       gfortran
+    go         go                                 go
+    rustc      rustc                              rustc
+    ghc        ghc, hsc2hs, cc                    ghc
+    erlang     escript, erlc, cc                  escript
+    guile      guile                              guile
+    swipl      swipl, cc                          swipl
+    java       java, javac                        java
+    node       $( ... )                           node
+    perl       $( ... )                           perl
+    pwsh       pwsh                               pwsh
+    ghdl       ghdl, cc                           ghdl
+    verilator  verilator, g++, cc                 verilator
+    iverilog   iverilog, vvp                      iverilog
+    gcov       gcov                               gcov
+    lcov       lcov, gcovr                        lcov
+    libvterm   library:vterm                      -
+    host-gcc   gcc, g++, cc, make                 -
+    host-gfortran gfortran, cc, make                 -
+    host-go    go                                 -
+    host-rustc rustc, make                        -
+    host-ghc   ghc, hsc2hs, cc, make              -
+    host-erlang escript, erlc, cc, make            -
+    host-guile guile                              -
+    host-swipl swipl, cc, make                    -
+    host-java  java, javac, make                  -
+    host-node  $( ... )                           -
+    host-perl  $( ... )                           -
+    host-pwsh  pwsh                               -
+    host-ghdl  ghdl, cc, make                     -
+    host-verilator verilator, g++, cc, make           -
+    hwut-dev   podman                             -
+        sh         asked and called through 'podman'
+        make       asked and called through 'podman'
+        python     asked and called through 'podman'
+        gcc        asked and called through 'podman'
+        gfortran   asked and called through 'podman'
+        go         asked and called through 'podman'
+        rustc      asked and called through 'podman'
+        ghc        asked and called through 'podman'
+        erlang     asked and called through 'podman'
+        guile      asked and called through 'podman'
+        swipl      asked and called through 'podman'
+        java       asked and called through 'podman'
+        node       asked and called through 'podman'
+        perl       asked and called through 'podman'
+        pwsh       asked and called through 'podman'
+        ghdl       asked and called through 'podman'
+        verilator  asked and called through 'podman'
+        iverilog   asked and called through 'podman'
+        gcov       asked and called through 'podman'
+        lcov       asked and called through 'podman'
+        libvterm   asked and called through 'podman'
+## held and not at the top level: none
+<hwut-end>

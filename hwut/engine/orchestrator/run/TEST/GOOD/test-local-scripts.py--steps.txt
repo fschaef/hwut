@@ -1,9 +1,0 @@
-$ hwut.plan   [exit 0]
-        platform local   check -> setup -> launch 1 -> shutdown 1 -> teardown
-$ hwut.run --plain  [exit 0]
-    END   test-t.sh .................................................... [OK]
-    RESULTS: 1 ok, 0 fail, <t>
-    NOTE: verdicts for revision=fixture
-    steps.log, first seen: check setup launch shutdown teardown
-SUCCESS: 'local' runs its entry's scripts as every platform does.
-<hwut-end>

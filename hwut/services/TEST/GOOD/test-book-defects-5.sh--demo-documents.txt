@@ -1,5 +1,6 @@
 exit 0
 setup.conf
+tools.conf
     #  The requirement names of the copied demonstration (spec/46 4.2): its
         names { p: "demo.python" }
 report exit 0

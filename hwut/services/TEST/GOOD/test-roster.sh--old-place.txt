@@ -20,4 +20,7 @@ EXIT: 0
 --- both places: two copies
 EXIT: 1
     FAULT: 'hwut-root.labels' and 'HWUT_ROOT/labels.txt' both stand -- two copies of one file; keep one
+--- the tools in prose: refused, no face moves them
+EXIT: 2
+    REFUSED: 'HWUT_ROOT/tools.rst' is 'HWUT_ROOT/tools.conf' now => write there, one entry per tool: '<tool> { doc: "...", probe: "<program>" }', and remove it
 <hwut-end>

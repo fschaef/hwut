@@ -9,9 +9,10 @@
    A TEST THEN WRITES:
        :- getenv('HWUT_SUPPORT_PROLOG', Dir), asserta(user:file_search_path(hwut, Dir)).
        :- use_module(hwut('hwut_runner.pro')).
-   <dir>: TEST c hwut-root.conf prolog
+   <dir>: HWUT_ROOT TEST c prolog
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_PROLOG; then only the MAKE IT IMPORTABLE lines
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 <hwut-end>

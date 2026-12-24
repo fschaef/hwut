@@ -53,20 +53,26 @@ def shown(command):
     return "[%s]" % ", ".join(json.dumps(element) for element in command)
 
 
-async def run(directory_spec, directory, command, env=None):
+async def run(directory_spec, directory, command, env=None, place=None):
     """
     RETURN: None, every call of the handler 'command' -- a tuple of
                   '$( <command line> )', as read -- ran to exit 0, in
                   'directory', in order, supervised, no shell, 'env'
                   overlaid and expanding as '${NAME}';
-            str, how it ended else -- 'exited <n>', the last stderr
+            str, how it ended, or why it did not start, else -- 'exited <n>', the last stderr
                  line beside ('exited <n> -- <line>'); 'ended: <how>'
                  where the supervisor ended it; 'refused: <why>' where
-                 a line cannot be started as stated.
+                 a line cannot be started as stated, or a tool it needs is
+                 nowhere.
+
+    'place' is (CValues, str): what its '%{call.<tool>}' stand for, and why
+    it cannot run, None where it can ('CToolWords.of_handler').
     """
     def refused(refusal):
         return "refused: %s" % " ".join(part.strip() for part
                                         in str(refusal).splitlines())
+    values, nowhere = place or (None, None)
+    if nowhere is not None: return refused(nowhere)
     if isinstance(command, str): command = (command,)
     try:
         line_list = [call_line(element) for element in command]
@@ -86,7 +92,8 @@ async def run(directory_spec, directory, command, env=None):
                             work_dir=directory)
     for line in line_list:
         try:
-            argv = command_line.argv(line, str(directory), call_db=env)
+            argv = command_line.argv(line, str(directory), call_db=env,
+                                     values=values)
         except command_line.CommandRefused as refusal:
             return refused(refusal)
         record = await procsitter.run(argv)

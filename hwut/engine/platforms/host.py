@@ -1,8 +1,7 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 """
 PURPOSE: A CONTAINER IN THE ROLE OF A REMOTE HOST (spec/50 section 9; U-58
-         .. U-65, U-60). Its own scheme -- the remote host's, not the
-         toolbox's: a DAEMON inside, a real hwut without the display, does
+         .. U-65, U-60). A DAEMON inside, a real hwut without the display, does
          all the work of the part it is handed (U-59, U-62).
 
     check      as a container: the engine here, the image or its recipe
@@ -37,9 +36,6 @@ class Host(DaemonTalk, Container):
     process of the launched instance; None before 'launch'.
     """
 
-    def __init__(self, name, spec, program_tuple=(), root=None):
-        super().__init__(name, spec, program_tuple, root)
-
     def daemon_argv(self, tool, instance=1):
         """
         RETURN: list of str, the call that starts the daemon inside the
@@ -54,15 +50,6 @@ class Host(DaemonTalk, Container):
                 "-e", "PYTHONPATH=%s" % parent,
                 self.container_name(instance),
                 "python3", "-m", DAEMON_MODULE, "--self", self.name]
-
-    def env_overlay(self, instance=1):
-        """RETURN: None -- a host lends no tools here: its work is there."""
-        return None
-
-    def probe_f(self):
-        """RETURN: bool, False: a host's tools are probed by its daemon,
-        there (plan P-29)."""
-        return False
 
     def _launch(self, instance):
         """

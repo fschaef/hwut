@@ -1,37 +1,44 @@
 ## no root
-    runs on: local
+    runs:    toolbox local
     tools:   none
-## nothing required
-    runs on: local
+## no tool needed
+    runs:    toolbox local
     tools:   none
 ## the directory: gcc
-    runs on: local
+    runs:    toolbox local
     tools:   gcc from local
 ## the directory: ghdl
-    runs on: linux
-    tools:   ghdl from linux
+    runs:    toolbox linux
+    tools:   ghdl from rig
+    launch:  rig
 ## the directory: gcc; the header: gcc, vvp
-    runs on: local
+    runs:    toolbox local
     tools:   gcc from local, vvp from local
 ## the directory: gcc; the header: ghdl
-    runs on: linux
-    tools:   gcc from linux, ghdl from linux
-## the same, linux excluded
-    runs on: nowhere (bound to local)
-    tools:   gcc from local, ghdl from nobody
-    reason:  NOT_PROMISED
-    requires ghdl; local does not hold it => a platform announcing it, '-p <platform>' (intend/26 o-59)
-## the header: ghdl, de10 -- no platform has both
-    runs on: nowhere (bound to local)
-    tools:   ghdl from nobody, de10 from nobody
-    reason:  NOT_PROMISED
-    requires ghdl, de10; local does not hold it => a platform announcing it, '-p <platform>' (intend/26 o-59)
-## the directory: vvp, announced by local and not on PATH
-    runs on: nowhere (bound to local)
+    runs:    toolbox linux
+    tools:   gcc from rig, ghdl from rig
+    launch:  rig
+## the header: de10 -- it is launched on this host
+    runs:    toolbox lab
+    tools:   de10 from local
+    launch:  de10
+## the directory: vvp, promised by local, its probe silent
+    runs:    nowhere
     tools:   vvp from nobody
     reason:  PROMISE_BROKEN
-    platform local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/tools.rst probe)
+    toolbox local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/tools.conf probe)
+## the directory: gcc, its probe silent here: the rig has one
+    runs:    toolbox linux
+    tools:   gcc from rig
+    launch:  rig
 ## the directory: gcc -- vvp's absence is not its affair
-    runs on: local
+    runs:    toolbox local
     tools:   gcc from local
+## the header: swipl, promised by nobody
+    runs:    nowhere
+    tools:   swipl from nobody
+    reason:  NOT_PROMISED
+    toolbox local does not provide tool swipl (no toolbox promises it)
+## the directory: ghdl, linux excluded
+    not-run: d/: needs ghdl, held by linux; taken local, lab
 <hwut-end>

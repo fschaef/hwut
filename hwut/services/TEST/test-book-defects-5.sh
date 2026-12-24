@@ -4,7 +4,7 @@
 # @hwut {
 #     title:    "The book writers' D-63 onwards and the defect list on a52f2a3 (R1, ND-, Q2, S8)"
 #     requirements: ["services.book.defects_round_2"]
-#     caps { platform { local { file_size_mb: 64 } } }    # 'build-caps' nests a build that writes 12 MB
+#     caps { toolbox { local { file_size_mb: 64 } } }    # 'build-caps' nests a build that writes 12 MB
 #     choices:  ["header-once", "pipe-quiet", "units-written", "exponent-law",
 #                 "zero-law", "play-neighbour", "play-cut-short",
 #                 "play-no-launch", "propose-ignore", "runner-words",
@@ -254,7 +254,7 @@ EOF
         grep -E "^FAULT|^NOT PLAYED|^RECORDED|^nothing" o.txt | shown ;;
     play-cut-short)
         { echo '#! /bin/bash'; echo '# @hwut { choices: ["x"] }'; echo 'echo "half"'; } > test-cut.sh
-        page test-slow.sh 'choices: ["x"], caps { platform { local { timeout_sec: 1 } } }' 'echo "before"' 'sleep 5'
+        page test-slow.sh 'choices: ["x"], caps { toolbox { local { timeout_sec: 1 } } }' 'echo "before"' 'sleep 5'
         chmod +x test-cut.sh
         for t in test-cut.sh test-slow.sh; do
             echo "== hwut.play $t x"
@@ -668,7 +668,7 @@ END
         echo "== a build writing 12 MB, the default caps (10 MB per file)"
         big ""
         echo "== the same, 'build { caps { file_size_mb: 20 } }'"
-        big ", caps { platform { local { file_size_mb: 20 } } }" ;;
+        big ", caps { toolbox { local { file_size_mb: 20 } } }" ;;
     currencies)
         #  E-206 (RQ-7, ruled 2026-10-29): EUR, USD, GBP, CHF, JPY, each a
         #  dimension of its own, no conversion. MEASURED before: all five

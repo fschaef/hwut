@@ -13,7 +13,7 @@ $ hwut.config.show test-a.py
         choices {                                 # app
             one {
                 caps {
-                    platform {
+                    toolbox {
                         local {
                             # the call's total lifetime, from launch to end, in
                             # seconds; bounds a call that is WORKING -- default:
@@ -101,7 +101,7 @@ $ hwut.config.show test-a.py
             }
             two {
                 caps {
-                    platform {
+                    toolbox {
                         local {
                             # the call's total lifetime, from launch to end, in
                             # seconds; bounds a call that is WORKING -- default:

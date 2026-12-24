@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: annotated tree"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { platform { linux { file_size_mb: 256 } } } }
+//                  caps { toolbox { linux { file_size_mb: 256 } } } }
 //     choices {
 //          comments  { requirements: ["test_writing_support.go.hwucon"] }
 //          own-keys  { requirements: ["test_writing_support.go.hwucon"] }

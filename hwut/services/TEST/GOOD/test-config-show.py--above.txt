@@ -6,7 +6,7 @@ $ hwut.config.show test-push.py --no-default
         choices {                                 # app
             - {
                 caps {
-                    platform {
+                    toolbox {
                         local {
                             # the call's total lifetime, from launch to end, in
                             # seconds; bounds a call that is WORKING -- default:
@@ -34,7 +34,7 @@ $ hwut.config.show test-push.py --no-default
         choices {                                 # app
             - {
                 caps {
-                    platform {
+                    toolbox {
                         local {
                             # the call's total lifetime, from launch to end, in
                             # seconds; bounds a call that is WORKING -- default:
@@ -58,7 +58,7 @@ $ hwut.config.show test-push.py --no-default --provenance
         choices {                                 # app
             - {
                 caps {
-                    platform {
+                    toolbox {
                         local {
                             # the call's total lifetime, from launch to end, in
                             # seconds; bounds a call that is WORKING -- default:

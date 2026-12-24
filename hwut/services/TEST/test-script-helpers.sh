@@ -93,14 +93,14 @@ E
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
     on_entry:    "$(sleep 5)"
-    script_caps { platform { local { timeout_sec: 1 } } }
+    script_caps { toolbox { local { timeout_sec: 1 } } }
 }
 E
         $RUN 2>&1 | shown ;;
     execute)
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
-    script_caps { platform { local { timeout_sec: 1 } } }
+    script_caps { toolbox { local { timeout_sec: 1 } } }
     target { hello: "$( bash hello.sh )", slow: "$( bash slow.sh )" }
 }
 E

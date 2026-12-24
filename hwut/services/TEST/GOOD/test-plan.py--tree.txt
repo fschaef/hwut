@@ -3,7 +3,7 @@
 $ hwut.plan --deterministic
     WISH: (all)
     RUN PLAN: 7 task(s) in 2 directories; strategy linear
-        platform linux   check -> setup -> launch 1 -> shutdown 1
+        tool cage   check -> setup -> launch 1 -> shutdown 1
         a/TEST
         +--- on_entry
         +--- build[make test-a.sh]
@@ -13,6 +13,6 @@ $ hwut.plan --deterministic
              +--- x
              '--- y
         b/TEST
-        '--- test-b.sh  on linux
+        '--- test-b.sh  on cage
     [status 0]
 <hwut-end>

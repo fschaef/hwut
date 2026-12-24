@@ -1,0 +1,2 @@
+'hwut.tools.dependencies' shows per tool the test runs that need it and who states the need -- language, directory, test, choice, handler --, with '--runs' per test run its tools; the tools nobody needs, and the runs of which a tool is promised by no toolbox.
+intend/63 H-39; spec/63 section 7.

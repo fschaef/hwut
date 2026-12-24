@@ -1,0 +1,5 @@
+'%{choice}' at the root
+    reads
+none
+    test-a.talk:1: 'y' makes the same call as 'x': "$( speak )"
+<hwut-end>

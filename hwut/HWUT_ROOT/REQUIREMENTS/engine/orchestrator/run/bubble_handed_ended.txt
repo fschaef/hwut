@@ -1,2 +1,2 @@
-A near run ended by a signal while a toolbox container stands ends the tool's processes and removes the container.
+A run ended by a signal while a launched tool stands ends the tool's processes and shuts it down.
 adm/WORK/spec/50-platform.txt, section 7; services E-55 (was: the far 'hwut.run', spec/42 section 4).

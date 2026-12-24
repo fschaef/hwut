@@ -24,47 +24,28 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE DECISION OF adm/WORK/spec/42-platforms.txt section 3 (plan/42
-         P-4; intend/42 rulings 12, 19, 21; intend/26 o-50 .. o-58) on one
-         tree:
+PURPOSE: a tree of five test directories, two toolboxes in its root --
+'local: ["iverilog"]' and 'linux: ["cage"]', 'cage' a container that holds
+iverilog and ghdl -- and what a wish comes to on it: which directory is
+entered, where each tool comes from, what is launched. EVERY APPLICATION
+RUNS HERE; a tool the container holds is reached by its call,
+'%{call.ghdl}' (spec/63 section 6; intend/63 H-38, H-42).
 
-    .                 platform = [ { local  tools = [iverilog] },
-                                   { linux  tools = [iverilog, ghdl] } ]
-                      no 'requires'                          C = {local}
-    ./TEST            test-top.sh
-    none/             hwut.conf, no 'requires'               C = {local}
-    linux/            requires = [ ghdl ]                    C = {linux}
-    linux/inner/      hwut.conf, inherits ghdl (o-57)        C = {linux}
-    both/             requires = [ iverilog ]                C = {local, linux}
-
-CHOICES: local, refused, first, below, header, excluded, toolbox,
-         untouched, stream, sigterm, play, probe, label, gone;
-
-A CONTAINER IS A TOOLBOX (U-60; plan/50 PF-C, ruled 2026-12-08: "a
-container only provides the toolbox in the background; the work is
-local"): a directory or an application whose platform is 'linux' RUNS
-HERE; the tools it calls run in the container, through one stand-in per
-program first on its PATH. MEASURED before (07afff0 + bundle 21): every
-directory decided for linux HANDED to ONE far 'hwut.run' in the image,
-its events translated back.
-
-MEASURED BEFORE (ruled 2026-11-26, platforms RATIONALE): S was {local}
-without a platform word, '-p' ADDED; now every defined platform is
-specified, '-p' NARROWS, '--exclude-platform' takes one out, and a
-platform a wanted directory needs that cannot be made ready REFUSES the
-run before it begins. The choices below say S as they did before by
-'--exclude-platform linux' and '-p local -p linux'.
+Every defined toolbox is taken; '--toolbox' narrows, '--exclude-toolbox'
+takes one out (ruled 2026-11-26). MEASURED BEFORE S-1c: the same page with
+'platform: [...]', 'requires:' and '-p', the tools reached through stand-ins
+first on the application's PATH.
 
 local      S = {local}: '.', none/, both/ run here; linux/ and
            linux/inner/ (it inherits ghdl; intend/45 R-4) are taken by
            no specified platform: outside the wish, no line, not counted
            (platforms P-6, ruled 2026-12-01; MEASURED before: 'not-run
            ... available', '2 directories not run').
-refused    REFUSED at the call, named, nothing explored: a 'platform' in
-           a hwut.conf below the root (o-53); a tool 'HWUT_ROOT/tools.rst'
-           beside the root does not explain (o-52).
-first      the FIRST DEFINED wins, '-p' narrows and never orders (o-58):
-           '-p local -p linux' -- both/ runs here, 'local' defined
+refused    REFUSED at the call, named, nothing explored: 'toolboxes' in
+           a hwut.conf below the root (o-53); a tool 'HWUT_ROOT/tools.conf'
+           does not define (o-52).
+first      the FIRST DEFINED wins, '--toolbox' narrows and never orders (o-58):
+           '--toolbox local --toolbox linux' -- both/ runs here, 'local' defined
            first; the definitions swapped -- both/ goes to linux.
 below      a 'hwut.conf' below none/ requires ghdl, which 'local' does
            not announce: that directory is decided on its own (intend/45
@@ -86,13 +67,13 @@ header     THE PLATFORM OF A TEST APPLICATION (spec/50 section 3, D-4;
            MEASURED before (07afff0 + bundle 19): 'requires ghdl; local
            does not hold it' for an application and for a choice
            alike.
-excluded   '--exclude-local -p linux', S = {linux}, a podman stand-in
+excluded   '--exclude-local --toolbox linux', S = {linux}, a podman stand-in
            first on PATH answering 1 -- the image absent, no recipe:
            planned all the same, linux's CHECK decides in the run (run
            O-59: REFUSED before, 'PLATFORM missing: linux'). A recipe
            standing: the CHECK passes, the plan stands; the SETUP is a
            task of the run (spec/50 section 4; plan/50 PF-3) -- 'hwut.run
-           -p local -p linux': the image not made, linux's two cases
+           --toolbox local --toolbox linux': the image not made, linux's two cases
            SKIPPED, not booked, no line (ruled 2026-12-08 (a), as NOT
            FUNCTIONAL); local's cases run; RESULTS '3 ok, 0 fail, 2
            skip'; the NOTE after it counts them and names the log; exit
@@ -112,8 +93,8 @@ label      S = {local, linux}, linux not reachable, a label asked: a
            run, a run without a label answers 'NOT'. Naming test-c.sh as
            well: '-l "NOT on_linux"' planned without linux. Nothing is
            refused for linux not reachable: its CHECK decides in the run
-           (run O-59; REFUSED before). 'hwut.help': the PLATFORM part -- why,
-           the two directories, '--exclude-platform', the anti-label's
+           (run O-59; REFUSED before). 'hwut.help': the TOOLBOX part -- why,
+           the two directories, '--exclude-toolbox', the anti-label's
            command (ruled 2026-11-27, platforms PL-3).
 untouched  'hwut.run' itself, each S: the stream's 'not-run' lines, the
            RESULTS, and every file below a bubble not run -- the same
@@ -125,7 +106,7 @@ untouched  'hwut.run' itself, each S: the stream's 'not-run' lines, the
 stream     the toolbox, real: a 'podman' that is this machine -- 'run
            -d' starts nothing and is noted, 'exec -w <dir> <c> <prog>'
            runs <prog> of its own tool directory in <dir>, 'rm -f' is
-           noted. 'hwut.run --exclude-local -p linux': every case ok,
+           noted. 'hwut.run --exclude-local --toolbox linux': every case ok,
            test-b.sh's 'ghdl' answered from the toolbox in its own
            directory; the container started ONCE, removed ONCE, its
            stand-ins gone after the run.
@@ -134,8 +115,8 @@ sigterm    the run ended by SIGTERM while a tool sleeps in the
            the way out, the tool's process gone (E-55).
 play       'hwut.play' decides its directory as 'hwut.run' does
            (ruled 2026-11-03, "yes to play"): in linux/TEST with
-           '--exclude-platform linux', not run -- the NOTE, EMPTY;
-           without a platform word, and with '--exclude-local -p linux',
+           '--exclude-toolbox linux', not run -- the NOTE, EMPTY;
+           without a platform word, and with '--exclude-local --toolbox linux',
            played HERE with the toolbox -- the container started and
            removed around the play; in both/TEST with '-p local -p
            linux', played here on 'local' ('local' is defined first,
@@ -149,7 +130,7 @@ gone       THE CONTAINER DIES DURING THE RUN (spec/50 section 6; plan/50
            container is gone: test-b.sh closed 'END ... [SKIP]', no book
            row; test-c.sh, still waiting, SKIPPED -- no line, no book
            row; RESULTS '1 ok, 0 fail, 2 skip', exit 4 (INCOMPLETE);
-           after RESULTS the NOTE 'platform 'linux' NOT FUNCTIONAL
+           after RESULTS the NOTE 'toolbox 'linux' NOT FUNCTIONAL
            (active): container ... is gone; 2 case(s) skipped, not
            booked'; the container removed at the end all the same.
            MEASURED before (07afff0 + bundle 24): test-c.sh ran on, its
@@ -158,10 +139,10 @@ gone       THE CONTAINER DIES DURING THE RUN (spec/50 section 6; plan/50
            test-b.sh '[FAIL]', its row in the book, '1 ok, 1 fail,
            1 skip'.
 probe      the declaration is the contract (intend/45 R-5, amending
-           E-226, 2026-11-15): 'HWUT_ROOT/tools.rst' gives iverilog 'probe:
+           E-226, 2026-11-15): 'HWUT_ROOT/tools.conf' gives iverilog 'probe:
            hwut-bubble-probe'. Not on PATH: both/ and a directory below
            none/ requiring iverilog run here as declared, their cases
-           SKIPPED, never booked -- 'platform local does not provide tool
+           SKIPPED, never booked -- 'toolbox local does not provide tool
            iverilog', the program named; the platform's (ruled
            2026-12-10, run O-55; before: FAIL, counted). A stand-in first on PATH: they run. ghdl has
            no 'probe:' line: linux/ keeps its words. MEASURED before
@@ -190,8 +171,22 @@ from hwut.support.test_writing.python import fixture_root   # noqa: E402
 from hwut.support.test_writing.python import stand_in       # noqa: E402
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
-LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
-         'recipe: "Containerfile", tools: ["iverilog", "ghdl"] }')
+LINUX = 'linux: ["cage"]'
+#  WHAT THE TOOLS ARE: 'cage' is a container through the 'podman' of the page;
+#  'iverilog' stands on this host too.
+TOOLS = """
+iverilog { doc: "On this host.", probe: "sh", call: "sh %{root}/say.sh" }
+cage     { doc: "The container."
+           given     { in: "podman exec -i -w %{directory} hwut-linux-%{run}" }
+           probe:    "podman"
+           setup:    "$( podman build -t cage . )"
+           launch:   "$( podman run -d --name hwut-linux-%{run} cage )"
+           shutdown: "$( podman rm -f hwut-linux-%{run} )"
+           tools { iverilog { probe: $"$( {in} iverilog --version )"
+                              call:  $"{in} iverilog" }
+                   ghdl     { probe: $"$( {in} ghdl --version )"
+                              call:  $"{in} ghdl" } } }
+"""
 BIN   = os.path.join(config.HWUT_DIRECTORY, "bin")
 
 
@@ -201,20 +196,32 @@ def seconds_cut(line):
     return re.sub(r", [0-9.]+ \[sec\].*$", "", line)
 
 
-LOCAL = '{ name: "local", tools: ["iverilog"] }'
+LOCAL = 'local: ["iverilog"]'
+#  WHAT A TEST CALLS, by its name; the others are shell scripts.
+CALL_DB = {"test-b.sh": "ghdl", "test-c.sh": "ghdl", "test-d.sh": "iverilog",
+           "test-g.sh": "ghdl"}
+
+
+def called(name):
+    """RETURN: (str, str), what the head of the test 'name' says beside its
+    title, and what its GOOD holds beside its name."""
+    tool = CALL_DB.get(name)
+    if tool is None: return "", ""
+    return ', execute: "$( %%{call.%s} %s )"' % (tool, name), \
+           "ghdl in TEST\n" if tool == "ghdl" else ""
 
 
 def tree(definitions=None, none_text=""):
     """RETURN: str, the root of a new tree as the PURPOSE draws it --
-    'definitions' the root's 'platform' list where given, 'none_text'
+    'definitions' the root's toolboxes where given, 'none_text'
     what none/'s root conf says."""
     root = tempfile.mkdtemp(prefix="hwut_bubble_")
-    conf_db = {"": "platform: [ %s ]"
+    conf_db = {"": "toolboxes { %s }"
                    % (definitions or "%s, %s" % (LOCAL, LINUX)),
                "none/": none_text,
-               "linux/": 'requires: ["ghdl"]',
+               "linux/": 'tools: ["ghdl"]',
                "linux/inner/": "",
-               "both/": 'requires: ["iverilog"]'}
+               "both/": 'tools: ["iverilog"]'}
     test_db = {"TEST": "test-top.sh", "none/TEST": "test-a.sh",
                "linux/TEST": "test-b.sh", "linux/inner/TEST": "test-c.sh",
                "both/TEST": "test-d.sh"}
@@ -226,16 +233,19 @@ def tree(definitions=None, none_text=""):
         body = "hwut {\n    %s\n}\n" % text
         with open(os.path.join(root, where, name), "w") as fh:
             fh.write(fixture_root.text_of(body) if where == "" else body)
+    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+        fh.write(TOOLS)
+    with open(os.path.join(root, "say.sh"), "w") as fh:
+        fh.write('echo "$1"\necho "<hwut-end>"\n')
     for where, name in test_db.items():
         os.makedirs(os.path.join(root, where, "GOOD"))
         path = os.path.join(root, where, name)
-        #  test-b.sh CALLS A TOOL ONLY ITS PLATFORM HOLDS (plan/50 PF-C).
-        tool = "ghdl\n" if name == "test-b.sh" else ""
+        #  A TOOL IN THE CONTAINER IS REACHED BY ITS CALL (spec/63 section 6).
+        head, said = called(name)
         with open(path, "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title: "%s" }\necho %s\n%s'
-                     'echo "<hwut-end>"\n' % (name, name, tool))
+            fh.write('#! /bin/sh\n# @hwut { title: "%s"%s }\necho %s\n'
+                     'echo "<hwut-end>"\n' % (name, head, name))
         os.chmod(path, 0o755)
-        said = "ghdl in TEST\n" if tool else ""
         with open(os.path.join(root, where, "GOOD", name + ".txt"), "w") as fh:
             fh.write("%s\n%s<hwut-end>\n" % (name, said))
     return root
@@ -263,7 +273,7 @@ def decided(root, argv, path=None, label_view=None):
             planned, and per test directory how often it was explored --
             or the refusal.
     """
-    print("$ %s" % (" ".join(argv) or "(no -p)"))
+    print("$ %s" % (" ".join(argv) or "(no toolbox named)"))
     wish, _ = parse_wish(argv, platform_f=True)
     counted = Counted(root)
     tree_explorer.explore = counted
@@ -285,9 +295,9 @@ def decided(root, argv, path=None, label_view=None):
               % (decision.name, decision.platform or "''", decision.reason,
                  root_masked(decision.text, root, "<root>")))
     for platform in tree_plan.platform_tuple:
-        print("    toolbox  %-10s %-9s programs: %s"
-              % (platform.name, platform.stage.name,
-                 ", ".join(platform.program_tuple)))
+        print("    launch   %-10s %-9s of toolbox %s, asked for %s"
+              % (platform.name, platform.stage.name, platform.toolbox,
+                 ", ".join(platform.asked_tuple)))
     for entry in tree_plan:
         for node in entry.plan:
             if node.kind.name == "TEST" and node.platform not in (None,
@@ -301,10 +311,10 @@ def decided(root, argv, path=None, label_view=None):
     for line in tree_plan.warning_tuple: print("    %s" % line)
     #  A PLATFORM LACKING WHAT IT DECLARES (intend/45 R-5; run O-55): the
     #  cases skipped, never booked, with the reason.
-    from hwut.engine.orchestrator.plan.bubble import tool_absent_refusal_f
+    from hwut.engine.orchestrator.plan.place import CNoPlaceText
     for entry in tree_plan:
         for name, reason in entry.refused_tuple:
-            if tool_absent_refusal_f(reason):
+            if isinstance(reason, CNoPlaceText):
                 print("    SKIP     %s %s -- %s" % (entry.directory, name,
                                                      reason))
 
@@ -331,7 +341,7 @@ def test_local():
     """RETURN: None. S = {local}."""
     root = tree()
     try:
-        decided(root, ["--exclude-platform", "linux"])
+        decided(root, ["--exclude-toolbox", "linux"])
     finally:
         remove_tree(root)
     print("SUCCESS: decided, the inner bubble of a bubble not run run here.")
@@ -339,17 +349,15 @@ def test_local():
 
 def test_refused():
     """RETURN: None. Confs refused at the start."""
-    root = tree(none_text="platform: [ %s ]" % LOCAL)
+    root = tree(none_text="toolboxes { %s }" % LOCAL)
     try:
         decided(root, [])
     finally:
         remove_tree(root)
     root = tree()
     try:
-        os.makedirs(os.path.join(root, "HWUT"), exist_ok=True)
-        os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
-        with open(os.path.join(root, "HWUT_ROOT/tools.rst"), "w") as fh:
-            fh.write("[[iverilog]]\n    Icarus Verilog.\n")
+        with open(os.path.join(root, "HWUT_ROOT/tools.conf"), "w") as fh:
+            fh.write('iverilog { doc: "Icarus Verilog.", probe: "sh" }\n')
         decided(root, [])
     finally:
         remove_tree(root)
@@ -361,13 +369,13 @@ def test_first():
     bin_dir = podman_bin(0)          # the image stands: linux/ on linux
     root = tree()
     try:
-        decided(root, ["-p", "local", "-p", "linux"], first_on_path(bin_dir))
+        decided(root, ["--toolbox", "local", "--toolbox", "linux"], first_on_path(bin_dir))
     finally:
         remove_tree(root)
     root = tree(definitions="%s, %s" % (LINUX, LOCAL))
     try:
-        decided(root, ["-p", "local", "-p", "linux"], first_on_path(bin_dir))
-        decided(root, ["-p", "local"])
+        decided(root, ["--toolbox", "local", "--toolbox", "linux"], first_on_path(bin_dir))
+        decided(root, ["--toolbox", "local"])
     finally:
         remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: the first defined of those specified.")
@@ -385,8 +393,8 @@ def test_below():
                          'echo e\necho "<hwut-end>"\n')
             os.chmod(path, 0o755)
         with open(os.path.join(root, "none/deep/hwut.conf"), "w") as fh:
-            fh.write('hwut { requires: ["ghdl"] }\n')
-        decided(root, ["--exclude-platform", "linux"])
+            fh.write('hwut { tools: ["ghdl"] }\n')
+        decided(root, ["--exclude-toolbox", "linux"])
     finally:
         remove_tree(root)
     print("SUCCESS: the directory not entered, its sibling run.")
@@ -400,17 +408,16 @@ def test_header():
     try:
         where = os.path.join(root, "none", "TEST")
         for name, header, good in (
-                ("test-g.sh", 'title: "G", requires: ["ghdl"]',
-                 "g\nghdl in TEST"),
-                ("test-h.sh", 'title: "H", requires: ["iverilog"], '
+                ("test-g.sh", 'title: "G", tools: ["ghdl"]'
+                              + called("test-g.sh")[0],
+                 "test-g.sh\nghdl in TEST"),
+                ("test-h.sh", 'title: "H", tools: ["iverilog"], '
                               'choices: ["one", "two"]',
                  None)):
             path = os.path.join(where, name)
-            #  test-g.sh CALLS its tool: on 'linux', from the toolbox.
             with open(path, "w") as fh:
-                fh.write('#! /bin/sh\n# @hwut { %s }\necho "${1:-g}"\n%s'
-                         'echo "<hwut-end>"\n'
-                         % (header, "ghdl\n" if good else ""))
+                fh.write('#! /bin/sh\n# @hwut { %s }\necho "${1:-g}"\n'
+                         'echo "<hwut-end>"\n' % header)
             os.chmod(path, 0o755)
             for stem in ([name] if good else
                          ["%s--one" % name, "%s--two" % name]):
@@ -422,8 +429,8 @@ def test_header():
         #  outside the wish -- not refused, not counted (P-6, 2026-12-01).
         #  linux SPECIFIED, its directory left out: test-g.sh runs HERE,
         #  on 'linux' -- its tool from the toolbox (plan/50 PF-C).
-        for word_list in (["--exclude-platform", "linux"],
-                          ["-p", "local", "-p", "linux",
+        for word_list in (["--exclude-toolbox", "linux"],
+                          ["--toolbox", "local", "--toolbox", "linux",
                            "--exclude-dir", "linux"]):
             done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                    "--plain", "--jobs=1"] + word_list,
@@ -446,11 +453,11 @@ def test_header():
                   % ("; ".join(calls_of(bin_dir)) or "nothing"))
         done = subprocess.run([sys.executable, "-m",
                                "hwut.services.lib.run.play", "--plain",
-                               "--exclude-platform", "linux",
+                               "--exclude-toolbox", "linux",
                                "test-g.sh"], cwd=where,
                               env=environment, capture_output=True,
                               text=True)
-        print("$ (none/TEST) hwut.play --exclude-platform linux test-g.sh   "
+        print("$ (none/TEST) hwut.play --exclude-toolbox linux test-g.sh   "
               "[exit %i]" % done.returncode)
         for line in (done.stdout + done.stderr).splitlines():
             print("    %s" % root_masked(line, root, "<root>"))
@@ -465,26 +472,26 @@ def test_excluded():
     recipe from which no image is made."""
     root, bin_dir = tree(), podman_bin(1)
     try:
-        decided(root, ["--exclude-local", "-p", "linux"],
+        decided(root, ["--exclude-local", "--toolbox", "linux"],
                 first_on_path(bin_dir))
         with open(os.path.join(root, "Containerfile"), "w") as fh:
             fh.write("FROM nowhere\n")
-        decided(root, ["--exclude-local", "-p", "linux"],
+        decided(root, ["--exclude-local", "--toolbox", "linux"],
                 first_on_path(bin_dir))
         #  THE CHECK PASSED, THE SETUP FAILS -- in the run (spec/50
         #  section 4; ruled 2026-12-05 (a)): linux's cases red, local's run.
         environment = dict(os.environ, PATH=first_on_path(bin_dir),
                            PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
         done = subprocess.run([sys.executable, "-m", "hwut.services.run",
-                               "--plain", "--jobs=1", "-p", "local", "-p",
+                               "--plain", "--jobs=1", "--toolbox", "local", "--toolbox",
                                "linux"], cwd=root, env=environment,
                               stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True)
-        print("$ hwut.run -p local -p linux   [exit %i]" % done.returncode)
+        print("$ hwut.run --toolbox local --toolbox linux   [exit %i]" % done.returncode)
         for line in done.stdout.splitlines():
             if line.startswith(("BUILDING", "ERROR", "SKIP", "END",
                                 "RESULTS")) \
-               or "platform 'linux'" in line or "<- " in line \
+               or "toolbox 'linux'" in line or "<- " in line \
                or line.startswith("      See "):
                 line = re.sub(r"\S*hwut_bubble_\w+", "<root>",
                               root_masked(line, root, "<root>"))
@@ -501,7 +508,7 @@ def test_toolbox():
     """RETURN: None. S = {linux}, the image stands."""
     root, bin_dir = tree(), podman_bin(0)
     try:
-        decided(root, ["--exclude-local", "-p", "linux"],
+        decided(root, ["--exclude-local", "--toolbox", "linux"],
                 first_on_path(bin_dir))
     finally:
         remove_tree(root); remove_tree(bin_dir)
@@ -526,9 +533,9 @@ def test_untouched():
     environment = dict(os.environ, PATH=first_on_path(bin_dir),
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     try:
-        for argv, below_tuple in ((["--exclude-platform", "linux"], ("linux",)),
+        for argv, below_tuple in ((["--exclude-toolbox", "linux"], ("linux",)),
                                   ([], ("TEST", "none", "linux", "both")),
-                                  (["--exclude-local", "-p", "linux"],
+                                  (["--exclude-local", "--toolbox", "linux"],
                                    ("TEST", "none", "linux", "both"))):
             before = listing(root, below_tuple)
             done = subprocess.run([sys.executable, "-m", "hwut.services.run",
@@ -537,7 +544,7 @@ def test_untouched():
                                   stderr=subprocess.STDOUT,
                                   text=True)
             print("$ hwut.run %s   [exit %i]"
-                  % (" ".join(argv) or "(no -p)", done.returncode))
+                  % (" ".join(argv) or "(no toolbox named)", done.returncode))
             for line in done.stdout.splitlines():
                 if line.startswith(("NOTE  ", "RESULTS", "    (no directory",
                                     "REFUSED", "         =>")):
@@ -552,16 +559,14 @@ def test_untouched():
     print("SUCCESS: a bubble not run leaves no trace.")
 
 
-_HERE_PODMAN = """# A CONTAINER THAT IS THIS MACHINE (plan/50 PF-C): 'image inspect' stands;
+_HERE_PODMAN = """# A CONTAINER THAT IS THIS MACHINE (plan/50 PF-C): 'build' makes nothing;
 # 'run -d' and 'rm -f' are noted; 'exec ... -w <dir> <container> <prog>'
 # runs <prog> of the tool directory beside this file, in <dir>.
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 argv = sys.argv[1:]
-if argv[:2] == ["image", "inspect"]: sys.exit(0)
+if argv[0] == "build": sys.exit(0)
 dead = os.path.join(here, "dead")
-if argv[:2] == ["container", "inspect"]:
-    sys.exit(1 if os.path.exists(dead) else 0)
 def note(text):
     with open(os.path.join(here, "calls.txt"), "a") as fh: fh.write(text + "\\n")
 if argv[0] == "run":
@@ -575,6 +580,10 @@ if argv[0] == "exec":
         if argv[i] == "-w": cwd = argv[i + 1]; i += 2; continue
         i += 1
     command = argv[i + 1:]
+    if command[-1] == "--version":          # a probe
+        sys.exit(1 if os.path.exists(dead)
+                 or not os.path.exists(os.path.join(here, "tools", command[0]))
+                 else 0)
     note("exec in %%s: %%s" %% (os.path.basename(cwd), " ".join(command)))
     os.chdir(cwd)
 %s
@@ -590,17 +599,20 @@ sys.exit(9)
 def here_podman_bin(before=""):
     """
     RETURN: str, a new directory holding the 'podman' that is this machine
-            and, in 'tools/', the 'ghdl' its containers hold -- it says
-            'ghdl in <its working directory's name>'. 'before' is a line
+            and, in 'tools/', what its containers hold: 'iverilog' says its
+            argument, 'ghdl' besides 'ghdl in <its working directory's
+            name>'. 'before' is a line
             of Python (indented four) run before a tool is executed.
     """
     directory = tempfile.mkdtemp(prefix="hwut_bubble_here_")
     stand_in.python_program(directory, "podman", _HERE_PODMAN % before)
     os.makedirs(os.path.join(directory, "tools"))
-    tool = os.path.join(directory, "tools", "ghdl")
-    with open(tool, "w") as fh:
-        fh.write('#! /bin/sh\necho "ghdl in $(basename "$PWD")"\n')
-    os.chmod(tool, 0o755)
+    for name, more in (("ghdl", 'echo "ghdl in $(basename "$PWD")"\n'),
+                       ("iverilog", "")):
+        tool = os.path.join(directory, "tools", name)
+        with open(tool, "w") as fh:
+            fh.write('#! /bin/sh\necho "$1"\n%secho "<hwut-end>"\n' % more)
+        os.chmod(tool, 0o755)
     return directory
 
 
@@ -608,14 +620,15 @@ def test_gone():
     """RETURN: None. The container dies under a case: that case and the
     others skipped, unbooked; one NOTE."""
     root = tree()
-    bin_dir = here_podman_bin("    open(os.path.join(here, 'dead'), 'w').close(); "
-                              "sys.exit(1)")
+    bin_dir = here_podman_bin("    if command[0] == 'ghdl':\n"
+                              "        open(os.path.join(here, 'dead'), "
+                              "'w').close(); sys.exit(1)")
     environment = dict(os.environ, PATH=first_on_path(bin_dir),
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     try:
         done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                "--plain", "--jobs=1", "--deterministic",
-                               "-p", "linux", "--exclude-local"],
+                               "--toolbox", "linux", "--exclude-local"],
                               cwd=root, env=environment,
                               stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True)
@@ -630,12 +643,12 @@ def test_gone():
         call_list = calls_of(bin_dir)
     finally:
         remove_tree(root); remove_tree(bin_dir)
-    print("$ hwut.run --deterministic -p linux --exclude-local   [exit %i]"
+    print("$ hwut.run --deterministic --toolbox linux --exclude-local   [exit %i]"
           % done.returncode)
     for line in done.stdout.splitlines():
         if line.startswith(("END", "RESULTS", "NOTE:")) \
            or line.startswith("      See"):
-            line = re.sub(r"hwut-linux-\d+-", "hwut-linux-<pid>-", line)
+            line = re.sub(r"hwut-linux-\d+-[0-9a-f]+", "hwut-linux-<run>", line)
             print("    %s" % seconds_cut(re.sub(r"\s*\|\|\d+$", "", line)))
     print("the books' rows:")
     for where, row_list in book_db.items():
@@ -655,7 +668,7 @@ def calls_of(bin_dir):
     path = os.path.join(bin_dir, "calls.txt")
     if not os.path.exists(path): return []
     with open(path) as fh:
-        return [re.sub(r"hwut-(\w+)-\d+-", r"hwut-\1-<pid>-", line.rstrip())
+        return [re.sub(r"hwut-(\w+)-\d+-[0-9a-f]+", r"hwut-\1-<run>", line.rstrip())
                 for line in fh]
 
 
@@ -698,22 +711,21 @@ def test_stream():
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     try:
         code, event_list, results = run_with_events(
-            root, ["--exclude-local", "-p", "linux"], environment)
+            root, ["--exclude-local", "--toolbox", "linux"], environment)
         call_list = calls_of(bin_dir)
-        left = [name for name in os.listdir(tempfile.gettempdir())
-                if name.startswith("hwut-linux-")]
+        left = [c for c in call_list[1:] if c.startswith("run ")]
     finally:
         remove_tree(root); remove_tree(bin_dir)
     verdict = verdict_list(event_list)
-    print("$ hwut.run --exclude-local -p linux   [exit %i] %s"
+    print("$ hwut.run --exclude-local --toolbox linux   [exit %i] %s"
           % (code, results))
     for line in verdict: print("    %s" % line)
     print("the container was asked:")
     for line in call_list: print("    %s" % line)
-    print("stand-in directories left: %s" % (left or "none"))
+    print("launched again: %s" % (left or "never"))
     ok_f = code == 0 and all(line.endswith(" ok") for line in verdict) \
-           and [c.split()[0] for c in call_list] == ["run", "exec", "rm"] \
-           and not left
+           and [call_list[0].split()[0], call_list[-1].split()[0]] \
+               == ["run", "rm"] and not left
     print("%s: the applications run here; their tool runs in the "
           "container, which stands from the first case to the last."
           % ("SUCCESS" if ok_f else "FAILURE"))
@@ -748,7 +760,7 @@ def test_sigterm():
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     try:
         near = subprocess.Popen([sys.executable, "-m", "hwut.services.run",
-                                 "--plain", "--exclude-local", "-p", "linux"],
+                                 "--plain", "--exclude-local", "--toolbox", "linux"],
                                 cwd=root, env=environment,
                                 stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL)
@@ -781,12 +793,12 @@ def test_play():
     environment = dict(os.environ, PATH=first_on_path(bin_dir),
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     try:
-        for where, argv in (("linux/TEST", ["--exclude-platform", "linux",
+        for where, argv in (("linux/TEST", ["--exclude-toolbox", "linux",
                                             "test-b.sh"]),
                             ("linux/TEST", ["test-b.sh"]),
-                            ("linux/TEST", ["--exclude-local", "-p", "linux",
+                            ("linux/TEST", ["--exclude-local", "--toolbox", "linux",
                                             "test-b.sh"]),
-                            ("both/TEST", ["-p", "local", "-p", "linux",
+                            ("both/TEST", ["--toolbox", "local", "--toolbox", "linux",
                                            "test-d.sh"]),
                             ("none/TEST", ["test-a.sh"])):
             done = subprocess.run([sys.executable, "-m",
@@ -799,7 +811,8 @@ def test_play():
                   % (where, " ".join(argv), done.returncode))
             for line in done.stdout.splitlines():
                 if line.startswith(("NOTE", "REFUSED", "         =>",
-                                    "nothing played", "RECORDED")) \
+                                    "ERROR", "nothing played",
+                                    "RECORDED")) \
                    or "| test-" in line:
                     print("    %s" % re.sub(r"\(digest: [^)]*\)", "(digest)",
                                             line))
@@ -816,15 +829,11 @@ def test_play():
 
 
 def test_probe():
-    """RETURN: None. 'local' probed through 'HWUT_ROOT/tools.rst'."""
+    """RETURN: None. This host probed through 'HWUT_ROOT/tools.conf'."""
     root, bin_dir = tree(), tempfile.mkdtemp(prefix="hwut_bubble_probe_")
     try:
-        os.makedirs(os.path.join(root, "HWUT"), exist_ok=True)
-        os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
-        with open(os.path.join(root, "HWUT_ROOT/tools.rst"), "w") as fh:
-            fh.write("[[iverilog]]\n    Icarus Verilog.\n"
-                     "    probe: hwut-bubble-probe\n"
-                     "[[ghdl]]\n    GHDL, no probe line.\n")
+        with open(os.path.join(root, "HWUT_ROOT/tools.conf"), "w") as fh:
+            fh.write(TOOLS.replace('probe: "sh"', 'probe: "hwut-bubble-probe"'))
         os.makedirs(os.path.join(root, "none", "deep", "TEST", "GOOD"))
         path = os.path.join(root, "none", "deep", "TEST", "test-e.sh")
         with open(path, "w") as fh:
@@ -832,12 +841,12 @@ def test_probe():
                      'echo e\necho "<hwut-end>"\n')
         os.chmod(path, 0o755)
         with open(os.path.join(root, "none", "deep", "hwut.conf"), "w") as fh:
-            fh.write('hwut { requires: ["iverilog"] }\n')
+            fh.write('hwut { tools: ["iverilog"] }\n')
         print("--- the probe's program not on PATH")
-        decided(root, ["--exclude-platform", "linux"])
+        decided(root, ["--exclude-toolbox", "linux"])
         stand_in.program(bin_dir, "hwut-bubble-probe")
         print("--- a stand-in first on PATH")
-        decided(root, ["--exclude-platform", "linux"], first_on_path(bin_dir))
+        decided(root, ["--exclude-toolbox", "linux"], first_on_path(bin_dir))
     finally:
         remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: a declared tool its probe misses skips its cases, named.")
@@ -861,6 +870,10 @@ def test_label():
         for argv in (["-l", "NOT on_linux"], ["-l", "on_linux"]):
             decided(root, argv, first_on_path(bin_dir), view_at(root))
         os.remove(labels)
+        #  THE CONTAINER'S OWN PROBE answers not: its toolbox is not ready.
+        with open(os.path.join(root, "HWUT_ROOT/tools.conf"), "w") as fh:
+            fh.write(TOOLS.replace('probe:    "podman"',
+                                   'probe:    "hwut-bubble-podman"'))
         environment = dict(os.environ, PATH=first_on_path(bin_dir),
                            PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
         done = subprocess.run([sys.executable, "-m", "hwut.services.help"],
@@ -870,7 +883,7 @@ def test_label():
         print("$ hwut.help   [exit %i]" % done.returncode)
         shown_f = False
         for line in done.stdout.splitlines():
-            shown_f = shown_f or line.startswith("PLATFORM")
+            shown_f = shown_f or line.startswith("TOOLBOX")
             if shown_f: print("    %s" % root_masked(line, root, "<root>"))
     finally:
         remove_tree(root); remove_tree(bin_dir)

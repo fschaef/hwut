@@ -1,0 +1,7 @@
+$ hwut.run --plain --jobs=1 --deterministic   [exit 0]
+    END   test-n.sh .................................................... [OK]
+    END   test-s.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, <t>
+    the rig was told: setup; launch <run>; shutdown <run>; teardown
+    standing after it: nothing
+<hwut-end>

@@ -1,0 +1,13 @@
+--- both on PATH
+$ probe: ["hwut-a", "hwut-b"]
+  on PATH: hwut-a, hwut-b   [exit 0]
+    END   test-t.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+    NOTE: verdicts for revision=fixture
+--- one missing
+$ probe: ["hwut-a", "hwut-b"]
+  on PATH: hwut-b   [exit 4]
+    RESULTS: 0 ok, 0 fail, 1 skip, <t>
+    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool pwsh (not on PATH: hwut-a; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+SUCCESS: a probe resolves its programs for the system it runs on.
+<hwut-end>

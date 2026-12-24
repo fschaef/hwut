@@ -12,7 +12,7 @@
 #         image      { requirements: ["delivery.image_runs", "delivery.image_owner", "delivery.demo_green", "delivery.one_version"] }
 #     }
 #     tolerance { eq_pattern: ["[0-9]+\\.[0-9]+ \\[sec\\]"] }
-#     caps { platform { local { timeout_sec: 900 } } }
+#     caps { toolbox { local { timeout_sec: 900 } } }
 # }
 #
 # ---------------------------------------------------------------------------

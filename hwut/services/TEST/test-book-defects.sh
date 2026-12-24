@@ -214,6 +214,7 @@ EOF
 coverage-ground)
     mkdir -p HWUT_ROOT
     python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf < "$BIN/../HWUT_ROOT/setup.conf"
+    cp "$BIN/../HWUT_ROOT/tools.conf" HWUT_ROOT/
     page a/TEST/test-m.py 'one { }' <<'EOF'
 print("hello")
 EOF
@@ -281,6 +282,7 @@ EOF
     #  THE TREE'S OWN ROOT CONF: it names the coverage tool of python.
     mkdir -p HWUT_ROOT
     python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf < "$BIN/../HWUT_ROOT/setup.conf"
+    cp "$BIN/../HWUT_ROOT/tools.conf" HWUT_ROOT/
     page a/TEST/test-m.py 'first { }, second { }' < a_TEST_body
     rm a_TEST_body
     cd a/TEST

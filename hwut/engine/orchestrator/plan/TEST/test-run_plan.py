@@ -297,7 +297,8 @@ def test_steps():
         on_linux = replace(tree_plan, platform_tuple=(Stand("linux"),),
                            entry_tuple=tuple(
             replace(entry, plan=type(entry.plan)(
-                [replace(node, platform="linux")
+                [replace(node, platform="linux",
+                         unit_tuple=("linux",))
                  if entry.directory == "beta/TEST" else node
                  for node in entry.plan],
                 entry.plan.link_tuple, entry.plan.exclusion_tuple))

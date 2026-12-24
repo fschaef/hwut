@@ -1,27 +1,27 @@
 $ run --plain
     STATUS: 0
     RESULTS: 1 ok, 0 fail
-$ run -p linux --plain
+$ run --toolbox linux --plain
     STATUS: 3
-    NOTE  -p linux: no directory below requires it
+    NOTE  --toolbox linux: no directory below needs it
     RESULTS: 0 ok, 0 fail
-$ run -p local --plain
+$ run --toolbox local --plain
     STATUS: 0
     RESULTS: 1 ok, 0 fail
-$ run --exclude-local -p linux --plain
+$ run --exclude-local --toolbox linux --plain
     STATUS: 3
-    NOTE  -p linux: no directory below requires it
+    NOTE  --toolbox linux: no directory below needs it
     RESULTS: 0 ok, 0 fail
 $ run --exclude-local --plain
     STATUS: 2
-    REFUSED: the platform words leave no platform: defined local; excluded local
-$ run --exclude-platform linux --plain
+    REFUSED: the words of the wish leave no toolbox: defined local; excluded local
+$ run --exclude-toolbox linux --plain
     STATUS: 0
     RESULTS: 1 ok, 0 fail
-$ lib.run.play -p linux test-a.sh
+$ lib.run.play --toolbox linux test-a.sh
     STATUS: 3
     nothing played: the directory is not run here
-$ lib.sanitize.propose -p linux -p local -o proposal.txt
+$ lib.sanitize.propose --toolbox linux --toolbox local -o proposal.txt
     STATUS: 0
 SUCCESS: the faces that run take them.
 <hwut-end>

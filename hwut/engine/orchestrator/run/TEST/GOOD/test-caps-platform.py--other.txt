@@ -1,4 +1,4 @@
 $ hwut.run --plain --jobs=1 --deterministic   [exit 2]
-    REFUSED: CONFIGURATION: 'caps' names a platform the test does not run on: test-slow.sh:4:23 names 'board', runs on 'local' => 'hwut.sanitize.propose --caps'; every file in 'hwut.help'
-SUCCESS: the caps of a case are its platform's block over the general part.
+    REFUSED: CONFIGURATION: 'caps' names a toolbox the test does not run on: test-slow.sh:4:22 names 'board', runs on 'local' => 'hwut.sanitize.propose --caps'; every file in 'hwut.help'
+SUCCESS: the caps of a case are its toolbox's block over the general part.
 <hwut-end>

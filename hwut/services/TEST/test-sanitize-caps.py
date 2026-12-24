@@ -2,7 +2,7 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title:    "Caps for another platform: one line in the run, every file in hwut.help, healed by hwut.sanitize.move_caps"
+#     title:    "Caps for another toolbox: one line in the run, every file in hwut.help, healed by hwut.sanitize.move_caps"
 #     choices {
 #         grouped  { requirements: ["services.sanitize.caps"] }
 #         help     { requirements: ["services.sanitize.caps"] }
@@ -19,10 +19,10 @@
 # elaborate"; "would that not be a job for 'hwut.sanitize'"; "(a) of
 # course, we cannot run with a configuration that is not functional".
 #
-# THE TREE: platforms 'local' and 'far' (a board announcing 'farcc');
-# a/TEST requires 'farcc' in its hwut.conf -- its tests run on 'far' --
+# THE TREE: toolboxes 'local' and 'far', which holds 'farcc';
+# a/TEST needs 'farcc' in its hwut.conf -- its tests run on 'far' --
 # and its two headers and its hwut.conf state caps for 'local', its
-# 'script_caps' too. b/TEST holds one test on 'local' and one requiring
+# 'script_caps' too. b/TEST holds one test on 'local' and one needing
 # 'farcc', its hwut.conf caps for 'board'.
 #
 # MEASURED BEFORE (07afff0 + bundle 44, the author's machine): one
@@ -32,7 +32,7 @@
 #
 # grouped  'hwut.run' in a/: REFUSED, exit 2, ONE line -- the first case,
 #          'and 1 more', the repair and 'hwut.help' named.
-# help     'hwut.help''s section CAPS FOR ANOTHER PLATFORM for a/ --
+# help     'hwut.help''s section CAPS FOR ANOTHER TOOLBOX for a/ --
 #          what it means, how it is healed, every file. Asked of the
 #          section itself ('help.caps_line_list'): the face first checks
 #          the machine's requirements, which a sandbox may lack.
@@ -43,7 +43,7 @@
 #          still under 'local' (O-45); proposed again: nothing; the run
 #          in a/ is no longer refused for caps.
 # several  'hwut.sanitize.move_caps b/TEST/hwut.conf far': REFUSED, its
-#          tests run on several platforms.
+#          tests run on several toolboxes.
 # refused  'hwut.sanitize.move_caps a/TEST/test-one.sh local': REFUSED,
 #          its tests run on 'far', not 'local'.
 import os
@@ -57,14 +57,13 @@ from hwut.support.test_writing.python import fixture_root   # noqa: E402
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
 
-ROOT_CONF = ('hwut {\n    platform: [ { name: "local" }\n'
-             '                 { name: "far", kind: "board", '
-             'check: "true",\n                   tools: ["farcc"] } ]\n}\n')
-A_CONF = ('hwut {\n    requires:    ["farcc"]\n'
-          '    script_caps { platform { local { timeout_sec: 20 } } }\n'
-          '    app_defaults { caps { platform { local { timeout_sec: 30 '
+ROOT_CONF = ('hwut {\n    toolboxes { local: []\n'
+             '                far:   ["farcc"] }\n}\n')
+A_CONF = ('hwut {\n    tools:       ["farcc"]\n'
+          '    script_caps { toolbox { local { timeout_sec: 20 } } }\n'
+          '    app_defaults { caps { toolbox { local { timeout_sec: 30 '
           '} } } }\n}\n')
-B_CONF = ('hwut {\n    app_defaults { caps { platform { board { '
+B_CONF = ('hwut {\n    app_defaults { caps { toolbox { board { '
           'timeout_sec: 30 } } } }\n}\n')
 
 
@@ -84,20 +83,20 @@ def tree():
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write(ROOT_CONF)
-    with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
-        fh.write("[[farcc]]\n    The far cross compiler.\n")
+    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+        fh.write('farcc { doc: "The far cross compiler.", probe: "sh" }\n')
     for sub, conf in (("a", A_CONF), ("b", B_CONF)):
         os.makedirs(os.path.join(root, sub, "TEST", "GOOD"))
         with open(os.path.join(root, sub, "TEST", "hwut.conf"), "w") as fh:
             fh.write(conf)
     a = os.path.join(root, "a", "TEST")
     test_file(os.path.join(a, "test-one.sh"),
-              "caps { platform { local { timeout_sec: 5 } } }")
+              "caps { toolbox { local { timeout_sec: 5 } } }")
     test_file(os.path.join(a, "test-two.sh"),
-              "caps { platform { local { memory_mb: 512 } } }")
+              "caps { toolbox { local { memory_mb: 512 } } }")
     b = os.path.join(root, "b", "TEST")
     test_file(os.path.join(b, "test-here.sh"))
-    test_file(os.path.join(b, "test-far.sh"), 'requires: ["farcc"]')
+    test_file(os.path.join(b, "test-far.sh"), 'tools: ["farcc"]')
     return root
 
 
@@ -161,5 +160,5 @@ try:
              "local")
 finally:
     remove_tree(ROOT)
-print("SUCCESS: caps for another platform are said once and healed.")
+print("SUCCESS: caps for another toolbox are said once and healed.")
 print("<hwut-end>")

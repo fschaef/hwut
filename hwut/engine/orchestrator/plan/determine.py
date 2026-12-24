@@ -65,7 +65,7 @@ OUTSIDE_WISH = ""
 
 
 def determine(app_set, task_list, build_interview=None, admit=None,
-              platform_of=None):
+              place_of=None):
     """
     RETURN: [0] CTestPlan, what the wish comes to on this directory.
             [1] list[str], the reports met -- an empty selection says
@@ -83,9 +83,10 @@ def determine(app_set, task_list, build_interview=None, admit=None,
     and a one-line reason where it may not (E-41: no nominal stands),
     OUTSIDE_WISH ('') where no specified platform takes it (P-6);
     None admits everything.
-    'platform_of(source_file)' answers the platform of a test
-    application (spec/50 section 3); its TEST nodes carry it. None: the
-    nodes carry no platform.
+    'place_of(source_file, choice)' answers the CPlace of a case (spec/63
+    section 3); its TEST node carries the tools to be launched for it, and
+    as its platform the first of them, else the toolbox. None: the nodes
+    carry neither.
 
     Raises SelectionError out of the task list, unchanged: a wish
     naming what does not exist is refused at the door, by name.
@@ -115,6 +116,13 @@ def determine(app_set, task_list, build_interview=None, admit=None,
 
     case_list, implied_db = _closed(case_list, app_set)
 
+    def steps_of(case):
+        """RETURN: dict, 'platform' and 'unit_tuple' of the case's node."""
+        if place_of is None: return {}
+        place = place_of(case.source_file, case.choice)
+        return {"platform":   (place.unit_tuple or (place.name,))[0],
+                "unit_tuple": place.unit_tuple}
+
     test_node_list = [
         CTask.test(file       = case.source_file,
                        choice     = case.choice,
@@ -127,8 +135,7 @@ def determine(app_set, task_list, build_interview=None, admit=None,
                                                     case.choice)),
                        payload    = case,
                        living_f   = bool(case.parameters.interactive),
-                       platform   = None if platform_of is None
-                                    else platform_of(case.source_file))
+                       **steps_of(case))
         for case in case_list]
 
     name_of = {(node.file, node.choice): node.name()

@@ -1,6 +1,8 @@
 -- @hwut {
 --     title:      "hwut_fsm: a state machine as the test's model of the system"
+--     tools:      ["ghdl", "sh"]
 --     build      { framework: "make", target: "%.exe" }
+--     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {
 --         syntax    { requirements: ["test_writing_support.vhdl.fsm"] }
 --         refused   { requirements: ["test_writing_support.vhdl.fsm"] }

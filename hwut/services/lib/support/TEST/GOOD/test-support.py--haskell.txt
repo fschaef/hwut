@@ -9,9 +9,10 @@
    A TEST THEN WRITES:
        import Hwut.Runner
    NOTE:    built with 'ghc -i$HWUT_SUPPORT_HASKELL ...'
-   <dir>: TEST c haskell hwut-root.conf
+   <dir>: HWUT_ROOT TEST c haskell
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_HASKELL; then only the MAKE IT IMPORTABLE lines
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 <hwut-end>

@@ -118,11 +118,14 @@ class CTask:
     rank:       int | None   = None
     platform:   str | None   = None
     instance:   int | None   = None
+    #  THE TOOLS TO BE LAUNCHED before it (spec/63 section 5): of a TEST and
+    #  a FRAME node, the names of the steps it waits for.
+    unit_tuple: tuple        = ()
 
     @classmethod
     def test(cls, file, choice, misdep_f=False,
              provenance=E_Provenance.NAMED, implied_by=None, payload=None,
-             living_f=False, platform=None):
+             living_f=False, platform=None, unit_tuple=()):
         """
         RETURN: CTask, a TEST node for the call (file, choice) --
                 'choice' is 'None' for the choice-less application.
@@ -137,6 +140,7 @@ class CTask:
                     (spec/50 section 3; U-72): decided from the tools
                     its directory and the application require. 'None'
                     where nobody decided.
+        'unit_tuple' the names of the tools that must be launched for it.
 
         Raises AssertionError where 'implied_by' contradicts
         'provenance': an IMPLIED node names who required it; a NAMED
@@ -148,7 +152,8 @@ class CTask:
         return cls(kind=E_TaskKind.TEST, file=file, choice=choice,
                    misdep_f=misdep_f, provenance=provenance,
                    implied_by=implied_by, payload=payload,
-                   living_f=living_f, platform=platform)
+                   living_f=living_f, platform=platform,
+                   unit_tuple=tuple(unit_tuple))
 
     @classmethod
     def build(cls, action, payload=None):
@@ -166,10 +171,10 @@ class CTask:
         return cls(kind=E_TaskKind.DEPLOY, file=file, payload=payload)
 
     @classmethod
-    def frame(cls, directory, role, command):
+    def frame(cls, directory, role, command, unit_tuple=()):
         """
         RETURN: CTask, a FRAME node: the 'on_entry' or 'on_exit'
-                script of 'directory' (U-45).
+                script of 'directory' (U-45); 'unit_tuple' as in 'test'.
 
         Raises AssertionError where 'role' is neither of the two.
         """
@@ -177,7 +182,7 @@ class CTask:
                "FRAME node of '%s': role %r is neither of %s" \
                % (directory, role, ", ".join(FRAME_ROLE_TUPLE))
         return cls(kind=E_TaskKind.FRAME, directory=directory, role=role,
-                   command=command)
+                   command=command, unit_tuple=tuple(unit_tuple))
 
     @classmethod
     def step(cls, kind, platform, instance=None):

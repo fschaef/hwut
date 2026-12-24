@@ -29,8 +29,8 @@ from ...operations.configuration import (E_SourceKind,
                                          TestConfiguration)
 from ...procsitter.api    import ProcsitterConfig
 from ...operations.run.core import support_env
-from ....auxiliary.command import word_list
-from ....auxiliary.hwucon_facade import CText, CValues
+from ....auxiliary.command import filled_word_list, word_list
+from ....auxiliary.hwucon_facade import CValues
 
 from ...bookkeeper.api    import CAPS_FIELD_DB as _CAPS_FIELD_DB
 
@@ -40,22 +40,24 @@ _BUILD_SYSTEM_DB = {framework: E_BuildSystem(framework)
 
 
 
-def interpreter_of(language, language_setup):
+def interpreter_of(language, language_setup, values=CValues()):
     """
     RETURN: list[str], the argv prefix that runs a test of 'language':
             the 'language-setup' entry's 'interpreter' -- the line
             inside its '$( )' (intend/65), in the words of C-1; the
             language's own name where the entry states none, or where
-            no entry stands (R-10 NOTE).
+            no entry stands (R-10 NOTE). '%{call.<tool>}' is what
+            'values' knows.
     """
     setup = (language_setup or {}).get(language)
     if setup is not None and setup.interpreter:
-        return word_list(setup.interpreter)
+        return filled_word_list(setup.interpreter, values)
     return [language]
 
 
 def test_configuration_of(app, directory, timing_f=False, language_setup=None,
-                          free_disk_min_mb=None, platform=None):
+                          free_disk_min_mb=None, toolbox_of=None,
+                          tool_word_db_of=None):
     """
     RETURN: TestConfiguration for 'app' as it stands in 'directory' --
             source kind and interpreter from the language, the build
@@ -73,10 +75,15 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
     'free_disk_min_mb' is the root's floor of free space on every disk
     (D-24); None leaves procsitter's own.
 
-    'platform' names the platform the application runs on ('local' where
-    None): every 'caps' -- the application's, each choice's, the
-    build's, the deploy's -- is read for it (plan/50 PF-5): its block
-    of 'caps.platform' over the general part.
+    'toolbox_of(choice)' names the toolbox that a case takes its tools from,
+    choice None: the application; 'local' where None. Every 'caps' -- the
+    application's, each choice's, the build's, the deploy's -- is read for it
+    (plan/50 PF-5): its block of 'caps.toolbox' over the general part.
+
+    'tool_word_db_of(choice)' answers the words of the calls and of the
+    probes of the tools of a case, as 'tools_conf.call_word_db' does (choice
+    None: the application's); told a directory, for calls made there. None: they are not known, a '%{call.<tool>}'
+    stays as it is written -- for whoever shows a call and starts none.
 
     'timing_f' asks for the RUN'S CADENCE ('--timing'): the per-line
     delta times are kept beside the candidate. It is the ONLY thing
@@ -85,6 +92,13 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
     there is nothing for it to say.
     """
     root = _root_of(app)
+
+    def values_of(choice):
+        """RETURN: CValues of the case 'choice'."""
+        call_db, probe_db = (None, None) if tool_word_db_of is None \
+                            else tool_word_db_of(choice)
+        return CValues.of_source(app.source_file, choice=choice,
+                                 call_db=call_db, probe_db=probe_db)
 
     build = _build_of(root, app.source_file)
     #  THE APPLICATION'S CAPS COME FROM ITS RESOLVED ROOT (O-20, O-21):
@@ -96,7 +110,8 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
     #  where the header names no choice at all.
     base  = ProcsitterConfig() if free_disk_min_mb is None \
             else ProcsitterConfig(min_free_disk_mb=free_disk_min_mb)
-    platform = platform or "local"
+    if toolbox_of is None: toolbox_of = lambda _choice: "local"
+    platform = toolbox_of(None)
     caps  = _caps_of(app.root, base, platform) if app.root is not None \
             else base
     interpreter = None
@@ -106,7 +121,8 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
         source_kind = E_SourceKind.EXECUTABLE
     else:
         source_kind = E_SourceKind.INTERPRETED
-        interpreter = interpreter_of(app.language, language_setup)
+        interpreter = interpreter_of(app.language, language_setup,
+                                     values_of(None))
 
     #  EVERY CHOICE CARRIES ITS OWN CAPS, COMPLETE (O-20): the record
     #  resolves no default, so the fold happens HERE, once, and the
@@ -115,13 +131,17 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
     #  from '_root_of', and every choice ran the first one's call.
     choice_db = {choice: replace(_choice_of(parameters,
                                             _caps_of(parameters, caps,
-                                                     platform),
+                                                     toolbox_of(choice)),
                                             directory),
                                  execute=_execute_of(parameters,
-                                                     app.source_file))
+                                                     values_of(choice)),
+                                 interpreter=None if interpreter is None
+                                     else interpreter_of(app.language,
+                                                         language_setup,
+                                                         values_of(choice)))
                  for choice, parameters in app.choice_db.items()}
 
-    return TestConfiguration(
+    return _with_build_call(TestConfiguration(
         source_file    = app.source_file,
         source_kind    = source_kind,
         test_directory = directory,
@@ -148,23 +168,38 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
         interactive    = any(p.interactive for p in
                              app.choice_db.values()),
         execute        = (None if app.root is None
-                          else _execute_of(app.root, app.source_file)),
+                          else _execute_of(app.root, values_of(None))),
         store          = (StoreConfig(directory=directory,
                                       record_timing=True)
-                          if timing_f else None))
+                          if timing_f else None)), tool_word_db_of)
 
 
-def _execute_of(parameters, source_file):
+def _execute_of(parameters, values):
     """
     RETURN: tuple[str], the words of the call 'execute' states in
-                        'parameters'; '%' in a word is the stem of
-                        'source_file' (R-74).
+                        'parameters', its variables put in ('values').
             None, where they state none.
     """
     if parameters.execute is None: return None
-    values = CValues.of_source(source_file)
-    return tuple(CText(word).filled(values)
-                 for word in word_list(parameters.execute.raw))
+    return tuple(filled_word_list(parameters.execute.raw, values))
+
+
+def _with_build_call(configuration, tool_word_db_of):
+    """
+    RETURN: TestConfiguration, 'configuration' whose build is started by the
+            call of the tool of its framework's name, made where the build
+            runs (spec/63 section 6) -- not always in the test directory
+            ('TestConfiguration.build_directory');
+            'configuration' itself, where it builds nothing or no such call
+            is known.
+    """
+    build = configuration.build
+    if build is None or tool_word_db_of is None: return configuration
+    call_db, _ = tool_word_db_of(None, configuration.build_directory)
+    words = (call_db or {}).get(build.build_system.value)
+    if words is None: return configuration
+    return replace(configuration, build=replace(build,
+                                                call_word_tuple=words))
 
 
 def _build_of(parameters, source_file):
@@ -192,7 +227,7 @@ def _build_of(parameters, source_file):
 def _caps_of(parameters, inherited=None, platform="local"):
     """
     RETURN: ProcsitterConfig, the stated caps -- read for 'platform':
-            its 'caps.platform' block over the general part (plan/50
+            its 'caps.toolbox' block over the general part (plan/50
             PF-5) -- folded onto 'inherited', or onto procsitter's own
             defaults where none is given.
 

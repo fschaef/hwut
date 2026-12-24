@@ -1,6 +1,6 @@
 $ hwut.run --jobs=1 --deterministic   [exit 4]
     END   test-a.sh .................................................... [OK]
-    NOTE: platform 'emu' NOT PROVIDED (provide): a declared tool its probe finds missing (platform emu does not provide tool emuflash (not on PATH: hwut-emuflash; HWUT_ROOT/tools.rst probe)); 1 case(s) skipped, not booked; take it out: '--exclude-platform emu'.
+    NOTE: toolbox 'emu' NOT PROVIDED (provide): a tool that is not to be had (toolbox emu does not provide tool emuflash (not on PATH: hwut-emuflash; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked; take it out: '--exclude-toolbox emu'.
     NOTE: verdicts for revision=fixture
     RESULTS: 1 ok, 0 fail, 1 skip, <t>
 SUCCESS: a board runs its tests here, one at a time.

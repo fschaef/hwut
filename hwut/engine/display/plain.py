@@ -1665,7 +1665,7 @@ class CPlainFlow(CRunReportReceiver):
 
     def _write_platform_notes(self, write):
         """
-        RETURN: None. AFTER RESULTS, one NOTE per platform whose step
+        RETURN: None. AFTER RESULTS, one NOTE per toolbox whose step
                 failed (spec/50 section 6; U-77) -- what it stopped at,
                 the failure's name, what went wrong, the way past; the
                 log of the step's raw output beneath, where one was
@@ -1680,11 +1680,13 @@ class CPlainFlow(CRunReportReceiver):
                   "booked." % self.aborted_n)
         said = set()
         for name, step, failure, text, log in self.platform_failure_list:
-            if (name, step, failure) in said: continue
-            said.add((name, step, failure))
+            #  What a toolbox does not provide: one NOTE per cause.
+            key = (name, step, failure, text if step == "provide" else None)
+            if key in said: continue
+            said.add(key)
             way = "--exclude-local" if name == "local" \
-                  else "--exclude-platform %s" % name
-            write("NOTE: platform '%s' %s (%s): %s; take it out: "
+                  else "--exclude-toolbox %s" % name
+            write("NOTE: toolbox '%s' %s (%s): %s; take it out: "
                   "'%s'." % (name, failure, step, text, way))
             if log: write("      See %s" % shown_path(log))
 

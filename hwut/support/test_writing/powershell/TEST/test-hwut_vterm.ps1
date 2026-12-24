@@ -1,6 +1,6 @@
 # @hwut {
 #     title:      "A terminal's screen read by a test: libvterm through P/Invoke."
-#     requires:   ["libvterm"]
+#     tools:   ["libvterm"]
 #     choices {
 #         attributes { requirements: ["test_writing_support.powershell.vterm"] }
 #         colours    { requirements: ["test_writing_support.powershell.vterm"] }
@@ -12,7 +12,7 @@
 #         text       { requirements: ["test_writing_support.powershell.vterm"] }
 #         unnoticed  { requirements: ["test_writing_support.powershell.vterm"] }
 #     }
-#     caps { platform { linux { file_size_mb: 2097152 } } }
+#     caps { toolbox { linux { file_size_mb: 2097152 } } }
 #     interactive: true
 # }
 #

@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "hwut_fsm: a state machine as the test's model of the system"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { platform { linux { memory_mb: 2048 } } } }
+//                  caps { toolbox { linux { memory_mb: 2048 } } } }
 //     choices {
 //         syntax    { requirements: ["test_writing_support.verilog.fsm"] }
 //         refused   { requirements: ["test_writing_support.verilog.fsm"] }

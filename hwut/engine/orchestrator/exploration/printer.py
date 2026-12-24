@@ -198,7 +198,7 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
             continue
 
         #  THE CAPS ARE WRITTEN FOR A PLATFORM (plan/50 PF-5c): outside
-        #  'HWUT_ROOT/setup.conf' a cap stands under 'platform { <name> }'
+        #  'HWUT_ROOT/setup.conf' a cap stands under 'toolbox { <name> }'
         #  alone, so what is printed reads back (X-PRINTED). What a case
         #  on 'local' runs under -- the general part with local's block
         #  over it -- stands under 'local'; another platform's block as
@@ -219,7 +219,7 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
             #  A VALUE THE PLATFORM'S BLOCK STATES has the block's place.
             if local_block is not None \
                and getattr(local_block, member, None) is not None:
-                origin = origin_db.get("caps.platform.%s.%s"
+                origin = origin_db.get("caps.toolbox.%s.%s"
                                        % (CAPS_PRINT_PLATFORM, member)) \
                          or _block_origin(value, CAPS_PRINT_PLATFORM)
             shown  = leaf if leaf is not None else default_of(name)
@@ -251,7 +251,7 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
                 block_list.append((None, "%s}" % (_INDENT * (depth + 2))))
             inner_list = []
             if block_list:
-                inner_list = [(None, "%splatform {" % (_INDENT * (depth + 1)))] \
+                inner_list = [(None, "%stoolbox {" % (_INDENT * (depth + 1)))] \
                              + block_list \
                              + [(None, "%s}" % (_INDENT * (depth + 1)))]
         if not inner_list: continue

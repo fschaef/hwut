@@ -34,7 +34,7 @@
 # signal          B-24: a death by signal is named, in the call's line
 #                 and in NOT RECORDED. MEASURED before: 'exit -11' and
 #                 "empty, or cut short".
-# exclude-typo    B-22: '--exclude-platform <typo>' takes nothing out and
+# exclude-typo    B-22: '--exclude-toolbox <typo>' takes nothing out and
 #                 says so. MEASURED before: not a word.
 # pype-door       B-27: 'hwut.pype' names a script that does not stand;
 #                 stdin reads as a file argument does, '\r\n' a line end.
@@ -173,7 +173,7 @@ case "$1" in
         said hwut.play test-g.sh --plain | grep -E "^\\\$|call\[0\]|RECORDED" ;;
     exclude-typo)
         page test-a.sh 'title: "a"' '*) echo a;;'
-        said hwut.run --plain --exclude-platform nosuch | grep -E "^\\\$|NOTE" ;;
+        said hwut.run --plain --exclude-toolbox nosuch | grep -E "^\\\$|NOTE" ;;
     pype-door)
         printf 'on: <else> => { print(repr(pype.line())) }\non: <eof> => ignore;\n' > r.pype
         printf 'x\r\ny\n' > in.txt
@@ -212,7 +212,7 @@ case "$1" in
     platform-caps)
         page test-a.sh 'title: "a"' '*) echo a;;'
         for v in 'caps { cpu_sec: 100 }' 'caps: ["timeout_sec"]' 'image: ["x"]'; do
-            printf 'hwut {\n  platform: [ { name: "local", %s } ]\n}\n' "$v" \
+            printf 'hwut {\n  platform: [ { name: "dev", kind: "board", check: "true", %s } ]\n}\n' "$v" \
                    | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
             said hwut.run --plain | grep -E "^\\\$|ERROR"
         done ;;

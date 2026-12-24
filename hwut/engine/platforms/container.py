@@ -1,23 +1,21 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: 'container' -- A TOOLBOX (U-60; plan/50 PF-C, ruled 2026-12-08):
-         a podman or docker image whose tools the test applications use.
-         The applications run HERE; a tool they call runs in the
-         container, in the same directory, the project's root mounted
-         at its own path.
+PURPOSE: THE CONTAINER A REMOTE HOST STANDS IN ('host.py'; spec/50 section
+         9): a podman or docker image, its steps up to the running
+         container. What runs in it is the host's.
 
-    platform = [ { name   = "linux"
-                   kind   = "container"
-                   image  = "hwut-dev"                       required
-                   recipe = "../adm/container/Containerfile" optional
-                   engine = "podman"                         optional
-                   tools  = ["ghdl", ...] } ]                hwut's
+    platform: [ { name:   "far"
+                  kind:   "container"
+                  role:   "host"                           required
+                  image:  "hwut-dev"                       required
+                  recipe: "../adm/container/Containerfile" optional
+                  engine: "podman"                         optional
+                  tools:  ["ghdl", ...] } ]                hwut's
 
-    image    the image the tools live in.
-    recipe   the Containerfile that builds it where it does not stand;
-             the build's context is the directory holding 'hwut/'. The
-             conf's reader hands it here as a path that opens from
+    recipe   the Containerfile that builds the image where it does not
+             stand; the build's context is the directory holding 'hwut/'.
+             The conf's reader hands it here as a path that opens from
              anywhere (resolved against the conf's directory).
     engine   'podman' or 'docker'; absent: the first of them on PATH.
     check, setup, launch, shutdown, teardown
@@ -28,19 +26,13 @@ PURPOSE: 'container' -- A TOOLBOX (U-60; plan/50 PF-C, ruled 2026-12-08):
     check     the engine on PATH and the image standing, or a recipe
     setup     the image built from the recipe where the check saw none
     launch    the container started, idle, the root mounted at its own
-              path, the user kept, HOME at /tmp; one STAND-IN per program
-              of its tools, in a directory of its own:
-                  exec <engine> exec -i -w "$PWD" <container> <program> "$@"
-    shutdown  the container removed, the stand-ins with it
+              path, the user kept, HOME at /tmp
+    shutdown  the container removed
 
-'env_overlay()' leads PATH with the stand-ins' directory: an application
-whose platform this is (spec/50 section 3) finds its tools there, every
-other one never sees them.
-
-WHAT A STAND-IN CANNOT DO -- said, not hidden: a path outside the mounted
-root does not exist in the container; the environment of the calling
-process does not reach the tool (only the working directory does); stdin
-is passed, a terminal is not.
+A CONTAINER THAT LENDS TOOLS IS NONE OF THIS (intend/63 H-42, S-1c): it is a
+tool of 'HWUT_ROOT/tools.conf' that holds others, launched by the words of its
+entry ('launched_tool.py'); hwut knows of no container then. MEASURED BEFORE:
+the role 'toolbox', one stand-in per program first on the application's PATH.
 
 'hwut.dev.podman.build' and 'hwut.dev.podman.enter' take 'engine',
 'root_of' and 'CONTAINERFILE' from here: the faces import the engine,
@@ -50,16 +42,13 @@ ______________________________________________________________________________
 import os
 import shutil
 import subprocess
-import tempfile
 
 from .platform import (CStepResult, E_PlatformFailure, Platform, program_path,
                        STEP_KEY_TUPLE)
 
 KEY_TUPLE     = ("image", "recipe", "engine", "role") + STEP_KEY_TUPLE
-#  THE TWO USES OF A CONTAINER (U-60), two schemes, nothing shared:
-#  'toolbox' lends its tools, the work is local (section 7); 'host' runs
-#  a daemon that does all the work (spec/50 section 9; 'host.py').
-ROLE_TUPLE    = ("toolbox", "host")
+#  'host' runs a daemon that does all the work (spec/50 section 9).
+ROLE_TUPLE    = ("host",)
 ENGINE_TUPLE  = ("podman", "docker")
 CONTAINERFILE = os.path.join("hwut", "adm", "container", "Containerfile")
 
@@ -108,19 +97,6 @@ def launch_argv(tool, image, name, root, uid, gid):
                    "-e", "HOME=/tmp", image, "sleep", "infinity"]
 
 
-def stand_in_text(tool, container, program):
-    """
-    RETURN: str, the script that runs 'program' in the container
-            'container' through 'tool', in the caller's working
-            directory, its words and stdin passed, its exit status its
-            own.
-    """
-    return "#!/bin/sh\n" \
-           "# hwut: '%s' in container '%s' (plan/50 PF-C)\n" \
-           "exec %s exec -i -w \"$PWD\" %s %s \"$@\"\n" \
-           % (program, container, tool, container, program)
-
-
 def image_stands(tool, image):
     """RETURN: True, 'image' stands in the engine's store; False, else."""
     return subprocess.run([program_path(tool), "image", "inspect", image],
@@ -166,21 +142,15 @@ def _engine_text(spec):
 
 
 class Container(Platform):
-    """A podman or docker image as a TOOLBOX (U-60; plan/50 P-D3, PF-C):
-    the steps as the module's head says."""
+    """A podman or docker image, its container started and removed: the
+    steps as the module's head says."""
     KIND      = "container"
     KEY_TUPLE = KEY_TUPLE
 
-    def __init__(self, name, spec, program_tuple=(), root=None):
-        super().__init__(name, spec, program_tuple, root)
+    def __init__(self, name, spec, root=None):
+        super().__init__(name, spec, root)
         self._image_f = False           # the last check saw the image
         self._tool    = None            # the engine the container runs on
-        #  THE PROBES OF ITS TOOLS (U-43; plan/50 P-5): tool -> tuple of
-        #  alternatives (the 'linux' names of its 'probe:' line), set by
-        #  whoever made it; and what launch found missing in the image:
-        #  tool -> tuple of str ('iverilog', 'pwsh or powershell').
-        self.probe_item_db = {}
-        self.lacking_db    = {}
 
     @classmethod
     def entry_faults(cls, name, spec):
@@ -310,24 +280,10 @@ class Container(Platform):
         'hwut-<platform>-<pid>-<instance>' -- one per hwut process."""
         return "hwut-%s-%i-%i" % (self.name, os.getpid(), instance)
 
-    def stand_in_directory(self, instance=1):
-        """RETURN: str, the directory holding the stand-ins of instance
-        'instance', under the system's temp directory."""
-        return os.path.join(tempfile.gettempdir(), self.container_name(instance))
-
-    def env_overlay(self, instance=1):
-        """
-        RETURN: dict, {'PATH': the stand-ins' directory of instance
-                'instance', then this process's PATH} -- what an
-                application of this platform runs under.
-        """
-        return {"PATH": self.stand_in_directory(instance) + os.pathsep
-                        + os.environ.get("PATH", "")}
-
     def _launch(self, instance):
         """
         RETURN: CStepResult, passed where the container of 'instance'
-                runs and a stand-in for each program of its tools stands.
+                runs.
                 failed NOT_LAUNCHABLE, else -- 'remedy' the engine's last
                 word; nothing is left behind.
         """
@@ -344,55 +300,7 @@ class Container(Platform):
             return _unlaunched("container '%s' did not start: %s"
                                % (name, _last_word(done)))
         self._tool = tool
-        directory = self.stand_in_directory(instance)
-        try:
-            os.makedirs(directory, exist_ok=True)
-            for program in self.program_tuple:
-                path = os.path.join(directory, program)
-                with open(path, "w", encoding="utf-8") as fh:
-                    fh.write(stand_in_text(tool, name, program))
-                os.chmod(path, 0o755)
-        except OSError as error:
-            _called([tool, "rm", "-f", name])
-            shutil.rmtree(directory, ignore_errors=True)
-            return _unlaunched("stand-ins not written in '%s': %s"
-                               % (directory, error.strerror))
-        if self.probe_f(): self.lacking_db = self.probed(tool, name)
         return CStepResult.passed()
-
-    def probe_f(self):
-        """RETURN: bool, True: a toolbox's tools are probed in its image at
-        launch (U-43). A host probes its own, by its daemon."""
-        return True
-
-    def probed(self, tool, name):
-        """
-        RETURN: dict, tool -> tuple of str, every program of a tool's probe
-                ('probe_item_db') that the container 'name' cannot call --
-                none of its alternatives answers 'command -v' there --,
-                alternatives said 'a or b'. Empty where all are there, and
-                where the image has no shell to ask ('sh -c "exit 0"'
-                fails): then nothing is known missing, and the tool is
-                taken as declared (o-50).
-
-        THE SHELL IS ASKED FIRST: a missing name is exit 1 in bash and
-        127 in dash -- the same 127 an engine gives for 'sh' itself
-        absent; the code alone cannot tell them apart (measured
-        2026-12-10).
-        """
-        if not self.probe_item_db: return {}
-        if _called([tool, "exec", name, "sh", "-c", "exit 0"]).returncode:
-            return {}
-        lacking_db = {}
-        for tool_name, item_tuple in self.probe_item_db.items():
-            lacking = []
-            for item in item_tuple:
-                test = " || ".join("command -v '%s' >/dev/null 2>&1" % p
-                                   for p in item)
-                done = _called([tool, "exec", name, "sh", "-c", test])
-                if done.returncode != 0: lacking.append(" or ".join(item))
-            if lacking: lacking_db[tool_name] = tuple(lacking)
-        return lacking_db
 
     def functional(self, instance=1):
         """
@@ -412,10 +320,9 @@ class Container(Platform):
         """
         RETURN: CStepResult, passed where the container of 'instance' is
                 removed; failed NOT_TERMINABLE, else -- 'remedy' the
-                engine's last word. The stand-ins go either way.
+                engine's last word.
         """
         name = self.container_name(instance)
-        shutil.rmtree(self.stand_in_directory(instance), ignore_errors=True)
         done = _called([self._tool or engine(self.spec.get("engine"))
                         or ENGINE_TUPLE[0], "rm", "-f", name])
         if done.returncode == 0: return CStepResult.passed()

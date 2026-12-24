@@ -1,0 +1,2 @@
+'HWUT_ROOT/tools.conf' defines the tools of a project: each with a 'doc' and a 'probe' that says how one sees that it is there, where it offers one the 'call' that starts it, the scripts that make it ready once per run and end it, and the tools it holds. Whatever does not read is refused with its place.
+Ruled 2026-12-23 and 2026-12-24; intend/63 H-26, H-27, H-30, H-42, spec/63 section 4.

@@ -1,36 +1,36 @@
 
---- a face that runs: -p linux ---
-    wish : -p linux
+--- a face that runs: --toolbox linux ---
+    wish : --toolbox linux
     S    : linux
     rest : -
 
---- several, each once, in order: -p linux -p=win11 -p linux --fail ---
-    wish : --fail -p linux -p win11
+--- several, each once, in order: --toolbox linux --toolbox=win11 --toolbox linux --fail ---
+    wish : --fail --toolbox linux --toolbox win11
     S    : linux, win11
     rest : -
 
---- '--exclude-local' with '-p': --exclude-local -p linux ---
-    wish : --exclude-local -p linux
+--- '--exclude-local' with '--toolbox': --exclude-local --toolbox linux ---
+    wish : --exclude-local --toolbox linux
     S    : linux
     rest : -
 
---- '-p local': only this machine: -p local ---
-    wish : -p local
+--- '--toolbox local': only this machine: --toolbox local ---
+    wish : --toolbox local
     S    : local
     rest : -
 
---- a face taking the platform words alone (hwut.play): -p linux --fail test-a.py one ---
-    wish : -p linux
+--- a face taking the platform words alone (hwut.play): --toolbox linux --fail test-a.py one ---
+    wish : --toolbox linux
     S    : linux
     rest : --fail, test-a.py, one
 
---- a face taking some wish words, not these (hwut.execute): -p linux --dir a ---
+--- a face taking some wish words, not these (hwut.execute): --toolbox linux --dir a ---
     wish : --dir "a"
     S    : linux, local, win11
-    rest : -p, linux
+    rest : --toolbox, linux
 
---- a face that does not run: -p linux ---
-    REFUSED: '-p' is for the faces that run: hwut.run, hwut.play
+--- a face that does not run: --toolbox linux ---
+    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
 
 --- a face that does not run: --exclude-local ---
     REFUSED: '--exclude-local' is for the faces that run: hwut.run, hwut.play
@@ -45,37 +45,46 @@
     S    : linux, local, win11
     rest : -
 
---- '--exclude-platform' takes one out: --exclude-platform linux --exclude-platform=win11 ---
-    wish : --exclude-platform linux --exclude-platform win11
+--- '--exclude-toolbox' takes one out: --exclude-toolbox linux --exclude-toolbox=win11 ---
+    wish : --exclude-toolbox linux --exclude-toolbox win11
     S    : local
     rest : -
 
---- '--exclude-platform' beside '-p': -p linux -p win11 --exclude-platform win11 ---
-    wish : --exclude-platform win11 -p linux -p win11
+--- '--exclude-toolbox' beside '--toolbox': --toolbox linux --toolbox win11 --exclude-toolbox win11 ---
+    wish : --exclude-toolbox win11 --toolbox linux --toolbox win11
     S    : linux
     rest : -
 
---- '-p' all excluded: -p local --exclude-local ---
-    REFUSED: the platform words leave no platform: '-p local' is excluded
+--- '--toolbox' all excluded: --toolbox local --exclude-local ---
+    REFUSED: the words leave no toolbox: '--toolbox local' is excluded
 
---- '--exclude-platform' without a name: --exclude-platform ---
-    REFUSED: '--exclude-platform' stands without a platform
+--- '--exclude-toolbox' without a name: --exclude-toolbox ---
+    REFUSED: '--exclude-toolbox' stands without a toolbox
 
---- '-p' without a name: -p ---
-    REFUSED: '-p' stands without a platform
+--- '--toolbox' without a name: --toolbox ---
+    REFUSED: '--toolbox' stands without a name
 
---- '-p=' naming nothing: -p= ---
-    REFUSED: '-p' names no platform
+--- '--toolbox=' naming nothing: --toolbox= ---
+    REFUSED: '--toolbox' names no toolbox
 
---- the NOTE: a '-p' no bubble can use ---
+--- the word of before: -p linux ---
+    REFUSED: '-p' is '--toolbox' now => --toolbox <name>
+
+--- the word of before: --exclude-platform=linux ---
+    REFUSED: '--exclude-platform' is '--exclude-toolbox' now => --exclude-toolbox <name>
+
+--- the word of before: --requires=gcc ---
+    REFUSED: '--requires' is '--tools' now => --tools=<tool>[,<tool>]
+
+--- the NOTE: a '--toolbox' no bubble can use ---
     a bubble requiring nothing, one held by linux:
-        NOTE  -p lab-3: no directory below requires it
+        NOTE  --toolbox lab-3: no directory below needs it
     linux alone:
-        NOTE  -p lab-3: no directory below requires it
-        NOTE  -p local: no directory below requires it
+        NOTE  --toolbox lab-3: no directory below needs it
+        NOTE  --toolbox local: no directory below needs it
     no test directory walked:
-        NOTE  -p lab-3: no directory below requires it
-        NOTE  -p linux: no directory below requires it
-        NOTE  -p local: no directory below requires it
-    no '-p': ()
+        NOTE  --toolbox lab-3: no directory below needs it
+        NOTE  --toolbox linux: no directory below needs it
+        NOTE  --toolbox local: no directory below needs it
+    no '--toolbox': ()
 <hwut-end>

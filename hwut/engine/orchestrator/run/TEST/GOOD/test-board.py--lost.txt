@@ -4,7 +4,7 @@ $ hwut.run --jobs=1 --deterministic   [exit 4]
     END   test-d1.sh ................................................... [OK]
     END   deploy[test-d2.sh] ........................................... [OK]
     END   test-d2.sh ................................................. [SKIP]
-    NOTE: platform 'emu' NOT FUNCTIONAL (active): 'test -e <tmp>/<emu>/tty' exited 1: no output; 2 case(s) skipped, not booked; take it out: '--exclude-platform emu'.
+    NOTE: toolbox 'emu' NOT FUNCTIONAL (active): 'test -e <tmp>/<emu>/tty' exited 1: no output; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox emu'.
     NOTE: verdicts for revision=fixture
     RESULTS: 2 ok, 0 fail, 2 skip, <t>
     book: test-d1.sh true ok

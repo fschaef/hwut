@@ -7,9 +7,10 @@
        export PERL5LIB=<dir>/perl${PERL5LIB:+:$PERL5LIB}
    A TEST THEN WRITES:
        use Hwut::Runner;
-   <dir>: TEST hwut-root.conf perl
+   <dir>: HWUT_ROOT TEST perl
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 -- the marked line pointing nowhere; unset: PERL5LIB; then only the MAKE IT IMPORTABLE lines
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 <hwut-end>

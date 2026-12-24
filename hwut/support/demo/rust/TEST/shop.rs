@@ -1,7 +1,7 @@
 // @hwut {
 //     title:     "Demo: a shop's stock -- what the directory's hwut.conf arranges"
 //     build     { framework: "make", target: "%.exe"
-//                 caps { platform { linux { timeout_sec: 900 } } } }
+//                 caps { toolbox { linux { timeout_sec: 900 } } } }
 //     tolerance { stderr_ignored: true }
 //     choices {
 //         sell   { requirements: ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }

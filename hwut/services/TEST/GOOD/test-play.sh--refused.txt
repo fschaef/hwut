@@ -19,7 +19,7 @@ STDOUT {
 STDERR {
     REFUSED: 'hwut.play' does not take: --sideways
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
-                     [--all] [-p <platform>]... [--exclude-platform <platform>]...
+                     [--all] [--toolbox <name>]... [--exclude-toolbox <name>]...
                      [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
                      [--variant=<ns.name,...>]
 }
@@ -30,7 +30,7 @@ STDOUT {
 STDERR {
     REFUSED: 'hwut.play' plays ONE test, and one choice of it: <test-app> [<choice>]
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
-                     [--all] [-p <platform>]... [--exclude-platform <platform>]...
+                     [--all] [--toolbox <name>]... [--exclude-toolbox <name>]...
                      [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
                      [--variant=<ns.name,...>]
 }
@@ -41,7 +41,7 @@ STDOUT {
 STDERR {
     REFUSED: 'hwut.play' plays ONE test, and one choice of it: <test-app> [<choice>]
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
-                     [--all] [-p <platform>]... [--exclude-platform <platform>]...
+                     [--all] [--toolbox <name>]... [--exclude-toolbox <name>]...
                      [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
                      [--variant=<ns.name,...>]
 }

@@ -1,7 +1,7 @@
 // @hwut {
 //     title:   "Demo: what hwut tolerates, and where it is said"
 //     build   { framework: "make", target: "%.exe"
-//               caps { platform { linux { timeout_sec: 900 } } } }
+//               caps { toolbox { linux { timeout_sec: 900 } } } }
 //     choices {
 //         plain       { requirements: ["$p", "$p.compare.exact_comparison"] }
 //         tolerance   { requirements: ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]

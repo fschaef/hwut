@@ -44,6 +44,8 @@
 # old-place    (CR-4, E-235) a tree of before -- 'hwut-root.conf',
 #              'hwut-root.labels' -- refused by name; 'hwut.renovate --apply'
 #              moves them into 'HWUT_ROOT/' and begins the roster.
+#              'HWUT_ROOT/tools.rst' -- the tools in prose (intend/63,
+#              S-1c) -- refused, 'tools.conf' named: nothing moves it.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -198,6 +200,9 @@ old-place)
     echo "--- labels"; "$BIN/hwut.labels.list" 2>&1 | sed 's/^/    /'
     echo "--- both places: two copies"
     cp HWUT_ROOT/labels.txt hwut-root.labels; ran; grep -E "REFUSED|FAULT" run.txt | sed 's/^/    /'
+    echo "--- the tools in prose: refused, no face moves them"
+    rm hwut-root.labels
+    echo "[[gcc]]" > HWUT_ROOT/tools.rst; ran; grep -E "REFUSED|FAULT" run.txt | sed 's/^/    /'
     ;;
 esac
 echo "<hwut-end>"

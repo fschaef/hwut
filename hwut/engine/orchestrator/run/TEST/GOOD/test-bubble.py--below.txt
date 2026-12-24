@@ -1,4 +1,4 @@
-$ --exclude-platform linux
+$ --exclude-toolbox linux
     PLANNED: TEST, both/TEST, none/TEST, none/shallow/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1

@@ -9,7 +9,7 @@ STDERR {
                             [--exclude <target>]... [--dir <glob>]...
                             [--exclude-dir <glob>]... [--wishlist <file>]...
                             [-l|--label <expr>] [--language=<name>]...
-                            [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                            [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
                             [<file-glob> [choice-glob]...] [--revision=<R>]
                             [--directory=<path>] [--format=text|json]
 }
@@ -24,7 +24,7 @@ STDERR {
                             [--exclude <target>]... [--dir <glob>]...
                             [--exclude-dir <glob>]... [--wishlist <file>]...
                             [-l|--label <expr>] [--language=<name>]...
-                            [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                            [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
                             [<file-glob> [choice-glob]...] [--revision=<R>]
                             [--directory=<path>] [--format=text|json]
 }
@@ -38,7 +38,7 @@ STDERR {
                     [--until=<point>] [--glob <target>]... [--exclude <target>]...
                     [--dir <glob>]... [--exclude-dir <glob>]...
                     [--wishlist <file>]... [-l|--label <expr>]
-                    [--language=<name>]... [--requires=<tool>[,<tool>]]
+                    [--language=<name>]... [--tools=<tool>[,<tool>]]
                     [--faster-than=<sec>] [<file-glob> [choice-glob]...]
                     [--no-store] [--timing] [--jobs=<n>] [--strategy=<name>]
                     [--deterministic] [--lenient=<stage[,stage]>]
@@ -46,7 +46,7 @@ STDERR {
                     [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
                     [--show-timing] [--show-jobs] [--show-details]
                     [--no-failure-summary] [--brief] [--log <file>]
-                    [-p <platform>]... [--exclude-platform <platform>]...
+                    [--toolbox <name>]... [--exclude-toolbox <name>]...
                     [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
                     [--format=text|json]
 }

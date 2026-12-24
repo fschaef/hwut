@@ -1,2 +1,2 @@
-One function says on which platform a case runs, or for which reason nowhere, and per tool where it is taken from: 'place.place_of' before anything is started, 'place.place_after' once the platform stands. 'hwut.run' and 'hwut.play' both ask it; so the play refuses a tool missing inside a container by name, where the run skips the case.
+One function says from which toolbox a case takes each tool it needs, or for which reason one is not to be had: 'place.place_of' before anything is started, 'place.place_after' once what is launched stands. 'hwut.run' and 'hwut.play' both ask it, and for a handler as for a case; so the play refuses by name what the run skips.
 Ruled 2026-12-23; intend/63 H-37, spec/63 section 3.

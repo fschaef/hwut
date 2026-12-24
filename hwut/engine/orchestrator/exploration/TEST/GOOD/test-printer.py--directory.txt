@@ -16,7 +16,7 @@
     choices {                                 # app
         one {
             caps {
-                platform {
+                toolbox {
                     local {
                         timeout_sec: 300.0    # default
                         cpu_sec: 300          # default
@@ -50,7 +50,7 @@
         }
         two {
             caps {
-                platform {
+                toolbox {
                     local {
                         timeout_sec: 300.0    # default
                         cpu_sec: 300          # default
@@ -92,7 +92,7 @@
     choices {                                 # app
         - {
             caps {
-                platform {
+                toolbox {
                     local {
                         timeout_sec: 300.0    # default
                         cpu_sec: 300          # default

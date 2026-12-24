@@ -1,7 +1,7 @@
 // @hwut {
 //     title:   "Demo: a door's state machine, watched by a pype"
 //     build   { framework: "make", target: "%.exe"
-//               caps { platform { linux { timeout_sec: 900 } } } }
+//               caps { toolbox { linux { timeout_sec: 900 } } } }
 //     pype:    "door.pype"
 //     choices {
 //         kept   { requirements: ["$p", "$p.pype.fsm_law_kept"] }

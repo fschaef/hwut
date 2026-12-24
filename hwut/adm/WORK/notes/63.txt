@@ -270,3 +270,119 @@ FOR S-1c, FOUND: run and play still word one refusal differently (a tool of
 a header that no platform offers). And a branch nobody reaches: the reason
 'reachable' of a directory's decision is given by nothing since run O-59;
 its readers stand in orchestrate (2), play (1), with 'PlatformMissing'.
+
+==============================================================================
+S-1a, S-1b, S-1c -- 2026-12-24. WHERE THE WORK STANDS (read this first)
+==============================================================================
+Order of Frank-Rene, by the coordinator: the three steps one after another, a
+branch each from the one before, S-1a from main 8822bdc6 (tree 9ad71091).
+
+  S-1a  DONE   branch 26y12m24d-07h45-intend-63-s1a-tools-conf
+  S-1b  BUILT  branch 26y12m24d-08h00-intend-63-s1b-variables (its passes ran
+               last: see the report of the step)
+  S-1c  BUILT  branch 26y12m24d-08h05-intend-63-s1c-switch
+
+S-1a BUILT: tools.conf IS READ (spec/63 section 4). Nobody asks it.
+  exploration/tools_conf.py   'tool_db_of(root)' -> {name: CTool}, faults.
+                              IN 'exploration', not in 'engine/configuration'
+                              as the spec said: it reads and refuses, as the
+                              validator beside it does; 'configuration' holds
+                              hwut's own parameters and their defaults.
+  HWUT_ROOT/tools.conf        22 tools: the 18 of tools.rst, 'sh', 'make',
+                              'python', and 'hwut-dev', the container, which
+                              holds 21 of them.
+  orchestrate.py              '_caps_platform_refusal' taken out: complexity
+                              of 'orchestrate' 31 -> 26, 'case_gate' 13 -> 12
+                              or less (intend/71; 152 functions above 12
+                              before, 151 now).
+RESTS ON: D-6, D-7, D-8, D-10 (H-43), H-42.
+
+S-1b BUILT: THE VARIABLES, AND 'tools:' OF A LANGUAGE, A CHOICE, A HANDLER.
+  auxiliary/hwucon_facade.py  CValues: stem, choice, root, directory, run,
+                              call_db, probe_db; CText.filled puts in what is
+                              known, and leaves the rest as written.
+  auxiliary/command.py        'filled_word_list': split first, fill after.
+  exploration/variables.py    which variable holds where; D-4, D-5.
+  exploration/validator.py    'tools' read wherever 'requires' is; also of a
+                              language, a choice, a handler. 'requires' is
+                              still refused in a choice.
+  exploration/explorer.py     D-5; equal calls with '%{choice}' put in.
+  run/tool_word.py            CToolWords: the words of a case's tools. TODAY
+                              ALWAYS THOSE OF THE TOP LEVEL OF tools.conf;
+                              S-1c hands it the sources of the case's place.
+  place_of, determine         ask per CASE, no longer per application.
+  operations/configuration.py 'interpreter_of(configuration, choice)': two
+                              choices may take a tool from two sources.
+CHOSEN HERE, A WORD CHANGES IT: a handler states its tools as
+  'on_entry { tools: [ ... ]  execute: "$( ... )" }' -- the two words of a
+  test. Its plain form stays; it may then call what its directory states.
+  '%%{' says '%{' in a handler, where '%' is no variable.
+UNTIL S-1c (gone with it): where the choices of ONE application fall on two platforms, the
+  stand-ins laid over its calls are those of one of them ('env_db' is per
+  file). Nobody in the tree states 'tools:' in a choice yet.
+RESTS ON: D-4, D-5 (H-43), H-41 (D-13 struck), H-42 ('%{probe.<tool>}').
+
+S-1c: THE SWITCH.
+DONE  plan/toolbox.py             toolboxes, sources, H-38, probes of the host
+      plan/place.py, bubble.py    the place of a case by that rule
+      platforms/launched_tool.py  a tool with scripts, launched once per run
+      run/case_place.py           the places of a run; what must be launched
+      services/lib/run/play_place.py   the same for the play
+      the words: 'tools', 'toolboxes', 'caps { toolbox }', '--toolbox',
+      '--exclude-toolbox', '--tools'; every old one refused
+      HWUT_ROOT/setup.conf, support/ (adm/move_to_toolboxes.py, then the
+      handlers, 'delivery.json', 'protocol.sh', Java and VHDL)
+      the stand-ins, 'env_overlay', 'configuration_with_env', the container
+      as a toolbox, the local step scripts of a run, 'PlatformMissing' gone;
+      'platforms/container.py' stays as the container a remote host stands in
+      (D-14); 'HWUT_ROOT/tools.rst' refused
+      hwut.tools.list, .dependencies, .probe (services/lib/tools, H-39)
+      the test pages, the requirements, the READMEs
+CHOSEN HERE, A WORD CHANGES IT:
+  (c-1) INTERACTIVE AND 'execute' (R-68): allowed where the 'execute' is the
+        application's own, the same for all choices, and names a
+        '%{call.<tool>}' -- without '%{choice}', for the process is asked for
+        its choices one by one. 14 of the 26 Java and VHDL tests are
+        interactive; without it they could not run in the container.
+  (c-2) 'test-support.py': its choices need the language ON THIS HOST, for
+        'hwut.support' writes a tree of its own in which the person has the
+        tools; no container serves it. So 'tools.conf' has 14 entries
+        'host-gcc' .. 'host-verilator', promised by 'local': one that is
+        missing skips that choice, named in a NOTE of its own.
+  (c-3) A tool that no toolbox promises SKIPS its cases (spec section 3,
+        NOT_PROMISED); before, the run refused to begin. One that nobody
+        DEFINES still refuses it.
+  (c-4) One NOTE per missing tool, no longer one per toolbox.
+  (c-5) A handler takes its tools where the cases of its directory take
+        theirs; its failure for a tool that did not start is not said twice.
+  (c-6) What does not answer is no source (H-42): once launched, a case whose
+        held tool is silent goes to the next source that has it, where
+        nothing more must be launched for it.
+THE BOOKS KNOW CASES THAT ARE GONE; they end red, 'in the book, no such
+test', until they are forgotten (hwut.sanitize.forget): see the report.
+MEASURED 2026-12-24, 2 cores, on a clean extraction:
+  census, no container    1727 ok, 4 fail, 1359 skip (S-1b: 1720, 11, 1350);
+  'test-*', no container  1660 ok, 4 fail, 1426 skip (S-1b: 1653, 11, 1417).
+      three of the four are pages whose GOOD was recorded after it; the fourth
+      is 'test-complete.py powershell', red before too: no pwsh here.
+  support/, in an image made from the Containerfile's package lists, not the
+  author's: 1565 ok, 3 fail, no handler failed. The three (support/demo/
+  verilog: 'demo.sv lisp', 'shop.sv report', 'delivery.json'): 'demo.sv lisp'
+  aborts on main 8822bdc6 in that image too, 'next_int' refusing a range.
+OPEN  Frank-Rene's census with his container; E-1 and E-2 of spec/63 section
+      12; the GOOD of 'test-support.py verilog' (stale, those three red)
+
+MEASURED, what is called under each tool (Makefiles, handlers, 'exec' in the
+pages, over the directories that require it; the same as
+'adm/requirement-list.txt' says):
+  gcc        gcc g++ cc        ghc        ghc hsc2hs cc
+  gfortran   gfortran cc       erlang     escript erlc cc
+  java       java javac        swipl      swipl cc
+  ghdl       ghdl cc sh        verilator  verilator g++ cc
+  node       node, its module 'node:sqlite' (the shop)
+  perl       perl, FFI::Platypus
+  go rustc guile pwsh          one program each
+  python3    by every 'test-hwut_vterm': the program on the screen
+  make       every compiled language; the helpers of the demonstrations
+NOT a tool, unseen as ruled (H-24): sed, mkdir, printf, flock, the header
+sqlite3.h, the npm package 'koffi' (its page says itself that it is absent).
