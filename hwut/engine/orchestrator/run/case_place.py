@@ -23,9 +23,9 @@ from hwut.auxiliary.shown_path   import shown_path
 
 from ..exploration.tools_conf    import TOOLS_CONF_NAME, tool_db_of
 from ..plan.bubble               import (CONFIGURATION_OPENER,
-                                         case_required_tuple, outside_wish_f,
-                                         owner_of, platform_of,
-                                         undefined_tuple)
+                                         case_required_tuple,
+                                         outside_wish_text, owner_of,
+                                         platform_of, undefined_tuple)
 from ..plan.determine            import OUTSIDE_WISH
 from ..plan.place                import (CNoPlaceText, handler_place_of,
                                          place_of, with_units_of)
@@ -107,13 +107,22 @@ class CCasePlaces:
                                  for test, choice in case_list],
                                 self._silent_set())
 
+    def outside_wish_text(self, directory, app_set, test, choice):
+        """RETURN: str, why the case 'test' 'choice' of the absolute
+        'directory' is outside the wish; None, where it is not: decided over
+        all that it needs, its directory's tools and its own (spec/63
+        H-29)."""
+        owner = owner_of(self.decision_db, directory)
+        return outside_wish_text(
+                   tuple((owner.platform_tuple if owner else None) or ())
+                   + case_required_tuple(app_set, test, choice),
+                   self.defined, self.specified)
+
     def gate(self, directory, app_set):
         """RETURN: callable, 'admit(test, choice)' -> None, where the case
         runs; the reason, where it does not: a configuration error (a tool
-        that nobody defines, caps for a toolbox it does not use), OUTSIDE_WISH,
+        or a toolbox of its caps that nobody defines), OUTSIDE_WISH,
         or a CNoPlaceText."""
-        owner = owner_of(self.decision_db, directory)
-
         def admit(test, choice):
             place = self.place(directory, app_set, test, choice)
             #  THE CASES OF A REMOTE HOST ARE ITS PART (spec/50 s.9, U-62):
@@ -132,12 +141,10 @@ class CCasePlaces:
                        % (CONFIGURATION_OPENER, shown_path(name),
                           ", ".join("'%s'" % t for t in undefined),
                           TOOLS_CONF_NAME)
-            whole = tuple((owner.platform_tuple if owner else None) or ()) \
-                    + own
-            if outside_wish_f(whole, self.defined, self.specified):
+            if self.outside_wish_text(directory, app_set, test, choice):
                 return OUTSIDE_WISH
             return caps_toolbox_refusal(app_set.app_db.get(test), name,
-                                        place.name, self.defined) \
+                                        self.defined) \
                    or CNoPlaceText.of(place)
         return admit
 
@@ -181,26 +188,27 @@ def unit_of(name, tool_db, asked_iterable, root, toolbox=None):
                                   toolbox=toolbox)
 
 
-def caps_toolbox_refusal(app, name, bound, defined):
+def caps_toolbox_refusal(app, name, defined):
     """
     RETURN: str, the configuration error of the test application 'app'
-                 ('name' its path) whose 'caps' name a toolbox it does not
-                 take its tools from, 'bound' being the one it does, or one
-                 that nobody defines -- wherever the caps stand (plan/50
-                 PF-5c, ruled 2026-12-09);
+                 ('name' its path) whose 'caps' name a toolbox that nobody
+                 defines -- wherever they stand: its header, a 'hwut.conf',
+                 'HWUT_ROOT/setup.conf' (plan/50 PF-5c);
             None, where they name none such.
+
+    A BLOCK FOR A TOOLBOX THAT DOES NOT SERVE THE CASE DOES NOT APPLY (ruled
+    2026-12-24, D-114 (a)): which one serves it is this machine's, and the
+    author may write a block for each.
     """
-    named_db = getattr(app, "carrier_caps_platform_db", None) or {}
-    for named, (_file, position) in sorted(named_db.items()):
-        if named == bound: continue
-        return "%s %s:%s: 'caps' names toolbox '%s'; the " \
-               "test runs on '%s' => write 'caps { toolbox " \
-               "{ %s { ... } } }', or take the block out" \
-               % (CONFIGURATION_OPENER, name, position, named, bound, bound)
-    known_set   = {platforms.LOCAL} | {n for n, _ in defined}
-    root_caps   = getattr(getattr(app, "root", None), "caps", None)
-    position_db = getattr(root_caps, "platform_position_db", None) or {}
-    for named, (file, position) in sorted(position_db.items()):
+    known_set = {platforms.LOCAL} | {n for n, _ in defined}
+    root_caps = getattr(getattr(app, "root", None), "caps", None)
+    place_list = [(named, name, position) for named, (_, position) in sorted(
+                      (getattr(app, "carrier_caps_platform_db", None)
+                       or {}).items())] \
+               + [(named, file, position) for named, (file, position) in sorted(
+                      (getattr(root_caps, "platform_position_db", None)
+                       or {}).items())]
+    for named, file, position in place_list:
         if named in known_set: continue
         return "%s %s:%s: 'caps' names toolbox '%s', which " \
                "nobody defines (known: %s)" \

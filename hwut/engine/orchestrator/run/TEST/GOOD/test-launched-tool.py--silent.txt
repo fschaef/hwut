@@ -3,7 +3,7 @@ $ hwut.run --plain --jobs=1 --deterministic   [exit 4]
     END   test-n.sh .................................................... [OK]
     END   test-v.sh .......................................... no-tool [SKIP]
     RESULTS: 2 ok, 0 fail, 1 skip, <t>
-    NOTE: toolbox 'linux' NOT PROVIDED (provide): 'rig' -- a tool that is not to be had ('rig' lacks the tool 'ghdl' (sh %{root}/rig.sh exec %{run} %{directory} ghdl --version)); 1 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
+    NOTE: toolbox 'linux' NOT PROVIDED (provide): 'rig' -- a tool that is not to be had ('rig' lacks the tool 'ghdl' (sh %{root}/rig.sh exec %{run} %{directory} ghdl --version)); 1 case(s) skipped, not booked.
     the rig was told: probe; setup; launch <run>; exec <run> <root> gcc --version; exec <run> <root> ghdl --version; exec <run> <root>/gcc/TEST gcc x.c; exec <run> <root> gcc --version; shutdown <run>
     standing after it: nothing
 <hwut-end>

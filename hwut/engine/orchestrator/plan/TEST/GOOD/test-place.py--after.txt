@@ -25,7 +25,7 @@
     tools:   ghdl from rig, vvp from local
     launch:  rig
     reason:  PROVIDER_DOWN
-    'rig' did not start: no podman => '--exclude-toolbox linux'
+    'rig' did not start: no podman
 ## a tool that holds none
     runs:    toolbox linux
     tools:   ghdl from rig, vvp from local

@@ -72,6 +72,7 @@ _SETUP = """hwut {
 }
 """
 _TOOLS = """
+swipl { probe: "swipl", doc: "in no toolbox" }
 gcc  { probe: "gcc", call: "gcc", doc: "d" }
 vvp  { probe: "vvp", call: "vvp", doc: "d" }
 de10 { probe: "jtag", launch: "$( power on )", doc: "d" }
@@ -142,7 +143,9 @@ def before(root):
         ("the directory: gcc -- vvp's absence is not its affair",
          _decision(root, ["gcc"], absent=[("vvp", ("vvp",))]), ()),
         ("the header: swipl, promised by nobody",
-         _decision(root, ()), ("swipl",))):
+         _decision(root, ()), ("swipl",)),
+        ("the header: nosuch, defined by nobody",
+         _decision(root, ()), ("nosuch",))):
         _print(title, place_of(decision, _app_set(own, build=BUILD),
                                "test-a.x"))
     print("## the directory: ghdl, linux excluded")

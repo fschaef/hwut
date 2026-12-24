@@ -1,4 +1,4 @@
 $ hwut.run --plain --exclude-toolbox nosuch [exit 1]
-NOTE  --exclude-toolbox nosuch: no directory below needs it -- nothing is taken out
+NOTE  --exclude-toolbox nosuch: no test below needs it -- nothing is taken out
 NOTE: verdicts for revision=fixture
 <hwut-end>

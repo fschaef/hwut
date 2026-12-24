@@ -62,8 +62,8 @@ header     THE PLATFORM OF A TEST APPLICATION (spec/50 section 3, D-4;
            'linux': its tools from the toolbox; its directory's other
            applications on 'local' (plan/50 PF-C; MEASURED before:
            refused, 'one directory on two platforms is not run yet').
-           'hwut.play' of test-g.sh, linux not specified: no specified
-           platform holds ghdl, REFUSED.
+           'hwut.play' of test-g.sh, linux not specified: outside the
+           wish, nothing played, exit 3.
            MEASURED before (07afff0 + bundle 19): 'requires ghdl; local
            does not hold it' for an application and for a choice
            alike.
@@ -151,7 +151,10 @@ probe      the declaration is the contract (intend/45 R-5, amending
            stderr'.
 
 EXPLORED counts the walk's own 'explore' per test directory: zero for a
-directory of a bubble not run -- nothing of it interviewed or read.
+directory whose own tools no toolbox taken holds -- nothing of it
+interviewed or read. One that states no tool is read, for its tests say
+what they need (spec/63 H-29; before S-1d it was not, book D-113), and is not
+PLANNED where none of them is inside the wish.
 ______________________________________________________________________________
 """
 import os
@@ -748,7 +751,10 @@ def running_f(pid):
 
 
 def test_sigterm():
-    """RETURN: None. A run ended while a tool sleeps in the container."""
+    """RETURN: None. A run ended while a tool sleeps in the container.
+
+    ONE CASE AT A TIME: of two, the signal, sent when the first tool sleeps,
+    met the second one started or not yet (MEASURED: 8 of 25 plays differed)."""
     import signal
     import time
     root = tree()
@@ -760,7 +766,8 @@ def test_sigterm():
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     try:
         near = subprocess.Popen([sys.executable, "-m", "hwut.services.run",
-                                 "--plain", "--exclude-local", "--toolbox", "linux"],
+                                 "--plain", "--jobs=1", "--deterministic",
+                                 "--exclude-local", "--toolbox", "linux"],
                                 cwd=root, env=environment,
                                 stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL)

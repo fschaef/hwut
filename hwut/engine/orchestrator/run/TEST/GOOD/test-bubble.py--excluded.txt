@@ -4,8 +4,8 @@ $ --exclude-local --toolbox linux
     on cage   linux/TEST test-b.sh
     on cage   linux/inner/TEST test-c.sh
     PLANNED: both/TEST, linux/TEST, linux/inner/TEST
-    EXPLORED TEST               0
-    EXPLORED none/TEST          0
+    EXPLORED TEST               1
+    EXPLORED none/TEST          1
     EXPLORED linux/TEST         1
     EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
@@ -15,8 +15,8 @@ $ --exclude-local --toolbox linux
     on cage   linux/TEST test-b.sh
     on cage   linux/inner/TEST test-c.sh
     PLANNED: both/TEST, linux/TEST, linux/inner/TEST
-    EXPLORED TEST               0
-    EXPLORED none/TEST          0
+    EXPLORED TEST               1
+    EXPLORED none/TEST          1
     EXPLORED linux/TEST         1
     EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1

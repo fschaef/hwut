@@ -249,7 +249,7 @@ PLATFORM_HELP = """TOOLBOX -- where the selected runs take their tools from
     SKIPPED, not booked, one NOTE after RESULTS names the reason, exit 4;
     the rest of the tree runs (run O-59).
     --toolbox <name>    ONLY the toolboxes named are taken. May stand
-                        several times; one no directory needs is a NOTE
+                        several times; one no test needs is a NOTE
     --exclude-toolbox <name>
                         takes the toolbox out of those taken: the cases
                         needing it are not run. May stand several times
@@ -899,27 +899,27 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
 def unrequired_platform_note_tuple(wish, required_iterable):
     """
     RETURN: tuple of str, one NOTE per '-p' name that no bubble can use
-            -- 'NOTE  --toolbox lab-3: no directory below needs it' (spec/42
+            -- 'NOTE  --toolbox lab-3: no test below needs it' (spec/42
             section 2) -- in the order the names were typed, then one per
             '--exclude-toolbox' name that takes nothing out (B-22);
             empty where every one is a candidate of some bubble, or no
             such word stands.
 
-    'required_iterable' yields, per bubble, its candidates -- the names
-    of the platforms announcing what it requires ('plan/bubble.py'
-    'candidate_tuple'; ('local',) where it requires nothing).
+    'required_iterable' yields the names of the toolboxes that promise what
+    the cases of a directory need ('plan/bubble.py' 'case_candidate_set'),
+    or what a directory needs that is not entered.
     """
     if not wish.platform_tuple and not wish.excluded_platform_tuple:
         return ()
     required_set = set()
-    for name_tuple in required_iterable:
-        required_set.update(name_tuple or (LOCAL_PLATFORM,))
+    for name_iterable in required_iterable:
+        required_set.update(name_iterable)
     #  AN '--exclude-toolbox' THAT TAKES NOTHING OUT is said too (B-22):
     #  a typo would else pass, and the platform meant runs on.
-    return tuple("NOTE  --toolbox %s: no directory below needs it" % name
+    return tuple("NOTE  --toolbox %s: no test below needs it" % name
                  for name in wish.platform_tuple
                  if name not in required_set) \
-           + tuple("NOTE  --exclude-toolbox %s: no directory below "
+           + tuple("NOTE  --exclude-toolbox %s: no test below "
                    "needs it -- nothing is taken out" % name
                    for name in wish.excluded_platform_tuple
                    if name not in required_set)

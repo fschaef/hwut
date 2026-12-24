@@ -42,7 +42,8 @@ from .                       import directory_script
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
                                            test_directory_name_tuple)
-from ..plan.bubble                 import (NOT_RUN, RUN, platform_of,
+from ..plan.bubble                 import (NOT_RUN, RUN, case_candidate_set,
+                                           owner_of, platform_of,
                                            CONFIGURATION_OPENER,
                                            PlatformRefused, _specified,
                                            configuration_refusal_f, decider,
@@ -861,8 +862,8 @@ class CTreeScheduler:
             provide for, counted under its platform and report; a TEST
             alone counts as a skipped case. 'node' None: a case refused
             before the plan, its platform named by 'platform'."""
-            name  = platform or (node.platform if node is not None
-                                 else None) or "local"
+            name  = platform if platform is not None \
+                    else getattr(node, "platform", None) or "local"
             entry = provision_db.setdefault(name, {}) \
                                 .setdefault(_provision_key(report, detail),
                                             [0, detail])
@@ -1048,9 +1049,7 @@ class CTreeScheduler:
                 failure, what = PROVISION_SET[report]
                 emit("platform-failed", step="provide", failure=failure,
                      **_told(platform_db, name,
-                             "%s%s; %i case(s) skipped, not booked"
-                             % (what, "" if not detail else " (%s)" % detail,
-                                skip_n)))
+                             _provision_text(name, what, detail, skip_n)))
         provision_n = sum(entry[0] for report_db in provision_db.values()
                           for entry in report_db.values())
         unrun_n = sum(unit.unrun_n for unit in unit_db.values())
@@ -1118,6 +1117,18 @@ def _frame_told(node, state, record, directory, emit):
         extra["exit"] = getattr(record, "exit", None) or "failed"
     emit("frame", directory=directory, role=node.role, good=good_f, **extra)
     return not good_f or None
+
+
+def _provision_text(name, what, detail, skip_n):
+    """RETURN: str, what the toolbox 'name' does not provide: 'what', and
+    'detail' in brackets where there is one; 'detail' alone, its remedy last,
+    where no toolbox is concerned ('name' is ''). 'skip_n' cases are skipped
+    for it."""
+    skipped = "%i case(s) skipped, not booked" % skip_n
+    if not name:
+        head, mark, remedy = detail.partition(" => ")
+        return "%s; %s%s%s" % (head, skipped, mark, remedy)
+    return "%s%s; %s" % (what, " (%s)" % detail if detail else "", skipped)
 
 
 def _provision_key(report, detail):
@@ -1370,12 +1381,14 @@ def _walked(root, wish):
               [1] dict, path -> the decision RUN (here, its platform
                   'local' or a toolbox)
               [2] list, the decisions NOT RUN, each at its outermost
-              [3] list, every directory's required tuple, for '-p' NOTEs
+              [3] list, per directory the toolboxes that what it needs can
+                  be taken from: of its cases, where it is entered; for the
+                  NOTE of a toolbox that nothing needs
     """
     decide       = decider(root, wish)
     decision_db  = {}                  # path -> the decision RUN
     not_run_list = []
-    candidate_list = []                # every directory's C, for '-p' notes
+    candidate_list = []
 
     def gate(path):
         """RETURN: str, GATE_RUN: every level is decided by 'entry_gate'."""
@@ -1395,10 +1408,10 @@ def _walked(root, wish):
         """RETURN: None where 'directory' runs; '' where no platform takes
         it -- its decision kept for the 'not-run' event."""
         decision = decide(directory, required)
-        candidate_list.append(decision.required_tuple)
         if decision.state == RUN:
             decision_db[directory] = decision
             return None
+        candidate_list.append(decision.required_tuple)
         if decision.state == NOT_RUN:
             if not _below_f(decision, not_run_list):
                 not_run_list.append(decision)
@@ -1414,6 +1427,12 @@ def _walked(root, wish):
                         bubble_gate=gate,
                         wanted_f=dir_wanted_f(wish, root),
                         entry_gate=entry_gate)
+    for directory, result in tree:
+        owner = owner_of(decision_db, os.path.abspath(
+                                          os.path.join(root, directory)))
+        if owner is not None:
+            candidate_list.append(case_candidate_set(
+                owner.platform_tuple, result.app_set, owner.defined_tuple))
     return tree, decision_db, not_run_list, candidate_list
 
 
@@ -1578,7 +1597,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     #  skipped, exit 4 (run O-59; it stopped the run before, U-50, D-6);
     #  its setup, launch and shutdown are tasks of the run plan too
     #  ('run_plan.platform_step_of').
-    tree_plan = _provided(tree_plan, places)
+    tree_plan = _provided(_inside_wish(tree_plan, wish, places), places)
     #  A '-p' NO DIRECTORY REQUIRES (spec/42 section 2): one NOTE each,
     #  asked of every directory decided.
     note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
@@ -1614,42 +1633,55 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
 
 
 
-#  A CASE'S CAPS FOR ANOTHER PLATFORM, as the case gate words it.
-_CAPS_ELSEWHERE_RE = re.compile(
-    r"^%s (\S+): 'caps' names toolbox '([^']+)'; the test runs on "
-    r"'([^']+)'" % re.escape(CONFIGURATION_OPENER))
+#  CAPS FOR A TOOLBOX NOBODY DEFINES, as the case gate words it.
+_CAPS_UNKNOWN_RE = re.compile(
+    r"^%s (\S+): 'caps' names toolbox '([^']+)', which nobody defines"
+    % re.escape(CONFIGURATION_OPENER))
 
 
 def caps_grouped(reason_list):
     """
-    RETURN: list of str, 'reason_list' with every refusal of caps naming
-            another platform said ONCE (ruled 2026-12-11, run O-58): the
-            first case, how many more, the repair and where it is
-            explained --
+    RETURN: list of str, 'reason_list' with every refusal of caps that name a
+            toolbox nobody defines said ONCE (ruled 2026-12-11, run O-58), in
+            the place of the first: the first as it stands, how many more, and
+            where all are listed --
 
-                CONFIGURATION: 'caps' names a platform the test does not
-                run on: support/demo/go/TEST/build.go:4:36 names 'local',
-                runs on 'linux'; and 38 more => 'hwut.sanitize.propose
-                --caps'; every file in 'hwut.help'
+                CONFIGURATION: go/TEST/build.go:4:36: 'caps' names toolbox
+                'lnux', which nobody defines (known: linux, local); and 38
+                more => every file in 'hwut.help'
 
-            in the place of the first; every other reason as it stands.
+            Every other reason as it stands.
     """
-    match_list = [(i, m) for i, m in
-                  ((i, _CAPS_ELSEWHERE_RE.match(r))
-                   for i, r in enumerate(reason_list)) if m]
-    if not match_list: return reason_list
-    first_i, first = match_list[0]
-    more_n = len(match_list) - 1
-    text = ("%s 'caps' names a toolbox the test does not run on: %s "
-            "names '%s', runs on '%s'%s => 'hwut.sanitize.propose --caps'"
-            "; every file in 'hwut.help'"
-            % (CONFIGURATION_OPENER, first.group(1), first.group(2),
-               first.group(3),
-               "; and %i more" % more_n if more_n else ""))
-    drop_set = {i for i, _ in match_list}
-    return [text if i == first_i else r
-            for i, r in enumerate(reason_list)
-            if i == first_i or i not in drop_set]
+    caps_list = [r for r in reason_list if _CAPS_UNKNOWN_RE.match(r)]
+    if len(caps_list) < 2: return reason_list
+    text = "%s; and %i more => every file in 'hwut.help'" \
+           % (caps_list[0], len(caps_list) - 1)
+    return [text if r == caps_list[0] else r
+            for r in reason_list
+            if r == caps_list[0] or r not in caps_list]
+
+
+def _inside_wish(tree_plan, wish, places):
+    """
+    RETURN: CTreePlan, 'tree_plan' without the directories of which the
+            platform words of 'wish' leave no case in: nothing of them is
+            run, said or shown, as of one that is not entered. 'tree_plan'
+            itself, where no such word stands.
+
+    One with a fault stays -- what cannot be read cannot say where it runs --,
+    and one of which a remote host runs a part ('places').
+    """
+    if not wish.platform_tuple and not wish.excluded_name_tuple():
+        return tree_plan
+    host_set = {os.path.dirname(name) or "."
+                for name_set in places.host_part_db.values()
+                for name in name_set}
+    return replace(tree_plan, entry_tuple=tuple(
+        entry for entry in tree_plan
+        if len(entry.plan) or entry.report_tuple or entry.refused_tuple
+           or entry.fault_tuple or entry.conf_fault_tuple
+           or os.path.normpath(entry.directory) in host_set))
+
 
 def _provided(tree_plan, places):
     """

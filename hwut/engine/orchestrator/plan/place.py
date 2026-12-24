@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 from enum        import Enum
 
 from .           import bubble
-from .bubble     import case_required_tuple
+from .bubble     import case_required_tuple, undefined_tuple
 from .toolbox    import source_list_of, taken_from
 from .wish       import LOCAL_PLATFORM
 from ..exploration.tools_conf import HERE, TOOLS_CONF_NAME, tool_db_of
@@ -51,6 +51,8 @@ class CPlace:
     text:         str | None       = None # why nowhere, for a reader
     unit_tuple:   tuple = ()              # the names of the tools that must
                                           # be launched for the case
+    nobody_f:     bool = False            # no toolbox at all promises a tool
+                                          # of it
 
     def source_name_tuple(self):
         """RETURN: tuple of str, the names of the sources, each once."""
@@ -60,7 +62,8 @@ class CPlace:
 
 class CNoPlaceText(str):
     """Why a case is not run: it has no place. 'toolbox' is the toolbox the
-    fault is counted under."""
+    fault is counted under; '', where no toolbox is concerned: nobody promises
+    the tool."""
     toolbox = LOCAL_PLATFORM
 
     @classmethod
@@ -69,7 +72,7 @@ class CNoPlaceText(str):
         the case runs."""
         if place.reason is None: return None
         text = cls(place.text)
-        text.toolbox = place.name
+        text.toolbox = "" if place.nobody_f else place.name
         return text
 
 
@@ -149,7 +152,17 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
     reason, text = _no_place(decision, found, absent_db)
     if reason is None:
         reason, text = _call_not_used(place, tool_db, app_set, test, choice)
-    return replace(place, reason=reason, text=text)
+    return replace(place, reason=reason, text=text,
+                   nobody_f=bool(_unpromised(decision, found)))
+
+
+def _unpromised(decision, found):
+    """RETURN: list of str, the tools of the pairs (tool, CSource) 'found'
+    that no toolbox defined promises."""
+    promised = {tool for _, spec in decision.defined_tuple
+                for tool in spec.get("tools", ())}
+    return [tool for tool, source in found
+            if source is None and tool not in promised]
 
 
 def _unit_tuple(found, tool_db):
@@ -173,14 +186,18 @@ def _no_place(decision, found, absent_db):
     source has none; (None, None), where each has one."""
     missing = [tool for tool, source in found if source is None]
     if not missing: return None, None
-    promised = {tool for _, spec in decision.defined_tuple
-                for tool in spec.get("tools", ())}
-    unknown = [tool for tool in missing if tool not in promised]
+    undefined = undefined_tuple(decision.root, missing)
+    if undefined:
+        return (E_NoPlace.NOT_DEFINED,
+                "needs the tool %s; %s does not define it"
+                % (_quoted(undefined), TOOLS_CONF_NAME))
+    unknown = _unpromised(decision, found)
     if unknown:
         return (E_NoPlace.NOT_PROMISED,
-                "toolbox %s does not provide tool %s (no toolbox promises %s)"
-                % (LOCAL_PLATFORM, ", ".join(unknown),
-                   "it" if len(unknown) == 1 else "them"))
+                "no toolbox promises %s => name %s in 'toolboxes { }' of "
+                "'%s'" % (_quoted(unknown),
+                          "it" if len(unknown) == 1 else "them",
+                          bubble.ROOT_CONF_NAME))
     out = [tool for tool in missing if tool not in absent_db]
     if out:
         return (E_NoPlace.NOT_PROMISED,
@@ -198,6 +215,11 @@ def _no_place(decision, found, absent_db):
             "toolbox %s does not provide tool %s (%s: %s; %s probe)"
             % (_promising(decision, missing[0]), ", ".join(missing), where,
                ", ".join(lacking), TOOLS_CONF_NAME))
+
+
+def _quoted(name_iterable):
+    """RETURN: str, the names, each in quotes, between commas."""
+    return ", ".join("'%s'" % name for name in name_iterable)
 
 
 def _promising(decision, tool):
@@ -275,9 +297,8 @@ def place_after(place, unit_iterable, started=None):
     unit_list = list(unit_iterable)
     if started is not None and not started.good_f:
         return replace(place, reason=E_NoPlace.PROVIDER_DOWN,
-                       text="'%s' did not start: %s => '--exclude-toolbox "
-                            "%s'" % (unit_list[-1].name, started.remedy,
-                                     place.name))
+                       text="'%s' did not start: %s"
+                            % (unit_list[-1].name, started.remedy))
     lacking_db = {(tool, unit.name): probe
                   for unit in unit_list
                   for tool, probe in (getattr(unit, "lacking_db", None)

@@ -196,13 +196,13 @@ ISSUE_KIND_TUPLE = (
         "caused it -- a variable never bound at the head -- and stains the",
         "book 'constraint'. Nothing is removed; mend the nominal.")),
     CIssueKind("caps-elsewhere", "move_caps", (
-        "CAPS FOR ANOTHER PLATFORM: a header's or a 'hwut.conf''s caps name",
-        "a toolbox its tests do not run on -- the run refuses them before",
-        "it begins, not run in an unspecified manner (run O-47, O-58).",
+        "CAPS FOR A TOOLBOX NOBODY DEFINES: a header's or a 'hwut.conf''s",
+        "caps name it -- the run refuses them before it begins, not run in",
+        "an unspecified manner (run O-47, O-58).",
         "'move_caps <dir>/<file> <toolbox>' makes every such block one of",
-        "the toolbox its tests run on, by the definitions alone; a block",
+        "the toolbox that promises what its tests need; a block",
         "standing for that toolbox keeps its own words. A 'hwut.conf'",
-        "whose tests run on several toolboxes is left to you, said.")),
+        "whose tests need several toolboxes is left to you, said.")),
     CIssueKind("link-broken", "unlink_good", (
         "LINK NAMES NOTHING: a '.link' stands in place of a case's GOOD and",
         "cannot be followed -- its text is gone, it names another link,",
@@ -1020,24 +1020,35 @@ def constraint_issue_list(directory, result):
     return issue_list
 
 
+def defined_toolbox_set(directory):
+    """RETURN: set of str, the toolboxes a caps block may name in
+    'directory': those its root defines, and 'local'."""
+    from ..engine.orchestrator.exploration.tree_explorer \
+         import root_conf_directory
+    from ..engine.orchestrator.plan.toolbox import defined_of
+    return {"local"} | {name for name, _ in
+                        defined_of(root_conf_directory(directory))}
+
+
 def caps_issue_list(directory, result):
     """
     RETURN: [0] list[CIssue], one 'caps-elsewhere' per carrier of the
                 directory -- a test's header, its 'hwut.conf' -- whose
-                caps name a toolbox its tests do not run on, and whose
-                tests run on ONE toolbox: word_tuple (file, toolbox),
-                'note' the toolboxes named.
-            [1] list[str], the carriers whose tests run on several
+                caps name a toolbox that nobody defines, and whose tests
+                are served by ONE by the definitions
+                ('declared_platform_of'): word_tuple (file, toolbox),
+                'note' the unknown names.
+            [1] list[str], the carriers whose tests need several
                 toolboxes: left to the author, said.
 
-    The platform is the definitions' alone ('declared_platform_of'): what
-    the run binds the test to with every toolbox specified, on any
-    machine.
+    A block for a toolbox that is defined and does not serve the tests here
+    may serve them on another machine (ruled 2026-12-24, D-114 (a)).
     """
     from .renovate import caps_platform_name_set
     from ..engine.orchestrator.plan.bubble import declared_platform_of
     from ..engine.orchestrator.exploration import finder
     issue_list, note_list = [], []
+    known_set = defined_toolbox_set(directory)
     bound_db = {}
     for name in sorted(result.app_set.app_db):
         bound_db[name] = declared_platform_of(directory, result.app_set,
@@ -1048,10 +1059,11 @@ def caps_issue_list(directory, result):
             with open(path, encoding="utf-8") as fh: text = fh.read()
         except (OSError, UnicodeDecodeError):
             return
-        foreign = sorted(caps_platform_name_set(text, conf_f) - bound_set)
+        foreign = sorted(caps_platform_name_set(text, conf_f) - known_set)
         if not foreign or None in bound_set: return
         if len(bound_set) != 1:
-            note_list.append("%s: caps name %s; its tests run on %s -- "
+            note_list.append("%s: caps name %s, which nobody defines; its "
+                             "tests need %s -- "
                              "write the blocks per toolbox yourself"
                              % (shown_path(os.path.join(directory, file)),
                                 ", ".join("'%s'" % n for n in foreign),

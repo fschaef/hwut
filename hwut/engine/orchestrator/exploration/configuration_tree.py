@@ -504,7 +504,7 @@ class CTestApp:
     #  THE PLATFORMS ITS OWN CARRIER NAMES IN 'caps.toolbox' (plan/50
     #  PF-5c): name -> (file, Position), from every 'caps' of the header
     #  (or of its 'apps' entry) -- the root's, each choice's, 'build's,
-    #  'deploy's. Each must be the platform it runs on.
+    #  'deploy's. Each must be defined.
     carrier_caps_platform_db: dict = None
 
 

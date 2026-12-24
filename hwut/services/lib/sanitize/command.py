@@ -605,9 +605,9 @@ class CContext:
 
     def _do_move_caps(self, word_tuple):
         """RETURN: CDone -- every caps block of the carrier naming a
-                   toolbox its tests do not run on made one of
-                   'toolbox' (run O-58); NOTHING where none stands;
-                   REFUSED where the tests run elsewhere, or on several."""
+                   toolbox that nobody defines made one of 'toolbox' (run
+                   O-58); NOTHING where none stands; REFUSED where another
+                   toolbox serves the tests, or several do."""
         from ...renovate import caps_platform_moved
         from ....engine.orchestrator.exploration import finder
         path     = self.path_of(word_tuple[0])
@@ -621,19 +621,20 @@ class CContext:
         issue = next((i for i in found if i.word_tuple[0] == file), None)
         if issue is None:
             return CDone(E_Done.NOTHING if not refused else E_Done.REFUSED,
-                         "its caps name no toolbox its tests do not run "
-                         "on" if not refused
+                         "its caps name no toolbox that nobody defines"
+                         if not refused
                          else refused[0].replace(shown_path(self.base) + "/",
                                                  ""))
         if issue.word_tuple[1] != toolbox:
-            return CDone(E_Done.REFUSED, "its tests run on '%s', not '%s'"
+            return CDone(E_Done.REFUSED, "its tests take their tools from "
+                                         "'%s', not '%s'"
                                          % (issue.word_tuple[1], toolbox))
         from ...renovate import caps_platform_name_set
         conf_f = (file == finder.CONF_NAME)
         with open(path, encoding="utf-8") as fh: text = fh.read()
-        for named in sorted(caps_platform_name_set(text, conf_f)):
-            if named != toolbox:
-                text = caps_platform_moved(text, conf_f, named, toolbox)
+        for named in sorted(caps_platform_name_set(text, conf_f)
+                            - sanitize.defined_toolbox_set(directory)):
+            text = caps_platform_moved(text, conf_f, named, toolbox)
         with open(path, "w", encoding="utf-8") as fh: fh.write(text)
         self._touch_set.add(directory)
         return CDone(E_Done.DONE)

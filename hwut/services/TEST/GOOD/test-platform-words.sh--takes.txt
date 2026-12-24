@@ -3,14 +3,14 @@ $ run --plain
     RESULTS: 1 ok, 0 fail
 $ run --toolbox linux --plain
     STATUS: 3
-    NOTE  --toolbox linux: no directory below needs it
+    NOTE  --toolbox linux: no test below needs it
     RESULTS: 0 ok, 0 fail
 $ run --toolbox local --plain
     STATUS: 0
     RESULTS: 1 ok, 0 fail
 $ run --exclude-local --toolbox linux --plain
     STATUS: 3
-    NOTE  --toolbox linux: no directory below needs it
+    NOTE  --toolbox linux: no test below needs it
     RESULTS: 0 ok, 0 fail
 $ run --exclude-local --plain
     STATUS: 2
@@ -20,7 +20,8 @@ $ run --exclude-toolbox linux --plain
     RESULTS: 1 ok, 0 fail
 $ lib.run.play --toolbox linux test-a.sh
     STATUS: 3
-    nothing played: the directory is not run here
+    NOTE  --toolbox linux: no test below needs it
+    nothing played: no case is inside the wish
 $ lib.sanitize.propose --toolbox linux --toolbox local -o proposal.txt
     STATUS: 0
 SUCCESS: the faces that run take them.

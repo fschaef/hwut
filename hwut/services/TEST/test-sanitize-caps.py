@@ -2,7 +2,7 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title:    "Caps for another toolbox: one line in the run, every file in hwut.help, healed by hwut.sanitize.move_caps"
+#     title:    "Caps for a toolbox nobody defines: one line in the run, every file in hwut.help, healed by hwut.sanitize.move_caps"
 #     choices {
 #         grouped  { requirements: ["services.sanitize.caps"] }
 #         help     { requirements: ["services.sanitize.caps"] }
@@ -20,10 +20,12 @@
 # course, we cannot run with a configuration that is not functional".
 #
 # THE TREE: toolboxes 'local' and 'far', which holds 'farcc';
-# a/TEST needs 'farcc' in its hwut.conf -- its tests run on 'far' --
-# and its two headers and its hwut.conf state caps for 'local', its
-# 'script_caps' too. b/TEST holds one test on 'local' and one needing
-# 'farcc', its hwut.conf caps for 'board'.
+# a/TEST needs 'farcc' in its hwut.conf -- 'far' serves its tests --
+# and two headers and its hwut.conf state caps for 'fahr', mistyped, its
+# 'script_caps' some for 'local'. A third header states caps for 'local',
+# which is defined and does not serve it: left alone (ruled 2026-12-24,
+# D-114 (a); refused before). b/TEST holds one test on 'local' and one
+# needing 'farcc', its hwut.conf caps for 'board', which nobody defines.
 #
 # MEASURED BEFORE (07afff0 + bundle 44, the author's machine): one
 # CONFIGURATION line per case, 39 of them; nothing proposed a repair.
@@ -32,7 +34,7 @@
 #
 # grouped  'hwut.run' in a/: REFUSED, exit 2, ONE line -- the first case,
 #          'and 1 more', the repair and 'hwut.help' named.
-# help     'hwut.help''s section CAPS FOR ANOTHER TOOLBOX for a/ --
+# help     'hwut.help''s section CAPS FOR A TOOLBOX NOBODY DEFINES for a/ --
 #          what it means, how it is healed, every file. Asked of the
 #          section itself ('help.caps_line_list'): the face first checks
 #          the machine's requirements, which a sandbox may lack.
@@ -43,9 +45,9 @@
 #          still under 'local' (O-45); proposed again: nothing; the run
 #          in a/ is no longer refused for caps.
 # several  'hwut.sanitize.move_caps b/TEST/hwut.conf far': REFUSED, its
-#          tests run on several toolboxes.
+#          tests need several toolboxes.
 # refused  'hwut.sanitize.move_caps a/TEST/test-one.sh local': REFUSED,
-#          its tests run on 'far', not 'local'.
+#          'far' serves its tests, not 'local'.
 import os
 import re
 import subprocess
@@ -61,7 +63,7 @@ ROOT_CONF = ('hwut {\n    toolboxes { local: []\n'
              '                far:   ["farcc"] }\n}\n')
 A_CONF = ('hwut {\n    tools:       ["farcc"]\n'
           '    script_caps { toolbox { local { timeout_sec: 20 } } }\n'
-          '    app_defaults { caps { toolbox { local { timeout_sec: 30 '
+          '    app_defaults { caps { toolbox { fahr { timeout_sec: 30 '
           '} } } }\n}\n')
 B_CONF = ('hwut {\n    app_defaults { caps { toolbox { board { '
           'timeout_sec: 30 } } } }\n}\n')
@@ -91,8 +93,10 @@ def tree():
             fh.write(conf)
     a = os.path.join(root, "a", "TEST")
     test_file(os.path.join(a, "test-one.sh"),
-              "caps { toolbox { local { timeout_sec: 5 } } }")
+              "caps { toolbox { fahr { timeout_sec: 5 } } }")
     test_file(os.path.join(a, "test-two.sh"),
+              "caps { toolbox { fahr { memory_mb: 512 } } }")
+    test_file(os.path.join(a, "test-three.sh"),
               "caps { toolbox { local { memory_mb: 512 } } }")
     b = os.path.join(root, "b", "TEST")
     test_file(os.path.join(b, "test-here.sh"))
@@ -149,7 +153,7 @@ try:
                                config.HWUT_DIRECTORY)))
         face(ROOT, ".", SANITIZE + "apply", "heal.txt")
         for path in ("a/TEST/hwut.conf", "a/TEST/test-one.sh",
-                     "a/TEST/test-two.sh"):
+                     "a/TEST/test-two.sh", "a/TEST/test-three.sh"):
             caps_lines(ROOT, path)
         face(ROOT, ".", SANITIZE + "propose", "--caps")
         face(ROOT, "a/TEST", "hwut.services.plan")
@@ -160,5 +164,5 @@ try:
              "local")
 finally:
     remove_tree(ROOT)
-print("SUCCESS: caps for another toolbox are said once and healed.")
+print("SUCCESS: caps for a toolbox nobody defines are said once and healed.")
 print("<hwut-end>")

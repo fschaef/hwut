@@ -1,2 +1,2 @@
-'--caps' proposes a 'move_caps <dir>/<file> <toolbox>' for a test's header or 'hwut.conf' whose caps name a toolbox its tests do not take; the run refuses such tests in one line naming the first and how many more, 'hwut.help' lists every file; 'script_caps' is never moved.
-run RATIONALE O-47, O-58.
+'--caps' proposes a 'move_caps <dir>/<file> <toolbox>' for a test's header or 'hwut.conf' whose caps name a toolbox that nobody defines; the run refuses such tests in one line naming the first and how many more, 'hwut.help' lists every file; a block for a toolbox that is defined and does not serve the case does not apply and is not refused; 'script_caps' is never moved.
+run RATIONALE O-47, O-58; D-114 (a), 2026-12-24.

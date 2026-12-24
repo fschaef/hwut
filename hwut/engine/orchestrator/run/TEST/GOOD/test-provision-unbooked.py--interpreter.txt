@@ -4,7 +4,7 @@ $ hwut.run   [exit 4]
     START test-shb.nsi
     END   test-shb.nsi ..................................... no-launch [SKIP]
     RESULTS: 1 ok, 0 fail, 1 skip
-    NOTE: toolbox 'local' NOT PROVIDED (provide): an interpreter or program not to be called ('/no/such/interpreter' cannot be called here); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+    NOTE: toolbox 'local' NOT PROVIDED (provide): an interpreter or program not to be called ('/no/such/interpreter' cannot be called here); 1 case(s) skipped, not booked.
     NOTE: verdicts for revision=fixture
     book: test-ok.sh true ok
 SUCCESS: the platform's failures leave the book alone; the test's are booked.

@@ -347,8 +347,8 @@ The faces:
                  'hwut.requirements.rename'), 'unlink_requirement' (a header's
                  link to no requirement id), 'ignore', 'run' (a project's
                  target), 'root', 'move_caps' (a header's or a
-                 'hwut.conf''s caps for another toolbox made the
-                 toolbox's its tests take, run O-58). The requirement tree's 'feature', 'retire',
+                 'hwut.conf''s caps for a toolbox nobody defines made the
+                 toolbox's that serves its tests, run O-58). The requirement tree's 'feature', 'retire',
                  'matrix_forget' are hwurq's (spec/47 3.4). Refused where
                  the tree no longer finds
                  the entity insane (E-125). The judgement is

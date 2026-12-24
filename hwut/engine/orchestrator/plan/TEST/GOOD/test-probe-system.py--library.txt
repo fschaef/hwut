@@ -2,7 +2,7 @@
 $ probe: "library:hwutnolib"
   on PATH: none   [exit 4]
     RESULTS: 0 ok, 0 fail, 1 skip, <t>
-    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool pwsh (not found: library:hwutnolib; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool pwsh (not found: library:hwutnolib; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked.
 --- the library named by HWUT_LIBHWUTNOLIB
 $ probe: "library:hwutnolib"
   on PATH: none   [exit 0]

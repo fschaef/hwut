@@ -25,7 +25,9 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
                                        R(d), in D's order
     F(d)   C(d) & S, in D's order      the FIRST is taken (o-58)
 
-    F(d) == {}                     NOT RUN, reason 'available'
+    a tool of R(d) in no toolbox   NOT RUN, reason 'available'; what a CASE
+    of S, but in one of D          needs beyond it decides for the case alone
+                                   ('outside_wish_text', H-29)
     first of F(d) is local         run here
     first of F(d) otherwise        run here -- WHETHER IT CAN BE HAD is
                                    its CHECK's, in the run (ruled
@@ -320,18 +322,14 @@ def owner_of(decision_db, directory):
     return owner
 
 
-def candidates_of(directory, own_required=()):
+def candidates_of(directory, app_set):
     """
-    RETURN: tuple of str, C of 'directory' (intend/45 R-4) -- the
-            platforms announcing all it requires, inherited down the
-            hwut.conf files and its own, and 'own_required', an
-            application's; definitions' order; ('local',) where nothing
-            is required.
+    RETURN: set of str, the toolboxes that promise a tool of a case of
+            'directory', whose tests are 'app_set'; 'local' where a case
+            needs none.
     """
-    defined   = defined_of(root_conf_directory(directory))
-    return candidate_tuple(tuple(dict.fromkeys(
-                               _directory_required_tuple(directory)
-                               + tuple(own_required or ()))), defined)
+    return case_candidate_set(_directory_required_tuple(directory), app_set,
+                              defined_of(root_conf_directory(directory)))
 
 
 def _directory_required_tuple(directory):
@@ -363,14 +361,47 @@ def candidate_tuple(required, defined):
                  if set(required) & set(spec.get("tools", ())))
 
 
-def outside_wish_f(required, defined, specified):
-    """RETURN: bool, True where a tool of 'required' is promised, but by no
-    toolbox that is taken ('specified'): the case is outside the wish (P-6).
-    What NOBODY promises is no question of the wish."""
+def tool_outside_wish(required, defined, specified):
+    """RETURN: str, the first tool of 'required' that is promised, but by no
+    toolbox that is taken ('specified'); None, where there is none. What
+    NOBODY promises is no question of the wish."""
     taken = {tool for name, spec in defined if name in specified
              for tool in spec.get("tools", ())}
     every = {tool for _, spec in defined for tool in spec.get("tools", ())}
-    return any(tool in every and tool not in taken for tool in required)
+    return next((tool for tool in required
+                 if tool in every and tool not in taken), None)
+
+
+def outside_wish_text(required, defined, specified):
+    """
+    RETURN: str, why a case that needs the tools 'required' is outside the
+                 wish (P-6), for a reader: a tool of it stands only in
+                 toolboxes that are not taken; or it needs none and runs on
+                 this host, which is not taken;
+            None, where the case is inside. THE CASE IS ASKED, all it needs
+            in 'required' (spec/63 H-29) -- its directory cannot answer.
+    """
+    taken = ", ".join([n for n in _defined_name_tuple(defined)
+                       if n in specified]) or "none"
+    if not required:
+        return None if LOCAL_PLATFORM in specified else \
+               "needs no tool -- runs on local; taken %s" % taken
+    tool = tool_outside_wish(required, defined, specified)
+    return None if tool is None else \
+           "needs %s, held by %s; taken %s" \
+           % (tool, ", ".join(candidate_tuple((tool,), defined)), taken)
+
+
+def case_candidate_set(directory_required, app_set, defined):
+    """RETURN: set of str, the toolboxes that promise a tool of a case of
+    'app_set' -- 'local' for a case that needs none --, whose directory needs
+    the tools 'directory_required' for each of them."""
+    return {name for test, app in app_set.app_db.items()
+            for choice in app.choice_db
+            for name in candidate_tuple(
+                            tuple(directory_required or ())
+                            + case_required_tuple(app_set, test, choice),
+                            defined)}
 
 
 def _decided(path, name, required, defined, specified, shown, outermost,
@@ -380,7 +411,8 @@ def _decided(path, name, required, defined, specified, shown, outermost,
             promise what it needs, 'platform' the one that serves most of it
             -- also where nobody promises a tool of it: its cases say so
             ('place.place_of'); NOT_RUN 'available' where only toolboxes that
-            are not taken do.
+            are not taken do. What only its CASES need is theirs to say
+            ('outside_wish_text').
     """
     candidates = candidate_tuple(required, defined)
     common = dict(path=path, name=name, platform_tuple=required or None,
@@ -389,12 +421,7 @@ def _decided(path, name, required, defined, specified, shown, outermost,
                                        if c in specified),
                   absent_tuple=absent, defined_tuple=tuple(defined),
                   specified_set=frozenset(specified), root=outermost)
-    if not required and LOCAL_PLATFORM not in specified:
-        return CBubbleDecision(
-            state=NOT_RUN, reason="available",
-            text="%s/: needs no tool -- runs on local; taken %s"
-                 % (name, shown), **common)
-    if outside_wish_f(required, defined, specified):
+    if tool_outside_wish(required, defined, specified) is not None:
         return CBubbleDecision(
             state=NOT_RUN, reason="available",
             text="%s/: needs %s, held by %s; taken %s"

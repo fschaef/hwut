@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 6  (2026-12-24; base 8822bdc6). BUILT: S-0a to S-1c.
+VERSION: 7  (2026-12-24; base 84c6c022). BUILT: S-0a to S-1d.
          Version 6: section 12, how S-1c was built where the text left it
          open; E-1 and E-2 want a word.
          Version 5: section 11 reviewed (H-43); H-41 (handlers take tools),
@@ -234,7 +234,7 @@ THE CONTAINER OF THIS TREE, written out (H-30); hwut knows no podman:
         doc:      """The development container, adm/container."""
         given { in: "podman exec -i -w %{directory} hwut-dev-%{run}" }
         probe:    "podman"
-        setup:    "$( podman build -t hwut-dev -f adm/container/Containerfile .. )"
+        setup:    "$( sh -c 'podman image exists hwut-dev || podman build -t hwut-dev -f adm/container/Containerfile ..' )"
         launch:   "$( podman run -d --rm --userns=keep-id --name hwut-dev-%{run} -v %{root}:%{root} -w %{root} -e HOME=/tmp hwut-dev sleep infinity )"
         shutdown: "$( podman rm -f hwut-dev-%{run} )"
         tools {
@@ -503,3 +503,14 @@ ______________________________________________________________________________
         'on_entry { tools: [ ... ]  execute: "$( ... )" }'; its plain form
         stays, and may call what its directory states.
   [E-8] One NOTE after RESULTS per tool that is missing, not per toolbox.
+  [E-9] (S-1d) The platform words of the wish ask the case too (H-29): all that
+        its directory, its header and its choice need. What needs no tool is
+        inside where 'local' is taken. A directory that states no tool is read
+        for it.
+  [E-10] (S-1d) A caps block for a toolbox that does not serve the case does
+        not apply; nothing is refused but a name that nobody defines (RULED
+        2026-12-24, D-114 (a)).
+  [E-11] (S-1d) A 'setup' runs at every start of a run: one that makes
+        something asks first whether it stands.
+  [E-12] (S-1d) '--exclude-toolbox' is advised for a toolbox that did not come
+        up, never for 'local' and never for one missing tool.

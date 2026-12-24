@@ -7,8 +7,8 @@ $ hwut.run --toolbox local --toolbox linux --exclude-dir linux   [exit 0]
     NOTE  REGISTERED test-g.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
     RESULTS: 6 ok, 0 fail
     the container was asked: run -d --name hwut-linux-<run>; exec in TEST: ghdl test-g.sh; rm -f hwut-linux-<run>
-$ (none/TEST) hwut.play --exclude-toolbox linux test-g.sh   [exit 2]
-    NOTE  --exclude-toolbox linux: no directory below needs it -- nothing is taken out
-    ERROR: test-g.sh -- toolbox local does not provide tool ghdl; 'linux' promises it, and is not taken
+$ (none/TEST) hwut.play --exclude-toolbox linux test-g.sh   [exit 3]
+    nothing played: no case is inside the wish
+    NOTE  test-g.sh: needs ghdl, held by linux; taken local
 SUCCESS: outside the wish silent; an application on another platform than its directory's runs here with its toolbox.
 <hwut-end>

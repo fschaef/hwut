@@ -275,6 +275,18 @@ def main(argv=None, write=None):
         return _play_all(directory, wish, decision, word_list, plain_f,
                          stderr_f,
                          raw_f, pyped_f, write)
+    return _play_one(directory, wish, decision, word_list, plain_f,
+                     stderr_f, raw_f, pyped_f, write)
+
+
+def _play_one(directory, wish, decision, word_list, plain_f, stderr_f,
+              raw_f, pyped_f, write):
+    """
+    RETURN: E_ExitCode, what the play of the ONE case that 'word_list' names
+            in 'directory' came to; REFUSED where it names none or several;
+            FAULT where the directory cannot be read; EMPTY where the case is
+            outside the wish.
+    """
     if not word_list or len(word_list) > 2:
         write("REFUSED: 'hwut.play' plays ONE test, and one choice of "
               "it: <test-app> [<choice>]")
@@ -305,6 +317,7 @@ def main(argv=None, write=None):
                          directory, write)
     if case is _REFUSED: return E_ExitCode.REFUSED
     places = CPlayPlaces(directory, decision, result.app_set, write)
+    if not _inside_wish((case,), places, write): return E_ExitCode.EMPTY
     try:
         return _play_case(case, result, found, directory, places, wish,
                           plain_f, stderr_f, raw_f, pyped_f, write)
@@ -464,6 +477,8 @@ def _play_all(directory, wish, decision, word_list, plain_f, stderr_f,
     here           = os.path.abspath(directory)
     directory_spec = result.app_set.directory_spec
     places         = CPlayPlaces(directory, decision, result.app_set, write)
+    case_tuple     = _inside_wish(case_tuple, places, write)
+    if not case_tuple: return E_ExitCode.EMPTY
     try:
         places.launch((case.source_file, case.choice) for case in case_tuple)
         asyncio.run(frame(directory_spec, here, "on_entry", write, places))
@@ -480,6 +495,18 @@ def _play_all(directory, wish, decision, word_list, plain_f, stderr_f,
     if worst is E_ExitCode.REFUSED: return worst
     if unreadable_f: worst = E_ExitCode.FAULT
     return worst
+
+
+def _inside_wish(case_tuple, places, write):
+    """RETURN: tuple of CTestCase, those of 'case_tuple' that the platform
+    words of the wish leave in; one NOTE is said per case left out."""
+    inside_list = []
+    for case in case_tuple:
+        text = places.outside_wish_text(case.source_file, case.choice)
+        if text is None: inside_list.append(case)
+        else:            write("NOTE  %s: %s" % (_case_name(case), text))
+    if not inside_list: write("nothing played: no case is inside the wish")
+    return tuple(inside_list)
 
 
 def _play_each(case_tuple, result, found, directory, places,
@@ -935,7 +962,10 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
             printer.case_text(case,
                               origin_db=(getattr(app, "origin_db", None)
                                          or {}).get(case.choice, {}),
-                              provenance_f=True),
+                              provenance_f=True,
+                              toolbox=None if places is None else
+                                      places.place(case.source_file,
+                                                   case.choice).name),
             write)
         write("")
     if places is not None and case is not None:

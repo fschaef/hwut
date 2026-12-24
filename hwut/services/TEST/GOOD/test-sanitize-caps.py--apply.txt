@@ -7,11 +7,12 @@ $ apply heal.txt   [exit 0]
      move_caps a/TEST/hwut.conf far ....................................... [DONE]
     ==============================================================================
     Done 3/3
-    TOUCHED (the re-run trigger): 2 test application(s)
+    TOUCHED (the re-run trigger): 3 test application(s)
     a/TEST/hwut.conf: script_caps { toolbox { local { timeout_sec: 20 } } }
     a/TEST/hwut.conf: app_defaults { caps { toolbox { far { timeout_sec: 30 } } } }
     a/TEST/test-one.sh: #   caps { toolbox { far { timeout_sec: 5 } } }
     a/TEST/test-two.sh: #   caps { toolbox { far { memory_mb: 512 } } }
+    a/TEST/test-three.sh: #   caps { toolbox { local { memory_mb: 512 } } }
 $ propose --caps   [exit 3]
     # hwut.sanitize.propose -- in '.': caps
     #
@@ -24,12 +25,13 @@ $ propose --caps   [exit 3]
     # Every command judges again before it acts.
     
     # nothing to sanitize
-    NOTE: b/TEST/hwut.conf: caps name 'board'; its tests run on 'far', 'local' -- write the blocks per toolbox yourself
+    NOTE: b/TEST/hwut.conf: caps name 'board', which nobody defines; its tests need 'far', 'local' -- write the blocks per toolbox yourself
 $ plan    [exit 0]
     WISH: (all)
     RUN PLAN: 0 task(s) in 0 directories; strategy big-chunk-first
         (none)
     REFUSED: test-one.sh -- no nominal stands in GOOD/: not accepted, not run
+    REFUSED: test-three.sh -- no nominal stands in GOOD/: not accepted, not run
     REFUSED: test-two.sh -- no nominal stands in GOOD/: not accepted, not run
-SUCCESS: caps for another toolbox are said once and healed.
+SUCCESS: caps for a toolbox nobody defines are said once and healed.
 <hwut-end>

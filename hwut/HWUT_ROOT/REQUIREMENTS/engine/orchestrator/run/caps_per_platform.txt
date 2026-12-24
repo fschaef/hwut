@@ -1,2 +1,2 @@
-Caps per toolbox: 'caps { toolbox { <name> { ... } } }' -- a case that takes its tools from toolbox P runs under P's block over the general part, field by field.
-plan/50 PF-5; run RATIONALE O-45.
+Caps per toolbox: 'caps { toolbox { <name> { ... } } }' -- a case that takes its tools from toolbox P runs under P's block over the general part, field by field; a block for a defined toolbox that does not serve the case does not apply and is not refused; one that nobody defines is refused.
+plan/50 PF-5; run RATIONALE O-45; D-114 (a), 2026-12-24.

@@ -78,13 +78,13 @@
 
 --- the NOTE: a '--toolbox' no bubble can use ---
     a bubble requiring nothing, one held by linux:
-        NOTE  --toolbox lab-3: no directory below needs it
+        NOTE  --toolbox lab-3: no test below needs it
     linux alone:
-        NOTE  --toolbox lab-3: no directory below needs it
-        NOTE  --toolbox local: no directory below needs it
+        NOTE  --toolbox lab-3: no test below needs it
+        NOTE  --toolbox local: no test below needs it
     no test directory walked:
-        NOTE  --toolbox lab-3: no directory below needs it
-        NOTE  --toolbox linux: no directory below needs it
-        NOTE  --toolbox local: no directory below needs it
+        NOTE  --toolbox lab-3: no test below needs it
+        NOTE  --toolbox linux: no test below needs it
+        NOTE  --toolbox local: no test below needs it
     no '--toolbox': ()
 <hwut-end>

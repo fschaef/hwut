@@ -64,9 +64,9 @@ DESCRIPTION
        the rest, or an anti-label of those directories with
        '--label "NOT <label>"'. Judged now; nothing is built.
 
-       CAPS FOR ANOTHER TOOLBOX, AFTER THAT (run O-58): every test's
-       header and 'hwut.conf' whose caps name a toolbox its tests do not
-       run on -- the run refuses them in one line and points here: what
+       CAPS FOR A TOOLBOX NOBODY DEFINES, AFTER THAT (run O-58): every
+       test's header and 'hwut.conf' whose caps name one
+       -- the run refuses them in one line and points here: what
        it means, every file, and 'hwut.sanitize.move_caps' that heals it.
        Judged now.
 
@@ -522,6 +522,14 @@ def introduction_line_list(case_n, failure_n):
         width=WRAP_WIDTH + 8, break_on_hyphens=False)
 
 
+def _without_line_list(toolbox):
+    """RETURN: list of str, the way to run without the cases of 'toolbox';
+    empty for 'local': without it no case runs that needs no tool."""
+    return [] if toolbox == "local" else \
+           ["    => once, without them:",
+            "           hwut.run --exclude-toolbox %s" % toolbox]
+
+
 def platform_line_list(directory, wish):
     """
     RETURN: list of str, the platform part -- per platform the next
@@ -552,8 +560,7 @@ def platform_line_list(directory, wish):
                       "    needed by %i test director%s"
                       % (len(directory_tuple),
                          "y" if len(directory_tuple) == 1 else "ies"),
-                      "    => once, without them:",
-                      "           hwut.run --exclude-toolbox %s" % name,
+                      *_without_line_list(name),
                       "    => an anti-label of them, run what it leaves:",
                       "           hwut.labels.create %s \\" % label]
         line_list += ["               --dir %s \\" % d
@@ -566,14 +573,15 @@ def platform_line_list(directory, wish):
 
 
 #  THE CAPS PART (run O-58): what the next run refuses, judged now.
-CAPS_HEADING_STR = "CAPS FOR ANOTHER TOOLBOX -- the next run refuses them"
+CAPS_HEADING_STR = "CAPS FOR A TOOLBOX NOBODY DEFINES -- the next run " \
+                   "refuses them"
 
 
 def caps_line_list(directory):
     """
     RETURN: list of str, the caps part -- every carrier below 'directory'
             (a test's header, a 'hwut.conf') whose caps name a toolbox
-            its tests do not run on ('sanitize.caps_issue_list'): what
+            nobody defines ('sanitize.caps_issue_list'): what
             it means, how it is healed, and CONCERNED, one line each.
             Empty where none stands, or no tree bounds 'directory'.
     """
@@ -587,7 +595,7 @@ def caps_line_list(directory):
             path = os.path.normpath(os.path.join(directory, where))
             found, refused = sanitize.caps_issue_list(path, result)
             for issue in found:
-                concerned.append("%-44s %s, runs on '%s'"
+                concerned.append("%-44s %s; its tests need '%s'"
                                  % (os.path.normpath(os.path.join(
                                         where, issue.word_tuple[0])),
                                     issue.note, issue.word_tuple[1]))
@@ -597,18 +605,21 @@ def caps_line_list(directory):
         return []
     if not concerned and not left: return []
     return ["A test's header or a 'hwut.conf' states caps for a toolbox",
-            "its tests do not run on. The run refuses those tests before it",
-            "begins: a test never runs under caps written for another",
-            "toolbox -- that would be a run in an unspecified manner",
-            "(run O-47, O-58). The toolbox a test runs on is the first",
-            "the root defines that announces every tool it requires.",
+            "that 'HWUT_ROOT/setup.conf' does not define: a name mistyped,",
+            "or gone. The run refuses those tests before it begins.",
+            "",
+            "A block for a toolbox that is defined is never refused. It",
+            "holds for a case where that toolbox serves the case, and only",
+            "there: which one does may differ from machine to machine. A",
+            "header may carry one block per toolbox; 'hwut.play' shows the",
+            "caps that hold.",
             "",
             "In order to heal, write the block for the toolbox the tests",
-            "run on. 'hwut.sanitize.move_caps <dir>/<file> <toolbox>' does",
+            "need. 'hwut.sanitize.move_caps <dir>/<file> <toolbox>' does",
             "it for one file; for all of them:",
             "    hwut.sanitize.propose --caps -o heal.txt",
             "    hwut.sanitize.apply heal.txt",
-            "A 'hwut.conf' whose tests run on several toolboxes is left to",
+            "A 'hwut.conf' whose tests need several toolboxes is left to",
             "you: one block per toolbox.",
             "",
             "CONCERNED:"] + ["    " + line for line in concerned] \

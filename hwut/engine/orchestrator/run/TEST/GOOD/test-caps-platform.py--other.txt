@@ -1,4 +1,4 @@
 $ hwut.run --plain --jobs=1 --deterministic   [exit 2]
-    REFUSED: CONFIGURATION: 'caps' names a toolbox the test does not run on: test-slow.sh:4:22 names 'board', runs on 'local' => 'hwut.sanitize.propose --caps'; every file in 'hwut.help'
+    REFUSED: CONFIGURATION: test-slow.sh:4:22: 'caps' names toolbox 'board', which nobody defines (known: local)
 SUCCESS: the caps of a case are its toolbox's block over the general part.
 <hwut-end>

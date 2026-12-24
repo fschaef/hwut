@@ -21,7 +21,8 @@ import shlex
 from hwut.auxiliary.shown_path import shown_path
 from ....engine.operations.run.core                 import application_argv
 from ....engine.orchestrator.exploration.tools_conf import HERE
-from ....engine.orchestrator.plan.place             import CPlace, place_after
+from ....engine.orchestrator.plan.place             import (CPlace, E_NoPlace,
+                                                           place_after)
 from ....engine.orchestrator.run                    import directory_script
 from ....engine.orchestrator.run.case_place         import CCasePlaces
 from ....engine.orchestrator.run.tool_word          import CToolWords
@@ -81,6 +82,13 @@ class CPlayPlaces:
             if started.good_f: self._unit_db[unit.name] = unit
             else:              self._down_db[unit.name] = (unit, started)
 
+    def outside_wish_text(self, test, choice):
+        """RETURN: str, why the case is outside the wish; None, where it is
+        not."""
+        return None if self._places is None else \
+               self._places.outside_wish_text(self.directory, self.app_set,
+                                              test, choice)
+
     def no_place_line_list(self, test, choice):
         """RETURN: list of str, why the case plays nowhere, for a reader;
         empty where it plays."""
@@ -99,7 +107,9 @@ class CPlayPlaces:
             after = place_after(place, self._unit_db.values())
             if after.reason is None: continue
             head, _, remedy = after.text.partition(" => ")
-            return ["ERROR: %s -- %s" % (name, head)] \
+            return ["%s: %s -- %s"
+                    % ("REFUSED" if after.reason is E_NoPlace.NOT_DEFINED
+                       else "ERROR", name, head)] \
                    + (["       => %s" % remedy] if remedy else [])
         return []
 

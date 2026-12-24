@@ -4,7 +4,7 @@ $ hwut.run --exclude-toolbox linux   [exit 4]
        +--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
        '--- xyz/inner/TEST . . . . . . . . . . . . . . . . . .       [OK]      0/0
     RESULTS: 2 ok, 0 fail, 1 skip
-    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool xyz (no toolbox promises it)); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+    NOTE: no toolbox promises 'xyz'; 1 case(s) skipped, not booked => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'.
     NOTE: verdicts for revision=fixture
     written: both/TEST/BOOK/book.csv, both/TEST/BOOK/fixture.csv, both/TEST/OUT, both/TEST/TMP, both/TEST/TMP/hwut-traces.csv, none/TEST/BOOK/book.csv, none/TEST/BOOK/fixture.csv, none/TEST/OUT, none/TEST/TMP, none/TEST/TMP/hwut-traces.csv
 $ hwut.run --exclude-toolbox linux --exclude-dir xyz   [exit 0]

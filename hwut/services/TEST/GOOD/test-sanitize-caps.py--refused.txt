@@ -1,4 +1,4 @@
 $ move_caps a/TEST/test-one.sh local   [exit 1]
-    REFUSED: move_caps a/TEST/test-one.sh local -- its tests run on 'far', not 'local'
-SUCCESS: caps for another toolbox are said once and healed.
+    REFUSED: move_caps a/TEST/test-one.sh local -- its tests take their tools from 'far', not 'local'
+SUCCESS: caps for a toolbox nobody defines are said once and healed.
 <hwut-end>

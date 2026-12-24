@@ -12,6 +12,6 @@ DIRECTORIES                                             0 ok, 0 fail, <t>
 
 RESULTS: 0 ok, 0 fail, 2 skip, <t> [sec], <t> [sec] total
 |                                    skip                                    |
-NOTE: toolbox 'local' NOT PROVIDED (provide): no room on the disk (free <n> MB on $WORK/TEST; needs 2000 MB above the floor of <n> MB); 2 case(s) skipped, not booked; take it out: '--exclude-local'.
+NOTE: toolbox 'local' NOT PROVIDED (provide): no room on the disk (free <n> MB on $WORK/TEST; needs 2000 MB above the floor of <n> MB); 2 case(s) skipped, not booked.
 STATUS: 4
 <hwut-end>

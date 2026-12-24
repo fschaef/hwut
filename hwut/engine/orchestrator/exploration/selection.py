@@ -147,7 +147,8 @@ def of_directory(directory, wish, label_view=None, inherited=None,
                                                      result.app_set)
                                       + unrequired_platform_note_tuple(
                                             wish, (_candidates_of(
-                                                       directory),)),
+                                                       directory,
+                                                       result.app_set),)),
                       result_db     = {".": result},
                       bookkeeper_db = {".": bookkeeper},
                       query_db      = {".": query},
@@ -155,17 +156,17 @@ def of_directory(directory, wish, label_view=None, inherited=None,
                                                result.app_set))
 
 
-def _candidates_of(directory):
+def _candidates_of(directory, app_set):
     """
-    RETURN: tuple of str, the platforms the bubble governing 'directory'
-            can use ('plan/bubble.py' 'candidates_of'); ('local',) where
-            no root bounds it.
+    RETURN: set of str, the toolboxes that the cases of 'directory', its
+            tests 'app_set', can use ('plan/bubble.py' 'candidates_of');
+            'local' where no root bounds it.
     """
     from ..plan.bubble import candidates_of
     try:
-        return candidates_of(directory)
+        return candidates_of(directory, app_set)
     except RootConfMissing:
-        return ("local",)
+        return {"local"}
 
 
 def of_tree(root, wish, label_view=None, base_f=None):
@@ -216,9 +217,11 @@ def of_tree(root, wish, label_view=None, base_f=None):
         warning_tuple = tuple(exploration.note_tuple)
                         + swallowed_warning_tuple(met_set, visible_set)
                         + unrequired_platform_note_tuple(
-                              wish, (_candidates_of(os.path.join(root,
-                                                                 directory))
-                                     for directory in result_db)),
+                              wish, (_candidates_of(
+                                         os.path.join(root, directory),
+                                         result.app_set)
+                                     for directory, result
+                                         in result_db.items())),
         result_db     = result_db,
         bookkeeper_db = bookkeeper_db,
         query_db      = query_db,

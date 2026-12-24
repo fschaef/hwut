@@ -14,7 +14,7 @@ $ (vhd/TEST) hwut.play --plain test-v.sh   [exit 2]
     standing after it: nothing
 $ (gcc/TEST) hwut.play --plain test-g.sh   [exit 2]
     SETUP: tool 'rig': sh %{root}/rig.sh setup
-    ERROR: 'rig' did not start: 'sh %{root}/rig.sh launch %{run}' exited 5: no room => '--exclude-toolbox linux'
+    ERROR: 'rig' did not start: 'sh %{root}/rig.sh launch %{run}' exited 5: no room
     the rig was told: probe; setup; launch <run>
     standing after it: nothing
 <hwut-end>

@@ -1,4 +1,4 @@
-# vut-register 5 generation:155 apps:19 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,7=5,8=9,9=6,11=5,13=10,14=8,15=3,16=1,17=8,18=5
+# vut-register 5 generation:157 apps:19 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,7=5,8=9,9=6,11=5,13=12,14=8,15=3,16=1,17=8,18=5
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -39,8 +39,10 @@ test-caps-platform.py;elsewhere;;13;2
 ;nested;;13;1
 ;none;;13;9
 ;other;;13;4
+;play;;13;11
 ;renovate;;13;6
 ;root;;13;5
+;served;;13;10
 ;show;;13;8
 ;unknown;;13;7
 test-endtoend.py;book;;1;3

@@ -386,3 +386,38 @@ pages, over the directories that require it; the same as
   make       every compiled language; the helpers of the demonstrations
 NOT a tool, unseen as ruled (H-24): sed, mkdir, printf, flock, the header
 sqlite3.h, the npm package 'koffi' (its page says itself that it is absent).
+
+==============================================================================
+S-1d  THE CASE DECIDES, ALSO FOR THE WORDS OF THE COMMAND LINE  (2026-12-24)
+==============================================================================
+base 84c6c022. What the check of S-1c and the book writers found.
+
+IMAGE     S-1c ran 'podman build' at every start; before, 'platforms/
+          container.py' asked for the image first and built where none stood.
+          'setup' of 'hwut-dev' says so again: 'podman image exists hwut-dev
+          || podman build ...'. The build's whole output now stands in
+          'TMP/platform-hwut-dev.log' ('-q' is gone).
+          The Containerfile is untouched: each RUN must end well, so 'luacov'
+          alone (coverage of Lua) costs the image, and with it the toolbox.
+D-113     '--toolbox' and '--exclude-toolbox' ask the case: 'bubble.
+          outside_wish_text' over all that it needs. A directory that states
+          no tool is read for it; it is left out of the plan where none of its
+          cases is inside. 'hwut.play' the same: NOTE per case, exit 3.
+          The NOTE '... no test below needs it' (was: directory).
+D-116     a tool nobody promises: the NOTE names no toolbox, and where to
+          name the tool. One that nobody defines: 'hwut.play' says REFUSED
+          and the words of 'hwut.run'.
+          A NOTE advises '--exclude-toolbox <name>' only for a toolbox that
+          did not come up; never 'local', without which no case runs that
+          needs no tool, and which is refused where it stands alone.
+D-114,    RULED 2026-12-24, (a): a caps block for a toolbox that does not
+D-115     serve the case does not apply, and nothing is refused, in a header as
+          in a 'hwut.conf'. Refused is a name nobody defines. 'hwut.play'
+          shows the caps that hold. AMENDS run O-47, O-58.
+          READ OUT OF IT: 'hwut.sanitize.propose --caps', 'move_caps' and the
+          part of 'hwut.help' now concern the names nobody defines; before,
+          they would have moved blocks that are right.
+sigterm   'test-bubble.py sigterm': the page's defect. Two cases ran at a
+          time, the signal met the second one started or not: 8 of 25 plays
+          differed. Now one at a time: 25 of 25 alike.
+RATIONALE to be written at the end: run O-58 amended by D-114 (a).

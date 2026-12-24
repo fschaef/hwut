@@ -2,7 +2,6 @@ run ended by SIGTERM: exit 143
 the container was asked:
     run -d --name hwut-linux-<run>
     exec in TEST: iverilog test-d.sh
-    exec in TEST: ghdl test-b.sh
     rm -f hwut-linux-<run>
 the tool's process gone: True
 SUCCESS: a signal ends the run, the tool, and the container.

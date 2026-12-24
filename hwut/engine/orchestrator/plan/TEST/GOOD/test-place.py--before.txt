@@ -38,7 +38,12 @@
     runs:    nowhere
     tools:   swipl from nobody
     reason:  NOT_PROMISED
-    toolbox local does not provide tool swipl (no toolbox promises it)
+    no toolbox promises 'swipl' => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+## the header: nosuch, defined by nobody
+    runs:    nowhere
+    tools:   nosuch from nobody
+    reason:  NOT_DEFINED
+    needs the tool 'nosuch'; HWUT_ROOT/tools.conf does not define it
 ## the directory: ghdl, linux excluded
     not-run: d/: needs ghdl, held by linux; taken local, lab
 <hwut-end>

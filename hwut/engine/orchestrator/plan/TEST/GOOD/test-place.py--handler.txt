@@ -15,5 +15,5 @@
     runs:    nowhere
     tools:   swipl from nobody
     reason:  NOT_PROMISED
-    toolbox local does not provide tool swipl (no toolbox promises it)
+    no toolbox promises 'swipl' => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
 <hwut-end>
