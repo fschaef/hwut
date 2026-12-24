@@ -1,4 +1,4 @@
-# vut-register 5 generation:69 apps:6 marks:0=8,1=9,2=2,3=8,4=27,5=9
+# vut-register 5 generation:70 apps:6 marks:0=8,1=9,2=2,3=8,4=27,5=9
 test;choice;stain;test_id;choice_id
 test-deterministic-random.c;gauss;;0;0
 ;primitives;;0;1

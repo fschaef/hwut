@@ -1,4 +1,4 @@
-# vut-register 5 generation:54 apps:9 marks:0=8,1=6,2=3,3=2,4=9,5=5,6=4,7=4,8=2
+# vut-register 5 generation:63 apps:9 marks:0=8,1=6,2=3,3=2,4=9,5=5,6=6,7=4,8=5
 test;choice;stain;test_id;choice_id
 test-confinement.py;gate;;5;1
 ;reason;;5;2
@@ -20,10 +20,14 @@ test-form.py;closure;;1;0
 ;stage;;1;4
 test-place.py;after;;8;0
 ;before;;8;1
+;call;;8;4
+;cast;;8;3
+;handler;;8;2
 test-printer.py;bare;;2;0
 ;empty;;2;1
 ;full;;2;2
-test-probe-system.py;alternatives;;6;0
+test-probe-system.py;call;;6;5
+;each;;6;4
 ;fault;;6;2
 ;library;;6;3
 ;system;;6;1

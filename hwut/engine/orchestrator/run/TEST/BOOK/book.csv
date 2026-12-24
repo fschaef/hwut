@@ -1,4 +1,4 @@
-# vut-register 5 generation:128 apps:17 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,7=5,8=9,9=6,10=4,11=5,12=3,13=10,14=8,15=3,16=1
+# vut-register 5 generation:155 apps:19 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,7=5,8=9,9=6,11=5,13=10,14=8,15=3,16=1,17=8,18=5
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -56,10 +56,14 @@ test-execute-per-choice.sh;coverage;;14;4
 ;play;;14;2
 ;root;;14;0
 ;variant;;14;6
-test-local-scripts.py;failing;;10;3
-;keys;;10;1
-;none;;10;2
-;steps;;10;0
+test-launched-tool.py;build;;17;0
+;elsewhere;;17;2
+;failing;;17;6
+;gone;;17;1
+;held;;17;4
+;here;;17;3
+;play;;17;7
+;silent;;17;5
 test-orchestrator.py;broken;;2;0
 ;empty;;2;1
 ;frame;;2;2
@@ -92,6 +96,8 @@ test-ssh-host.py;absent;;9;5
 ;ssh;;9;1
 test-strategy.py;together;;4;5
 ;words;;4;6
-test-toolbox-probe.py;lacking;;12;0
-;noshell;;12;1
-;play;;12;2
+test-tool-calls.py;equal;;18;0
+;runs;;18;4
+;stated;;18;3
+;unknown;;18;1
+;unstated;;18;2

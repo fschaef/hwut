@@ -1,4 +1,4 @@
-# vut-register 5 generation:39 apps:9 marks:0=9,1=3,2=2,3=2,4=0,5=2,6=4,8=2
+# vut-register 5 generation:40 apps:9 marks:0=9,1=3,2=2,3=2,4=0,5=2,6=4,8=2
 test;choice;stain;test_id;choice_id
 build.py;parallel;;2;0
 ;serial;;2;1
