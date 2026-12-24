@@ -1,2 +1,2 @@
-A record 'BOOK/<revision>.csv' ends its first line on 'sign=<16 hex>': the sha256 of the file's path relative to the root and its text without that word, CR LF read as LF. It tells a change or a move by accident; it proves nothing against intent.
-intend/58 C-2, K-1.
+A line of 'TMP/hwut-verdicts.csv' ends on a check of six signs: the URL-safe base64 of the sha256 over the directory relative to the root, a line feed, and the line's cells before it. It tells a change by accident, and a line copied into another directory's file; it proves nothing against intent. A line that does not sum is no verdict: said once on stderr, its run untested.
+intend/75 R-3; spec/75 S-1.1; intend/58 K-1.

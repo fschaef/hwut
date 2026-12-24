@@ -1,10 +1,10 @@
 ## --wishlist release.txt: only a/
 STATUS: 0
-    a/TEST/BOOK/r1.csv  ok
-    RESULTS: 1 ok, 0 changed, 0 differs
+    a/TEST/TMP/hwut-verdicts.csv  ok
+    RESULTS: 1 ok, 0 changed
 ## a/ b/
 STATUS: 1
-    a/TEST/BOOK/r1.csv  ok
-    b/TEST/BOOK/r1.csv  changed -- sign=<sum>, the file sums to <sum>
-    RESULTS: 1 ok, 1 changed, 0 differs
+    a/TEST/TMP/hwut-verdicts.csv  ok
+    b/TEST/TMP/hwut-verdicts.csv  changed -- 1 line(s) do not sum to their check
+    RESULTS: 1 ok, 1 changed
 <hwut-end>

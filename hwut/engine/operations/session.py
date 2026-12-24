@@ -97,6 +97,9 @@ class Request:
     observer:    Optional[object]  = None
     record:      Optional[bool]    = None   # None: follow the store config
     stop_event:  Optional[object]  = None   # how the caller stops it
+    env:         Optional[str]     = None   # where the case runs:
+                                            # '<toolbox>,<host>'; None:
+                                            # the caller did not say
 
 
 @dataclass(frozen=True)
@@ -109,6 +112,8 @@ class Outcome:
     #  WHAT THE BOOK STILL HAS TO BE TOLD ('booked'): configuration,
     #  goal, choice, stderr ignored. None once booked.
     pending:     Optional[tuple]   = None
+    #  WHERE THE CASE RAN ('Request.env'): the verdict's line names it.
+    env:         Optional[str]     = None
 
     @property
     def verdict(self):
@@ -354,7 +359,8 @@ async def run_test_held(configuration, request=None, store=None,
 
     outcome = Outcome(result=result, recorded_db=recorded_db, entry=None,
                       pending=(configuration, goal, choice_name,
-                               stderr_ignored_f))
+                               stderr_ignored_f),
+                      env=request.env)
     if book_f: return booked(store, outcome)
     return outcome
 
@@ -379,7 +385,7 @@ def booked(store, outcome):
     entry = None
     if goal is not E_Goal.DISPLAY:
         entry = store.bookkeeper.record(result, configuration, goal,
-                                        choice_name)
+                                        choice_name, env=outcome.env)
         _noted_constraint(store, test_name, choice_name, result,
                           outcome.recorded_db)
         if goal is not E_Goal.NOMINAL:

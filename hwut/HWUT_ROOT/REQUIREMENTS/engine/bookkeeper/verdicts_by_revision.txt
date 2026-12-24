@@ -1,2 +1,2 @@
-A verdict is kept per revision: 'BOOK/<revision>.csv' under '# hwut=<version>', one row per run id with verdict, report and UTC time; with local changes in 'TMP/BOOK/<revision>+changes.csv'. 'BOOK/book.csv' holds the register alone.
-RATIONALE B-35.
+The verdicts of a TEST directory stand in one file, 'TMP/hwut-verdicts.csv', held by no revision system: one line per run id and variant with the verdict, the revision it was given on ('+changes' at its end where files differed), the hwut that gave it (version and six signs of its source digest), where it ran, the report, UTC time and a check. A line counts for a reader that asks for the revision and variant it names; every other run is untested. 'BOOK/book.csv' holds the register alone.
+intend/75 R-1, R-6, R-8, R-9, R-11; spec/75 S-1, S-2. Supersedes RATIONALE B-35.

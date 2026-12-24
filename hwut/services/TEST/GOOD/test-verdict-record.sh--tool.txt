@@ -1,3 +1,5 @@
-hwut=    equal to the installed
-sources= equal to the installed
+0.0 version  equal to the installed
+0.0 sources  equal to the installed
+0.1 version  equal to the installed
+0.1 sources  equal to the installed
 <hwut-end>

@@ -1,5 +1,5 @@
-## CR LF: 4 lines of the record
+## CR LF: 3 lines of the file
 STATUS: 0
-    TEST/BOOK/r1.csv  ok
-    RESULTS: 1 ok, 0 changed, 0 differs
+    TEST/TMP/hwut-verdicts.csv  ok
+    RESULTS: 1 ok, 0 changed
 <hwut-end>

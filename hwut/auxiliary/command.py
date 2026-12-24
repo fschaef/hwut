@@ -369,6 +369,12 @@ def variants_selected(text, directory):
     _SELECTION.extend(name_list)
 
 
+def variant_selection_text():
+    """RETURN: str, the names '--variant' selected for this process, ','
+    between them, in the order given; '' where none was selected."""
+    return ",".join(_SELECTION)
+
+
 def variants_idle_note():
     """
     RETURN: str,  the NOTE naming the selected variants for which no

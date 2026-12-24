@@ -9635,3 +9635,21 @@ GRAVEYARD - aliases or a grace period: nobody uses the old words yet.
             revisions, regions).
           - 'requires:' and 'requirements:' side by side: the key that
             moves is intend/63's ('tools:', 63 H-22), not this one (T-6).
+
+E-261 'hwut.verify' AND 'hwut.gate' READ THE VERDICT FILE, LINE BY LINE
+                                                           (2026-12-24)
+PROBLEM   Both judged records 'BOOK/<revision>.csv' by one checksum per
+          file and by the context its first line named (E-247, E-249,
+          E-254). The record is gone (bookkeeper B-39).
+DECISION  spec/75 C-1. 'hwut.verify' walks to 'TMP/hwut-verdicts.csv' of
+          each directory and says per file 'ok', 'changed' with the
+          count of lines that do not sum, or 'no header'. 'context
+          differs' falls: the directory is part of a line's check, so a
+          copied file reads 'changed'. '--revision=<R>' selects the
+          files that hold a line of R; none: exit 3. 'hwut.gate' is
+          unchanged in what it asks; an edited line now leaves its own
+          case untested, not every case of the file.
+          The names 'hwut.verify' and 'hwut.gate' stand in this cut; the
+          family 'hwut.verdict.*' is the next (spec/75 C-2).
+COST      None known.
+GRAVEYARD A record's context kept as a finding of its own.

@@ -12,7 +12,6 @@ STDOUT {
 }
 AFTER a refusal {
     BOOK/book.csv
-    BOOK/fixture.csv
     GOOD/test-app.sh.txt
     TMP/store/observations.bin
     TMP/store/test-app.sh.stdout.times

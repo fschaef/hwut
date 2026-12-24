@@ -12,10 +12,10 @@ answers "go or no-go", so its exit is that answer. It reads what
 same functions, not a second reading -- of the revision of now, or of
 the one '--revision=<R>' names:
 
-    1. THE RECORDS of R ('BOOK/<R>.csv', E-249) are genuine: each sums
-       to its checksum and stands where its first line says -- none
-       'changed', 'context differs' or 'no header' (intend/58 C-4).
-    2. THE FILES ARE R: a record of '<R>+changes' holds verdicts of files
+    1. THE VERDICT FILES that hold a line of R ('TMP/hwut-verdicts.csv')
+       are genuine: every line sums to its check -- none 'changed' or
+       'no header' (intend/58 C-4, intend/75).
+    2. THE FILES ARE R: a line of '<R>+changes' is a verdict of files
        that are not R.
     3. EVERY CASE IS PASSED on R, by the report's own judgement:
        '[FAIL]' in every form the report knows (deviation, no GOOD file,
@@ -98,14 +98,15 @@ class CAnswer:
 
 def _record_item_list(directory, revision_name):
     """
-    RETURN: list of dict, one per record of 'revision_name' below
-            'directory' that is not genuine (step 1): not 'ok'.
+    RETURN: list of dict, one per verdict file below 'directory' that
+            holds a line of 'revision_name' and is not genuine (step 1):
+            not 'ok'.
     """
     try:
         finding_list = _verify.do(_verify.Request((directory,), (),
                                                   revision_name))
     except Empty:
-        return []                  # no record: every case is untested (4)
+        return []                  # no file: every case is untested (4)
     return [{"kind": RECORD, "path": finding.path,
              "finding": finding.kind, "text": finding.detail or None}
             for finding in finding_list

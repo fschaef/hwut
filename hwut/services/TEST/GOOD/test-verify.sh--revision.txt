@@ -1,13 +1,17 @@
 ## every file
-STATUS: 1
-    TEST/BOOK/r0.csv  changed -- no 'sign=' on its first line
-    TEST/BOOK/r1.csv  ok
-    RESULTS: 1 ok, 1 changed, 0 differs
+STATUS: 0
+    a/TEST/TMP/hwut-verdicts.csv  ok
+    b/TEST/TMP/hwut-verdicts.csv  ok
+    RESULTS: 2 ok, 0 changed
 ## --revision=r1
 STATUS: 0
-    TEST/BOOK/r1.csv  ok
-    RESULTS: 1 ok, 0 changed, 0 differs
+    a/TEST/TMP/hwut-verdicts.csv  ok
+    RESULTS: 1 ok, 0 changed
+## --revision=r0
+STATUS: 0
+    b/TEST/TMP/hwut-verdicts.csv  ok
+    RESULTS: 1 ok, 0 changed
 ## --revision=r9
 STATUS: 3
-    stderr: EMPTY: no record 'BOOK/r9.csv' below '.'
+    stderr: EMPTY: no verdict file 'TMP/hwut-verdicts.csv' with a line of revision r9 below '.'
 <hwut-end>

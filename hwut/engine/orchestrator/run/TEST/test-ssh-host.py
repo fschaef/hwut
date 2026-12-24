@@ -117,13 +117,13 @@ for line in sys.stdin:
 
 
 def _record_row_list(directory):
-    """RETURN: list of str, the rows 'run;verdict;report' of the fixture
-    revision's record in 'directory' (intend/53, B-35) -- the time cut,
-    a machine fact; empty, where none stands."""
-    path = os.path.join(directory, "BOOK", "fixture.csv")
+    """RETURN: list of str, 'run;verdict;report' of each line of the
+    verdict file in 'directory' (intend/75) -- revision, tool, time and
+    check cut, facts of the machine; empty, where none stands."""
+    path = os.path.join(directory, "TMP", "hwut-verdicts.csv")
     if not os.path.exists(path): return []
-    return [";".join(line.split(";")[:3])
-            for line in open(path).read().splitlines()[2:]]
+    return [";".join(line.split(";")[i] for i in (0, 2, 6))
+            for line in open(path).read().splitlines()[1:]]
 
 
 def stand_in(cache, hostile_mark=None):

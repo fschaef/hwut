@@ -2,7 +2,7 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title:    "Verdicts by revision: the record, [UNTESTED], --untested, --revision"
+#     title:    "Verdicts by revision: the verdict file, [UNTESTED], --untested, --revision"
 #     choices {
 #         record    { requirements: ["engine.bookkeeper.verdicts_by_revision"] }
 #         changes   { requirements: ["engine.bookkeeper.verdicts_by_revision",
@@ -11,6 +11,9 @@
 #         revision  { requirements: ["services.wish.revision"] }
 #         select    { requirements: ["services.wish.untested"] }
 #         tool      { requirements: ["engine.bookkeeper.verdicts_by_revision"] }
+#         commit    { requirements: ["engine.bookkeeper.verdicts_by_revision"] }
+#         variant   { requirements: ["engine.bookkeeper.verdict_names_variant"] }
+#         broken    { requirements: ["engine.bookkeeper.checksum"] }
 #     }
 # }
 #
@@ -20,22 +23,32 @@
 # register 'GOOD/book.csv', of no revision; a report of a tree never run
 # on the revision of now said '[OK]'.
 #
-# record    a run writes 'BOOK/<revision>.csv' -- '# hwut=<version>', one
-#           row per run id with its verdict, report and UTC time; the
-#           register 'BOOK/book.csv' carries no verdict. NOTE names the
-#           revision.
-# changes   'local_changes_detect' names a file: the record goes to
-#           'TMP/BOOK/<revision>+changes.csv'; NOTE adds the hint.
-# untested  the record gone: the report says '[UNTESTED]' per case, the
+# record    a run writes 'TMP/hwut-verdicts.csv' -- one line per run id
+#           with its verdict, the revision it was given on, the hwut
+#           that gave it, where it ran, its report, UTC time and check;
+#           the register 'BOOK/book.csv' carries no verdict. NOTE names
+#           the revision.
+# changes   'local_changes_detect' names a file: the lines name
+#           '<revision>+changes'; NOTE adds the hint.
+# untested  the file gone: the report says '[UNTESTED]' per case, the
 #           RESULTS line counts them, exit 4 (INCOMPLETE).
-# revision  '--revision=<R>' reads R's record: a revision never run is
-#           all UNTESTED; a run refuses the word.
-# select    '--untested' selects what has no row; beside '--fail' the two
-#           are OR'ed; beside '--pass' refused.
-# tool      THE RECORD NAMES THE TOOL THAT WROTE IT (2026-12-15, TRUST.md
-#           section 5): its 'hwut=' equals 'adm/version.py', its 'sources='
-#           the installation's digest ('hwut.about'). Said 'equal' or
+# revision  '--revision=<R>' reads the lines that name R: a revision
+#           never run is all UNTESTED; a run refuses the word.
+# select    '--untested' selects what has no line; beside '--fail' the
+#           two are OR'ed; beside '--pass' refused.
+# tool      EVERY LINE NAMES THE TOOL THAT GAVE IT (intend/75 R-8): the
+#           version of 'adm/version.py' and six signs of the
+#           installation's digest ('hwut.about'). Said 'equal' or
 #           'differs', never the values -- a value is the installation's.
+# commit    THE RUN SETS THE REVISION (intend/75 R-6): the tree moves
+#           from r1 to r2; the lines still name r1, every case is
+#           UNTESTED; a run of one case gives it a line of r2, the other
+#           keeps its line of r1.
+# variant   A RUN UNDER A VARIANT HAS ITS OWN LINE (D-112): the plain
+#           run fails, the run under '--variant' passes; both lines
+#           stand, and the plain report still says FAIL.
+# broken    a line changed by hand does not sum: said once on stderr,
+#           its case is UNTESTED; the next run writes the line anew.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -72,11 +85,8 @@ EOF
 
 mask() {                # the record's time and the run's seconds are the
                         # machine's; the version is the installation's
-    sed -E -e 's/;[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/;<time>/' \
+    sed -E -e 's/^(([^;]*;){4})[^;]*;([^;]*;[^;]*);[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z;[A-Za-z0-9_-]{6}$/\1<hwut>;\3;<time>;<check>/' \
            -e 's/[0-9]+\.[0-9]+ \[sec\]/<s> [sec]/g' \
-           -e 's/# hwut=[^ ]*/# hwut=<version>/' \
-           -e 's/sources=[0-9a-f]{16}/sources=<digest>/' \
-           -e 's/sign=[0-9a-f]{16}/sign=<sum>/' \
            -e 's/\|\|[0-9]+//' \
            -e 's/[0-9]{4}y[0-9]{2}m[0-9]{2}d [0-9]{2}h[0-9]{2}/<date>/' \
            -e 's/[0-9]{2}:[0-9]{2}:[0-9]{2}/hh:mm:ss/g'
@@ -97,24 +107,25 @@ show() {                # <file>
     else echo "    (none)"; fi
 }
 
+V=TMP/hwut-verdicts.csv
+
 case "$1" in
 record)
     conf ""; tree; cd TEST
     face $RUN
     show BOOK/book.csv
-    show BOOK/r1.csv
-    show TMP/BOOK/r1+changes.csv
+    show $V
+    ls BOOK
     ;;
 changes)
     conf '$(echo M TEST/test-a.sh)'; tree; cd TEST
     face $RUN
-    show BOOK/r1.csv
-    show TMP/BOOK/r1+changes.csv
+    show $V
     ;;
 untested)
     conf ""; tree; cd TEST
     $RUN > /dev/null 2>&1
-    rm BOOK/r1.csv
+    rm $V
     face $REPORT
     ;;
 revision)
@@ -131,18 +142,20 @@ select)
     conf ""; tree; cd TEST
     $RUN > /dev/null 2>&1
     python3 - <<'EOF'
-import re
-p = "BOOK/r1.csv"
-s = open(p).read()
-s = re.sub(r"^0\.1;true;ok;", "0.1;false;not-equivalent;", s, flags=re.M)
-s = re.sub(r"^0\.0;.*\n", "", s, flags=re.M)
-#  A RECORD MADE BY HAND IS SEALED BY HAND (intend/58 C-2): else the
-#  run reads it as changed, and its verdicts as untested (o-4).
-from hwut.engine.bookkeeper import checksum
-open(p, "w").write(checksum.sealed("..", p, s))
+#  A LINE MADE BY HAND IS SUMMED BY HAND: else the run reads it as no
+#  verdict, and its case as untested.
+from hwut.engine.bookkeeper import revision_record as record
+path, here = "TMP/hwut-verdicts.csv", "TEST"
+line_db = record.line_db_of(record.read(path, here).line_list)
+del line_db[("0.0", "")]
+old = line_db[("0.1", "")]
+line_db[("0.1", "")] = record.line_made(here, "0.1", "", "false",
+                                        old.revision, old.env,
+                                        "not-equivalent", old.time)
+record.write(path, line_db)
 EOF
-    echo "## the record: 0.0 gone, 0.1 FAIL"
-    show BOOK/r1.csv
+    echo "## the verdict file: 0.0 gone, 0.1 FAIL"
+    show $V
     echo "## --untested"
     face $LIST --untested
     echo "## --fail"
@@ -156,17 +169,60 @@ tool)
     conf ""; tree; cd TEST
     $RUN > /dev/null 2>&1
     python3 - <<'EOF'
+import base64
 from hwut.adm import version
 from hwut.auxiliary.installation import source_digest
-from hwut.engine.bookkeeper.api import record_header_db_of
-with open("BOOK/r1.csv") as handle:
-    header_db = record_header_db_of(handle.readline())
-for word, installed in (("hwut", version.string),
-                        ("sources", source_digest()[1])):
-    print("%-8s %s" % (word + "=", "equal to the installed"
-                       if header_db.get(word) == installed
-                       else "DIFFERS from the installed"))
+from hwut.engine.bookkeeper import revision_record as record
+signs = base64.urlsafe_b64encode(bytes.fromhex(source_digest()[1])).decode()[:6]
+for line in record.read("TMP/hwut-verdicts.csv", "TEST").line_list:
+    #  THE SIGNS ARE THE LAST SIX; '-' may stand among them.
+    named_version, named_signs = line.hwut[:-7], line.hwut[-6:]
+    for word, named, installed in (("version", named_version, version.string),
+                                   ("sources", named_signs, signs)):
+        print("%s %-8s %s" % (line.run, word, "equal to the installed"
+                              if named == installed
+                              else "DIFFERS from the installed"))
 EOF
+    ;;
+commit)
+    conf ""; tree; cd TEST
+    $RUN > /dev/null 2>&1
+    sed -i 's/"r1"/"r2"/' ../HWUT_ROOT/setup.conf
+    echo "## the tree is on r2 now; the file names r1"
+    show $V
+    face $REPORT
+    echo "## one case run on r2"
+    $RUN test-a.sh x > /dev/null 2>&1
+    show $V
+    face $REPORT
+    ;;
+variant)
+    conf ""
+    printf 'variants [ @OPT [ O0, O3 ] ]\n' >> HWUT_ROOT/setup.conf
+    tree; cd TEST
+    #  THE PLAIN RUN FAILS: the program says another word than its GOOD.
+    sed -i 's/echo "case $1"/echo "case $1 ${WORD:-moved}"/' test-a.sh
+    $RUN test-a.sh x > /dev/null 2>&1
+    echo "## the plain run"
+    show $V
+    #  UNDER THE VARIANT THE SAME CASE PASSES.
+    sed -i 's/ ${WORD:-moved}//' test-a.sh
+    echo "## the run under --variant=OPT.O3"
+    face $RUN test-a.sh x --variant=OPT.O3
+    show $V
+    echo "## the plain report: the plain run's verdict stands"
+    face $REPORT
+    ;;
+broken)
+    conf ""; tree; cd TEST
+    $RUN > /dev/null 2>&1
+    sed -i 's/^0\.1;;true;/0.1;;false;/' $V
+    echo "## a line changed by hand"
+    show $V
+    face $REPORT
+    echo "## the next run writes it anew"
+    $RUN > /dev/null 2>&1
+    show $V
     ;;
 esac
 echo "<hwut-end>"

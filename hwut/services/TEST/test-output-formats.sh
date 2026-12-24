@@ -68,11 +68,11 @@ case "$1" in
         page '{"b": [1, 2], "a": 1}' '2,b\n1,a\n' 'z'
         said hwut.run --plain | grep -E "^\\\$|END|^ +:|RESULTS"
         grep -v "^#" BOOK/book.csv
-        cut -d';' -f1-3 BOOK/fixture.csv | tail -n +2  # the verdicts (B-35)
+        cut -d';' -f1,3,7 TMP/hwut-verdicts.csv  # the verdicts (B-35)
         page '{"b": [1, 2], "a": 1}' '2,c\n1,a\n' 'z'
         said hwut.run --plain | grep -E "^\\\$|END|^ +:|RESULTS"
         grep -v "^#" BOOK/book.csv
-        cut -d';' -f1-3 BOOK/fixture.csv | tail -n +2 ;;
+        cut -d';' -f1,3,7 TMP/hwut-verdicts.csv ;;
     report)
         recorded
         page '{"b": [1, 2], "a": 1}' '2,c\n1,a\n' 'z'

@@ -1,12 +1,12 @@
 STATUS: 0
     RESULTS: 1 ok, 0 fail, 1 skip, <s> [sec], <s> [sec] total
-    stderr: ERROR: BOOK/r1.csv does not sum to its checksum -- sign=<sum>, the file sums to <sum>: changed since hwut wrote it => its verdicts are untested until measured again
+    stderr: ERROR: TMP/hwut-verdicts.csv: 1 line(s) do not sum to their check
+    stderr:        => no verdict of theirs is taken: untested until run
     stderr: NOTE: verdicts for revision=r1
-## TEST/BOOK/r1.csv
-    | # hwut=<version> sources=<digest> revision=r1 dir=TEST sign=<sum>
-    | run;verdict;report;time
-    | 0.0;true;ok;<time>
+## TEST/TMP/hwut-verdicts.csv
+    | run;variant;verdict;revision;hwut;env;report;time;check
+    | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
 STATUS: 0
-    TEST/BOOK/r1.csv  ok
-    RESULTS: 1 ok, 0 changed, 0 differs
+    TEST/TMP/hwut-verdicts.csv  ok
+    RESULTS: 1 ok, 0 changed
 <hwut-end>

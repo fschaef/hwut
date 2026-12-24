@@ -15,11 +15,8 @@ STATUS: 0
     |                                     ok                                     |
     stderr: NOTE: verdicts for revision=r1+changes
     stderr:       for clean revision: commit it
-## BOOK/r1.csv
-    (none)
-## TMP/BOOK/r1+changes.csv
-    | # hwut=<version> sources=<digest> revision=r1+changes dir=TEST sign=<sum>
-    | run;verdict;report;time
-    | 0.0;true;ok;<time>
-    | 0.1;true;ok;<time>
+## TMP/hwut-verdicts.csv
+    | run;variant;verdict;revision;hwut;env;report;time;check
+    | 0.0;;true;r1+changes;<hwut>;local,local;ok;<time>;<check>
+    | 0.1;;true;r1+changes;<hwut>;local,local;ok;<time>;<check>
 <hwut-end>

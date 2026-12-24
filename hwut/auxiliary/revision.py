@@ -46,7 +46,8 @@ from .         import hwucon_facade as hwucon
 from .         import command as command_line
 from .no_entry import ROOT_CONF_NAME
 
-#  'revision' becomes a file name (BOOK/<R>.csv): one line of these.
+#  'revision' stands in a cell of a verdict's line ('TMP/hwut-verdicts.csv'):
+#  one line of these.
 REVISION_RE      = re.compile(r"^[A-Za-z0-9._+-]+$")
 #  '$( <command line> )', the whole value; anything else is FIXED.
 #  THE MARK OF A REVISION WITH LOCAL CHANGES (V-5).
@@ -273,7 +274,7 @@ def obtain(root):
     if not REVISION_RE.match(revision):
         raise RevisionRefused(
             "REFUSED: 'get_data.revision' gave %r: not one line of "
-            "[A-Za-z0-9._+-] -- it names a file 'BOOK/<revision>.csv'\n"
+            "[A-Za-z0-9._+-] -- every verdict's line names it\n"
             "         => HWUT_ROOT/setup.conf" % revision)
     detected = _value("local_changes_detect",
                       value_db["local_changes_detect"], root)

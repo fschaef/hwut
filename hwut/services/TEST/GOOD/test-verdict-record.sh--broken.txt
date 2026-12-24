@@ -1,0 +1,40 @@
+## a line changed by hand
+## TMP/hwut-verdicts.csv
+    | run;variant;verdict;revision;hwut;env;report;time;check
+    | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | 0.1;;false;r1;<hwut>;local,local;ok;<time>;<check>
+STATUS: 0
+    ==============================================================================
+    
+    TEST                                                         <date>
+    ------------------------------------------------------------------------------
+    
+     * a:
+    
+            test-a.sh x ....................................................[OK]
+                      y ..............................................[UNTESTED]
+    
+    ==============================================================================
+    
+    SUMMARY:
+    
+        Fails: Untested: N: Verdict:          Directory:
+    
+                       1 2    [UNTESTED] TEST
+    
+    ------------------------------------------------------------------------------
+                                                                         (2 tests)
+    
+    ==============================================================================
+    
+    RESULTS: 1 ok, 0 fail, 1 untested
+    |                  ok                  |              untested               |
+    stderr: ERROR: TMP/hwut-verdicts.csv: 1 line(s) do not sum to their check
+    stderr:        => no verdict of theirs is taken: untested until run
+    stderr: NOTE: verdicts for revision=r1
+## the next run writes it anew
+## TMP/hwut-verdicts.csv
+    | run;variant;verdict;revision;hwut;env;report;time;check
+    | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
+<hwut-end>

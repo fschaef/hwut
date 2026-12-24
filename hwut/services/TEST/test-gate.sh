@@ -114,7 +114,7 @@ untested|named)
     ;;
 changed)
     conf r1; tree
-    sed -i '3s/;true;/;false;/' TEST/BOOK/r1.csv
+    sed -i '2s/;true;/;false;/' TEST/TMP/hwut-verdicts.csv
     face
     ;;
 register)

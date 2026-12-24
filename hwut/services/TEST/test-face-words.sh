@@ -190,7 +190,7 @@ case "$1" in
         #  of no revision -- the report says UNTESTED (V-12, V-16).
         printf 'test;choice;verdict;report;coverage\na:b.sh;one;true;ok;tok\n;two;true;ok;tok\nt.sh;;true;ok;tok\n' \
             > GOOD/result_db.csv
-        rm BOOK/book.csv BOOK/fixture.csv
+        rm BOOK/book.csv TMP/hwut-verdicts.csv
         cat GOOD/result_db.csv
         echo "== hwut.report reads it"
         face hwut.report --plain --width=60 2>&1 | grep "\[OK\]\|\[FAIL\]\|\[UNTESTED\]" | grep -v "^  *[0-9]"
@@ -420,7 +420,7 @@ PYTHON
         #  order they end, and the record's rows go by those ids.
         face hwut.run --silent --jobs=1 --deterministic < /dev/null > /dev/null 2>&1
         echo "== the revision's record: the run says 'differs', and no more"
-        cut -d';' -f1-3 BOOK/fixture.csv | tail -n +2
+        cut -d';' -f1,3,7 TMP/hwut-verdicts.csv
         echo "== hwut.report --format=tap: the shape is the reason"
         face hwut.report --format=tap 2>&1 | grep "^not ok\|^ok\|reason:"
         echo "== hwut.report: no word beside a plain difference (display D-31)"

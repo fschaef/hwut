@@ -1,0 +1,2 @@
+A verdict's line names the variants its run was made under ('--variant'), empty for none; a file holds one line per run and variant. A run under a variant never replaces the plain run's line, and a reader that selected no variant takes the plain run's verdict alone.
+intend/75 R-1, spec/75 D-2; D-112.

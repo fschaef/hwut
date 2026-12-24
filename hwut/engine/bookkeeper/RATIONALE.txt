@@ -1060,3 +1060,51 @@ GRAVEYARD B-36's signing by the root's 'sign { }' and B-37 (not signing
           the register (o-3 (b), reversed the same day). A run carrying
           a changed record's rows over with a warning (launders the
           accident), or refusing the directory (o-4 (c)).
+
+B-39  ONE VERDICT FILE PER DIRECTORY, OF THE MACHINE; EVERY LINE NAMES
+      ITS REVISION, ITS VARIANT AND ITS TOOL                (2026-12-24)
+PROBLEM   B-35 kept one file per revision, 'BOOK/<revision>.csv', meant
+          to be versioned as evidence. MEASURED on d4e0bc37: none was
+          versioned; they piled up untracked in every TEST directory,
+          one per commit a census ran on, and went into a commit by
+          accident (191 files, 2026-12-24). A run under '--variant'
+          replaced the plain run's row (D-112). The header named the
+          tool once per file, so a run by another hwut started the file
+          afresh and dropped every verdict it did not measure (V-9).
+DECISION  intend/75, spec/75 S-1, S-2. 'TMP/hwut-verdicts.csv': one line
+          per run id and variant --
+              run;variant;verdict;revision;hwut;env;report;time;check
+          held by no revision system. The RUN sets the revision
+          ('+changes' at its end where files differ). A line COUNTS for
+          whoever asks for the revision and variant it names; every
+          other run is untested ('revision_record.countable_db', the one
+          function every reader goes through). After a commit all is
+          untested until run.
+          Every line names the hwut that gave it: version and six signs
+          of the source digest. Functional safety asks of a verdict
+          which tool gave it, and only the run knows
+          ('claude/NOTE-functional-safety-2026-12-24.md').
+          Every line ends on a check of six signs over the directory
+          relative to the root and the line. A line that does not sum is
+          no verdict: said once on stderr, its run untested, the line
+          never carried into a write. The other lines of the file stand
+          -- B-38 lost the whole record to one edited row.
+          A write carries every line it does not replace byte for byte:
+          lines of another revision, of another variant, of another
+          hwut. A line whose run the register no longer knows goes.
+          Nothing is written where a face named the revision
+          ('--revision'): a verdict is given on the revision the tree is
+          on.
+          Written inside '_write_book', under the directory's lock (B-9).
+COST      The verdicts of a revision do not survive the next run on
+          another: evidence is the gate's to write (spec/75, step 2, not
+          built). The first run after this change finds every case
+          untested once. A wiped 'TMP' is the same.
+GRAVEYARD The file versioned, with a head of short hands per revision
+          (the first reading of intend/75: a tracked file every run
+          changes, a conflict per run at every merge). The file beside
+          the register in 'BOOK/' (needs an ignore line in every root).
+          The tool named once in a head (no head survives a merge, and
+          V-9's "one file, one tool" drops verdicts). One checksum per
+          file (B-38). Old records read for a while, or folded in.
+          SUPERSEDES B-35, B-38's checksum per record, V-9.

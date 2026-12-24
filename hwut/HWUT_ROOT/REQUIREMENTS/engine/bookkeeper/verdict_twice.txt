@@ -1,0 +1,2 @@
+Of two lines of one run and variant in a verdict file -- a file someone held in a revision system and merged -- the failing one is read, else the upper one; the next write leaves one line.
+intend/75 R-10; spec/75 S-1.3.

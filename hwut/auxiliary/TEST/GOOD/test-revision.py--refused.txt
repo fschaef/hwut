@@ -18,10 +18,10 @@
              'hwut-no-such-program' is no program found -- searched: 'env.path' of HWUT_ROOT/setup.conf, then PATH
              => HWUT_ROOT/setup.conf
 ## two lines
-    REFUSED: 'get_data.revision' gave 'a\nb': not one line of [A-Za-z0-9._+-] -- it names a file 'BOOK/<revision>.csv'
+    REFUSED: 'get_data.revision' gave 'a\nb': not one line of [A-Za-z0-9._+-] -- every verdict's line names it
              => HWUT_ROOT/setup.conf
 ## a slash
-    REFUSED: 'get_data.revision' gave 'feature/x': not one line of [A-Za-z0-9._+-] -- it names a file 'BOOK/<revision>.csv'
+    REFUSED: 'get_data.revision' gave 'feature/x': not one line of [A-Za-z0-9._+-] -- every verdict's line names it
              => HWUT_ROOT/setup.conf
 ## detect fails
     REFUSED: 'get_data.local_changes_detect' exited 1: $ false

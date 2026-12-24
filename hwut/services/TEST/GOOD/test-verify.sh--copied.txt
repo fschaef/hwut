@@ -1,4 +1,0 @@
-STATUS: 1
-    TEST/BOOK/r0.csv  context differs: revision=r1, the file names r0
-    RESULTS: 0 ok, 0 changed, 1 differs
-<hwut-end>

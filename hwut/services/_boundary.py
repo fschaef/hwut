@@ -285,7 +285,7 @@ def get_data_text(system):
     """
     line_list = [
         "    #  HOW THE CONFIGURATION MANAGEMENT IS ASKED (intend/53): the",
-        "    #  revision every verdict record of a run names; whether the",
+        "    #  revision every verdict of a run names; whether the",
         "    #  files differ from it ('<revision>+changes', no evidence);",
         "    #  the hint for a clean revision. A value is fixed, or a",
         "    #  '$( ... )' run by 'bash -c' beside 'HWUT_ROOT/'. Combine",

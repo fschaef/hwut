@@ -1,0 +1,18 @@
+## as written
+    head_f=True broken_n=0
+    | 1;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | 2;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | 3;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+## a cell of run 2 changed
+    head_f=True broken_n=1
+    | 1;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | 3;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+## a cell of run 3 gone
+    head_f=True broken_n=1
+    | 1;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | 2;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+## the same file, read in another directory
+    head_f=True broken_n=3
+## a first line that is not hwut's
+    head_f=False broken_n=5
+<hwut-end>

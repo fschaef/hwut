@@ -1,0 +1,65 @@
+## the tree is on r2 now; the file names r1
+## TMP/hwut-verdicts.csv
+    | run;variant;verdict;revision;hwut;env;report;time;check
+    | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
+STATUS: 0
+    ==============================================================================
+    
+    TEST                                                         <date>
+    ------------------------------------------------------------------------------
+    
+     * a:
+    
+            test-a.sh x ..............................................[UNTESTED]
+                      y ..............................................[UNTESTED]
+    
+    ==============================================================================
+    
+    SUMMARY:
+    
+        Fails: Untested: N: Verdict:          Directory:
+    
+                       2 2    [UNTESTED] TEST
+    
+    ------------------------------------------------------------------------------
+                                                                         (2 tests)
+    
+    ==============================================================================
+    
+    RESULTS: 0 ok, 0 fail, 2 untested
+    |                                  untested                                  |
+    stderr: NOTE: verdicts for revision=r2
+## one case run on r2
+## TMP/hwut-verdicts.csv
+    | run;variant;verdict;revision;hwut;env;report;time;check
+    | 0.0;;true;r2;<hwut>;local,local;ok;<time>;<check>
+    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
+STATUS: 0
+    ==============================================================================
+    
+    TEST                                                         <date>
+    ------------------------------------------------------------------------------
+    
+     * a:
+    
+            test-a.sh x ....................................................[OK]
+                      y ..............................................[UNTESTED]
+    
+    ==============================================================================
+    
+    SUMMARY:
+    
+        Fails: Untested: N: Verdict:          Directory:
+    
+                       1 2    [UNTESTED] TEST
+    
+    ------------------------------------------------------------------------------
+                                                                         (2 tests)
+    
+    ==============================================================================
+    
+    RESULTS: 1 ok, 0 fail, 1 untested
+    |                  ok                  |              untested               |
+    stderr: NOTE: verdicts for revision=r2
+<hwut-end>

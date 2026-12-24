@@ -454,6 +454,18 @@ class TestRunDispatcher(CDoorDispatcher):
         answer = self.disk_db.pop(node.file, None)
         if answer is not None: HOST_DISK_GUARD.release(answer)
 
+    def _env_of(self, node):
+        """
+        RETURN: str, where the case 'node' runs, as its verdict's line
+                names it: '<toolbox>,<host>' -- the toolbox of its place,
+                and 'local': a case runs on this machine until hosts are
+                built (intend/63 S-4);
+                None, where no place is known.
+        """
+        place_of = getattr(self.entry, "place_of", None)
+        if place_of is None: return None
+        return "%s,local" % place_of(node.file, node.choice).name
+
     def toolbox_lacking(self, file, choice):
         """
         RETURN: str, "'hwut-dev' lacks the tool 'iverilog' (podman exec ...
@@ -521,7 +533,8 @@ class TestRunDispatcher(CDoorDispatcher):
                 outcome = await run_test_held(
                     configuration,
                     Request(choice=node.choice, record=self.record,
-                            force_run=self.force_run_f),
+                            force_run=self.force_run_f,
+                            env=self._env_of(node)),
                     store=self.store,
                     provision=provision,
                     book_f=self.book_f)

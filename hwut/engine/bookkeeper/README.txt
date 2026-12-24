@@ -43,13 +43,17 @@ thing depend on WHEN and WHERE it was made? (E-36, in services/RATIONALE)
                                 own directory, beside GOOD/ (B-34); a
                                 'GOOD/book.csv' of before is read once
                                 and moved at the first write.
-    BOOK/<revision>.csv         THE VERDICTS OF A REVISION (B-35): one
-                                row per run id -- verdict, report, UTC
-                                time -- under '# hwut=<version>'.
-                                Versioned: the evidence of a release.
-    TMP/BOOK/<revision>+changes.csv
-                                the same, measured on files that differ
-                                from the revision; never versioned.
+    TMP/hwut-verdicts.csv       THE VERDICTS (intend/75): one line per
+                                run id and variant -- verdict, the
+                                revision it was given on ('+changes'
+                                where files differed), the hwut that
+                                gave it, where it ran, report, UTC time,
+                                a check. Of this machine, never
+                                versioned. A line counts for whoever
+                                asks for the revision and variant it
+                                names; every other run is untested. The
+                                evidence of a release is written by the
+                                gate, not kept here.
     TMP/store/observations.bin  THE LOCAL DATABASE. What THIS machine
                                 SAW: when, where, how long, host, pids.
                                 Transient.

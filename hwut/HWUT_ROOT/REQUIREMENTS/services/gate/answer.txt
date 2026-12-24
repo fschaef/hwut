@@ -1,2 +1,2 @@
-'hwut.gate' answers by its exit whether the revision may be released: 0 go where every case passed on it and every record of it is genuine; 1 no-go where a case failed or a record is not genuine; 4 no-go where only untested cases block.
+'hwut.gate' answers by its exit whether the revision may be released: 0 go where every case passed on it and every verdict file of it is genuine; 1 no-go where a case failed or a file is not genuine; 4 no-go where only untested cases block.
 RATIONALE E-254.

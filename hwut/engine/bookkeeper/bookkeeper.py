@@ -725,35 +725,48 @@ def _root_below_ground(directory):
         here = parent
 
 
-#  THE RECORDS ALREADY SAID TO BE CHANGED, once per process: the book is
-#  read many times in a run, the console hears it once.
-_CHANGED_REPORTED_SET = set()
+def _record_broken_said(path, broken_n, _said=set()):
+    """
+    RETURN: None. Said once per process and file on stderr: the verdict
+            file at 'path' holds 'broken_n' lines that are no verdict --
+            cells missing, or a check that does not hold.
+    """
+    if path in _said: return
+    _said.add(path)
+    sys.stderr.write(
+        "ERROR: %s: %i line(s) do not sum to their check\n"
+        "       => no verdict of theirs is taken: untested until run\n"
+        % (shown_path(os.path.relpath(path)), broken_n))
 
 
-def _record_sums_f(directory, path):
-    """
-    RETURN: True, where the record at 'path' of 'directory' sums to its
-            checksum, or stands under no root (nothing binds it)
-            False, else -- said once per process on stderr:
-            'ERROR: <path> does not sum to its checksum'.
-    """
-    from . import checksum
-    root = _root_below_ground(directory)
-    if root is None: return True
-    try:
-        with open(path, encoding="utf-8", newline="") as handle:
-            text = handle.read()
-    except OSError:
-        return True
-    kind, why = checksum.state_of(root, path, text)
-    if kind == checksum.OK: return True
-    if path not in _CHANGED_REPORTED_SET:
-        _CHANGED_REPORTED_SET.add(path)
-        sys.stderr.write("ERROR: %s does not sum to its checksum -- %s: "
-                         "changed since hwut wrote it => its verdicts are "
-                         "untested until measured again\n"
-                         % (shown_path(os.path.relpath(path)), why))
-    return False
+def _variant_text():
+    """RETURN: str, the variants '--variant' selected for this process,
+    ',' between them; '' for none: the 'variant' of a verdict's line."""
+    from ...auxiliary.command import variant_selection_text
+    return variant_selection_text()
+
+
+def _fresh_f(choice_db, key):
+    """RETURN: bool, True where the choice 'key' -- or, for an extra file
+    row of run O-64, the choice it belongs to -- was measured in this
+    process."""
+    if choice_db.get(key, {}).get("_fresh"): return True
+    split = file_row_split(key) if "//" in key else None
+    if split is None: return False
+    owner = NO_CHOICE_KEY if split[0] is None else split[0]
+    return bool(choice_db.get(owner, {}).get("_fresh"))
+
+
+def _env_of(choice_db, key):
+    """RETURN: str, where the choice 'key' ran ('<toolbox>,<host>'), as
+    its run said; None, where it said nothing. An extra file row of run
+    O-64 ran where its choice ran."""
+    env = choice_db.get(key, {}).get("_env")
+    if env is not None: return env
+    split = file_row_split(key) if "//" in key else None
+    if split is None: return None
+    owner = NO_CHOICE_KEY if split[0] is None else split[0]
+    return choice_db.get(owner, {}).get("_env")
 
 
 class Bookkeeper:
@@ -1297,105 +1310,133 @@ class Bookkeeper:
         self._overlay_record(content)
         return content
 
-    # -- THE RECORD OF THE REVISION (intend/53, B-35) --------------------
+    # -- THE VERDICT FILE (intend/75, spec/75 S-1, S-2) ------------------
     def record_place(self):
         """
-        RETURN: revision_record.CRecordPlace, where this directory's
-                verdicts stand: the revision a face ASKED ('--revision',
+        RETURN: revision_record.CRecordPlace: the verdict file of this
+                directory, and the revision a line must NAME to count --
+                the one a face ASKED ('--revision',
                 auxiliary/revision.asked_name), else the revision the
-                tree is on (auxiliary/revision.obtain), else -- under no
-                root, or a root that cannot say one -- 'unrevised'.
+                tree is on, '+changes' at its end where files differ
+                (auxiliary/revision.obtain), else -- under no root, or a
+                root that cannot say one -- 'unrevised'.
         """
         from ...auxiliary import revision as service
         from .               import revision_record
         directory = str(self.directory)
+        root      = _root_below_ground(directory)
+        path      = revision_record.path_of(directory)
+        dir_name  = revision_record.dir_name_of(directory, root)
         asked = service.asked_name()
         if asked is not None:
-            return revision_record.place_named(directory, asked)
-        root = _root_below_ground(directory)
-        if root is None:
-            return revision_record.place_of(directory, None)
-        try:
-            answer = service.obtain(root)
-        except service.RevisionRefused:
-            return revision_record.place_of(directory, None)
-        return revision_record.place_of(directory, answer)
+            return revision_record.CRecordPlace(path, asked, dir_name, True)
+        name = revision_record.UNREVISED_NAME
+        if root is not None:
+            try:
+                name = service.obtain(root).name()
+            except service.RevisionRefused:
+                pass
+        return revision_record.CRecordPlace(path, name, dir_name, False)
+
+    def _record_read(self, place):
+        """
+        RETURN: revision_record.CRecord, the verdict file at 'place'. A
+                file that holds lines which are no verdict is named once
+                per process on stderr; those lines count for nobody.
+        """
+        from . import revision_record
+        record = revision_record.read(place.path, place.dir_name)
+        if record.broken_n: _record_broken_said(place.path, record.broken_n)
+        return record
 
     def _overlay_record(self, content):
         """
-        RETURN: None. Every choice of 'content' that its revision's record
-                holds a row for gains 'verdict', 'report' and 'time' from
-                it -- the extra file rows of run O-64 too, by their key
-                '<run id>//<file>'. A record of ANOTHER hwut is read all
-                the same and marked ('_foreign_tool_f'): the next write
-                starts it afresh (V-9, one file, one tool).
+        RETURN: None. Every choice of 'content' that a line of the verdict
+                file COUNTS for -- it names the revision asked and the
+                variants selected, and its check holds -- gains 'verdict',
+                'report' and 'time' from it; the extra file rows of run
+                O-64 too, by their key '<run id>//<file>'. Every other
+                choice stays without a verdict: untested (spec/75 S-2).
         """
         from . import revision_record
-        place = self.record_place()
-        version, row_db = revision_record.read(place.path)
-        self._record_foreign_f = version is not None \
-                                 and version != revision_record.hwut_version()
+        place  = self.record_place()
+        row_db = revision_record.countable_db(
+                     self._record_read(place).line_list, place.name,
+                     _variant_text())
         if not row_db: return
-        #  A RECORD THAT DOES NOT SUM TO ITS CHECKSUM (intend/58 o-4,
-        #  ruled 2026-12-17): an error on the console, and its verdicts
-        #  default to untested -- never carried into the next write with
-        #  a fresh sum. The next write starts it afresh, as a record of
-        #  another hwut.
-        if not _record_sums_f(str(self.directory), place.path):
-            self._record_foreign_f = True
-            return
         for test_book in content.values():
             choice_db = test_book.get("choices", {})
             for key, book in choice_db.items():
                 run_key = _run_key_of(choice_db, key)
                 if run_key is None or run_key not in row_db: continue
-                row = row_db[run_key]
-                verdict = E_TestVerdict.of_text(row["verdict"])
+                line = row_db[run_key]
+                verdict = E_TestVerdict.of_text(line.verdict)
                 if verdict is None: continue
                 book["verdict"] = verdict
-                book["report"]  = row["report"]
-                book["time"]    = row["time"]
+                book["report"]  = line.report
+                book["time"]    = line.time
 
-    def _record_rows(self, content):
+    def _record_lines(self, content, standing_db, place):
         """
-        RETURN: dict, run key -> {'verdict', 'report', 'time'}, what the
-                revision's record must hold for 'content': every choice
-                with a PASS or FAIL verdict and an id. A record of another
-                hwut keeps only what was measured in this process.
+        RETURN: dict, (run, variant) -> CLine, what the verdict file must
+                hold after 'content':
+                  - a line of another revision or another variant is
+                    carried as it stands, while the register knows its
+                    run;
+                  - a choice measured in this process gets a line given
+                    NOW, for the revision of 'place' and the variants
+                    selected;
+                  - a line that counts and whose choice carries the same
+                    verdict is carried as it stands; where the choice
+                    carries none any more, the line goes.
         """
-        foreign_f = getattr(self, "_record_foreign_f", False)
-        row_db = {}
+        from . import revision_record
+        variant, result, run_key_set = _variant_text(), {}, set()
         for test_book in content.values():
             choice_db = test_book.get("choices", {})
             for key, book in choice_db.items():
-                verdict = book.get("verdict")
-                if verdict not in (E_TestVerdict.PASS, E_TestVerdict.FAIL):
-                    continue
-                if foreign_f and not book.get("_fresh"): continue
                 run_key = _run_key_of(choice_db, key)
                 if run_key is None: continue
-                row_db[run_key] = {"verdict": _verdict_text(verdict),
-                                   "report":  book.get("report") or "",
-                                   "time":    book.get("time")
-                                              or revision_record_now()}
-        return row_db
+                run_key_set.add(run_key)
+                standing = standing_db.get((run_key, variant))
+                counts_f = standing is not None \
+                           and standing.revision == place.name
+                verdict  = book.get("verdict")
+                if verdict not in (E_TestVerdict.PASS, E_TestVerdict.FAIL):
+                    if counts_f: standing_db.pop((run_key, variant))
+                    continue
+                report = book.get("report") or ""
+                if counts_f and not _fresh_f(choice_db, key) \
+                   and standing.verdict == _verdict_text(verdict) \
+                   and standing.report == report:
+                    continue
+                result[(run_key, variant)] = revision_record.line_made(
+                    place.dir_name, run_key, variant, _verdict_text(verdict),
+                    place.name, _env_of(choice_db, key), report,
+                    book.get("time"))
+        for key, line in standing_db.items():
+            if key[0] in run_key_set: result.setdefault(key, line)
+        return result
 
     def _write_record(self, content):
         """
-        RETURN: None. The revision's record rewritten from 'content' where
-                it would hold anything other than what stands.
+        RETURN: None. The verdict file rewritten from 'content' where it
+                would hold anything other than what stands. Nothing is
+                written where a face ASKED for a revision: a verdict is
+                given on the revision the tree is on, never on a named
+                one.
         """
         from . import revision_record
-        place   = self.record_place()
-        context = revision_record.context_of(
-                      str(self.directory),
-                      _root_below_ground(str(self.directory)), place)
-        version, standing = revision_record.read(place.path)
-        wanted = self._record_rows(content)
-        if wanted == standing \
-           and (not wanted or revision_record.current_f(place.path, context)):
+        place = self.record_place()
+        if place.asked_f: return
+        record   = self._record_read(place)
+        standing = revision_record.line_db_of(record.line_list)
+        wanted   = self._record_lines(content, dict(standing), place)
+        if wanted == standing and not record.broken_n \
+           and len(standing) == len(record.line_list) \
+           and (record.head_f or not wanted):
             return
-        revision_record.write(place.path, wanted, context)
+        revision_record.write(place.path, wanted)
 
     def _write_book(self, content, header_line_list=None):
         """
@@ -1468,17 +1509,19 @@ class Bookkeeper:
                     pass
 
     # -- recording ----------------------------------------------------
-    def record(self, result, configuration, goal, choice_name=None):
+    def record(self, result, configuration, goal, choice_name=None,
+               env=None):
         """RETURN: what '_record_unlocked' returns -- the same act, under
-        the directory's lock (B-9).
+        the directory's lock (B-9). 'env' says where the case ran
+        ('<toolbox>,<host>'): the verdict's line names it.
         """
         with self._act():
             return self._record_unlocked(
                        result=result, configuration=configuration,
-                       goal=goal, choice_name=choice_name)
+                       goal=goal, choice_name=choice_name, env=env)
 
     def _record_unlocked(self, result, configuration, goal,
-                         choice_name=None):
+                         choice_name=None, env=None):
         """
         RETURN: dict, the entry as written -- DECISIONS ONLY (E-20).
                 What the run merely observed -- its duration, its
@@ -1536,6 +1579,7 @@ class Bookkeeper:
         choice_book["verdict"] = entry["verdict"]
         choice_book["report"]  = entry["report"]
         _measured_now(choice_book)
+        if env is not None: choice_book["_env"] = env
         choice_book.pop("platform", None)          # P-4: never booked
         _file_rows_booked(choice_db, choice_name, result)
         self._write_book(content)

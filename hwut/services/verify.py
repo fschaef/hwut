@@ -1,60 +1,50 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: 'hwut.verify' -- are the records of verdicts what hwut wrote, in
-         the place it wrote them? (intend/58 C-3)
+PURPOSE: 'hwut.verify' -- are the verdicts what hwut wrote, in the place
+         it wrote them? (intend/58 C-3; the file of intend/75)
 
-    hwut.verify                         every record below '.'
-    hwut.verify <directory>...          every record below each
-    hwut.verify --wishlist <file>       every record of the directories
-                                        the list's targets stand in
-    hwut.verify ... --revision=<R>      the records of revision R alone,
-                                        'BOOK/<R>.csv': a release's
-                                        evidence, beside a desk's records
+    hwut.verify                         every verdict file below '.'
+    hwut.verify <directory>...          every verdict file below each
+    hwut.verify --wishlist <file>       the verdict files of the
+                                        directories the list's targets
+                                        stand in
+    hwut.verify ... --revision=<R>      only the files that hold a line
+                                        naming revision R
 
-A RECORD is 'TEST/BOOK/<revision>.csv': the verdicts of one revision,
-under a first line that names the tool, the installation, the revision
-and the directory, and ends on a checksum:
+A VERDICT FILE is 'TEST/TMP/hwut-verdicts.csv': one line per run and
+variant, each naming the revision it was given on and the hwut that gave
+it, and ending on a check (engine/bookkeeper/revision_record.py):
 
-    # hwut=2.0.0a2 sources=318015fddc570dc7 revision=2406afd dir=services/TEST sign=3f0c9a1e7b25d460
+    run;variant;verdict;revision;hwut;env;report;time;check
 
-THE REGISTER 'TEST/BOOK/book.csv' is no record: it holds ids, not
-verdicts, carries no checksum and is not verified (intend/58 o-3).
+THE REGISTER 'TEST/BOOK/book.csv' holds ids, not verdicts, and is not
+verified (intend/58 o-3).
 
-THE CHECKSUM ('sign=') is the sha256 of the record's path relative to the
-root and its text, CR LF read as LF (engine/bookkeeper/checksum.py). It
-tells a file changed or moved BY ACCIDENT. It proves nothing against
-intent: the formula is public (intend/58 K-1). A signature, where one is
-needed, is made outside hwut.
+THE CHECK is six signs over the directory relative to the root and the
+line. It tells a line changed or moved BY ACCIDENT -- a line copied into
+another directory's file does not sum. It proves nothing against intent:
+the formula is public (intend/58 K-1). A signature, where one is needed,
+is made outside hwut.
 
-ONE LINE PER RECORD, in path order:
+ONE LINE PER FILE, in path order:
 
-    ok                  the record sums to its 'sign=' and stands where
-                        its first line says
-    changed             the record does not sum to its 'sign=', or
-                        carries none: a row or the first line was changed
-                        after hwut wrote it, it was moved, or it was
-                        written before intend/58
-    context differs     the first line names another revision than the
-                        file, or another directory than where it stands:
-                        copied or moved
-    no header           not a record of hwut 2
+    ok                  every line sums to its check
+    changed             lines do not sum, or have not their nine cells:
+                        changed after hwut wrote them, or copied from
+                        another directory. Their count is said
+    no header           the first line is not hwut's: not a verdict file
+                        of this hwut
 
 A REVISION NAMED BY HAND ('get_data.revision' fixed, "LUCA") binds a
-name, not a state: its records are checked, and their line says so.
-
-NO CHECKOUT: the revision pins the GOOD files -- they are versioned in it
--- so a record is checked by its sum and its context alone, every old
-revision's included. 'sources=' names the installation that measured;
-it is shown by the record, not judged: an old revision was measured by
-an old hwut.
+name, not a state: its files are checked, and their line says so.
 
 EXIT STATUS:
 
-    0  every record selected is 'ok'
-    1  any record is not
+    0  every file selected is 'ok'
+    1  any file is not
     2  refused: no root
-    3  no record selected
+    3  no file selected
 ______________________________________________________________________________
 """
 import glob
@@ -66,8 +56,9 @@ from ._exit    import E_ExitCode
 from .lib.face import Refused, Empty, answered, write_refusal
 from hwut.auxiliary import revision
 from hwut.auxiliary.shown_path import shown_path
-from hwut.engine.bookkeeper.api import (BOOK_DIRECTORY_NAME, checksum,
-                                        record_header_db_of, record_split)
+from hwut.auxiliary.no_entry import TRANSIENT_DIRECTORY_NAME
+from hwut.engine.bookkeeper.api import (VERDICT_FILE_NAME,
+                                        record_dir_name_of, record_read)
 from hwut.engine.orchestrator.exploration.tree_explorer \
      import RootConfMissing, root_conf_directory
 
@@ -80,12 +71,9 @@ HELP  = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip() \
 #  WHAT HWUT NEVER ENTERS looking for records: its own scratch, the
 #  recordings, the nominals.
 _SKIPPED_NAME_SET = {"TMP", "OUT", "GOOD", "__pycache__"}
-#  THE REGISTER beside the records is no record (intend/58 o-3).
-REGISTER_NAME     = "book.csv"
 
 OK         = "ok"
 CHANGED    = "changed"
-DIFFERS    = "context differs"
 NO_HEADER  = "no header"
 
 
@@ -135,49 +123,40 @@ def _wishlist_directory_list(file_name):
     return result
 
 
-def _record_path_list(directory, revision=None):
+def _record_path_list(directory):
     """
-    RETURN: list of str, every record 'BOOK/<revision>.csv' at or below
-            'directory' -- of 'revision' alone, where it is not None --,
-            the register left out, sorted.
+    RETURN: list of str, every verdict file 'TMP/hwut-verdicts.csv' at or
+            below 'directory', sorted.
     """
     result = []
-    for here, name_list, file_list in os.walk(directory):
+    for here, name_list, _ in os.walk(directory):
+        path = os.path.join(here, TRANSIENT_DIRECTORY_NAME, VERDICT_FILE_NAME)
+        if os.path.isfile(path): result.append(path)
         name_list[:] = sorted(n for n in name_list
                               if n not in _SKIPPED_NAME_SET
                               and not n.startswith("."))
-        if os.path.basename(here) != BOOK_DIRECTORY_NAME:
-            continue
-        result.extend(os.path.join(here, name) for name in sorted(file_list)
-                      if name.endswith(".csv") and name != REGISTER_NAME
-                      and (revision is None or name == revision + ".csv"))
     return result
 
 
-def _finding(path, root, hand_named_f):
+def _finding(path, root, hand_named_f, revision_name=None):
     """
-    RETURN: CFinding, what the record at 'path' under 'root' is.
+    RETURN: CFinding, what the verdict file at 'path' under 'root' is;
+            None, where 'revision_name' is asked for and no line of the
+            file names it.
     """
-    shown = shown_path(os.path.relpath(path))
-    part  = record_split(path)
-    if part is None:
-        return CFinding(shown, NO_HEADER, "cannot be read")
-    header_line, body = part
-    header_db = record_header_db_of(header_line)
-    if not header_db.get("hwut") or "revision" not in header_db:
-        return CFinding(shown, NO_HEADER, "not a record of hwut 2")
-    file_revision = os.path.basename(path)[:-len(".csv")]
-    if header_db["revision"] != file_revision:
-        return CFinding(shown, DIFFERS, "revision=%s, the file names %s"
-                        % (header_db["revision"], file_revision))
-    standing = shown_path(os.path.relpath(os.path.realpath(os.path.dirname(
-                   os.path.dirname(path))),
-                   os.path.realpath(root))).replace(os.sep, "/")
-    if header_db.get("dir") != standing:
-        return CFinding(shown, DIFFERS, "dir=%s, the record stands in %s"
-                        % (header_db.get("dir"), standing))
-    kind, why = checksum.state_of(root, path, header_line + "\n" + body)
-    if kind != checksum.OK: return CFinding(shown, CHANGED, why)
+    shown    = shown_path(os.path.relpath(path))
+    dir_name = record_dir_name_of(os.path.dirname(os.path.dirname(path)),
+                                  root)
+    record   = record_read(path, dir_name)
+    if revision_name is not None \
+       and all(line.revision != revision_name for line in record.line_list) \
+       and record.head_f and not record.broken_n:
+        return None
+    if not record.head_f:
+        return CFinding(shown, NO_HEADER, "not a verdict file of hwut")
+    if record.broken_n:
+        return CFinding(shown, CHANGED, "%i line(s) do not sum to their "
+                        "check" % record.broken_n)
     return CFinding(shown, OK,
                     "hand-named revision: a name, not a state"
                     if hand_named_f else "")
@@ -197,21 +176,26 @@ def do(request):
     for directory in directory_list:
         if not os.path.isdir(directory):
             raise Refused("REFUSED: no such directory '%s'" % directory)
-        path_list.extend(_record_path_list(directory, request.revision))
+        path_list.extend(_record_path_list(directory))
     path_list = sorted(set(os.path.realpath(p) for p in path_list))
-    if not path_list:
-        raise Empty("EMPTY: no record 'BOOK/%s.csv' below %s"
-                    % (request.revision or "<revision>",
-                       ", ".join("'%s'" % d for d in directory_list)))
     result, root_db = [], {}
     for path in path_list:
         try:
-            root = root_conf_directory(os.path.dirname(path))
+            #  THE TEST DIRECTORY, not its 'TMP': hwut's scratch is no
+            #  ground a root is looked up from.
+            root = root_conf_directory(os.path.dirname(os.path.dirname(path)))
         except RootConfMissing as error:
             raise Refused("REFUSED: %s" % error) from error
         if root not in root_db:
             root_db[root] = revision.hand_named_f(root)
-        result.append(_finding(path, root, root_db[root]))
+        finding = _finding(path, root, root_db[root], request.revision)
+        if finding is not None: result.append(finding)
+    if not result:
+        raise Empty("EMPTY: no verdict file '%s/%s'%s below %s"
+                    % (TRANSIENT_DIRECTORY_NAME, VERDICT_FILE_NAME,
+                       (" with a line of revision %s" % request.revision)
+                       if request.revision else "",
+                       ", ".join("'%s'" % d for d in directory_list)))
     return result
 
 
@@ -224,12 +208,10 @@ def _printed(finding_list, write):
     for finding in finding_list:
         write("%-*s  %s%s" % (width, finding.path, finding.kind,
                               (" -- %s" % finding.detail)
-                              if finding.detail and finding.kind != DIFFERS
-                              else (": %s" % finding.detail
-                                    if finding.detail else "")))
+                              if finding.detail else ""))
     count = lambda kind: sum(1 for f in finding_list if f.kind == kind)
-    write("RESULTS: %i ok, %i changed, %i differs%s"
-          % (count(OK), count(CHANGED), count(DIFFERS),
+    write("RESULTS: %i ok, %i changed%s"
+          % (count(OK), count(CHANGED),
              (", %i no header" % count(NO_HEADER)) if count(NO_HEADER)
              else ""))
     return E_ExitCode.OK if count(OK) == len(finding_list) \

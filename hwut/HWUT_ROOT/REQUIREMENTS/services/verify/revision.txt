@@ -1,2 +1,2 @@
-'hwut.verify --revision=<R>' judges the records of revision R alone, 'BOOK/<R>.csv': a release's evidence beside a desk's records of other revisions.
-RATIONALE E-249.
+'hwut.verify --revision=<R>' judges only the verdict files that hold a line naming revision R; where none does, nothing is selected: exit 3.
+RATIONALE E-249; spec/75 S-2.

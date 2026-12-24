@@ -1,9 +1,8 @@
-## TEST/BOOK/r1.csv
-    | # hwut=<version> sources=<digest> revision=r1 dir=TEST sign=<sum>
-    | run;verdict;report;time
-    | 0.0;true;ok;<time>
-    | 0.1;true;ok;<time>
+## TEST/TMP/hwut-verdicts.csv
+    | run;variant;verdict;revision;hwut;env;report;time;check
+    | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
 STATUS: 0
-    TEST/BOOK/r1.csv  ok
-    RESULTS: 1 ok, 0 changed, 0 differs
+    TEST/TMP/hwut-verdicts.csv  ok
+    RESULTS: 1 ok, 0 changed
 <hwut-end>

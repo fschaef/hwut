@@ -19,11 +19,9 @@ STATUS: 0
     | test;choice;stain;test_id;choice_id
     | test-a.sh;x;;0;0
     | ;y;;0;1
-## BOOK/r1.csv
-    | # hwut=<version> sources=<digest> revision=r1 dir=TEST sign=<sum>
-    | run;verdict;report;time
-    | 0.0;true;ok;<time>
-    | 0.1;true;ok;<time>
-## TMP/BOOK/r1+changes.csv
-    (none)
+## TMP/hwut-verdicts.csv
+    | run;variant;verdict;revision;hwut;env;report;time;check
+    | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
+book.csv
 <hwut-end>
