@@ -62,6 +62,7 @@ hwut.sanitize.propose        EXAMPLE    ok
 hwut.sanitize.remark         -          ok
 hwut.sanitize.remove         -          ok
 hwut.sanitize.rename         -          ok
+hwut.sanitize.revision_system -          ok
 hwut.sanitize.root           -          ok
 hwut.sanitize.run            -          ok
 hwut.sanitize.unlink_good    -          ok
