@@ -1,4 +1,4 @@
 $ move_caps b/TEST/hwut.conf far   [exit 1]
-    REFUSED: move_caps b/TEST/hwut.conf far -- b/TEST/hwut.conf: caps name 'board'; its tests run on 'far', 'local' -- write the blocks per platform yourself
-SUCCESS: caps for another platform are said once and healed.
+    REFUSED: move_caps b/TEST/hwut.conf far -- b/TEST/hwut.conf: caps name 'board', which nobody defines; its tests need 'far', 'local' -- write the blocks per toolbox yourself
+SUCCESS: caps for a toolbox nobody defines are said once and healed.
 <hwut-end>

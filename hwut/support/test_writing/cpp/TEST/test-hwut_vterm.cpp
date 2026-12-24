@@ -1,6 +1,6 @@
 /* @hwut {
  *     title:      "A terminal's screen read by a test: libvterm, loaded at run time."
- *     requires:   ["libvterm"]
+ *     tools:   ["libvterm"]
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
  *         attributes { requirements: ["test_writing_support.cpp.vterm"] }

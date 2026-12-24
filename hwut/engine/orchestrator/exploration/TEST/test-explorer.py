@@ -153,11 +153,11 @@ def test_resolve():
                        '#     title:   "tolerances"\n'
                        '#     tolerance { numeric_ratio: 0.01 }\n'
                        '#     pype:    "strip.pype"\n'
-                       '#     caps { platform { local { timeout_sec: 30, network: false } } }\n'
+                       '#     caps { toolbox { local { timeout_sec: 30, network: false } } }\n'
                        '#     choices {\n'
                        '#         one { }\n'
                        '#         two { tolerance { numeric_ratio: 0.05 }\n'
-                       '#               caps { platform { local { timeout_sec: 5 } } } }\n'
+                       '#               caps { toolbox { local { timeout_sec: 5 } } } }\n'
                        '#     }\n'
                        '# }\n',
     })

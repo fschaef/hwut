@@ -1,4 +1,6 @@
-$ (xyz/inner/TEST) hwut.play --exclude-platform linux test-x.sh   [exit 2]
-    REFUSED: CONFIGURATION: xyz/hwut.conf requires 'xyz'; no platform of HWUT_ROOT/setup.conf offers it => a platform announcing it, or leave it out of the wish (play another directory)
-SUCCESS: refused before the run, named; outside the wish silent.
+$ (xyz/inner/TEST) hwut.play --exclude-toolbox linux test-x.sh   [exit 2]
+    NOTE  --exclude-toolbox linux: no test below needs it -- nothing is taken out
+    ERROR: test-x.sh -- no toolbox promises 'xyz'
+           => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+SUCCESS: said, the tool named; outside the wish silent.
 <hwut-end>

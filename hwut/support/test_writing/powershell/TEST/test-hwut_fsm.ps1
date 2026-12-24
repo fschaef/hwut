@@ -10,7 +10,7 @@
 #         report    { requirements: ["test_writing_support.powershell.fsm"] }
 #         syntax    { requirements: ["test_writing_support.powershell.fsm"] }
 #     }
-#     caps { platform { linux { file_size_mb: 2097152 } } }
+#     caps { toolbox { linux { file_size_mb: 2097152 } } }
 #     interactive: true
 # }
 #

@@ -1,8 +1,8 @@
 // @hwut {
 //     title:     "Demo: a terminal program's screen, as a person sees it"
-//     requires:  ["libvterm"]
+//     tools:  ["libvterm"]
 //     build     { framework: "make", target: "%.exe"
-//                 caps { platform { linux { file_size_mb: 256 } } } }
+//                 caps { toolbox { linux { file_size_mb: 256 } } } }
 //     tolerance { regions:    false
 //                 comment:    false
 //                 whitespace: false }

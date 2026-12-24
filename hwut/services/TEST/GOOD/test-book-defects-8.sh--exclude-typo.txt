@@ -1,4 +1,4 @@
-$ hwut.run --plain --exclude-platform nosuch [exit 1]
-NOTE  --exclude-platform nosuch: no directory below requires it -- nothing is taken out
+$ hwut.run --plain --exclude-toolbox nosuch [exit 1]
+NOTE  --exclude-toolbox nosuch: no test below needs it -- nothing is taken out
 NOTE: verdicts for revision=fixture
 <hwut-end>

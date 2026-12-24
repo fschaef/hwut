@@ -1,11 +1,11 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: 'hwut.sanitize.move_caps' -- every caps block of a carrier naming a platform its tests do not run on, made one of the platform they run on (run O-58).
+PURPOSE: 'hwut.sanitize.move_caps' -- every caps block of a carrier that names a toolbox nobody defines, made one of the toolbox that serves its tests (run O-58).
 
     hwut.sanitize.move_caps <concerned entity> [--directory=<path>]
 
-    <dir>/<file> <platform>   (run O-58)
+    <dir>/<file> <toolbox>   (run O-58)
 
 TOUCHES the carrier -- a test's header or its directory's hwut.conf --
 and nothing else.

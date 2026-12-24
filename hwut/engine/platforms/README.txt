@@ -2,9 +2,11 @@
 ENGINE/PLATFORMS -- WHERE TEST APPLICATIONS RUN
 ============================================================================
 
-Status:  plan/50 PF-1, PF-C: the Platform class, 'local' and 'container'
-         on it; a container is a TOOLBOX (U-60): the applications run
-         here, the tools they call in the container. In a run the steps
+Status:  plan/50 PF-1; intend/63 S-1c: the Platform class; on it a TOOL
+         that is launched for a run ('launched_tool.py'), a board, a
+         remote host. The applications run here; a tool they call in a
+         container is reached by the words of 'HWUT_ROOT/tools.conf', and
+         this package knows of no container then. In a run the steps
          are TASKS of the run plan (plan/50 PF-3): the check also
          before the run (a platform not available refuses it), setup,
          launch and shutdown when the scheduler starts them; 'hwut.play'
@@ -17,14 +19,17 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
                     kind_tuple(), LOCAL
     platform.py     Platform, E_PlatformStage, E_PlatformFailure,
                     CStepResult
-    local.py        Local: every step passes, nothing laid over
-    container.py    Container: podman or docker as a toolbox -- the
-                    image built from its recipe where it does not stand,
-                    started idle with the project's root mounted at its
-                    own path, one stand-in per program of its tools;
-                    also 'engine' and 'root_of', which 'hwut.dev.podman.*'
-                    take from here; 'role' -- "toolbox" (default)
-                    or "host"
+    launched_tool.py LaunchedTool: a tool of 'tools.conf' with a 'launch' --
+                    a container that holds others -- for one run: its own
+                    probe, its '$( )' scripts, then the probes of the held
+                    tools the run asks for ('lacking_db'); 'run_word()',
+                    what '%{run}' stands for
+    local.py        Local: every step passes
+    container.py    Container: the container a remote host stands in
+                    ('role: "host"') -- the image built from its recipe
+                    where it does not stand, started idle with the
+                    project's root mounted at its own path; also 'engine'
+                    and 'root_of', which 'hwut.dev.podman.*' take from here
     board.py        Board: hardware in the loop -- no step of its own,
                     the entry's scripts alone ('check' required); one
                     job ('job_n'); its tools this machine's (run O-49)
@@ -51,7 +56,7 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
 
 A PLATFORM IS ONE OBJECT, WALKED THROUGH ITS STEPS
 
-    platform = platforms.of(name, spec, program_tuple, root)
+    platform = platforms.of(name, spec, root)
                                                 # stage UNPREPARED
 
     step            from        to           fails as
@@ -69,19 +74,22 @@ fails leaves the stage. ACTIVE lasts until the last instance launched is
 shut down. 'provided()' is check and then setup, for a caller that walks
 the steps itself.
 
-A PLATFORM'S PARTICULARITIES ARE SCRIPTS (run O-56): every platform,
-'local' included (O-57), takes one command per step in its entry, the step's name as the
+A PLATFORM'S PARTICULARITIES ARE SCRIPTS (run O-56): every kind takes one
+command per step in its entry, the step's name as the
 key -- 'check', 'setup', 'launch', 'shutdown', 'teardown'. Check, setup
 and launch run theirs after the kind's own step, where it passed;
 shutdown and teardown before it. A script runs where the platform's work
-is: on an ssh host, in its 'root' there; for 'local', a board and a
-container, here, in the project's root. A platform whose entry states no
-script -- 'local' by default -- has no step planned: its steps pass. Exit other than 0 fails the step as its name
+is: on an ssh host, in its 'root' there; for a board and a container,
+here, in the project's root. Exit other than 0 fails the step as its name
 says, the command's exit and last line the remedy, its output in
 'TMP/platform-<name>.log'. A 'check' script is asked any number of
 times, at any stage (U-75): it states whether the platform can be had and
 changes nothing. The table below is each kind's own step.
 
+    tool        check     its own 'probe', on this host
+                setup, launch, shutdown, teardown
+                          the scripts of its entry; after the launch the
+                          probes of the held tools that the run asks for
     container   check     the engine on PATH and the image standing, or
                           a recipe file to build it from
                 setup     the image built where the check saw none --
@@ -89,11 +97,8 @@ changes nothing. The table below is each kind's own step.
                           ONCE
                 launch    the container started, idle: the root mounted at
                           its own path and the working directory, the user
-                          kept, HOME at /tmp; a stand-in per program in
-                          '<tmp>/hwut-<platform>-<pid>-<instance>/':
-                            exec <engine> exec -i -w "$PWD" <container> \
-                                 <program> "$@"
-                shutdown  the container removed, the stand-ins with it
+                          kept, HOME at /tmp
+                shutdown  the container removed
                 teardown  nothing
     host        check, setup  as 'container'
                 launch    the container started, then the daemon in it
@@ -114,19 +119,12 @@ changes nothing. The table below is each kind's own step.
                           the code to test is the 'setup' script's
                 launch    the daemon started over ssh
                 shutdown  the daemon told to end, the connection closed
-    local       nothing of its own: its entry's scripts alone, none
-                by default (O-57); a test naming no platform is its
+    local       nothing: a test that needs no tool is its
 
-'env_overlay(instance)' is what an application of the platform runs
-under: for a container, PATH led by the stand-ins' directory. The
-orchestrator lays it over every call of such an application -- build,
-deploy, execute -- and over nothing else.
-
-WHAT A STAND-IN CANNOT DO, said rather than hidden: a path outside the
-mounted root does not exist in the container; the caller's environment
-does not reach the tool (its working directory does); stdin passes, a
-terminal does not. A tool's probe ('HWUT_ROOT/tools.rst') is not run in
-the container yet: a declared tool is taken as there.
+WHAT A CONTAINER'S TOOL CANNOT DO, said rather than hidden: a path outside
+the mounted root does not exist in it; the caller's environment does not
+reach the tool (its working directory does); stdin passes, a terminal does
+not.
 
 'is_ready()' (PF-3) stands on every platform: the base answers from
 'check' -- the kind's and the entry's script; a container adds its image

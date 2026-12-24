@@ -65,8 +65,8 @@ class Ssh(DaemonTalk, Platform):
     KIND      = "ssh"
     KEY_TUPLE = KEY_TUPLE
 
-    def __init__(self, name, spec, program_tuple=(), root=None):
-        super().__init__(name, spec, program_tuple, root)
+    def __init__(self, name, spec, root=None):
+        super().__init__(name, spec, root)
         self.system  = spec.get("system")
         self.program = None
 

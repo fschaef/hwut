@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: annotated tree"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { platform { linux { memory_mb: 2048 } } } }
+//                  caps { toolbox { linux { memory_mb: 2048 } } } }
 //     choices {
 //         comments  { requirements: ["test_writing_support.verilog.hwucon"] }
 //         own-keys  { requirements: ["test_writing_support.verilog.hwucon"] }

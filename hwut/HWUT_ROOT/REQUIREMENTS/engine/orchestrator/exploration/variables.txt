@@ -1,0 +1,2 @@
+'%{choice}', '%{call.<tool>}' and '%{probe.<tool>}' are variables of hwut in 'execute', a language's 'interpreter' and a directory's handlers: a test names a tool, and 'HWUT_ROOT/tools.conf' says how it is started. A name that is no variable there, a tool the case does not state, and '%{choice}' without choices are refused at the reading, with their place. What a case needs is the union of what its language, its directories, itself and its choice state.
+Ruled 2026-12-23 and 2026-12-24; intend/63 H-23, H-25, H-33, H-35, H-41, H-42, H-43 (spec/63 D-4, D-5).

@@ -1,0 +1,15 @@
+$ hwut.tools.probe    [exit 0]
+    local
+        awk            ready
+    cave
+        cage           ready
+          awk            ready
+          saw            ready
+          rasp           ready
+  up.txt: up down
+$ hwut.tools.probe saw   [exit 0]
+    cave
+        cage           ready
+          saw            ready
+  up.txt: up down
+<hwut-end>

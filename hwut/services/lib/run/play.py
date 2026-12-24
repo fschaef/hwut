@@ -96,7 +96,6 @@ EXIT STATUS (E-1, services/_exit.py):
     3  EMPTY    the choice produced no output to read
 ______________________________________________________________________________
 """
-from hwut.auxiliary.shown_path import shown_path
 from hwut.auxiliary.terminal import is_terminal
 import asyncio
 import os
@@ -105,20 +104,16 @@ import sys
 from ..viewers.tui import TuiDisplay
 from ....engine.orchestrator.exploration import selection
 from ....engine.orchestrator.exploration.tree_explorer import (
-                                                       RootConfMissing,
-                                                       ascended_spec,
-                                                       root_conf_directory)
+                                                       RootConfMissing)
+from .play_place import CPlayPlaces
 from ....engine.orchestrator.run.adapter import (
                                                        test_configuration_of)
 from ....engine.orchestrator.plan import confinement
-from ....engine.orchestrator.plan.place import place_after, place_of
-from ....engine.operations.configuration import configuration_with_env
 from   hwut.engine.orchestrator.exploration.task_list \
                                                    import SelectionError
 from   hwut.engine.orchestrator.exploration.task_list_query \
                                                    import CTestTaskListQuery
-from ....engine.orchestrator.plan.wish import (LOCAL_PLATFORM,
-                                                           PLATFORM_HELP,
+from ....engine.orchestrator.plan.wish import (PLATFORM_HELP,
                                                            PLATFORM_USAGE_TOKEN_TUPLE,
                                                            PLATFORM_WORD_TUPLE,
                                                            WishError, parse_wish,
@@ -280,6 +275,18 @@ def main(argv=None, write=None):
         return _play_all(directory, wish, decision, word_list, plain_f,
                          stderr_f,
                          raw_f, pyped_f, write)
+    return _play_one(directory, wish, decision, word_list, plain_f,
+                     stderr_f, raw_f, pyped_f, write)
+
+
+def _play_one(directory, wish, decision, word_list, plain_f, stderr_f,
+              raw_f, pyped_f, write):
+    """
+    RETURN: E_ExitCode, what the play of the ONE case that 'word_list' names
+            in 'directory' came to; REFUSED where it names none or several;
+            FAULT where the directory cannot be read; EMPTY where the case is
+            outside the wish.
+    """
     if not word_list or len(word_list) > 2:
         write("REFUSED: 'hwut.play' plays ONE test, and one choice of "
               "it: <test-app> [<choice>]")
@@ -309,60 +316,60 @@ def main(argv=None, write=None):
     case = _settled_case(result.app_set, wish, source_file, choice_name,
                          directory, write)
     if case is _REFUSED: return E_ExitCode.REFUSED
+    places = CPlayPlaces(directory, decision, result.app_set, write)
+    if not _inside_wish((case,), places, write): return E_ExitCode.EMPTY
     try:
-        return _play_case(case, result, found, directory, decision, wish,
+        return _play_case(case, result, found, directory, places, wish,
                           plain_f, stderr_f, raw_f, pyped_f, write)
     except DirectoryBusy as error:
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED
+    finally:
+        places.shut()
 
 
-def _play_case(case, result, found, directory, decision, wish, plain_f,
+def _play_case(case, result, found, directory, places, wish, plain_f,
                stderr_f, raw_f, pyped_f, write, frame_f=True):
     """
-    RETURN: E_ExitCode, what '_play' came to for 'case', on its platform --
-            started for it, and shut down after it.
+    RETURN: E_ExitCode, what '_play' came to for 'case', at its place.
             REFUSED, where the case may not play: a cap that cannot be
             enforced, or no place to run -- said.
 
-    'decision' is the directory's ('_directory_decided'), 'frame_f' as
-    '_play' takes it. Raises DirectoryBusy.
+    'places' are the play's (CPlayPlaces); where 'frame_f' -- a play of one
+    case -- what the case needs is launched here. Raises DirectoryBusy.
     """
     app_set = result.app_set
     app     = app_set.app_db[case.source_file]
     name    = case.source_file if case.choice is None \
               else "%s %s" % (case.source_file, case.choice)
-    place   = place_of(decision, app_set, case.source_file)
     #  AN UNENFORCEABLE CAP REFUSES THE PLAY (exploration R-48): a play
     #  RUNS the application, as unconfined as a run would; '--ignore'
     #  tolerates it, as on the run.
     reason  = confinement.refusal_of(app_set, case.source_file, case.choice,
-                                     wish.ignored_cap_tuple) or place.text
+                                     wish.ignored_cap_tuple)
     if reason is not None:
         for line in confinement.refusal_line_list(name, reason): write(line)
         return E_ExitCode.REFUSED
-    #  THE CAPS ARE READ FOR THE APPLICATION'S PLATFORM (plan/50 PF-5).
-    away_f        = place.name != LOCAL_PLATFORM
-    spec          = app_set.directory_spec
+    #  WHERE IT RUNS, AND WHAT IT CALLS (spec/63 sections 3, 5).
+    if frame_f: places.launch([(case.source_file, case.choice)])
+    nowhere = places.no_place_line_list(case.source_file, case.choice)
+    if nowhere:
+        for line in nowhere: write(line)
+        return E_ExitCode.REFUSED
+    spec = app_set.directory_spec
+    toolbox_of, tool_word_db_of = places.words.of_application(
+                                                         case.source_file)
     configuration = test_configuration_of(
                         app, os.path.abspath(directory),
                         language_setup=spec.language_setup,
                         free_disk_min_mb=spec.free_disk_min_mb,
-                        platform=place.name if away_f else None)
-    platform = _started(place, directory, name, write) if away_f else None
-    if away_f and platform is None: return E_ExitCode.REFUSED
-    try:
-        #  ITS TOOLBOX IS LAID OVER THE PLAY'S CALLS (plan/50 PF-C).
-        if platform is not None:
-            configuration = configuration_with_env(configuration,
-                                                   platform.env_overlay())
-        return asyncio.run(_play(configuration, case.choice,
-                                 found.bookkeeper_db["."],
-                                 plain_f, stderr_f, raw_f, pyped_f, write,
-                                 case=case, app=app, directory_spec=spec,
-                                 frame_f=frame_f))
-    finally:
-        if platform is not None: _shut(platform, write)
+                        toolbox_of=toolbox_of,
+                        tool_word_db_of=tool_word_db_of)
+    return asyncio.run(_play(configuration, case.choice,
+                             found.bookkeeper_db["."],
+                             plain_f, stderr_f, raw_f, pyped_f, write,
+                             case=case, app=app, directory_spec=spec,
+                             frame_f=frame_f, places=places))
 
 
 def _directory_decided(directory, wish, write):
@@ -375,8 +382,7 @@ def _directory_decided(directory, wish, write):
             NOTE said).
     """
     from ....engine.orchestrator.plan.bubble import (
-        NOT_RUN, PlatformRefused, directory_unoffered_text,
-        governing_decision, missing_text)
+        NOT_RUN, PlatformRefused, governing_decision)
     try:
         decision = governing_decision(directory, wish)
     except PlatformRefused as error:
@@ -385,53 +391,9 @@ def _directory_decided(directory, wish, write):
     except RootConfMissing:
         return None, None
     if decision.state != NOT_RUN: return decision, None
-    #  A PLATFORM MISSING (ruled 2026-11-26): refused, with the words
-    #  that take it out. NO DEFINED PLATFORM OFFERS WHAT IT REQUIRES: a
-    #  configuration error (platforms P-2, P-5, ruled 2026-12-01).
-    refusal = missing_text(((decision.platform, decision.why),)) \
-              if decision.reason == "reachable" \
-              else directory_unoffered_text(
-                       decision, root_conf_directory(directory),
-                       "play another directory")
-    if refusal is not None:
-        write("REFUSED: %s" % refusal)
-        return None, E_ExitCode.REFUSED
     write("NOTE  %s" % decision.text)
     write("nothing played: the directory is not run here")
     return None, E_ExitCode.EMPTY
-
-
-def _started(place, directory, name, write):
-    """
-    RETURN: Platform, the one 'place' names, checked, set up and LAUNCHED:
-            its toolbox stands until its 'shutdown' (plan/50 PF-C).
-            None, where it cannot be had, or a tool of the case 'name' is
-            missing inside it (U-43) -- said, and nothing left standing.
-    """
-    from ....engine.orchestrator.plan.bubble import platform_of
-    top      = root_conf_directory(directory)
-    platform = platform_of(ascended_spec(top)[0].platform_tuple or (),
-                           place.name, top)
-    started  = platform.provided(write)
-    if started.good_f: started = platform.launch()
-    after    = place_after(place, platform, started)
-    if after.reason is None: return platform
-    if not started.good_f:
-        write("REFUSED: %s" % after.text)
-        if started.log_path:
-            write("         See %s" % shown_path(started.log_path))
-        return None
-    write("REFUSED: %s -- %s" % (name, after.text))
-    _shut(platform, write)
-    return None
-
-
-def _shut(platform, write):
-    """RETURN: None. 'platform' shut down; a failure said as a NOTE."""
-    ended = platform.shutdown()
-    if not ended.good_f:
-        write("NOTE  platform '%s': %s -- %s"
-              % (platform.name, ended.failure.value, ended.remedy))
 
 
 def _faults_spare(fault_tuple, app_set, wanted_tuple, write):
@@ -514,22 +476,40 @@ def _play_all(directory, wish, decision, word_list, plain_f, stderr_f,
     #  first, 'on_exit' once after the last -- as a run frames them.
     here           = os.path.abspath(directory)
     directory_spec = result.app_set.directory_spec
+    places         = CPlayPlaces(directory, decision, result.app_set, write)
+    case_tuple     = _inside_wish(case_tuple, places, write)
+    if not case_tuple: return E_ExitCode.EMPTY
     try:
-        asyncio.run(frame(directory_spec, here, "on_entry", write))
+        places.launch((case.source_file, case.choice) for case in case_tuple)
+        asyncio.run(frame(directory_spec, here, "on_entry", write, places))
+        try:
+            worst = _play_each(case_tuple, result, found, directory, places,
+                               plain_f, stderr_f, raw_f, pyped_f, write, wish)
+        finally:
+            asyncio.run(frame(directory_spec, here, "on_exit", write, places))
     except DirectoryBusy as error:
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED
-    try:
-        worst = _play_each(case_tuple, result, found, directory, decision,
-                           plain_f, stderr_f, raw_f, pyped_f, write, wish)
     finally:
-        asyncio.run(frame(directory_spec, here, "on_exit", write))
+        places.shut()
     if worst is E_ExitCode.REFUSED: return worst
     if unreadable_f: worst = E_ExitCode.FAULT
     return worst
 
 
-def _play_each(case_tuple, result, found, directory, decision,
+def _inside_wish(case_tuple, places, write):
+    """RETURN: tuple of CTestCase, those of 'case_tuple' that the platform
+    words of the wish leave in; one NOTE is said per case left out."""
+    inside_list = []
+    for case in case_tuple:
+        text = places.outside_wish_text(case.source_file, case.choice)
+        if text is None: inside_list.append(case)
+        else:            write("NOTE  %s: %s" % (_case_name(case), text))
+    if not inside_list: write("nothing played: no case is inside the wish")
+    return tuple(inside_list)
+
+
+def _play_each(case_tuple, result, found, directory, places,
                plain_f, stderr_f, raw_f, pyped_f, write, wish):
     """
     RETURN: E_ExitCode, OK where every case played; FAULT where one was
@@ -539,7 +519,7 @@ def _play_each(case_tuple, result, found, directory, decision,
     worst = E_ExitCode.OK
     for case in case_tuple:
         try:
-            code = _play_case(case, result, found, directory, decision, wish,
+            code = _play_case(case, result, found, directory, places, wish,
                               plain_f, stderr_f, raw_f, pyped_f, write,
                               frame_f=False)
         except DirectoryBusy as error:
@@ -706,7 +686,16 @@ def _stream_whole_f(subjects, configuration, choice_name):
     return token_terminated_f(subjects.reader_db[STDOUT].open().read())
 
 
-async def _handler(directory_spec, directory, role, env, note_list,
+def _write_tools(line_list, color_f, write):
+    """RETURN: None. The section TOOLS of a play: where each tool of the case
+    is taken from, and its call; nothing where 'line_list' is empty."""
+    if not line_list: return
+    write(banner("TOOLS", color_f))
+    for line in line_list: write("    " + line)
+    write("")
+
+
+async def _handler(directory_spec, directory, role, env, note_list, places,
                    run_name=None):
     """
     RETURN: None. The directory's handler 'role' -- 'on_entry',
@@ -715,21 +704,23 @@ async def _handler(directory_spec, directory, role, env, note_list,
             directory's 'hwut.conf' states one. No verdict (E-158): an
             end other than exit 0 is appended to 'note_list' as the
             NOTE a run closes with -- '<role> of <run_name>' for a
-            handler around a test run, as the run says it.
+            handler around a test run, as the run says it. 'places'
+            (CPlayPlaces) knows what it may call.
     """
     if directory_spec is None: return
     command = getattr(directory_spec, role, None)
     if not command: return
     from ....engine.orchestrator.run import directory_script
     how = await directory_script.run(directory_spec, str(directory),
-                                     command, env)
+                                     command, env,
+                                     places.words.of_handler(role))
     if how is not None:
         said = role if run_name is None else "%s of %s" % (role, run_name)
         note_list.append("NOTE  %s %s: %s"
                          % (said, how, directory_script.shown(command)))
 
 
-async def frame(directory_spec, directory, role, write):
+async def frame(directory_spec, directory, role, write, places):
     """
     RETURN: None. The directory's 'on_entry' or 'on_exit', alone, under
             the directory's lock -- for a play of SEVERAL cases, framed
@@ -738,13 +729,41 @@ async def frame(directory_spec, directory, role, write):
     if directory_spec is None: return
     note_list = []
     with MkdirMutex(str(directory)):
-        await _handler(directory_spec, directory, role, None, note_list)
+        await _handler(directory_spec, directory, role, None, note_list,
+                       places)
     for line in note_list: write(line)
+
+
+async def _built_f(configuration, write):
+    """RETURN: bool, True where the application was built; False, else -- why
+    was written."""
+    from ....engine.operations.build_action import build
+    with MkdirMutex(str(configuration.test_directory)):
+        outcome = await build(configuration)
+    if outcome.succeeded: return True
+    write("FAULT: the build failed (%s)%s"
+          % (outcome.report.value,
+             "" if not outcome.missing_target_list else
+             " -- missing: %s"
+             % ", ".join(outcome.missing_target_list)))
+    #  THE BUILD'S OWN WORD (operations todo-21, law 1): its
+    #  exit, containment and the first line of what it said.
+    if getattr(outcome, "record", None) is not None:
+        from ....engine.operations.diagnosis import explain_record
+        for line in explain_record(outcome.record, label="build"):
+            write("  " + line)
+    #  THE LINE A READER ACTS ON, and where the rest stands (B-49).
+    if outcome.detail:
+        write("  build said: %s" % outcome.detail)
+    write("NOT RECORDED: the run did not complete, and a partial "
+          "subject is never stored as if whole")
+    return False
 
 
 async def _play(configuration, choice_name, bookkeeper, plain_f,
                 stderr_f, raw_f, pyped_f, write,
-                case=None, app=None, directory_spec=None, frame_f=True):
+                case=None, app=None, directory_spec=None, frame_f=True,
+                places=None):
     """
     RETURN: E_ExitCode, the exit status.
 
@@ -792,28 +811,9 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
     #  case's first recording (E-165), so it builds as a run builds --
     #  MEASURED 2026-10-22 before: play never built, and a compiled test
     #  played only where 'hwut.run' or 'hwut.accept' had built it.
-    if configuration.build is not None:
-        from ....engine.operations.build_action import build
-        with MkdirMutex(str(configuration.test_directory)):
-            outcome = await build(configuration)
-        if not outcome.succeeded:
-            write("FAULT: the build failed (%s)%s"
-                  % (outcome.report.value,
-                     "" if not outcome.missing_target_list else
-                     " -- missing: %s"
-                     % ", ".join(outcome.missing_target_list)))
-            #  THE BUILD'S OWN WORD (operations todo-21, law 1): its
-            #  exit, containment and the first line of what it said.
-            if getattr(outcome, "record", None) is not None:
-                from ....engine.operations.diagnosis import explain_record
-                for line in explain_record(outcome.record, label="build"):
-                    write("  " + line)
-            #  THE LINE A READER ACTS ON, and where the rest stands (B-49).
-            if outcome.detail:
-                write("  build said: %s" % outcome.detail)
-            write("NOT RECORDED: the run did not complete, and a partial "
-                  "subject is never stored as if whole")
-            return E_ExitCode.FAULT
+    if configuration.build is not None \
+       and not await _built_f(configuration, write):
+        return E_ExitCode.FAULT
     if live_f: write(banner("LIVE", banner_color_f))
     provision, _ = subject_provision.provider_of(configuration, store,
                                                  choice_name,
@@ -832,10 +832,10 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
     with MkdirMutex(str(here)):
         if frame_f:
             await _handler(directory_spec, here, "on_entry", None,
-                           note_list)
+                           note_list, places)
         try:
             await _handler(directory_spec, here, "on_before_test",
-                           helper_env, note_list, run_name)
+                           helper_env, note_list, places, run_name)
             try:
                 subjects = await provision.provide()
                 recorded_db = None
@@ -850,11 +850,11 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
                                       by="hwut.play")
             finally:
                 await _handler(directory_spec, here, "on_after_test",
-                               helper_env, note_list, run_name)
+                               helper_env, note_list, places, run_name)
         finally:
             if frame_f:
                 await _handler(directory_spec, here, "on_exit", None,
-                               note_list)
+                               note_list, places)
     #  WHAT WAS RECORDED IS SAID AT THE END, where the reader's eye is
     #  after the reading: the recording 'hwut.accept' will bless.
     def recorded_note():
@@ -962,9 +962,16 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
             printer.case_text(case,
                               origin_db=(getattr(app, "origin_db", None)
                                          or {}).get(case.choice, {}),
-                              provenance_f=True),
+                              provenance_f=True,
+                              toolbox=None if places is None else
+                                      places.place(case.source_file,
+                                                   case.choice).name),
             write)
         write("")
+    if places is not None and case is not None:
+        _write_tools(places.shown_line_list(configuration, case.source_file,
+                                            choice_name),
+                     banner_color_f, write)
 
     #  THE OUTPUT, under the READING. The test's own setup governs:
     #  the choice's declared tolerances, resolved exactly as a run

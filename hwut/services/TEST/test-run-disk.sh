@@ -59,7 +59,7 @@ shown() {               # stdin -> stdout: no machine-chosen word
 
 cat > test-a.sh <<'PAGE'
 #! /bin/bash
-# @hwut { title: "first", caps { platform { local { disk_mb: 1000 } } } }
+# @hwut { title: "first", caps { toolbox { local { disk_mb: 1000 } } } }
 sleep 1
 touch a.done
 echo "a"
@@ -67,7 +67,7 @@ echo "<hwut-end>"
 PAGE
 cat > test-b.sh <<'PAGE'
 #! /bin/bash
-# @hwut { title: "second", caps { platform { local { disk_mb: 1000 } } } }
+# @hwut { title: "second", caps { toolbox { local { disk_mb: 1000 } } } }
 if [ -f a.done ]; then echo "a had ended: yes"; else echo "a had ended: no"; fi
 echo "<hwut-end>"
 PAGE

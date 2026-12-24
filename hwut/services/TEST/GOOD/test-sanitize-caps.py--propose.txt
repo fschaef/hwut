@@ -9,16 +9,16 @@ $ propose --caps   [exit 0]
     #
     # Every command judges again before it acts.
     
-    # CAPS FOR ANOTHER PLATFORM: a header's or a 'hwut.conf''s caps name
-    # a platform its tests do not run on -- the run refuses them before
-    # it begins, not run in an unspecified manner (run O-47, O-58).
-    # 'move_caps <dir>/<file> <platform>' makes every such block one of
-    # the platform its tests run on, by the definitions alone; a block
-    # standing for that platform keeps its own words. A 'hwut.conf'
-    # whose tests run on several platforms is left to you, said.
-    move_caps a/TEST/test-one.sh far  # names 'local'
-    move_caps a/TEST/test-two.sh far  # names 'local'
-    move_caps a/TEST/hwut.conf far  # names 'local'
-    NOTE: b/TEST/hwut.conf: caps name 'board'; its tests run on 'far', 'local' -- write the blocks per platform yourself
-SUCCESS: caps for another platform are said once and healed.
+    # CAPS FOR A TOOLBOX NOBODY DEFINES: a header's or a 'hwut.conf''s
+    # caps name it -- the run refuses them before it begins, not run in
+    # an unspecified manner (run O-47, O-58).
+    # 'move_caps <dir>/<file> <toolbox>' makes every such block one of
+    # the toolbox that promises what its tests need; a block
+    # standing for that toolbox keeps its own words. A 'hwut.conf'
+    # whose tests need several toolboxes is left to you, said.
+    move_caps a/TEST/test-one.sh far  # names 'fahr'
+    move_caps a/TEST/test-two.sh far  # names 'fahr'
+    move_caps a/TEST/hwut.conf far  # names 'fahr'
+    NOTE: b/TEST/hwut.conf: caps name 'board', which nobody defines; its tests need 'far', 'local' -- write the blocks per toolbox yourself
+SUCCESS: caps for a toolbox nobody defines are said once and healed.
 <hwut-end>

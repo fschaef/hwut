@@ -470,7 +470,7 @@ class CTestTaskListQuery(CTestTaskList):
 
     def _settle_requires(self, app_set):
         """
-        RETURN: None. Settles the wish's tool question ('--requires',
+        RETURN: None. Settles the wish's tool question ('--tools',
                 platforms P-7) for THIS app set: what the directory
                 requires -- inherited down the hwut.conf files and its
                 own -- noted for the predicate, beside the app set.
@@ -484,7 +484,7 @@ class CTestTaskListQuery(CTestTaskList):
 
     def _outside_requires_f(self, case):
         """
-        RETURN: bool, True where the wish names tools ('--requires') and
+        RETURN: bool, True where the wish names tools ('--tools') and
                 the case requires none of them -- neither its directory,
                 nor its header, nor its choice.
         """

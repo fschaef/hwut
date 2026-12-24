@@ -1,4 +1,4 @@
-# vut-register 5 generation:254 apps:34 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=18,29=7,30=7,31=5,32=5,33=3
+# vut-register 5 generation:273 apps:35 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=19,29=7,30=7,31=5,32=5,33=3,34=4
 test;choice;stain;test_id;choice_id
 test-amend.py;conf;;12;0
 ;languages;;12;1
@@ -48,11 +48,11 @@ test-platform.py;bare-name;;19;5
 ;bubble;;19;1
 ;empty;;19;4
 ;engine-unknown;;19;13
+;gone;;19;18
 ;image-missing;;19;12
 ;key-unknown;;19;11
 ;kind-missing;;19;9
 ;kind-unknown;;19;10
-;local-keys;;19;8
 ;name-doubled;;19;7
 ;name-missing;;19;6
 ;not-list;;19;3
@@ -94,6 +94,10 @@ test-target-stated.py;folded;;33;0
 test-task_list.py;all;;7;0
 ;named;;7;1
 ;refused;;7;2
+test-tools_conf.py;faults;;34;1
+;reads;;34;0
+;tree;;34;3
+;windows;;34;2
 test-tree.py;inherit;;8;0
 ;locals;;8;1
 ;marker;;8;2

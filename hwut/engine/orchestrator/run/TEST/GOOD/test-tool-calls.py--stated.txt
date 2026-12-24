@@ -1,0 +1,12 @@
+directory      ('sh',)
+beyond, near   ('speak', 'mute')
+beyond, far    ('speak', 'mute', 'de10')
+$ hwut.play test-a.talk near   [exit 0]
+         1 | speak was called with {3} words:
+         2 | [read]
+         3 | [test-a.talk]
+         4 | [near]
+         5 | <hwut-end>
+$ hwut.play test-a.talk far   [exit 2]
+    REFUSED: test-a.talk far -- needs the tool 'de10'; HWUT_ROOT/tools.conf does not define it
+<hwut-end>

@@ -1,7 +1,7 @@
 // @hwut {
 //     title:     "Demo: a climate chamber's step response -- regions, units, a string law"
 //     build     { framework: "make", target: "%.exe"
-//                 caps { platform { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
+//                 caps { toolbox { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
 //     tolerance { constraints: ["overshoot <= 0.5 K",
 //                                "settle <= 4 min",
 //                                "verdict == 'settled'"] }

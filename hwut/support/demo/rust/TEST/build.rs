@@ -1,7 +1,7 @@
 // @hwut {
 //     title:   "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
 //     build   { framework: "make", target: "%.exe"
-//               caps { platform { linux { timeout_sec: 900 } } } }
+//               caps { toolbox { linux { timeout_sec: 900 } } } }
 //     pype:    "build.pypes"
 //     same:    true
 //     choices: ["serial", "parallel"]

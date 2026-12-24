@@ -190,12 +190,12 @@ is an action demanded of it. 'execute' says how it is called for that action.
                     (section 7), and a 'coverage_target' inside 'build'
                     is refused by name.
 
-    REQUIRES
-        requires    the tools this test -- or this choice -- needs beyond
-                    its directory's (intend/26 o-59): a list of names the
-                    outermost HWUT_ROOT/setup.conf's platforms announce. A case
-                    whose platform does not announce one is refused, named,
-                    not counted (plan/place.py 'place_of').
+    TOOLS
+        tools       the tools this test -- or this choice -- needs beyond
+                    its language's and its directory's (section 15): names
+                    of 'HWUT_ROOT/tools.conf'. A case of which a tool is not
+                    to be had is skipped, named, never booked
+                    (plan/place.py 'place_of'). 'requires' is refused.
 
     DEPLOY (AT THE ROOT ONLY)
         deploy      the command that puts the built image where the test
@@ -1144,3 +1144,50 @@ The tree, its queries, its document and its faces are hwurq's
 file and the map of before in 'HWUT_ROOT/', a TEST directory's
 'hwut-features.conf', 'hwut-root-features.conf', 'hwut-feature-map.conf'
 -- are read by nothing.
+
+
+______________________________________________________________________________
+
+14  THE TOOLS OF A PROJECT -- 'tools_conf.py'
+______________________________________________________________________________
+
+    tool_db_of(root)              -> {name: CTool}, faults
+    read_tools(text, file, ...)   -> the same, of a text
+
+'HWUT_ROOT/tools.conf' defines what a test may ask for: per tool its 'doc',
+its 'probe' (how one sees that it is there), its 'call', the scripts that
+make it ready once per run, and the tools it holds -- a container is a tool
+that holds tools. The head of the module gives the form. The variables of
+hwut in it stay as written (CText).
+
+______________________________________________________________________________
+
+15  A TOOL BY ITS NAME -- 'variables.py'
+______________________________________________________________________________
+
+    # HWUT_ROOT/setup.conf    who has it
+    toolboxes { local: ["make"], linux: ["erlang"] }
+
+    # HWUT_ROOT/tools.conf    how it is started
+    erlang { probe: "escript", call: "escript", doc: "Erlang/OTP." }
+
+    # who needs it says so    # who calls it writes
+    language-setup { erlang { tools: ["erlang"]
+                              interpreter: "$( %{call.erlang} )" } }
+    choices { slow { tools:   ["erlang"]
+                     execute: "$( %{call.erlang} shop.erl %{choice} )" } }
+    hwut { on_entry { tools:   ["erlang"]
+                      execute: "$( %{call.erlang} fixture.erl )" } }
+
+'tools:' stands with a language, in a 'hwut.conf', with a test, with a choice
+and with a handler. A case needs all of them together: its language's, its
+directories', its own, its choice's. A handler needs its own and its directory's.
+
+    %{choice}         'execute'
+    %{call.<tool>}    'execute', 'interpreter', the four handlers
+    %{probe.<tool>}   the same; where the probe is a "$( )"
+
+The line is split into words first: a choice with a blank stays one word, a
+call becomes as many words as it has. Refused at the reading: a name that is
+none of these, a tool that is not stated or has no 'call', '%{choice}'
+without choices. In a handler '%' is a character; '%%{' says '%{'.

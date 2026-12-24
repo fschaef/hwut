@@ -1,4 +1,4 @@
-# vut-register 5 generation:25 apps:5 marks:0=3,1=4,2=3,3=5,4=4
+# vut-register 5 generation:26 apps:5 marks:0=3,1=4,2=3,3=5,4=4
 test;choice;stain;test_id;choice_id
 test-add.sh;doors;;0;0
 ;grow;;0;1

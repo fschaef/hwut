@@ -1,5 +1,5 @@
 
---- no 'platform_of' ---
+--- no 'place_of' ---
     test-a.py one            None
     test-a.py two            None
     test-b.py                None
@@ -13,8 +13,8 @@
     test-port.py two         None
 
 --- 'test-a.py' on linux, the others local ---
-    test-a.py one            linux
-    test-a.py two            linux
+    test-a.py one            rig waits for rig
+    test-a.py two            rig waits for rig
     test-b.py                local
     test-c.py                local
     test-heir.py             local

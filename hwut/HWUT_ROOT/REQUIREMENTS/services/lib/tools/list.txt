@@ -1,0 +1,2 @@
+'hwut.tools.list' shows the toolboxes in the order they are asked, and per tool of 'HWUT_ROOT/tools.conf' what it is, which toolbox promises it and at which source, and its call there; it starts nothing.
+intend/63 H-39; spec/63 section 7.

@@ -30,8 +30,8 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
     openocd, esptool, copy 5; openfpgaloader 8), the C and Python agents
     (5), 'can' (9), capture.py (7), 'visa' and VisaHub (12); the other
     prototypes. The bus (map 100 and above) is not built in the Verilog
-    agent. hwut's side -- 'deploy', 'target', 'tools' and 'requires',
-    HWUT_ROOT/tools.rst, a board's 'check' asked again where a case ends
+    agent. hwut's side -- 'deploy', 'target', 'tools',
+    HWUT_ROOT/tools.conf, a board's 'check' asked again where a case ends
     red -- is built (the book's D-87; intend/56).
 
 
@@ -65,8 +65,8 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
            |                    puts the image on the target
            v
     the test         max10.conf: link, loader, ...: create_hub's (2)
-    HWUT_ROOT/setup.conf   the project's one root: platform: [ { ..., tools:
-                     [ <tool> ] } ]; below, in hwut.conf: requires =
+    HWUT_ROOT/setup.conf   the project's one root: toolboxes { <name>:
+                     [ <tool> ] }; below, in hwut.conf: tools:
                      [ <tool> ] (o-51 .. o-53; intend/45 R-1, R-4)
 
     host           the machine that runs hwut and the test application
@@ -101,11 +101,11 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
          |  write the board's configuration (o-37)                        |
          |  python3 -m hwut_remote list: what is attached, which file     |
          |    names it                                                    |
-         |  require its tools ('requires') where its tests stand          |
+         |  name its tools ('tools') where its tests stand                |
          |              |                |                |               |
          |  ONCE PER TEST                                                 |
          |  copy a prototype: support/remote/<name>/                |
-         |  its root says the tools it needs: requires: [ "<tool>" ]     |
+         |  its root says the tools it needs: tools: [ "<tool>" ]        |
          |  put the UUT beside the agent: verilog -- in the top           |
          |    level; c, python -- write uut_run(stim, report)             |
          |  write the test application: vectors, prints                   |
@@ -497,14 +497,14 @@ KEYS -- closed; an unknown key is refused
     the board's deploy too (section 5, plan P-20).
 
     A BOARD IS A DEVICE THE TEST TALKS TO; it MAY ALSO BE A PLATFORM of
-    its own (spec/50 section 8; run O-49). A platform holds the TOOLS a
+    its own (spec/50 section 8; run O-49). A TOOLBOX promises the tools a
     subtree needs (quartus, iverilog) and is defined once, in the
-    project's HWUT_ROOT/setup.conf, with 'tools: [ ... ]'; a hwut.conf
-    below says 'requires: [ <tool> ... ]', and every hwut.conf below adds
-    to it (o-50 .. o-58; intend/45 R-4 -- BUILT): each directory runs on
-    the first platform defined that announces all it requires, '-p'
-    narrowing; a platform declaring a tool it lacks fails the cases
-    requiring it, named (R-5). A device is what one test talks to; the
+    project's HWUT_ROOT/setup.conf, 'toolboxes { <name>: [ ... ] }'; a
+    hwut.conf below says 'tools: [ <tool> ... ]', and every hwut.conf
+    below adds to it (o-50 .. o-58; intend/45 R-4): a case takes its
+    tools from the first toolbox that promises them, '--toolbox'
+    narrowing; one that promises a tool it lacks skips the cases
+    needing it, named (R-5). A device is what one test talks to; the
     test reaches it itself, through its hub -- hwut is not on that line.
 
     A platform of kind 'board' adds what hwut CAN know of a board:
@@ -538,9 +538,9 @@ KEYS -- closed; an unknown key is refused
 
         END   test-d2.sh ................................... [SKIP]
         RESULTS: 2 ok, 0 fail, 2 skip
-        NOTE: platform 'emu' NOT FUNCTIONAL (active): 'test -e .../tty'
+        NOTE: toolbox 'emu' NOT FUNCTIONAL (active): 'test -e .../tty'
               exited 1: no output; 2 case(s) skipped, not booked; take it
-              out: '--exclude-platform emu'.
+              out: '--exclude-toolbox emu'.
 
     A device used on 'local' with no platform declared has nobody to
     ask: its absence is red and booked. Declare it as a platform of kind
@@ -643,7 +643,7 @@ KEYS -- closed; an unknown key is refused
 
     Nothing runs at import: a choice that is not run needs no build and
     no board.
-    The directory's hwut.conf says requires: [ "quartus" ]; the
+    The directory's hwut.conf says tools: [ "quartus" ]; the
     test names its configuration file, never the platform. The hub finds
     the bench reset by 'loader'. The board absent: exit 1 (section 7).
     The writer never sees a token, a CRC, a byte order or a recovery.
@@ -684,7 +684,7 @@ KEYS -- closed; an unknown key is refused
     -------------                       -----------
     build: make uut.sof, deploy: flash  build: make TMP/uut.vvp (iverilog)
     max10.conf: serial, wall            sim.conf: launch, virtual
-    requires: [ "quartus" ]             requires: [ "iverilog" ]
+    tools: [ "quartus" ]                tools: [ "iverilog" ]
               |                                   |
               +---- from vectors import adder ----+   the shared code
 

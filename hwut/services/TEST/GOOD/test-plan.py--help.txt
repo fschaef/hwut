@@ -10,7 +10,7 @@ $ hwut.plan --help
                   [--exclude <target>]... [--dir <glob>]...
                   [--exclude-dir <glob>]... [--wishlist <file>]...
                   [-l|--label <expr>] [--language=<name>]...
-                  [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                  [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
                   [<file-glob> [choice-glob]...] [--directory=<path>]
                   [--deterministic] [--format=text|json]
 
@@ -20,7 +20,7 @@ $ hwut.plan --help
                             order the run would start them, each under the
                             build or deploy that supports it, a living
                             application's choices under it (one process);
-                            a platform's steps on one line; the exclusion
+                            the steps of a launched tool on one line; the exclusion
                             sets
         --deterministic     the order of '--strategy=linear': the tree's
 
@@ -91,11 +91,11 @@ $ hwut.plan --help
                             (it warns instead)
         --language=<name>   the runs of test applications of that language;
                             several are a union, narrowing against the rest
-        --requires=<tool>[,<tool>]
-                            the runs that REQUIRE one of the tools -- their
-                            directory's 'requires', their header's or their
-                            choice's; a tool no platform the run takes
-                            offers is refused before the run
+        --tools=<tool>[,<tool>]
+                            the runs that NEED one of the tools -- by the
+                            'tools' of their language, their directory, their
+                            header or their choice; a tool no toolbox the run
+                            takes promises is refused before the run
         --faster-than=<seconds>
                             the runs this machine last saw finish faster
                             than that; one this machine never saw is not
@@ -127,7 +127,7 @@ $ hwut.plan --help
     dependencies cannot be met carries '[MISDEP]': it is selected,
     reported as failure, and does not run. A link that stands inside a
     dependency cycle is listed and carries '[CYCLE]': it orders nothing.
-    A test bound to a platform other than 'local' says 'on <platform>'.
+    A test for which a tool is launched says 'on <tool>'.
     On a terminal both tags stand on the failure's red.
 
     The configuration the framework READ is the service 'hwut.config.show'.

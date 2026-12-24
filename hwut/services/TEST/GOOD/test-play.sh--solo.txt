@@ -4,7 +4,7 @@ STDOUT {
     ===== CONFIGURATION ==========================================
         "test-one.sh -" {
             caps {
-                platform {
+                toolbox {
                     local {
                         timeout_sec: 300.0            # default
                         cpu_sec: 300                  # default
@@ -65,7 +65,7 @@ STDOUT {
     ===== CONFIGURATION ==========================================
         "test-one.sh -" {
             caps {
-                platform {
+                toolbox {
                     local {
                         timeout_sec: 300.0            # default
                         cpu_sec: 300                  # default
@@ -119,7 +119,7 @@ STDOUT {
     ===== CONFIGURATION ==========================================
         "test-many.sh b" {
             caps {
-                platform {
+                toolbox {
                     local {
                         timeout_sec: 300.0            # default
                         cpu_sec: 300                  # default

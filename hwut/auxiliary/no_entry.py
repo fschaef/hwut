@@ -105,7 +105,7 @@ ROSTER_FILE_NAME      = RECORD_DIRECTORY_NAME + "/directories.txt"
 FOREST_FILE_NAME      = RECORD_DIRECTORY_NAME + "/feature-forest.csv"
 DOC_FILE_NAME         = RECORD_DIRECTORY_NAME + "/feature-doc.txt"
 EXTERNAL_FILE_NAME    = RECORD_DIRECTORY_NAME + "/feature-external-map.csv"
-TOOLS_FILE_NAME       = RECORD_DIRECTORY_NAME + "/tools.rst"
+TOOLS_FILE_NAME       = RECORD_DIRECTORY_NAME + "/tools.conf"
 
 #  THE OLD PLACES (E-234 CR-4, E-235): the flat files of before. A face
 #  that finds one refuses by name; 'hwut.renovate' moves it.
@@ -116,8 +116,10 @@ OLD_PLACE_DB = {
     "hwut-feature-forest.csv":       FOREST_FILE_NAME,
     "hwut-feature-doc.dat":          DOC_FILE_NAME,
     "hwut-feature-external-map.csv": EXTERNAL_FILE_NAME,
-    "hwut-tools.rst":                TOOLS_FILE_NAME,
 }
+#  THE TOOLS IN PROSE, of before (intend/63, S-1c): no face can write a
+#  tool's entry from it, so it is refused and never moved.
+TOOLS_PAST_NAME_TUPLE = ("hwut-tools.rst", RECORD_DIRECTORY_NAME + "/tools.rst")
 
 
 def root_conf_path_f(path):
@@ -155,7 +157,8 @@ def old_place_refusal_list(root):
             at its OLD place in 'root' (E-235): a flat file beside where
             'HWUT_ROOT/' stands or would stand,
             naming it and the remedy -- or two copies, where the new one
-            stands as well. Empty where none does.
+            stands as well --, and one where the tools still stand in prose
+            ('tools.rst'). Empty where none does.
     """
     result = []
     for old, new in sorted(OLD_PLACE_DB.items()):
@@ -166,6 +169,11 @@ def old_place_refusal_list(root):
         else:
             result.append("'%s' is the old place of '%s' => hwut.renovate"
                           % (old, new))
+    for old in TOOLS_PAST_NAME_TUPLE:
+        if not os.path.isfile(os.path.join(root, old)): continue
+        result.append("'%s' is '%s' now => write there, one entry per tool: "
+                      "'<tool> { doc: \"...\", probe: \"<program>\" }', and "
+                      "remove it" % (old, TOOLS_FILE_NAME))
     return result
 
 

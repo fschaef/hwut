@@ -1,6 +1,10 @@
---- a system part without ':'
-$ probe: hwut-x | windows hwut-y
+--- a pipe
+$ probe: "$( hwut-x | hwut-y )"
   on PATH: hwut-x, hwut-y   [exit 2]
-    REFUSED: HWUT_ROOT/tools.rst: [[pwsh]] 'probe:' '| windows hwut-y' is not '| <system>: <programs>'
+    REFUSED: HWUT_ROOT/tools.conf:2:8: TYPE: tool 'pwsh': 'probe': $ hwut-x | hwut-y a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
+--- no probe
+$ call: "hwut-x"
+  on PATH: hwut-x   [exit 2]
+    REFUSED: HWUT_ROOT/tools.conf:1:1: VOCABULARY: tool 'pwsh' states no 'probe': how does one see that it is there?
 SUCCESS: a probe resolves its programs for the system it runs on.
 <hwut-end>

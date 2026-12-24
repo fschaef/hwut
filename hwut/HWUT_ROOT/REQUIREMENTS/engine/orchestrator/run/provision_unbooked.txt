@@ -1,2 +1,2 @@
-A case the platform cannot provide for -- an interpreter or program it does not hold, no room on the disk -- is skipped and leaves no row in the book; one NOTE per platform and cause, exit 4.
+A case this host cannot provide for -- an interpreter or program it does not hold, no room on the disk -- is skipped and leaves no row in the book; one NOTE per toolbox and cause, exit 4.
 RATIONALE O-43, O-44; O-69 (no exit status says it).

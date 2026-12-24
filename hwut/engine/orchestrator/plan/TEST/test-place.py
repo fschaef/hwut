@@ -1,115 +1,251 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:    "Where a case runs, or why nowhere"
+#     title:    "Where a case runs and takes its tools from, or why nowhere"
 #     choices {
-#         before { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
-#         after  { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
+#         before  { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
+#         cast    { requirements: ["engine.orchestrator.plan.one_cast"] }
+#         call    { requirements: ["engine.orchestrator.plan.call_not_used"] }
+#         handler { requirements: ["engine.orchestrator.plan.one_cast"] }
+#         after   { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
 #     }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: 'plan/place.py' (spec/63 section 3, S-0b; intend/63 H-29, H-37).
+PURPOSE: 'plan/place.py' and 'plan/toolbox.py' (spec/63 sections 3 and 5;
+         intend/63 H-29, H-37, H-38, H-41, H-42).
+
+The toolboxes of every choice but 'cast', 'rig' a tool that holds others:
+
+    local  gcc, vvp                    this host
+    linux  rig { gcc, ghdl, make }     through 'rig'
+    lab    gcc, de10                   this host; 'de10' has a 'launch'
 
 CHOICES:
 
-before     'place_of', nothing started: no root; nothing required; what the
-           directory requires; what the header adds, on the directory's
-           platform, on another one, on none; a platform excluded by the
-           wish; a tool 'local' announces and does not have.
-after      'place_after': the platform stands and holds all; a tool is
-           missing inside, one the case requires, one it does not; the
-           platform did not start.
+before     'place_of', nothing started: no root; no tool needed; what the
+           directory needs; what the header adds, from the same source, from
+           another; a toolbox taken out by the wish; a tool that a toolbox
+           promises and that does not answer; one that nobody promises.
+cast       AS MUCH AS POSSIBLE OUT OF ONE CAST: the examples of spec/63
+           section 5 and the ends of the rule -- all in one, though not in the
+           first; the most, then the rest; equal counts: the first; a tool
+           nobody has. By the sources alone ('toolbox.taken_from').
+call       a tool held by another is of use only through its call: a case that
+           names it, one that does not, one that names the call of a tool
+           beside it, one whose interpreter does, one that is built; a held
+           tool without a call.
+handler    a handler takes its tools from where the cases of its directory
+           take theirs, before the order of the toolboxes counts.
+after      'place_after': what is launched stands and all answer; a held tool
+           is silent, one the case takes from there, one it takes elsewhere;
+           it did not start.
 
-Each place is printed with its tools, one by one, and who serves it.
+Each place is printed with its tools, one by one, and who serves it, and with
+what must be launched for it.
 ______________________________________________________________________________
 """
+import os
 import sys
+import tempfile
 from types import SimpleNamespace
 
 import config                                                    # noqa: F401
 
-from hwut.engine.orchestrator.plan      import bubble
-from hwut.engine.orchestrator.plan.place import place_after, place_of
-from hwut.engine.platforms.platform     import CStepResult, E_PlatformFailure
+from hwut.auxiliary.hwucon_facade       import CText
+from hwut.auxiliary.remove_tree         import remove_tree
+from hwut.engine.orchestrator.exploration.configuration_tree import (
+    CHandler, DirectorySpec, LanguageSetup)
+from hwut.engine.orchestrator.plan       import bubble
+from hwut.engine.orchestrator.plan.place import (handler_place_of,
+                                                 place_after, place_of)
+from hwut.engine.orchestrator.plan.toolbox import (CSource, defined_of,
+                                                   taken_from)
+from hwut.engine.platforms.platform      import (CStepResult,
+                                                 E_PlatformFailure)
+from hwut.support.test_writing.python    import fixture_root
 
-_DEFINED = (("local", {"tools": ["gcc", "vvp"]}),
-            ("linux", {"tools": ["gcc", "ghdl"]}),
-            ("lab",   {"tools": ["gcc", "de10"]}))
+_SETUP = """hwut {
+    toolboxes { local: ["gcc", "vvp"], linux: ["rig"], lab: ["gcc", "de10"] }
+}
+"""
+_TOOLS = """
+swipl { probe: "swipl", doc: "in no toolbox" }
+gcc  { probe: "gcc", call: "gcc", doc: "d" }
+vvp  { probe: "vvp", call: "vvp", doc: "d" }
+de10 { probe: "jtag", launch: "$( power on )", doc: "d" }
+rig  { probe: "podman", launch: "$( podman run )", doc: "d"
+       tools { gcc  { probe: "$( in rig which gcc )",  call: "in rig gcc" }
+               ghdl { probe: "$( in rig which ghdl )", call: "in rig ghdl" }
+               make { probe: "$( in rig which make )", call: "in rig make" }
+               lib  { probe: "$( in rig which lib )" } } }
+"""
+_ALL_TUPLE = ("local", "linux", "lab")
 
 
-def _decision(required, specified, absent=()):
-    """RETURN: CBubbleDecision of a directory requiring 'required', as the
-    walk decides it, the platforms 'specified' taken."""
-    return bubble._decided("/p/d", "d", tuple(required), _DEFINED,
-                           set(specified), ", ".join(specified), "/p",
+def _decision(root, needed, specified=_ALL_TUPLE, absent=()):
+    """RETURN: CBubbleDecision of a directory needing 'needed', as the walk
+    decides it, the toolboxes 'specified' taken."""
+    return bubble._decided("/p/d", "d", tuple(needed), defined_of(root),
+                           set(specified), ", ".join(specified), root,
                            tuple(absent))
 
 
-def _app_set(own):
-    """RETURN: an app set of the one application 'test-a.c', its header
-    requiring 'own'."""
-    root = SimpleNamespace(requires=tuple(own) or None)
-    return SimpleNamespace(app_db={"test-a.c": SimpleNamespace(root=root)})
+def _app_set(own, execute=None, interpreter=None, build=None):
+    """RETURN: an app set of the one application 'test-a.x' without choices,
+    its header needing 'own'."""
+    parameters = SimpleNamespace(
+        requires=tuple(own) or None, build=build,
+        execute=None if execute is None else CText(execute))
+    return SimpleNamespace(
+        directory_spec=DirectorySpec(language_setup={
+            "x": LanguageSetup(interpreter=interpreter)}),
+        app_db={"test-a.x": SimpleNamespace(root=parameters, language="x",
+                                            choice_db={None: parameters})})
 
 
 def _print(title, place):
     """RETURN: None. 'place' printed below 'title'."""
     print("## %s" % title)
-    print("    runs on: %s" % (place.name if place.reason is None
-                               else "nowhere (bound to %s)" % place.name))
+    print("    runs:    %s" % ("toolbox %s" % place.name
+                               if place.reason is None else "nowhere"))
     print("    tools:   %s"
           % (", ".join("%s from %s" % (tool, source or "nobody")
                        for tool, source in place.source_tuple) or "none"))
+    if place.unit_tuple: print("    launch:  %s" % ", ".join(place.unit_tuple))
     if place.reason is None: return
     print("    reason:  %s" % place.reason.name)
-    print("    %s" % place.text.replace("\n", "\n    "))
+    print("    %s" % place.text)
 
 
-def before():
-    all_tuple = ("local", "linux", "lab")
+BUILD = SimpleNamespace(framework="make")
+
+
+def before(root):
+    """RETURN: None. See the head of this file."""
     for title, decision, own in (
         ("no root",                       None,                       ()),
-        ("nothing required",              _decision((), all_tuple),   ()),
-        ("the directory: gcc",            _decision(["gcc"], all_tuple), ()),
-        ("the directory: ghdl",           _decision(["ghdl"], all_tuple), ()),
+        ("no tool needed",                _decision(root, ()),        ()),
+        ("the directory: gcc",            _decision(root, ["gcc"]),   ()),
+        ("the directory: ghdl",           _decision(root, ["ghdl"]),  ()),
         ("the directory: gcc; the header: gcc, vvp",
-         _decision(["gcc"], all_tuple), ("gcc", "vvp")),
+         _decision(root, ["gcc"]), ("gcc", "vvp")),
         ("the directory: gcc; the header: ghdl",
-         _decision(["gcc"], all_tuple), ("ghdl",)),
-        ("the same, linux excluded",
-         _decision(["gcc"], ("local", "lab")), ("ghdl",)),
-        ("the header: ghdl, de10 -- no platform has both",
-         _decision((), all_tuple), ("ghdl", "de10")),
-        ("the directory: vvp, announced by local and not on PATH",
-         _decision(["vvp"], all_tuple, [("vvp", ("vvp",))]), ()),
+         _decision(root, ["gcc"]), ("ghdl",)),
+        ("the header: de10 -- it is launched on this host",
+         _decision(root, ()), ("de10",)),
+        ("the directory: vvp, promised by local, its probe silent",
+         _decision(root, ["vvp"], absent=[("vvp", ("vvp",))]), ()),
+        ("the directory: gcc, its probe silent here: the rig has one",
+         _decision(root, ["gcc"], absent=[("gcc", ("gcc",))]), ()),
         ("the directory: gcc -- vvp's absence is not its affair",
-         _decision(["gcc"], all_tuple, [("vvp", ("vvp",))]), ())):
-        _print(title, place_of(decision, _app_set(own), "test-a.c"))
+         _decision(root, ["gcc"], absent=[("vvp", ("vvp",))]), ()),
+        ("the header: swipl, promised by nobody",
+         _decision(root, ()), ("swipl",)),
+        ("the header: nosuch, defined by nobody",
+         _decision(root, ()), ("nosuch",))):
+        _print(title, place_of(decision, _app_set(own, build=BUILD),
+                               "test-a.x"))
+    print("## the directory: ghdl, linux excluded")
+    decision = _decision(root, ["ghdl"], ("local", "lab"))
+    print("    %s: %s" % (decision.state, decision.text))
 
 
-def after():
-    place = place_of(_decision(["gcc"], ("local", "linux")),
-                     _app_set(["ghdl"]), "test-a.c")
+def cast(_root):
+    """RETURN: None. See the head of this file."""
+    def shown(needed, *source_tuple):
+        source_list = [CSource(name, name, frozenset(text.split()))
+                       for name, text in source_tuple]
+        print("needs %-24s %s" % (", ".join(needed), "; ".join(
+            "%s has %s" % pair for pair in source_tuple)))
+        for tool, source in taken_from(needed, source_list):
+            print("    %-8s from %s" % (tool, "nobody" if source is None
+                                              else source.name))
+    shown(("gcc", "ghdl"), ("host", "gcc"), ("rig", "gcc ghdl"))
+    shown(("de10", "ghdl", "make"), ("host", "de10"), ("rig", "ghdl make"))
+    shown(("a", "b", "c"), ("one", "a"), ("two", "b c"), ("three", "a b c"))
+    shown(("a", "b"), ("one", "b"), ("two", "a"))
+    shown(("a", "b", "c"), ("one", "a"), ("two", "a b"), ("three", "b c"))
+    shown(("a", "b"), ("one", "a"))
+    shown(("a",))
+
+
+def call(root):
+    """RETURN: None. See the head of this file."""
+    decision = _decision(root, ())
+    for title, app_set in (
+        ("its 'execute' names the call",
+         _app_set(["ghdl"], execute="%{call.ghdl} -r x")),
+        ("its 'execute' names the program",
+         _app_set(["ghdl"], execute="ghdl -r x")),
+        ("it names the call of 'make', beside 'ghdl' in the rig",
+         _app_set(["ghdl", "make"], execute="%{call.make} run")),
+        ("no 'execute'; the interpreter names the call",
+         _app_set(["ghdl"], interpreter="%{call.ghdl} -r")),
+        ("no 'execute', no interpreter", _app_set(["ghdl"])),
+        ("it is built", _app_set(["ghdl"], execute="./x.exe", build=BUILD)),
+        ("a held tool without a call", _app_set(["lib"], execute="./x")),
+        ("a tool of this host needs no call",
+         _app_set(["gcc"], execute="gcc x.c"))):
+        _print(title, place_of(decision, app_set, "test-a.x"))
+
+
+def handler(root):
+    """RETURN: None. See the head of this file."""
+    from hwut.engine.orchestrator.exploration.fault import Position
+    spec     = DirectorySpec(handler_db={
+                   "on_entry": CHandler(("gcc",), Position(1, 1)),
+                   "on_exit":  CHandler((), Position(1, 1)),
+                   "on_before_test": CHandler(("swipl",), Position(1, 1))})
+    decision = _decision(root, ())
+    in_rig   = place_of(decision, _app_set(["ghdl"], build=BUILD), "test-a.x")
+    on_host  = place_of(decision, _app_set(["vvp"]), "test-a.x")
+    for title, role, place_list in (
+        ("gcc; the cases take theirs from the rig", "on_entry", [in_rig]),
+        ("gcc; the cases take theirs from this host", "on_entry", [on_host]),
+        ("gcc; there is no case with a tool", "on_entry", []),
+        ("no tool", "on_exit", [in_rig]),
+        ("a tool promised by nobody", "on_before_test", [in_rig])):
+        _print(title, handler_place_of(decision, spec, role, place_list))
+
+
+def after(root):
+    """RETURN: None. See the head of this file."""
+    place = place_of(_decision(root, ["ghdl"]),
+                     _app_set(["vvp"], build=BUILD), "test-a.x")
     _print("as found", place)
     good = CStepResult.passed()
     for title, lacking_db, started in (
-        ("linux stands, all there",     {},                     good),
-        ("de10 missing inside",         {"de10": ("jtag",)},    good),
-        ("ghdl missing inside",         {"ghdl": ("ghdl",)},    good),
-        ("ghdl and gcc missing inside",
-         {"ghdl": ("ghdl", "ghw or gtk"), "gcc": ("gcc",)},     good),
-        ("linux did not start",         {},
-         CStepResult.failed(E_PlatformFailure.NOT_AVAILABLE,
-                            "no container engine"))):
-        platform = SimpleNamespace(name="linux", lacking_db=lacking_db)
-        _print(title, place_after(place, platform, started))
-    _print("a platform that probes nothing",
-           place_after(place, SimpleNamespace(name="linux")))
+        ("the rig stands, all answer",        {},                     good),
+        ("make is silent in it",              {"make": ("which",)},   good),
+        ("ghdl is silent in it",              {"ghdl": ("which",)},   good),
+        ("vvp is silent in it -- it is taken from this host",
+         {"vvp": ("which",)}, good),
+        ("the rig did not start",             {},
+         CStepResult.failed(E_PlatformFailure.NOT_AVAILABLE, "no podman"))):
+        unit = SimpleNamespace(name="rig", lacking_db=lacking_db)
+        _print(title, place_after(place, (unit,), started))
+    _print("a tool that holds none",
+           place_after(place, (SimpleNamespace(name="de10"),)))
+
+
+def main():
+    """RETURN: None. The choice, in a tree of its own."""
+    root = tempfile.mkdtemp(prefix="hwut_place_")
+    try:
+        os.makedirs(os.path.join(root, "HWUT_ROOT"))
+        fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"),
+                           _SETUP)
+        with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+            fh.write(_TOOLS)
+        {"before": before, "cast": cast, "call": call, "handler": handler,
+         "after": after}[sys.argv[1]](root)
+    finally:
+        remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":
-    {"before": before, "after": after}[sys.argv[1]]()
+    main()
     print("<hwut-end>")

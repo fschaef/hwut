@@ -59,17 +59,17 @@ one-reader
          a face that builds its own wish again moves this list. Standing
          2026-11-03: one, the comparison of 'hwut.report.features'.
 
-platform '-p <platform>', '--exclude-platform <platform>' and
+platform '--toolbox <platform>', '--exclude-toolbox <platform>' and
          '--exclude-local' (spec/42 section 2): read where the face runs
          ('platform_f'), spelt back, each name once, in order; S, the
          platforms specified, over the defined 'local, linux, win11'
-         (ruled 2026-11-26: every defined platform without '-p', '-p'
-         NARROWS, '--exclude-platform' takes out; MEASURED before: '-p
+         (ruled 2026-11-26: every defined platform without '--toolbox', '--toolbox'
+         NARROWS, '--exclude-toolbox' takes out; MEASURED before: '--toolbox
          linux' gave 'linux, local', '--exclude-local' alone was
-         refused); refused by name on a face that does not run, '-p'
-         without a name, '-p' names all excluded; a face taking only
+         refused); refused by name on a face that does not run, '--toolbox'
+         without a name, '--toolbox' names all excluded; a face taking only
          the platform words ('hwut.play');
-         the NOTE for a '-p' no bubble requires -- 'local' required
+         the NOTE for a '--toolbox' no bubble requires -- 'local' required
          where a bubble says no 'platform'.
 
 base     the base questions answered out of a book: '--fail', '--pass',
@@ -378,38 +378,42 @@ def test_take():
 def test_platform():
     """RETURN: None. The platform words: read, spelt back, refused."""
     for title, argv, keyword_db in (
-        ("a face that runs", ["-p", "linux"], {"platform_f": True}),
+        ("a face that runs", ["--toolbox", "linux"], {"platform_f": True}),
         ("several, each once, in order",
-         ["-p", "linux", "-p=win11", "-p", "linux", "--fail"],
+         ["--toolbox", "linux", "--toolbox=win11", "--toolbox", "linux", "--fail"],
          {"platform_f": True}),
-        ("'--exclude-local' with '-p'",
-         ["--exclude-local", "-p", "linux"], {"platform_f": True}),
-        ("'-p local': only this machine", ["-p", "local"],
+        ("'--exclude-local' with '--toolbox'",
+         ["--exclude-local", "--toolbox", "linux"], {"platform_f": True}),
+        ("'--toolbox local': only this machine", ["--toolbox", "local"],
          {"platform_f": True}),
         ("a face taking the platform words alone (hwut.play)",
-         ["-p", "linux", "--fail", "test-a.py", "one"],
+         ["--toolbox", "linux", "--fail", "test-a.py", "one"],
          {"platform_f": True, "take_tuple": PLATFORM_WORD_TUPLE}),
         ("a face taking some wish words, not these (hwut.execute)",
-         ["-p", "linux", "--dir", "a"],
+         ["--toolbox", "linux", "--dir", "a"],
          {"take_tuple": ("--dir",)}),
-        ("a face that does not run", ["-p", "linux"], {}),
+        ("a face that does not run", ["--toolbox", "linux"], {}),
         ("a face that does not run", ["--exclude-local"], {}),
         ("'--exclude-local' alone", ["--exclude-local"],
          {"platform_f": True}),
         ("no platform word: every defined one", ["--fail"],
          {"platform_f": True}),
-        ("'--exclude-platform' takes one out",
-         ["--exclude-platform", "linux", "--exclude-platform=win11"],
+        ("'--exclude-toolbox' takes one out",
+         ["--exclude-toolbox", "linux", "--exclude-toolbox=win11"],
          {"platform_f": True}),
-        ("'--exclude-platform' beside '-p'",
-         ["-p", "linux", "-p", "win11", "--exclude-platform", "win11"],
+        ("'--exclude-toolbox' beside '--toolbox'",
+         ["--toolbox", "linux", "--toolbox", "win11", "--exclude-toolbox", "win11"],
          {"platform_f": True}),
-        ("'-p' all excluded", ["-p", "local", "--exclude-local"],
+        ("'--toolbox' all excluded", ["--toolbox", "local", "--exclude-local"],
          {"platform_f": True}),
-        ("'--exclude-platform' without a name", ["--exclude-platform"],
+        ("'--exclude-toolbox' without a name", ["--exclude-toolbox"],
          {"platform_f": True}),
-        ("'-p' without a name", ["-p"], {"platform_f": True}),
-        ("'-p=' naming nothing", ["-p="], {"platform_f": True})):
+        ("'--toolbox' without a name", ["--toolbox"], {"platform_f": True}),
+        ("'--toolbox=' naming nothing", ["--toolbox="], {"platform_f": True}),
+        ("the word of before", ["-p", "linux"], {"platform_f": True}),
+        ("the word of before", ["--exclude-platform=linux"],
+         {"platform_f": True}),
+        ("the word of before", ["--requires=gcc"], {})):
         banner("%s: %s" % (title, " ".join(argv)))
         try:
             wish, rest = parse_wish(argv, **keyword_db)
@@ -422,8 +426,8 @@ def test_platform():
                                          ("local", "linux", "win11")))))
         print("    rest : %s" % (", ".join(rest) or "-"))
 
-    banner("the NOTE: a '-p' no bubble can use")
-    wish, _ = parse_wish(["-p", "lab-3", "-p", "linux", "-p", "local"],
+    banner("the NOTE: a '--toolbox' no bubble can use")
+    wish, _ = parse_wish(["--toolbox", "lab-3", "--toolbox", "linux", "--toolbox", "local"],
                          platform_f=True)
     #  PER BUBBLE ITS CANDIDATES (intend/26 o-58): the platforms that
     #  announce what it requires; ('local',) where it requires nothing.
@@ -436,7 +440,7 @@ def test_platform():
         for line in unrequired_platform_note_tuple(wish, required):
             print("        %s" % line)
     wish, _ = parse_wish([], platform_f=True)
-    print("    no '-p': %r" % (unrequired_platform_note_tuple(wish, ()),))
+    print("    no '--toolbox': %r" % (unrequired_platform_note_tuple(wish, ()),))
 
 
 def wish_build_list(top):

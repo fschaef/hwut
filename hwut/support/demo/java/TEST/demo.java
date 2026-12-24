@@ -1,6 +1,8 @@
 /* @hwut {
  *     title:   "Demo: what hwut tolerates, and where it is said"
+ *     tools:   ["java", "sh"]
  *     build   { framework: "make", target: "%.exe" }
+ *     execute: "$( %{call.sh} ./%.exe %{choice} )"
  *     choices {
  *         plain       { requirements: ["$p", "$p.compare.exact_comparison"] }
  *         tolerance   { requirements: ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]

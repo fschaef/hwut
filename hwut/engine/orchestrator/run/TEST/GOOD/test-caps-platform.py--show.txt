@@ -5,7 +5,7 @@ $ hwut.config.show --no-default test-slow.sh   [exit 0]
         choices {                                 # app
             - {
                 caps {
-                    platform {
+                    toolbox {
                         local {
                             # the call's total lifetime, from launch to end, in
                             # seconds; bounds a call that is WORKING -- default:
@@ -17,5 +17,5 @@ $ hwut.config.show --no-default test-slow.sh   [exit 0]
             }
         }
     }
-SUCCESS: the caps of a case are its platform's block over the general part.
+SUCCESS: the caps of a case are its toolbox's block over the general part.
 <hwut-end>

@@ -1,0 +1,17 @@
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    END   test-x.sh .................................................... [OK]
+    END   test-y.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
+    RESULTS: 2 ok, 0 fail
+$ hwut.run --plain --deterministic --jobs=1 --toolbox box
+    EXIT: 0
+    END   test-x.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail
+$ hwut.run --plain --deterministic --jobs=1 --exclude-toolbox box
+    EXIT: 0
+    END   test-y.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail
+<hwut-end>

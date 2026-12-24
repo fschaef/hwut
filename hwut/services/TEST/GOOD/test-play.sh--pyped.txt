@@ -14,7 +14,7 @@ STDOUT {
     ===== CONFIGURATION ==========================================
         "test-pyped.sh -" {
             caps {
-                platform {
+                toolbox {
                     local {
                         timeout_sec: 300.0            # default
                         cpu_sec: 300                  # default
@@ -73,7 +73,7 @@ STDOUT {
     ===== CONFIGURATION ==========================================
         "test-plainly.sh -" {
             caps {
-                platform {
+                toolbox {
                     local {
                         timeout_sec: 300.0            # default
                         cpu_sec: 300                  # default

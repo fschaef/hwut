@@ -1,7 +1,7 @@
 // @hwut {
 //     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 //     build    { framework: "make", target: "%.exe"
-//                caps { platform { linux { timeout_sec: 900 } } } }
+//                caps { toolbox { linux { timeout_sec: 900 } } } }
 //     interactive: true
 //     choices {
 //         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]

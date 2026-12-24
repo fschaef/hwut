@@ -11,7 +11,7 @@
 #         termination { requirements: ["test_writing_support.powershell.timeline"] }
 #         yielding    { requirements: ["test_writing_support.powershell.timeline"] }
 #     }
-#     caps { platform { linux { file_size_mb: 2097152 } } }
+#     caps { toolbox { linux { file_size_mb: 2097152 } } }
 #     interactive: true
 # }
 #

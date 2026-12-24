@@ -1,8 +1,0 @@
-$ hwut.plan   [exit 0]
-$ hwut.run --plain  [exit 0]
-    END   test-t.sh .................................................... [OK]
-    RESULTS: 1 ok, 0 fail, <t>
-    NOTE: verdicts for revision=fixture
-    steps.log, first seen: (none)
-SUCCESS: 'local' runs its entry's scripts as every platform does.
-<hwut-end>

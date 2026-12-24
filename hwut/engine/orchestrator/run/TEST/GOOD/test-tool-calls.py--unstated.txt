@@ -1,0 +1,17 @@
+no choices
+    test-a.talk:1: 'execute': '%{choice}' stands in a test without choices
+not stated
+    test-a.talk:1: 'execute': '%{call.sh}': the tool 'sh' is not stated => tools: [ "sh" ]
+nobody defines it
+    test-a.talk:1: 'execute': '%{call.nobody}': nothing in HWUT_ROOT/tools.conf defines a 'call' of 'nobody'
+it has no call
+    test-a.talk:1: 'execute': '%{call.mute}': nothing in HWUT_ROOT/tools.conf defines a 'call' of 'mute'
+its probe names programs
+    test-a.talk:1: 'execute': '%{probe.sh}': no probe of 'sh' in HWUT_ROOT/tools.conf is a "$( )"
+a handler
+    hwut.conf:1: 'on_exit': '%{call.sh}': the tool 'sh' is not stated => tools: [ "sh" ]
+a handler, its directory states it
+    reads
+'interpreter'
+    test-a.talk:1: 'interpreter' of the language 'talk': '%{call.speak}': the tool 'speak' is not stated => tools: [ "speak" ]
+<hwut-end>

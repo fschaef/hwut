@@ -1,6 +1,6 @@
 % @hwut {
 %     title:     "Demo: a terminal program's screen, as a person sees it"
-%     requires:  ["libvterm"]
+%     tools:  ["libvterm"]
 %     tolerance { regions:    false
 %                 comment:    false
 %                 whitespace: false }

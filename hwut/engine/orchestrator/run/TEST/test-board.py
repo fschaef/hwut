@@ -119,7 +119,7 @@ def tree(emulator_dir, board_entry=None, directory_tuple=("d1",)):
     """RETURN: (str, str), a new tree's root and a bin directory holding
     'hwut-emuflash': 'local' and the board 'emu' (entry 'board_entry',
     its check the tty's being there, by default); each directory of
-    'directory_tuple' requires 'emuflash' and holds a test deployed by
+    'directory_tuple' needs 'emuflash' and holds a test deployed by
     it; a/ runs here."""
     root, bin_dir = tempfile.mkdtemp(prefix="hwut_board_"), \
                     tempfile.mkdtemp(prefix="hwut_board_bin_")
@@ -131,18 +131,18 @@ def tree(emulator_dir, board_entry=None, directory_tuple=("d1",)):
     entry = board_entry or 'check: "test -e %s"' % tty_path
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    platform: [ { name: "local" }, { name: '
+        fh.write('hwut {\n    toolboxes { local: [] }\n    platform: [ { name: '
                  '"emu", kind: "board", %s, tools: ["emuflash"] } ]\n}\n'
                  % entry)
-    with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
-        fh.write("[[emuflash]]\n    The emulator's flash.\n"
-                 "    probe: hwut-emuflash\n")
+    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+        fh.write('emuflash { doc: "The emulator\'s flash.", '
+                 'probe: "hwut-emuflash" }\n')
     for name in directory_tuple + ("a",):
         test_dir = os.path.join(root, name, "TEST")
         os.makedirs(os.path.join(test_dir, "GOOD"))
         if name != "a":
             with open(os.path.join(root, name, "hwut.conf"), "w") as fh:
-                fh.write('hwut {\n    requires: ["emuflash"]\n}\n')
+                fh.write('hwut {\n    tools: ["emuflash"]\n}\n')
             header = 'title: "%s", deploy: "$( hwut-emuflash %s.img )"' \
                      % (name, name)
             body   = '%s PING "RUN %s"\n' % (talk, name)

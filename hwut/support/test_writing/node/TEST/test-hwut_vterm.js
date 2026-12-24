@@ -1,6 +1,6 @@
 // @hwut {
 //     title:      "A terminal's screen read by a test: libvterm through koffi."
-//     requires:   ["libvterm"]
+//     tools:   ["libvterm"]
 //     choices {
 //         attributes { requirements: ["test_writing_support.node.vterm"] }
 //         colours    { requirements: ["test_writing_support.node.vterm"] }

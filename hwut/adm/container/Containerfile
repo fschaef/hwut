@@ -121,7 +121,7 @@ RUN apt-get update \
         util-linux \
  && rm -rf /var/lib/apt/lists/*
 
-RUN luarocks --lua-version=5.4 install luacov
+RUN apt-get update && apt-get install -y --no-install-recommends liblua5.4-dev && rm -rf /var/lib/apt/lists/* && luarocks --lua-version=5.4 install luacov
 
 #  kcov from its source (coverage D-51): the commit measured 2026-11-26.
 RUN git clone https://github.com/SimonKagstrom/kcov.git /tmp/kcov \

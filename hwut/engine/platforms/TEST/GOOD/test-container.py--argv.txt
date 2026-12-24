@@ -1,16 +1,11 @@
 $ podman run -d --rm --name hwut-linux-7-1 --userns=keep-id -v /home/u/work:/home/u/work -w /home/u/work -e HOME=/tmp hwut-dev sleep infinity
 $ docker run -d --rm --name hwut-linux-7-1 --user=1000:1000 -v /home/u/work:/home/u/work -w /home/u/work -e HOME=/tmp hwut-dev sleep infinity
-stand-in 'ghdl':
-    #!/bin/sh
-    # hwut: 'ghdl' in container 'hwut-linux-7-1' (plan/50 PF-C)
-    exec podman exec -i -w "$PWD" hwut-linux-7-1 ghdl "$@"
   OK  : detached, removed when it stops, named
   OK  : podman keeps the user by '--userns=keep-id'
   OK  : docker keeps the user by '--user'
   OK  : the root, one mount, at its own path
   OK  : the root is the working directory
   OK  : HOME=/tmp
-  OK  : idle: it waits for the stand-ins
-  OK  : the stand-in: the caller's directory, stdin, the words
-SUCCESS: the launch, one engine call; a stand-in, one line.
+  OK  : idle: it waits for what is run in it
+SUCCESS: the launch, one engine call.
 <hwut-end>

@@ -1,29 +1,33 @@
 ## as found
-    runs on: linux
-    tools:   gcc from linux, ghdl from linux
-## linux stands, all there
-    runs on: linux
-    tools:   gcc from linux, ghdl from linux
-## de10 missing inside
-    runs on: linux
-    tools:   gcc from linux, ghdl from linux
-## ghdl missing inside
-    runs on: nowhere (bound to linux)
-    tools:   gcc from linux, ghdl from nobody
+    runs:    toolbox linux
+    tools:   ghdl from rig, vvp from local
+    launch:  rig
+## the rig stands, all answer
+    runs:    toolbox linux
+    tools:   ghdl from rig, vvp from local
+    launch:  rig
+## make is silent in it
+    runs:    toolbox linux
+    tools:   ghdl from rig, vvp from local
+    launch:  rig
+## ghdl is silent in it
+    runs:    nowhere
+    tools:   ghdl from nobody, vvp from local
+    launch:  rig
     reason:  PROMISE_BROKEN
-    platform 'linux' lacks tool ghdl (ghdl) in its image
-## ghdl and gcc missing inside
-    runs on: nowhere (bound to linux)
-    tools:   gcc from nobody, ghdl from nobody
-    reason:  PROMISE_BROKEN
-    platform 'linux' lacks tool gcc (gcc); tool ghdl (ghdl, ghw or gtk) in its image
-## linux did not start
-    runs on: nowhere (bound to linux)
-    tools:   gcc from linux, ghdl from linux
+    'rig' lacks the tool 'ghdl' (which)
+## vvp is silent in it -- it is taken from this host
+    runs:    toolbox linux
+    tools:   ghdl from rig, vvp from local
+    launch:  rig
+## the rig did not start
+    runs:    nowhere
+    tools:   ghdl from rig, vvp from local
+    launch:  rig
     reason:  PROVIDER_DOWN
-    PLATFORM missing: linux -- no container engine
-             => --exclude-platform linux, or a label: 'hwut.help'
-## a platform that probes nothing
-    runs on: linux
-    tools:   gcc from linux, ghdl from linux
+    'rig' did not start: no podman
+## a tool that holds none
+    runs:    toolbox linux
+    tools:   ghdl from rig, vvp from local
+    launch:  rig
 <hwut-end>

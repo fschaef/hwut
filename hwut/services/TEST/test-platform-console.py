@@ -15,26 +15,26 @@ ______________________________________________________________________________
 PURPOSE: THE CONSOLE OF adm/WORK/spec/42-platforms.txt section 6 (plan/42
          P-7; intend/42 ruling 21) -- what 'hwut.run' says, in its final
          tree, of a bubble not run and of a directory measured on a
-         platform; RESULTS untouched. The tree (as P-4's):
+         toolbox; RESULTS untouched. The tree (as P-4's):
 
-    .                 platform = [ { local  tools = [iverilog] },
-                                   { linux  tools = [iverilog, ghdl] } ]
-                      no 'requires'                          C = {local}
+    .                 toolboxes { local: [iverilog]
+                                  linux: [cage] }  -- it holds both
+                      no 'tools'                             C = {local}
     ./TEST            test-top.sh
-    none/             hwut.conf, no 'requires'               C = {local}
-    linux/            requires = [ ghdl ]                    C = {linux}
+    none/             hwut.conf, no 'tools'                  C = {local}
+    linux/            tools = [ ghdl ]                       C = {linux}
     linux/inner/      hwut.conf, inherits ghdl (o-57)        C = {linux}
-    both/             requires = [ iverilog ]                C = {local, linux}
+    both/             tools = [ iverilog ]                   C = {local, linux}
 
 CHOICES: available, reachable, toolbox;
 
-available  'hwut.run --exclude-platform linux': linux/ and linux/inner/
+available  'hwut.run --exclude-toolbox linux': linux/ and linux/inner/
            (it inherits ghdl; intend/45 R-4) are taken by no specified
            platform -- outside the wish: no marker, no line, not counted
            (platforms P-6, ruled 2026-12-01; MEASURED before: '[PLATFORM
            not available]' with its reason, '2 directories not run').
-reachable  'hwut.run --exclude-local -p linux', a 'podman' that answers
-           1 -- the image absent, no recipe: linux NOT AVAILABLE, its
+reachable  'hwut.run --exclude-local --toolbox linux', a 'podman' that answers
+           1 -- the launch fails: linux NOT AVAILABLE, its
            three cases skipped, not booked, exit 4; the tree drawn (ruled
            2026-12-11, run O-59; MEASURED before: REFUSED before the run,
            exit 2, no RESULTS -- ruled 2026-11-26; earlier still a
@@ -59,33 +59,43 @@ import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
-LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
-         'recipe: "Containerfile", tools: ["iverilog", "ghdl"] }')
-LOCAL = '{ name: "local", tools: ["iverilog"] }'
+LINUX = 'linux: ["cage"]'
+LOCAL = 'local: ["iverilog"]'
+TOOLS = """iverilog { doc: "On this host.", probe: "sh", call: "sh" }
+cage { doc: "A container."
+       given { in: "podman exec -i -w %{directory} hwut-cage-%{run}" }
+       probe:    "podman"
+       launch:   "$( podman run -d --name hwut-cage-%{run} cage )"
+       shutdown: "$( podman rm -f hwut-cage-%{run} )"
+       tools { iverilog { probe: $"$( {in} true )", call: $"{in} iverilog" }
+               ghdl     { probe: $"$( {in} true )", call: $"{in} ghdl" } } }
+"""
 
 _HERE_PODMAN = """#! %s
-# A CONTAINER THAT IS THIS MACHINE (plan/50 PF-C): 'image inspect' stands;
-# 'run -d' and 'rm -f' succeed; 'exec ... -w <dir> <c> <prog> <words>' runs
-# <prog> here, in <dir>.
+# A CONTAINER THAT IS THIS MACHINE (plan/50 PF-C): 'run -d' and
+# 'rm -f' succeed; 'exec ... -w <dir> <c> <prog> <words>' runs
+# the test here, in <dir>, whichever tool <prog> is.
 import os, sys
 argv = sys.argv[1:]
-if argv[:2] == ["image", "inspect"] or argv[0] in ("run", "rm"): sys.exit(0)
+if argv[0] in ("run", "rm"): sys.exit(0)
 i, cwd = 1, None
 while argv[i].startswith("-"):
     if argv[i] == "-w": cwd = argv[i + 1]; i += 2; continue
     i += 1
 os.chdir(cwd)
-os.execvp(argv[i + 1], argv[i + 1:])
+if argv[i + 1] == "true": sys.exit(0)           # a probe
+os.execvp("sh", ["sh"] + argv[i + 2:])
 """
 
 
 def tree():
     """RETURN: str, the root of a new tree as the PURPOSE draws it."""
     root = tempfile.mkdtemp(prefix="hwut_console_")
-    conf_db = {"": "platform: [ %s, %s ]" % (LOCAL, LINUX), "none/": "",
-               "linux/": 'requires: ["ghdl"]',
+    conf_db = {"": "toolboxes { %s, %s }" % (LOCAL, LINUX),
+               "none/": "",
+               "linux/": 'tools: ["ghdl"]',
                "linux/inner/": "",
-               "both/": 'requires: ["iverilog"]'}
+               "both/": 'tools: ["iverilog"]'}
     test_db = {"TEST": "test-top.sh", "none/TEST": "test-a.sh",
                "linux/TEST": "test-b.sh", "linux/inner/TEST": "test-c.sh",
                "both/TEST": "test-d.sh"}
@@ -97,12 +107,18 @@ def tree():
         body = "hwut {\n    %s\n}\n" % text
         with open(os.path.join(root, where, name), "w") as fh:
             fh.write(fixture_root.text_of(body) if where == "" else body)
+    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+        fh.write(TOOLS)
     for where, name in test_db.items():
         os.makedirs(os.path.join(root, where, "GOOD"))
         path = os.path.join(root, where, name)
+        tool = {"both/TEST": "iverilog"}.get(where) \
+               or (where.startswith("linux") and "ghdl")
+        head = "" if not tool \
+               else ', execute: "$( %%{call.%s} %s )"' % (tool, name)
         with open(path, "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title: "%s" }\necho %s\n'
-                     'echo "<hwut-end>"\n' % (name, name))
+            fh.write('#! /bin/sh\n# @hwut { title: "%s"%s }\necho %s\n'
+                     'echo "<hwut-end>"\n' % (name, head, name))
         os.chmod(path, 0o755)
         with open(os.path.join(root, where, "GOOD", name + ".txt"), "w") as fh:
             fh.write("%s\n<hwut-end>\n" % name)
@@ -143,7 +159,7 @@ def console(argv, podman_text=None):
     finally:
         remove_tree(root)
         if bin_dir is not None: remove_tree(bin_dir)
-    print("$ hwut.run %s   [exit %i]" % (" ".join(argv) or "(no -p)",
+    print("$ hwut.run %s   [exit %i]" % (" ".join(argv) or "(no toolbox named)",
                                          done.returncode))
     line_list, inside_f = done.stdout.splitlines(), False
     for line in line_list:
@@ -170,10 +186,10 @@ def console(argv, podman_text=None):
 if __name__ == "__main__":
     choice = sys.argv[1]
     if choice == "available":
-        console(["--exclude-platform", "linux"])
+        console(["--exclude-toolbox", "linux"])
     elif choice == "reachable":
-        console(["--exclude-local", "-p", "linux"], "#! /bin/sh\nexit 1\n")
+        console(["--exclude-local", "--toolbox", "linux"], "#! /bin/sh\nexit 1\n")
     elif choice == "toolbox":
-        console(["--exclude-local", "-p", "linux"],
+        console(["--exclude-local", "--toolbox", "linux"],
                 _HERE_PODMAN % sys.executable)
     print("<hwut-end>")

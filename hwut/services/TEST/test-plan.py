@@ -30,10 +30,10 @@ the base questions have their suite in plan/TEST/test-wish.py.
 CHOICES: plan, wish, faults, refused, short-form, help, tree;
 
 tree   (plan/50 P-3, ruled 2026-12-10) the plan the ORCHESTRATOR makes of a
-       tree, drawn: a toolbox platform's steps on one line, two
+       tree, drawn: a launched tool's steps on one line, two
        directories in the order they would start, a frame, a build with
        the choices it supports, a living application as one process, a
-       test bound to the platform 'on linux'. The engine is a stand-in;
+       test whose tool comes from 'cage'. The engine is a stand-in;
        nothing is set up, nothing runs.
 
 DESCRIPTION:
@@ -213,8 +213,15 @@ def test_help():
 
 PODMAN = """#! %s
 import sys
-sys.exit(0 if sys.argv[1:3] in (["image", "inspect"],
-                                ["container", "inspect"]) else 9)
+sys.exit(9)
+"""
+#  A container that holds 'ghdl'.
+TOOLS = """cage { doc: "A container."
+       given { in: "podman exec -i -w %{directory} hwut-cage-%{run}" }
+       probe:    "podman"
+       launch:   "$( podman run -d --name hwut-cage-%{run} cage )"
+       shutdown: "$( podman rm -f hwut-cage-%{run} )"
+       tools { ghdl { probe: $"$( {in} ghdl --version )", call: $"{in} ghdl" } } }
 """
 
 
@@ -229,9 +236,10 @@ def test_tree():
         os.chmod(os.path.join(bin_dir, "podman"), 0o755)
         os.makedirs(os.path.join(root, "HWUT_ROOT"))
         with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-            fh.write('hwut {\n    platform: [ { name: "local" }, { name'
-                     ': "linux", kind: "container", image: "hwut-dev", '
-                     'tools: ["ghdl"] } ]\n}\n')
+            fh.write('hwut {\n    toolboxes { local: [], linux: ["cage"] }'
+                     '\n}\n')
+        with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+            fh.write(TOOLS)
         page_db = {
             "a/TEST/hwut.conf": 'hwut {\n    on_entry: "$(true)"\n}\n',
             "a/TEST/test-a.sh": '#! /bin/sh\n# @hwut { title: "a", build '
@@ -241,8 +249,9 @@ def test_tree():
             "a/TEST/test-s.sh": '#! /bin/sh\n# @hwut { title: "s", '
                                 'interactive: true, choices { x {}, y {} } '
                                 '}\n',
-            "b/hwut.conf":      'hwut {\n    requires: ["ghdl"]\n}\n',
-            "b/TEST/test-b.sh": '#! /bin/sh\n# @hwut { title: "b" }\n'}
+            "b/hwut.conf":      'hwut {\n    tools: ["ghdl"]\n}\n',
+            "b/TEST/test-b.sh": '#! /bin/sh\n# @hwut { title: "b", execute: '
+                                '"$( %{call.ghdl} test-b.sh )" }\n'}
         for name, text in page_db.items():
             path = os.path.join(root, name)
             os.makedirs(os.path.dirname(path), exist_ok=True)

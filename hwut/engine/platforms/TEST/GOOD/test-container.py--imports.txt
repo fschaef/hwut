@@ -6,6 +6,7 @@
   read: engine/platforms/host.py
   read: engine/platforms/host_wire.py
   read: engine/platforms/identity.py
+  read: engine/platforms/launched_tool.py
   read: engine/platforms/local.py
   read: engine/platforms/platform.py
   read: engine/platforms/ssh.py

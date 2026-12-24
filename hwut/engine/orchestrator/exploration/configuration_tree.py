@@ -29,7 +29,7 @@ class E_Origin(Enum):
 KEY_TO_FIELD = {
     "build":       "build",
     "deploy":      "deploy",
-    "requires":    "requires",
+    "tools":       "requires",          # spec/63 section 7: the field stays
     "caps":        "caps",
     "pype":        "pype",
     "tolerance":   "tolerance",
@@ -107,7 +107,7 @@ class Caps(_Scope):
     network:              bool  | None = None
     write_directory_list: tuple | None = None
     #  THE CAPS PER PLATFORM (plan/50 PF-5, ruled 2026-12-09): platform
-    #  name -> Caps, a region of FREE NAMES only ('caps { platform {
+    #  name -> Caps, a region of FREE NAMES only ('caps { toolbox {
     #  board { timeout_sec = 900 } } }'). Merged name by name, field by
     #  field, as every scope; read through 'for_platform'.
     platform_db:          dict  | None = None
@@ -120,7 +120,7 @@ class Caps(_Scope):
         """
         RETURN: Caps, every field 'other' states taking other's value;
                 'platform_db' merged NAME BY NAME, each platform's caps
-                field by field -- 'caps.platform.board.timeout_sec' is a
+                field by field -- 'caps.toolbox.board.timeout_sec' is a
                 key of its own.
         """
         bare = dict(platform_db=None, platform_position_db=None)
@@ -351,12 +351,24 @@ class LanguageSetup:
                        and run in place of 'build.target'. Unstated
                        for a COMPILED test: noted 'NO_COVERAGE_TARGET'
                        on the book entry, the run continues with the
-                       target (coverage D-19)"""
+                       target (coverage D-19)
+    'tools'            the tools every test of the language needs
+                       (spec/63 section 5)"""
     extensions:      tuple      = ()
     interpreter:     str | None = None
     coverage:        str | None = None
     coverage_format: str | None = None
     coverage_target: CText | None = None
+    tools:           tuple      = ()
+
+
+@dataclass(frozen=True, slots=True)
+class CHandler:
+    """What a handler of a directory ('on_entry' ...) states beside its
+    chain of calls: the tools it needs, as a test states them (intend/63
+    H-41), and where it stands."""
+    tools:    tuple
+    position: Position
 
 
 @dataclass(frozen=True, slots=True)
@@ -390,7 +402,9 @@ class DirectorySpec:
     inherited. 'on_entry'/'on_exit' are standard targets with their own
     keys and are refused inside it by name.
 
-    'platform_tuple' holds the PLATFORMS DEFINED, 'platform: [ ... ]'
+    'toolbox_tuple' holds the TOOLBOXES DEFINED, 'toolboxes { }' as read:
+    one (name, tuple of tools) pair each, None where none are stated.
+    'platform_tuple' holds the BOARDS AND REMOTE HOSTS, 'platform: [ ... ]'
     as read: one (name, spec) pair per entry, 'spec' the entry's keys,
     its 'tools' a tuple (intend/26 o-50 .. o-53). Only the OUTERMOST
     'HWUT_ROOT/setup.conf' may state it ('plan/bubble.py' refuses it in an
@@ -421,6 +435,7 @@ class DirectorySpec:
     on_exit:         tuple | None = None
     on_before_test:  tuple | None = None   # before each test run (B-17)
     on_after_test:   tuple | None = None   # after each test run
+    handler_db:      dict       = None   # role -> CHandler (intend/63 H-41)
     script_caps:     object     = None   # Caps over every script (B-17)
     test_directory:  str | None = None
     ignore:          tuple      = ()
@@ -434,6 +449,7 @@ class DirectorySpec:
     language_setup:  dict       = None
     free_disk_min_mb: int       = None   # every disk's free-space floor
     platform_tuple:  tuple      = None   # of (name, spec): intend/26 o-53
+    toolbox_tuple:   tuple      = None   # of (name, tool names): intend/63
     requires_tuple:  tuple      = None   # tool names: intend/26 o-57
     feature_name_db: dict       = None   # '$<name>' -> id: spec/46 4.2
     feature_source:  str | None = None   # 'requirements.source': spec/47 1.1
@@ -485,17 +501,17 @@ class CTestApp:
     #  R-110: started as it stands, no interpreter; an 'apps' entry's
     #  word only.
     executable_f: bool = False
-    #  THE PLATFORMS ITS OWN CARRIER NAMES IN 'caps.platform' (plan/50
+    #  THE PLATFORMS ITS OWN CARRIER NAMES IN 'caps.toolbox' (plan/50
     #  PF-5c): name -> (file, Position), from every 'caps' of the header
     #  (or of its 'apps' entry) -- the root's, each choice's, 'build's,
-    #  'deploy's. Each must be the platform it runs on.
+    #  'deploy's. Each must be defined.
     carrier_caps_platform_db: dict = None
 
 
 def caps_platform_position_db(parameters_iterable):
     """
     RETURN: dict, platform name -> (file, Position), every name the
-            'caps.platform' regions of 'parameters_iterable' state --
+            'caps.toolbox' regions of 'parameters_iterable' state --
             in 'caps', 'build.caps' and 'deploy.caps'; {} where none.
     """
     result = {}

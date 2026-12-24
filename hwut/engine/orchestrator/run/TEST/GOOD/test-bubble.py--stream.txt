@@ -1,11 +1,13 @@
-$ hwut.run --exclude-local -p linux   [exit 0] RESULTS: 3 ok, 0 fail
+$ hwut.run --exclude-local --toolbox linux   [exit 0] RESULTS: 3 ok, 0 fail
     both/TEST test-d.sh ok
     linux/TEST test-b.sh ok
     linux/inner/TEST test-c.sh ok
 the container was asked:
-    run -d --name hwut-linux-<pid>-1
-    exec in TEST: ghdl
-    rm -f hwut-linux-<pid>-1
-stand-in directories left: none
+    run -d --name hwut-linux-<run>
+    exec in TEST: iverilog test-d.sh
+    exec in TEST: ghdl test-b.sh
+    exec in TEST: ghdl test-c.sh
+    rm -f hwut-linux-<run>
+launched again: never
 SUCCESS: the applications run here; their tool runs in the container, which stands from the first case to the last.
 <hwut-end>

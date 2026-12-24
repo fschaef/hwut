@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "What the platform cannot provide: skipped, never booked"
+#     title:      "What this host cannot provide: skipped, never booked"
 #     choices {
 #         device      { requirements: ["engine.orchestrator.run.no_exit_status_reserved"] }
 #         meant       { requirements: ["engine.orchestrator.run.no_exit_status_reserved"] }

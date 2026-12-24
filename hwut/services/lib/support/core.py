@@ -18,19 +18,16 @@ green.
 
 <dir> receives
 
-    HWUT_ROOT/setup.conf      the template a new root receives; for
-                              '-vterm' its 'local' platform announcing
-                              'libvterm'
-    HWUT_ROOT/tools.rst       '-vterm' alone: 'libvterm' probed
-                              ('library:vterm') -- the screen page is
-                              skipped where it is absent; every other tool
-                              the copy requires, named
+    HWUT_ROOT/setup.conf      the template a new root receives
+    HWUT_ROOT/tools.conf      the tools the copied files name: how each is
+                              found and started. Where one is absent, the
+                              tests that need it are skipped, not red
     <language>/         the language's test writing support
     <required>/         each port it stands on ('requires' in LANGUAGES.conf,
                         e.g. 'c' below 'cpp')
     TEST/               the demonstration in that language: its tests and
                         GOOD files ('.link's resolved into the files they
-                        name); its 'caps' blocks name the platform 'local',
+                        name); its 'caps' blocks name the toolbox 'local',
                         the one the template root knows (PF-5c)
 
 and the face ends with MAKE IT IMPORTABLE: the lines that make the support
@@ -321,18 +318,18 @@ def _marked_line_set(test_dir, language, replacement):
 
 #  A 'caps' block names the platform it holds for (plan/50 PF-5c).
 CAPS_PLATFORM_RE = re.compile(
-    r"(\bcaps\s*\{\s*platform\s*\{\s*)([A-Za-z0-9_.-]+)(\s*\{)")
+    r"(\bcaps\s*\{\s*toolbox\s*\{\s*)([A-Za-z0-9_.-]+)(\s*\{)")
 
 
 def _caps_platform_local(test_dir):
     """
     RETURN: int, the number of files in 'test_dir' whose 'caps' blocks now
-            name the platform 'local' in place of the one they named.
+            name the toolbox 'local' in place of the one they named.
 
-    AT HOME the demonstration runs on a platform hwut's own root defines
-    (the dev image); the root a copy receives is the template, which
-    defines none: there every test runs on 'local', and a 'caps' block
-    naming another platform is refused (PF-5c). MEASURED 2026-12-15:
+    AT HOME the demonstration takes its tools from a toolbox that hwut's own
+    root defines (the dev image); the root a copy receives is the template,
+    which defines none: there every tool is 'local's, and a 'caps' block
+    naming another toolbox is refused (PF-5c). MEASURED 2026-12-15:
     the written demonstration of 15 languages answered "'caps' names
     platform 'linux', which no platform definition names".
     """
@@ -412,90 +409,70 @@ def written(demonstration, target, replacement=None):
                          replacement or "../%s" % language)
         _caps_platform_local(test)
         _demo_features_written(language, target)
-        #  THE ROOT IS THE TEMPLATE (services E-25, D-43); the terminal
-        #  demonstration's root announces the tool its page requires
-        #  (plan P-30, intend/59 N-13).
+        #  THE ROOT IS THE TEMPLATE (services E-25, D-43); beside it stand
+        #  the tools that the copied files name (spec/63 section 4).
         from ..._boundary import written as root_written
         setup_path = root_written(target)
-        if demonstration != language or _libvterm_required(test):
-            _libvterm_announced(setup_path)
+        _tools_written(os.path.dirname(setup_path), target)
         return test, entry
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-#  THE TOOL A 'hwut_vterm' PAGE REQUIRES (intend/59 N-12, plan P-30): the
-#  'local' platform announces it, 'HWUT_ROOT/tools.rst' probes it -- where
-#  libvterm is absent the screen page is skipped, not red.
-LIBVTERM_PLATFORM_LINE = \
-    '    platform: [ { name: "local", tools: ["libvterm"] } ]\n'
-LIBVTERM_TOOLS_TEXT = """\
-[[libvterm]]
-    libvterm -- the terminal 'hwut_vterm' reads a program's screen
-    through. Not on Windows: 'hwut_vterm' needs a POSIX pseudo-terminal.
-    'HWUT_LIBVTERM' names the library's file where the loader does not
-    find it.
-    probe: library:vterm
-"""
+#  HOW THE TOOLS OF THE SUPPORT ARE FOUND AND STARTED on the machine of whoever
+#  receives a copy: name -> (its probe, its call; None: it has none). The root
+#  of a copy names no toolbox: 'local' promises them all.
+TOOL_DB = {
+    "sh":        ("sh", "sh"),                "make":     ("make", "make"),
+    "gcc":       ("gcc", "gcc"),              "gfortran": ("gfortran",
+                                                           "gfortran"),
+    "go":        ("go", "go"),                "rustc":    ("rustc", "rustc"),
+    "ghc":       ("ghc", "ghc"),              "erlang":   ("escript",
+                                                           "escript"),
+    "guile":     ("guile", "guile"),          "swipl":    ("swipl", "swipl"),
+    "java":      ('[ "java", "javac" ]', "java"),
+    "node":      ("node", "node"),            "perl":     ("perl", "perl"),
+    "pwsh":      ("pwsh", "pwsh"),            "ghdl":     ("ghdl", "ghdl"),
+    "verilator": ("verilator", "verilator"),
+    "libvterm":  ("library:vterm", None),
+}
 
-#  A TOOL THE COPY REQUIRES besides: once 'tools.rst' stands it binds, and
-#  every tool a conf of the copy requires must be explained there.
-OTHER_TOOL_TEXT = """
-[[%s]]
-    Required by the copied support ('requires'); not probed: taken as
-    declared.
-"""
-
-_REQUIRES_RE = re.compile(r"\brequires\s*[=:]\s*\[([^\]]*)\]")
+_TOOLS_RE = re.compile(r"(?<![\w.])tools\s*[=:]\s*\[([^\]]*)\]")
 
 
-def _libvterm_required(test_dir):
+def _tools_written(record_directory, target):
     """
-    RETURN: True, if a file below 'test_dir' requires 'libvterm' -- a
-            demonstration whose terminal pages have not yet moved to its
-            '-vterm' directory (intend/59 N-13); False, else.
+    RETURN: int, the number of tools that the files below 'target' name,
+            each defined in the 'tools.conf' written into the
+            'record_directory' of the copy ('TOOL_DB'); 0: none, no file.
     """
-    for directory, _, name_list in os.walk(test_dir):
+    found = set()
+    for directory, _, name_list in os.walk(target):
         for name in name_list:
             try:
                 with open(os.path.join(directory, name),
                           encoding="utf-8") as fh:
-                    found = _REQUIRES_RE.findall(fh.read())
+                    text = fh.read()
             except (OSError, UnicodeDecodeError):
                 continue
-            if any('"libvterm"' in word_list for word_list in found):
-                return True
-    return False
-
-
-def _libvterm_announced(setup_path):
-    """
-    RETURN: None. The root conf 'setup_path' (the template, just written)
-            has its 'local' platform announce 'libvterm', and
-            'HWUT_ROOT/tools.rst' beside it probes it and explains every
-            other tool a file below the root requires.
-    """
-    with open(setup_path, encoding="utf-8") as fh: text = fh.read()
-    head, mark, tail = text.partition("\nhwut {\n")
-    with open(setup_path, "w", encoding="utf-8") as fh:
-        fh.write(head + mark + LIBVTERM_PLATFORM_LINE + tail)
-    root  = os.path.dirname(os.path.dirname(setup_path))
-    other = []
-    for directory, _, name_list in os.walk(root):
-        for name in name_list:
-            try:
-                with open(os.path.join(directory, name),
-                          encoding="utf-8") as fh:
-                    found = _REQUIRES_RE.findall(fh.read())
-            except (OSError, UnicodeDecodeError):
-                continue
-            for word_list in found:
-                other.extend(re.findall(r'"([^"]+)"', word_list))
-    with open(os.path.join(os.path.dirname(setup_path), "tools.rst"), "w",
+            for word_list in _TOOLS_RE.findall(text):
+                found.update(tool for tool in
+                             re.findall(r'"([^"]+)"', word_list)
+                             if tool in TOOL_DB)
+    if not found: return 0
+    line_list = ["#  THE TOOLS of the copied test writing support: 'probe'",
+                 "#  says how one sees that a tool is there, 'call' how it",
+                 "#  is started ('%{call.<tool>}').", ""]
+    for tool in sorted(found):
+        probe, call = TOOL_DB[tool]
+        line_list.append(
+            '%s { probe: %s%s, doc: "Named by the copied support." }'
+            % (tool, probe if probe.startswith("[") else '"%s"' % probe,
+               "" if call is None else ', call: "%s"' % call))
+    with open(os.path.join(record_directory, "tools.conf"), "w",
               encoding="utf-8") as fh:
-        fh.write(LIBVTERM_TOOLS_TEXT + "".join(
-            OTHER_TOOL_TEXT % tool for tool in sorted(set(other))
-            if tool != "libvterm"))
+        fh.write("\n".join(line_list) + "\n")
+    return len(found)
 
 
 def importable_lines(entry, target):

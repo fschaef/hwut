@@ -8,9 +8,10 @@
    A TEST THEN WRITES:
        import hwut.HwutRunner;
    NOTE:    built with 'javac --release 21 --enable-preview', run with 'java --enable-preview --enable-native-access=ALL-UNNAMED'
-   <dir>: TEST hwut-feature-doc.dat hwut-feature-forest.csv hwut-root.conf java
+   <dir>: HWUT_ROOT TEST java
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 -- the marked line pointing nowhere; unset: CLASSPATH; then only the MAKE IT IMPORTABLE lines
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 <hwut-end>

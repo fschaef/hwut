@@ -10,9 +10,10 @@
    A TEST THEN WRITES:
        -include_lib("erlang/hwucon.hrl").
    NOTE:    a test calls the modules by name (hwut_runner:run/2, ...); the include is needed only to read the HWUCON tree
-   <dir>: TEST c erlang hwut-root.conf
+   <dir>: HWUT_ROOT TEST c erlang
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 -- the marked line pointing nowhere; unset: ERL_LIBS; then only the MAKE IT IMPORTABLE lines
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 <hwut-end>

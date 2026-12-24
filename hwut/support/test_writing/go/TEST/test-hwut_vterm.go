@@ -1,8 +1,8 @@
 // @hwut {
 //     title:      "A terminal's screen read by a test: libvterm through cgo."
-//     requires:   ["libvterm"]
+//     tools:   ["libvterm"]
 //     build      { framework: "make", target: "%.exe"
-//                  caps { platform { linux { file_size_mb: 256 } } } }
+//                  caps { toolbox { linux { file_size_mb: 256 } } } }
 //     choices {
 //          attributes { requirements: ["test_writing_support.go.vterm"] }
 //          colours    { requirements: ["test_writing_support.go.vterm"] }

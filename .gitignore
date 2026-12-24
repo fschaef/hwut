@@ -6,6 +6,8 @@ OUTSIDE_BUT_NOT_FORGOTTEN/
 **/hwut.log
 **/TEST/hwut-traces*
 **/TEST/TMP
+**/BOOK/*.csv
+!**/BOOK/*[!0-9a-fA-F]*.csv
 **/TMP/wallflowers.txt
 bundle-*.sh
 *.tmp

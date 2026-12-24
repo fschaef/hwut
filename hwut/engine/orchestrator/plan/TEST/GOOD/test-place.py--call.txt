@@ -1,0 +1,38 @@
+## its 'execute' names the call
+    runs:    toolbox linux
+    tools:   ghdl from rig
+    launch:  rig
+## its 'execute' names the program
+    runs:    nowhere
+    tools:   ghdl from rig
+    launch:  rig
+    reason:  CALL_NOT_USED
+    'ghdl' is here only through its call => write '%{call.ghdl}' for 'ghdl'
+## it names the call of 'make', beside 'ghdl' in the rig
+    runs:    toolbox linux
+    tools:   ghdl from rig, make from rig
+    launch:  rig
+## no 'execute'; the interpreter names the call
+    runs:    toolbox linux
+    tools:   ghdl from rig
+    launch:  rig
+## no 'execute', no interpreter
+    runs:    nowhere
+    tools:   ghdl from rig
+    launch:  rig
+    reason:  CALL_NOT_USED
+    'ghdl' is here only through its call => write '%{call.ghdl}' for 'ghdl'
+## it is built
+    runs:    toolbox linux
+    tools:   ghdl from rig
+    launch:  rig
+## a held tool without a call
+    runs:    nowhere
+    tools:   lib from rig
+    launch:  rig
+    reason:  CALL_NOT_USED
+    'lib' is here only inside 'rig', and has no call
+## a tool of this host needs no call
+    runs:    toolbox local
+    tools:   gcc from local
+<hwut-end>

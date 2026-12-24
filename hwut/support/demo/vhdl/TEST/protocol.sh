@@ -4,6 +4,9 @@
 # @hwut {
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
+#     tools:   ["ghdl", "make", "sh"]
+#     build:   { framework: "make", target: "producer.exe" }
+#     execute: "$( bash ./protocol.sh %{choice} %{call.sh} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -40,8 +43,9 @@ fi
 #  THE PRODUCER IS A VHDL PROGRAM, 'producer.vhd'; 'on_entry' builds it
 #  ('hwut.conf'), and a run by hand builds it where it is missing.
 producer() {
-    [ -x "$HERE/producer.exe" ] || make -s -C "$HERE" producer.exe >&2
-    "$HERE/producer.exe"
+    #  'producer.exe' calls 'ghdl': it is started by the words that follow
+    #  the choice (the head above: '%{call.sh}'); by hand, by none.
+    "${@:2}" "$HERE/producer.exe"
 }
 
 breaking() {
@@ -57,7 +61,7 @@ slow() {
 }
 
 case "$1" in
-    clean)  producer | pype "$HERE/protocol.pype" ;;
+    clean)  producer "$@" | pype "$HERE/protocol.pype" ;;
     broken) breaking | pype "$HERE/protocol.pype" ;;
     slow)   slow     | pype "$HERE/protocol.pype" ;;
     *)      echo "choices: clean, broken, slow"; exit 1 ;;

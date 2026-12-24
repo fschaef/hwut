@@ -30,7 +30,7 @@ STDERR {
                               [--glob <target>]... [--exclude <target>]...
                               [--dir <glob>]... [--exclude-dir <glob>]...
                               [--wishlist <file>]... [-l|--label <expr>]
-                              [--language=<name>]... [--requires=<tool>[,<tool>]]
+                              [--language=<name>]... [--tools=<tool>[,<tool>]]
                               [--faster-than=<sec>] [--directory=<path>]
 }
 --- two labels
@@ -44,7 +44,7 @@ STDERR {
                               [--glob <target>]... [--exclude <target>]...
                               [--dir <glob>]... [--exclude-dir <glob>]...
                               [--wishlist <file>]... [-l|--label <expr>]
-                              [--language=<name>]... [--requires=<tool>[,<tool>]]
+                              [--language=<name>]... [--tools=<tool>[,<tool>]]
                               [--faster-than=<sec>] [--directory=<path>]
 }
 <hwut-end>

@@ -1,8 +1,19 @@
-HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", image: "x", tools: [7] }, { name: "lab", kind: "container", image: "y", tools: [""] } ]
-    requires: ["", "gcc"] }
-    TEST         platform_tuple=None
+HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", role: "host", image: "x", tools: [7] }, { name: "lab", kind: "container", role: "host", image: "y", tools: [""] } ]
+    tools: ["", "gcc"] }
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
                  runs not: 3 conf fault(s)
-    FAULT HWUT_ROOT/setup.conf:2:73: TYPE: 'tools' carries strings only
-    FAULT HWUT_ROOT/setup.conf:2:125: VOCABULARY: 'tools' names tools; a name is empty
-    FAULT HWUT_ROOT/setup.conf:3:15: VOCABULARY: 'requires' names tools; a name is empty
+    FAULT HWUT_ROOT/setup.conf:2:87: TYPE: 'tools' carries strings only
+    FAULT HWUT_ROOT/setup.conf:2:153: VOCABULARY: 'tools' names tools; a name is empty
+    FAULT HWUT_ROOT/setup.conf:3:12: VOCABULARY: 'tools' names tools; a name is empty
+HWUT_ROOT/setup.conf:  hwut { toolboxes: [ "local" ] }
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
+                 runs not: 1 conf fault(s)
+    FAULT HWUT_ROOT/setup.conf:2:16: TYPE: 'toolboxes' is an object: toolboxes { <name>: [ "<tool>" ] }
+HWUT_ROOT/setup.conf:  hwut { toolboxes { local: "gcc", linux: [""], box: ["gcc"] } }
+    TEST         toolbox_tuple=(('local', ('gcc',)), ('box', ('gcc',)))
+                 platform_tuple=None
+                 runs not: 1 conf fault(s)
+    FAULT HWUT_ROOT/setup.conf:2:38: VOCABULARY: 'linux' names tools; a name is empty
 <hwut-end>

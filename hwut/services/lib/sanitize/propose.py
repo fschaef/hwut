@@ -101,12 +101,12 @@ candidates.
                 id is near. A faulty file of ids, a link to a definition
                 and a '$<name>' nobody names are said on stderr as NOTEs:
                 nothing is proposed for them.
-    --caps      CAPS FOR ANOTHER PLATFORM (run O-58): a test's header or a
-                'hwut.conf' whose 'caps' name a platform its tests do not
-                run on -- the run refuses them. Healed by 'move_caps
-                <dir>/<file> <platform>': every such block made one of the
-                platform the tests run on, by the definitions alone. A
-                'hwut.conf' whose tests run on several platforms is said
+    --caps      CAPS FOR A TOOLBOX NOBODY DEFINES (run O-58): a test's
+                header or a 'hwut.conf' whose 'caps' name one -- the run
+                refuses them. Healed by 'move_caps <dir>/<file>
+                <toolbox>': every such block made one of the toolbox that
+                promises what the tests need. A
+                'hwut.conf' whose tests need several toolboxes is said
                 on stderr, left to the author. 'script_caps' is never
                 moved: a directory's scripts run on 'local'.
     --get_data  A ROOT THAT CANNOT SAY ITS REVISION (intend/53 V-19): its

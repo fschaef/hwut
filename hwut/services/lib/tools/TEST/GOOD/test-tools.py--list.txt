@@ -1,0 +1,26 @@
+$ hwut.tools.list    [exit 0]
+    TOOLBOXES, in the order they are asked
+        local
+            here: awk
+        cave
+            in cage: awk, saw, rasp
+    
+    TOOLS (HWUT_ROOT/tools.conf)
+        awk            Cuts lines into words.
+                       local (here): awk
+                       cave (in cage): cage awk
+        cage           It holds tools.
+                       holds: awk, saw, rasp
+        idle           In no toolbox.
+                       no toolbox promises it
+        saw            Cuts wood.
+                       cave (in cage): cage saw
+        rasp
+                       cave (in cage): cage rasp
+  up.txt: none
+$ hwut.tools.list awk   [exit 0]
+        awk            Cuts lines into words.
+                       local (here): awk
+                       cave (in cage): cage awk
+  up.txt: none
+<hwut-end>

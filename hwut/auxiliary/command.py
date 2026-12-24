@@ -150,6 +150,23 @@ def word_list(line):
     return answer
 
 
+def filled_word_list(line, values):
+    """
+    RETURN: list[str], the words of the command line 'line' with the
+                 variables of hwut put in ('CValues'), AFTER the line was
+                 split: a value with a blank stays one word, a word that is
+                 '%{call.<tool>}' becomes the words of the call.
+            raises CommandRefused, as 'word_list'.
+    """
+    answer = []
+    for word in word_list(line):
+        call = values.word_tuple(word[2:-1]) \
+               if word.startswith("%{") and word.endswith("}") else None
+        if call is not None: answer.extend(call)
+        else:                answer.append(hwucon.CText(word).filled(values))
+    return answer
+
+
 def _candidate_list(path):
     """RETURN: list[str], the files 'path' may name as a program: itself;
     on Windows itself where it ends in an extension of PATHEXT, else
@@ -193,16 +210,19 @@ def resolve(name, cwd, env=None, path=None):
     return None
 
 
-def argv(line, cwd, env=None, call_db=None):
+def argv(line, cwd, env=None, call_db=None, values=None):
     """
     RETURN: list[str], what hwut starts for the command line 'line' run
                  in 'cwd': the program's file, resolved, and its
-                 arguments, each '${NAME}' expanded
+                 arguments, each '${NAME}' expanded, the variables of
+                 hwut put in where 'values' knows them
             raises CommandRefused, where the line holds shell syntax, a
                  '${NAME}' stated nowhere, or names no program found.
     """
     if env is None: env = env_at(cwd)
-    expanded = [expand(word, env, call_db) for word in word_list(line)]
+    found    = word_list(line) if values is None \
+               else filled_word_list(line, values)
+    expanded = [expand(word, env, call_db) for word in found]
     program  = resolve(expanded[0], cwd, env)
     if program is None:
         raise CommandRefused(
@@ -212,16 +232,17 @@ def argv(line, cwd, env=None, call_db=None):
     return [program] + expanded[1:]
 
 
-def run(line, cwd, env=None, call_db=None, timeout=None, input=None):
+def run(line, cwd, env=None, call_db=None, timeout=None, input=None,
+        values=None):
     """
     RETURN: CompletedProcess, the command line 'line' run to its end in
                  'cwd', no shell between: 'returncode', 'stdout',
-                 'stderr' (str)
+                 'stderr' (str); 'values' as in 'argv'
             raises CommandRefused, as 'argv';
                    subprocess.TimeoutExpired, past 'timeout' seconds;
                    OSError, where the system refuses the start.
     """
-    return subprocess.run(argv(line, cwd, env, call_db), cwd=cwd,
+    return subprocess.run(argv(line, cwd, env, call_db, values), cwd=cwd,
                           capture_output=True, text=True, input=input,
                           timeout=timeout)
 

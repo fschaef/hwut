@@ -2,7 +2,12 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 4  (2026-12-23; base 1669daa2). BUILT: S-0a, S-0b.
+VERSION: 7  (2026-12-24; base 84c6c022). BUILT: S-0a to S-1d.
+         Version 6: section 12, how S-1c was built where the text left it
+         open; E-1 and E-2 want a word.
+         Version 5: section 11 reviewed (H-43); H-41 (handlers take tools),
+         H-42 (a probe is asked as it is defined, once its toolbox stands
+         ready); section 4 as it is built.
          Version 1 had two forks; both are closed (section 6, section 10).
          Version 3: D-2 and D-3 ruled; the facade hides how HWUCON is
          given its text, for spec/67 S-1 follows S-0a (section 2).
@@ -114,7 +119,9 @@ THE VARIABLES
     %%               one '%'                             as today
     %{choice}        the name of the choice (H-35)       execute
     %{call.<tool>}   the call, wherever it is defined    execute,
-                                                         interpreter
+                                                         interpreter,
+                                                         handlers (H-41)
+    %{probe.<tool>}  the probe, wherever it is defined   as '%{call.*}'
     %{root}          the project's root                  tools.conf
     %{directory}     where the case runs                 tools.conf
     %{run}           a word of this run and no other     tools.conf
@@ -204,15 +211,22 @@ ______________________________________________________________________________
   tool, as 'erlang' above.
   'jobs' (H-28) comes with the board, S-3b.
 
-PROBE     a name           found as a call of it would be found
+PROBE     a name           a program, found as a call of it would be found
           "library:<x>"    a shared library, as today (libvterm needs it)
           a list           every one of them
           "$( )"           exits 0, within 120 s as a check does today
-          Systems differ by '@OS.<SYSTEM> { }'.
-          [D-9] A held tool is probed after its holder's 'launch', and by
-          a "$( )" alone: a bare name would be looked for on this host.
-          MEASURED: 15 of the 18 tools of this tree have no probe; each
-          gets one.
+          Systems differ by '@OS.<SYSTEM> { }'. ALTERNATIVES ('pwsh,
+          powershell') are gone: the call names one program.
+          IT NAMES EVERY PROGRAM that a test, a handler or a Makefile
+          calls under the tool: 'java' AND 'javac'.
+          IT IS ASKED AS IT IS DEFINED, once its toolbox stands ready --
+          every tool of it that has a 'launch' was launched (H-42) --, held
+          or not; hwut knows of no container when it asks.
+          MEASURED: 15 of the 18 tools of this tree had no probe; each has
+          one. New beside them: 'sh', 'make', 'python'.
+
+READ BY   'engine/orchestrator/exploration/tools_conf.py': 'tool_db_of(root)'
+          -> {name: CTool}, faults. Until S-1c nobody asks it.
 
 THE CONTAINER OF THIS TREE, written out (H-30); hwut knows no podman:
 
@@ -220,7 +234,7 @@ THE CONTAINER OF THIS TREE, written out (H-30); hwut knows no podman:
         doc:      """The development container, adm/container."""
         given { in: "podman exec -i -w %{directory} hwut-dev-%{run}" }
         probe:    "podman"
-        setup:    "$( podman build -t hwut-dev -f adm/container/Containerfile .. )"
+        setup:    "$( sh -c 'podman image exists hwut-dev || podman build -t hwut-dev -f adm/container/Containerfile ..' )"
         launch:   "$( podman run -d --rm --userns=keep-id --name hwut-dev-%{run} -v %{root}:%{root} -w %{root} -e HOME=/tmp hwut-dev sleep infinity )"
         shutdown: "$( podman rm -f hwut-dev-%{run} )"
         tools {
@@ -265,6 +279,9 @@ FROM WHERE, as much as possible out of one cast (H-38):
                                                       de10 of the host
 
   The answer is 'CPlace.source_tuple' (section 3).
+  THE ORDER OF THINGS (H-42): the holders a run needs are set up and
+  launched; then every tool is probed as it is defined; what does not answer
+  is no source.
   A probe runs once per run, and again when a case ends red (O-69).
 
 ______________________________________________________________________________
@@ -285,7 +302,8 @@ A LANGUAGE takes the offer in one place. S-1 changes 'interpreter' of the
 
 THE BUILD   'make' is started by the 'call' of the tool 'make' where its
   source has one, else as today. [D-11] Where the tools of a case are
-  reached by calls, 'make' must be among them for a case that is built.
+  reached by calls, 'make' must be among them for a case that is built: the
+  language entries name 'make' beside their compiler (H-43).
 
 A PROGRAM RUNS WHERE 'execute' SAYS; without 'execute', here -- also when a
   container built it (ruled 2026-12-23: 'execute' configures it).
@@ -300,8 +318,12 @@ A PROGRAM RUNS WHERE 'execute' SAYS; without 'execute', here -- also when a
 
 [D-12] CALL_NOT_USED is asked only of a case WITHOUT 'build': what a
   Makefile uses, hwut cannot see.
-[D-13] The handlers of a directory ('on_entry' ...) run on the host, as
-  ruled 2026-12-05; no '%{call.x}' there.
+THE HANDLERS of a directory ('on_entry', 'on_before_test', 'on_after_test',
+  'on_exit') may use '%{call.<tool>}' (H-41, strikes D-13). They state the
+  tools they need as a test does, beside those of their directory, and take
+  them from where the cases of the directory take theirs:
+
+    on_entry { tools: [ "make" ], execute: "$( %{call.make} -s fixture.exe )" }
 
 GONE      the stand-in programs and 'env_overlay'; the keys 'image',
           'recipe', 'engine'; the kind 'container' as a toolbox.
@@ -423,26 +445,72 @@ ______________________________________________________________________________
 
 10 OPEN
 
-(none. F-1, where a built program runs: 'execute' says it, section 6.
+(E-1 and E-2 of section 12 want a word. F-1, where a built program runs:
+ 'execute' says it, section 6.
  F-2, S-1 before intend/69: closed by (a), section 6.)
 
 ______________________________________________________________________________
 
-11 DECIDED BY CLAUDE -- strike what is wrong
+11 WHAT CLAUDE HAD DECIDED -- reviewed 2026-12-24, nothing open (H-43)
 
   D-1   RULED 2026-12-23: 'provider' is no word of configuration or manual
   D-2   RULED 2026-12-23: 'auxiliary/hwucon_facade.py'
   D-3   RULED 2026-12-23: it stands, CText instead of str
-  D-4   an unknown variable is refused at the reading
-  D-5   refused: '%{choice}' without choices, '%{call.x}' without the tool
-  D-6   'doc' is mandatory at the top level
-  D-7   one level of holding
-  D-8   one tool name in two places
-  D-9   a held tool is probed by a "$( )" only
-  D-10  docker is written, not found
-  D-11  a case built through calls needs a 'make' among them
-  D-12  CALL_NOT_USED is not asked of a case with a build
-  D-13  no calls in handlers
-  D-14  board and ssh keep the old form for now
-  D-15  '-p' becomes '--toolbox'
-  D-16  '--exclude-local' stays for now
+  D-4   stands: an unknown variable is refused at the reading
+  D-5   stands: refused are '%{choice}' without choices, '%{call.x}' without
+        the tool
+  D-6   stands: 'doc' is mandatory at the top level
+  D-7   stands: a held tool holds nothing
+  D-8   stands: one tool name in two places
+  D-9   REPLACED by H-42: a probe is asked as it is defined
+  D-10  stands: docker is written, not found
+  D-11  stands: a case built through calls needs 'make'; the language
+        entries name it
+  D-12  stands: CALL_NOT_USED is not asked of a case with a build
+  D-13  STRUCK by H-41: handlers take tools
+  D-14  stands: board and ssh keep the old form for now
+  D-15  stands: '-p' becomes '--toolbox', no short form
+  D-16  stands: '--exclude-local' stays until S-4
+
+______________________________________________________________________________
+
+12 HOW S-1c WAS BUILT, WHERE THE TEXT ABOVE LEFT IT OPEN  (2026-12-24, Claude)
+
+  [E-1] INTERACTIVE AND 'execute' -- wants a word. R-68 refuses the two
+        together: a living process is started once and asked for its choices.
+        14 of the 26 Java and VHDL tests are interactive and must say
+        'execute: "$( %{call.sh} ./%.exe )"' to run in the container. Taken:
+        both together where the 'execute' is the application's own, the same
+        for all choices, and names a '%{call.<tool>}'; without '%{choice}'.
+        All else is refused as before.
+  [E-2] 'test-support.py' -- wants a word. 'hwut.support <language> <dir>'
+        writes a tree of its own in which the person has the tools; no
+        container serves it. A choice that named 'java' would be skipped on
+        every host, for 'linux' has 'java' only through its call. Taken:
+        'tools.conf' defines what these choices need on this very host,
+        'host-java' and 13 more, promised by 'local'; one that is missing
+        skips its choice.
+  [E-3] A tool no toolbox promises SKIPS its cases (section 3); before, the
+        run refused to begin. One nobody defines still refuses it.
+  [E-4] CALL_NOT_USED is asked per source: a case that calls one tool of a
+        container is taken to reach the others through it ('erl' in the 'sh'
+        of the container).
+  [E-5] A build is called where it runs: '%{directory}' of 'make' is
+        'BUILD/<file>', where no Makefile stands beside the test.
+  [E-6] What does not answer is no source (H-42): the case goes to the next
+        source that has the tool, where nothing more must be launched for it.
+  [E-7] A handler with tools is written
+        'on_entry { tools: [ ... ]  execute: "$( ... )" }'; its plain form
+        stays, and may call what its directory states.
+  [E-8] One NOTE after RESULTS per tool that is missing, not per toolbox.
+  [E-9] (S-1d) The platform words of the wish ask the case too (H-29): all that
+        its directory, its header and its choice need. What needs no tool is
+        inside where 'local' is taken. A directory that states no tool is read
+        for it.
+  [E-10] (S-1d) A caps block for a toolbox that does not serve the case does
+        not apply; nothing is refused but a name that nobody defines (RULED
+        2026-12-24, D-114 (a)).
+  [E-11] (S-1d) A 'setup' runs at every start of a run: one that makes
+        something asks first whether it stands.
+  [E-12] (S-1d) '--exclude-toolbox' is advised for a toolbox that did not come
+        up, never for 'local' and never for one missing tool.

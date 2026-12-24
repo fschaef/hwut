@@ -1,6 +1,8 @@
 /* @hwut {
  *     title:      "DeterministicStream RNG and SelectionMarker spread"
+ *     tools:      ["java", "sh"]
  *     build      { framework: "make", target: "%.exe" }
+ *     execute:    "$( %{call.sh} ./%.exe )"
  *     choices {
  *         gauss      { requirements: ["test_writing_support.java.random"] }
  *         primitives { requirements: ["test_writing_support.java.random"] }

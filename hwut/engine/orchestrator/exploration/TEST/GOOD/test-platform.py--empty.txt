@@ -1,5 +1,6 @@
 HWUT_ROOT/setup.conf:  hwut { platform: [] }
-    TEST         platform_tuple=None
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
                  runs not: 1 conf fault(s)
-    FAULT HWUT_ROOT/setup.conf:2:15: VOCABULARY: 'platform' names no platform -- leave it out for the local machine alone
+    FAULT HWUT_ROOT/setup.conf:2:15: VOCABULARY: 'platform' names no platform -- leave it out
 <hwut-end>

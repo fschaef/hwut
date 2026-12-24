@@ -26,7 +26,6 @@ interactive        ConfigRunner        interactive_f                            
 output             ConfigRunner        output                                         ('<stdout>',)
 pype               ConfigCanonicalise  pype                                           None
 requirements       ConfigFeatures      feature_name_tuple                             None
-requires           ConfigRequires      tool_tuple                                     None
 same               ConfigStore         same_nominal_f                                 False
 tolerance.analogy  ConfigurationFace   analogy_marker_pair                            ('((', '))')
 tolerance.comment  ConfigurationFace   comment_marker_pair                            ('##', '##')
@@ -38,6 +37,7 @@ tolerance.numeric_ratio ConfigurationFace   numeric_tolerance_ratio             
 tolerance.regions  ConfigurationFace   regions_f                                      True
 tolerance.stderr_ignored ConfigRunner        stderr_ignored_f                               False
 tolerance.whitespace ConfigurationFace   whitespace_f                                   True
+tools              ConfigRequires      tool_tuple                                     None
 
 --- a member renamed behind our back ---
 Renamed -> 'tolerance.numeric_ratio': Renamed has no member 'numeric_tolerance_ratio'

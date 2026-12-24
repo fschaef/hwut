@@ -38,10 +38,11 @@ pruned   a wish naming part of a collision group: a group left with one
          stands.
 
 platform (plan/50 PF-2; spec/50 section 3, U-72; plan P-25) THE PLATFORM
-         OF A TEST APPLICATION ON ITS TEST NODES: 'platform_of(file)'
-         handed down, every choice of an application carries its
-         answer; no 'platform_of', no platform ('None'); the canonical
-         print is the same either way.
+         OF A TEST APPLICATION ON ITS TEST NODES: 'place_of(file, choice)'
+         handed down, every case carries its answer: what must be launched
+         for it, and as its platform the first of these, else its toolbox
+         (spec/63 section 5); no 'place_of', no platform ('None'); the
+         canonical print is the same either way.
          MEASURED before (07afff0 + bundle 19): a node knew no platform.
 
 empty    a wish matching nothing: an empty plan and a report, not a
@@ -57,6 +58,7 @@ ______________________________________________________________________________
 """
 import os
 import sys
+from types import SimpleNamespace
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
@@ -136,16 +138,20 @@ def test_platform():
     try:
         first = sorted(app_set.app_db)[0]
         print_db = {}
-        for title, platform_of in (
-                ("no 'platform_of'", None),
+        for title, place_of in (
+                ("no 'place_of'", None),
                 ("'%s' on linux, the others local" % first,
-                 lambda file: "linux" if file == first else "local")):
+                 lambda file, _choice: SimpleNamespace(
+                     name="linux" if file == first else "local",
+                     unit_tuple=("rig",) if file == first else ()))):
             plan, _report, _refused = determine(
-                app_set, CTestTaskListQuery(Wish()), platform_of=platform_of)
+                app_set, CTestTaskListQuery(Wish()), place_of=place_of)
             banner(title)
             for node in plan:
                 if node.kind.name != "TEST": continue
-                print("    %-24s %s" % (node.name(), node.platform))
+                print("    %-24s %s%s" % (node.name(), node.platform,
+                                          "".join(" waits for %s" % name
+                                                  for name in node.unit_tuple)))
             line_list = []
             print_plan(plan, line_list.append)
             print_db[title] = line_list

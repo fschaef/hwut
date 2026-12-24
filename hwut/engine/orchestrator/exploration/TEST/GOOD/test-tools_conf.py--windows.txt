@@ -1,0 +1,6 @@
+    python
+        doc:      Python 3.
+        probe:    python
+        call:     python
+## faults: none
+<hwut-end>

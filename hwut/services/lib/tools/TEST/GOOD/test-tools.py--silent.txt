@@ -1,0 +1,20 @@
+$ hwut.tools.probe    [exit 4]
+    local
+        awk            ready
+    cave
+        cage           ready
+          awk            ready
+          saw            ready
+          rasp           NO ANSWER: test ! -f dull
+  up.txt: up down
+$ hwut.tools.probe cage   [exit 4]
+    cave
+        cage           NO ANSWER: 'sh -c 'echo up >> up.txt; test ! -f broken'' exited 1: no output
+          awk          not asked
+          saw          not asked
+          rasp         not asked
+  up.txt: up
+$ hwut.tools.probe idle   [exit 4]
+    idle: no toolbox promises it
+  up.txt: none
+<hwut-end>

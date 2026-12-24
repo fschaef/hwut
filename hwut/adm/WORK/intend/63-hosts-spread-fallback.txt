@@ -434,6 +434,56 @@ A TOOL AND ITS CALL (2026-12-23, in the session of S-1)
        falls.
        (r) 'exploration/unwrapper.py' goes into the facade or behind it.
 
+  H-41 A HANDLER OF A DIRECTORY MAY USE '%{call.<tool>}' (2026-12-24: "Ich
+       streiche D-13"). spec/63 D-13 ("no calls in handlers") is struck.
+       MEASURED that morning, census with the container on Frank-Rene's
+       machine: the demonstrations of Java, Perl, node and Prolog end red
+       by their 'on_entry', 'on_before_test', 'on_after_test', 'on_exit'
+       alone -- they run on the host (ruled 2026-12-05), and the host has
+       no 'swipl', no 'javac', lacks a module of Perl and one of node.
+       (r) A handler states the tools it needs as a test does, and takes
+       them from where the cases of its directory take theirs.
+       ALSO MEASURED THERE, and the reason S-1a to S-1c come next
+       ("dann kommt S-1a bis S-1c"): today a program reaches the container
+       only where a stand-in of its name stands, and a stand-in stands per
+       program of a tool's 'probe:' line, else one of the tool's own name.
+       'java' has no probe line: a stand-in 'java', none for 'javac'; 'make'
+       runs on the host and finds no 'javac' (100 cases). So a census "with
+       the container" runs in part on the host. H-27 (a probe for every
+       tool) and H-30 (no stand-ins; 'make' by its call) end it.
+
+  H-42 THE PROBE OF A TOOL IS CALLED AS IT IS DEFINED, WHEN ITS TOOLBOX
+       STANDS READY; IT IS BOUND TO THE TOOLBOX, NOT TO A CONTAINER
+       (2026-12-24, in the review of spec/63 D-6 to D-10): "probe: wenn
+       toolbox bereit steht, wird fuer jedes tool %{probe.<tool>}
+       aufgerufen so wie definiert. Bindung: toolbox, nicht container."
+       Replaces spec/63 D-9.
+       AND, to D-7 and D-8: "wir brauchen das, ein container kann ein tool
+       bereitstellen und wie das passiert wird durch %{call.<tool>} gegeben
+       ohne dass sich der benutzer gedanken machen muss"; "wir haben
+       gesagt: container ist einfach ein tool."
+       (r) '%{probe.<tool>}' is a variable of hwut as '%{call.<tool>}' is:
+       the probe, wherever it is defined.
+       (r) "Ready" is: every tool of the toolbox that has a 'launch' has
+       been launched. hwut asks no probe earlier, and knows of no
+       container when it asks.
+       (r) D-8 stands (one name at the top level and in a holder: two ways
+       to one tool). D-7 stands as "a held tool holds nothing"; it takes
+       nothing from the above.
+       (r) D-6 ('doc' mandatory) and D-10 (docker is written, not found)
+       stand, not spoken to.
+
+  H-43 THE REST OF spec/63 SECTION 11 STANDS (2026-12-24, reviewed one by
+       one: "das ist alles so richtig"): D-4 (an unknown variable is
+       refused at the reading), D-5 ('%{choice}' without choices and
+       '%{call.x}' without the tool stated are refused), D-11 (a case built
+       through calls needs 'make' among its tools; the language entries
+       name it), D-12 (CALL_NOT_USED is not asked of a case with a build),
+       D-14 (board and ssh keep the old form until S-3b and S-4), D-15
+       ('-p' becomes '--toolbox', no short form), D-16 ('--exclude-local'
+       stays until S-4). With H-38, H-40 to H-42 nothing of that section
+       is open.
+
 ------------------------------------------------------------------------------
 4  THE FILES
 ------------------------------------------------------------------------------

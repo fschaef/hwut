@@ -25,6 +25,7 @@ ______________________________________________________________________________
 from .board     import Board
 from .container import Container
 from .ssh       import Ssh
+from .launched_tool import LaunchedTool, run_word               # noqa: F401
 from .local     import Local
 from .platform  import (CStepResult, E_PlatformFailure,        # noqa: F401
                         E_PlatformStage, Platform)
@@ -59,13 +60,6 @@ def keys(kind):
     return None if kind_class is None else kind_class.KEY_TUPLE
 
 
-def scripted_f(spec):
-    """RETURN: bool, True where the entry 'spec' states a step script
-    (check .. teardown) -- the steps of its platform are planned."""
-    from .platform import STEP_KEY_TUPLE
-    return any((spec or {}).get(key) for key in STEP_KEY_TUPLE)
-
-
 def entry_faults(name, spec):
     """
     RETURN: tuple of (str, str), one (key, text) per fault of the entry's
@@ -82,18 +76,17 @@ def entry_faults(name, spec):
     return _class_of(name, spec).entry_faults(name, spec)
 
 
-def of(name, spec, program_tuple=(), root=None):
+def of(name, spec, root=None):
     """
     RETURN: Platform, the platform 'name' at stage UNPREPARED -- 'Local'
             for the reserved name, else the class of 'spec["kind"]' over
-            the entry 'spec'; 'program_tuple' the programs of its tools,
-            'root' the project's root (see 'Platform'). A fresh object
+            the entry 'spec'; 'root' the project's root (see 'Platform'). A fresh object
             each call: who walks its steps holds it.
 
     Raises KeyError where the kind is not known: the conf's reader
     refuses that before any platform is asked for.
     """
-    return _class_of(name, spec)(name, spec, program_tuple, root)
+    return _class_of(name, spec)(name, spec, root)
 
 
 def _class_of(name, spec):

@@ -47,9 +47,9 @@ from hwut.support.test_writing.python import fixture_root   # noqa: E402
 VALUE_DB = {
     #  test parameters
     "build":                   'build { framework: "make", target: "app" }',
-    "caps":                    "caps { platform { local { timeout_sec: 5 } } }",
+    "caps":                    "caps { toolbox { local { timeout_sec: 5 } } }",
     "deploy":                  'deploy: "$( ./flash.sh )"',
-    "requires":                'requires: ["iverilog"]',
+    "tools":                   'tools: ["iverilog"]',
     "pype":                    'pype: "cat"',
     "tolerance":               "tolerance { whitespace: false }",
     "diff_display_parameters": "diff_display_parameters { margin: 0.2 }",

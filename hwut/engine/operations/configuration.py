@@ -25,7 +25,7 @@ DESCRIPTION
        inside it.
 ______________________________________________________________________________
 """
-from   dataclasses import dataclass, field, replace
+from   dataclasses import dataclass, field
 from   enum        import Enum
 from   pathlib     import Path
 from   typing      import Mapping, Optional, Sequence
@@ -92,6 +92,10 @@ class TestChoiceConfiguration:
     #  ('TestConfiguration.execute') is the answer, and 'execute_of()'
     #  is the one place that says so.
     execute:        Optional[Sequence[str]]    = None
+    #  THE INTERPRETER OF THIS CHOICE: where a choice takes its tools from
+    #  elsewhere than its siblings, it is called otherwise. None: the
+    #  application's ('interpreter_of()').
+    interpreter:    Optional[Sequence[str]]    = None
 
 
 def exit_detail_of(choice, exit_code):
@@ -132,29 +136,17 @@ def execute_of(configuration, choice_name):
     return choice.execute
 
 
-def configuration_with_env(configuration, overlay):
+def interpreter_of(configuration, choice_name):
     """
-    RETURN: TestConfiguration, 'configuration' whose every call -- the
-            build, the deploy, the application, each choice with caps of
-            its own -- has 'overlay' laid over its environment: the
-            toolbox of the application's platform (plan/50 PF-C).
-            'configuration' itself, where 'overlay' is empty.
+    RETURN: Sequence[str], the words that start the interpreter for the
+                           choice 'choice_name': its own where it has some,
+                           the application's else;
+            None, where the application is not interpreted.
     """
-    if not overlay: return configuration
-
-    def laid(caps):
-        """RETURN: ProcsitterConfig, 'caps' with 'overlay' over its env;
-        None where 'caps' is None."""
-        if caps is None: return None
-        return replace(caps, env={**(caps.env or {}), **overlay})
-
-    choice_db = {name: choice if choice.caps is None
-                       else replace(choice, caps=laid(choice.caps))
-                 for name, choice in configuration.choice_db.items()}
-    return replace(configuration, caps=laid(configuration.caps),
-                   build_caps=laid(configuration.build_caps),
-                   deploy_caps=laid(configuration.deploy_caps),
-                   choice_db=choice_db)
+    choice = configuration.choice_db.get(choice_name)
+    if choice is None or choice.interpreter is None:
+        return configuration.interpreter
+    return choice.interpreter
 
 
 #  THE FILE A BUILD SYSTEM READS where it is called with no other word --

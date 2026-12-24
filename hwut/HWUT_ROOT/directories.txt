@@ -38,6 +38,7 @@
 ./services/lib/labels/TEST
 ./services/lib/pype/TEST
 ./services/lib/support/TEST
+./services/lib/tools/TEST
 ./services/lib/viewers/keyed/TEST
 ./support/demo/bash/TEST
 ./support/demo/c/TEST

@@ -1,13 +1,13 @@
-$ hwut.run --deterministic -p linux --exclude-local   [exit 4]
+$ hwut.run --deterministic --toolbox linux --exclude-local   [exit 4]
     END   test-d.sh .................................................... [OK]
     END   test-b.sh .................................................. [SKIP]
     RESULTS: 1 ok, 0 fail, 2 skip
-    NOTE: platform 'linux' NOT FUNCTIONAL (active): container 'hwut-linux-<pid>-1' is gone; 2 case(s) skipped, not booked; take it out: '--exclude-platform linux'.
+    NOTE: toolbox 'linux' NOT FUNCTIONAL (active): 'cage' -- its tool 'iverilog' does not answer any more; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
     NOTE: verdicts for revision=fixture
 the books' rows:
     both/TEST          ['test-d.sh']
     linux/TEST         none
     linux/inner/TEST   none
-the container was last asked: rm -f hwut-linux-<pid>-1
+the container was last asked: rm -f hwut-linux-<run>
 SUCCESS: the platform gone, its waiting cases skipped and unbooked, said once.
 <hwut-end>

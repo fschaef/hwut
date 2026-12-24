@@ -1,7 +1,7 @@
 Title: "x"                                           => test-w.sh:4:7: VOCABULARY: unknown key 'Title'
 timeout: 3                                           => test-w.sh:4:7: VOCABULARY: unknown key 'timeout'
-caps { platform { local { timeout_sec: 3 } } }       => timeout_sec: 3.0 # app
-caps { platform { local { timeout_sec: 3, nosuch_cap: 1 } } } => test-w.sh:4:49: VOCABULARY: unknown cap 'nosuch_cap'
+caps { toolbox { local { timeout_sec: 3 } } }        => timeout_sec: 3.0 # app
+caps { toolbox { local { timeout_sec: 3, nosuch_cap: 1 } } } => test-w.sh:4:48: VOCABULARY: unknown cap 'nosuch_cap'
 interactive: true                                    => interactive: true # app
 choices { a { interactive: true } }                  => test-w.sh:4:21: VOCABULARY: 'interactive' cannot be a choice attribute
 choices { a { args: "x y" } }                        => test-w.sh:4:21: VOCABULARY: unknown key 'args' in choice 'a'
@@ -12,7 +12,7 @@ choices { a { args: "x y" } }                        => test-w.sh:4:21: VOCABULA
     choices {                                 # app
         Upper {
             caps {
-                platform {
+                toolbox {
                     local {
                         # the call's total lifetime, from launch to end, in
                         # seconds; bounds a call that is WORKING -- default:
@@ -24,7 +24,7 @@ choices { a { args: "x y" } }                        => test-w.sh:4:21: VOCABULA
         }
         title {
             caps {
-                platform {
+                toolbox {
                     local {
                         # the call's total lifetime, from launch to end, in
                         # seconds; bounds a call that is WORKING -- default:

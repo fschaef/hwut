@@ -1,5 +1,6 @@
 HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", image: "x" } ] }
-    TEST         platform_tuple=None
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
                  runs not: 1 conf fault(s)
     FAULT HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'linux': 'kind' missing -- known: board, container, ssh
 <hwut-end>

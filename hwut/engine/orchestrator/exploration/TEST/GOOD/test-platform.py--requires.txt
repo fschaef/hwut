@@ -1,13 +1,15 @@
-HWUT_ROOT/setup.conf:  hwut { requires: ["iverilog"] }
+HWUT_ROOT/setup.conf:  hwut { tools: ["iverilog"] }
 bare/HWUT_ROOT/setup.conf: hwut {
 }
-inner/HWUT_ROOT/setup.conf: hwut { requires: ["gcc"] }
-sub/TEST/hwut.conf: hwut { requires: ["ghdl", "gcc"] }
-sub/hwut.conf:   hwut { requires: ["ghdl"] }
-    TEST         platform_tuple=None
+inner/HWUT_ROOT/setup.conf: hwut { tools: ["gcc"] }
+sub/TEST/hwut.conf: hwut { tools: ["ghdl", "gcc"] }
+sub/hwut.conf:   hwut { tools: ["ghdl"] }
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
                  requires_tuple=('iverilog',)
                  runs
-    sub/TEST     platform_tuple=None
+    sub/TEST     toolbox_tuple=None
+                 platform_tuple=None
                  requires_tuple=('iverilog', 'ghdl', 'gcc')
                  runs
 <hwut-end>

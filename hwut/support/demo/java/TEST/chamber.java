@@ -1,6 +1,8 @@
 /* @hwut {
  *     title:     "Demo: a climate chamber's step response -- regions, units, a string law"
+ *     tools:     ["java", "sh"]
  *     build     { framework: "make", target: "%.exe" }
+ *     execute:   "$( %{call.sh} ./%.exe %{choice} )"
  *     tolerance { constraints: ["overshoot <= 0.5 K",
  *                                "settle <= 4 min",
  *                                "verdict == 'settled'"] }

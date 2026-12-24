@@ -1,5 +1,6 @@
-HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", image: 7 } ] }
-    TEST         platform_tuple=None
+HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", role: "host", image: 7 } ] }
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
                  runs not: 1 conf fault(s)
-    FAULT HWUT_ROOT/setup.conf:2:53: VOCABULARY: platform 'linux': key 'image' wants a string
+    FAULT HWUT_ROOT/setup.conf:2:67: VOCABULARY: platform 'linux': key 'image' wants a string
 <hwut-end>

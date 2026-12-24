@@ -1,7 +1,8 @@
 /* @hwut {
  *     title:     "Demo: a terminal program's screen, as a person sees it"
- *     requires:  ["libvterm"]
+ *     tools:     ["java", "sh", "libvterm"]
  *     build     { framework: "make", target: "%.exe" }
+ *     execute:   "$( %{call.sh} ./%.exe %{choice} )"
  *     tolerance { regions:    false
  *                 comment:    false
  *                 whitespace: false }

@@ -173,14 +173,14 @@ def admit_of(app_set, board=None, platform=None, tolerated=(),
 
     'board' and 'platform' stand in for the procsitter's own answers --
     for a test of this gate; None asks the procsitter.
-    'caps_platform_of(test)' answers the hwut platform the application
+    'caps_platform_of(test, choice)' answers the hwut platform the application
     runs on, for which its caps are read (plan/50 PF-5); 'local' where
     None.
     """
     if platform is None: platform = platform_name()
 
     def admit(test, choice):
-        here = None if caps_platform_of is None else caps_platform_of(test)
+        here = None if caps_platform_of is None else caps_platform_of(test, choice)
         uncapped = uncapped_of(app_set, test, choice, board, platform,
                                tolerated, here)
         if not uncapped: return None

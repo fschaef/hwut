@@ -1,4 +1,4 @@
-# vut-register 5 generation:20 apps:2 marks:0=9,1=7
+# vut-register 5 generation:24 apps:2 marks:0=9,1=7
 test;choice;stain;test_id;choice_id
 test-container.py;argv;;0;2
 ;available;;0;0
@@ -6,7 +6,6 @@ test-container.py;argv;;0;2
 ;imports;;0;4
 ;keys;;0;3
 ;stages;;0;7
-;toolbox;;0;8
 test-hosts.py;kinds;;1;6
 ;local;;1;2
 ;no-shell;;1;3

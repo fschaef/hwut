@@ -1,8 +1,0 @@
-$ hwut.run --plain  [exit 1]
-    SKIP  test-t.sh ............................................. spec [FAIL]
-    RESULTS: 0 ok, 1 fail, <t>
-    ERROR HWUT_ROOT/setup.conf:2:34: VOCABULARY: platform 'local': key 'kind' is not a 'local' key -- check, setup, launch, shutdown, teardown
-    NOTE: verdicts for revision=fixture
-    steps.log, first seen: (none)
-SUCCESS: 'local' runs its entry's scripts as every platform does.
-<hwut-end>

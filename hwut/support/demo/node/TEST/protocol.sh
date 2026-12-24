@@ -4,6 +4,8 @@
 # @hwut {
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
+#     tools:   ["node"]
+#     execute: "$( bash ./protocol.sh %{choice} %{call.node} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -27,6 +29,9 @@
 # a header reads the output after the run, all at once -- time is no
 # input there.)
 HERE=$(cd "$(dirname "$0")" && pwd)
+#  HOW node IS STARTED: the words that follow the choice ('hwut.conf' and the
+#  head above: '%{call.node}'); by hand, its own name.
+CALL=("${@:2}"); [ ${#CALL[@]} = 0 ] && CALL=(node)
 #  THE PYPE IS THE FACE ON PATH in an installed hwut, and a copy of the
 #  demonstration written out stands anywhere; in the clone, the module below.
 if command -v hwut.pype > /dev/null 2>&1; then
@@ -40,7 +45,7 @@ fi
 producer() {
     #  The five clients in node: coroutines on one event loop, each line
     #  written when its drawn delay is over -- the order is the timers'.
-    node - <<'JS'
+    "${CALL[@]}" - <<'JS'
 'use strict';
 const sleep  = s => new Promise(resolve => setTimeout(resolve, s * 1000));
 const draw   = () => 0.02 * Math.random();

@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "A terminal's screen read by a test: libvterm through the C port, a coprocess."
-#     requires:   ["libvterm"]
+#     tools:   ["libvterm"]
 #     choices {
 #         attributes { requirements: ["test_writing_support.bash.vterm"] }
 #         colours    { requirements: ["test_writing_support.bash.vterm"] }

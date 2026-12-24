@@ -60,11 +60,22 @@ The faces:
                  printed form is the specification language itself and
                  can be read back (R-50).
 
+    hwut.tools.list          (lib/tools/list.py)
+    hwut.tools.dependencies  (lib/tools/dependencies.py)
+    hwut.tools.probe         (lib/tools/probe.py)
+                 the tools of 'HWUT_ROOT/tools.conf' and the toolboxes that
+                 promise them (intend/63 H-39). 'list': who promises a
+                 tool, where, and its call; it starts nothing.
+                 'dependencies': which test runs need which tool and who
+                 states the need; '--runs' the other way round. 'probe':
+                 what answers now; a tool that holds others is launched
+                 for it, and shut down. Names of tools narrow each.
+
     hwut.plan    (plan.py)
                  what the framework INTENDS: the plan the ORCHESTRATOR
                  makes of the tree below the directory -- the one
-                 'hwut.run' would run --, drawn as a tree: a platform's
-                 steps, each directory's tasks in the run's order under
+                 'hwut.run' would run --, drawn as a tree: a launched
+                 tool's steps, each directory's tasks in the run's order under
                  what supports them, a living application as one
                  process, the exclusion sets (plan/50 P-3). The
                  selection keywords state the wish: '--fail', '--pass',
@@ -336,8 +347,8 @@ The faces:
                  'hwut.requirements.rename'), 'unlink_requirement' (a header's
                  link to no requirement id), 'ignore', 'run' (a project's
                  target), 'root', 'move_caps' (a header's or a
-                 'hwut.conf''s caps for another platform made the
-                 platform's its tests run on, run O-58). The requirement tree's 'feature', 'retire',
+                 'hwut.conf''s caps for a toolbox nobody defines made the
+                 toolbox's that serves its tests, run O-58). The requirement tree's 'feature', 'retire',
                  'matrix_forget' are hwurq's (spec/47 3.4). Refused where
                  the tree no longer finds
                  the entity insane (E-125). The judgement is

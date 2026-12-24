@@ -4,6 +4,8 @@
 # @hwut {
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
+#     tools:   ["pwsh"]
+#     execute: "$( bash ./protocol.sh %{choice} %{call.pwsh} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -33,6 +35,9 @@
 # a header reads the output after the run, all at once -- time is no
 # input there.)
 HERE=$(cd "$(dirname "$0")" && pwd)
+#  HOW pwsh IS STARTED: the words that follow the choice ('hwut.conf' and the
+#  head above: '%{call.pwsh}'); by hand, its own name.
+CALL=("${@:2}"); [ ${#CALL[@]} = 0 ] && CALL=(pwsh)
 #  THE PYPE IS THE FACE ON PATH in an installed hwut, and a copy written
 #  by 'hwut.demo.*' stands anywhere; in the clone, the module below.
 if command -v hwut.pype > /dev/null 2>&1; then
@@ -49,7 +54,7 @@ producer() {
     #  DEMO-POWERSHELL-3). The producer is this script's child: it is told
     #  not to map so.
     DOTNET_EnableWriteXorExecute=0 POWERSHELL_TELEMETRY_OPTOUT=1 \
-    pwsh -NoProfile -NonInteractive -Command '
+    "${CALL[@]}" -NoProfile -NonInteractive -Command '
         1..5 | ForEach-Object -ThrottleLimit 5 -Parallel {
             Start-Sleep -Milliseconds (Get-Random -Minimum 0 -Maximum 20)
             [Console]::Out.WriteLine("request $_")

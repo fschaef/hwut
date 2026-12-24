@@ -1,0 +1,24 @@
+HWUT_ROOT/setup.conf:  hwut { platform: [ "local" ] }
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
+                 runs not: 1 conf fault(s)
+    FAULT HWUT_ROOT/setup.conf:2:17: VOCABULARY: platform 'local' is a toolbox now => toolboxes { local: [ "<tool>" ] }
+HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "local", tools: ["iverilog", "gcc"] } ] }
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
+                 runs not: 1 conf fault(s)
+    FAULT HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'local' is a toolbox now => toolboxes { local: [ "iverilog", "gcc" ] }
+HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", image: "hwut-dev", tools: ["gcc"] } ] }
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
+                 runs not: 1 conf fault(s)
+    FAULT HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'linux' is a toolbox now => toolboxes { linux: [ "<the container>" ] }; the container is a tool that holds others, defined in HWUT_ROOT/tools.conf
+HWUT_ROOT/setup.conf:  hwut { requires: ["gcc"] }
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
+                 runs not: 1 conf fault(s)
+                 FAULT test-b.py:1:23: VOCABULARY: 'requires' is 'tools' now => tools: [ "<tool>" ]
+                 FAULT test-b.py:2:25: VOCABULARY: 'requires' is 'tools' now => tools: [ "<tool>" ]
+                 FAULT test-c.py:1:30: VOCABULARY: 'platform' in 'caps' is 'toolbox' now => caps { toolbox { <name> { ... } } }
+    FAULT HWUT_ROOT/setup.conf:2:5: VOCABULARY: 'requires' is 'tools' now => tools: [ "<tool>" ]
+<hwut-end>

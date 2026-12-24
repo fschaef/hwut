@@ -1,0 +1,8 @@
+# vut-register 5 generation:7 apps:1 marks:0=6
+test;choice;stain;test_id;choice_id
+test-tools.py;list;;0;0
+;needs;;0;1
+;probe;;0;2
+;refused;;0;3
+;runs;;0;4
+;silent;;0;5

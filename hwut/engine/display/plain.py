@@ -1665,7 +1665,7 @@ class CPlainFlow(CRunReportReceiver):
 
     def _write_platform_notes(self, write):
         """
-        RETURN: None. AFTER RESULTS, one NOTE per platform whose step
+        RETURN: None. AFTER RESULTS, one NOTE per toolbox whose step
                 failed (spec/50 section 6; U-77) -- what it stopped at,
                 the failure's name, what went wrong, the way past; the
                 log of the step's raw output beneath, where one was
@@ -1680,12 +1680,11 @@ class CPlainFlow(CRunReportReceiver):
                   "booked." % self.aborted_n)
         said = set()
         for name, step, failure, text, log in self.platform_failure_list:
-            if (name, step, failure) in said: continue
-            said.add((name, step, failure))
-            way = "--exclude-local" if name == "local" \
-                  else "--exclude-platform %s" % name
-            write("NOTE: platform '%s' %s (%s): %s; take it out: "
-                  "'%s'." % (name, failure, step, text, way))
+            #  What a toolbox does not provide: one NOTE per cause.
+            key = (name, step, failure, text if step == "provide" else None)
+            if key in said: continue
+            said.add(key)
+            write("NOTE: %s." % _toolbox_note(name, step, failure, text))
             if log: write("      See %s" % shown_path(log))
 
     def _write_untested(self, write, w):
@@ -1964,6 +1963,22 @@ def hint_line_list(item_list, vocabulary, fail_ink=str, directory_ink=str):
                 if cause  is not None: line += "  <- %s" % cause
                 line_list.append(line)
     return line_list
+
+
+def _toolbox_note(name, step, failure, text):
+    """
+    RETURN: str, what a run says of the toolbox 'name' whose 'step' ended
+            with 'failure', 'text' the reason; the reason alone, where no
+            toolbox is concerned ('name' is '').
+
+    THE WAY PAST IS NAMED ONLY WHERE IT TAKES OUT WHAT IS NOT TO BE HAD (book
+    D-116): a toolbox that did not come up. One that lacks a tool serves its
+    other cases; without 'local' no case runs that needs no tool.
+    """
+    if not name: return text
+    note = "toolbox '%s' %s (%s): %s" % (name, failure, step, text)
+    if name == "local" or step == "provide": return note
+    return "%s; take it out: '--exclude-toolbox %s'" % (note, name)
 
 
 def results_line_list(ok_n, fail_n, w, ink, skip_n=0,

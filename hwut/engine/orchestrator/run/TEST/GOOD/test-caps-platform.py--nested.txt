@@ -2,6 +2,6 @@ $ hwut.run --plain --jobs=1 --deterministic   [exit 1]
     SKIP  test-slow.sh .......................................... spec [FAIL]
             test-slow.sh   @hwut header does not parse
     RESULTS: 0 ok, 1 fail, <t>
-    ERROR test-slow.sh:4:31: VOCABULARY: 'platform' stands in 'caps' alone, not in a platform's block
-SUCCESS: the caps of a case are its platform's block over the general part.
+    ERROR test-slow.sh:4:30: VOCABULARY: 'toolbox' stands in 'caps' alone, not in a toolbox's block
+SUCCESS: the caps of a case are its toolbox's block over the general part.
 <hwut-end>

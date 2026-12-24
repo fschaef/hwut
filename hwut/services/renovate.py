@@ -21,7 +21,6 @@ DESCRIPTION
                hwut-feature-forest.csv       -> HWUT_ROOT/feature-forest.csv
                hwut-feature-doc.dat          -> HWUT_ROOT/feature-doc.txt
                hwut-feature-external-map.csv -> HWUT_ROOT/feature-external-map.csv
-               hwut-tools.rst                -> HWUT_ROOT/tools.rst
                                              moved by 'git mv' where git
                                              tracks the file; every other
                                              face refuses the old place
@@ -50,7 +49,7 @@ DESCRIPTION
            2026-12-09: the general part stands in HWUT_ROOT/setup.conf
            alone) -- the root's, a choice's, 'build's, 'deploy's,
            'app_defaults'', 'script_caps':
-               caps { timeout_sec = 60 } -> caps { platform { local {
+               caps { timeout_sec = 60 } -> caps { toolbox { local {
                                              timeout_sec = 60 } } }
                                              the platform: the one its
                                              tests run on by the
@@ -391,9 +390,9 @@ def plan_of(directory):
         if not said: continue
         if platform is None:
             plan.note_list.append(
-                "left to you: %s states caps for every platform (%s) and "
-                "its tests run on several platforms, or on none defined -- "
-                "write them under each: 'caps { platform { <name> { ... } "
+                "left to you: %s states caps for every toolbox (%s) and "
+                "its tests run on several toolboxes, or on none defined -- "
+                "write them under each: 'caps { toolbox { <name> { ... } "
                 "} }'" % (name, said))
             continue
         plan.change_list.append(_Step(
@@ -437,7 +436,7 @@ def _header_requires(text):
     if container is None: return ()
     for entry in amend.entry_list(text, container.i_open, container.i_close,
                                   container.decoration):
-        if entry.key == "requires" and not entry.object_f:
+        if entry.key in ("requires", "tools") and not entry.object_f:
             return tuple(re.findall(r"[\"']([^\"']+)[\"']",
                                     text[entry.i_value:entry.i_end]))
     return ()
@@ -467,7 +466,7 @@ def _caps_scopes(text, conf_f):
                 walk(entry.i_value, entry.i_end - 1, entry.key)
     walk(container.i_open, container.i_close, None)
     return sorted((scope for scope in scope_list
-                   if any(key != "platform" for key, _ in
+                   if any(key != "toolbox" for key, _ in
                           amend.scope_pair_list(text, container, scope))),
                   key=lambda scope: scope.i_key)
 
@@ -481,10 +480,14 @@ def _caps_said(text, conf_f, platform):
     for scope in _caps_scopes(text, conf_f):
         pair_list = amend.scope_pair_list(text, container, scope)
         general   = ["%s: %s" % (k, v) for k, v in pair_list
-                     if k != "platform"]
+                     if k not in ("platform", "toolbox")]
+        if not general:
+            part_list.append("%s { platform { } } -> %s { toolbox { } }"
+                             % (scope.key, scope.key))
+            continue
         target    = CAPS_PLATFORM if scope.key == "script_caps" \
-                    else (platform or "<platform>")
-        part_list.append("%s { %s } -> %s { platform { %s { %s } } }"
+                    else (platform or "<toolbox>")
+        part_list.append("%s { %s } -> %s { toolbox { %s { %s } } }"
                          % (scope.key, ", ".join(general), scope.key,
                             target, ", ".join(general)))
     return "; ".join(part_list)
@@ -501,18 +504,20 @@ def _caps_renovated(text, conf_f, platform):
         target    = CAPS_PLATFORM if scope.key == "script_caps" \
                     else platform
         pair_list = amend.scope_pair_list(text, container, scope)
-        general   = [(k, v) for k, v in pair_list if k != "platform"]
-        region    = [v for k, v in pair_list if k == "platform"]
+        general   = [(k, v) for k, v in pair_list
+                     if k not in ("platform", "toolbox")]
+        region    = [v for k, v in pair_list if k in ("platform", "toolbox")]
         block_db  = _platform_blocks(region[-1]) if region else {}
         own       = block_db.get(target, [])
         own_key   = {k for k, _ in own}
-        block_db[target] = own + [(k, v) for k, v in general
-                                  if k not in own_key]
+        if general:
+            block_db[target] = own + [(k, v) for k, v in general
+                                      if k not in own_key]
         body = ", ".join("%s { %s }" % (name, ", ".join(
                              "%s: %s" % pair for pair in pairs))
                          for name, pairs in block_db.items())
         text = text[:scope.i_key] \
-               + "%s { platform { %s } }" % (scope.key, body) \
+               + "%s { toolbox { %s } }" % (scope.key, body) \
                + text[scope.i_end:]
     return text
 
@@ -550,7 +555,7 @@ def caps_platform_name_set(text, conf_f):
     name_set  = set()
     for scope in _caps_scopes_all(text, conf_f, script_f=False):
         for key, value in amend.scope_pair_list(text, container, scope):
-            if key == "platform": name_set.update(_platform_blocks(value))
+            if key == "toolbox": name_set.update(_platform_blocks(value))
     return name_set
 
 
@@ -566,7 +571,7 @@ def caps_platform_moved(text, conf_f, old, new):
     for scope in reversed(_caps_scopes_all(text, conf_f, script_f=False)):
         container = _container(text, conf_f)
         pair_list = amend.scope_pair_list(text, container, scope)
-        region    = [v for k, v in pair_list if k == "platform"]
+        region    = [v for k, v in pair_list if k == "toolbox"]
         block_db  = _platform_blocks(region[-1]) if region else {}
         if old not in block_db: continue
         moved     = block_db.pop(old)
@@ -574,13 +579,13 @@ def caps_platform_moved(text, conf_f, old, new):
         own_key   = {k for k, _ in own}
         block_db[new] = own + [(k, v) for k, v in moved if k not in own_key]
         general   = ["%s: %s" % (k, v) for k, v in pair_list
-                     if k != "platform"]
+                     if k != "toolbox"]
         body = ", ".join("%s { %s }" % (name, ", ".join(
                              "%s: %s" % pair for pair in pairs))
                          for name, pairs in block_db.items())
         text = text[:scope.i_key] \
                + "%s { %s }" % (scope.key, ", ".join(
-                     general + ["platform { %s }" % body])) \
+                     general + ["toolbox { %s }" % body])) \
                + text[scope.i_end:]
     return text
 

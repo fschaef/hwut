@@ -4,6 +4,8 @@
 # @hwut {
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
+#     tools:   ["erlang", "sh"]
+#     execute: "$( bash ./protocol.sh %{choice} %{call.sh} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -33,6 +35,9 @@
 # a header reads the output after the run, all at once -- time is no
 # input there.)
 HERE=$(cd "$(dirname "$0")" && pwd)
+#  WHERE 'erl' IS CALLED: by the shell whose words follow the choice (the head
+#  above: '%{call.sh}'); by hand, 'sh'.
+CALL=("${@:2}"); [ ${#CALL[@]} = 0 ] && CALL=(sh)
 #  THE PYPE IS THE FACE ON PATH in an installed hwut, and a copy of this
 #  demonstration stands anywhere; in the clone, the module below.
 if command -v hwut.pype > /dev/null 2>&1; then
@@ -44,7 +49,8 @@ else
 fi
 
 producer() {
-    erl -noshell -eval '
+    "${CALL[@]}" -s <<'SH'
+    erl -noinput -eval '
         Say    = fun(Format, N) -> io:format(Format, [N]) end,
         Client = fun(N) -> fun() -> timer:sleep(rand:uniform(21) - 1),
                                     Say("request ~b~n", N),
@@ -56,6 +62,7 @@ producer() {
         [receive {'"'DOWN'"', Ref, process, _, _} -> ok end || Ref <- Refs],
         io:format("shutdown~n"),
         halt(0).'
+SH
 }
 
 breaking() {

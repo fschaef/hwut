@@ -61,7 +61,7 @@ STATUS: 2
     stderr:                 [--until=<point>] [--glob <target>]... [--exclude <target>]...
     stderr:                 [--dir <glob>]... [--exclude-dir <glob>]...
     stderr:                 [--wishlist <file>]... [-l|--label <expr>]
-    stderr:                 [--language=<name>]... [--requires=<tool>[,<tool>]]
+    stderr:                 [--language=<name>]... [--tools=<tool>[,<tool>]]
     stderr:                 [--faster-than=<sec>] [<file-glob> [choice-glob]...]
     stderr:                 [--no-store] [--timing] [--jobs=<n>] [--strategy=<name>]
     stderr:                 [--deterministic] [--lenient=<stage[,stage]>]
@@ -69,7 +69,7 @@ STATUS: 2
     stderr:                 [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
     stderr:                 [--show-timing] [--show-jobs] [--show-details]
     stderr:                 [--no-failure-summary] [--brief] [--log <file>]
-    stderr:                 [-p <platform>]... [--exclude-platform <platform>]...
+    stderr:                 [--toolbox <name>]... [--exclude-toolbox <name>]...
     stderr:                 [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
     stderr:                 [--format=text|json]
 <hwut-end>

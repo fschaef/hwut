@@ -1,5 +1,5 @@
 --- first run
-$ hwut.run -p local -p linux   [exit 0]
+$ hwut.run --toolbox local --toolbox linux   [exit 0]
     DIR  a/TEST
     START test-a.sh
     END   test-a.sh .................................................... [OK]
@@ -14,7 +14,7 @@ $ hwut.run -p local -p linux   [exit 0]
     b's OUT there:  True
     daemon sent:    sent .hwut/daemon/<v>/hwut-daemon
 --- second run
-$ hwut.run -p local -p linux   [exit 0]
+$ hwut.run --toolbox local --toolbox linux   [exit 0]
     DIR  a/TEST
     START test-a.sh
     END   test-a.sh .................................................... [OK]

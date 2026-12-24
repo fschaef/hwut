@@ -1,0 +1,20 @@
+$ (gcc/TEST) hwut.play --plain test-g.sh   [exit 0]
+    SETUP: tool 'rig': sh %{root}/rig.sh setup
+    ===== TOOLS ==================================================
+        gcc  from 'rig'
+        $ sh <root>/rig.sh exec <run> <root>/gcc/TEST gcc x.c
+         1 | gcc called with [x.c]
+         2 | <hwut-end>
+    the rig was told: probe; setup; launch <run>; exec <run> <root> gcc --version; exec <run> <root>/gcc/TEST gcc x.c; shutdown <run>
+    standing after it: nothing
+$ (vhd/TEST) hwut.play --plain test-v.sh   [exit 2]
+    SETUP: tool 'rig': sh %{root}/rig.sh setup
+    ERROR: test-v.sh -- 'rig' lacks the tool 'ghdl' (sh %{root}/rig.sh exec %{run} %{directory} ghdl --version)
+    the rig was told: probe; setup; launch <run>; exec <run> <root> ghdl --version; shutdown <run>
+    standing after it: nothing
+$ (gcc/TEST) hwut.play --plain test-g.sh   [exit 2]
+    SETUP: tool 'rig': sh %{root}/rig.sh setup
+    ERROR: 'rig' did not start: 'sh %{root}/rig.sh launch %{run}' exited 5: no room
+    the rig was told: probe; setup; launch <run>
+    standing after it: nothing
+<hwut-end>

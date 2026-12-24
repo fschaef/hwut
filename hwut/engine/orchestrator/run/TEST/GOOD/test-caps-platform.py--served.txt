@@ -1,0 +1,19 @@
+-- header: local { timeout_sec: 1 }, far { timeout_sec: 10 }; hwut.conf: none
+$ hwut.run --plain --jobs=1 --deterministic   [exit 0]
+    START test-slow.sh
+    END   test-slow.sh ................................................. [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+-- header: local { timeout_sec: 10 }, far { timeout_sec: 1 }; hwut.conf: none
+$ hwut.run --plain --jobs=1 --deterministic   [exit 1]
+    START test-slow.sh
+    END   test-slow.sh ........................................ killed [FAIL]
+            test-slow.sh   killed; wall-clock cap exceeded  (cap 1.0 s, ran <t> s)
+    RESULTS: 0 ok, 1 fail, <t>
+-- header: local { timeout_sec: 10 }; hwut.conf: none
+$ hwut.run --plain --jobs=1 --deterministic   [exit 1]
+    START test-slow.sh
+    END   test-slow.sh ........................................ killed [FAIL]
+            test-slow.sh   killed; wall-clock cap exceeded  (cap 1.0 s, ran <t> s)
+    RESULTS: 0 ok, 1 fail, <t>
+SUCCESS: the caps of a case are its toolbox's block over the general part.
+<hwut-end>

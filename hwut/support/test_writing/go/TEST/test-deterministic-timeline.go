@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { platform { linux { file_size_mb: 256 } } } }
+//                  caps { toolbox { linux { file_size_mb: 256 } } } }
 //     choices {
 //          abstract    { requirements: ["test_writing_support.go.timeline"] }
 //          cancel      { requirements: ["test_writing_support.go.timeline"] }

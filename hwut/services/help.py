@@ -56,17 +56,17 @@ DESCRIPTION
        installed, and the 'HWUT_ROOT/setup.conf' entry that acknowledges.
        Judged now, by the gate the run asks; no book holds the case.
 
-       A PLATFORM NOT READY, AFTER THAT (platforms PL-3, ruled
-       2026-11-26/27): every platform a directory below needs that the
+       A TOOLBOX NOT READY, AFTER THAT (platforms PL-3, ruled
+       2026-11-26/27): every toolbox a directory below needs that the
        next 'hwut.run' cannot run on now -- missing, or its image still
        to be built --, why, the test directories that need it, and the
-       three ways past the refusal: '--exclude-platform', a label for
+       three ways past the refusal: '--exclude-toolbox', a label for
        the rest, or an anti-label of those directories with
        '--label "NOT <label>"'. Judged now; nothing is built.
 
-       CAPS FOR ANOTHER PLATFORM, AFTER THAT (run O-58): every test's
-       header and 'hwut.conf' whose caps name a platform its tests do not
-       run on -- the run refuses them in one line and points here: what
+       CAPS FOR A TOOLBOX NOBODY DEFINES, AFTER THAT (run O-58): every
+       test's header and 'hwut.conf' whose caps name one
+       -- the run refuses them in one line and points here: what
        it means, every file, and 'hwut.sanitize.move_caps' that heals it.
        Judged now.
 
@@ -88,7 +88,7 @@ EXIT STATUS (E-1, services/_exit.py):
        to install it, before anything else (adm/requirement-list.txt)
     3  nothing to explain: no selected case failed for a subtle reason,
        none was left without a coverage record, none fails for want of
-       an enforceable cap, no platform needed is not ready
+       an enforceable cap, no toolbox needed is not ready
     2  the command line cannot be read
 ______________________________________________________________________________
 """
@@ -369,7 +369,7 @@ def uncapped_explanation_line_list(uncapped, case_list, platform):
 
 UNCAPPED_HEADING_STR = "CONFINEMENT -- cap not enforceable"
 NONSENSE_HEADING_STR = "LINKS -- test run without a requirement"
-PLATFORM_HEADING_STR = "PLATFORM -- not ready: the next 'hwut.run' refuses"
+PLATFORM_HEADING_STR = "TOOLBOX -- not ready: the next 'hwut.run' skips its cases"
 NONSENSE_WORD_STR    = "NONSENSE?"
 
 
@@ -522,11 +522,19 @@ def introduction_line_list(case_n, failure_n):
         width=WRAP_WIDTH + 8, break_on_hyphens=False)
 
 
+def _without_line_list(toolbox):
+    """RETURN: list of str, the way to run without the cases of 'toolbox';
+    empty for 'local': without it no case runs that needs no tool."""
+    return [] if toolbox == "local" else \
+           ["    => once, without them:",
+            "           hwut.run --exclude-toolbox %s" % toolbox]
+
+
 def platform_line_list(directory, wish):
     """
     RETURN: list of str, the platform part -- per platform the next
             'hwut.run' in 'directory' needs and cannot run on now
-            ('orchestrate.missing_platform_tuple'): its name and why, the
+            ('orchestrate.missing_toolbox_tuple'): its name and why, the
             test directories needing it, and the ways past the refusal;
             the anti-label's command in full, one '--dir' per line, so
             that it is copied as it stands.
@@ -534,13 +542,13 @@ def platform_line_list(directory, wish):
             tree's confs, the labels file or the platform words refuse
             (the run says that itself).
     """
-    from ..engine.orchestrator.run.orchestrate import missing_platform_tuple
+    from ..engine.orchestrator.run.orchestrate import missing_toolbox_tuple
     from ..engine.orchestrator.exploration.task_list import SelectionError
     from ..engine.orchestrator.exploration.tree_explorer \
          import RootConfMissing
     from .lib.labels._file import LabelFileError
     try:
-        found_tuple = missing_platform_tuple(directory, wish,
+        found_tuple = missing_toolbox_tuple(directory, wish,
                                              view_at(directory))
     except (SelectionError, RootConfMissing, LabelFileError):
         return []
@@ -552,8 +560,7 @@ def platform_line_list(directory, wish):
                       "    needed by %i test director%s"
                       % (len(directory_tuple),
                          "y" if len(directory_tuple) == 1 else "ies"),
-                      "    => once, without them:",
-                      "           hwut.run --exclude-platform %s" % name,
+                      *_without_line_list(name),
                       "    => an anti-label of them, run what it leaves:",
                       "           hwut.labels.create %s \\" % label]
         line_list += ["               --dir %s \\" % d
@@ -566,14 +573,15 @@ def platform_line_list(directory, wish):
 
 
 #  THE CAPS PART (run O-58): what the next run refuses, judged now.
-CAPS_HEADING_STR = "CAPS FOR ANOTHER PLATFORM -- the next run refuses them"
+CAPS_HEADING_STR = "CAPS FOR A TOOLBOX NOBODY DEFINES -- the next run " \
+                   "refuses them"
 
 
 def caps_line_list(directory):
     """
     RETURN: list of str, the caps part -- every carrier below 'directory'
-            (a test's header, a 'hwut.conf') whose caps name a platform
-            its tests do not run on ('sanitize.caps_issue_list'): what
+            (a test's header, a 'hwut.conf') whose caps name a toolbox
+            nobody defines ('sanitize.caps_issue_list'): what
             it means, how it is healed, and CONCERNED, one line each.
             Empty where none stands, or no tree bounds 'directory'.
     """
@@ -587,7 +595,7 @@ def caps_line_list(directory):
             path = os.path.normpath(os.path.join(directory, where))
             found, refused = sanitize.caps_issue_list(path, result)
             for issue in found:
-                concerned.append("%-44s %s, runs on '%s'"
+                concerned.append("%-44s %s; its tests need '%s'"
                                  % (os.path.normpath(os.path.join(
                                         where, issue.word_tuple[0])),
                                     issue.note, issue.word_tuple[1]))
@@ -596,20 +604,23 @@ def caps_line_list(directory):
     except (RootConfMissing, OSError):
         return []
     if not concerned and not left: return []
-    return ["A test's header or a 'hwut.conf' states caps for a platform",
-            "its tests do not run on. The run refuses those tests before it",
-            "begins: a test never runs under caps written for another",
-            "platform -- that would be a run in an unspecified manner",
-            "(run O-47, O-58). The platform a test runs on is the first",
-            "the root defines that announces every tool it requires.",
+    return ["A test's header or a 'hwut.conf' states caps for a toolbox",
+            "that 'HWUT_ROOT/setup.conf' does not define: a name mistyped,",
+            "or gone. The run refuses those tests before it begins.",
             "",
-            "In order to heal, write the block for the platform the tests",
-            "run on. 'hwut.sanitize.move_caps <dir>/<file> <platform>' does",
+            "A block for a toolbox that is defined is never refused. It",
+            "holds for a case where that toolbox serves the case, and only",
+            "there: which one does may differ from machine to machine. A",
+            "header may carry one block per toolbox; 'hwut.play' shows the",
+            "caps that hold.",
+            "",
+            "In order to heal, write the block for the toolbox the tests",
+            "need. 'hwut.sanitize.move_caps <dir>/<file> <toolbox>' does",
             "it for one file; for all of them:",
             "    hwut.sanitize.propose --caps -o heal.txt",
             "    hwut.sanitize.apply heal.txt",
-            "A 'hwut.conf' whose tests run on several platforms is left to",
-            "you: one block per platform.",
+            "A 'hwut.conf' whose tests need several toolboxes is left to",
+            "you: one block per toolbox.",
             "",
             "CONCERNED:"] + ["    " + line for line in concerned] \
            + ["    %s" % line for line in left]

@@ -280,15 +280,18 @@ root-relative directory.
 11  THE PLACE OF A CASE  (place.py)
 ______________________________________________________________________________
 
-    place_of(decision, app_set, test)        before anything is started
-    place_after(place, platform, started)    once its platform was started
-        -> CPlace(name, source_tuple, reason, text)
+    place_of(decision, app_set, test, choice)   before anything is started
+    handler_place_of(decision, spec, role, ...) the same of a handler
+    place_after(place, unit_iterable, started)  once its tools are launched
+        -> CPlace(name, source_tuple, reason, text, unit_tuple)
 
-Every face that starts a case asks these two, 'hwut.run' and 'hwut.play'.
-'reason' None: the case runs on 'name'. Else it runs nowhere, 'reason' is an
-E_NoPlace and 'text' says it to a reader: the run skips the case or refuses
-to begin, the play refuses. 'source_tuple' names, per tool the case
-requires, who serves it.
+Every face that starts a case asks these, 'hwut.run' and 'hwut.play'.
+'source_tuple' names, per tool the case needs, who serves it: this host or the
+tool that holds it, out of as few places as possible ('toolbox.taken_from',
+H-38); 'unit_tuple' what must be launched for it; 'name' the toolbox its caps
+and its NOTE are counted under. 'reason' None: the case runs. Else it runs
+nowhere, 'reason' is an E_NoPlace and 'text' says it to a reader: the run skips
+the case, the play answers ERROR.
 
 The decision of the DIRECTORY comes first and is 'bubble.py''s
 ('governing_decision', 'decider').

@@ -1,22 +1,25 @@
-CAPS FOR ANOTHER PLATFORM -- the next run refuses them
-    A test's header or a 'hwut.conf' states caps for a platform
-    its tests do not run on. The run refuses those tests before it
-    begins: a test never runs under caps written for another
-    platform -- that would be a run in an unspecified manner
-    (run O-47, O-58). The platform a test runs on is the first
-    the root defines that announces every tool it requires.
+CAPS FOR A TOOLBOX NOBODY DEFINES -- the next run refuses them
+    A test's header or a 'hwut.conf' states caps for a toolbox
+    that 'HWUT_ROOT/setup.conf' does not define: a name mistyped,
+    or gone. The run refuses those tests before it begins.
 
-    In order to heal, write the block for the platform the tests
-    run on. 'hwut.sanitize.move_caps <dir>/<file> <platform>' does
+    A block for a toolbox that is defined is never refused. It
+    holds for a case where that toolbox serves the case, and only
+    there: which one does may differ from machine to machine. A
+    header may carry one block per toolbox; 'hwut.play' shows the
+    caps that hold.
+
+    In order to heal, write the block for the toolbox the tests
+    need. 'hwut.sanitize.move_caps <dir>/<file> <toolbox>' does
     it for one file; for all of them:
         hwut.sanitize.propose --caps -o heal.txt
         hwut.sanitize.apply heal.txt
-    A 'hwut.conf' whose tests run on several platforms is left to
-    you: one block per platform.
+    A 'hwut.conf' whose tests need several toolboxes is left to
+    you: one block per toolbox.
 
     CONCERNED:
-        test-one.sh                                  names 'local', runs on 'far'
-        test-two.sh                                  names 'local', runs on 'far'
-        hwut.conf                                    names 'local', runs on 'far'
-SUCCESS: caps for another platform are said once and healed.
+        test-one.sh                                  names 'fahr'; its tests need 'far'
+        test-two.sh                                  names 'fahr'; its tests need 'far'
+        hwut.conf                                    names 'fahr'; its tests need 'far'
+SUCCESS: caps for a toolbox nobody defines are said once and healed.
 <hwut-end>

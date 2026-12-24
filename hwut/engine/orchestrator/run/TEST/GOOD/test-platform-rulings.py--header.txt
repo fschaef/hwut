@@ -1,12 +1,17 @@
-$ hwut.run --exclude-platform linux --exclude-dir xyz   [exit 2]
-    REFUSED: CONFIGURATION: none/TEST/test-h.sh (its header) requires 'xyz'; no platform of HWUT_ROOT/setup.conf offers it => a platform announcing it, or leave it out of the wish ('--exclude test-h.sh', a label)
-             CONFIGURATION: none/TEST/test-k.sh (its header) requires 'qwe'; no platform of HWUT_ROOT/setup.conf offers it => a platform announcing it, or leave it out of the wish ('--exclude test-k.sh', a label)
-    written: nothing
-$ hwut.run --exclude-platform linux --exclude-dir xyz --exclude test-h.sh --exclude test-k.sh   [exit 0]
+$ hwut.run --exclude-toolbox linux --exclude-dir xyz   [exit 4]
+    DIRECTORIES                                             2 ok, 0 fail,
+       +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+       '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 2 ok, 0 fail, 3 skip
+    NOTE: no toolbox promises 'xyz'; 1 case(s) skipped, not booked => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'.
+    NOTE: no toolbox promises 'qwe'; 2 case(s) skipped, not booked => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'.
+    NOTE: verdicts for revision=fixture
+    written: both/TEST/BOOK/book.csv, both/TEST/BOOK/fixture.csv, both/TEST/OUT, both/TEST/TMP, both/TEST/TMP/hwut-traces.csv, none/TEST/BOOK/book.csv, none/TEST/BOOK/fixture.csv, none/TEST/OUT, none/TEST/TMP, none/TEST/TMP/hwut-traces.csv
+$ hwut.run --exclude-toolbox linux --exclude-dir xyz --exclude test-h.sh --exclude test-k.sh   [exit 0]
     DIRECTORIES                                             2 ok, 0 fail,
        +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
        '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
     RESULTS: 2 ok, 0 fail, 3 skip
     NOTE: verdicts for revision=fixture
-SUCCESS: refused before the run, named; outside the wish silent.
+SUCCESS: said, the tool named; outside the wish silent.
 <hwut-end>

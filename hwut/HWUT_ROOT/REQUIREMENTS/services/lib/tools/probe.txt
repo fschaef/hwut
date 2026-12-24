@@ -1,0 +1,2 @@
+'hwut.tools.probe' asks every promised tool by its probe and says 'ready' or 'NO ANSWER' with what is missing; a tool that holds others is launched for it once and shut down again; exit 4 where one does not answer.
+intend/63 H-39; spec/63 section 7.

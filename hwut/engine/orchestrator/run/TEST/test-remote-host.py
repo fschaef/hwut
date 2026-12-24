@@ -30,7 +30,7 @@
 #
 # CHOICES: host, foreign, silent, unavailable, probe;
 #
-# host        a/TEST on local, b/TEST requires 'ghdl', which only the host
+# host        a/TEST on local, b/TEST needs 'ghdl', which only the host
 #             'linux' offers: a runs here, b on the host; both END [OK];
 #             b's row stands in b's book (no platform: P-4); exit 0.
 # foreign     the daemon answers with another compare: NOT LAUNCHABLE --
@@ -43,7 +43,7 @@
 #             local case runs (ruled 2026-12-11, run O-59; refused,
 #             exit 2 before).
 # probe       D-12, PF-6b: the host's tools are probed ON THE HOST, by its
-#             daemon. tools.rst 'probe: ghdl' -- found in the image: b
+#             daemon. tools.conf 'probe: "ghdl"' -- found in the image: b
 #             runs. 'probe: ghdl hwut-ghdl-lib' -- the image lacks the
 #             second: b is skipped there, never booked, the NOTE 'platform
 #             linux does not provide tool ghdl', exit 4 (run O-55).
@@ -135,20 +135,20 @@ def engine(mode=None):
 
 def tree(probe=None):
     """RETURN: str, the root of a new tree: 'local' and the host 'linux'
-    defined; a/TEST runs anywhere, b/TEST requires 'ghdl'; tools.rst
-    explains 'ghdl' with the 'probe:' line 'probe' where it is not None."""
+    defined; a/TEST runs anywhere, b/TEST needs 'ghdl'; tools.conf
+    defines 'ghdl' with the probe 'probe'; None: one that answers."""
     root = tempfile.mkdtemp(prefix="hwut_host_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
-    if probe is not None:
-        with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
-            fh.write("[[ghdl]]\n    GHDL.\n    probe: %s\n" % probe)
+    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+        fh.write('ghdl { doc: "GHDL.", probe: [ %s ] }\n' % ", ".join(
+                     '"%s"' % name for name in (probe or "sh").split()))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    platform: [ { name: "local" }, { name: '
+        fh.write('hwut {\n    toolboxes { local: [] }\n    platform: [ { name: '
                  '"linux", kind: "container", image: "hwut-dev", role: '
                  '"host", tools: ["ghdl"] } ]\n}\n')
     os.makedirs(os.path.join(root, "b"))
     with open(os.path.join(root, "b", "hwut.conf"), "w") as fh:
-        fh.write('hwut {\n    requires: ["ghdl"]\n}\n')
+        fh.write('hwut {\n    tools: ["ghdl"]\n}\n')
     for where, name, tool in (("a", "test-a.sh", ""),
                               ("b", "test-b.sh", "ghdl\n")):
         os.makedirs(os.path.join(root, where, "TEST", "GOOD"))
@@ -165,7 +165,7 @@ def tree(probe=None):
 
 
 def run(mode=None, probe=None):
-    """RETURN: None. 'hwut.run -p local -p linux' over a new tree with the
+    """RETURN: None. 'hwut.run --toolbox local --toolbox linux' over a new tree with the
     stand-in engine of 'mode' and the probe 'probe': its exit, its lines,
     b's book."""
     root, bin_dir = tree(probe), engine(mode)
@@ -177,7 +177,7 @@ def run(mode=None, probe=None):
     try:
         done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                "--plain", "--jobs=1", "--deterministic",
-                               "-p", "local", "-p", "linux"],
+                               "--toolbox", "local", "--toolbox", "linux"],
                               cwd=root, env=environment,
                               capture_output=True, text=True, timeout=120)
         book = os.path.join(root, "b", "TEST", "BOOK", "book.csv")
@@ -188,8 +188,8 @@ def run(mode=None, probe=None):
     finally:
         remove_tree(root, ignore_errors=True)
         remove_tree(bin_dir, ignore_errors=True)
-    if probe is not None: print("tools.rst [[ghdl]] probe: %s" % probe)
-    print("$ hwut.run -p local -p linux   [exit %i]" % done.returncode)
+    if probe is not None: print("tools.conf: ghdl { probe: %s }" % probe.split())
+    print("$ hwut.run --toolbox local --toolbox linux   [exit %i]" % done.returncode)
     for line in (done.stdout + done.stderr).splitlines():
         line = re.sub(r"\s+\|\|\d+$", "", line.replace(root, "<root>"))
         line = re.sub(r"\d+\.\d+ \[sec\].*$", "<t>", line)

@@ -69,6 +69,9 @@ class BuildConfig:
     target_list:   Sequence[str]        = field(default_factory=tuple)
     argument_list: Sequence[str]        = field(default_factory=tuple)
     tool:          Optional[str]        = None   # mandatory for GENERATOR
+    call_word_tuple: Sequence[str]      = ()     # the words that start the
+                                                 # build system; empty: its
+                                                 # own name
 
 
 @dataclass(frozen=True)
@@ -113,7 +116,7 @@ def make_argv(config):
     #      plain      make | ninja | scons        tool [args] [targets]
     #      subcommand cmake | meson | bazel       tool SUB [args] [targets]
     #      folded     msbuild                     tool [args] -t:a;b
-    argv = [tool]
+    argv = [str(word) for word in config.call_word_tuple] or [tool]
     if   config.build_system is E_BuildSystem.CMAKE:
         argv += ["--build", "."]
     elif config.build_system is E_BuildSystem.MESON:

@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2348
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2358
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2340,3 +2340,13 @@ HWUT-2344 ; test_writing_support.python.hwucon_blanks
 HWUT-2345 ; auxiliary.conf_read_through_facade
 HWUT-2346 ; auxiliary.variables_filled_at_access
 HWUT-2347 ; engine.orchestrator.plan.place_of_a_case
+HWUT-2348 ; engine.orchestrator.exploration.tools_conf
+HWUT-2349 ; engine.orchestrator.exploration.variables
+HWUT-2350 ; engine.orchestrator.plan.call_not_used
+HWUT-2351 ; engine.orchestrator.plan.one_cast
+HWUT-2352 ; engine.orchestrator.run.tool_launched_once
+HWUT-2353 ; services.lib.tools
+HWUT-2354 ; services.lib.tools.dependencies
+HWUT-2355 ; services.lib.tools.list
+HWUT-2356 ; services.lib.tools.probe
+HWUT-2357 ; engine.orchestrator.run.silent_is_no_source

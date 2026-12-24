@@ -1,0 +1,2 @@
+A tool that is reached only through another one, as in a container, is of use to a case only where its 'execute' or the interpreter of its language names a call into that one: a case that names none, and is not built, is not run, and is told which '%{call.<tool>}' to write.
+Ruled 2026-12-23; intend/63 H-34 (spec/63 sections 3 and 6, D-12).

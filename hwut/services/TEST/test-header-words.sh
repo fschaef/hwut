@@ -221,23 +221,23 @@ case "$1" in
         P=":[0-9]*:\|timeout_sec\|interactive"
         word 'Title: "x"' "$P"
         word 'timeout: 3' "$P"
-        word 'caps { platform { local { timeout_sec: 3 } } }' "$P"
-        word 'caps { platform { local { timeout_sec: 3, nosuch_cap: 1 } } }' "$P"
+        word 'caps { toolbox { local { timeout_sec: 3 } } }' "$P"
+        word 'caps { toolbox { local { timeout_sec: 3, nosuch_cap: 1 } } }' "$P"
         word 'interactive: true' "interactive\|:[0-9]*:"
         word 'choices { a { interactive: true } }' ":[0-9]*:"
         word 'choices { a { args: "x y" } }' ":[0-9]*:"
         echo "== a user's name stands inside 'choices', whatever it is"
-        page test-n.sh '#     title: "n"\n#     caps { platform { local { timeout_sec: 7 } } }\n#     choices { Upper { }, title { caps { platform { local { timeout_sec: 9 } } } } }\n' 'echo n'
+        page test-n.sh '#     title: "n"\n#     caps { toolbox { local { timeout_sec: 7 } } }\n#     choices { Upper { }, title { caps { toolbox { local { timeout_sec: 9 } } } } }\n' 'echo n'
         $SHOW test-n.sh --no-default 2>&1 | shown
         echo "== no title"
         page test-t.sh '#     choices: ["a"]\n' 'echo t'
         $SHOW test-t.sh --no-default 2>&1 | grep "title\|:[0-9]*:"
         echo "STATUS: ${PIPESTATUS[0]}" ;;
     carrier)
-        page test-a.sh '#     title: "a"\n#     caps { platform { local { timeout_sec: 3 } } }\n' 'echo a'
+        page test-a.sh '#     title: "a"\n#     caps { toolbox { local { timeout_sec: 3 } } }\n' 'echo a'
         page test-b.sh '#     title: "b"\n' 'echo b'
         printf 'echo bare\necho "<hwut-end>"\n' > bare.sh
-        printf 'hwut {\n    app_defaults {\n        caps { platform { local { timeout_sec: 11, memory_mb: 99 } } }\n    }\n    apps {\n        "bare.sh" { title: "conf only" }\n    }\n}\n' > hwut.conf
+        printf 'hwut {\n    app_defaults {\n        caps { toolbox { local { timeout_sec: 11, memory_mb: 99 } } }\n    }\n    apps {\n        "bare.sh" { title: "conf only" }\n    }\n}\n' > hwut.conf
         echo "== app_defaults, and who said what"
         $SHOW --no-default --provenance 2>&1 | shown | grep -v "^$"
         echo "== a header AND an 'apps' entry"
@@ -286,7 +286,7 @@ case "$1" in
         P=":[0-9]*:\|timeout_sec\|numeric_ratio"
         word 'language: bash' "$P"
         for number in 16 0x10 0b1_0000 0o20 0rXVI 1_6 1__6 _16; do
-            word "caps { platform { local { timeout_sec: $number } } }" "$P"
+            word "caps { toolbox { local { timeout_sec: $number } } }" "$P"
         done
         word 'tolerance { numeric_ratio: - 0.12 }' "$P"
         word 'tolerance { numeric_ratio: + 0.12 }' "$P" ;;

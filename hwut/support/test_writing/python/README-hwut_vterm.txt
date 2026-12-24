@@ -207,11 +207,11 @@ library, so a census run inside it never meets this message.
 
 A PAGE THAT USES THIS MODULE states it in its header, so that where the
 library is absent its cases are SKIPPED, never booked, instead of red
-(intend/59 N-12; 'HWUT_ROOT/tools.rst' explains the tool):
+(intend/59 N-12; 'HWUT_ROOT/tools.conf' defines the tool):
 
-    #     requires   = ["libvterm"]
+    #     tools: ["libvterm"]
 
-The NOTE of such a run names it: 'platform local does not provide tool
+The NOTE of such a run names it: 'toolbox local does not provide tool
 libvterm (not found: library:vterm; ...)'. 'HWUT_LIBVTERM' counts there
 as it counts here.
 

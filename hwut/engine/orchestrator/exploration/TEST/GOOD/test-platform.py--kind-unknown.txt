@@ -1,5 +1,6 @@
 HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "lab-3", kind: "host", ssh: "lab-pc-3" } ] }
-    TEST         platform_tuple=None
+    TEST         toolbox_tuple=None
+                 platform_tuple=None
                  runs not: 1 conf fault(s)
     FAULT HWUT_ROOT/setup.conf:2:34: VOCABULARY: platform 'lab-3': kind 'host' is not known -- known: board, container, ssh
 <hwut-end>

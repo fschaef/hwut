@@ -119,21 +119,20 @@ class CStepResult:
 class Platform:
     """One platform of a run: the entry of a 'HWUT_ROOT/setup.conf' ('spec',
     as read; {} for 'local'), its 'name', its 'kind', the 'stage' it
-    stands at; 'program_tuple' the programs of the tools it announces
-    ('HWUT_ROOT/tools.rst' probes, else the tools' own names), 'root' the
-    project's root its applications run below (None: unknown)."""
+    stands at; 'root' the project's root its applications run below (None:
+    unknown)."""
     KIND      = None                    # the word a conf names the kind by
     KEY_TUPLE = ()                      # the keys the kind knows
 
-    def __init__(self, name, spec, program_tuple=(), root=None):
-        self.name          = name
-        self.spec          = spec
-        self.program_tuple = tuple(program_tuple)
-        self.root          = root
+    def __init__(self, name, spec, root=None):
+        self.name       = name
+        self.spec       = spec
+        self.root       = root
         self.kind       = self.KIND
         self.stage      = E_PlatformStage.UNPREPARED
         self._checked_f = False         # a check passed (U-75)
         self._active    = set()         # the instances launched
+        self.toolbox    = name          # what a wish takes it out by
 
     @classmethod
     def entry_faults(cls, name, spec):
@@ -145,14 +144,6 @@ class Platform:
                 Empty, where the kind takes the entry as it stands.
         """
         return ()
-
-    def env_overlay(self, instance=1):
-        """
-        RETURN: dict, what the environment of an application of this
-                platform, instance 'instance', has laid over this
-                process's; empty where nothing is laid over.
-        """
-        return {}
 
     def job_n(self):
         """

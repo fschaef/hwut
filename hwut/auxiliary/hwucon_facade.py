@@ -37,14 +37,23 @@ THE VARIABLES OF HWUT. HWUCON knows none: to it '%' is a character like any
 other. A text that may name one is a 'CText'; 'filled' puts the variables
 in, at the ACCESS, when what they stand for is known ('CValues'):
 
-    %      the stem of the test's source file        (R-74, intend/66)
-    %%     one '%'
+    %                the stem of the test's source file   (R-74, intend/66)
+    %%               one '%'
+                     in 'execute', 'build.framework', 'build.target' and
+                     'language-setup.<language>.coverage_target'; elsewhere
+                     '%' is a character like any other, and '%%{' says '%{'
+    %{choice}        the choice
+    %{call.<tool>}   the words that start the tool, wherever it is defined
+    %{probe.<tool>}  the words that ask whether it is there
+    %{root}          the project's root
+    %{directory}     where the case runs
+    %{run}           a word of this run and of no other
 
-    They hold in 'execute', 'build.framework', 'build.target' and
-    'language-setup.<language>.coverage_target'.
+    Which of them holds where: 'exploration/variables.py'.
 ______________________________________________________________________________
 """
 import os
+import re
 from dataclasses import dataclass, replace
 
 from .         import hwucon_head as _head
@@ -283,17 +292,51 @@ def call_line(text, chain_f=True):
     return call_list[0]
 
 
+#  A VARIABLE OF hwut AS IT IS WRITTEN: '%%', '%{<name>}', '%'. An opening
+#  '%{' that nothing closes is matched too, so that it can be refused.
+_VARIABLE_RE = re.compile(r"%%|%\{([^{}\s]*)(\}?)|%")
+
+
 @dataclass(frozen=True, slots=True)
 class CValues:
-    """What the variables of hwut stand for in one test: 'stem', the name
-    of its source file without directory and extension."""
-    stem: str
+    """What the variables of hwut stand for in one test run. A value that is
+    None is not known here: its variable stays as it is written."""
+    stem:      str  | None = None     # the source file's name without
+                                      # directory and extension; None: '%'
+                                      # is a character like any other
+    choice:    str  | None = None
+    root:      str  | None = None     # the project's root
+    directory: str  | None = None     # where the case runs
+    run:       str  | None = None     # a word of this run and no other
+    call_db:   dict | None = None     # tool -> tuple of str, the words that
+                                      # start it
+    probe_db:  dict | None = None     # tool -> tuple of str, the words that
+                                      # ask for it
 
     @classmethod
-    def of_source(cls, source_file):
-        """RETURN: CValues, those of the test in 'source_file':
+    def of_source(cls, source_file, **more):
+        """RETURN: CValues, those of the test in 'source_file', and 'more':
         'test-parse.c' has the stem 'test-parse'."""
-        return cls(os.path.splitext(os.path.basename(source_file))[0])
+        return cls(os.path.splitext(os.path.basename(source_file))[0],
+                   **more)
+
+    def of(self, name):
+        """RETURN: str, what '%{<name>}' stands for: the words of a call or
+        a probe with a blank between them; None, where it is not known."""
+        word_tuple = self.word_tuple(name)
+        if word_tuple is not None: return " ".join(word_tuple)
+        return getattr(self, name) if name in _PLAIN_NAME_TUPLE else None
+
+    def word_tuple(self, name):
+        """RETURN: tuple of str, the words that '%{call.<tool>}' or
+        '%{probe.<tool>}' stands for; None, where 'name' is neither, or is
+        not known."""
+        kind, dot, tool = name.partition(".")
+        if not dot or kind not in ("call", "probe"): return None
+        return (getattr(self, kind + "_db") or {}).get(tool)
+
+
+_PLAIN_NAME_TUPLE = ("choice", "root", "directory", "run")
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -305,15 +348,31 @@ class CText:
     raw: str
 
     def filled(self, values):
-        """RETURN: str, the text with every variable put in: '%' the stem
-        of 'values', '%%' one '%'."""
-        return self.raw.replace("%%", "\0").replace("%", values.stem) \
-                       .replace("\0", "%")
+        """RETURN: str, the text with every variable put in that 'values'
+        knows: '%' the stem, '%%' one '%', '%{<name>}' its value."""
+        def value_of(match):
+            text = match.group(0)
+            if text.startswith("%{"):
+                value = values.of(match.group(1)) if match.group(2) else None
+                return text if value is None else value
+            if values.stem is None:      # '%%{' is how a '%{' is written
+                return "%" if text == "%%" \
+                              and self.raw[match.end():].startswith("{") \
+                       else text
+            return "%" if text == "%%" else values.stem
+        return _VARIABLE_RE.sub(value_of, self.raw)
 
     def variable_f(self):
         """RETURN: bool, True where a '%' stands in the text: 'filled'
         gives another text than 'raw'."""
         return "%" in self.raw
+
+    def name_tuple(self):
+        """RETURN: tuple of (str, bool), the '<name>' of each '%{<name>}' in
+        the text, in order, and whether a '}' closes it."""
+        return tuple((match.group(1), bool(match.group(2)))
+                     for match in _VARIABLE_RE.finditer(self.raw)
+                     if match.group(0).startswith("%{"))
 
     def __str__(self):
         """RETURN: never. Raises TypeError: a text is shown by 'raw', used

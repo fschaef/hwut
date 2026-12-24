@@ -1,6 +1,6 @@
 % @hwut {
 %     title:      "A terminal's screen read by a test: libvterm through the C port, a foreign library."
-%     requires:   ["libvterm"]
+%     tools:   ["libvterm"]
 %     choices {
 %         attributes { requirements: ["test_writing_support.prolog.vterm"] }
 %         colours    { requirements: ["test_writing_support.prolog.vterm"] }

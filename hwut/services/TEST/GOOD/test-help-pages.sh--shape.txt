@@ -67,5 +67,8 @@ hwut.sanitize.run            -          ok
 hwut.sanitize.unlink_good    -          ok
 hwut.sanitize.unlink_requirement -          ok
 hwut.support                 -          ok
+hwut.tools.dependencies      -          ok
+hwut.tools.list              -          ok
+hwut.tools.probe             -          ok
 hwut.verify                  -          ok
 <hwut-end>

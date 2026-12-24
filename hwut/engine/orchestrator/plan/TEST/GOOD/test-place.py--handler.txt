@@ -1,0 +1,19 @@
+## gcc; the cases take theirs from the rig
+    runs:    toolbox local
+    tools:   gcc from rig
+    launch:  rig
+## gcc; the cases take theirs from this host
+    runs:    toolbox local
+    tools:   gcc from local
+## gcc; there is no case with a tool
+    runs:    toolbox local
+    tools:   gcc from local
+## no tool
+    runs:    toolbox local
+    tools:   none
+## a tool promised by nobody
+    runs:    nowhere
+    tools:   swipl from nobody
+    reason:  NOT_PROMISED
+    no toolbox promises 'swipl' => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+<hwut-end>
