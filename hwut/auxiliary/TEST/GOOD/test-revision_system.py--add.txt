@@ -1,0 +1,11 @@
+    ADD new.txt
+      1. add new.txt
+           $ git add <work>/new.txt
+      nothing seen in the way
+    run: True, the plan is 'done'
+        | A  new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+    undo: True, the plan is 'undone'
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+<hwut-end>

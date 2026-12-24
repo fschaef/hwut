@@ -1,0 +1,16 @@
+git        proved    .git                   every key
+mercurial  proved    .hg                    every key
+svn        unproved  .svn                   without has_local_changes
+perforce   unproved  (no mark)              without is_tracked, move
+bazaar     unproved  .bzr                   every key
+breezy     proved    (no mark)              every key
+jujutsu    unproved  .jj                    without move, add, remove, forget
+sapling    unproved  .sl                    without is_tracked
+fossil     unproved  .fslckout, _FOSSIL_    without is_tracked
+monotone   unproved  _MTN                   without is_tracked
+darcs      unproved  _darcs                 without has_local_changes, is_tracked, remove
+pijul      unproved  .pijul                 without has_local_changes, is_tracked, remove
+cvs        unproved  (no mark)              without has_local_changes, is_tracked, move, forget
+tfvc       unproved  (no mark)              without has_local_changes, is_tracked
+clearcase  unproved  (no mark)              without is_tracked, move, add, remove, forget
+<hwut-end>

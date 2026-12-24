@@ -1,0 +1,16 @@
+git        holds
+mercurial  holds
+svn        holds
+perforce   holds
+bazaar     holds
+breezy     holds
+jujutsu    holds
+sapling    holds
+fossil     holds
+monotone   holds
+darcs      holds
+pijul      holds
+cvs        holds
+tfvc       holds
+clearcase  holds
+<hwut-end>

@@ -1,0 +1,5 @@
+## who starts a revision system's program by its name
+    nobody
+## who holds their commands as texts of a table
+    services/lib/sanitize/revision_system.py
+<hwut-end>

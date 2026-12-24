@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2358
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2360
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2350,3 +2350,5 @@ HWUT-2354 ; services.lib.tools.dependencies
 HWUT-2355 ; services.lib.tools.list
 HWUT-2356 ; services.lib.tools.probe
 HWUT-2357 ; engine.orchestrator.run.silent_is_no_source
+HWUT-2358 ; services.sanitize.revision_system
+HWUT-2359 ; auxiliary.revision_system_adapter

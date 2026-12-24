@@ -1,0 +1,23 @@
+## a tracked file
+    REMOVE to-remove.txt
+      1. remove to-remove.txt
+           $ git rm --quiet <work>/to-remove.txt
+      nothing seen in the way
+    run: True, the plan is 'done'
+        | D  to-remove.txt
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt
+    undo: True, the plan is 'undone'
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+## a file the system does not hold
+    REMOVE new.txt
+      1. delete plainly new.txt
+      nothing seen in the way
+    run: True, the plan is 'done'
+        | (clean)
+        files: kept.txt, to move.txt, to-remove.txt
+    undo: True, the plan is 'undone'
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+<hwut-end>

@@ -1,0 +1,25 @@
+## a tracked file
+    MOVE to move.txt -> there/moved.txt
+      1. move to move.txt -> there/moved.txt
+           $ git mv '<work>/to move.txt' <work>/there/moved.txt
+      nothing seen in the way
+    run: True, the plan is 'done'
+        | A  there/moved.txt
+        | D  "to move.txt"
+        | ?? new.txt
+        files: kept.txt, new.txt, to-remove.txt, there/moved.txt
+    undo: True, the plan is 'undone'
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+## a file the system does not hold
+    MOVE new.txt -> there/new.txt
+      1. move plainly new.txt -> there/new.txt
+      note: the system does not hold the file
+      nothing seen in the way
+    run: True, the plan is 'done'
+        | ?? there/
+        files: kept.txt, to move.txt, to-remove.txt, there/new.txt
+    undo: True, the plan is 'undone'
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+<hwut-end>

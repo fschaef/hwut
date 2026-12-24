@@ -1,0 +1,17 @@
+    MOVE to move.txt -> there/moved.txt
+      1. copy to move.txt -> there/moved.txt
+      2. add there/moved.txt
+           $ git add <work>/there/moved.txt
+      3. remove to move.txt
+           $ git rm --quiet '<work>/to move.txt'
+      note: the system states no 'move': copy, add, remove
+      nothing seen in the way
+    run: True, the plan is 'done'
+        | A  there/moved.txt
+        | D  "to move.txt"
+        | ?? new.txt
+        files: kept.txt, new.txt, to-remove.txt, there/moved.txt
+    undo: True, the plan is 'undone'
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+<hwut-end>

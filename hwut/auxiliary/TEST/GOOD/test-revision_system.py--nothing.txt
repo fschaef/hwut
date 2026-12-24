@@ -1,0 +1,30 @@
+## questions: None, None, None
+## move
+    MOVE to move.txt -> there/moved.txt
+      1. move plainly to move.txt -> there/moved.txt
+      note: the system cannot say whether it holds the file
+      nothing seen in the way
+    run: True, the plan is 'done'
+        |  D "to move.txt"
+        | ?? new.txt
+        | ?? there/
+        files: kept.txt, new.txt, to-remove.txt, there/moved.txt
+    undo: True, the plan is 'undone'
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+## add
+    ADD new.txt
+      IN THE WAY: the system states no 'add'
+## remove
+    REMOVE to-remove.txt
+      1. delete plainly to-remove.txt
+      note: the system cannot say whether it holds the file
+      nothing seen in the way
+    run: True, the plan is 'done'
+        |  D to-remove.txt
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt
+    undo: True, the plan is 'undone'
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+<hwut-end>

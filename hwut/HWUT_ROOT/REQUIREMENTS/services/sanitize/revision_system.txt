@@ -1,0 +1,2 @@
+'hwut.sanitize.revision_system' prints the systems of its table, and for a named system the section 'revision_system { }' a 'setup.conf' takes: a command per key ('get_revision', 'has_local_changes', 'local_changes_hint', 'is_tracked', 'move', 'remove'), started without a shell; 'has_local_changes' prints one path per line and may be a list of commands. A key a system cannot answer so is left out and its reason printed. Every entry says whether it is proved; git's is, against a repository.
+Ruled 2026-12-24; intend/74 R-1, R-4, R-8, R-9, R-11.

@@ -309,23 +309,26 @@ def root_plan_of(top):
 
 def _moved(source, target):
     """
-    RETURN: None. 'source' moved to 'target', its directory made -- through
-            'git mv' where git tracks 'source', else a plain rename.
-            Raises OSError where neither succeeds.
+    RETURN: None. 'source' moved to 'target', its directory made -- by the
+            revision system of the repository where it holds 'source', its
+            history kept; else a plain rename. Raises OSError where
+            neither succeeds.
+
+    THE SYSTEM IS ASKED THROUGH THE ADAPTER ('auxiliary/revision_system',
+    intend/74), by the commands of the table for the repository's mark.
+    Only an entry that is PROVED is used: an unproved command is not
+    tried on a user's tree.
     """
-    import subprocess
+    from ..auxiliary.revision_system import RevisionSystem
+    from ._boundary import repository_above
+    from .lib.sanitize import revision_system as table
+    directory = os.path.dirname(source) or "."
+    system    = table.system_named(repository_above(directory))
+    if system is not None and system.proof:
+        if RevisionSystem(system.command_db,
+                          directory).move(source, target).run():
+            return
     os.makedirs(os.path.dirname(target), exist_ok=True)
-    where = os.path.dirname(source) or "."
-    try:
-        tracked = subprocess.run(["git", "ls-files", "--error-unmatch",
-                                  os.path.basename(source)], cwd=where,
-                                 capture_output=True).returncode == 0
-    except OSError:
-        tracked = False
-    if tracked:
-        done = subprocess.run(["git", "mv", source, target], cwd=where,
-                              capture_output=True, text=True)
-        if done.returncode == 0: return
     os.replace(source, target)
 
 

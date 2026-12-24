@@ -1,0 +1,25 @@
+## no source
+    MOVE no-such.txt -> there/x.txt
+      1. move plainly no-such.txt -> there/x.txt
+      note: the system does not hold the file
+      IN THE WAY: no such file: no-such.txt
+## a target that stands
+    MOVE to move.txt -> kept.txt
+      1. move to move.txt -> kept.txt
+           $ git mv '<work>/to move.txt' <work>/kept.txt
+      IN THE WAY: stands already: kept.txt
+    run: False, the plan is 'planned'
+## adding what the system holds
+    ADD kept.txt
+      1. add kept.txt
+           $ git add <work>/kept.txt
+      IN THE WAY: the system holds it already: kept.txt
+## a program that is not there
+    MOVE to move.txt -> there/moved.txt
+      1. move to move.txt -> there/moved.txt
+           $ no-such-revision-system mv '<work>/to move.txt' <work>/there/moved.txt
+      IN THE WAY: cannot be started: no-such-revision-system mv '<work>/to move.txt' <work>/there/moved.txt
+    run: False, the plan is 'planned'
+        | ?? new.txt
+        files: kept.txt, new.txt, to move.txt, to-remove.txt
+<hwut-end>

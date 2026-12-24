@@ -1,0 +1,9 @@
+## the revision: one line of 40 signs
+## the changed paths
+    new.txt
+## tracked
+    kept.txt       True
+    to move.txt    True
+    new.txt        False
+    no-such.txt    False
+<hwut-end>

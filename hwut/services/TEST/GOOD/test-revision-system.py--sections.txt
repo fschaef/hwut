@@ -1,0 +1,198 @@
+#  git -- proved by the test page
+revision_system {
+    get_revision:       "$(git rev-parse HEAD)"
+    has_local_changes:  [ "$(git -c core.quotePath=false diff --name-only --no-renames HEAD)"
+                          "$(git -c core.quotePath=false ls-files --others --exclude-standard)" ]
+    local_changes_hint: "avoid untracked files and commit modifications"
+    is_tracked:         "$(git ls-files --error-unmatch %{file})"
+    move:               "$(git mv %{source} %{target})"
+    add:                "$(git add %{file})"
+    remove:             "$(git rm --quiet %{file})"
+    forget:             "$(git rm --quiet --cached %{file})"
+}
+
+#  mercurial -- run by hand 2026-12-24, hg 7.2.6
+revision_system {
+    get_revision:       "$(hg log -r . -T {node})"
+    has_local_changes:  "$(hg status --no-status)"
+    local_changes_hint: "commit modifications, add or forget unknown files"
+    is_tracked:         "$(hg files %{file})"
+    move:               "$(hg mv %{source} %{target})"
+    add:                "$(hg add %{file})"
+    remove:             "$(hg rm %{file})"
+    forget:             "$(hg forget %{file})"
+}
+
+#  svn -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "$(svn info --show-item revision)"
+    local_changes_hint: "commit modifications, add or delete unversioned items"
+    is_tracked:         "$(svn info %{file})"
+    move:               "$(svn mv %{source} %{target})"
+    add:                "$(svn add %{file})"
+    remove:             "$(svn rm %{file})"
+    forget:             "$(svn rm --keep-local %{file})"
+}
+#  no 'has_local_changes': 'svn status' sets signs before each path; state a script of yours that prints the paths
+
+#  perforce -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "$(p4 -ztag -F %change% changes -m1 ...#have)"
+    has_local_changes:  "$(p4 -ztag -F %clientFile% opened)"
+    local_changes_hint: "submit open changelists, reconcile offline edits"
+    add:                "$(p4 add %{file})"
+    remove:             "$(p4 delete %{file})"
+    forget:             "$(p4 revert -k %{file})"
+}
+#  no 'is_tracked': 'p4 files' exits 0 for a file it does not know
+#  no 'move': 'p4 move' wants 'p4 edit' first: two commands
+
+#  bazaar -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "$(bzr revno)"
+    has_local_changes:  [ "$(bzr modified)"
+                          "$(bzr added)"
+                          "$(bzr deleted)"
+                          "$(bzr unknowns)" ]
+    local_changes_hint: "commit modifications, add or ignore unknown files"
+    is_tracked:         "$(bzr file-id %{file})"
+    move:               "$(bzr mv %{source} %{target})"
+    add:                "$(bzr add %{file})"
+    remove:             "$(bzr rm %{file})"
+    forget:             "$(bzr rm --keep %{file})"
+}
+
+#  breezy -- run by hand 2026-12-24, brz 3.3.26 (a move into a directory the system does not hold is refused; a remove taken back shows as a new file)
+revision_system {
+    get_revision:       "$(brz revno)"
+    has_local_changes:  [ "$(brz modified)"
+                          "$(brz added)"
+                          "$(brz deleted)"
+                          "$(brz unknowns)" ]
+    local_changes_hint: "commit modifications, add or ignore unknown files"
+    is_tracked:         "$(brz file-id %{file})"
+    move:               "$(brz mv %{source} %{target})"
+    add:                "$(brz add %{file})"
+    remove:             "$(brz rm %{file})"
+    forget:             "$(brz rm --keep %{file})"
+}
+
+#  jujutsu -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "$(jj log --no-graph -r @- -T commit_id)"
+    has_local_changes:  "$(jj diff --name-only)"
+    local_changes_hint: "start a new change: jj new"
+    is_tracked:         "$(jj file show %{file})"
+}
+#  no 'move': the system follows a plain move by itself
+#  no 'add': the system takes a new file by itself
+#  no 'remove': the system follows a plain removal by itself
+#  no 'forget': 'jj file untrack' wants the file ignored first
+
+#  sapling -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "$(sl log -r . -T {node})"
+    has_local_changes:  "$(sl status --no-status)"
+    local_changes_hint: "commit modifications, add or forget unknown files"
+    move:               "$(sl mv %{source} %{target})"
+    add:                "$(sl add %{file})"
+    remove:             "$(sl rm %{file})"
+    forget:             "$(sl forget %{file})"
+}
+#  no 'is_tracked': not known which command answers it by its exit code
+
+#  fossil -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "name it by hand; rename it for every release"
+    #  ^ the system names no revision of the whole tree in one line
+    has_local_changes:  [ "$(fossil changes --no-classify)"
+                          "$(fossil extras)" ]
+    local_changes_hint: "commit modifications, add or clean extra files"
+    move:               "$(fossil mv --hard %{source} %{target})"
+    add:                "$(fossil add %{file})"
+    remove:             "$(fossil rm --hard %{file})"
+    forget:             "$(fossil rm --soft %{file})"
+}
+#  no 'is_tracked': no command answers it by its exit code
+
+#  monotone -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "$(mtn automate get_base_revision_id)"
+    has_local_changes:  [ "$(mtn ls changed)"
+                          "$(mtn ls unknown)"
+                          "$(mtn ls missing)" ]
+    local_changes_hint: "commit modifications, add or ignore unknown files"
+    move:               "$(mtn mv %{source} %{target})"
+    add:                "$(mtn add %{file})"
+    remove:             "$(mtn drop %{file})"
+    forget:             "$(mtn drop --bookkeep-only %{file})"
+}
+#  no 'is_tracked': no command answers it by its exit code
+
+#  darcs -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "name it by hand; rename it for every release"
+    #  ^ the system names no revision of the whole tree in one line
+    local_changes_hint: "record modifications, add new files"
+    move:               "$(darcs move %{source} %{target})"
+    add:                "$(darcs add %{file})"
+    forget:             "$(darcs remove %{file})"
+}
+#  no 'has_local_changes': 'darcs whatsnew' sets a sign before each path; state a script of yours that prints the paths
+#  no 'is_tracked': no command answers it by its exit code
+#  no 'remove': 'darcs remove' leaves the file standing: it is this table's 'forget'
+
+#  pijul -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "name it by hand; rename it for every release"
+    #  ^ the system names no revision of the whole tree in one line
+    local_changes_hint: "record modifications, add new files"
+    move:               "$(pijul mv %{source} %{target})"
+    add:                "$(pijul add %{file})"
+    forget:             "$(pijul remove %{file})"
+}
+#  no 'has_local_changes': not known which command prints bare paths
+#  no 'is_tracked': no command answers it by its exit code
+#  no 'remove': 'pijul remove' leaves the file standing: it is this table's 'forget'
+
+#  cvs -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "name it by hand; rename it for every release"
+    #  ^ the system names no revision of the whole tree in one line
+    local_changes_hint: "commit modifications, add unknown files"
+    add:                "$(cvs add %{file})"
+    remove:             "$(cvs remove -f %{file})"
+}
+#  no 'has_local_changes': 'cvs -nq update' sets a sign before each path; state a script of yours that prints the paths
+#  no 'is_tracked': no command answers it by its exit code
+#  no 'move': the system knows no move
+#  no 'forget': the system takes an 'add' back by 'remove' alone, which wants the file gone
+
+#  tfvc -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "name it by hand; rename it for every release"
+    #  ^ the system names no revision of the whole tree in one line
+    local_changes_hint: "check in pending changes"
+    move:               "$(tf rename %{source} %{target})"
+    add:                "$(tf add %{file})"
+    remove:             "$(tf delete %{file})"
+    forget:             "$(tf undo %{file})"
+}
+#  no 'has_local_changes': 'tf status' prints a table; state a script of yours that prints the paths
+#  no 'is_tracked': no command answers it by its exit code
+
+#  clearcase -- unproved: not yet run against the system
+revision_system {
+    get_revision:       "name it by hand; rename it for every release"
+    #  ^ the system names no revision of the whole tree in one line
+    has_local_changes:  [ "$(cleartool lscheckout -short -cview -me -recurse)"
+                          "$(cleartool lsprivate -short)" ]
+    local_changes_hint: "check in what is checked out, add or remove view-private files"
+}
+#  no 'is_tracked': no command answers it by its exit code
+#  no 'move': 'cleartool mv' wants the directories checked out first: several commands
+#  no 'add': 'cleartool mkelem' wants the directory checked out first: several commands
+#  no 'remove': 'cleartool rmname' wants the directory checked out first: several commands
+#  no 'forget': as 'remove'
+
+<hwut-end>
