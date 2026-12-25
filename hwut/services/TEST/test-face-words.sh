@@ -420,7 +420,7 @@ PYTHON
         #  order they end, and the record's rows go by those ids.
         face hwut.run --silent --jobs=1 --deterministic < /dev/null > /dev/null 2>&1
         echo "== the revision's record: the run says 'differs', and no more"
-        cut -d';' -f1,3,7 BOOK/hwut-verdicts.csv
+        cut -d';' -f1,2,4,8 BOOK/hwut-verdicts.csv
         echo "== hwut.report --format=tap: the shape is the reason"
         face hwut.report --format=tap 2>&1 | grep "^not ok\|^ok\|reason:"
         echo "== hwut.report: no word beside a plain difference (display D-31)"

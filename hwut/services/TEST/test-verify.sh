@@ -12,6 +12,7 @@
 #         wishlist  { requirements: ["services.verify.checksum"] }
 #         struck    { requirements: ["engine.bookkeeper.checksum"] }
 #         rerun     { requirements: ["engine.bookkeeper.checksum"] }
+#         former    { requirements: ["engine.bookkeeper.verdict_names_its_run"] }
 #     }
 # }
 #
@@ -33,16 +34,22 @@
 # wishlist  the directories of a wishlist's targets are verified
 # struck    a root stating 'sign { }': refused at the door, the entry
 #           named and the remedy (intend/58)
-# rerun     A RUN OVER A CHANGED LINE (intend/58 o-4): line 0.1 edited,
-#           then a run of choice x alone. An error on the console; 0.1
-#           is untested -- the file holds x's fresh line alone, and
-#           verifies. The edited line is never carried into the write
+# rerun     A RUN OVER A CHANGED LINE (intend/58 o-4): the line of
+#           choice y edited, then a run of choice x alone. An error on
+#           the console; y is untested -- the file holds x's fresh line
+#           alone, and verifies. The edited line is never carried into
+#           the write
+# former    A FILE OF THE FORM BEFORE (intend/79): its lines name a run
+#           by the register's id. hwut.verify says so, exit 1; the report
+#           reads every case UNTESTED and calls no line broken; the next
+#           run writes the file anew, by test and choice, and it verifies
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 export PYTHONPATH="$ROOT"
 RUN="$ROOT/hwut/bin/hwut.run --jobs=1 --deterministic --no-colour --plain"
 VERIFY="$ROOT/hwut/bin/hwut.verify"
+REPORT="$ROOT/hwut/bin/hwut.report --plain"
 ACCEPT="$ROOT/hwut/bin/hwut.accept"
 PLAY="$ROOT/hwut/bin/hwut.play"
 unset NO_COLOR CI COLUMNS
@@ -80,7 +87,7 @@ EOF
 }
 
 mask() {                # what is the machine's or the installation's
-    sed -E -e 's/^(([^;]*;){4})[^;]*;([^;]*;[^;]*);[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z;[A-Za-z0-9_-]{6}\r?$/\1<hwut>;\3;<time>;<check>/' \
+    sed -E -e 's/^(([^;]*;){5})[^;]*;([^;]*;[^;]*);[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z;[A-Za-z0-9_-]{6}\r?$/\1<hwut>;\3;<time>;<check>/' \
            -e 's/generation:[0-9]+/generation:<n>/' \
            -e 's/[0-9]+\.[0-9]+ \[sec\]/<s> [sec]/g' \
            -e 's/[0-9]{2}:[0-9]{2}:[0-9]{2}/hh:mm:ss/g' \
@@ -114,7 +121,7 @@ ok)
 changed)
     conf; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)
-    sed -i 's/^0\.1;;true;/0.1;;false;/' TEST/$V
+    sed -i 's/^test-a\.sh;y;;true;/test-a.sh;y;;false;/' TEST/$V
     face $VERIFY TEST
     ;;
 crlf)
@@ -135,7 +142,7 @@ wishlist)
     conf; tree a/TEST; tree b/TEST
     (cd a/TEST && $RUN > /dev/null 2>&1)
     (cd b/TEST && $RUN > /dev/null 2>&1)
-    sed -i 's/^0\.0;;true;/0.0;;false;/' b/TEST/$V
+    sed -i 's/^test-a\.sh;x;;true;/test-a.sh;x;;false;/' b/TEST/$V
     printf '# the release\n./a/TEST/test-a.sh x\n' > release.txt
     echo "## --wishlist release.txt: only a/"
     face $VERIFY --wishlist release.txt
@@ -169,8 +176,23 @@ EOF
 rerun)
     conf; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)
-    sed -i 's/^0\.1;;true;/0.1;;false;/' TEST/$V
+    sed -i 's/^test-a\.sh;y;;true;/test-a.sh;y;;false;/' TEST/$V
     (cd TEST && face $RUN test-a.sh x) | grep -E 'STATUS|stderr|RESULTS'
+    show TEST/$V
+    face $VERIFY
+    ;;
+former)
+    conf; tree TEST
+    printf '%s\n%s\n%s\n' \
+        "run;variant;verdict;revision;hwut;env;report;time;check" \
+        "0.0;;true;r1;2.0.0a3-AAAAAA;local,local;ok;2026-12-24T10:00:00Z;AAAAAA" \
+        "0.1;;false;r1;2.0.0a3-AAAAAA;local,local;not-equivalent;2026-12-24T10:00:00Z;AAAAAA" \
+        > TEST/$V
+    echo "## a verdict file of the form before: a run by its id"
+    face $VERIFY
+    (cd TEST && face $REPORT) | grep -E 'STATUS|stderr|UNTESTED|RESULTS'
+    echo "## the next run writes it anew"
+    (cd TEST && $RUN > /dev/null 2>&1)
     show TEST/$V
     face $VERIFY
     ;;

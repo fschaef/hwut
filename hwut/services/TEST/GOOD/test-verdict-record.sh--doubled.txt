@@ -1,0 +1,33 @@
+STATUS: 1
+    DIR  TEST                                                                     
+    START test-one.sh                                                          
+    END   test-one.sh ................................................ [FAIL]  
+    START test-two.sh                                                          
+    END   test-two.sh .................................................. [OK]  
+    
+    ==============================================================================
+    DIRECTORIES                                             1 ok, 1 fail, hh:mm:ss
+    ------------------------------------------------------------------------------
+       TEST . . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      1/2
+    ==============================================================================
+    
+    RESULTS: 1 ok, 1 fail, <s> [sec], <s> [sec] total
+    |                  ok                  |                fail                 |
+    stderr: ERROR: BOOK/book.csv: id 0 stands for 'test-one.sh' and 'test-two.sh'
+    stderr:        => the verdicts are not touched: they go by test and choice.
+    stderr:           What is kept by id -- coverage -- is laid on one id for all of them
+    stderr: NOTE: verdicts for revision=r1
+## BOOK/book.csv
+    | # vut-register 5 generation:2 apps:2 marks:0=0,1=0
+    | test;choice;stain;test_id;choice_id
+    | test-one.sh;;;0
+    | test-two.sh;;;0
+## BOOK/hwut-verdicts.csv
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-one.sh;;;false;r1;<hwut>;local,local;not-equivalent-with-nominal;<time>;<check>
+    | test-two.sh;;;true;r1;<hwut>;local,local;ok;<time>;<check>
+## hwut.gate
+STATUS: 1
+    fail      TEST/test-one.sh  not-equivalent-diverged
+    NO-GO: revision=r1 -- cases: 2, failed: 1, untested: 0, records not genuine: 0
+<hwut-end>

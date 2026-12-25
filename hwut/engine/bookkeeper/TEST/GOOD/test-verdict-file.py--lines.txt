@@ -1,22 +1,26 @@
 ## the file
-    | run;variant;verdict;revision;hwut;env;report;time;check
-    | 2;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 2;OPT.O3;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 2//a.csv;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 2//b.csv;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 2.1;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 7;;true;r1;1.9.9-AAAAAA;local,local;ok;2025-01-01T00:00:00Z;<check>
-    | 10;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;x;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;x;OPT.O3;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;x//a.csv;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;x//b.csv;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;y;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-c.sh;;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-c.sh;//r.json;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-z.sh;;;true;r1;1.9.9-AAAAAA;local,local;ok;2025-01-01T00:00:00Z;<check>
 ## read back
-    head_f=True broken_n=0
-    | 2;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 2;OPT.O3;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 2//a.csv;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 2//b.csv;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 2.1;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
-    | 7;;true;r1;1.9.9-AAAAAA;local,local;ok;2025-01-01T00:00:00Z;<check>
-    | 10;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    head_f=True broken_n=0 former_f=False
+    | test-a.sh;;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;x;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;x;OPT.O3;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;x//a.csv;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;x//b.csv;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-b.sh;y;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-c.sh;;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-c.sh;//r.json;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+    | test-z.sh;;;true;r1;1.9.9-AAAAAA;local,local;ok;2025-01-01T00:00:00Z;<check>
 ## nothing to hold: the file goes
     stands: False
-    head_f=True broken_n=0
+    head_f=True broken_n=0 former_f=False
 <hwut-end>

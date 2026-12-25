@@ -9706,3 +9706,17 @@ COST      A tree whose registers are not committed is '+changes' from its
 GRAVEYARD Asking the roster whether the 'BOOK/' is a registered
           directory's: the lines of a revision system are relative to ITS
           root, which need not be hwut's; no path can be mapped for sure.
+
+E-264 'hwut.verify' NAMES A VERDICT FILE OF THE FORM BEFORE    (2026-12-25)
+PROBLEM   Since bookkeeper B-41 a verdict's line names its run by test
+          and choice. A file left from before bears the head
+          'run;variant;...'; read as any other file with a foreign head
+          it would be "not a verdict file of hwut" -- which it is.
+DECISION  One line more under 'no header': "of the form before: its
+          lines name runs by their id, not by test and choice -- not
+          read; the next run writes it anew". Exit 1, as for every file
+          that is not 'ok'.
+COST      'release-verify.sh' has no branch of its own for evidence of
+          that form, as it has for the two forms before: no release was
+          made with it. Such evidence would end on this line, whose
+          remedy ("the next run") is not one for evidence.

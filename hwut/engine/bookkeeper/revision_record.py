@@ -6,16 +6,19 @@ PURPOSE: THE VERDICTS OF A TEST DIRECTORY (intend/75, spec/75 S-1) -- ONE
 
     TEST/BOOK/hwut-verdicts.csv
 
-    run;variant;verdict;revision;hwut;env;report;time;check
-    0.1;;true;2406afd...;2.0.0a3-k3Pq9Z;linux,local;ok;2026-12-24T09:12:07Z;Zk3p9Q
-    0.1//result.json;;true;2406afd...;2.0.0a3-k3Pq9Z;linux,local;ok;...;b7Lm2x
-    0.1;OPT.O3;false;2406afd...+changes;2.0.0a3-k3Pq9Z;local,local;...;...;Q0aa1Z
+    test;choice;variant;verdict;revision;hwut;env;report;time;check
+    test-a.sh;x;;true;2406afd...;2.0.0a3-k3Pq9Z;linux,local;ok;2026-12-24T09:12:07Z;Zk3p9Q
+    test-a.sh;x//result.json;;true;2406afd...;2.0.0a3-k3Pq9Z;linux,local;ok;...;b7Lm2x
+    test-a.sh;x;OPT.O3;false;2406afd...+changes;2.0.0a3-k3Pq9Z;local,local;...;...;Q0aa1Z
+    test-b.sh;;;true;2406afd...;2.0.0a3-k3Pq9Z;local,local;ok;...;Lw02pA
 
 ONE LINE PER RUN AND VARIANT: the last verdict given, and what it was
 given ON.
 
-    run       the register's run id ('47', '47.66'), with '//<file>' for
-              an extra file of run O-64
+    test      the test's file name
+    choice    the choice's name, empty for a test without choices; with
+              '//<file>' for an extra file of run O-64 ('x//result.json',
+              '//result.json')
     variant   the variants the run was made under ('--variant'), empty
               for none. A run under a variant never replaces the plain
               run's line (D-112)
@@ -44,6 +47,17 @@ relative to the root is summed with it, so a line copied into another
 directory's file does not sum. It proves nothing against intent (K-1);
 signing left hwut (intend/58).
 
+A RUN IS NAMED BY TEST AND CHOICE, NOT BY THE REGISTER'S ID (intend/79,
+ruled 2026-12-25). An id is issued by counting, and two branches count to
+the same number: after a merge two tests bore one id, the green one wrote
+over the red one's line, and the gate said GO (MEASURED, intend/79 section
+1). A name needs nobody to issue it -- two files of a directory cannot
+bear one --, and the line reads without the register: evidence that is
+read years later says which test it speaks of.
+A FILE OF THE FORM BEFORE ('run;variant;...', keyed by id) is not read:
+its lines name numbers that this module cannot tell from one another. The
+next run writes the file anew.
+
 THE EVIDENCE OF A REVISION is not this file: 'hwut.gate' writes it
 (spec/75, step 2).
 ______________________________________________________________________________
@@ -61,9 +75,11 @@ VERDICT_FILE_NAME   = "hwut-verdicts.csv"
 #  unit page in a bare temporary directory).
 UNREVISED_NAME      = "unrevised"
 RECORD_SEPARATOR    = ";"
-RECORD_COLUMN_TUPLE = ("run", "variant", "verdict", "revision", "hwut",
-                       "env", "report", "time", "check")
+RECORD_COLUMN_TUPLE = ("test", "choice", "variant", "verdict", "revision",
+                       "hwut", "env", "report", "time", "check")
 HEAD_LINE           = RECORD_SEPARATOR.join(RECORD_COLUMN_TUPLE)
+#  THE HEAD OF THE FORM BEFORE intend/79: a run by its id. Not read.
+FORMER_HEAD_LINE    = "run;variant;verdict;revision;hwut;env;report;time;check"
 CHECK_SIGN_N        = 6
 #  WHERE A CASE RAN, where nothing says otherwise: this machine, no
 #  toolbox but its own.
@@ -133,7 +149,8 @@ def check_of(dir_name, cell_list):
 @dataclass(frozen=True, slots=True)
 class CLine:
     """One verdict: the cells of its line, in the file's order."""
-    run:      str
+    test:     str
+    choice:   str
     variant:  str
     verdict:  str
     revision: str
@@ -143,14 +160,20 @@ class CLine:
     time:     str
     check:    str = ""
 
+    @property
+    def run(self):
+        """RETURN: tuple, (test, choice): the run the line speaks of, by
+        its names."""
+        return (self.test, self.choice)
+
     def key(self):
         """RETURN: tuple, (run, variant): what a file holds one line of."""
         return (self.run, self.variant)
 
     def cell_list(self):
         """RETURN: list of str, the cells the check sums."""
-        return [self.run, self.variant, self.verdict, self.revision,
-                self.hwut, self.env, self.report, self.time]
+        return [self.test, self.choice, self.variant, self.verdict,
+                self.revision, self.hwut, self.env, self.report, self.time]
 
     def text(self):
         """RETURN: str, the line as written, without its end."""
@@ -160,12 +183,25 @@ class CLine:
 def line_made(dir_name, run, variant, verdict, revision, env, report,
               time_text):
     """
-    RETURN: CLine, a verdict given NOW by this hwut, its check summed for
-            the directory 'dir_name'.
+    RETURN: CLine, a verdict given NOW by this hwut for the run 'run'
+            ((test, choice), by name), its check summed for the directory
+            'dir_name'.
     """
-    line = CLine(run, variant, verdict, revision, hwut_text(),
+    line = CLine(run[0], run[1], variant, verdict, revision, hwut_text(),
                  env or ENV_DEFAULT, report, time_text or now_text())
     return CLine(*line.cell_list(), check_of(dir_name, line.cell_list()))
+
+
+def line_renamed(line, dir_name, run):
+    """
+    RETURN: CLine, 'line' as it stands -- its verdict, its revision, the
+            hwut that gave it, its time --, speaking of the run 'run'
+            ((test, choice)) in the directory 'dir_name': what
+            'hwut.rename' makes of a line whose test or choice got another
+            name. Only the names and the check differ.
+    """
+    cell_list = [run[0], run[1]] + line.cell_list()[2:]
+    return CLine(*cell_list, check_of(dir_name, cell_list))
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,10 +209,13 @@ class CRecord:
     """What a verdict file holds: 'line_list' -- every line whose check
     holds, as written, in the file's order --, 'broken_n' -- the lines
     that are no verdict (cells missing, a check that does not hold) --,
-    and 'head_f': its first line is hwut's."""
+    'head_f': its first line is hwut's, and 'former_f': its first line is
+    the one of the form before intend/79 (a run by its id), which is not
+    read."""
     line_list: tuple = ()
     broken_n:  int   = 0
     head_f:    bool  = True
+    former_f:  bool  = False
 
 
 def read(path, dir_name):
@@ -189,6 +228,8 @@ def read(path, dir_name):
             text_list = handle.read().splitlines()
     except (OSError, UnicodeDecodeError):
         return CRecord()
+    if text_list and text_list[0] == FORMER_HEAD_LINE:
+        return CRecord((), 0, False, True)
     if not text_list or text_list[0] != HEAD_LINE:
         return CRecord((), len(text_list), False)
     line_list, broken_n = [], 0
@@ -211,7 +252,7 @@ def _verdict_rank(line):
 
 def line_db_of(line_list):
     """
-    RETURN: dict, (run, variant) -> CLine. Of two lines of one run and
+    RETURN: dict, ((test, choice), variant) -> CLine. Of two lines of one run and
             variant -- a file someone held in a revision system and
             merged -- the one that fails, else the upper one.
     """
@@ -233,28 +274,25 @@ def twice_n(line_list):
 
 def countable_db(line_list, revision, variant):
     """
-    RETURN: dict, run -> CLine: the lines that COUNT for whoever asks for
-            'revision' and 'variant' (spec/75 S-2). Every other run is
-            untested for that reader.
+    RETURN: dict, (test, choice) -> CLine: the lines that COUNT for
+            whoever asks for 'revision' and 'variant' (spec/75 S-2). Every
+            other run is untested for that reader.
     """
     return {key[0]: line for key, line in line_db_of(line_list).items()
             if key[1] == variant and line.revision == revision}
 
 
 def _run_order(key):
-    """RETURN: tuple, the sort key of (run, variant): the run's id
-    numbers, then the file of an O-64 row ('3//a.csv' after '3', before
-    '4'), then the variant."""
-    run, _, file_name = key[0].partition("//")
-    number_list = []
-    for part in run.split("."):
-        number_list.append((0, int(part)) if part.isdigit() else (1, part))
-    return (tuple(number_list), file_name, key[1])
+    """RETURN: tuple, the sort key of ((test, choice), variant): the test,
+    the choice -- the file of an O-64 row behind its choice
+    ('x//a.csv' after 'x', before 'y') --, then the variant."""
+    choice, _, file_name = key[0][1].partition("//")
+    return (key[0][0], choice, file_name, key[1])
 
 
 def text_of(line_db):
-    """RETURN: str, the whole file for 'line_db' ((run, variant) ->
-    CLine): the head, then the lines sorted."""
+    """RETURN: str, the whole file for 'line_db' (((test, choice),
+    variant) -> CLine): the head, then the lines sorted by their names."""
     return "".join([HEAD_LINE + "\n"]
                    + [line_db[key].text() + "\n"
                       for key in sorted(line_db, key=_run_order)])
@@ -262,7 +300,7 @@ def text_of(line_db):
 
 def write(path, line_db):
     """
-    RETURN: None. 'line_db' ((run, variant) -> CLine) written to 'path';
+    RETURN: None. 'line_db' (((test, choice), variant) -> CLine) written to 'path';
             the file removed where 'line_db' is empty and one stands.
             Written beside and replaced: a reader never meets half a
             file.

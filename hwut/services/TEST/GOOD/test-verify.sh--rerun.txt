@@ -4,8 +4,8 @@ STATUS: 0
     stderr:        => no verdict of theirs is taken: untested until run
     stderr: NOTE: verdicts for revision=r1
 ## TEST/BOOK/hwut-verdicts.csv
-    | run;variant;verdict;revision;hwut;env;report;time;check
-    | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;x;;true;r1;<hwut>;local,local;ok;<time>;<check>
 STATUS: 0
     TEST/BOOK/hwut-verdicts.csv  ok
     RESULTS: 1 ok, 0 changed

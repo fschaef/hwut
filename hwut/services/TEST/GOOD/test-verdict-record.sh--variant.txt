@@ -1,8 +1,8 @@
 ## the plain run
 ## BOOK/hwut-verdicts.csv
-    | run;variant;verdict;revision;hwut;env;report;time;check
-    | 0.0;;false;r1;<hwut>;local,local;not-equivalent-with-nominal;<time>;<check>
-    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;x;;false;r1;<hwut>;local,local;not-equivalent-with-nominal;<time>;<check>
+    | test-a.sh;y;;true;r1;<hwut>;local,local;ok;<time>;<check>
 ## the run under --variant=OPT.O3
 STATUS: 0
     DIR  TEST                                                                     
@@ -20,10 +20,10 @@ STATUS: 0
     stderr: NOTE: no section applied for variant(s) OPT.O3
     stderr: NOTE: verdicts for revision=r1
 ## BOOK/hwut-verdicts.csv
-    | run;variant;verdict;revision;hwut;env;report;time;check
-    | 0.0;;false;r1;<hwut>;local,local;not-equivalent-with-nominal;<time>;<check>
-    | 0.0;OPT.O3;true;r1;<hwut>;local,local;ok;<time>;<check>
-    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;x;;false;r1;<hwut>;local,local;not-equivalent-with-nominal;<time>;<check>
+    | test-a.sh;x;OPT.O3;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-a.sh;y;;true;r1;<hwut>;local,local;ok;<time>;<check>
 ## the plain report: the plain run's verdict stands
 STATUS: 0
     ==============================================================================

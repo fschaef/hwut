@@ -1,0 +1,7 @@
+## a file of the form before: a run by its id
+    head_f=False broken_n=0 former_f=True
+    counting for r1: 0
+## the next write puts it anew
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-1.sh;;;true;r1;<hwut>;linux,local;ok;2026-12-24T10:00:00Z;<check>
+<hwut-end>

@@ -1,0 +1,19 @@
+## a verdict file of the form before: a run by its id
+STATUS: 1
+    TEST/BOOK/hwut-verdicts.csv  no header -- of the form before: its lines name runs by their id, not by test and choice -- not read; the next run writes it anew
+    RESULTS: 0 ok, 0 changed, 1 no header
+STATUS: 0
+            test-a.sh x ..............................................[UNTESTED]
+                      y ..............................................[UNTESTED]
+                       2 2    [UNTESTED] TEST
+    RESULTS: 0 ok, 0 fail, 2 untested
+    stderr: NOTE: verdicts for revision=r1
+## the next run writes it anew
+## TEST/BOOK/hwut-verdicts.csv
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;x;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-a.sh;y;;true;r1;<hwut>;local,local;ok;<time>;<check>
+STATUS: 0
+    TEST/BOOK/hwut-verdicts.csv  ok
+    RESULTS: 1 ok, 0 changed
+<hwut-end>

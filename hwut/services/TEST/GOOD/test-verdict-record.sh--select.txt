@@ -1,7 +1,7 @@
-## the verdict file: 0.0 gone, 0.1 FAIL
+## the verdict file: x gone, y FAIL
 ## BOOK/hwut-verdicts.csv
-    | run;variant;verdict;revision;hwut;env;report;time;check
-    | 0.1;;false;r1;<hwut>;local,local;not-equivalent;<time>;<check>
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;y;;false;r1;<hwut>;local,local;not-equivalent;<time>;<check>
 ## --untested
 STATUS: 0
     ./test-a.sh x

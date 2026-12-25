@@ -1,8 +1,8 @@
 ## the tree is on r2 now; the file names r1
 ## BOOK/hwut-verdicts.csv
-    | run;variant;verdict;revision;hwut;env;report;time;check
-    | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
-    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;x;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-a.sh;y;;true;r1;<hwut>;local,local;ok;<time>;<check>
 STATUS: 0
     ==============================================================================
     
@@ -32,9 +32,9 @@ STATUS: 0
     stderr: NOTE: verdicts for revision=r2
 ## one case run on r2
 ## BOOK/hwut-verdicts.csv
-    | run;variant;verdict;revision;hwut;env;report;time;check
-    | 0.0;;true;r2;<hwut>;local,local;ok;<time>;<check>
-    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;x;;true;r2;<hwut>;local,local;ok;<time>;<check>
+    | test-a.sh;y;;true;r1;<hwut>;local,local;ok;<time>;<check>
 STATUS: 0
     ==============================================================================
     

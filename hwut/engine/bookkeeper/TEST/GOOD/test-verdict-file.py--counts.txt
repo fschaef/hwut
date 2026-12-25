@@ -1,10 +1,10 @@
 ## revision=r1 variant=''
-    1 true
-    4 false
+    test-1.sh - true
+    test-4.sh x false
 ## revision=r1+changes variant=''
-    2 true
+    test-2.sh - true
 ## revision=r1 variant='OPT.O3'
-    4 true
+    test-4.sh x true
 ## revision=r2 variant=''
     (none)
 <hwut-end>

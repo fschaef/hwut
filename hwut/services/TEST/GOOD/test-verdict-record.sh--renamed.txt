@@ -1,0 +1,49 @@
+## BOOK/hwut-verdicts.csv
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;x;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-a.sh;x;OPT.O3;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-a.sh;y;;true;r1;<hwut>;local,local;ok;<time>;<check>
+## hwut.rename test-a.sh -to test-b.sh
+## BOOK/hwut-verdicts.csv
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-b.sh;x;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-b.sh;x;OPT.O3;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-b.sh;y;;true;r1;<hwut>;local,local;ok;<time>;<check>
+## hwut.rename test-b.sh y -to z
+## BOOK/hwut-verdicts.csv
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-b.sh;x;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-b.sh;x;OPT.O3;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-b.sh;z;;true;r1;<hwut>;local,local;ok;<time>;<check>
+## the times: kept
+STATUS: 0
+    ==============================================================================
+    
+    TEST                                                                 <no date>
+    ------------------------------------------------------------------------------
+    
+     * a:
+    
+            test-b.sh x ....................................................[OK]
+                      z ....................................................[OK]
+    
+    ==============================================================================
+    
+    SUMMARY:
+    
+        Fails: Untested: N: Verdict:          Directory:
+    
+                         2    [OK]     TEST
+    
+    ------------------------------------------------------------------------------
+                                                                         (2 tests)
+    
+    ==============================================================================
+    
+    RESULTS: 2 ok, 0 fail
+    |                                     ok                                     |
+    stderr: NOTE: verdicts for revision=r1
+STATUS: 0
+    TEST/BOOK/hwut-verdicts.csv  ok -- hand-named revision: a name, not a state
+    RESULTS: 1 ok, 0 changed
+<hwut-end>

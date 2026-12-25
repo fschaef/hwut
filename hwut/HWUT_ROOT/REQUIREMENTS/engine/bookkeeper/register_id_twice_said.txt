@@ -1,0 +1,2 @@
+An id of the register that more than one name bears -- a test id with two tests, a choice id with two choices of one test -- is said on stderr at the book's write, once per process and register, with its bearers and with what it means: the verdicts go by name and are not touched; what is kept by id is laid on one.
+intend/79 N-1; D-125.

@@ -16,6 +16,9 @@
 #         broken    { requirements: ["engine.bookkeeper.checksum"] }
 #         places    { requirements: ["auxiliary.own_records_by_exact_place",
 #                                 "services.run.revision_note"] }
+#         doubled   { requirements: ["engine.bookkeeper.verdict_names_its_run",
+#                                 "engine.bookkeeper.register_id_twice_said"] }
+#         renamed   { requirements: ["engine.bookkeeper.verdict_names_its_run"] }
 #     }
 # }
 #
@@ -25,8 +28,8 @@
 # register 'GOOD/book.csv', of no revision; a report of a tree never run
 # on the revision of now said '[OK]'.
 #
-# record    a run writes 'BOOK/hwut-verdicts.csv' -- one line per run id
-#           with its verdict, the revision it was given on, the hwut
+# record    a run writes 'BOOK/hwut-verdicts.csv' -- one line per test
+#           and choice, by their names, with its verdict, the revision it was given on, the hwut
 #           that gave it, where it ran, its report, UTC time and check;
 #           the register 'BOOK/book.csv' carries no verdict. NOTE names
 #           the revision.
@@ -58,6 +61,17 @@
 #           a 'BOOK/' the revision system names whole: its register was
 #           never committed. NOTE names the first three changed files
 #           and counts the rest.
+# doubled   A REGISTER MERGED FROM TWO BRANCHES (intend/79, D-125): two
+#           tests bear one id. MEASURED before (2cdd8654): the verdict
+#           file held ONE line for the two, the green test's over the red
+#           one's; the report said 2 ok, the gate GO. Now each test has
+#           its line, by its name; the red one reads FAIL, the gate says
+#           NO-GO, and the run names the id and its two bearers.
+# renamed   THE LINES FOLLOW A RENAME (intend/79): 'hwut.rename' of a test,
+#           then of a choice -- every line of the old name stands under
+#           the new one, also the line of another variant; verdict,
+#           revision and time as they were, the check summed anew. The
+#           report still reads [OK], and the file verifies.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -67,6 +81,9 @@ REPORT="$ROOT/hwut/bin/hwut.report --plain"
 LIST="$ROOT/hwut/bin/hwut.report.list"
 ACCEPT="$ROOT/hwut/bin/hwut.accept"
 PLAY="$ROOT/hwut/bin/hwut.play"
+GATE="$ROOT/hwut/bin/hwut.gate"
+VERIFY="$ROOT/hwut/bin/hwut.verify"
+RENAME="$ROOT/hwut/bin/hwut.rename"
 unset NO_COLOR CI COLUMNS
 
 WORK=$(mktemp -d)
@@ -94,7 +111,7 @@ EOF
 
 mask() {                # the record's time and the run's seconds are the
                         # machine's; the version is the installation's
-    sed -E -e 's/^(([^;]*;){4})[^;]*;([^;]*;[^;]*);[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z;[A-Za-z0-9_-]{6}$/\1<hwut>;\3;<time>;<check>/' \
+    sed -E -e 's/^(([^;]*;){5})[^;]*;([^;]*;[^;]*);[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z;[A-Za-z0-9_-]{6}$/\1<hwut>;\3;<time>;<check>/' \
            -e 's/[0-9]+\.[0-9]+ \[sec\]/<s> [sec]/g' \
            -e 's/\|\|[0-9]+//' \
            -e 's/[0-9]{4}y[0-9]{2}m[0-9]{2}d [0-9]{2}h[0-9]{2}/<date>/' \
@@ -137,7 +154,7 @@ places)
         echo "-- the revision system says: $(echo "$1" | sed 's/\\\\n/ | /g')"
         conf "\$(printf '$1')"; tree; cd TEST
         $RUN 2>&1 > /dev/null | sed 's/^/    /'
-        cut -d';' -f4 $V | sed -n '2p' | sed 's/^/    the lines name: /'
+        cut -d';' -f5 $V | sed -n '2p' | sed 's/^/    the lines name: /'
     }
     place '?? TEST/BOOK/hwut-verdicts.csv\\n M TEST/BOOK/book.csv\\n M HWUT_ROOT/directories.txt'
     place '?? lib/BOOK/m.py'
@@ -169,14 +186,15 @@ select)
 from hwut.engine.bookkeeper import revision_record as record
 path, here = "BOOK/hwut-verdicts.csv", "TEST"
 line_db = record.line_db_of(record.read(path, here).line_list)
-del line_db[("0.0", "")]
-old = line_db[("0.1", "")]
-line_db[("0.1", "")] = record.line_made(here, "0.1", "", "false",
+del line_db[(("test-a.sh", "x"), "")]
+old = line_db[(("test-a.sh", "y"), "")]
+line_db[(("test-a.sh", "y"), "")] = record.line_made(
+                                        here, ("test-a.sh", "y"), "", "false",
                                         old.revision, old.env,
                                         "not-equivalent", old.time)
 record.write(path, line_db)
 EOF
-    echo "## the verdict file: 0.0 gone, 0.1 FAIL"
+    echo "## the verdict file: x gone, y FAIL"
     show $V
     echo "## --untested"
     face $LIST --untested
@@ -201,9 +219,10 @@ for line in record.read("BOOK/hwut-verdicts.csv", "TEST").line_list:
     named_version, named_signs = line.hwut[:-7], line.hwut[-6:]
     for word, named, installed in (("version", named_version, version.string),
                                    ("sources", named_signs, signs)):
-        print("%s %-8s %s" % (line.run, word, "equal to the installed"
-                              if named == installed
-                              else "DIFFERS from the installed"))
+        print("%s %s %-8s %s" % (line.test, line.choice, word,
+                                 "equal to the installed"
+                                 if named == installed
+                                 else "DIFFERS from the installed"))
 EOF
     ;;
 commit)
@@ -235,10 +254,53 @@ variant)
     echo "## the plain report: the plain run's verdict stands"
     face $REPORT
     ;;
+doubled)
+    conf ""; mkdir TEST; cd TEST
+    for name in one two; do
+        printf '#! /bin/bash\n# @hwut { title: "%s" }\necho "%s"\necho "<hwut-end>"\n' \
+               $name $name > test-$name.sh
+        $PLAY test-$name.sh > /dev/null && $ACCEPT test-$name.sh > /dev/null
+    done
+    #  WHAT A MERGE LEAVES: each branch issued id 0 to its own test.
+    chmod u+w BOOK/book.csv
+    sed -i -e 's/^test-two\.sh;;;1$/test-two.sh;;;0/' BOOK/book.csv
+    #  THE FIRST TEST BREAKS.
+    sed -i 's/echo "one"/echo "one, moved"/' test-one.sh
+    face $RUN
+    show BOOK/book.csv
+    show $V
+    echo "## hwut.gate"
+    (cd .. && face $GATE)
+    ;;
+renamed)
+    conf ""
+    printf 'variants [ @OPT [ O0, O3 ] ]\n' >> HWUT_ROOT/setup.conf
+    tree; cd TEST
+    $RUN > /dev/null 2>&1
+    $RUN test-a.sh x --variant=OPT.O3 > /dev/null 2>&1
+    #  THE TIME A LINE NAMES IS KEPT: shown as 'kept' where the line of
+    #  the new name bears the time of the old one's.
+    times() { cut -d';' -f1,2,3,9 $V | tail -n +2 | sort > "$WORK/$1"; }
+    times before
+    show $V
+    echo "## hwut.rename test-a.sh -to test-b.sh"
+    mv test-a.sh test-b.sh
+    $RENAME test-a.sh -to test-b.sh --dont-ask > /dev/null 2>&1
+    show $V
+    echo "## hwut.rename test-b.sh y -to z"
+    sed -i 's/"x", "y"/"x", "z"/' test-b.sh
+    $RENAME test-b.sh y -to z --dont-ask > /dev/null 2>&1
+    show $V
+    times after
+    echo "## the times: $(sed -e 's/^test-a/test-b/' -e 's/;y;/;z;/' "$WORK/before" \
+                         | diff -q - "$WORK/after" > /dev/null && echo kept || echo CHANGED)"
+    face $REPORT
+    (cd .. && face $VERIFY)
+    ;;
 broken)
     conf ""; tree; cd TEST
     $RUN > /dev/null 2>&1
-    sed -i 's/^0\.1;;true;/0.1;;false;/' $V
+    sed -i 's/^test-a\.sh;y;;true;/test-a.sh;y;;false;/' $V
     echo "## a line changed by hand"
     show $V
     face $REPORT

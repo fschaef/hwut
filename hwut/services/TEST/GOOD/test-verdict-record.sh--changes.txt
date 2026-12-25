@@ -17,7 +17,7 @@ STATUS: 0
     stderr:       changed: TEST/test-a.sh
     stderr:       for clean revision: commit it
 ## BOOK/hwut-verdicts.csv
-    | run;variant;verdict;revision;hwut;env;report;time;check
-    | 0.0;;true;r1+changes;<hwut>;local,local;ok;<time>;<check>
-    | 0.1;;true;r1+changes;<hwut>;local,local;ok;<time>;<check>
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;x;;true;r1+changes;<hwut>;local,local;ok;<time>;<check>
+    | test-a.sh;y;;true;r1+changes;<hwut>;local,local;ok;<time>;<check>
 <hwut-end>

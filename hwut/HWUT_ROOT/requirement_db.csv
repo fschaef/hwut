@@ -2358,6 +2358,8 @@ HWUT-2384 ; engine.platforms.host_probe
 HWUT-2385 ; services.dev.container_clean
 HWUT-2386 ; adm.release_records
 HWUT-2387 ; auxiliary.own_records_by_exact_place
+HWUT-2388 ; engine.bookkeeper.verdict_names_its_run
+HWUT-2389 ; engine.bookkeeper.register_id_twice_said
 HWUT-2390 ; test_writing_support.bash.hwucon_tables
 HWUT-2391 ; test_writing_support.c.hwucon_tables
 HWUT-2392 ; test_writing_support.cpp.hwucon_tables

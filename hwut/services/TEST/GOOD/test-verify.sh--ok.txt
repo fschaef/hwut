@@ -1,7 +1,7 @@
 ## TEST/BOOK/hwut-verdicts.csv
-    | run;variant;verdict;revision;hwut;env;report;time;check
-    | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
-    | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-a.sh;x;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-a.sh;y;;true;r1;<hwut>;local,local;ok;<time>;<check>
 STATUS: 0
     TEST/BOOK/hwut-verdicts.csv  ok
     RESULTS: 1 ok, 0 changed

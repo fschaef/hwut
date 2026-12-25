@@ -1126,3 +1126,50 @@ COST      'BOOK/' holds one file that belongs in the repository
 GRAVEYARD 'TMP/' with a remove command that spares the file: it protects
           against hwut's own command, not against a hand, and makes 'TMP/'
           a directory with an exception.
+
+B-41  A VERDICT'S LINE NAMES ITS RUN BY TEST AND CHOICE, NOT BY THE
+      REGISTER'S ID                                            (2026-12-25)
+PROBLEM   B-39 keyed a line by the register's run id ('0.1'). An id is
+          issued by counting (B-2), and two branches count to the same
+          number; the merge of their registers is clean line by line.
+          MEASURED (intend/79, D-125, on 2cdd8654): 'test-one.sh' and
+          'test-two.sh' both id 0, the first red -- the file held ONE
+          line, the green one over the red one; the report said 2 ok,
+          the gate GO.
+DECISION  The head is 'test;choice;variant;verdict;revision;hwut;env;
+          report;time;check' (ruled 2026-12-25). The choice cell is
+          empty for a test without choices; an extra file of run O-64 is
+          the book's own key, '<choice>//<file>'. Lines stand sorted by
+          test, choice, file, variant. A name needs no issuer: two files
+          of a directory cannot bear one.
+          A line is written for a run the register knows, as before --
+          the set of lines does not change, their names do.
+          'rename_test' and 'rename_choice' carry every line of the old
+          name -- of every revision and variant -- to the new one:
+          verdict, revision, tool and time as they stand, the check
+          summed anew ('line_renamed'). With ids the lines needed no
+          touch; the outcome is the same, the renamed test reads as
+          before.
+          A test moved into another directory reads UNTESTED there, as
+          it did before (the check binds the directory, B-39).
+          A FILE WITH THE HEAD OF BEFORE ('run;variant;...') IS NOT
+          READ: no line counts, none is called broken ('former_f'); the
+          next write puts the file anew. 'hwut.verify' names it.
+          AN ID THAT MORE THAN ONE NAME BEARS IS SAID at the book's
+          write, once per process and register, with its bearers
+          ('doubled_id_list'). The verdicts are not touched by it.
+COST      A line is longer by the names. The first run after this change
+          finds every case untested once (the third time: B-39, B-40).
+          Coverage is keyed by id still (ruled: it stays, and is
+          developed on one line of work): a doubled id lays the coverage
+          of two tests on one id until the register is set right by
+          hand. The register keeps its id columns for that reader alone.
+GRAVEYARD Repairing a doubled id while READING the register (the second
+          bearer a fresh id): the repair stands in no file until some
+          act writes the register, so two processes would give two
+          answers. A repair WRITTEN by the run (intend/79 section 3) is
+          not built: with names it would serve coverage alone.
+          Reading files of the form before and translating ids
+          through the register: with a doubled id it is exactly the
+          translation that cannot be made.
+          AMENDS B-39 (the key of a line).

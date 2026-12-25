@@ -33,7 +33,7 @@ cd "$WORK"
 
 verdicts() {    # <TEST directory>: a verdict file there
     mkdir -p "$1/TMP" "$1/BOOK"
-    echo "run;variant;verdict;revision;hwut;env;report;time;check" > "$1/BOOK/hwut-verdicts.csv"
+    echo "test;choice;variant;verdict;revision;hwut;env;report;time;check" > "$1/BOOK/hwut-verdicts.csv"
     echo "test;choice;stain;test_id;choice_id" > "$1/BOOK/book.csv"
 }
 face() {        # the call, its output and its exit

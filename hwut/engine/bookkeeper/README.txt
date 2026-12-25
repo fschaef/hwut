@@ -44,7 +44,8 @@ thing depend on WHEN and WHERE it was made? (E-36, in services/RATIONALE)
                                 'GOOD/book.csv' of before is read once
                                 and moved at the first write.
     BOOK/hwut-verdicts.csv       THE VERDICTS (intend/75): one line per
-                                run id and variant -- verdict, the
+                                test, choice and variant, by their names
+                                (B-41) -- verdict, the
                                 revision it was given on ('+changes'
                                 where files differed), the hwut that
                                 gave it, where it ran, report, UTC time,

@@ -188,13 +188,13 @@ both { doc: "Promised twice.", probe: "hwut-both" }
 
 
 def _record_row_list(directory):
-    """RETURN: list of str, 'run;verdict;report' of each line of the
-    verdict file in 'directory' (intend/75), and where it was measured, its
-    last cell but the check -- revision, tool, time and check cut, facts of
-    the machine; empty, where none stands."""
+    """RETURN: list of str, 'test;choice;verdict;env;report' of each line
+    of the verdict file in 'directory' (intend/75; a run by its names,
+    intend/79) -- variant, revision, tool, time and check cut, facts of the
+    machine; empty, where none stands."""
     path = os.path.join(directory, "BOOK", "hwut-verdicts.csv")
     if not os.path.exists(path): return []
-    return [";".join(line.split(";")[i] for i in (0, 2, 5, 6))
+    return [";".join(line.split(";")[i] for i in (0, 1, 3, 6, 7))
             for line in open(path).read().splitlines()[1:]]
 
 

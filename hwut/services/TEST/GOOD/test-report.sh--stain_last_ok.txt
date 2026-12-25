@@ -2,8 +2,8 @@
 test;choice;stain;test_id;choice_id
 test-app.sh;;3 repeat;0
 --- the revision's record
-run;verdict;report
-0;true;ok
+test;choice;verdict;report
+test-app.sh;;true;ok
 --- traditional
 STATUS: 0
 STDOUT {

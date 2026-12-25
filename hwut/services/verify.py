@@ -16,7 +16,7 @@ A VERDICT FILE is 'TEST/BOOK/hwut-verdicts.csv': one line per run and
 variant, each naming the revision it was given on and the hwut that gave
 it, and ending on a check (engine/bookkeeper/revision_record.py):
 
-    run;variant;verdict;revision;hwut;env;report;time;check
+    test;choice;variant;verdict;revision;hwut;env;report;time;check
 
 THE REGISTER 'TEST/BOOK/book.csv' holds ids, not verdicts, and is not
 verified (intend/58 o-3).
@@ -30,11 +30,13 @@ is made outside hwut.
 ONE LINE PER FILE, in path order:
 
     ok                  every line sums to its check
-    changed             lines do not sum, or have not their nine cells:
+    changed             lines do not sum, or have not their ten cells:
                         changed after hwut wrote them, or copied from
                         another directory. Their count is said
     no header           the first line is not hwut's: not a verdict file
-                        of this hwut
+                        of this hwut -- or one of the form before, whose
+                        lines name a run by its id; it is said so, and
+                        the next run writes the file anew
 
 A REVISION NAMED BY HAND ('get_data.revision' fixed, "LUCA") binds a
 name, not a state: its files are checked, and their line says so.
@@ -151,6 +153,10 @@ def _finding(path, root, hand_named_f, revision_name=None):
        and all(line.revision != revision_name for line in record.line_list) \
        and record.head_f and not record.broken_n:
         return None
+    if record.former_f:
+        return CFinding(shown, NO_HEADER, "of the form before: its lines "
+                        "name runs by their id, not by test and choice -- "
+                        "not read; the next run writes it anew")
     if not record.head_f:
         return CFinding(shown, NO_HEADER, "not a verdict file of hwut")
     if record.broken_n:

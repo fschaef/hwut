@@ -697,6 +697,44 @@ def _run_key_of(choice_db, key):
     return "%s.%s" % (test_id, choice_id)
 
 
+def _line_run_of(test, choice_db, key):
+    """
+    RETURN: tuple, (test, choice): how a line of the verdict file names
+                the choice 'key' of 'test' -- by NAME (intend/79), the
+                choice empty for a test without choices, an extra file of
+                run O-64 as the book's own key ('x//r.json');
+            None, where the register does not know the run: no line is
+                written for it and none is read.
+    """
+    if _run_key_of(choice_db, key) is None: return None
+    return (test, _choice_cell_of(key))
+
+
+def _choice_cell_of(key):
+    """RETURN: str, the choice cell of a verdict line for the book's
+    choice key 'key': empty for a test without choices."""
+    return "" if key == NO_CHOICE_KEY else key
+
+
+def _run_renamed(run, test, fresh_test, choice_pair):
+    """
+    RETURN: tuple, (test, choice): the run 'run' of a verdict line after
+                'test' became 'fresh_test' -- and, where 'choice_pair' (the
+                choice cell before, the one after) is given, after that
+                choice got its new name; an extra file's row ('x//r.json')
+                follows its choice;
+            None, where the rename does not concern 'run'.
+    """
+    if run[0] != test: return None
+    if choice_pair is None: return (fresh_test, run[1])
+    before, after = choice_pair
+    split = file_row_split(run[1])
+    if split is None:
+        return (fresh_test, after) if run[1] == before else None
+    if (split[0] or "") != before: return None
+    return (fresh_test, "%s%s%s" % (after, FILE_ROW_MARK, split[1]))
+
+
 def _aspirant_on_disk_f(directory, test, choice):
     """RETURN: bool, True where no nominal stands for the case, or one
     carries an '##! unaccepted' region (B-14, B-16)."""
@@ -737,6 +775,52 @@ def _record_broken_said(path, broken_n, _said=set()):
         "ERROR: %s: %i line(s) do not sum to their check\n"
         "       => no verdict of theirs is taken: untested until run\n"
         % (shown_path(os.path.relpath(path)), broken_n))
+
+
+def doubled_id_list(content):
+    """
+    RETURN: list of (str, tuple of str), every id of the register in the
+            book model 'content' that more than one name bears, each with
+            its bearers sorted -- a test id ('7') with the tests, a choice
+            id ('7.2') with '<test> <choice>' of each; sorted by the id's
+            text. Empty, where every id names one.
+
+    WHERE IT COMES FROM (intend/79): an id is issued by counting, and two
+    branches count to the same number; the merge of their registers is
+    clean line by line and bears the number twice.
+    """
+    test_db, choice_db = {}, {}
+    for test, test_book in content.items():
+        for key, book in test_book.get("choices", {}).items():
+            test_id = book.get("test_id")
+            if not test_id or "//" in key: continue
+            test_db.setdefault(str(test_id), set()).add(test)
+            if key == NO_CHOICE_KEY or not book.get("choice_id"): continue
+            choice_db.setdefault("%s.%s" % (test_id, book["choice_id"]),
+                                 set()).add("%s %s" % (test, key))
+    return sorted((id_text, tuple(sorted(name_set)))
+                  for db in (test_db, choice_db)
+                  for id_text, name_set in db.items() if len(name_set) > 1)
+
+
+def _doubled_id_said(path, content, _said=set()):
+    """
+    RETURN: None. Said once per process and register on stderr: every id
+            of the register at 'path' that more than one name bears, with
+            what it means -- the verdicts are not touched, they go by test
+            and choice; what is kept BY id is laid on one.
+    """
+    if path in _said: return
+    _said.add(path)
+    for id_text, name_tuple in doubled_id_list(content):
+        sys.stderr.write(
+            "ERROR: %s: id %s stands for %s\n"
+            "       => the verdicts are not touched: they go by test and "
+            "choice.\n"
+            "          What is kept by id -- coverage -- is laid on one id "
+            "for all of them\n"
+            % (shown_path(os.path.relpath(path)), id_text,
+               " and ".join("'%s'" % name for name in name_tuple)))
 
 
 def _variant_text():
@@ -1355,7 +1439,7 @@ class Bookkeeper:
                 file COUNTS for -- it names the revision asked and the
                 variants selected, and its check holds -- gains 'verdict',
                 'report' and 'time' from it; the extra file rows of run
-                O-64 too, by their key '<run id>//<file>'. Every other
+                O-64 too, by their key '<choice>//<file>'. Every other
                 choice stays without a verdict: untested (spec/75 S-2).
         """
         from . import revision_record
@@ -1364,10 +1448,10 @@ class Bookkeeper:
                      self._record_read(place).line_list, place.name,
                      _variant_text())
         if not row_db: return
-        for test_book in content.values():
+        for test, test_book in content.items():
             choice_db = test_book.get("choices", {})
             for key, book in choice_db.items():
-                run_key = _run_key_of(choice_db, key)
+                run_key = _line_run_of(test, choice_db, key)
                 if run_key is None or run_key not in row_db: continue
                 line = row_db[run_key]
                 verdict = E_TestVerdict.of_text(line.verdict)
@@ -1378,8 +1462,8 @@ class Bookkeeper:
 
     def _record_lines(self, content, standing_db, place):
         """
-        RETURN: dict, (run, variant) -> CLine, what the verdict file must
-                hold after 'content':
+        RETURN: dict, ((test, choice), variant) -> CLine, what the verdict
+                file must hold after 'content':
                   - a line of another revision or another variant is
                     carried as it stands, while the register knows its
                     run;
@@ -1392,10 +1476,10 @@ class Bookkeeper:
         """
         from . import revision_record
         variant, result, run_key_set = _variant_text(), {}, set()
-        for test_book in content.values():
+        for test, test_book in content.items():
             choice_db = test_book.get("choices", {})
             for key, book in choice_db.items():
-                run_key = _run_key_of(choice_db, key)
+                run_key = _line_run_of(test, choice_db, key)
                 if run_key is None: continue
                 run_key_set.add(run_key)
                 standing = standing_db.get((run_key, variant))
@@ -1417,6 +1501,34 @@ class Bookkeeper:
         for key, line in standing_db.items():
             if key[0] in run_key_set: result.setdefault(key, line)
         return result
+
+    def _record_renamed(self, test, fresh_test, choice_pair=None):
+        """
+        RETURN: None. Every line of the verdict file that speaks of 'test'
+                speaks of 'fresh_test' -- where 'choice_pair' (the choice
+                cell before, the one after) is given, only the lines of
+                that choice and of its extra files, under the choice's new
+                name. Each line stays what it is -- its verdict, its
+                revision, the hwut that gave it, its time --; its names
+                and its check alone are written anew. The lines of every
+                revision and variant follow, as they followed the run's id
+                before (intend/79): a rename is not a fresh start.
+                Nothing where a face asked for a revision.
+        """
+        from . import revision_record
+        place = self.record_place()
+        if place.asked_f: return
+        record   = self._record_read(place)
+        standing = revision_record.line_db_of(record.line_list)
+        wanted   = {}
+        for (run, variant), line in standing.items():
+            fresh = _run_renamed(run, test, fresh_test, choice_pair)
+            if fresh is None:
+                wanted.setdefault((run, variant), line)
+            else:
+                wanted[(fresh, variant)] = revision_record.line_renamed(
+                                               line, place.dir_name, fresh)
+        if wanted != standing: revision_record.write(place.path, wanted)
 
     def _write_record(self, content):
         """
@@ -1478,6 +1590,7 @@ class Bookkeeper:
         os.replace(temporary, path)
         os.chmod(path, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
         #  THE VERDICTS GO TO THE REVISION'S RECORD (intend/53 V-12).
+        _doubled_id_said(str(path), content)
         self._write_record(content)
         #  THE ROSTER FOLLOWS THE BOOK (CR-2): the tree's one record above
         #  the directories learns of a directory's first record and of its
@@ -1869,6 +1982,9 @@ class Bookkeeper:
         if fresh in content:
             raise KeyError("'%s' already stands in the book" % fresh)
         content[fresh] = content.pop(test)
+        #  THE VERDICT LINES FOLLOW THE NAME (intend/79): they are keyed
+        #  by it.
+        self._record_renamed(test, fresh)
         self._write_book(content)
         return content[fresh]
 
@@ -1899,6 +2015,17 @@ class Bookkeeper:
             raise KeyError("'%s' already stands among the choices of "
                            "'%s'" % (fresh, test))
         choice_db[new_key] = choice_db.pop(key)
+        #  THE ROWS OF ITS EXTRA FILES (run O-64, 'a//r.json') FOLLOW THE
+        #  CHOICE: left under the old name they belonged to no choice.
+        for row_key in sorted(choice_db):
+            split = file_row_split(row_key)
+            if split is None \
+               or (split[0] or NO_CHOICE_KEY) != key: continue
+            choice_db[file_row_key(None if new_key == NO_CHOICE_KEY
+                                   else new_key, split[1])] \
+                = choice_db.pop(row_key)
+        self._record_renamed(test, test, (_choice_cell_of(key),
+                                          _choice_cell_of(new_key)))
         self._write_book(content)
         return choice_db[new_key]
 
