@@ -1,0 +1,49 @@
+--- as accepted and run
+    tree/suite/TEST {
+        GOOD:     test-app.sh--one.result.json test-app.sh--one.txt test-app.sh--two.result.json test-app.sh--two.txt 
+        stamps:   test-app.sh--one.result.json.when test-app.sh--one.stdout.when test-app.sh--two.result.json.when test-app.sh--two.stdout.when 
+        book:     test-app.sh;one;;0;0 ;one//result.json ;two;;0;1 ;two//result.json 
+        verdicts: test-app.sh;one;true test-app.sh;one//result.json;true test-app.sh;two;true test-app.sh;two//result.json;true 
+    }
+--- a choice renamed: two -> second
+STATUS: 0
+        GOOD/test-app.sh--two.result.json -> GOOD/test-app.sh--second.result.json
+        OUT/test-app.sh--two.result.json -> OUT/test-app.sh--second.result.json
+        TMP/store/test-app.sh--two.result.json.when -> TMP/store/test-app.sh--second.result.json.when
+    tree/suite/TEST {
+        GOOD:     test-app.sh--one.result.json test-app.sh--one.txt test-app.sh--second.result.json test-app.sh--second.txt 
+        stamps:   test-app.sh--one.result.json.when test-app.sh--one.stdout.when test-app.sh--second.result.json.when test-app.sh--second.stdout.when 
+        book:     test-app.sh;one;;0;0 ;one//result.json ;second;;0;1 ;second//result.json 
+        verdicts: test-app.sh;one;true test-app.sh;one//result.json;true test-app.sh;second;true test-app.sh;second//result.json;true 
+    }
+--- the test renamed: test-app.sh -> test-fresh.sh
+STATUS: 0
+    tree/suite/TEST {
+        GOOD:     test-fresh.sh--one.result.json test-fresh.sh--one.txt test-fresh.sh--second.result.json test-fresh.sh--second.txt 
+        stamps:   test-fresh.sh--one.result.json.when test-fresh.sh--one.stdout.when test-fresh.sh--second.result.json.when test-fresh.sh--second.stdout.when 
+        book:     test-fresh.sh;one;;0;0 ;one//result.json ;second;;0;1 ;second//result.json 
+        verdicts: test-fresh.sh;one;true test-fresh.sh;one//result.json;true test-fresh.sh;second;true test-fresh.sh;second//result.json;true 
+    }
+--- the test carried into another directory
+STATUS: 0
+    tree/suite/TEST {
+        GOOD:     
+        stamps:   
+        book:     
+        verdicts: 
+    }
+    tree/other/TEST {
+        GOOD:     test-fresh.sh--one.result.json test-fresh.sh--one.txt test-fresh.sh--second.result.json test-fresh.sh--second.txt 
+        stamps:   test-fresh.sh--one.result.json.when test-fresh.sh--one.stdout.when test-fresh.sh--second.result.json.when test-fresh.sh--second.stdout.when 
+        book:     test-fresh.sh;one;;0;0 ;one//result.json ;second;;0;1 ;second//result.json 
+        verdicts: 
+    }
+--- the next run there
+RESULTS: 2 ok, 0 fail
+    tree/other/TEST {
+        GOOD:     test-fresh.sh--one.result.json test-fresh.sh--one.txt test-fresh.sh--second.result.json test-fresh.sh--second.txt 
+        stamps:   test-fresh.sh--one.result.json.when test-fresh.sh--one.stdout.when test-fresh.sh--second.result.json.when test-fresh.sh--second.stdout.when 
+        book:     test-fresh.sh;one;;0;0 ;one//result.json ;second;;0;1 ;second//result.json 
+        verdicts: test-fresh.sh;one;true test-fresh.sh;one//result.json;true test-fresh.sh;second;true test-fresh.sh;second//result.json;true 
+    }
+<hwut-end>

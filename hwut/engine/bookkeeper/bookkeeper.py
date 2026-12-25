@@ -2038,8 +2038,14 @@ class Bookkeeper:
                          test=test, entry=entry)
             #  THE TARGET ISSUES fresh ids for every choice adopted
             #  (E-46): ids are the directory's.
+            #  THE ROW OF AN EXTRA FILE ('a//r.json') IS NO CHOICE: it
+            #  gets no id. MEASURED before (2026-12-25): a test with
+            #  'output: [..., "result.json"]' moved into another directory
+            #  stood there with ';a//result.json;;0;1'.
             register = self._register()
-            for choice in self.choices(test) or [None]:
+            for choice in [c for c in self.choices(test)
+                           if c is None or file_row_split(c) is None] \
+                          or [None]:
                 register.run_id_of(test, choice, allocate_f=True)
             self._register_write(register)
             return result
@@ -2126,6 +2132,13 @@ class Bookkeeper:
         choice_db = content.get(test, {}).get("choices", {})
         key       = NO_CHOICE_KEY if choice is None else choice
         gone      = choice_db.pop(key, None)
+        #  THE ROWS OF ITS EXTRA FILES (run O-64, 'a//r.json') GO WITH THE
+        #  CHOICE. MEASURED before (2026-12-25): 'hwut.remove test-w.sh b'
+        #  left ';b//result.json' in the book, a row of no choice.
+        for row_key in sorted(choice_db):
+            split = file_row_split(row_key)
+            if split is not None and (split[0] or NO_CHOICE_KEY) == key:
+                choice_db.pop(row_key)
         if gone is not None: self._write_book(content)
         return gone
 
@@ -2159,6 +2172,18 @@ class Bookkeeper:
         """
         key = NO_CHOICE_KEY if choice is None else choice
         return key in self.book().get(test, {}).get("choices", {})
+
+    def file_name_tuple(self, test, choice):
+        """
+        RETURN: tuple of str, the extra files (run O-64) the book holds a
+                row of for the choice 'choice' of 'test' (None: the test
+                without choices) -- 'r.json' for the row 'a//r.json' --,
+                whether a verdict stands on the row or not; sorted. Empty,
+                where it holds none.
+        """
+        choice_db = self.book().get(test, {}).get("choices", {})
+        return tuple(sorted(split[1] for split in map(file_row_split, choice_db)
+                            if split is not None and split[0] == choice))
 
     def file_result_tuple(self, test, choice):
         """

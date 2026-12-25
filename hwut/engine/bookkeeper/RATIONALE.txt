@@ -1173,3 +1173,21 @@ GRAVEYARD Repairing a doubled id while READING the register (the second
           through the register: with a doubled id it is exactly the
           translation that cannot be made.
           AMENDS B-39 (the key of a line).
+
+B-42  THE BOOK'S ROW OF AN EXTRA FILE BELONGS TO ITS CHOICE     (2026-12-25)
+PROBLEM   A row 'a//result.json' (run O-64) stands among the choices of a
+          test, and three acts took it for one or left it alone.
+          MEASURED on 2cdd8654: 'rename_choice' left it under the old
+          choice's name; 'remove_choice' left it standing, a row of no
+          choice; 'adopt' (a test carried into another directory) issued
+          it an id, ';a//result.json;;0;1'.
+DECISION  'rename_choice' re-keys the rows of the choice's files with it,
+          'remove_choice' takes them with it, 'adopt' issues ids for
+          choices alone. 'file_name_tuple(test, choice)' says a choice's
+          files to the faces ('services/_subjects.py', services E-265);
+          'file_row_split' is at the door.
+          With B-41 the verdict lines of the files follow a rename too:
+          their nominals follow now (E-265), so the line says what holds.
+COST      'choices()' still answers the rows of files among the choices;
+          its callers that mean choices filter ('file_row_split'). Not
+          changed here: who else reads it was not measured.

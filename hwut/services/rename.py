@@ -37,7 +37,8 @@ launder itself by being called something else, or by moving house.
 
 WHAT MOVES, each step announced:
 
-    NOMINALS     'GOOD/<key>.<subject>' per subject
+    NOMINALS     'GOOD/<key>.<subject>' per subject: stdout, and every
+                 extra output file of the case ('output: [...]')
     CANDIDATES   'TMP/store/<key>.<subject>' and every sidecar --
                  the freshness stamp, the raw stream, the cadence, the
                  error witness, the coverage record
@@ -87,7 +88,7 @@ from typing import Callable, Optional, Union
 from .lib.face import write_refusal
 from ..engine.bookkeeper.api import Bookkeeper, Store
 from ..engine.bookkeeper.api import TestIdFault
-from ..engine.bookkeeper.api import BOOK_FORBIDDEN_IN_NAME
+from ..engine.bookkeeper.api import BOOK_FORBIDDEN_IN_NAME, file_row_split
 from ..engine.bookkeeper.api import (LinkFault, boundary_fault, link_path_of,
                                      link_target, links_to, write_link)
 from ..engine.coverage.api import (pack_record, unpack_record,
@@ -95,6 +96,8 @@ from ..engine.coverage.api import (pack_record, unpack_record,
 from ..engine.orchestrator.exploration.reader import (read_header,
                                                           read_conf)
 from   ._follow                  import labels_renamed
+from   ._subjects                import (STDOUT, declared_file_set,
+                                         subject_tuple)
 from   ._target                  import split_words, TargetError
 from   ._exit                    import E_ExitCode
 from .lib.cmdline import face_parser, parse_or_refuse
@@ -169,7 +172,8 @@ class Rename:
         write              callable for logging progress and faults
     """
     __slots__ = ("test", "choice", "fresh_test", "fresh_choice",
-                 "source", "target", "whole_test_f", "write", "_link_plan")
+                 "source", "target", "whole_test_f", "write", "_link_plan",
+                 "_declared_set")
 
     def __init__(self, test: str, choice: Optional[str], fresh_test: str,
                  fresh_choice: Optional[str], source: Store, target: Store,
@@ -183,6 +187,7 @@ class Rename:
         self.whole_test_f = whole_test_f
         self.write = write
         self._link_plan = None
+        self._declared_set = None
 
     @property
     def across_f(self) -> bool:
@@ -243,7 +248,7 @@ class Rename:
             a = str(source.error_witness_path(self.test, old_choice))
             b = str(target.error_witness_path(self.fresh_test, new_choice))
             if Path(a).exists(): found.append((a, b))
-            for subject in ("stdout",):
+            for subject in self._subject_tuple(old_choice, new_choice):
                 for verb in ("candidate_path", "freshness_path", "raw_path",
                              "timing_path", "nominal_path"):
                     a = str(getattr(source, verb)(self.test, old_choice,
@@ -251,7 +256,8 @@ class Rename:
                     b = str(getattr(target, verb)(self.fresh_test,
                                                   new_choice, subject))
                     if Path(a).exists(): found.append((a, b))
-                    elif verb == "nominal_path":
+                    #  A LINK STANDS FOR THE NOMINAL OF stdout ALONE (B-32).
+                    elif verb == "nominal_path" and subject == STDOUT:
                         _link_pair_add(found, a, b)
             a = str(source.bookkeeper.coverage_path(self.test, old_choice))
             if Path(a).exists():
@@ -328,12 +334,36 @@ class Rename:
     def _choice_pair_list(self) -> list[tuple[str, str]]:
         """RETURN: list[(choice, fresh choice)], every choice the rename
         touches: all of the test's for the app form (its choiceless key
-        where the book knows none), the one for the choice form."""
+        where the book knows none), the one for the choice form. The
+        book's row of an extra file ('a//r.json') is no choice: the file
+        is a SUBJECT of its choice ('_subject_tuple')."""
         if self.whole_test_f:
             pair_list = [(c, c) for c in
-                         self.source.bookkeeper.choices(self.test)]
+                         self.source.bookkeeper.choices(self.test)
+                         if c is None or file_row_split(c) is None]
             return pair_list or [(self.choice, self.choice)]
         return [(self.choice, self.fresh_choice)]
+
+    def _subject_tuple(self, old_choice: Optional[str],
+                       new_choice: Optional[str]) -> tuple[str, ...]:
+        """
+        RETURN: tuple[str], the subjects whose records of the choice may
+                lie there: 'stdout' first, then every extra output file
+                (run O-64) the source book holds a row of for the choice
+                or a declaration names ('services/_subjects.py') -- the
+                application read under its old name or, where the author
+                moved the file already, under the new one.
+
+        CANDIDATES, NOT CLAIMS: 'move_tuple' takes of them what lies
+        there.
+        """
+        if self._declared_set is None:
+            self._declared_set = declared_file_set(
+                (Path(self.source.directory) / self.test,
+                 Path(self.target.directory) / self.fresh_test),
+                Path(self.source.directory) / "hwut.conf", self.test)
+        return subject_tuple(self.source.bookkeeper, self.test,
+                             (old_choice, new_choice), self._declared_set)
 
     def follow(self) -> bool:
         """

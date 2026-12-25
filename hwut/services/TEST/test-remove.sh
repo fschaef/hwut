@@ -14,6 +14,7 @@
 #         unknown   { requirements: ["services.remove.unknown_no_error"] }
 #         untouched { requirements: ["services.remove.author_untouched"] }
 #         whole     { }
+#         files     { requirements: ["services.remove.test", "services.remove.choice"] }
 #         unbooked  { }
 #     }
 # }
@@ -40,6 +41,13 @@
 #             answering anything but yes removes nothing.
 # stain       THE URGENT WAY OUT: a stained test removed, and running
 #             again afterwards -- the stain went with the book entry.
+# files       EVERY SUBJECT GOES, NOT stdout ALONE. A test with
+#             'output: ["stdout", "result.json"]': one choice removed --
+#             its nominal of 'result.json', the stamp, the book's row of
+#             the file and its verdict go, the other choice's stand; then
+#             the test entire. MEASURED before (2cdd8654):
+#             'GOOD/<test>--<choice>.result.json' and the row
+#             ';<choice>//result.json' stayed.
 # refused     the doors: an unknown option, a directory that is not
 #             there, an odd number of words in the choice form, and
 #             the empty command line.
@@ -117,7 +125,53 @@ choice_app() {
 }
 
 # ---------------------------------------------------------------------------
+files_fixture() {       # one app, two choices, an extra output file each;
+                        # accepted and run. ONE JOB: the two choices write
+                        # one file name in one directory.
+    mkdir -p tree/suite/TEST
+    { echo '#!/bin/bash'
+      echo '# @hwut { title: "Files", choices: ["one", "two"], output: ["stdout", "result.json"] }'
+      echo "printf '{\"n\": 1}' > result.json"
+      echo 'echo "line"'               # NOT its choice's name: a choice is
+      echo 'echo "<hwut-end>"'         # renamed below, the nominal stays true
+    } > tree/suite/TEST/test-app.sh
+    chmod +x tree/suite/TEST/test-app.sh
+    ( cd tree/suite/TEST \
+      && for choice in one two; do
+             "$ROOT/hwut/bin/hwut.play" test-app.sh $choice > /dev/null 2>&1
+             "$ROOT/hwut/bin/hwut.accept" test-app.sh $choice > /dev/null 2>&1
+         done
+      $RUN --jobs=1 --silent > /dev/null 2>&1 )
+}
+
+files_state() {         # <TEST dir> -- the nominals, the candidates' stamps,
+                        # the book's rows, the verdicts by name
+    echo "    $1 {"
+    echo "        GOOD:     $(cd $1 && ls GOOD 2> /dev/null | tr '\n' ' ')"
+    echo "        stamps:   $(cd $1 && ls TMP/store 2> /dev/null | grep '\.when$' | tr '\n' ' ')"
+    echo "        book:     $(grep -v '^#' $1/BOOK/book.csv 2> /dev/null | tail -n +2 | tr '\n' ' ')"
+    echo "        verdicts: $(cut -d';' -f1,2,4 $1/BOOK/hwut-verdicts.csv 2> /dev/null | tail -n +2 | tr '\n' ' ')"
+    echo "    }"
+}
+
 case "$1" in
+
+
+files)
+    files_fixture
+    echo "--- as accepted and run"
+    files_state tree/suite/TEST
+    echo "--- one choice removed: two"
+    ( cd tree/suite/TEST && $REMOVE test-app.sh two --dont-ask ) > out.txt 2> err.txt
+    echo "STATUS: $?"
+    grep "forgotten" out.txt | sed 's/^/    /'
+    files_state tree/suite/TEST
+    echo "--- the test entire"
+    ( cd tree/suite/TEST && $REMOVE test-app.sh --dont-ask ) > out.txt 2> err.txt
+    echo "STATUS: $?"
+    grep "forgotten" out.txt | sed 's/^/    /'
+    files_state tree/suite/TEST
+    ;;
 
 labels)
     #  THE BOUNDARY RECORDS FOLLOW ('services/_follow.py', disc-8

@@ -9720,3 +9720,38 @@ COST      'release-verify.sh' has no branch of its own for evidence of
           that form, as it has for the two forms before: no release was
           made with it. Such evidence would end on this line, whose
           remedy ("the next run") is not one for evidence.
+
+E-265 'hwut.rename' AND 'hwut.remove' REACH EVERY SUBJECT OF A CASE, NOT
+      stdout ALONE                                             (2026-12-25)
+PROBLEM   Both faces say "per subject" and looped over 'for subject in
+          ("stdout",)'. MEASURED on 2cdd8654, a test with
+          'output: ["stdout", "result.json"]':
+            hwut.rename <test> -to <test'>   'GOOD/<test>.result.json'
+                                             stays under the old name;
+                                             report ok, gate GO; the next
+                                             run "no GOOD file [FAIL]"
+            hwut.remove <test> <choice>      its 'GOOD/..result.json', the
+                                             candidate, the stamp and the
+                                             book's row of the file stay
+            hwut.remove <test>               every nominal of a file stays
+          And the whole-test rename took the book's row of a file
+          ('a//result.json') for a choice.
+DECISION  One place says which subjects a case has: 'services/_subjects.py'.
+          'stdout', and every extra output file that (a) the book holds a
+          row of for the choice or (b) ANY declaration of the application
+          names -- its '@hwut' block, the directory's 'hwut.conf' apps
+          section; root and every choice. Candidates: each face takes of
+          them what lies there, as it did for stdout.
+          A rename reads the application under its old name or, where the
+          author moved it already, under the new one.
+          A link ('.link', bookkeeper B-32) stands for the nominal of
+          stdout alone, in both faces.
+COST      A file accepted, never run, and declared no longer is named by
+          no record and is not reached; 'hwut.sanitize' finds its nominal
+          as an orphan.
+GRAVEYARD Reading the files' names back out of 'GOOD/': the key cannot
+          tell where a choice ends ('test--a.b.csv' is the file 'b.csv' of
+          choice 'a', or the file 'csv' of choice 'a.b'; E-127's reading
+          of orphans keeps the doubt for that reason). The declaration of
+          the ONE choice: at the moment of a rename the block may name the
+          choice by its old or by its new name.

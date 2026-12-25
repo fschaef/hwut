@@ -66,6 +66,8 @@ from ..engine.bookkeeper.api import (Bookkeeper, STORE_DIRECTORY_NAME,
 from ..engine.bookkeeper.api import Store
 from hwut.auxiliary.shown_path import shown_path
 from   ._follow                           import labels_forgotten
+from   ._subjects                         import (STDOUT, declared_file_set,
+                                                  subject_tuple)
 from   ._exit                             import E_ExitCode
 from   ._target                           import split_words, TargetError
 
@@ -109,8 +111,13 @@ def victim_tuple(store, test, choice, whole_test_f):
 
     The subjects are read from what LIES THERE, not from what a
     configuration says: removal must reach a subject whose declaration
-    has since been edited away, or it leaves an orphan.
+    has since been edited away, or it leaves an orphan. WHICH subjects to
+    look for -- stdout and every extra output file of the case -- the
+    book and the declarations say ('services/_subjects.py').
     """
+    declared_set = declared_file_set(
+        (os.path.join(str(store.directory), test),),
+        os.path.join(str(store.directory), "hwut.conf"), test)
     #  THROUGH THE DOOR: 'choices()' speaks None for the choiceless
     #  case; the book's key spelling is its own.
     if whole_test_f:
@@ -130,14 +137,16 @@ def victim_tuple(store, test, choice, whole_test_f):
     for one in choice_list:
         witness = str(store.error_witness_path(test, one))
         if os.path.exists(witness): found.add(witness)
-        for subject in ("stdout",):
+        for subject in subject_tuple(store.bookkeeper, test, (one,),
+                                     declared_set):
             for path in sidecar_path_tuple(store, test, one, subject):
                 if os.path.exists(path): found.add(path)
             nominal = str(store.nominal_path(test, one, subject))
             if os.path.exists(nominal): found.add(nominal)
             #  A '.link' IN THE NOMINAL'S PLACE goes with its case
             #  (bookkeeper B-32); the text it names stays: it is another
-            #  case's.
+            #  case's. A link stands for the nominal of stdout alone.
+            if subject != STDOUT: continue
             link = link_path_of(nominal)
             if link is not None: found.add(str(link))
         coverage = store.bookkeeper.coverage_path(test, one)

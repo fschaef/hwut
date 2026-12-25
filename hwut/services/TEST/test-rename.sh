@@ -8,6 +8,8 @@
 #         labels { requirements: ["services.labels.follow", "services.rename.follows_name", "services.rename.collision_refused"] }
 #         across { requirements: ["services.rename.across_directories", "services.labels.follow", "services.move_is_rename"] }
 #         notes  { requirements: ["services.rename.says_never_edits"] }
+#         files  { requirements: ["services.rename.follows_name", "services.rename.across_directories",
+#                                 "engine.bookkeeper.verdict_names_its_run"] }
 #     }
 #     tolerance { eq_pattern: ["-- [0-9]+ file\\(s\\)"] }
 # }
@@ -43,6 +45,16 @@
 #            '.' are refused, nothing carried (B-13, exploration R-106;
 #            MEASURED before: the nominal and the book entry carried
 #            into the tree's root).
+# files      EVERY SUBJECT FOLLOWS, NOT stdout ALONE. A test with
+#            'output: ["stdout", "result.json"]': a choice renamed, the
+#            test renamed, the test carried into another directory -- each
+#            time the nominal of 'result.json', its stamp, the book's row
+#            of the file and its verdict go with the name; in the other
+#            directory the row of a file gets no id, and the next run is
+#            green. MEASURED before (2cdd8654): 'GOOD/<test>.result.json'
+#            stayed under the old name; the report said ok, the gate GO,
+#            the next run "no GOOD file"; and carried into another
+#            directory the file's row got an id like a choice.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -103,8 +115,69 @@ fixture() {             # one app with two choices, run and accepted
         > /dev/null 2>&1 )
 }
 
+
+files_fixture() {       # one app, two choices, an extra output file each;
+                        # accepted and run. ONE JOB: the two choices write
+                        # one file name in one directory.
+    mkdir -p tree/suite/TEST tree/other/TEST
+    { echo '#!/bin/bash'
+      echo '# @hwut { title: "Files", choices: ["one", "two"], output: ["stdout", "result.json"] }'
+      echo "printf '{\"n\": 1}' > result.json"
+      echo 'echo "line"'               # NOT its choice's name: a choice is
+      echo 'echo "<hwut-end>"'         # renamed below, the nominal stays true
+    } > tree/suite/TEST/test-app.sh
+    chmod +x tree/suite/TEST/test-app.sh
+    ( cd tree/suite/TEST \
+      && for choice in one two; do
+             "$ROOT/hwut/bin/hwut.play" test-app.sh $choice > /dev/null 2>&1
+             "$ROOT/hwut/bin/hwut.accept" test-app.sh $choice > /dev/null 2>&1
+         done
+      $RUN --jobs=1 --silent > /dev/null 2>&1 )
+}
+
+files_state() {         # <TEST dir> -- the nominals, the candidates' stamps,
+                        # the book's rows, the verdicts by name
+    echo "    $1 {"
+    echo "        GOOD:     $(cd $1 && ls GOOD 2> /dev/null | tr '\n' ' ')"
+    echo "        stamps:   $(cd $1 && ls TMP/store 2> /dev/null | grep '\.when$' | tr '\n' ' ')"
+    echo "        book:     $(grep -v '^#' $1/BOOK/book.csv 2> /dev/null | tail -n +2 | tr '\n' ' ')"
+    echo "        verdicts: $(cut -d';' -f1,2,4 $1/BOOK/hwut-verdicts.csv 2> /dev/null | tail -n +2 | tr '\n' ' ')"
+    echo "    }"
+}
+
 # ---------------------------------------------------------------------------
 case "$1" in
+
+files)
+    files_fixture
+    echo "--- as accepted and run"
+    files_state tree/suite/TEST
+    echo "--- a choice renamed: two -> second"
+    sed -i 's/"one", "two"/"one", "second"/' tree/suite/TEST/test-app.sh
+    ( cd tree/suite/TEST && $RENAME test-app.sh two -to second --dont-ask ) \
+        > out.txt 2> err.txt
+    echo "STATUS: $?"
+    sed -n '/^test-app.sh two -> /,$p' out.txt | grep "result.json" | sed 's/^/    /'
+    files_state tree/suite/TEST
+    echo "--- the test renamed: test-app.sh -> test-fresh.sh"
+    mv tree/suite/TEST/test-app.sh tree/suite/TEST/test-fresh.sh
+    ( cd tree/suite/TEST && $RENAME test-app.sh -to test-fresh.sh --dont-ask ) \
+        > out.txt 2> err.txt
+    echo "STATUS: $?"
+    files_state tree/suite/TEST
+    echo "--- the test carried into another directory"
+    mv tree/suite/TEST/test-fresh.sh tree/other/TEST/test-fresh.sh
+    ( cd tree/suite/TEST \
+      && $RENAME test-fresh.sh -to ../../other/TEST/test-fresh.sh --dont-ask ) \
+        > out.txt 2> err.txt
+    echo "STATUS: $?"
+    files_state tree/suite/TEST
+    files_state tree/other/TEST
+    echo "--- the next run there"
+    ( cd tree/other/TEST && $RUN --jobs=1 --plain --no-colour 2>&1 ) \
+        | grep "^RESULTS" | sed -E 's/, [0-9.]+ \[sec\].*//'
+    files_state tree/other/TEST
+    ;;
 
 labels)
     fixture
