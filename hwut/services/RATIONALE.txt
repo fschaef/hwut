@@ -9755,3 +9755,36 @@ GRAVEYARD Reading the files' names back out of 'GOOD/': the key cannot
           of orphans keeps the doubt for that reason). The declaration of
           the ONE choice: at the moment of a rename the block may name the
           choice by its old or by its new name.
+
+E-266 A WALL-CLOCK BOUND STOPS WHAT NEVER ENDS; IT IS NO MEASURE OF SPEED.
+      THE DEMONSTRATIONS STATE 600 s                           (2026-12-25)
+PROBLEM   'test-support.py <language>' red in a census, green alone: in four
+          censuses of 2026-12-25 fortran, rust, haskell, cpp, go, powershell
+          -- never the same ones. MEASURED: 'hwut.report.details
+          test-support.py cpp' after a census,
+              ## failed: garage.cpp race-atomic -- build failed  (and three)
+              ##     $ make garage.exe
+              ##     # containment fail-wall-clock-exceeded, exit None
+          and, with 'sleep 90' put into that recipe on an idle machine: the
+          build is cut at 60 s with these very lines. The bound is the
+          demonstration's own, 'app_defaults { caps { toolbox { <box> {
+          timeout_sec: 60 } } } }' of its 'hwut.conf'; a build runs under
+          its application's caps. Alone the build takes 8 s; in a census
+          every language's page starts at once, each running a whole hwut
+          inside, and it passed a minute.
+DECISION  Ruled (Frank-Rene, 2026-12-25): "wofuer eine wall clock gedacht
+          ist: endlos schleifen zu verhindern. es geht nicht um milli secs.
+          setz das einfach hoch."
+          Every 'timeout_sec' below 600 in 'support/demo/*/TEST/hwut.conf'
+          is 600: the applications' (was 60) and the frame scripts' (was 20,
+          120, 180). 'rust' keeps its 900. A call that SPINS is still cut by
+          'cpu_sec' (300 by default), which a loaded machine does not
+          stretch as it stretches the wall clock.
+COST      A demonstration that hangs without spinning holds its job for ten
+          minutes where it held it for one.
+          STAYS, not measured: other pages of the tree that state a narrow
+          wall clock; hwut's own default for a frame script, 60 s
+          ('SCRIPT_CAPS').
+GRAVEYARD A bound that reads no clock (a count of steps); fewer jobs for
+          the run inside; the page's choices not all at once: each answers
+          a question the wall clock does not ask.
