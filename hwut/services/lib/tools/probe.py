@@ -26,8 +26,9 @@ HELP = """hwut.tools.probe -- which of the promised tools answer now
 
     Per toolbox, each tool: 'ready', or 'NO ANSWER' and what its probe misses.
     A TOOL THAT HOLDS OTHERS IS STARTED for it, as for a run: its 'setup' --
-    which may build an image, and take minutes --, its 'launch', the probes of
-    what it holds, its 'shutdown'. Boards and remote hosts are not asked here.
+    which may fetch an image, and take minutes --, its 'launch', the probes of
+    what it holds, its 'shutdown' and 'teardown'. Remote hosts are not asked
+    here.
 
     EXIT 0, all asked answer; 4, one does not: a run would skip the cases that
     need it. What is promised at all: 'hwut.tools.list'."""
@@ -44,8 +45,7 @@ def _said(write, name, lacking):
 def _held_ready_f(root, box, tool, asked_tuple, write):
     """RETURN: bool, True where the tool 'tool', launched for it and shut
     down again, answers for every one of 'asked_tuple'; a line per tool."""
-    unit = LaunchedTool(tool, root, lambda: lacking_of(tool.name, root),
-                        asked_tuple, toolbox=box)
+    unit = LaunchedTool(tool, root, asked_tuple=asked_tuple, toolbox=box)
     started = unit.provided(lambda line: write("    " + line))
     if started.good_f: started = unit.launch()
     if not _said(write, tool.name, () if started.good_f
@@ -58,7 +58,7 @@ def _held_ready_f(root, box, tool, asked_tuple, write):
                             unit.lacking_db.get(name, ()))
                       for name in asked_tuple]
     finally:
-        ended = unit.shutdown()
+        ended = unit.ended()
     if not ended.good_f:
         write("    %-14s NOT SHUT DOWN: %s" % (tool.name, ended.remedy))
     return all(ready_list)
@@ -98,9 +98,6 @@ def main(argv=None, write=None):
     defined = defined_of(root)
     ready_f = True
     for box, spec in defined:
-        if "source_tuple" not in spec:
-            write("%s\n    not asked: a %s" % (box, spec.get("kind")))
-            continue
         ready_f = _box_ready_f(root, box, spec, tool_db,
                                lambda name: not name_list
                                             or name in name_list,

@@ -19,7 +19,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 3 ok, 0 fail, 3 skip, 0.20 [sec], 0.25 [sec] total
+    RESULTS: 3 ok, 0 fail, 3 skip, 0.10 [sec], 0.12 [sec] total
     |                  ok                  |                skip                 |
 }
 --- a globbed app
@@ -49,7 +49,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
     ==============================================================================
     
-    RESULTS: 6 ok, 0 fail, 0.28 [sec], 0.33 [sec] total
+    RESULTS: 6 ok, 0 fail, 0.14 [sec], 0.17 [sec] total
     |                                     ok                                     |
 }
 --- a bare word that names nothing selects nothing
@@ -67,7 +67,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
     ==============================================================================
     
-    RESULTS: 0 ok, 0 fail, 6 skip, 0.01 [sec], 0.12 [sec] total
+    RESULTS: 0 ok, 0 fail, 6 skip, 0.00 [sec], 0.03 [sec] total
     |                                    skip                                    |
 }
 STDERR {
@@ -91,7 +91,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
     ==============================================================================
     
-    RESULTS: 0 ok, 0 fail, 6 skip, 0.01 [sec], 0.08 [sec] total
+    RESULTS: 0 ok, 0 fail, 6 skip, 0.00 [sec], 0.03 [sec] total
     |                                    skip                                    |
 }
 STDERR {
@@ -119,7 +119,7 @@ STDERR {
                     [--show-timing] [--show-jobs] [--show-details]
                     [--no-failure-summary] [--brief] [--log <file>]
                     [--toolbox <name>]... [--exclude-toolbox <name>]...
-                    [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
-                    [--format=text|json]
+                    [--exclude-host <name>]... [--ignore=<cap>]...
+                    [--directory=<path>] [--format=text|json]
 }
 <hwut-end>

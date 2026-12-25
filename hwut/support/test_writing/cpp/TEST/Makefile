@@ -46,7 +46,11 @@ test-hwut_fsm.exe: test-hwut_fsm.cpp $(LIBRARY) $(SUPPORT)/hwut_fsm.cpp $(C_SUPP
 test-tables.exe: test-tables.cpp $(LIBRARY) $(SUPPORT)/hwucon.cpp $(C_SUPPORT)/hwucon.c $(HEADER)
 	$(call build,-lm)
 
-test-hwucon.exe: test-hwucon.cpp $(LIBRARY) $(SUPPORT)/hwucon.cpp $(C_SUPPORT)/hwucon.c \
+# The parser's pages, one per subject (ruled 2026-12-25); 'test-tables' beside them.
+HWUCON_PAGES = test-values.exe test-structure.exe test-relations.exe \
+               test-variants.exe test-faults.exe test-access.exe
+
+$(HWUCON_PAGES): %.exe: %.cpp $(LIBRARY) $(SUPPORT)/hwucon.cpp $(C_SUPPORT)/hwucon.c \
 	             $(SUPPORT)/deterministic_random.cpp $(C_SUPPORT)/deterministic_random.c $(HEADER)
 	$(call build,-lm)
 

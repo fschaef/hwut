@@ -1,0 +1,22 @@
+    setup without a passed check     refused: platform 'x': setup without a passed check
+    launch before setup              refused: platform 'x': launch from stage UNPREPARED
+    shutdown before launch           refused: platform 'x': shutdown from stage UNPREPARED
+    teardown before setup            refused: platform 'x': teardown from stage UNPREPARED
+    check        passed   -> UNPREPARED
+    setup        passed   -> PREPARED
+    check        passed   -> PREPARED
+    launch 1     passed   -> ACTIVE
+    setup while active               refused: platform 'x': setup from stage ACTIVE
+    teardown while active            refused: platform 'x': teardown from stage ACTIVE
+    instance 1 launched twice        refused: platform 'x': instance 1 launched twice
+    launch 2     passed   -> ACTIVE
+    shutdown 1   passed   -> ACTIVE
+    shutdown 2   passed   -> PREPARED
+    teardown     passed   -> UNPREPARED
+    setup again without a new check  refused: platform 'x': setup without a passed check
+    a setup that fails: NOT PROVIDED: 'witness fail' exited 3: it broke -> UNPREPARED
+  OK  : every step from the wrong stage: refused
+  OK  : check changes no stage; ACTIVE until the last instance ended
+  OK  : a failed setup: the stage stays UNPREPARED
+SUCCESS: the stages of what is made ready for a run.
+<hwut-end>

@@ -1,16 +1,11 @@
---- first run
-$ hwut.run --toolbox local --toolbox linux   [exit 4]
-    DIR  a/TEST
-    START test-a.sh
+$ hwut.run hosts.conf   [exit 4]
     END   test-a.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, <t>
-    NOTE: toolbox 'linux' NOT FUNCTIONAL (active): host 'linux' sent a record of 'test-b.sh' that may not be read (a record may not build 'posix.system'); not booked; take it out: '--exclude-toolbox linux'.
-    NOTE: verdicts for revision=fixture
-    b's book here:  no row
+    NOTE: host 'pc-lab3' NOT FUNCTIONAL (active): its record of 'test-b.sh' may not be read (a record may not build 'posix.system'); not booked; take it out: '--exclude-host pc-lab3'.
     b's record here: no row
-    b's OUT here:   False
-    b's OUT there:  False
-    daemon sent:    sent .hwut/daemon/<v>/hwut-daemon
+    b's OUT here:    False
+    b's OUT there:   False
+    sent: sent .hwut/daemon/<v>/hwut-daemon
     the command ran here: False
-SUCCESS: an ssh host's part runs there and is booked here.
+SUCCESS: a host's part runs there and is booked here.
 <hwut-end>

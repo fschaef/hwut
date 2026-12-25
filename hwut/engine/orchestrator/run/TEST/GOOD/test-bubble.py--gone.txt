@@ -1,4 +1,4 @@
-$ hwut.run --deterministic --toolbox linux --exclude-local   [exit 4]
+$ hwut.run --deterministic --toolbox linux --exclude-toolbox local   [exit 4]
     END   test-d.sh .................................................... [OK]
     END   test-b.sh .................................................. [SKIP]
     RESULTS: 1 ok, 0 fail, 2 skip

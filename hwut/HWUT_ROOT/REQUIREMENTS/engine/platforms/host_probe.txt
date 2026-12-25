@@ -1,0 +1,2 @@
+The probe of a tool is asked on the host where the tool is: on this one by hwut's resolver, on another by ssh, 'command -v' there, 'where' on Windows. What is not found there is missing; a host that does not answer has nothing, and says why.
+intend/63 H-19; spec/63 section 13, D-21.

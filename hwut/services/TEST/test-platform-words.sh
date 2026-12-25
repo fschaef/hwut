@@ -2,7 +2,7 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title:      "The platform words '--toolbox' and '--exclude-local': who takes them"
+#     title:      "The platform words '--toolbox', '--exclude-host': who takes them"
 #     choices {
 #         takes   { requirements: ["services.platform.words_taken"] }
 #         refused { requirements: ["services.platform.words_refused"] }
@@ -14,7 +14,7 @@
 # THE PLATFORM WORDS OF THE WISH (adm/WORK/spec/42-platforms.txt section 2;
 # plan/42 P-3; ruled 2026-11-26): every defined toolbox is taken;
 # '--toolbox <name>' NARROWS to those named, '--exclude-toolbox <name>'
-# takes one out, '--exclude-local' this machine. Which bubble then runs where
+# takes one out, '--exclude-host <name>' what is on that host. Which bubble then runs where
 # is P-4's decision (engine/orchestrator/run/TEST test-bubble.py); this
 # page is about who takes the words.
 #
@@ -23,9 +23,9 @@
 #           'hwut.run --toolbox linux' on a tree whose bubble needs none
 #           and that defines no linux -- a NOTE, and nothing runs: the
 #           one bubble needs 'local' (exit 3, EMPTY); '--toolbox local' says
-#           what no '--toolbox' says here, no NOTE; '--exclude-local --toolbox linux'
-#           -- as '--toolbox linux'; '--exclude-local' alone -- refused, it
-#           leaves no platform of those defined; '--exclude-toolbox
+#           what no '--toolbox' says here, no NOTE; '--exclude-host local' --
+#           refused, it leaves no toolbox of those defined; '--exclude-host
+#           lab-3' without a hosts file: a NOTE; '--exclude-toolbox
 #           linux' -- nothing of the defined taken out, the same RESULTS
 #           as without; 'hwut.play --toolbox linux' -- the NOTE, nothing played.
 #           MEASURED before: '--toolbox linux' ADDED, '1 ok' and the case
@@ -58,7 +58,7 @@ face() {                # <module> <args...> -- status, the lines that matter
     python3 -m "hwut.services.$module" "$@" > out.txt 2>&1
     echo "    STATUS: $?"
     #  THE MACHINE'S WORDS LEAVE THE PAGE: the seconds of RESULTS.
-    grep -E "^(NOTE  --toolbox|REFUSED|RESULTS|RECORDED|NOT RECORDED|nothing played)" out.txt \
+    grep -E "^(NOTE  '?--|REFUSED|RESULTS|RECORDED|NOT RECORDED|nothing played)" out.txt \
         | sed -e 's/, [0-9.]* \[sec\].*//' -e 's/(digest: [^)]*)/(digest)/' \
         | sed 's/^/    /'
 }
@@ -68,8 +68,8 @@ case "$1" in
         face run --plain
         face run --toolbox linux --plain
         face run --toolbox local --plain
-        face run --exclude-local --toolbox linux --plain
-        face run --exclude-local --plain
+        face run --exclude-host local --plain
+        face run --exclude-host lab-3 --plain
         face run --exclude-toolbox linux --plain
         (cd TEST && face lib.run.play --toolbox linux test-a.sh)
         face lib.sanitize.propose --toolbox linux --toolbox local -o proposal.txt
@@ -81,7 +81,7 @@ case "$1" in
                       lib.cov.run lib.labels.create; do
             face "$module" --toolbox linux
         done
-        face lib.report.list --exclude-local --toolbox linux
+        face lib.report.list --exclude-host lab-3
         #  'hwut.help' says first what this machine lacks -- a machine
         #  fact; its own reading is asked directly.
         echo "\$ help --toolbox linux"

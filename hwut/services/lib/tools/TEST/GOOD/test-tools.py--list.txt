@@ -12,6 +12,7 @@ $ hwut.tools.list    [exit 0]
         cage           It holds tools.
                        holds: awk, saw, rasp
         idle           In no toolbox.
+                       jobs: 2
                        no toolbox promises it
         saw            Cuts wood.
                        cave (in cage): cage saw

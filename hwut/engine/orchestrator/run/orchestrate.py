@@ -42,8 +42,9 @@ from .                       import directory_script
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
                                            test_directory_name_tuple)
+from ..plan                        import bubble
 from ..plan.bubble                 import (NOT_RUN, RUN, case_candidate_set,
-                                           owner_of, platform_of,
+                                           owner_of,
                                            CONFIGURATION_OPENER,
                                            PlatformRefused, _specified,
                                            configuration_refusal_f, decider,
@@ -52,11 +53,13 @@ from ..plan.toolbox                import defined_of
 from ..exploration.tree_explorer   import root_conf_directory
 from ..plan.place                  import CNoPlaceText
 from .case_place                   import CCasePlaces
+from .host_part                    import CHostPart, host_part_tuple
 from ...platforms                  import E_PlatformStage
 from ..plan.form                   import (CTask,
                                            PLATFORM_STEP_KIND_SET)
 from .dispatcher                   import PlatformStepDispatcher
-from ..plan.wish                   import unrequired_platform_note_tuple
+from ..plan.wish                   import (LOCAL_PLATFORM,
+                                           unrequired_platform_note_tuple)
 from ..plan.label                  import parse_expression, selects_below_f
 from ..plan.form                   import E_TaskKind
 from ..plan.confinement            import (uncapped_refusal_f,
@@ -66,7 +69,8 @@ from ..plan.tree                   import (determine_tree,
                                            NOT_ACCEPTED_REASON,
                                            UNACCEPTED_REASON)
 from ..scheduler.budget            import CBudget
-from ..plan.run_plan               import bound_db_of, run_plan_of
+from ..scheduler.jobs              import conflict_list, tool_jobs_of
+from ..plan.run_plan               import run_plan_of
 from ..scheduler.scheduler         import CRecord
 from ..scheduler.state             import E_TaskState, FAILURE_SET
 from ..scheduler.workflow          import CWorkflowScheduler
@@ -112,10 +116,6 @@ PROVISION_SET = {
 #  host's daemon sets a callable '(directory, record)' that sends it home
 #  (spec/50 s.9, U-37).
 RECORD_SINK = None
-#  THE PLATFORM THIS hwut IS THE DAEMON OF (spec/50 s.9): None on the near
-#  side. On the far side the cases bound to it run as on 'local', and
-#  every other case is the near side's -- outside this wish.
-HOST_SELF = None
 
 
 def _utc_now():
@@ -677,97 +677,6 @@ class CTreeScheduler:
                 if platform.stage is E_PlatformStage.ACTIVE:
                     platform.shutdown()
 
-    async def _host_part(self, part, tree_plan, emit):
-        """
-        RETURN: (bool, int, int), the part of a remote host carried out:
-                good, its failed cases, its skipped cases.
-
-        THE HOST'S STEPS walked here, one after the other (spec/50 s.9):
-        check, setup, launch -- the daemon answers with its identity --,
-        then the part: 'plan.run' with this run's command line; every
-        case event of the far run is sent on into this stream as it
-        comes, every record booked here; then shutdown. A step that
-        fails is the platform's: the NOTE after RESULTS, exit 4, its
-        cases not run, not booked.
-        """
-        name, host, test_tuple = part
-        loop = asyncio.get_running_loop()
-        record_list = []
-        count = {"fail": 0, "skip": 0, "good": True}
-        entry_db = {entry.directory: entry for entry in tree_plan}
-
-        def failed(step, result, extra_text=""):
-            emit("platform-failed", name=name, step=step,
-                 failure=result.failure.value if result.failure else "FAILED",
-                 text="%s; %i application(s) not run, not booked%s"
-                      % (result.remedy or "no reason given",
-                         len(test_tuple), extra_text))
-            return (True, 0, 0)
-
-        def on_message(message):
-            kind = message.get("kind")
-            if kind == "run.event":
-                event_db = dict(message.get("event") or {})
-                if event_db.get("kind") == "tree-done":
-                    count["fail"] += int(event_db.get("fail_n") or 0)
-                    count["skip"] += int(event_db.get("skip_n") or 0)
-                    count["good"] &= bool(event_db.get("good"))
-                    return
-                if event_db.get("kind") not in HOST_FORWARD_KIND_SET: return
-                loop.call_soon_threadsafe(queue_put, event_db)
-            elif kind == "platform.record":
-                #  BOOKED WHEN THE PART HAS ENDED (O-48 amended): the far
-                #  side holds the directory's lock while it runs there.
-                record_list.append(message)
-
-        def queue_put(event_db):
-            self.queue.put_nowait(event_db)
-
-        def book(message):
-            from ....services.lib.run.daemon import outcome_of
-            from .dispatcher import _booking, bookkeeper_of
-            try:
-                outcome = outcome_of(message)
-            except Exception as error:                  # noqa: BLE001
-                #  DATA COMING BACK IS UNTRUSTED (U-32): a record that may
-                #  not be read is the host's failure -- never built here.
-                emit("platform-failed", name=name, step="active",
-                     failure="NOT FUNCTIONAL",
-                     text="host '%s' sent a record of '%s' that may not be "
-                          "read (%s); not booked"
-                          % (name, message.get("test"), error))
-                return
-            entry   = entry_db.get(message.get("directory"))
-            if outcome is None or entry is None: return
-            path = os.path.normpath(os.path.join(tree_plan.root,
-                                                 entry.directory))
-            try:
-                _booking(bookkeeper_of(path, entry), outcome,
-                         message.get("test"), message.get("choice"))
-            except Exception as error:                  # noqa: BLE001
-                emit("fault", directory=entry.directory,
-                     text="the record of '%s' from host '%s' was not "
-                          "booked: %s" % (message.get("test"), name, error))
-
-        #  ITS CHECK, FIRST (run O-59): not available, the part is the
-        #  platform's -- not run, not booked, the NOTE, exit 4.
-        result = await loop.run_in_executor(None, host.check)
-        if not result.good_f: return failed("check", result)
-        result = await loop.run_in_executor(None, host.setup)
-        if not result.good_f: return failed("setup", result)
-        result = await loop.run_in_executor(None, host.launch, 1)
-        if not result.good_f: return failed("launch", result)
-        try:
-            result = await loop.run_in_executor(
-                         None, host.run_part, self.argv,
-                         os.path.abspath(tree_plan.root), on_message)
-            if not result.good_f: failed("active", result)
-        finally:
-            await loop.run_in_executor(None, host.shutdown, 1)
-            for message in record_list: book(message)
-        await asyncio.sleep(0)                 # the last forwards land
-        return (count["good"], count["fail"], count["skip"])
-
     async def _run(self, tree_plan, queue):
         """RETURN: None. 'run' without its last word on the platforms."""
         self.queue = queue
@@ -779,7 +688,8 @@ class CTreeScheduler:
         #  by its daemon; their cases end in this stream, booked here
         #  (spec/50 s.9; U-62, U-37).
         host_task_list = [asyncio.ensure_future(
-                              self._host_part(part, tree_plan, emit))
+                              CHostPart(part, tree_plan, emit,
+                                        self.queue.put_nowait).run(self.argv))
                           for part in tree_plan.host_part_tuple]
 
         root = tree_plan.root
@@ -997,21 +907,13 @@ class CTreeScheduler:
             if unit.runnable_f(): continue
             if begun(unit): await unit.end()
 
-        #  A PLATFORM THAT BOUNDS ITS OWN JOBS (a board's one, LISTS 3.1):
-        #  a task bound to it holds one of them and one of 'local'.
-        job_db   = {name: CBudget(platform.job_n())
-                    for name, platform in platform_db.items()
-                    if platform.job_n() is not None}
-        bound_db = bound_db_of(tuple(job_db), plan.node_tuple,
-                               plan.link_tuple) if job_db else {}
-        bound_db = {key: name_list[0] for key, name_list in bound_db.items()}
         scheduler = CWorkflowScheduler(dispatcher_of,
                                        budget   = CBudget(self.worker_max_n),
                                        notify   = notify,
                                        settle   = settle,
                                        broke    = broke,
-                                       job_db   = job_db,
-                                       bound_of = bound_db.get)
+                                       tool_jobs = tool_jobs_of(
+                                           _limit_db(tree_plan), plan))
         live.append(scheduler)
         await scheduler.run(plan)
         await settle()
@@ -1056,7 +958,11 @@ class CTreeScheduler:
         provision_n = sum(entry[0] for report_db in provision_db.values()
                           for entry in report_db.values())
         unrun_n = sum(unit.unrun_n for unit in unit_db.values())
-        skip_n = tree_plan.wish_skipped_n + unrun_n + provision_n \
+        #  WHAT THE WISH DID NOT WANT is counted where the whole tree is
+        #  known: the daemon of another host has a part of it.
+        wish_n = tree_plan.wish_skipped_n \
+                 if bubble.PROBE_HERE == LOCAL_PLATFORM else 0
+        skip_n = wish_n + unrun_n + provision_n \
                  + sum(skip for _, _, skip in host_done_list) \
                  + sum(gone[1] for gone in broken_db.values()) \
                  + abort_db["skip_n"]
@@ -1139,13 +1045,6 @@ def _provision_key(report, detail):
     are counted under: a tool that is not to be had counts apart from
     another, each its own NOTE; every other report counts as one."""
     return report, detail if report == "tool-not-provided" else None
-
-
-#  WHAT A REMOTE HOST'S FAR RUN SENDS ON INTO THE NEAR STREAM: the cases
-#  and their frame; its tree and directory frames are its own.
-HOST_FORWARD_KIND_SET = frozenset(("run-begun", "run-ended", "file-ended",
-                                   "frame",
-                                   "fault", "refused", "platform-failed"))
 
 
 def _said_of(workshop, node):
@@ -1565,7 +1464,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     #  defined platform offers -- refused, named, the way past the
     #  wishlist; nothing is attributed to a test run (P-4).
     outermost = root_conf_directory(root)
-    defined   = defined_of(outermost)
+    defined   = defined_of(outermost, wish.hosts)
     specified, _shown = _specified(wish, defined)
     #  '--tools=<tool>' ASKS FOR A TOOL NO TOOLBOX THE RUN TAKES PROMISES.
     offered = {t for name, spec in defined if name in specified
@@ -1580,8 +1479,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     if wish.asks_base_f():
         def factory(directory):
             return Bookkeeper(os.path.normpath(os.path.join(root, directory)))
-    places = CCasePlaces(root, outermost, defined, specified, decision_db,
-                         HOST_SELF)
+    places = CCasePlaces(root, outermost, defined, specified, decision_db)
     tree_plan = determine_tree(tree, wish,
                                bookkeeper_factory = factory,
                                build_interview    = build_interview,
@@ -1601,9 +1499,11 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     #  its setup, launch and shutdown are tasks of the run plan too
     #  ('run_plan.platform_step_of').
     tree_plan = _provided(_inside_wish(tree_plan, wish, places), places)
+    _refused_one_deploy(tree_plan)
     #  A '-p' NO DIRECTORY REQUIRES (spec/42 section 2): one NOTE each,
     #  asked of every directory decided.
     note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
+                 + (() if wish.hosts is None else wish.hosts.note_tuple()) \
                  + pending_move_note_tuple(tree_plan) \
                  + two_source_note_tuple(tree_plan) \
                  + start_note_tuple((reason for entry in tree_plan
@@ -1623,16 +1523,12 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
             said_list.append(decision)
     #  A REMOTE HOST IS CHECKED IN ITS PART (ruled 2026-12-11, run O-59):
     #  one not available is skipped, the NOTE, exit 4 -- as any platform.
-    host_part_list = []
-    for name, test_set in sorted(places.host_part_db.items()):
-        host_part_list.append((name, platform_of(defined, name, outermost),
-                               tuple(sorted(test_set))))
     return replace(tree_plan,
                    warning_tuple = tree_plan.warning_tuple + note_tuple,
                    not_run_tuple = tuple(said_list),
                    not_run_n     = not_run_n,
                    gone_tuple    = roster_gone_tuple(root, wish),
-                   host_part_tuple = tuple(host_part_list))
+                   host_part_tuple = host_part_tuple(places, wish))
 
 
 
@@ -1668,17 +1564,25 @@ def _inside_wish(tree_plan, wish, places):
     """
     RETURN: CTreePlan, 'tree_plan' without the directories of which the
             platform words of 'wish' leave no case in: nothing of them is
-            run, said or shown, as of one that is not entered. 'tree_plan'
-            itself, where no such word stands.
+            run, said or shown, as of one that is not entered; with all of
+            them, where no such word stands.
 
     One with a fault stays -- what cannot be read cannot say where it runs --,
     and one of which a remote host runs a part ('places').
     """
+    host_set = {os.path.dirname(name) or "."
+                for case_set in places.host_part_db.values()
+                for name, _ in case_set}
+    if host_set:
+        #  A DIRECTORY WHOSE CASES RUN ON ANOTHER HOST is not empty.
+        tree_plan = replace(tree_plan, entry_tuple=tuple(
+            replace(entry, report_tuple=tuple(
+                        report for report in entry.report_tuple
+                        if str(report) != EMPTY_SELECTION_STR))
+            if os.path.normpath(entry.directory) in host_set else entry
+            for entry in tree_plan))
     if not wish.platform_tuple and not wish.excluded_name_tuple():
         return tree_plan
-    host_set = {os.path.dirname(name) or "."
-                for name_set in places.host_part_db.values()
-                for name in name_set}
     return replace(tree_plan, entry_tuple=tuple(
         entry for entry in tree_plan
         if len(entry.plan) or entry.report_tuple or entry.refused_tuple
@@ -1728,6 +1632,28 @@ def _provided(tree_plan, places):
 
 HANDLER_ROLE_TUPLE = directory_script.FRAME_ROLE_TUPLE \
                      + directory_script.HELPER_ROLE_TUPLE
+
+
+def _limit_db(tree_plan):
+    """RETURN: dict, tool -> int, its 'jobs', of every tool to be launched for
+    'tree_plan' that bounds its use."""
+    return {unit.name: unit.job_n() for unit in tree_plan.platform_tuple
+            if unit.job_n() is not None}
+
+
+def _refused_one_deploy(tree_plan):
+    """RETURN: None. Raises PlatformRefused, a configuration error, where one
+    deploy cannot serve the tests of its application: between two of them
+    another needs the same tool (spec/63 D-18)."""
+    limit_db  = _limit_db(tree_plan)
+    line_list = ["%s %s/%s has '%s' from its deploy to its last test; '%s' "
+                 "needs it in between => take one of the dependencies out"
+                 % (CONFIGURATION_OPENER, shown_path(entry.directory), app,
+                    tool, between)
+                 for entry in tree_plan
+                 for app, between, tool in conflict_list(limit_db, entry.plan)]
+    if line_list:
+        raise PlatformRefused(("\n" + " " * 9).join(line_list))
 
 
 def two_source_note_tuple(tree_plan):

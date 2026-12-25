@@ -1,7 +1,7 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: WHAT 'hwut.dev.podman.build', '.pull' AND '.enter' SHARE -- the
+PURPOSE: WHAT 'hwut.dev.podman.build', '.pull', '.enter', '.clean' SHARE -- the
          engine, the image's name, the tree's root, and the one way a face
          hands over to the engine.
 
@@ -19,19 +19,44 @@ ______________________________________________________________________________
 """
 import hashlib
 import os
+import shutil
 import subprocess
 
 from hwut.auxiliary.shown_path import shown_path
 
 from ...._exit import E_ExitCode
 
-#  THE ENGINE AND THE ROOT ARE THE ENGINE'S (spec/42 section 4): a
-#  platform of kind 'container' finds them the same way, and the engine
-#  imports nothing of the faces.
-from .....engine.platforms.container import (CONTAINERFILE,      # noqa F401
-                                            engine, root_of)
+REGISTRY      = "ghcr.io/fschaef/hwut-dev"
+CONTAINERFILE = os.path.join("hwut", "adm", "container", "Containerfile")
+ENGINE_TUPLE  = ("podman", "docker")
 
-REGISTRY = "ghcr.io/fschaef/hwut-dev"
+
+def engine():
+    """
+    RETURN: str, the engine's name: the first of 'podman', 'docker' that
+            stands on PATH.
+            None, where none of them does.
+    """
+    for name in ENGINE_TUPLE:
+        if shutil.which(name): return name
+    return None
+
+
+def root_of(directory=None):
+    """
+    RETURN: str, the absolute path of the directory holding 'hwut/',
+            found by ascending from 'directory' (the working directory
+            where none is given).
+            None, where no ancestor holds one.
+    """
+    here = os.path.abspath(directory or os.getcwd())
+    while True:
+        if os.path.isdir(os.path.join(here, "hwut")) \
+           and os.path.isfile(os.path.join(here, CONTAINERFILE)):
+            return here
+        parent = os.path.dirname(here)
+        if parent == here: return None
+        here = parent
 
 
 def recipe_sum(root):
@@ -90,6 +115,12 @@ def why_of(status, limit):
     25 min', where 'status' is None."""
     return "longer than %i min" % limit if status is None \
            else "exit %i" % status
+
+
+def answer(argv):
+    """RETURN: str, what the engine writes on stdout for 'argv'."""
+    return subprocess.run(argv, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, text=True).stdout
 
 
 def options_of(argv, option_db, name, usage, write):

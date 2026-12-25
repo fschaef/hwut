@@ -47,6 +47,10 @@ TABLES   = $(BASE) $(SUPPORT)/hwucon.f90
 VTERM    = $(BASE) $(SUPPORT)/hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.c
 VTERM_LIBRARY = -ldl -lutil
 
+# The parser's pages, one per subject (ruled 2026-12-25); 'test-tables' beside them.
+HWUCON_PAGES = test-values.exe test-structure.exe test-relations.exe \
+               test-variants.exe test-faults.exe test-access.exe
+
 test-deterministic-random.exe:   $(RANDOM)   test-deterministic-random.f90
 	$(call build)
 test-deterministic-timeline.exe: $(TIMELINE) test-deterministic-timeline.f90
@@ -55,7 +59,7 @@ test-space-iterator.exe:         $(SPACE)    test-space-iterator.f90
 	$(call build)
 test-hwut_fsm.exe:               $(FSM)      test-hwut_fsm.f90
 	$(call build)
-test-hwucon.exe:                 $(HWUCON)   test-hwucon.f90
+$(HWUCON_PAGES): %.exe:        $(HWUCON)   %.f90
 	$(call build)
 test-tables.exe:                 $(TABLES)   test-tables.f90
 	$(call build)
@@ -70,7 +74,7 @@ test-space-iterator.cov.exe:         $(SPACE)    test-space-iterator.f90
 	$(call build,--coverage)
 test-hwut_fsm.cov.exe:               $(FSM)      test-hwut_fsm.f90
 	$(call build,--coverage)
-test-hwucon.cov.exe:                 $(HWUCON)   test-hwucon.f90
+$(HWUCON_PAGES:.exe=.cov.exe): %.cov.exe: $(HWUCON) %.f90
 	$(call build,--coverage)
 test-tables.cov.exe:                 $(TABLES)   test-tables.f90
 	$(call build,--coverage)

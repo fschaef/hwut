@@ -1,12 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "A board: checked by its command, flashed by a deploy, one job"
+#     title:      "A board: a tool with a probe and one job, flashed by a deploy"
 #     choices {
 #         flash   { requirements: ["engine.orchestrator.run.board"] }
 #         absent  { requirements: ["engine.orchestrator.run.board"] }
 #         entry   { requirements: ["engine.orchestrator.run.board"] }
-#         one-job { requirements: ["engine.orchestrator.run.board"] }
+#         one-job { requirements: ["engine.orchestrator.run.board", "engine.orchestrator.exploration.tool_jobs"] }
+#         alone   { requirements: ["engine.orchestrator.exploration.tool_jobs"] }
+#         conflict { requirements: ["engine.orchestrator.exploration.tool_jobs"] }
 #         tool    { requirements: ["engine.orchestrator.run.board", "engine.orchestrator.plan.probe_per_system"] }
 #         scripts { requirements: ["engine.orchestrator.run.board", "engine.platforms.step_scripts"] }
 #         ready   { requirements: ["engine.orchestrator.run.board"] }
@@ -16,64 +18,52 @@
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
-# PURPOSE: plan/50 PF-7, spec/50 section 8, LISTS 3.1 (approved
-# 2026-12-09: "Both pf are good as proposed"); run RATIONALE O-49. A
-# 'board' entry states a 'check' command; hwut is not on the line between
-# a test and its board: the flash is the application's deploy, here; the
-# test talks to the board itself. One board, one job.
+# PURPOSE: A BOARD IS A TOOL (intend/63 H-14, spec/63 section 13): in
+# 'tools.conf' a probe that is a '$( )', and 'jobs: 1'. hwut is not on the line
+# between a test and its board: the flash is the application's deploy, here;
+# the test talks to the board itself.
 #
 # THE BOARD IS AN EMULATOR ON A PSEUDO-TERMINAL (board_emulator.py): it is
 # reached by a path, as a serial board is; it logs every session and
 # marks one OPENED while another stands.
 #
-# MEASURED BEFORE (bundle 34): 'board' was "kind 'board' is not known --
-# known: container".
+# CHOICES: flash, absent, entry, one-job, alone, conflict, tool, scripts,
+#          ready, lost, red;
 #
-# CHOICES: flash, absent, entry, one-job, tool, scripts, ready;
-#
-# flash    the board there: 'check' passes; d1's deploy flashes 'd1.img'
+# flash    the board there: its probe answers; d1's deploy flashes 'd1.img'
 #          over the tty, its test asks the board and finds the image;
 #          END [OK], exit 0.
-# absent   no tty: 'check' exits 1 -- NOT AVAILABLE, the board's case
-#          skipped, not booked, the NOTE naming the command and its last
-#          line, exit 4; the local case runs (ruled 2026-12-11, run O-59; refused, exit 2 before).
-# entry    a board without 'check': a fault at its entry, by its line;
-#          with d1/ requiring the board's tool, the run is refused 'no
-#          platform offers it' -- and the refusal names the entry's fault
-#          (plan/50 P-7, 2026-12-10; before: the fault was not named).
+# absent   no tty: the probe exits 1 -- the board's case skipped, not booked,
+#          the NOTE naming the probe, exit 4; the local case runs.
+# entry    the old form, 'platform: [ { kind: "board" } ]', refused, naming
+#          what to write; so are 'at_once' and a 'jobs' that is no number.
 # one-job  d1, d2, d3 on the board, a/ local, '--jobs=4': every case ok;
 #          the board's sessions -- three flashes, three tests -- never
 #          overlap. The instrument checked first: two sessions started
 #          at once by hand DO overlap.
+# alone    d1's test waits for a slow test of this host, d2 does not, '--jobs=4':
+#          each finds its own image (D-18). MEASURED before (a519c43c): the
+#          board was flashed for d2 in between, d1's test ran on 'd2.img',
+#          [FAIL].
+# conflict 'x two' depends on 'y', 'y' on 'x one', all on the board: one flash
+#          of x cannot serve -- refused, exit 2, nothing runs.
 # tool     the flash tool's probe finds no program here: the board's
-#          cases skipped, never booked, the NOTE 'platform emu does not
-#          provide tool emuflash', exit 4 -- a board's tools are this
-#          machine's; a tool missing is the platform's (run O-55).
-# scripts  every step a script of the entry (ruled 2026-12-10, run O-56):
-#          each appends its name to 'steps.log' in the root -- check,
-#          setup, launch, shutdown, teardown, in that order of first
-#          appearance (a check may be asked any number of times, U-75:
-#          not counted); then a 'teardown' that exits 3: NOT REMOVABLE
-#          said, the cases ok, exit 4 (the platform's, O-43). MEASURED before (07afff0 + bundle 41): 'setup' was
-#          "not a 'board' key", and a 'teardown' never ran -- no TEARDOWN
-#          task was planned.
-# ready    'is_ready', which 'hwut.help' asks of every platform a
-#          directory needs: a board whose check passes, and one whose
-#          check fails -- (False, the remedy). MEASURED before (07afff0
-#          + bundle 44): AttributeError, 'Board' had no 'is_ready';
-#          'hwut.help' crashed on a tree with a board (run O-58).
+#          cases skipped, never booked, exit 4: a tool missing is not the
+#          test's fault (run O-55).
+# scripts  a board with every script of a tool: each appends its name to
+#          'steps.log' in the root -- setup, launch, shutdown, teardown, in that
+#          order; then a 'teardown' that exits 3: NOT REMOVABLE said, the cases
+#          ok, exit 4.
+# ready    'is_ready', which 'hwut.help' asks of every tool to be launched: a
+#          board whose probe answers, and one whose does not.
 # lost     the board drops out DURING the run (intend/56 o-1, ruled
 #          2026-12-16 (b2); run O-69): d1 green; d2's test takes the tty
-#          away and ends red -- the board's 'check' is asked BEFORE the
-#          case is booked and fails: d2 closed 'END ... [SKIP]', d3 never
-#          run, neither in the book, NOTE 'NOT FUNCTIONAL (active)',
-#          exit 4. The test application said nothing about the board:
-#          it exited 1. MEASURED before (5f28917): 'Board' had no
-#          'functional'; d2 'exit-status [FAIL]', BOOKED false; d3's
-#          deploy 'no-device [SKIP]' by the emulator's exit 77, two
-#          NOTEs "a device not reachable", exit 4.
-# red      the same d2 ends red with the board STILL THERE: the check
-#          passes -- red, booked false, d3 runs, exit 1.
+#          away and ends red -- the probe is asked BEFORE the case is booked
+#          and fails: d2 closed 'END ... [SKIP]', d3 never run, neither in the
+#          book, NOTE 'NOT FUNCTIONAL (active)', exit 4. The test application
+#          said nothing about the board: it exited 1.
+# red      the same d2 ends red with the board STILL THERE: the probe
+#          answers -- red, booked false, d3 runs, exit 1.
 import os
 import re
 import signal
@@ -115,12 +105,12 @@ def session_list(directory):
     return open(path).read().split("\n")[:-1] if os.path.exists(path) else []
 
 
-def tree(emulator_dir, board_entry=None, directory_tuple=("d1",)):
+def tree(emulator_dir, script_text="", directory_tuple=("d1",)):
     """RETURN: (str, str), a new tree's root and a bin directory holding
-    'hwut-emuflash': 'local' and the board 'emu' (entry 'board_entry',
-    its check the tty's being there, by default); each directory of
-    'directory_tuple' needs 'emuflash' and holds a test deployed by
-    it; a/ runs here."""
+    'hwut-emuflash': the toolbox 'lab' with the flash tool and the board
+    'emu', whose probe asks for the tty ('script_text' more keys of it); each
+    directory of 'directory_tuple' needs both and holds a test deployed by
+    the one onto the other; a/ needs nothing."""
     root, bin_dir = tempfile.mkdtemp(prefix="hwut_board_"), \
                     tempfile.mkdtemp(prefix="hwut_board_bin_")
     tty_path = os.path.join(emulator_dir, "tty")
@@ -128,21 +118,20 @@ def tree(emulator_dir, board_entry=None, directory_tuple=("d1",)):
     with open(os.path.join(bin_dir, "hwut-emuflash"), "w") as fh:
         fh.write('#! /bin/sh\nexec %s "FLASH $1"\n' % talk)
     os.chmod(os.path.join(bin_dir, "hwut-emuflash"), 0o755)
-    entry = board_entry or 'check: "test -e %s"' % tty_path
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    toolboxes { local: [] }\n    platform: [ { name: '
-                 '"emu", kind: "board", %s, tools: ["emuflash"] } ]\n}\n'
-                 % entry)
+        fh.write('hwut {\n    toolboxes { lab: [ "emuflash", "emu" ] }\n}\n')
     with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
         fh.write('emuflash { doc: "The emulator\'s flash.", '
-                 'probe: "hwut-emuflash" }\n')
+                 'probe: "hwut-emuflash" }\n'
+                 'emu { doc: "The board.", probe: "$( test -e %s )", jobs: 1 '
+                 '%s }\n' % (tty_path, script_text))
     for name in directory_tuple + ("a",):
         test_dir = os.path.join(root, name, "TEST")
         os.makedirs(os.path.join(test_dir, "GOOD"))
         if name != "a":
             with open(os.path.join(root, name, "hwut.conf"), "w") as fh:
-                fh.write('hwut {\n    tools: ["emuflash"]\n}\n')
+                fh.write('hwut {\n    tools: ["emuflash", "emu"]\n}\n')
             header = 'title: "%s", deploy: "$( hwut-emuflash %s.img )"' \
                      % (name, name)
             body   = '%s PING "RUN %s"\n' % (talk, name)
@@ -174,6 +163,8 @@ def run(root, bin_dir, argv, sort_f=False):
         line = line.replace(root, "<root>").replace(
                    tempfile.gettempdir(), "<tmp>")
         line = re.sub(r"hwut_board_emu_\w+", "<emu>", line)
+        #  THE COLUMN depends on how long the path of the tty is.
+        line = re.sub(r"(tools\.conf:\d+:)\d+", r"\1<n>", line)
         line = re.sub(r"\s+\|\|\d+$", "", line)
         line = re.sub(r"\d+\.\d+ \[sec\].*$", "<t>", line.rstrip())
         if re.match(r"(END |SKIP |RESULTS:|NOTE: |REFUSED|ERROR |"
@@ -228,11 +219,17 @@ def test_absent():
 
 
 def test_entry():
-    """RETURN: None. A board without 'check' is refused at its entry."""
+    """RETURN: None. What a board was, and what 'jobs' is not: refused."""
     emulator_dir = tempfile.mkdtemp(prefix="hwut_board_emu_")
-    for directory_tuple in ((), ("d1",)):
-        root, bin_dir = tree(emulator_dir, board_entry='launch: "true"',
-                             directory_tuple=directory_tuple)
+    for name, before, after in (
+            ("setup.conf", "}\n", '    platform: [ { name: "emu", kind: "board", '
+             'check: "jtagconfig", tools: ["emuflash"] } ]\n}\n'),
+            ("tools.conf", "jobs: 1", "at_once: 1"),
+            ("tools.conf", "jobs: 1", "jobs: 0")):
+        root, bin_dir = tree(emulator_dir)
+        path = os.path.join(root, "HWUT_ROOT", name)
+        head, _, tail = open(path).read().rpartition(before)
+        with open(path, "w") as fh: fh.write(head + after + tail)
         try:
             run(root, bin_dir, ["--jobs=1"])
         finally:
@@ -267,6 +264,65 @@ def test_one_job():
              overlap_n(log)))
 
 
+def _written(root, directory, name, header, body, good):
+    """RETURN: None. The test 'name' of 'directory' in 'root': its header, what
+    it runs, and its GOOD file."""
+    test_dir = os.path.join(root, directory, "TEST")
+    path     = os.path.join(test_dir, name)
+    with open(path, "w") as fh:
+        fh.write('#! /bin/sh\n# @hwut { %s }\n%secho "<hwut-end>"\n'
+                 % (header, body))
+    os.chmod(path, 0o755)
+    if good is None: return
+    with open(os.path.join(test_dir, "GOOD", name + ".txt"), "w") as fh:
+        fh.write(good + "<hwut-end>\n")
+
+
+def test_alone():
+    """RETURN: None. A test that waits for another keeps the board as its
+    deploy left it."""
+    emulator_dir, process = board()
+    root, bin_dir = tree(emulator_dir, directory_tuple=("d1", "d2"))
+    _written(root, "d1", "test-slow.sh", 'title: "slow"', "sleep 2\necho x\n",
+             "x\n")
+    #  THE BOARD IS d1's OWN AFFAIR, not its directory's: 'slow' runs without.
+    path = os.path.join(root, "d1", "TEST", "test-d1.sh")
+    text = open(path).read().replace(
+               'title: "d1"', 'title: "d1", tools: ["emuflash", "emu"]')
+    with open(path, "w") as fh: fh.write(text)
+    os.unlink(os.path.join(root, "d1", "hwut.conf"))
+    with open(os.path.join(root, "d1", "TEST", "hwut.conf"), "w") as fh:
+        fh.write('hwut {\n    dependency { "test-d1.sh": [ "test-slow.sh" ] '
+                 '}\n}\n')
+    try:
+        run(root, bin_dir, ["--jobs=4"], sort_f=True)
+    finally:
+        stopped(emulator_dir, process)
+        remove_tree(root); remove_tree(bin_dir)
+
+
+def test_conflict():
+    """RETURN: None. A dependency that needs the board between two tests of
+    the application that has it alone: refused."""
+    emulator_dir, process = board()
+    root, bin_dir = tree(emulator_dir, directory_tuple=("d1",))
+    _written(root, "d1", "x.sh", 'title: "x", choices: ["one", "two"], '
+             'deploy: "$( hwut-emuflash x.img )"', "echo $1\n", None)
+    _written(root, "d1", "y.sh", 'title: "y"', "echo y\n", None)
+    for name in ("x.sh--one", "x.sh--two", "y.sh"):
+        with open(os.path.join(root, "d1", "TEST", "GOOD", name + ".txt"),
+                  "w") as fh:
+            fh.write("%s\n<hwut-end>\n" % name.rpartition("-")[2][:3])
+    with open(os.path.join(root, "d1", "TEST", "hwut.conf"), "w") as fh:
+        fh.write('hwut {\n    dependency { "x.sh two": [ "y.sh" ], '
+                 '"y.sh": [ "x.sh one" ] }\n}\n')
+    try:
+        run(root, bin_dir, ["--jobs=4"])
+    finally:
+        stopped(emulator_dir, process)
+        remove_tree(root); remove_tree(bin_dir)
+
+
 def test_tool():
     """RETURN: None. The flash tool's probe misses: the board's cases are
     skipped, the NOTE naming the program."""
@@ -284,25 +340,20 @@ def test_scripts():
     """RETURN: None. A script per step, each logging its name in the
     root: the order shown; then a teardown that fails, said."""
     emulator_dir, process = board()
-    tty_path = os.path.join(emulator_dir, "tty")
-    entry = ", ".join('%s: "echo %s >> steps.log%s"'
-                      % (step, step, " && test -e %s" % tty_path
-                                     if step == "check" else "")
-                      for step in ("check", "setup", "launch", "shutdown",
-                                   "teardown"))
+    entry = "".join(', %s: "$( sh steps.sh %s )"' % (step, step)
+                    for step in ("setup", "launch", "shutdown", "teardown"))
     for failing_f in (False, True):
-        root, bin_dir = tree(emulator_dir, board_entry=entry if not failing_f
-                             else entry.replace('teardown: "echo teardown '
-                                                '>> steps.log"',
-                                                'teardown: "echo stuck; '
-                                                'exit 3"'))
+        root, bin_dir = tree(emulator_dir, entry)
+        with open(os.path.join(root, "steps.sh"), "w") as fh:
+            fh.write('echo $1 >> steps.log\n%s'
+                     % ('test $1 != teardown || { echo stuck; exit 3; }\n'
+                        if failing_f else ""))
         try:
             run(root, bin_dir, ["--jobs=1", "--deterministic"])
             path = os.path.join(root, "steps.log")
             step_list = open(path).read().split() \
                         if os.path.exists(path) else []
-            print("    steps.log, first seen: %s"
-                  % (" ".join(dict.fromkeys(step_list)) or "(none)"))
+            print("    steps.log: %s" % (" ".join(step_list) or "(none)"))
         finally:
             remove_tree(root); remove_tree(bin_dir)
     stopped(emulator_dir, process)
@@ -363,16 +414,20 @@ def test_red():
 def test_ready():
     """RETURN: None. A board's readiness, as 'hwut.help' asks it."""
     sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
-    from hwut.engine import platforms
-    for check in ("true", "echo no probe attached >&2; exit 2"):
-        print("check %-40s %s" % (repr(check), platforms.of(
-            "emu", {"kind": "board", "check": check}).is_ready()))
+    from hwut.engine.orchestrator.exploration.tools_conf import read_tools
+    from hwut.engine.platforms import LaunchedTool
+    for probe in ("$( true )", "$( ls /no/probe/attached )"):
+        tool = read_tools('emu { doc: "x", probe: "%s", jobs: 1 }' % probe,
+                          "tools.conf")[0]["emu"]
+        print("probe %-30s %s" % (probe, LaunchedTool(tool, ".").is_ready()))
 
 
 {"flash":   test_flash,
  "absent":  test_absent,
  "entry":   test_entry,
  "one-job": test_one_job,
+ "alone":   test_alone,
+ "conflict": test_conflict,
  "tool":    test_tool,
  "scripts": test_scripts,
  "ready":   test_ready,

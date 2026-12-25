@@ -592,12 +592,13 @@ The faces:
                  generated from the registry (coverage D-13).
                  One family (E-133); 'hwut.run.cov' is gone, no alias.
 
-    hwut.dev.podman.build, .pull, .enter   (lib/dev/podman/)
+    hwut.dev.podman.build, .pull, .enter, .clean   (lib/dev/podman/)
                  the development container (E-134): the image from
                  'adm/container/Containerfile', by hand; the same one
                  fetched, which is what a run calls; and a shell or one
                  command inside it over the host's tree, mounted
-                 read-write at its own path.
+                 read-write at its own path; '.clean' removes the images of
+                 older recipes.
 
     hwut.help    (help.py)
                  reads the books as 'hwut.report' does and explains each

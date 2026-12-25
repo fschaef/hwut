@@ -205,6 +205,16 @@ by name. 'TEST/test-adapter.py' sweeps every declared parameter and
 names any that reaches nothing.
 
 ==============================================================================
+THE PART OF ANOTHER HOST -- 'host_part.py'
+==============================================================================
+
+A case whose toolbox is on another host ('hwut.run <hosts file>') is no task of
+the run plan: the cases of one host are one PART. 'CHostPart' walks the host
+through its steps ('platforms/host.py'), beside the plan of this host; the
+daemon there runs the part as a run of its own, its events come into this
+queue, its records are booked here once the part has ended.
+
+==============================================================================
 THIS COMPONENT IS OPERATIONAL ONLY
 ==============================================================================
 

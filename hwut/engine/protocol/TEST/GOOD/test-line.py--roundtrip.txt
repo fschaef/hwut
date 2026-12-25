@@ -4,7 +4,7 @@
   0.41:file-ended:sample text,sample text,sample text,sample text,true,sample text
   0.41:frame:sample text,sample text,true,sample text,sample text,sample text
   0.41:not-run:"sample text" "sample text" "sample text": sample text
-  0.41:platform-failed:{"name": "sample text", "step": "sample text", "failure": "sample text", "text": "sample text", "log": "sample text", "platform": "sample text"}
+  0.41:platform-failed:{"name": "sample text", "step": "sample text", "failure": "sample text", "text": "sample text", "log": "sample text", "host": true, "platform": "sample text"}
   0.41:refused:"sample text" "sample text" "sample text": sample text
   0.41:report:"sample text" "sample text": sample text
   0.41:run-begun:sample text,sample text,sample text,sample text

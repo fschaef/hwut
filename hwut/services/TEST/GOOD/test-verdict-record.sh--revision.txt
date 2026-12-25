@@ -70,6 +70,6 @@ STATUS: 2
     stderr:                 [--show-timing] [--show-jobs] [--show-details]
     stderr:                 [--no-failure-summary] [--brief] [--log <file>]
     stderr:                 [--toolbox <name>]... [--exclude-toolbox <name>]...
-    stderr:                 [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
-    stderr:                 [--format=text|json]
+    stderr:                 [--exclude-host <name>]... [--ignore=<cap>]...
+    stderr:                 [--directory=<path>] [--format=text|json]
 <hwut-end>

@@ -1,4 +1,4 @@
-$ hwut.run --exclude-local --toolbox linux   [exit 0] RESULTS: 3 ok, 0 fail
+$ hwut.run --exclude-toolbox local --toolbox linux   [exit 0] RESULTS: 3 ok, 0 fail
     both/TEST test-d.sh ok
     linux/TEST test-b.sh ok
     linux/inner/TEST test-c.sh ok

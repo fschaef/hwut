@@ -32,7 +32,6 @@ from ....auxiliary.hwucon_facade import (CText,
                                          key_place, path_written)
 from ...bookkeeper.api import BOOK_FORBIDDEN_IN_NAME
 from ...compare.api import constraint_fault_of
-from ...              import platforms
 from .configuration_tree import (NO_LIMIT, TestParameters, TestAppSpec, DirectorySpec,
                                  CGetData,
                             CHandler, LanguageSetup, Build, Deploy, Caps, Tolerance, DiffDisplayParameters, Target, E_Origin,
@@ -1494,139 +1493,60 @@ _CAP_NAME_SET = tuple(sorted(tuple(_CAP_POSITIVE_SET)
                              + ("network", "write_directory_list")))
 
 
-def _platform(entry, file, fault_list):
+def _platform_gone(entry, file, fault_list):
     """
-    RETURN: tuple of (str, dict), the platforms of 'platform: [ ... ]'
-            in their order -- (name, spec) per entry, 'spec' the entry's
-            keys as written ('{}' for the bare "local"), its 'tools' a
-            tuple of str -- if the list reads (spec/42 section 1).
-            None, else: every fault recorded by name, nothing run.
-
-    hwut reads 'name', 'kind' and 'tools' (intend/26 o-50); every other
-    key is the kind's, and the kind checks it ('platforms.entry_faults', ruling
-    14). 'local' takes 'tools' and the step scripts (run O-57; o-56 before:
-    'tools' alone).
+    RETURN: None. 'platform' is no key any more (spec/63 section 14): a fault
+            per entry of its list, naming what stands for it now; one for the
+            key, where it holds no list with an entry.
     """
-    if not isinstance(entry.node, ListNode):
+    item_list = entry.node.item_list if isinstance(entry.node, ListNode) \
+                else ()
+    for item in item_list:
+        fault_list.append(Fault(E_FaultKind.VOCABULARY, file, item.position,
+                                _platform_successor(item)))
+    if not item_list:
         fault_list.append(Fault(
-            E_FaultKind.TYPE, file, _position_of(entry.node, entry),
-            "'platform' is a list: [ { name: ..., kind: ..., tools: [...] } ]"))
-        return None
-    if not entry.node.item_list:
-        fault_list.append(Fault(
-            E_FaultKind.VOCABULARY, file, _position_of(entry.node, entry),
-            "'platform' names no platform -- leave it out"))
-        return None
-    result, ok_f = [], True
-    for item in entry.node.item_list:
-        pair = _platform_entry(item, file, fault_list)
-        if pair is None:
-            ok_f = False
-        elif pair[0] in (name for name, _ in result):
-            fault_list.append(Fault(
-                E_FaultKind.VOCABULARY, file, item.position,
-                "platform '%s' named twice" % pair[0]))
-            ok_f = False
-        else:
-            result.append(pair)
-    return tuple(result) if ok_f else None
+            E_FaultKind.VOCABULARY, file, entry.key_position,
+            "'platform' is gone => 'toolboxes { <name>: [ \"<tool>\" ] }'; "
+            "another host: a hosts file, 'hwut.run <file>'"))
 
 
-def _toolbox_gone_text(name, tools):
-    """RETURN: str, the refusal of a 'platform' entry that is a toolbox now
-    (spec/63 section 7): 'name' its name, 'tools' what its toolbox names."""
-    more = "" if name == platforms.LOCAL else \
-           "; the container is a tool that holds others, defined in " \
-           "HWUT_ROOT/tools.conf"
+def _platform_successor(item):
+    """RETURN: str, what stands now for the entry 'item' of a 'platform'
+    list."""
+    value_db = {inner.key: getattr(inner.node, "value", None)
+                for inner in item.entry_list} \
+               if isinstance(item, ObjectNode) \
+               else {"name": getattr(item, "value", None)}
+    name, kind = value_db.get("name") or "<name>", value_db.get("kind")
+    if kind == "board":
+        return "platform '%s': a board is a tool now => define '%s' in " \
+               "'HWUT_ROOT/tools.conf' with 'probe: \"$( %s )\"' and " \
+               "'jobs: 1', name it in 'toolboxes { }', and in 'tools:' of " \
+               "the tests that use it" \
+               % (name, name, value_db.get("check") or "<is it there?>")
+    if kind == "ssh":
+        user, at, machine = str(value_db.get("host")
+                                or "<user>@<host>").rpartition("@")
+        return "platform '%s': a host stands in the hosts file now => " \
+               "hosts { %s { %sroot: \"%s\" } }, toolboxes { <name>: [ " \
+               "\"%s\" ] }; hwut.run <file>" \
+               % (name, machine, 'user: "%s", ' % user if at else "",
+                  value_db.get("root") or "<where the project stands there>",
+                  machine)
+    if value_db.get("role") == "host":
+        return "platform '%s': a container is no host now => a host of the " \
+               "hosts file starts one with its 'setup' or 'launch'; one that " \
+               "holds tools is a tool of 'HWUT_ROOT/tools.conf'" % name
+    tool_list = [getattr(node, "value", None) for inner in
+                 getattr(item, "entry_list", ()) if inner.key == "tools"
+                 for node in getattr(inner.node, "item_list", ())]
     return "platform '%s' is a toolbox now => toolboxes { %s: [ %s ] }%s" \
-           % (name, name, tools, more)
-
-
-def _platform_entry(item, file, fault_list):
-    """
-    RETURN: (str, dict), one platform of the list -- the bare "local"
-            as ('local', {}), an object as (its name, its keys) -- if it
-            reads.
-            None, else: its faults recorded.
-    """
-    if isinstance(item, ScalarNode) and isinstance(item.value, str):
-        if item.value == platforms.LOCAL:
-            fault_list.append(Fault(
-                E_FaultKind.VOCABULARY, file, item.position,
-                _toolbox_gone_text(platforms.LOCAL, "\"<tool>\"")))
-            return None
-        fault_list.append(Fault(
-            E_FaultKind.VOCABULARY, file, item.position,
-            "platform '%s': a bare name is \"local\" alone -- any other "
-            "platform is { name: ..., kind: ... }" % item.value))
-        return None
-    if not isinstance(item, ObjectNode):
-        fault_list.append(Fault(
-            E_FaultKind.TYPE, file, item.position,
-            "a 'platform' entry is { name: ..., kind: ... }"))
-        return None
-    spec, position_db, ok_f = {}, {}, True
-    for inner in item.entry_list:
-        position_db[inner.key] = inner.key_position
-        if inner.key == "tools":
-            tool_tuple = _string_list_or_empty(inner, file, fault_list)
-            if tool_tuple is None or any(not t.strip() for t in tool_tuple):
-                if tool_tuple is not None:
-                    fault_list.append(Fault(
-                        E_FaultKind.VOCABULARY, file, inner.key_position,
-                        "'tools' names tools; a name is empty"))
-                ok_f = False
-            else:
-                spec["tools"] = tuple(dict.fromkeys(tool_tuple))
-            continue
-        if isinstance(inner.node, ScalarNode) and inner.node.value is not None:
-            spec[inner.key] = inner.node.value
-            continue
-        #  A BLOCK OR A LIST WHERE ONE VALUE STANDS (B-41): said as what
-        #  it is -- "wants a value" read as if none had been written.
-        if inner.key == "caps":
-            text = "'caps' is no key of a 'platform' entry: a platform's " \
-                   "caps stand where the test's do, 'caps { toolbox { " \
-                   "<name> { ... } } }' (run O-45)"
-        else:
-            text = "a 'platform' entry's key '%s' takes one value, a " \
-                   "string or a number -- not a block or a list" % inner.key
-        fault_list.append(Fault(E_FaultKind.TYPE, file, inner.key_position,
-                                text))
-        ok_f = False
-    name = spec.get("name")
-    if not isinstance(name, str) or not name:
-        fault_list.append(Fault(
-            E_FaultKind.VOCABULARY, file, item.position,
-            "a 'platform' entry without 'name'"))
-        return None
-    if name == platforms.LOCAL or (spec.get("kind") == "container"
-                                   and spec.get("role") != "host"):
-        fault_list.append(Fault(
-            E_FaultKind.VOCABULARY, file, item.position,
-            _toolbox_gone_text(name, ", ".join(
-                '"%s"' % tool for tool in spec.get("tools", ()))
-                if name == platforms.LOCAL else "\"<the container>\"")))
-        return None
-    kind = spec.get("kind")
-    if kind is None:
-        fault_list.append(Fault(
-            E_FaultKind.VOCABULARY, file, item.position,
-            "platform '%s': 'kind' missing -- known: %s"
-            % (name, ", ".join(platforms.kind_tuple()))))
-        return None
-    if kind not in platforms.kind_tuple():
-        fault_list.append(Fault(
-            E_FaultKind.VOCABULARY, file, position_db["kind"],
-            "platform '%s': kind '%s' is not known -- known: %s"
-            % (name, kind, ", ".join(platforms.kind_tuple()))))
-        return None
-    for key, text in platforms.entry_faults(
-            name, {k: v for k, v in spec.items() if k != "tools"}):
-        fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
-                                position_db.get(key, item.position), text))
-        ok_f = False
-    return (name, spec) if ok_f else None
+           % (name, name, '"<the container>"' if kind == "container"
+                          else ", ".join('"%s"' % tool for tool in tool_list)
+                               or '"<tool>"',
+              "; the container is a tool that holds others, defined in "
+              "HWUT_ROOT/tools.conf" if kind == "container" else "")
 
 
 def _extensions(entry, language, claimed_db, file, fault_list):
@@ -2046,11 +1966,10 @@ def _position_of(node, entry):
 
 
 #  WHAT A 'hwut.conf' OR THE ROOT SAYS ABOUT TOOLS: key -> (field of the
-#  DirectorySpec, its reader). 'platform' (intend/26 o-51, o-53) and
-#  'toolboxes' (intend/63 H-24, H-32) are the root's alone -- 'plan/bubble.py'
-#  refuses them below it; 'tools' holds for the subtree (o-54, o-57).
+#  DirectorySpec, its reader). 'toolboxes' (intend/63 H-24, H-32) is the
+#  root's alone -- 'plan/bubble.py' refuses it below it; 'tools' holds for the subtree (o-54, o-57).
 _TOOL_READER_DB = {
-    "platform":  ("platform_tuple", _platform),
+    "platform":  ("toolbox_tuple",  _platform_gone),
     "toolboxes": ("toolbox_tuple",  _toolboxes),
     "tools":     ("requires_tuple", _tool_names),
     "requires":  ("requires_tuple", _requires_gone),

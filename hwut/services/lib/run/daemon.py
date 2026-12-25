@@ -10,8 +10,16 @@ EVENTS on stdout. Platform kinds never reach the near side's stream.
 
     order              answer
     platform.launch    platform.ready   {version, compare, jobs}
+    host.script {line, host.script-done {code, output}   one '$( )' of the
+      root, value_db,                    host's bring-up, no shell between
+      timeout}
+    check_revision     check_revision-done {found, why}  what 'root' holds:
+      {root, revision,                   the calls travel, the 'setup.conf'
+      get_revision,                      there is not asked (spec/63 D-32)
+      has_local_changes}
     plan.run {argv,    run.event {event}   one per event of the far run
-      directory}
+      directory,
+      toolbox_host, local_absent}
                        platform.record {directory, test, choice, good,
                                         outcome}  one per test run, as it
                                         ends: the near side books it
@@ -19,11 +27,11 @@ EVENTS on stdout. Platform kinds never reach the near side's stream.
     platform.shutdown  platform.bye, and the daemon ends
                        platform.alive   every HEARTBEAT_SEC (D-11)
 
-THE PART IT IS HANDED: the near run's own command line ('argv') and
-'--self'. The far side runs exactly the cases bound to the platform
-'--self' -- its tests, as on 'local' here -- and leaves every other case
-outside its wish, as the near side leaves these outside its own
-(orchestrate.HOST_SELF). It plans, schedules on the host's jobs, builds,
+THE PART IT IS HANDED: the near run's own command line ('argv'), which
+toolbox is on which host ('toolbox_host'), and what the near host lacks
+('local_absent'). With these it chooses the host of every case as the near
+side did, runs those of '--self', and leaves every other outside its wish
+('bubble.PROBE_HERE'). It plans, schedules on the host's jobs, builds,
 runs, canonicalises and compares itself (U-59), and WRITES NO BOOK: each
 record goes home (orchestrate.RECORD_SINK; U-37).
 
@@ -128,16 +136,106 @@ def _heartbeat(stop):
         send({"kind": "platform.alive"})
 
 
-def _plan_run(argv, self_name, directory=None):
+#  WHERE THE DAEMON WAS STARTED: the home of the login. A 'root' that is no
+#  absolute path is below it.
+_START_DIRECTORY = os.getcwd()
+
+
+def _place(path):
+    """RETURN: str, 'path' on this host, absolute."""
+    return os.path.join(_START_DIRECTORY, path)
+
+
+class _HostValues:
+    """What the variables in a script of a host stand for ('value_db'); a
+    '~/' at the start of a value is this host's home. The part of 'CValues'
+    that 'command.filled_word_list' asks for."""
+    stem = None
+
+    def __init__(self, value_db):
+        self._value_db = {name: os.path.expanduser(value)
+                          if value.startswith("~/") else value
+                          for name, value in value_db.items()}
+
+    def of(self, name):
+        """RETURN: str, what '%{<name>}' stands for; None: not known."""
+        return self._value_db.get(name)
+
+    def word_tuple(self, name):
+        """RETURN: None: no variable here is more than one word."""
+        return None
+
+
+def _script_run(order):
+    """RETURN: dict, the answer to 'host.script': the exit status of its line,
+    run in 'root', and what it said; 255 and why, where it did not start or
+    took too long."""
+    import subprocess
+    from ....auxiliary import command
+    root = _place(order["root"])
+    try:
+        done = command.run(order["line"], root, timeout=order["timeout"],
+                           values=_HostValues(dict(order["value_db"],
+                                                   root=root)))
+        code, output = done.returncode, done.stdout + done.stderr
+    except subprocess.TimeoutExpired:
+        code, output = 255, "took longer than %i s" % order["timeout"]
+    except (command.CommandRefused, OSError) as error:
+        code, output = 255, str(error)
+    return {"kind": "host.script-done", "code": code, "output": output}
+
+
+def _revision_there(order):
+    """RETURN: dict, the answer to 'check_revision': 'found' the revision that
+    'root' holds, '+changes' behind it where files differ; None and 'why',
+    where a call does not answer."""
+    from ....auxiliary import revision
+
+    def said(key):
+        """RETURN: str, what the call 'key' of the order writes."""
+        answer = _script_run(dict(order, line=order[key], value_db={},
+                                  timeout=revision.COMMAND_TIMEOUT_SEC))
+        if answer["code"] != 0:
+            line_list = answer["output"].strip().splitlines()
+            raise ValueError("'%s' exited %s: %s"
+                             % (order[key], answer["code"],
+                                line_list[-1] if line_list else "no output"))
+        return answer["output"]
+    try:
+        found = said("get_revision").strip()
+        if order.get("has_local_changes") and any(
+                line.strip() and not revision.own_record_f(line)
+                for line in said("has_local_changes").splitlines()):
+            found += revision.CHANGES_SUFFIX
+    except ValueError as error:
+        return {"kind": "check_revision-done", "found": None,
+                "why": str(error)}
+    return {"kind": "check_revision-done", "found": found, "why": None}
+
+
+def _hosts_handed(order):
+    """RETURN: CHosts, what 'plan.run' says of the hosts: which toolbox is on
+    which."""
+    from ....engine.orchestrator.exploration.hosts_conf import (CHost, CHosts,
+                                                                LOCAL)
+    host_db = order.get("toolbox_host") or {}
+    return CHosts("(handed)",
+                  tuple(CHost(name) for name in dict.fromkeys(host_db.values())
+                        if name != LOCAL),
+                  tuple((box, (host,)) for box, host in host_db.items()))
+
+
+def _plan_run(order, self_name):
     """RETURN: int, the far run's exit status -- its events and records
-    sent as they come; run in 'directory', the near run's own (the tree
-    stands at the same path on both sides)."""
-    if directory: os.chdir(directory)
+    sent as they come; 'order' the 'plan.run', run in its 'directory'."""
+    argv, directory = order.get("argv", []), order.get("directory")
+    if directory: os.chdir(_place(directory))
     from ....engine.orchestrator.plan import bubble
     from ....engine.orchestrator.run  import orchestrate
     from ...                          import run as run_face
-    orchestrate.HOST_SELF   = self_name
     bubble.PROBE_HERE       = self_name         # ITS TOOLS PROBED HERE (D-12)
+    bubble.LOCAL_ABSENT     = frozenset(order.get("local_absent") or ())
+    run_face.HOSTS_HANDED   = _hosts_handed(order)
     orchestrate.RECORD_SINK = lambda directory, record: \
                               send(record_message(directory, record))
     try:
@@ -149,7 +247,8 @@ def _plan_run(argv, self_name, directory=None):
                                                      "event": event}))
     finally:
         orchestrate.RECORD_SINK = None
-        orchestrate.HOST_SELF   = None
+        run_face.HOSTS_HANDED   = None
+        bubble.LOCAL_ABSENT     = frozenset()
         bubble.PROBE_HERE       = bubble.LOCAL_PLATFORM
     return int(code)
 
@@ -185,9 +284,12 @@ def main(argv=None):
                 send(dict({"kind": "platform.ready",
                            "jobs": os.cpu_count() or 1}, **identity()))
             elif kind == "plan.run":
-                code = _plan_run(order.get("argv", []), self_name,
-                                 order.get("directory"))
+                code = _plan_run(order, self_name)
                 send({"kind": "plan.done", "exit": code})
+            elif kind == "host.script":
+                send(_script_run(order))
+            elif kind == "check_revision":
+                send(_revision_there(order))
             elif kind == "platform.shutdown":
                 send({"kind": "platform.bye"})
                 return 0

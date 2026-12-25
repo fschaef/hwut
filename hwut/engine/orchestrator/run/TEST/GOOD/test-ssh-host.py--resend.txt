@@ -1,32 +1,20 @@
 --- first run
-$ hwut.run --toolbox local --toolbox linux   [exit 0]
-    DIR  a/TEST
-    START test-a.sh
+$ hwut.run hosts.conf   [exit 0]
     END   test-a.sh .................................................... [OK]
-    DIR  b/TEST
-    START test-b.sh
     END   test-b.sh .................................................... [OK]
     RESULTS: 2 ok, 0 fail, <t>
-    NOTE: verdicts for revision=fixture
-    b's book here:  ['test-b.sh;;;0']
-    b's record here: ['0;true;ok']
-    b's OUT here:   False
-    b's OUT there:  True
-    daemon sent:    sent .hwut/daemon/<v>/hwut-daemon
+    b's record here: ['0;true;lab,pc-lab3;ok']
+    b's OUT here:    False
+    b's OUT there:   True
+    sent: sent .hwut/daemon/<v>/hwut-daemon
 --- second run
-$ hwut.run --toolbox local --toolbox linux   [exit 0]
-    DIR  a/TEST
-    START test-a.sh
+$ hwut.run hosts.conf   [exit 0]
     END   test-a.sh .................................................... [OK]
-    DIR  b/TEST
-    START test-b.sh
     END   test-b.sh .................................................... [OK]
     RESULTS: 2 ok, 0 fail, <t>
-    NOTE: verdicts for revision=fixture
-    b's book here:  ['test-b.sh;;;0']
-    b's record here: ['0;true;ok']
-    b's OUT here:   False
-    b's OUT there:  True
-    daemon sent:    no
-SUCCESS: an ssh host's part runs there and is booked here.
+    b's record here: ['0;true;lab,pc-lab3;ok']
+    b's OUT here:    False
+    b's OUT there:   True
+    sent: nothing
+SUCCESS: a host's part runs there and is booked here.
 <hwut-end>

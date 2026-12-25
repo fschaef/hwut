@@ -1,7 +1,7 @@
 
 --- the faces ---
     the same as bin/ but hwut.dev.*:  True
-    left out:  hwut.dev.podman.build hwut.dev.podman.enter hwut.dev.podman.pull
+    left out:  hwut.dev.podman.build hwut.dev.podman.clean hwut.dev.podman.enter hwut.dev.podman.pull
     launched by one entry point:  True
 
 --- what the stage holds ---

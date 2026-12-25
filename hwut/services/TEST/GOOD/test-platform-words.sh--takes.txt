@@ -8,15 +8,16 @@ $ run --toolbox linux --plain
 $ run --toolbox local --plain
     STATUS: 0
     RESULTS: 1 ok, 0 fail
-$ run --exclude-local --toolbox linux --plain
-    STATUS: 3
-    NOTE  --toolbox linux: no test below needs it
-    RESULTS: 0 ok, 0 fail
-$ run --exclude-local --plain
+$ run --exclude-host local --plain
     STATUS: 2
-    REFUSED: the words of the wish leave no toolbox: defined local; excluded local
+    REFUSED: the words of the wish leave no toolbox: defined local; excluded host 'local'
+$ run --exclude-host lab-3 --plain
+    STATUS: 0
+    NOTE  '--exclude-host lab-3': there is no hosts file
+    RESULTS: 1 ok, 0 fail
 $ run --exclude-toolbox linux --plain
     STATUS: 0
+    NOTE  --exclude-toolbox linux: no test below needs it -- nothing is taken out
     RESULTS: 1 ok, 0 fail
 $ lib.run.play --toolbox linux test-a.sh
     STATUS: 3

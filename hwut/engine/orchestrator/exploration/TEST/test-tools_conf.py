@@ -3,7 +3,7 @@
 # @hwut {
 #     title:    "'HWUT_ROOT/tools.conf': what a tool is"
 #     choices {
-#         reads   { requirements: ["engine.orchestrator.exploration.tools_conf"] }
+#         reads   { requirements: ["engine.orchestrator.exploration.tools_conf", "engine.orchestrator.exploration.tool_jobs"] }
 #         windows { requirements: ["engine.orchestrator.exploration.tools_conf"] }
 #         faults  { requirements: ["engine.orchestrator.exploration.tools_conf"] }
 #         tree    { requirements: ["engine.orchestrator.exploration.tools_conf"] }
@@ -19,7 +19,7 @@ PURPOSE: 'exploration/tools_conf.py' (spec/63 section 4, S-1a; intend/63
 CHOICES:
 
 reads     every form of a tool: a probe of one name, of a list, a library, a
-          call; a call; scripts; a tool that holds tools, one of them under
+          call; a call; 'jobs'; scripts; a tool that holds tools, one of them under
           a name that stands at the top level too. What hwut fills later
           stands as written.
 windows   the same text read for Windows: '@OS.WINDOWS { }' adapts a tool.
@@ -41,7 +41,7 @@ erlang { doc: """Erlang/OTP.""", probe: ["escript", "erlc"], call: "escript" }
 python { doc: """Python 3.""", probe: "python3", call: "python3"
          @OS.WINDOWS { probe: "python", call: "python" } }
 vterm  { doc: """A library.""", probe: "library:vterm" }
-de10   { doc: """A board.""", probe: "$( jtagconfig --enum )" }
+de10   { doc: """A board.""", probe: "$( jtagconfig --enum )", jobs: 1 }
 rig    {
     doc:      """A container."""
     given { in: "podman exec -i -w %{directory} rig-%{run}" }
@@ -61,7 +61,12 @@ _FAULT_TUPLE = (
     ("no doc",               'a { probe: "a" }'),
     ("no object",            'a: "a"'),
     ("a key no tool has",    'a { doc: "x", probe: "a", image: "i" }'),
-    ("'jobs' is not built",  'a { doc: "x", probe: "a", jobs: 1 }'),
+    ("'jobs' of none",       'a { doc: "x", probe: "a", jobs: 0 }'),
+    ("'jobs' as a word",     'a { doc: "x", probe: "a", jobs: "one" }'),
+    ("'jobs' as a truth",    'a { doc: "x", probe: "a", jobs: true }'),
+    ("its former name",      'a { doc: "x", probe: "a", at_once: 1 }'),
+    ("held: 'jobs'",
+     'a { doc: "x", probe: "a", tools { b { probe: "b", jobs: 1 } } }'),
     ("a pipe in a call",     'a { doc: "x", probe: "$( a | b )" }'),
     ("a variable it does not know",
      'a { doc: "x", probe: "a", call: "a %{choice}" }'),
@@ -97,6 +102,7 @@ def _shown(tool, depth=1):
           % (pad, "$( %s )" % tool.probe_call.raw if tool.probe_call
                   else ", ".join(tool.program_tuple)))
     print("%s    call:     %s" % (pad, tool.call.raw if tool.call else "-"))
+    if tool.jobs is not None: print("%s    jobs:     %i" % (pad, tool.jobs))
     for key, line in tool.script_db:
         print("%s    %-9s $( %s )" % (pad, key + ":", line.raw))
     for held in tool.held_tuple: _shown(held, depth + 1)

@@ -2,7 +2,16 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 9  (2026-12-25; base b7d76bef). BUILT: S-0a to S-1g.
+VERSION: 14  (2026-12-25; read against 3e7a8442). BUILT: S-0a to S-1g, S-3b,
+         S-4a.
+         Version 10: sections 13 (S-3b) and 14 (S-4), before they are
+         built; D-17 to D-35; S-2 moves behind S-4.
+         Version 11: the review of 2026-12-25: D-18 measured, D-29 in
+         three steps, D-32 and D-33 yes, D-35 amended; o-12 (a): the
+         bring-up of a host, the code by the revision adapter; o-13.
+         Version 12: 'check_revision', an order to the daemon (D-32).
+         Version 13: section 13 as it is built; o-14, o-15.
+         Version 14: section 14 as S-4a built it.
          Version 6: section 12, how S-1c was built where the text left it
          open; E-1 wants a word.
          Version 5: section 11 reviewed (H-43); H-41 (handlers take tools),
@@ -378,12 +387,9 @@ ______________________________________________________________________________
 
 8  AFTER S-1                                                   (sketched)
 
+  S-3b  the board as a tool                                 (section 13)
+  S-4   the hosts file                                      (section 14)
   S-2   OS.WINDOWS .. OS.QNX as tools nobody defines
-  S-3b  the board as a tool: '$( )' probe, 'jobs'; LocalHost and SshHost of
-        S-3a get their callers. Closed first: 'SshHost.found()' answers
-        None and 'ToolInstance.probe()' takes None for found.
-  S-4   the hosts file: 'hosts { }', 'toolboxes { <name>: [ <host> ] }';
-        the kind 'ssh' goes
   S-5   'place_of' answers a HOST too: the first free one, in list order;
         'jobs' of host and tool; build and deploy per host
   S-6   fallback for what is not the test's fault; withdrawal; the NOTE
@@ -446,7 +452,8 @@ ______________________________________________________________________________
 
 10 OPEN
 
-(E-1 of section 12 wants a word. F-1, where a built program runs:
+(o-13, how a script is sent to a host: section 14.
+ E-1 of section 12 wants a word. F-1, where a built program runs:
  'execute' says it, section 6.
  F-2, S-1 before intend/69: closed by (a), section 6.)
 
@@ -526,3 +533,395 @@ ______________________________________________________________________________
         after RESULTS ('NOT RENEWED'), the exit status is not changed.
   [E-12] (S-1d) '--exclude-toolbox' is advised for a toolbox that did not come
         up, never for 'local' and never for one missing tool.
+______________________________________________________________________________
+
+13 THE BOARD AS A TOOL                                (S-3b; H-14, H-17, H-28)
+
+    before (test pages only)          after
+    --------------------------------  ----------------------------------------
+    # HWUT_ROOT/setup.conf            # HWUT_ROOT/tools.conf
+    platform: [ { name: "de10",       de10 { doc:   """A DE10 board on USB."""
+        kind: "board",                       probe: "$( jtagconfig )"
+        check: "jtagconfig",                 jobs:  1 }
+        tools: ["quartus"] } ]        quartus { probe: "quartus_pgm", ... }
+                                      # HWUT_ROOT/setup.conf
+                                      toolboxes { lab: [ "quartus", "de10" ] }
+    # the head of a test              # the head of a test
+    tools: [ "quartus" ]              tools: [ "quartus", "de10" ]
+
+  THE BOARD IS NAMED BY THE TEST THAT NEEDS IT. Before, a test asked for the
+  tool chain and landed on the board that lent it.
+
+NEW KEY   'jobs' of a tool, at the top level: how many cases use it at the
+          same time on one host. A number >= 1; without it no bound. [D-17] A
+          held tool takes none: its holder does.
+
+    ERROR HWUT_ROOT/tools.conf:3:12: tool 'de10': 'jobs' is a number >= 1
+    ERROR HWUT_ROOT/tools.conf:3:12: tool 'de10': 'at_once' is 'jobs' now
+          => jobs: 1
+    ERROR HWUT_ROOT/setup.conf:4:18: platform 'de10': a board is a tool now
+          => define 'de10' in 'HWUT_ROOT/tools.conf' with 'probe: "$( jtagconfig
+          )"' and 'jobs: 1', name it in 'toolboxes { }', and in 'tools:' of the
+          tests that use it
+    (one line each; the command in the third is that of the old 'check')
+
+A JOB OF THE TOOL is held by every DEPLOY and every TEST of a case that needs
+  it, beside the job of 'local' (U-57). A BUILD holds none.
+  [D-18] FROM THE DEPLOY OF AN APPLICATION TO ITS LAST TEST THE JOB STAYS WITH
+  THE APPLICATION: no other flashes the board in between.
+    MEASURED on a519c43c with the board emulator, '--jobs=4': 'test-d1.sh' on
+    the board depends on a slow test of this host. d1 flashed, d2 flashed over
+    it, and 'test-d1.sh' ran on the image of d2: 'PONG d2.img', [FAIL]. The job
+    is given back after each task today.
+    NO NEW LOCK: the job of the scheduler ('CBudget', one per bounded tool)
+    changes its holder, from the task to the application. It holds within one
+    run; another run of hwut is not seen, that is the probe's to say (H-10).
+    NOBODY WAITS WHILE HOLDING IT: the deploy starts once everything else that
+    the application's tests depend on has ended. Where that cannot be -- a test
+    of A needs one of B, and B one of A, both on the board -- it is refused as a
+    dependency that one flash cannot serve:
+      CONFIGURATION: d1/TEST/x.sh has 'emu' from its deploy to its last test;
+      'y.sh' needs it in between => take one of the dependencies out
+    A TOOL WITH MORE JOBS THAN ONE is the application's alone too: a deploy
+    changes it for everybody. Without a deploy 'jobs' is all that counts. Two
+    applications with two DIFFERENT tools that wait for each other run: each
+    keeps its tool, the waiting before the deploy falls away.
+  [D-19] A case that needs two bounded tools takes both jobs at once or none:
+  no case holds one and waits for the other.
+
+THE PROBE IS ASKED AGAIN where a case ends red, before it is booked (H-14,
+  O-69): of each tool with scripts or a '$( )' as probe that the case uses, its
+  own '$( )', then one tool that it holds -- not all: 21 of them took 12 s.
+  Silent
+  now: this case and the rest of the tool's are skipped, not booked, NOT
+  FUNCTIONAL, exit 4 -- as today for a board.
+  [D-20] A probe of names is not asked again: a program does not leave PATH.
+
+ONE CLASS FOR A TOOL ON A HOST. S-3a's 'ToolInstance' and S-1c's
+  'LaunchedTool' do the same work twice. [D-21] 'LaunchedTool' stays and takes
+  a HOST (host_wire.py) that runs its scripts and probes: 'LocalHost' gets its
+  callers here, 'SshHost' in S-4. 'tool_instance.py' with 'KindTool' goes, and
+  'platforms/board.py'.
+
+CUT-OFF, FIRST AND ALONE:  A TOOL MISSING ON AN SSH HOST PASSES.
+  MEASURED on a519c43c: 'SshHost.found("no-such-program")' is None, and
+  'ToolInstance.probe()' of a tool that needs it answers good.
+  A page shows it red. Then 'found' asks there -- 'command -v <program>',
+  'where <program>' on Windows -- and answers True or False; what cannot be
+  asked (no connection) is False, with ssh's last line. None is no answer any
+  more.
+
+FINDINGS OF S-1g, IN THIS CUT
+  1  THE FLAKE 'test-support.py <language>' UNDER LOAD. BUILT: the page names
+     the inner case and its reason in '##' lines; its GOOD does not move.
+     CAUSE, MEASURED 2026-12-25: 'protocol.sh slow' of the demonstration, the
+     same page and the same pype in 16 languages. The service answers after
+     3 s; its reader, 'hwut.pype', calls a request late that it has seen open
+     for over 1 s. Where the reader starts 2 s late, it sees less than that:
+     'answered' in place of 'answered, late (over 1 s)', one case red. Shown
+     by holding the start of 'hwut.pype' back by 0, 1, 1.5, 2, 2.5 s: right up
+     to 1.5 s, wrong from 2 s on. NOT SHOWN: that it is this case on
+     Frank-Rene's machine; the '##' line says it the next time. [o-14]
+     A SECOND ONE, of verilog: 'garage.sv' is built under the 60 s of its
+     tests ('app_defaults'); two cores with eight pages beside it took longer,
+     its four cases are red, 'no-build'.
+  2  'SETUP: tool ...' [D-22]: said only where the setup still runs after 2 s,
+     with the variables filled in.
+  3  'hwut.play' and 'hwut.tools.probe' call 'teardown'. [D-23]
+     'hwut.dev.podman.pull --as' removes, with the name of a run that lives no
+     more, its container 'hwut-dev-<run>'.
+     THE START, MEASURED 2026-12-25, every call of podman held back by 0.44 s:
+       setup      4 calls (image inspect, ps, image ls, tag)       1.9 s
+       launch     1 call                                           0.6 s
+       probes    21 calls, one after another                      12.3 s
+       shutdown   1 call                                          10.8 s
+       teardown   1 call                                           0.5 s
+     'shutdown' waited 10 s for 'sleep', which takes no SIGTERM as the first
+     process of a container: '--stop-signal=KILL' in the launch, 0.75 s now.
+     [o-15] The probes: at once, as many as the run has jobs. Not built before
+     Frank-Rene's own numbers.
+  4  [D-24] a face 'hwut.dev.podman.clean': removes the images
+     'ghcr.io/fschaef/hwut-dev:<sum>' of every recipe but this tree's, names
+     each; '--dry-run' only names them. Never called by a run.
+  5  'test-support.py erlang': mine, its cause found here. 'verilog': mine is
+     the GOOD, after D-103 and D-104. The verilog demonstration: not mine.
+     'this-tree': mine where it names a file of 63; its report decides.
+  6  THE REGISTER OF 'support/remote/model' AND 'test-list.py' ARE ONE THING.
+     MEASURED: the committed register holds 'stderr-untolerated' at
+     'directory', 'given', 'nothing'; a census where they are green clears the
+     three, and the file is changed. It ends when they are green on
+     Frank-Rene's machine: his 'hwut.report.details' of one of them names the
+     line on stderr. Not a fault of the register.
+
+FILES     engine/orchestrator/exploration/{tools_conf,validator}.py
+          engine/orchestrator/plan/{toolbox,place,run_plan}.py
+          engine/orchestrator/scheduler/workflow.py   (D-18, D-19)
+          engine/orchestrator/run/{orchestrate,case_place}.py
+          engine/platforms/{__init__,launched_tool,host_wire}.py
+            out: board.py, tool_instance.py
+          services/lib/run/play_place.py; services/lib/tools/{list,probe}.py
+          services/lib/dev/podman/{pull,clean}.py; bin/hwut.dev.podman.clean
+          pages: test-board.py (its choices stay), test-tools_conf.py,
+            test-platform.py, test-hosts.py ('steps', 'spec', 'kinds' leave by
+            'hwut.remove'), test-dev_podman.py, the pages that list the faces
+          README.txt of the components touched; adm/WORK/notes/63.txt
+IDS       HWUT-2383 'jobs' of a tool; HWUT-2384 the probe on an ssh host;
+          HWUT-2385 'hwut.dev.podman.clean'
+OUTSIDE   visible: 'jobs', the refusal of 'kind: "board"', the new face
+PROOF     the emulator on a pseudo-terminal (board_emulator.py): a real probe,
+          real flashes, one job. No board.
+
+______________________________________________________________________________
+
+14 THE HOSTS FILE              (S-4; H-3, H-11 to H-13, H-16, H-19, H-20)
+
+    # hosts.conf -- whoever provides the hosts; any name, any directory
+    hosts {
+        pc-lab3 { user: "frank", key: "~/.ssh/lab", root: "/srv/work", jobs: 4
+                  setup:    "$( systemctl --user start licence-tunnel )"
+                  teardown: "$( systemctl --user stop licence-tunnel )" }
+        pc-lab5 { }
+    }
+    toolboxes { lab: [ "pc-lab3" ] }
+
+    hwut.run hosts.conf                      every test, by this file
+    hwut.run hosts.conf 'test-*.py' flash    what is selected follows it
+
+HOW IT IS TOLD FROM A TEST  [D-25] A bare word that names a standing file is
+  the hosts file where the file reads as HWUCON and has 'hosts' or 'toolboxes'
+  at its top; so does one that ends in '.conf' and does not read: its faults
+  are refused, not passed over. It may stand anywhere among the words, once.
+
+    REFUSED: two hosts files, 'a.conf' and 'b.conf' => one
+
+THE KEYS OF A HOST -- none is mandatory; ssh's own configuration completes:
+    user, port, key   the login; '~' is this host's home
+    root              where the project stands there. [D-26] Without it: the
+                      path it has here
+    jobs              cases at the same time there. [D-27] Without it: its
+                      cores. '--jobs' bounds this host alone
+    setup, launch, shutdown, teardown
+                      its bring-up and its way back, each once per run, in the
+                      words of a tool (section 4): one "$( )" or a list of
+                      them, run there, in 'root', no shell in between. A script
+                      to be sent there: o-13
+  [D-28] The host's NAME is what ssh is given: an alias in '~/.ssh/config', or
+  the machine's name. No key 'host', no 'system' (asked there), no password.
+
+REFUSED, before anything runs, each with its place in the file:
+    'hosts': 'local' is this host; it is not defined
+    host 'pc-lab3': 'password' is no key => user, port, key, root, jobs,
+        setup, launch, shutdown, teardown
+    host 'pc-lab3': 'jobs' is a number >= 1
+    toolbox 'lab' names the host 'pc-lab9'; 'hosts { }' does not define it
+    toolbox 'labb' is not defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf':
+        lab, linux
+    toolbox 'lab' names no host
+    '%{revison}' is no variable of 'setup' => %{revision}, %{root}, %{run}
+
+WHERE A CASE GOES -- TOOLS, THEN TOOLBOX, THEN HOST            (D-29, amended)
+
+    the tools it needs  ->  the toolboxes that serve them  ->  a host that is
+    (H-23)                  (H-38: one that has all, else       in the list of
+                             as few as it takes)               every one of them
+
+  ("tools -> platform selection, then by platform -> select host", 2026-12-25)
+  A toolbox the file names is on the host it names; every other on 'local'
+  (H-20). 'local' in a list is this host.
+  ONE CASE, ONE HOST: where the toolboxes chosen share no host, the next choice
+  of toolboxes is asked; where none does:
+
+    toolbox 'here' is on 'local', 'lab' on 'pc-lab3'; no host has both
+        => skipped, exit 4
+
+  BOTH SIDES CHOOSE ALIKE: the daemon is told which toolbox is on which host
+  and which tools 'local' lacks, and runs what falls to it. What it lacks
+  itself it says: the case is skipped there, one NOTE, not booked.
+
+  A CASE WITHOUT TOOLS runs here. [D-30] 'toolboxes { local: [ "pc-lab3" ] }'
+  sends the toolbox 'local', and these cases with it (D-113).
+  [D-31] SEVERAL HOSTS IN A LIST: read and checked; the first is taken until
+  S-5, one NOTE per toolbox:
+
+    NOTE: toolbox 'lab' on 'pc-lab3'; 'pc-lab5' not used yet (intend/63 S-5)
+
+WHAT RUNS THERE   hwut's packed daemon, as built for 'kind: "ssh"' (U-59 to
+  U-65; run O-50): build, deploy, handlers, test, compare there; every record
+  booked here. The host needs ssh, and what its tools need -- podman, where a
+  tool is a container: 'HWUT_ROOT/tools.conf' of the tree there is read there,
+  its containers are set up and launched there.
+  The order 'plan.run' carries, new: which toolbox is on which host -- the file
+  itself is not sent --, what 'local' lacks, and the host's 'jobs' in place of
+  '--jobs'.
+
+THE BRING-UP OF A HOST -- the steps of a tool, asked of a host
+
+    step       what happens                               fails as
+    ---------  -----------------------------------------  -----------------
+    check      ssh answers, key taken, host known         NOT AVAILABLE
+    setup      1 the daemon, sent where it differs and    NOT PROVIDED
+                 started; the same compare (U-61)
+               2 the host's 'setup'
+               3 THE CODE: 'root' brought to this run's
+                 revision (below)
+               4 'check_revision', by the daemon
+    launch     the host's 'launch'                        NOT LAUNCHABLE
+    active     the cases; three heartbeats missed or the  NOT FUNCTIONAL
+               wire closed
+    shutdown   the host's 'shutdown'                      NOT TERMINABLE
+    teardown   the host's 'teardown'; the daemon ends     NOT REMOVABLE
+
+    A launch that fails is followed by the 'teardown'. A 'shutdown' or
+    'teardown' that fails skips nothing: its NOTE, exit 4.
+    From 'check' to 'active' a failure skips the host's cases, not booked, one
+    NOTE, exit 4. Its scripts run under the daemon, by hwut's own rules for a
+    '$( )': the same on Windows, no shell of the login.
+    (amends U-61's word: another compare is NOT PROVIDED, for the daemon starts
+    in 'setup' now.)
+
+THE CODE ON A HOST                                  (o-12 (a), RULED 2026-12-25)
+  hwut brings it BY THE REVISION ADAPTER (intend/74), acting there, in 'root'.
+  Two keys more in 'revision_system { }' [D-36]:
+
+    get_origin   asked HERE:  where the code is fetched from, one line
+    get_code     run THERE:   'root' brought to '%{revision}' of '%{origin}'; a
+                              list is a sequence, it stops at the first that
+                              fails
+
+    git   get_origin: "$( git remote get-url origin )"
+          get_code: [ "$( git init -q )"
+                      "$( git fetch -q %{origin} %{revision} )"
+                      "$( git checkout -q -f --detach FETCH_HEAD )" ]
+    MEASURED, git 2.43: into an empty 'root', and again into the same, exit 0; a
+    commit that was never pushed: exit 128, "not our ref".
+
+  THE HOST'S 'setup' RUNS BEFORE IT and may do all of it itself: a mount, a
+  copy, a system hwut has no entry for. 'get_code' is not run where 'root'
+  stands at the revision already.
+  [D-32] SAME REVISION OR NOTHING (yes, 2026-12-25), CHECKED BY THE DAEMON
+  ("the remote hwut-daemon is equipped with a 'check_revision(...)' function;
+  hwut would send it along and hwut-daemon would check after setup -- as long as
+  revision is not LUCA"):
+
+    order    check_revision { revision, get_revision, has_local_changes }
+             the revision of this run, and the calls by which it was asked HERE.
+             They travel with the order: the 'setup.conf' of the tree there may
+             be the wrong one, and is not asked.
+    answer   the revision that 'root' holds, '+changes' where files differ;
+             or why the call did not answer
+    the same name: the run goes on. Another, or none: NOTHING RUNS THERE.
+
+    NOTE: host 'pc-lab3' NOT PROVIDED (setup): 'root' /srv/work holds revision
+          1a2b3c4, here 9f8e7d6 => push it, and the host's 'setup' in the hosts
+          file fetches it; 12 case(s) skipped, not booked; take it out:
+          '--exclude-host pc-lab3'.
+
+  LOCAL CHANGES HERE ('<rev>+changes'): no other host is taken.
+  'LUCA', or any other revision NAMED BY HAND in 'get_data': there is no call
+  that could be asked there. NOT CHECKED, no order is sent. The host's 'setup' brings the code; that it is the
+  same is its author's word.
+  A COPY WITHOUT ITS REPOSITORY there, of a tree that has one here: the call does
+  not answer, nothing runs there. hwut books no verdict for a revision that it
+  cannot see.
+  THE BOOK SAYS SO: the check, and what 'LUCA' gives up.
+
+  A CONTAINER ON A HOST (D-35, amended 2026-12-25): a host's bring-up may
+  start one ('setup' or 'launch') and end it ('teardown' or 'shutdown'). For
+  the tests to take tools from it, it is a tool of 'tools.conf' there as here
+  (H-15).
+
+THE VERDICT LINE   'env' is '<toolbox>,<host>': 'lab,pc-lab3'. The record of a
+  case run there brings its toolbox; the host is written here ('_env_of', and
+  the one call that books a record from a host). The format does not change.
+
+THE WORDS
+    --exclude-host <name>   the host is not taken; its cases are outside the
+                            wish. May stand several times; 'local' too
+    [D-33] '--exclude-local' IS REFUSED (it closes D-16). It said two things
+    that are two now:
+
+    REFUSED: '--exclude-local' is gone => '--exclude-toolbox local' (its
+             tools), '--exclude-host local' (this host)
+
+    NOTE: '--exclude-host pc-lab9': the hosts file names no such host
+
+  [D-34] The file is taken by 'hwut.run' and 'hwut.tools.list' (who promises a
+  toolbox). 'hwut.play' plays here; 'hwut.tools.probe' over hosts comes with
+  S-5, which needs the answer before the start.
+
+GONE      the key 'platform' of setup.conf, whole: 'kind: "ssh"' is refused
+          with a hosts file as its successor.
+          [D-35] The entry of a container in the role of a host ('role:
+          "host"') goes with it; what a host's bring-up starts is above.
+    ERROR HWUT_ROOT/setup.conf:4:18: platform 'win-ci': a host stands in the
+          hosts file now
+          => hosts { win-ci { user: "ci", root: "C:/work/proj" } }
+          toolboxes { <name>: [ "win-ci" ] }; hwut.run <file>
+
+NOT IN S-4   several hosts for one toolbox, the free one first (S-5); another
+  host where one fails (S-6); OUT files brought home: a red case there shows
+  its report here, its OUT stays there, as today.
+
+FILES     new: engine/orchestrator/exploration/hosts_conf.py
+          engine/orchestrator/exploration/validator.py
+          engine/orchestrator/plan/{toolbox,place,wish,bubble,tree}.py
+          engine/orchestrator/run/{orchestrate,case_place}.py,
+            dispatcher.py ('_env_of' and '_booking''s argument alone)
+          engine/platforms/{__init__,ssh,host_wire,daemon_talk}.py
+            out: container.py, host.py
+          engine/display/plain.py (the word 'host' in the NOTE)
+          services/run.py; services/lib/run/daemon.py;
+            services/lib/tools/list.py
+          pages: new test-hosts_conf.py; test-ssh-host.py on a hosts file;
+            test-remote-host.py leaves, its 'foreign', 'silent', 'probe' go
+            to test-ssh-host.py; test-container.py and what is left of
+            test-platform.py leave; the three pages with '--exclude-local'
+          README.txt of the components touched; adm/WORK/notes/63.txt
+IDS       from HWUT-2410
+OUTSIDE   visible, all of it; without a hosts file nothing changes but the
+          refusal of '--exclude-local'
+PROOF     a stand-in 'ssh' and 'scp' that run here and note their calls: the
+          words of the calls, the steps, the booking. NOT that a host works.
+          ON A REAL SECOND HOST, by Frank-Rene: 'hwut.daemon.build' once -- the
+          distribution 'hwut-daemon' is not on PyPI (MEASURED 2026-12-25), and
+          a daemon is built on the system it is for --, then
+          'hwut.run hosts.conf --dir support/demo/python'.
+          MEASURED BESIDES, 2026-12-25: a real 'sshd' on the same machine with
+          another user, and the packed daemon: notes/63.
+
+HOW S-4a WAS BUILT where the text left it open
+  E-13  A 'root' that is no absolute path stands below the home of the login.
+  E-14  A file of '%{script.<file>}' goes to '~/.hwut/script/<run>/' there, and
+        is removed after the 'teardown'.
+  E-15  The event 'platform-failed' has a field more, 'host': true, where its
+        'name' is a host and not a toolbox.
+  E-16  What the wish did not select is counted on this side alone: a host
+        would count it a second time.
+  E-17  The cases of a host that did not run count as 'skip' in RESULTS.
+
+THE TWO CUTS OF S-4
+  S-4a   all of the above but 'get_code': 'root' is brought by the host's
+         'setup'. Needs nothing of intend/74.
+  S-4b   the code by the adapter. NEEDS intend/74 B-1 (hwut reads
+         'revision_system { }') and the two keys of D-36 in its table: both the
+         coordinator's files, not touched from here.
+
+OPEN
+  (o-12 closed 2026-12-25 by (a): scripts of the host, in the hosts file; the
+   code by the revision adapter, acting there.)
+  o-14 THE TEST THAT READS A CLOCK ('protocol.sh slow', section 13, finding 1):
+       (a) the service waits until its reader reads: 'protocol.pype' makes a
+           file at its start, 'slow' sleeps only then. Right at any load; three
+           lines more in a demonstration that people read
+       (b) 3 s become 10 s: the same at three times the load, 7 s slower
+  o-15 THE 21 PROBES of the development container, one after another: at once,
+       as many as the run has jobs. After Frank-Rene's numbers.
+  o-13 (taken as (a), 2026-12-25; struck by a word)
+       A SCRIPT TO BE SENT TO THE HOST, where a bring-up is more than calls: how
+       a host names it. The file stands beside the hosts file.
+       (a) setup: "$( sh %{script.bring-up.sh} )"      '%{script.<file>}': hwut
+                                                       sends it, and puts in
+                                                       where it stands there
+       (b) setup: "bring-up.sh"                        a text that is no '$( )'
+                                                       is a file to send
+       (c) setup: """#! /bin/sh ... """                the script itself

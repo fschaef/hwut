@@ -1,7 +1,0 @@
-$ hwut.run --plain [exit 1]
-ERROR HWUT_ROOT/setup.conf:2:60: TYPE: 'caps' is no key of a 'platform' entry: a platform's caps stand where the test's do, 'caps { toolbox { <name> { ... } } }' (run O-45)
-$ hwut.run --plain [exit 1]
-ERROR HWUT_ROOT/setup.conf:2:60: TYPE: 'caps' is no key of a 'platform' entry: a platform's caps stand where the test's do, 'caps { toolbox { <name> { ... } } }' (run O-45)
-$ hwut.run --plain [exit 1]
-ERROR HWUT_ROOT/setup.conf:2:60: TYPE: a 'platform' entry's key 'image' takes one value, a string or a number -- not a block or a list
-<hwut-end>

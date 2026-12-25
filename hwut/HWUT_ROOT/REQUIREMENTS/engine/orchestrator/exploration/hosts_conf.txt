@@ -1,0 +1,2 @@
+A hosts file states 'hosts { }' -- per host its login, 'root', 'jobs' and the scripts of its bring-up -- and 'toolboxes { }', which toolbox is on which host. A word of the command line is one by what the file holds. Whatever does not read is refused with its place, before anything runs. A toolbox that it does not name is on 'local', this host.
+intend/63 H-3, H-11 to H-13, H-16, H-20; spec/63 section 14, D-25 to D-31.

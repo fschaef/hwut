@@ -1,2 +1,2 @@
-'HWUT_ROOT/setup.conf' says 'toolboxes { <name>: [ <tool> ... ] }' in the order they are asked, and 'platform: [ ... ]' for boards and remote hosts; 'tools: [ ... ]' is read in a root, a 'hwut.conf', a language, a header and a choice, added down the levels; 'requires' is refused, 'tools' named.
+'HWUT_ROOT/setup.conf' says 'toolboxes { <name>: [ <tool> ... ] }' in the order they are asked; 'tools: [ ... ]' is read in a root, a 'hwut.conf', a language, a header and a choice, added down the levels; 'requires' is refused, 'tools' named.
 adm/WORK/spec/42-platforms.txt, sections 1, 10; intend/26 o-50, o-54, o-56, o-57.

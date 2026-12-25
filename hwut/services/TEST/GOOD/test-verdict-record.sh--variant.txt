@@ -1,5 +1,5 @@
 ## the plain run
-## TMP/hwut-verdicts.csv
+## BOOK/hwut-verdicts.csv
     | run;variant;verdict;revision;hwut;env;report;time;check
     | 0.0;;false;r1;<hwut>;local,local;not-equivalent-with-nominal;<time>;<check>
     | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
@@ -19,7 +19,7 @@ STATUS: 0
     |                  ok                  |                skip                 |
     stderr: NOTE: no section applied for variant(s) OPT.O3
     stderr: NOTE: verdicts for revision=r1
-## TMP/hwut-verdicts.csv
+## BOOK/hwut-verdicts.csv
     | run;variant;verdict;revision;hwut;env;report;time;check
     | 0.0;;false;r1;<hwut>;local,local;not-equivalent-with-nominal;<time>;<check>
     | 0.0;OPT.O3;true;r1;<hwut>;local,local;ok;<time>;<check>

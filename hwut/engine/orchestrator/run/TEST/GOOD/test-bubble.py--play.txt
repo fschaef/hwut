@@ -8,7 +8,7 @@ $ (linux/TEST) hwut.play test-b.sh   [exit 0]
     RECORDED: test-b.sh.txt (digest)
     OUT here: ['test-b.sh.txt']
     the container was asked: run -d --name hwut-linux-<run>; exec in TEST: ghdl test-b.sh; rm -f hwut-linux-<run>
-$ (linux/TEST) hwut.play --exclude-local --toolbox linux test-b.sh   [exit 0]
+$ (linux/TEST) hwut.play --toolbox linux test-b.sh   [exit 0]
          1 | test-b.sh
     RECORDED: test-b.sh.txt (digest)
     OUT here: ['test-b.sh.txt']

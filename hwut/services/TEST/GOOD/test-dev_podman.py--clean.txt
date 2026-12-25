@@ -1,0 +1,20 @@
+$ hwut.dev.podman.clean 
+    $ podman rmi ghcr.io/fschaef/hwut-dev:<sum>
+    [status 0]
+$ hwut.dev.podman.clean --dry-run
+    older: ghcr.io/fschaef/hwut-dev:<sum>
+    [status 0]
+$ hwut.dev.podman.clean 
+    $ podman rmi ghcr.io/fschaef/hwut-dev:<sum>
+    FAULT: 1 of 1 images could not be removed
+    [status 1]
+$ hwut.dev.podman.clean 
+    no image of an older recipe stands
+    [status 0]
+  OK  : the image of an older recipe goes, this tree's stays
+  OK  : no other name is touched
+  OK  : '--dry-run' removes nothing
+  OK  : one that cannot be removed is a FAULT
+  OK  : none stands: said, OK
+SUCCESS: older recipes, gone.
+<hwut-end>

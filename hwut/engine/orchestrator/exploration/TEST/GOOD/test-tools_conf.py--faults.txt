@@ -12,11 +12,27 @@
     tools read: none
 ## a key no tool has
     | a { doc: "x", probe: "a", image: "i" }
-    tools.conf:1:27: VOCABULARY: tool 'a': unknown key 'image' -- probe, doc, call, setup, launch, shutdown, teardown, tools
+    tools.conf:1:27: VOCABULARY: tool 'a': unknown key 'image' -- probe, doc, call, jobs, setup, launch, shutdown, teardown, tools
     tools read: none
-## 'jobs' is not built
-    | a { doc: "x", probe: "a", jobs: 1 }
-    tools.conf:1:27: VOCABULARY: tool 'a': unknown key 'jobs' -- probe, doc, call, setup, launch, shutdown, teardown, tools
+## 'jobs' of none
+    | a { doc: "x", probe: "a", jobs: 0 }
+    tools.conf:1:27: TYPE: tool 'a': 'jobs' is a number >= 1
+    tools read: none
+## 'jobs' as a word
+    | a { doc: "x", probe: "a", jobs: "one" }
+    tools.conf:1:27: TYPE: tool 'a': 'jobs' is a number >= 1
+    tools read: none
+## 'jobs' as a truth
+    | a { doc: "x", probe: "a", jobs: true }
+    tools.conf:1:27: TYPE: tool 'a': 'jobs' is a number >= 1
+    tools read: none
+## its former name
+    | a { doc: "x", probe: "a", at_once: 1 }
+    tools.conf:1:27: VOCABULARY: tool 'a': 'at_once' is 'jobs' now => jobs: 1
+    tools read: none
+## held: 'jobs'
+    | a { doc: "x", probe: "a", tools { b { probe: "b", jobs: 1 } } }
+    tools.conf:1:51: VOCABULARY: tool 'b' of 'a': 'jobs' belongs to the tool that holds it: a held tool states probe, doc, call
     tools read: none
 ## a pipe in a call
     | a { doc: "x", probe: "$( a | b )" }

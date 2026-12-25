@@ -21,6 +21,7 @@ hwut.cov.conv.to_pdf exit 0: hwut.cov.conv.to_pdf -- the document of 'hwut.cov.c
 hwut.dev.podman.build exit 0: hwut.dev.podman.build -- the development container's image, built from
 hwut.dev.podman.enter exit 0: hwut.dev.podman.enter -- a shell, or one command, inside the development
 hwut.dev.podman.pull exit 0: hwut.dev.podman.pull -- the development container's image, had without a
+hwut.dev.podman.clean exit 0: hwut.dev.podman.clean -- the images of the development container that
 hwut.diff          exit 0: hwut.diff -- Display how two streams compare, how the store's candidates
 hwut.report.details exit 0: hwut.report.details -- Pack a test whole -- metadata, source, GOOD, OUT
 hwut.run.stability exit 0: hwut.run.stability -- run the same wish SEVERAL TIMES and report what did

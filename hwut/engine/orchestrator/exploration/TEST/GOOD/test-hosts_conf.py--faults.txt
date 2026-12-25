@@ -1,0 +1,67 @@
+## another key at the top
+    | hosts { a { } }, tools { }
+    hosts.conf:1:18: VOCABULARY: a hosts file states 'hosts' and 'toolboxes', not 'tools'
+## no object
+    | hosts: [ "a" ]
+    hosts.conf:1:1: TYPE: 'hosts' must be an object: hosts { ... }
+## 'local' is this host
+    | hosts { local { } }
+    hosts.conf:1:9: VOCABULARY: 'hosts': 'local' is this host; it is not defined
+## a name that ssh reads as an option
+    | hosts { "-oX" { } }
+    hosts.conf:1:9: VOCABULARY: host '-oX': ssh takes no such name
+## a host that is a text
+    | hosts { a: "b" }
+    hosts.conf:1:9: TYPE: host 'a' must be an object: a { }
+## a key no host has
+    | hosts { a { password: "x" } }
+    hosts.conf:1:13: VOCABULARY: host 'a': 'password' is no key => user, port, key, root, jobs, setup, launch, shutdown, teardown
+## 'jobs' of none
+    | hosts { a { jobs: 0 } }
+    hosts.conf:1:13: TYPE: host 'a': 'jobs' is a number >= 1
+## a port that is none
+    | hosts { a { port: "ssh" } }
+    hosts.conf:1:13: TYPE: host 'a': 'port' is a number from 1 to 65535
+## an empty user
+    | hosts { a { user: "" } }
+    hosts.conf:1:13: TYPE: host 'a': 'user' must be a text, not empty
+## a script without '$( )'
+    | hosts { a { setup: "git pull" } }
+    hosts.conf:1:13: TYPE: host 'a': 'setup' is a call -- write "$( git pull )"
+## a list with one such
+    | hosts { a { setup: [ "$( a )", "b" ] } }
+    hosts.conf:1:13: TYPE: host 'a': 'setup' is a call -- write "$( b )"
+## an empty list
+    | hosts { a { setup: [] } }
+    hosts.conf:1:13: TYPE: host 'a': 'setup' is an empty list
+## a shell between
+    | hosts { a { setup: "$( a && b )" } }
+    hosts.conf:1:13: TYPE: host 'a': 'setup': $ a && b '&' is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
+## a variable misspelt
+    | hosts { a { setup: "$( a %{revison} )" } }
+    hosts.conf:1:13: TYPE: host 'a': '%{revison}' is no variable of 'setup' => %{revision}, %{root}, %{run}, %{script.<file>}
+## a variable of a tool
+    | hosts { a { setup: "$( a %{directory} )" } }
+    hosts.conf:1:13: TYPE: host 'a': '%{directory}' is no variable of 'setup' => %{revision}, %{root}, %{run}, %{script.<file>}
+## a file that is not there
+    | hosts { a { setup: "$( sh %{script.x.sh} )" } }
+    hosts.conf:1:13: VOCABULARY: host 'a': 'setup' sends 'x.sh'; no such file stands beside the hosts file
+## a file elsewhere
+    | hosts { a { setup: "$( sh %{script.../up.sh} )" } }
+    hosts.conf:1:13: VOCABULARY: host 'a': 'setup' sends '../up.sh'; no such file stands beside the hosts file
+## a host nobody defines
+    | hosts { a { } }, toolboxes { lab: [ "a", "b" ] }
+    hosts.conf:1:30: VOCABULARY: toolbox 'lab' names the host 'b'; 'hosts { }' does not define it
+## a toolbox nobody defines
+    | hosts { a { } }, toolboxes { labb: [ "a" ] }
+    hosts.conf:1:30: VOCABULARY: toolbox 'labb' is not defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf': linux, lab
+## no host for a toolbox
+    | toolboxes { lab: [] }
+    hosts.conf:1:13: TYPE: toolbox 'lab' names no host
+## no list of names
+    | toolboxes { lab: [ 1 ] }
+    hosts.conf:1:13: TYPE: toolbox 'lab': a list of the names of hosts
+## a host with a fault is defined all the same
+    | hosts { a { jobs: 0 } }, toolboxes { lab: [ "a" ] }
+    hosts.conf:1:13: TYPE: host 'a': 'jobs' is a number >= 1
+<hwut-end>

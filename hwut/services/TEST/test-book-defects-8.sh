@@ -7,7 +7,7 @@
 #     choices:  ["accept-clean", "accept-again", "eq-pattern",
 #                 "output-missing", "signal", "exclude-typo", "pype-door",
 #                 "ask-eof", "label-words", "orphan", "good-latin1",
-#                 "platform-caps", "cov-faces", "since-date", "busy-pid",
+#                 "cov-faces", "since-date", "busy-pid",
 #                 "living-chdir", "blank-name", "control-shown",
 #                 "exit-status", "exact-text", "orphan-lock",
 #                 "invisible-shown"]
@@ -52,9 +52,6 @@
 #                 name -- file, line, column, byte -- and the others run.
 #                 MEASURED before (b1a59b7): a raw UnicodeDecodeError;
 #                 with bundle 50: '[FAIL]' without a word.
-# platform-caps   B-41: a block where a 'platform' entry wants one value
-#                 is said as such; 'caps' is pointed to its place.
-#                 MEASURED before: "key 'caps' wants a value".
 # cov-faces       B-8, B-9: the converters take '--cov-dir'; 'to_humans'
 #                 names a missing file and a file that is no record.
 #                 MEASURED before: "unknown option '--cov-dir'";
@@ -209,13 +206,6 @@ case "$1" in
         printf 'ab\377\n<hwut-end>\n' > GOOD/test-e.sh--x.txt
         printf 'y\n<hwut-end>\n'      > GOOD/test-e.sh--y.txt
         said hwut.run --plain | grep -E "^\\\$|END|test-e.sh  x|RESULTS" ;;
-    platform-caps)
-        page test-a.sh 'title: "a"' '*) echo a;;'
-        for v in 'caps { cpu_sec: 100 }' 'caps: ["timeout_sec"]' 'image: ["x"]'; do
-            printf 'hwut {\n  platform: [ { name: "dev", kind: "board", check: "true", %s } ]\n}\n' "$v" \
-                   | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
-            said hwut.run --plain | grep -E "^\\\$|ERROR"
-        done ;;
     cov-faces)
         printf 'x = 1\n' > calc.py
         said hwut.cov.conv.to_json --cov-dir "$WORK/nodir"

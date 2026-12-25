@@ -1084,3 +1084,21 @@ however long it runs. MEASURED 2026-12-22: a string of any length counted
 on purpose. A count of 0 is no proof of constancy but the sign that the work
 is elsewhere: take the class out and hold it by a coarse bound in seconds,
 far above what it takes (1 s for 0.006 s).
+
+TWO PROCESSES, ONE CLOCK: THE READER STARTS LATE. Measured 2026-12-25:
+'protocol.sh slow' feeds a pype that calls a request late which it has seen
+open for over 1 s; the producer answers after 3 s. Its clock begins when the
+pype READS: held back by 1.5 s the page was right, by 2 s wrong. On a quiet
+machine never seen, in a full census a candidate for one red case of 27. An
+interval that a second process measures needs a handshake, or a margin above
+the start of that process under full load.
+  AND THE PAGE THAT RUNS A SUITE PRINTS WHICH CASE FAILED: 'test-support.py'
+said '26 ok, 1 fail' and its tree was gone; three censuses, three languages, no
+name. Now a '##' line names the case and the difference; no GOOD moves by it.
+
+A COLUMN OF A FAULT IS A MACHINE FACT where a temporary path stands before it
+on the line (2026-12-25: 'tools.conf:2:161' here, ':160' in the census).
+
+A SCRATCH DIRECTORY MAY LIE IN A REPOSITORY. 'git rev-parse HEAD' in a copy
+without '.git' answered with the revision of hwut's own tree, because the page
+was played below it: GIT_CEILING_DIRECTORIES (2026-12-25).

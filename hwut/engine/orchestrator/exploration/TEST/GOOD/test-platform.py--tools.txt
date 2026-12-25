@@ -1,5 +1,0 @@
-HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", role: "host", image: "hwut-dev", tools: ["iverilog", "ghdl"] } ] }
-    TEST         toolbox_tuple=None
-                 platform_tuple=(('linux', {'name': 'linux', 'kind': 'container', 'role': 'host', 'image': 'hwut-dev', 'tools': ('iverilog', 'ghdl')}),)
-                 runs
-<hwut-end>

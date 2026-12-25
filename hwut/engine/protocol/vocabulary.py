@@ -87,9 +87,10 @@ KIND_DB = {
     #  A PLATFORM'S STEP THAT FAILED (spec/50 section 6; U-77): 'name' the
     #  platform, 'step' the step ('setup', 'launch', 'shutdown'),
     #  'failure' its name ('NOT PROVIDED'), 'text' what went wrong; 'log'
-    #  the file holding the step's raw output, where one was written.
+    #  the file holding the step's raw output, where one was written; 'host'
+    #  true, where 'name' is a host of the hosts file (spec/63 section 14).
     "platform-failed": ({"name": str, "step": str, "failure": str,
-                         "text": str}, {"log": str}),
+                         "text": str}, {"log": str, "host": bool}),
 }
 
 #  THE ONE 'failure' OF 'platform-failed' AFTER WHICH THE CASES RUN: a setup
@@ -105,7 +106,10 @@ for _required_db, _optional_db in KIND_DB.values():
     if PLATFORM_FIELD not in _required_db: _optional_db[PLATFORM_FIELD] = str
 
 _FIELD_TEXT_DB = {
-    "name":           "on 'platform-failed': the platform's name",
+    "name":           "on 'platform-failed': the name of the toolbox, or of "
+                      "the host",
+    "host":           "on 'platform-failed': true where 'name' is a host of "
+                      "the hosts file; absent else",
     "step":           "on 'platform-failed': the step it stopped at -- "
                       "'check', 'setup', 'launch', 'shutdown', 'teardown'",
     "failure":        "on 'platform-failed': the failure's name -- 'NOT "

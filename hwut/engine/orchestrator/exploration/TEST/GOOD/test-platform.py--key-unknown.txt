@@ -1,7 +1,0 @@
-HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", role: "host", imgae: "hwut-dev" } ] }
-    TEST         toolbox_tuple=None
-                 platform_tuple=None
-                 runs not: 2 conf fault(s)
-    FAULT HWUT_ROOT/setup.conf:2:67: VOCABULARY: platform 'linux': key 'imgae' is not a 'container' key -- image, recipe, engine, role, check, setup, launch, shutdown, teardown
-    FAULT HWUT_ROOT/setup.conf:2:34: VOCABULARY: platform 'linux': key 'image' missing -- a 'container' runs in an image
-<hwut-end>

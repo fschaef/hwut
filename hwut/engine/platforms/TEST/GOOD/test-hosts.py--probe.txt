@@ -1,12 +1,15 @@
-  found: passed
-  lost:  NOT AVAILABLE: tool 'de10': not found: jtagconfig, quartus or q2
-  far:   passed
-  none:  passed
-  OK  : every program found, one alternative of a group enough
-  OK  : the missing named, alternatives joined by 'or'
-  OK  : an ssh host's probe is its daemon's
-  OK  : no probe, nothing to miss
-  OK  : a probe changes no stage
-  OK  : a probe starts nothing
+  found: witness tool           lacking: -
+  lost:  witness jtagconfig     lacking: jtagconfig
+  far:   witness tool           lacking: -
+  far:   witness jtagconfig     lacking: jtagconfig
+  far:   library:vterm          lacking: library:vterm
+  gone:  witness                lacking: host 'unreachable' did not say what system it is ('uname -sm', '%OS% %PROCESSOR_ARCHITECTURE%')
+  call:  'witness fail' exits 3 there; lacking: witness fail
+  OK  : here: asked of hwut's resolver
+  OK  : a tool missing on an ssh host is missing
+  OK  : a library is not found there: nothing asks for it
+  OK  : a host that does not answer: nothing is there, and why
+  OK  : asked there, by its shell
+  OK  : a probe that is a call runs there
 SUCCESS: a tool's probe asks its host.
 <hwut-end>

@@ -52,16 +52,29 @@ PURPOSE: THE WORKFLOW SCHEDULER (spec/49 section 5; U-46, U-47, U-53) --
 
 THE BUDGET (budget.py) bounds how many tasks stand at once; 'None' is no
 bound. A FRAME task takes a job like any other.
-A PLATFORM'S OWN JOBS ('job_db'): a platform that bounds its own (a
-board's one) -- a task bound to it holds one of them besides its job of
-the budget, and waits where none is free (run O-49).
+THE JOBS OF THE TOOLS ('jobs.py'): a tool that bounds its use, a board's one
+-- a task that needs it holds one of them besides its job of the budget, and
+waits where none is free.
 ______________________________________________________________________________
 """
 import asyncio
 
 from .budget      import CBudget, budget_of
+from .jobs        import CToolJobs
 from .scheduler   import CRunReport, I_Dispatcher
 from .state       import CPlanState, E_TaskState
+
+
+class CGoing:
+    """What a run holds while it goes on."""
+
+    def __init__(self, rank_of, dispatched):
+        self.rank_of    = rank_of            # key -> its rank
+        self.dispatched = dispatched         # keys, in start order
+        self.held_db    = {}                 # asyncio.Task -> the key whose
+                                             # tool jobs it holds
+        self.busy_set   = set()              # chunk keys with a chunk running
+        self.progress   = asyncio.Event()    # a record arrived in a chunk
 
 
 class CWorkflowScheduler:
@@ -69,7 +82,7 @@ class CWorkflowScheduler:
     coroutine and may be driven by 'asyncio.run'."""
 
     def __init__(self, dispatcher_of, budget=None, notify=None,
-                 settle=None, broke=None, job_db=None, bound_of=None):
+                 settle=None, broke=None, tool_jobs=None):
         """
         RETURN: CWorkflowScheduler, ready to run a plan.
 
@@ -102,12 +115,9 @@ class CWorkflowScheduler:
         'broke'          'broke(node, error)', told where the
                          dispatcher of 'node' RAISED; the task is
                          withdrawn. 'None': the exception goes up.
-        'job_db'         platform name -> CBudget, the jobs of a
-                         platform that bounds its own (a board's one,
-                         LISTS 3.1); a task BOUND to it holds one of
-                         them AND one of 'budget'. 'None': none.
-        'bound_of'       task key -> the platform name the task is bound
-                         to, or None ('run_plan.bound_db_of').
+        'tool_jobs'      the CToolJobs of the run ('jobs.py'): a task that
+                         needs a bounded tool -- a board -- holds a job of
+                         it AND one of 'budget'. 'None': no tool is bounded.
 
         Raises AssertionError where 'budget' is a number below one.
         """
@@ -119,8 +129,7 @@ class CWorkflowScheduler:
         self.notify        = notify or (lambda kind, **fields: None)
         self.settle        = settle
         self.broke         = broke
-        self.job_db        = dict(job_db or {})
-        self.bound_of      = bound_of or (lambda key: None)
+        self.tool_jobs     = tool_jobs or CToolJobs({}, {}, {})
         #  'abort': which PENDING tasks still run (None: no abort).
         self._abort_keep   = None
         self._task_set     = set()
@@ -138,58 +147,12 @@ class CWorkflowScheduler:
         state      = CPlanState(plan)
         self._live = (plan, state)      # for 'withdraw_supported'
         dispatched = []
-        rank_db    = _rank_db(plan)
-        rank_of    = rank_db.__getitem__
+        going      = CGoing(_rank_db(plan).__getitem__, dispatched)
         task_set   = self._task_set     # asyncio.Task, one per chunk
-        held_db    = {}                 # asyncio.Task -> the CBudget of
-                                        # its platform it holds
-        busy_set   = set()              # chunk keys with a chunk running
-        progress   = asyncio.Event()    # a record arrived inside a chunk
         while not state.done_f():
-            #  READINESS IS ASKED ANEW BEFORE EVERY START: starting one
-            #  member of an exclusion set withdraws admission from the
-            #  others.
-            settle_f = False
-            if self._abort_keep is not None:
-                #  THE RUN ENDS HERE ('abort'): what has not started is
-                #  withdrawn, but what the keeper holds back.
-                for key in list(state.state_db):
-                    #  (asked NOW: one may have gone with an earlier one)
-                    if state.state_db[key] is not E_TaskState.PENDING:
-                        continue
-                    if self._abort_keep(plan.node(key)):         continue
-                    self._withdraw(plan, state, key)
-                    settle_f = True
-            while self.budget.free_f():
-                ready_tuple = tuple(
-                    key for key in state.ready()
-                    if plan.node(key).chunk_key() not in busy_set
-                    and self._job_free_f(key))
-                if not ready_tuple: break
-                key        = min(ready_tuple, key=rank_of)
-                node       = plan.node(key)
-                dispatcher = self.dispatcher_of(node)
-                if dispatcher is None:
-                    self._withdraw(plan, state, key)
-                    settle_f = True
-                    continue
-                assert isinstance(dispatcher, I_Dispatcher), \
-                       "'dispatcher_of' answered a %s for '%s'" \
-                       % (type(dispatcher).__name__, node.name())
-                self.budget.take_f()
-                held = self.job_db.get(self.bound_of(key))
-                if held is not None: held.take_f()
-                state.started(key)
-                chunk = [key] + self._chunk_rest(plan, state, node, rank_of)
-                dispatched.append(key)
-                self.notify("started", node=node)
-                if node.chunk_key() is not None:
-                    busy_set.add(node.chunk_key())
-                task = asyncio.ensure_future(
-                           self._work(dispatcher, plan, state, chunk,
-                                      dispatched, progress, busy_set))
-                task_set.add(task)
-                if held is not None: held_db[task] = held
+            settle_f = self._abort_keep is not None \
+                       and self._withdrawn_by_abort(plan, state)
+            settle_f = self._started_all(plan, state, going) or settle_f
             if settle_f and self.settle is not None: await self.settle()
 
             if not task_set and not state.ready():
@@ -204,21 +167,29 @@ class CWorkflowScheduler:
                              if node_state is E_TaskState.PENDING))
                 break
 
+            if not task_set and self.budget.free_f():
+                #  READY TASKS, NOTHING RUNS: one is ready since the settling,
+                #  or the tools hold each other.
+                if not any(self.tool_jobs.free_f(key, state)
+                           for key in state.ready()):
+                    self.tool_jobs.let_go()
+                continue
+
             #  The wait ends on a chunk's end, on a record arriving
             #  inside a chunk (what waited on that task may start), or
             #  on a job another holder gave back to the shared budget.
             changed = self.budget.changed()
-            arrived = asyncio.ensure_future(progress.wait())
+            arrived = asyncio.ensure_future(going.progress.wait())
             done_set, _ = await asyncio.wait(
                               list(task_set) + [changed, arrived],
                               return_when=asyncio.FIRST_COMPLETED)
             changed.cancel()
             arrived.cancel()
-            progress.clear()
+            going.progress.clear()
             for task in done_set & task_set:
                 task_set.discard(task)
                 self.budget.give()
-                if task in held_db: held_db.pop(task).give()
+                self.tool_jobs.give(going.held_db.pop(task))
                 task.result()           # a raise without 'broke' goes up
             if self.settle is not None: await self.settle()
 
@@ -227,13 +198,57 @@ class CWorkflowScheduler:
                           state_db   = dict(state.state_db),
                           dispatched = tuple(dispatched))
 
-    def _job_free_f(self, key):
-        """
-        RETURN: bool, True where task 'key' is bound to no platform of
-                'job_db', or that platform has a job free now.
-        """
-        held = self.job_db.get(self.bound_of(key))
-        return held is None or held.free_f()
+    def _withdrawn_by_abort(self, plan, state):
+        """RETURN: bool, True where a task was withdrawn: the run ends here
+        ('abort'), and what has not started goes, but what the keeper holds
+        back."""
+        result = False
+        for key in list(state.state_db):
+            #  (asked NOW: one may have gone with an earlier one)
+            if state.state_db[key] is not E_TaskState.PENDING: continue
+            if self._abort_keep(plan.node(key)):               continue
+            self._withdraw(plan, state, key)
+            result = True
+        return result
+
+    def _started_all(self, plan, state, going):
+        """RETURN: bool, True where a task was withdrawn, nobody being there
+        to do it; whatever may start now has started, 'going' the CGoing of
+        the run."""
+        result = False
+        #  READINESS IS ASKED ANEW BEFORE EVERY START: starting one member of
+        #  an exclusion set withdraws admission from the others.
+        while self.budget.free_f():
+            ready_tuple = tuple(
+                key for key in state.ready()
+                if plan.node(key).chunk_key() not in going.busy_set
+                and self.tool_jobs.free_f(key, state))
+            if not ready_tuple: break
+            key        = min(ready_tuple, key=going.rank_of)
+            node       = plan.node(key)
+            dispatcher = self.dispatcher_of(node)
+            if dispatcher is None:
+                self._withdraw(plan, state, key)
+                result = True
+                continue
+            assert isinstance(dispatcher, I_Dispatcher), \
+                   "'dispatcher_of' answered a %s for '%s'" \
+                   % (type(dispatcher).__name__, node.name())
+            self.budget.take_f()
+            self.tool_jobs.take(key)
+            state.started(key)
+            chunk = [key] + self._chunk_rest(plan, state, node, going.rank_of)
+            going.dispatched.append(key)
+            self.notify("started", node=node)
+            if node.chunk_key() is not None:
+                going.busy_set.add(node.chunk_key())
+            task = asyncio.ensure_future(
+                       self._work(dispatcher, plan, state, chunk,
+                                  going.dispatched, going.progress,
+                                  going.busy_set))
+            self._task_set.add(task)
+            going.held_db[task] = key
+        return result
 
     def _chunk_rest(self, plan, state, node, rank_of):
         """

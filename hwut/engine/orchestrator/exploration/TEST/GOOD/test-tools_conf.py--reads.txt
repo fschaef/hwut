@@ -14,6 +14,7 @@
         doc:      A board.
         probe:    $( jtagconfig --enum )
         call:     -
+        jobs:     1
     rig
         doc:      A container.
         probe:    podman

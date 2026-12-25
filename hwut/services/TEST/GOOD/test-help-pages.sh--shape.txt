@@ -18,6 +18,7 @@ hwut.cov.formats             -          ok
 hwut.cov.run                 -          ok
 hwut.daemon.build            -          ok
 hwut.dev.podman.build        -          ok
+hwut.dev.podman.clean        -          ok
 hwut.dev.podman.enter        -          ok
 hwut.dev.podman.pull         -          ok
 hwut.diff                    -          ok

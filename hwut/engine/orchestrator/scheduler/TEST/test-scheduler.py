@@ -14,6 +14,7 @@
 #         rank      { requirements: ["engine.orchestrator.scheduler.node_selection_order"] }
 #         session   { requirements: ["engine.orchestrator.scheduler.session_lifecycle"] }
 #         withdrawn { requirements: ["engine.orchestrator.scheduler.run_report"] }
+#         tool-jobs { requirements: ["engine.orchestrator.exploration.tool_jobs"] }
 #         workers   { requirements: ["engine.orchestrator.scheduler.worker_bound"] }
 #     }
 #     interactive: true
@@ -99,6 +100,13 @@ chunk      A DISPATCHER PER CHUNK (spec/49 W-3; U-52): 'dispatcher_of' is
            MEASURED before (07afff0 + W-2): one dispatcher served every
            task through six coroutines, each answering a bool.
 
+tool-jobs  A TOOL THAT BOUNDS ITS USE ('jobs.py', spec/63 D-18, D-19), four
+           jobs of this host: one job, two tests, never two at once; two
+           jobs, two at once; a deploy has its tool alone to its last
+           test, a licence of two jobs too; it starts once all else has
+           ended that its tests wait for; two applications with two tools
+           that wait for each other run; with ONE tool they cannot: named.
+
 withdrawn  NOBODY TO DO IT (spec/49, plan P-C4): 'dispatcher_of'
            answering None withdraws the task -- no start, no job, no
            verdict -- and what it supports with it; an ordering
@@ -119,6 +127,8 @@ from types import SimpleNamespace
 from hwut.engine.orchestrator.plan.run_plan import run_plan_of
 from hwut.engine.orchestrator.run.strategy import E_RunStrategy
 from hwut.engine.orchestrator.scheduler.budget import CBudget
+from hwut.engine.orchestrator.scheduler.jobs import (conflict_list,
+                                                         tool_jobs_of)
 from hwut.engine.orchestrator.scheduler.scheduler import CDoorDispatcher
 from hwut.engine.orchestrator.scheduler.state import E_TaskState
 from hwut.engine.orchestrator.scheduler.workflow import CWorkflowScheduler
@@ -577,6 +587,66 @@ def test_budget():
         print("REFUSED: %s" % error)
 
 
+def test_tool_jobs():
+    """RETURN: None. See the head of this file."""
+    class DeployDispatcher(TickDispatcher):
+        """The same; it knows a deploy."""
+        run_deploy = TickDispatcher.run_build
+
+    def test(file, tool_tuple=(), choice=None):
+        """RETURN: CTask, a test that needs 'tool_tuple'."""
+        return CTask.test(file, choice, unit_tuple=tool_tuple)
+
+    def served(app, *name_tuple):
+        """RETURN: list of CPlanLink, the deploy of 'app' serves them."""
+        return [CPlanLink(E_LinkKind.SUPPORTS, "deploy[%s]" % app, name)
+                for name in name_tuple]
+
+    def after(before, name):
+        """RETURN: CPlanLink, 'name' waits for 'before'."""
+        return CPlanLink(E_LinkKind.ORDERING, before, name)
+
+    def drive_jobs(title, limit_db, node_list, link_list, tick_db):
+        """RETURN: None. The plan run at four jobs of this host, its trace."""
+        banner(title)
+        dispatcher = DeployDispatcher(tick_db)
+        joined = run_plan({"d": (CTestPlan(node_list, link_list), None, None)})
+        for app, between, tool in conflict_list(limit_db, joined):
+            print("ONE DEPLOY CANNOT SERVE %s: %s needs '%s' in between"
+                  % (app, between, tool))
+        if conflict_list(limit_db, joined): return
+        asyncio.run(CWorkflowScheduler(
+            lambda node: dispatcher, budget=4,
+            tool_jobs=tool_jobs_of(limit_db, joined)).run(joined))
+        for line in dispatcher.trace_list: print("    %s" % line)
+
+    two = [test("a.py", ("b",)), test("b.py", ("b",)), test("free.py")]
+    drive_jobs("one job", {"b": 1}, two, [], {"a.py": 2, "free.py": 6})
+    drive_jobs("two jobs", {"b": 2}, two, [], {"a.py": 2, "free.py": 6})
+    app = [CTask.deploy("a.py"), test("a.py", ("b",), "1"),
+           test("a.py", ("b",), "2"), test("other.py", ("b",)),
+           test("slow.py")]
+    drive_jobs("a deploy: alone to the last test, two jobs or not", {"b": 2},
+               app, served("a.py", "a.py 1", "a.py 2"),
+               {"a.py 1": 3, "slow.py": 2})
+    drive_jobs("it waits for what its tests wait for", {"b": 1}, app,
+               served("a.py", "a.py 1", "a.py 2") + [after("slow.py", "a.py 2")],
+               {"slow.py": 4})
+
+    def crossed(tool):
+        """RETURN: (list, list), the tasks and links of two applications of
+        which each waits for a test of the other; 'tool' is that of d.py."""
+        return ([CTask.deploy("c.py"), test("c.py", ("b",), "1"),
+                 test("c.py", ("b",), "2"), CTask.deploy("d.py"),
+                 test("d.py", (tool,), "1"), test("d.py", (tool,), "2")],
+                served("c.py", "c.py 1", "c.py 2")
+                + served("d.py", "d.py 1", "d.py 2")
+                + [after("d.py 1", "c.py 2"), after("c.py 1", "d.py 2")])
+    drive_jobs("two applications wait for each other, two tools",
+               {"b": 1, "l": 1}, *crossed("l"), {})
+    drive_jobs("the same, one tool", {"b": 1}, *crossed("b"), {})
+
+
 if __name__ == "__main__":
     HwutRunner(sys.argv,
                "Scheduler: the plan executed, trace and report;", {
@@ -592,4 +662,5 @@ if __name__ == "__main__":
         "rank":      test_rank,
         "withdrawn": test_withdrawn,
         "chunk":     test_chunk,
+        "tool-jobs": test_tool_jobs,
     }).run()

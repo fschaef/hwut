@@ -25,9 +25,9 @@ $ lib.cov.run --toolbox linux
 $ lib.labels.create --toolbox linux
     STATUS: 2
     REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ lib.report.list --exclude-local --toolbox linux
+$ lib.report.list --exclude-host lab-3
     STATUS: 2
-    REFUSED: '--exclude-local' is for the faces that run: hwut.run, hwut.play
+    REFUSED: '--exclude-host' is for the faces that run: hwut.run, hwut.play
 $ help --toolbox linux
     REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
 $ execute --toolbox linux build

@@ -1,21 +1,31 @@
 HWUT_ROOT/setup.conf:  hwut { platform: [ "local" ] }
     TEST         toolbox_tuple=None
-                 platform_tuple=None
                  runs not: 1 conf fault(s)
     FAULT HWUT_ROOT/setup.conf:2:17: VOCABULARY: platform 'local' is a toolbox now => toolboxes { local: [ "<tool>" ] }
 HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "local", tools: ["iverilog", "gcc"] } ] }
     TEST         toolbox_tuple=None
-                 platform_tuple=None
                  runs not: 1 conf fault(s)
     FAULT HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'local' is a toolbox now => toolboxes { local: [ "iverilog", "gcc" ] }
 HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", image: "hwut-dev", tools: ["gcc"] } ] }
     TEST         toolbox_tuple=None
-                 platform_tuple=None
                  runs not: 1 conf fault(s)
     FAULT HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'linux' is a toolbox now => toolboxes { linux: [ "<the container>" ] }; the container is a tool that holds others, defined in HWUT_ROOT/tools.conf
+HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "de10", kind: "board", check: "jtagconfig" }, { name: "box", kind: "container", role: "host", image: "x" }, { name: "win", kind: "ssh", host: "ci@win-ci", root: "C:/w" } ] }
+    TEST         toolbox_tuple=None
+                 runs not: 3 conf fault(s)
+    FAULT HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'de10': a board is a tool now => define 'de10' in 'HWUT_ROOT/tools.conf' with 'probe: "$( jtagconfig )"' and 'jobs: 1', name it in 'toolboxes { }', and in 'tools:' of the tests that use it
+    FAULT HWUT_ROOT/setup.conf:2:72: VOCABULARY: platform 'box': a container is no host now => a host of the hosts file starts one with its 'setup' or 'launch'; one that holds tools is a tool of 'HWUT_ROOT/tools.conf'
+    FAULT HWUT_ROOT/setup.conf:2:134: VOCABULARY: platform 'win': a host stands in the hosts file now => hosts { win-ci { user: "ci", root: "C:/w" } }, toolboxes { <name>: [ "win-ci" ] }; hwut.run <file>
+HWUT_ROOT/setup.conf:  hwut { platform: [] }
+    TEST         toolbox_tuple=None
+                 runs not: 1 conf fault(s)
+    FAULT HWUT_ROOT/setup.conf:2:5: VOCABULARY: 'platform' is gone => 'toolboxes { <name>: [ "<tool>" ] }'; another host: a hosts file, 'hwut.run <file>'
+HWUT_ROOT/setup.conf:  hwut { platform: "local" }
+    TEST         toolbox_tuple=None
+                 runs not: 1 conf fault(s)
+    FAULT HWUT_ROOT/setup.conf:2:5: VOCABULARY: 'platform' is gone => 'toolboxes { <name>: [ "<tool>" ] }'; another host: a hosts file, 'hwut.run <file>'
 HWUT_ROOT/setup.conf:  hwut { requires: ["gcc"] }
     TEST         toolbox_tuple=None
-                 platform_tuple=None
                  runs not: 1 conf fault(s)
                  FAULT test-b.py:1:23: VOCABULARY: 'requires' is 'tools' now => tools: [ "<tool>" ]
                  FAULT test-b.py:2:25: VOCABULARY: 'requires' is 'tools' now => tools: [ "<tool>" ]

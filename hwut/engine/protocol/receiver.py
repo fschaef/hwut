@@ -152,7 +152,8 @@ class CRunReportReceiver:
         (services E-241). A receiver that does not care ignores it."""
         pass
 
-    def on_platform_failed(self, when, name, step, failure, text, log=None):
+    def on_platform_failed(self, when, name, step, failure, text, log=None,
+                           host=False):
         """RETURN: None. A platform's step failed (spec/50 section 6):
         what it stopped at, its failure's name, what went wrong, and the
         log of its raw output where one was written. A receiver that

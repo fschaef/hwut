@@ -1,17 +1,14 @@
---- first run
-$ hwut.run --toolbox local --toolbox linux   [exit 0]
-    DIR  a/TEST
-    START test-a.sh
+$ hwut.run hosts.conf   [exit 0]
     END   test-a.sh .................................................... [OK]
-    DIR  b/TEST
-    START test-b.sh
     END   test-b.sh .................................................... [OK]
     RESULTS: 2 ok, 0 fail, <t>
-    NOTE: verdicts for revision=fixture
-    b's book here:  ['test-b.sh;;;0']
-    b's record here: ['0;true;ok']
-    b's OUT here:   False
-    b's OUT there:  True
-    daemon sent:    sent .hwut/daemon/<v>/hwut-daemon
-SUCCESS: an ssh host's part runs there and is booked here.
+    b's record here: ['0;true;lab,pc-lab3;ok']
+    b's OUT here:    False
+    b's OUT there:   True
+    sent: sent .hwut/daemon/<v>/hwut-daemon
+    told: platform.launch
+    told: plan.run  argv=['--plain', '--deterministic', '--jobs=2']  directory=work  toolbox_host={'lab': 'pc-lab3', 'local': 'local'}  local_absent=[]
+    told: platform.shutdown
+    ssh was given:   ci@pc-lab3
+SUCCESS: a host's part runs there and is booked here.
 <hwut-end>

@@ -37,7 +37,9 @@ test-hwut_vterm.exe: test-hwut_vterm.hs $(LIBRARY) $(C_PORT)/hwut_vterm.c $(C_PO
 	       build-test-hwut_vterm/hwut_vterm_c.o -ldl -lutil
 
 all: test-deterministic-random.exe test-deterministic-timeline.exe test-space-iterator.exe \
-     test-hwut_fsm.exe test-hwucon.exe test-tables.exe test-hwut_vterm.exe
+     test-hwut_fsm.exe test-tables.exe test-hwut_vterm.exe \
+     test-values.exe test-structure.exe test-relations.exe test-variants.exe \
+     test-faults.exe test-access.exe
 
 clean:
 	rm -rf *.exe build-*

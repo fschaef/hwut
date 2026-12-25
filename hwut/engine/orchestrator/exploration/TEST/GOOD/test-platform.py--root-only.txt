@@ -1,12 +1,10 @@
 HWUT_ROOT/setup.conf:  hwut {  }
 TEST/hwut.conf:  hwut { toolboxes { local: ["gcc"] } }
-sub/hwut.conf:   hwut { platform: [ { name: "linux", kind: "container", role: "host", image: "hwut-dev", recipe: "../adm/container/Containerfile" } ] }
+sub/hwut.conf:   hwut { toolboxes { box: ["gcc"] } }
     TEST         toolbox_tuple=(('local', ('gcc',)),)
-                 platform_tuple=None
                  runs not: 1 conf fault(s)
                  FAULT hwut.conf:1:7: VOCABULARY: 'toolboxes' outside 'HWUT_ROOT/setup.conf': the toolboxes are defined once, in the project's root; below it a conf says 'tools: [ <tool> ]' (intend/63 H-32)
-    sub/TEST     toolbox_tuple=None
-                 platform_tuple=(('linux', {'name': 'linux', 'kind': 'container', 'role': 'host', 'image': 'hwut-dev', 'recipe': '../adm/container/Containerfile'}),)
+    sub/TEST     toolbox_tuple=(('box', ('gcc',)),)
                  runs not: 1 conf fault(s)
-    FAULT sub/hwut.conf:1:7: VOCABULARY: 'platform' outside 'HWUT_ROOT/setup.conf': it is defined once, in the project's root; below it a conf says 'tools: [ <tool> ]' (intend/26 o-53)
+    FAULT sub/hwut.conf:1:7: VOCABULARY: 'toolboxes' outside 'HWUT_ROOT/setup.conf': the toolboxes are defined once, in the project's root; below it a conf says 'tools: [ <tool> ]' (intend/63 H-32)
 <hwut-end>

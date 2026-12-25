@@ -1,0 +1,2 @@
+A host is brought up once per run and taken down once: its 'setup', 'launch', 'shutdown', 'teardown' run there, in 'root', under hwut's daemon, no shell between; a file beside the hosts file is sent and called by '%{script.<file>}'. A step that fails is named as its step says and skips the host's cases, not booked, exit 4; one of the way back skips nothing.
+Ruled 2026-12-25 (o-12); spec/63 section 14, D-35.

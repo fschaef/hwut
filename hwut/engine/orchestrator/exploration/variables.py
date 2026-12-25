@@ -12,6 +12,8 @@ PURPOSE: WHICH VARIABLE OF hwut HOLDS WHERE, and the refusal of every other
     %{root}          the project's root              tools.conf
     %{directory}     where the case runs             tools.conf: call, probe
     %{run}           a word of this run              tools.conf
+    in the scripts of a host ('hosts_conf.py'): %{root}, %{run},
+    %{revision}, %{script.<file>}
 
     unknown_text(key, text)   the refusal of a name that 'key' does not know
     case_fault_text(...)      '%{choice}' without choices; '%{call.<tool>}'
@@ -19,8 +21,6 @@ PURPOSE: WHICH VARIABLE OF hwut HOLDS WHERE, and the refusal of every other
                               nobody defines with a call
 ______________________________________________________________________________
 """
-_TOOL_KIND_TUPLE = ("call", "probe")
-
 _CASE_TUPLE = ("call.<tool>", "probe.<tool>")
 NAME_DB = {
     "execute":        ("choice",) + _CASE_TUPLE,
@@ -35,20 +35,28 @@ NAME_DB = {
 }
 
 
-def unknown_text(key, text):
+#  WHAT THE SCRIPTS OF A HOST KNOW ('hosts_conf.py').
+_HOST_TUPLE  = ("revision", "root", "run", "script.<file>")
+HOST_NAME_DB = {"setup": _HOST_TUPLE, "launch": _HOST_TUPLE,
+                "shutdown": _HOST_TUPLE, "teardown": _HOST_TUPLE}
+_KIND_DB     = {"call": "call.<tool>", "probe": "probe.<tool>",
+                "script": "script.<file>"}
+
+
+def unknown_text(key, text, name_db=None):
     """
     RETURN: str, the refusal of the first '%{<name>}' in the CText 'text'
                  that is no variable of 'key', naming those that are;
-            None, where every one is.
+            None, where every one is. 'name_db', key -> the variables it
+            knows; NAME_DB, where none is given.
     """
-    name_tuple = NAME_DB.get(key, ())
+    name_tuple = (name_db or NAME_DB).get(key, ())
     for name, closed_f in text.name_tuple():
         if not closed_f:
             return "'%%{%s' of '%s' is not closed: write '%%{%s}'" \
                    % (name, key, name or "<name>")
         kind, dot, tool = name.partition(".")
-        said = "%s.<tool>" % kind if dot and tool \
-                                     and kind in _TOOL_KIND_TUPLE else name
+        said = _KIND_DB.get(kind, name) if dot and tool else name
         if said in name_tuple: continue
         return "'%%{%s}' is no variable of '%s' => %s" \
                % (name, key,

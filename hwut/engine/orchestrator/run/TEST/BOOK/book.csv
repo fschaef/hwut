@@ -1,4 +1,4 @@
-# vut-register 5 generation:158 apps:19 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,7=5,8=9,9=6,11=5,13=12,14=8,15=3,16=1,17=9,18=5
+# vut-register 5 generation:173 apps:19 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=11,9=15,11=5,13=12,14=8,15=3,16=1,17=11,18=5
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -11,6 +11,8 @@ test-adapter.py;caps;;0;0
 ;refused;;0;4
 ;sweep;;0;5
 test-board.py;absent;;8;5
+;alone;;8;9
+;conflict;;8;10
 ;entry;;8;3
 ;flash;;8;2
 ;lost;;8;6
@@ -59,6 +61,7 @@ test-execute-per-choice.sh;coverage;;14;4
 ;root;;14;0
 ;variant;;14;6
 test-launched-tool.py;build;;17;0
+;by-hand;;17;10
 ;elsewhere;;17;2
 ;failing;;17;6
 ;gone;;17;1
@@ -67,6 +70,7 @@ test-launched-tool.py;build;;17;0
 ;noted;;17;8
 ;play;;17;7
 ;silent;;17;5
+;slow;;17;9
 test-orchestrator.py;broken;;2;0
 ;empty;;2;1
 ;frame;;2;2
@@ -85,18 +89,21 @@ test-receiver.py;dispatch;;3;0
 ;emitter;;3;1
 ;format;;3;2
 ;misfit;;3;3
-test-remote-host.py;foreign;;7;2
-;host;;7;1
-;probe;;7;0
-;silent;;7;4
-;unavailable;;7;3
 test-run-raises.py;raises;;16;0
 test-ssh-host.py;absent;;9;5
+;excluded;;9;13
+;failing;;9;10
+;foreign;;9;6
 ;hostile;;9;3
 ;nodaemon;;9;2
+;place;;9;12
+;probe;;9;8
 ;resend;;9;0
-;setup;;9;4
+;revision;;9;11
+;silent;;9;7
 ;ssh;;9;1
+;steps;;9;9
+;words;;9;14
 test-strategy.py;together;;4;5
 ;words;;4;6
 test-tool-calls.py;equal;;18;0

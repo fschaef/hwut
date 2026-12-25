@@ -33,7 +33,7 @@ available  'hwut.run --exclude-toolbox linux': linux/ and linux/inner/
            platform -- outside the wish: no marker, no line, not counted
            (platforms P-6, ruled 2026-12-01; MEASURED before: '[PLATFORM
            not available]' with its reason, '2 directories not run').
-reachable  'hwut.run --exclude-local --toolbox linux', a 'podman' that answers
+reachable  'hwut.run --exclude-toolbox local --toolbox linux', a 'podman' that answers
            1 -- the launch fails: linux NOT AVAILABLE, its
            three cases skipped, not booked, exit 4; the tree drawn (ruled
            2026-12-11, run O-59; MEASURED before: REFUSED before the run,
@@ -188,8 +188,8 @@ if __name__ == "__main__":
     if choice == "available":
         console(["--exclude-toolbox", "linux"])
     elif choice == "reachable":
-        console(["--exclude-local", "--toolbox", "linux"], "#! /bin/sh\nexit 1\n")
+        console(["--exclude-toolbox", "local", "--toolbox", "linux"], "#! /bin/sh\nexit 1\n")
     elif choice == "toolbox":
-        console(["--exclude-local", "--toolbox", "linux"],
+        console(["--exclude-toolbox", "local", "--toolbox", "linux"],
                 _HERE_PODMAN % sys.executable)
     print("<hwut-end>")

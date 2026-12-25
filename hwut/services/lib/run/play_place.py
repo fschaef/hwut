@@ -131,7 +131,7 @@ class CPlayPlaces:
         """RETURN: None. What was launched is shut down; a failure is said as
         a NOTE."""
         for unit in self._unit_db.values():
-            ended = unit.shutdown()
+            ended = unit.ended()
             if not ended.good_f:
                 self.write("NOTE  tool '%s': %s -- %s"
                            % (unit.name, ended.failure.value, ended.remedy))

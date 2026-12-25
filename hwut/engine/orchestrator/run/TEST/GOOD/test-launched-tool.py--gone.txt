@@ -3,6 +3,6 @@ $ hwut.run --plain --jobs=1 --deterministic   [exit 4]
     END   test-n.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, 2 skip, <t>
     NOTE: toolbox 'linux' NOT FUNCTIONAL (active): 'rig' -- its tool 'gcc' does not answer any more; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
-    the rig was told: probe; setup; launch <run>; exec <run> <root> gcc --version; exec <run> <root> ghdl --version; exec <run> <root>/gcc/TEST gcc x.c; exec <run> <root> gcc --version; shutdown <run>
+    the rig was told: probe; setup; launch <run>; exec <run> <root> gcc --version; exec <run> <root> ghdl --version; exec <run> <root>/gcc/TEST gcc x.c; probe; exec <run> <root> gcc --version; shutdown <run>
     standing after it: nothing
 <hwut-end>

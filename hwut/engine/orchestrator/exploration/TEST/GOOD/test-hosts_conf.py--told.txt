@@ -1,0 +1,10 @@
+hosts.conf   True
+lab          True
+broken.conf  True
+broken.txt   False
+hwut.conf    False
+test-a.py    False
+empty.conf   False
+a directory  False
+nothing      False
+<hwut-end>

@@ -70,7 +70,7 @@ cage { doc:      "It holds tools."
                saw  { probe: "$( test -f up.txt )", call: "cage saw"
                       doc:   "Cuts wood." }
                rasp { probe: "$( test ! -f dull )", call: "cage rasp" } } }
-idle { doc: "In no toolbox.", probe: "sh", call: "sh" }
+idle { doc: "In no toolbox.", probe: "sh", call: "sh", jobs: 2 }
 """
 _PAGE_DB = {
     "a/hwut.conf":        'hwut { tools: ["saw"] }\n',

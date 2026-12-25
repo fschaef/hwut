@@ -1,43 +1,28 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: A REMOTE HOST OVER SSH (spec/50 section 9; LISTS 4.1; U-32, U-58;
-         plan/50 PF-6c, ruled 2026-12-10). The host's own tools, a packed
-         daemon sent to it -- Python inside, nothing to install there --,
-         the code to test brought by the entry's 'setup' script.
+PURPOSE: SSH TO A HOST (spec/63 section 14; U-32, U-58): the calls of 'ssh' and
+         'scp', and what every host needs before hwut can work on it -- it
+         answers, its system is known, hwut's packed daemon stands there,
+         'root' exists. 'host.py' walks a host through its steps with it,
+         'host_wire.py' asks for a tool with it.
 
-    platform: [ { name: "win-ci", kind: "ssh", host: "ci@win-ci",
-                   root: "C:/work/proj",
-                   setup: "git fetch -q && git checkout -q -f origin/main",
-                   tools: ["msvc"] } ]
+    spec     host      what ssh is given: a name of '~/.ssh/config', a
+                       machine, 'user@machine'
+             root      where the project stands on the host
+             key       the identity file; 'port'; 'system' ('windows-amd64';
+                       asked of the host where absent)
 
-    keys     host      'user@machine' (required)
-             root      where the tree stands on the host (required)
-             key       the identity file hwut's key is in; 'port'; 'system'
-                       ('windows-amd64'; asked of the host where absent)
-             check, setup, launch, shutdown, teardown
-                       the scripts every kind takes ('platform.py'), run
-                       THERE, in 'root'. 'setup' is where the code to
-                       test is brought (U-58): one particularity among
-                       others, no key of its own (ruled 2026-12-10)
-
-    check     'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes host exit':
-              the host answers, the key is taken, the host key known --
-              NOT AVAILABLE, else (U-32: never a password, never a new
-              host key accepted)
-    setup     the host's system ('uname -sm', or Windows' '%OS%
-              %PROCESSOR_ARCHITECTURE%'); 'root' made there where it is
-              not; its packed daemon from the cache
-              (daemon_cache.py; fetched from PyPI where missing) -- NOT
-              PROVIDED where none is to be had; sent to
-              '.hwut/daemon/<version>/' in the host's home where the copy
-              there answers another sha256; then the entry's 'setup'
-              there -- NOT PROVIDED where it fails
-    launch    'ssh -T host <daemon> --self <name>'; the wire as for every
-              host (daemon_talk.py)
-    run_part  in 'root' there, the near run's command line
-    shutdown  'platform.shutdown', the connection closed
-    teardown  the entry's 'teardown' there, where it states one
+    fault_of_login()   'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes
+                       host exit': the host answers, the key is taken, the
+                       host key known. Never a password, never a new host key
+                       accepted (U-32)
+    fault_of_daemon()  the host's system ('uname -sm', or Windows' '%OS%
+                       %PROCESSOR_ARCHITECTURE%'); its packed daemon from the
+                       cache (daemon_cache.py); sent to
+                       '.hwut/daemon/<version>/' in the host's home where the
+                       copy there answers another sha256
+    fault_of_root()    'root' made there where it is not
 
 WHAT STAYS THERE: the OUT files of the far runs -- the records come home
 and are booked here, the OUT is the host's.
@@ -46,56 +31,23 @@ ______________________________________________________________________________
 import subprocess
 
 from .daemon_cache import daemon_of, program_name, sha256_of, system_of
-from .daemon_talk  import DaemonTalk
-from .platform     import (CStepResult, E_PlatformFailure, Platform,
-                           program_path,
-                           STEP_KEY_TUPLE)
+from .platform     import program_path
 
-KEY_TUPLE    = ("host", "root", "key", "port", "system") + STEP_KEY_TUPLE
-REQUIRED     = ("host", "root")
 #  HOW LONG ONE SSH COMMAND OF A STEP MAY TAKE; sending the daemon the
 #  longer.
 COMMAND_SEC  = 60
 SEND_SEC     = 1800
 
 
-class Ssh(DaemonTalk, Platform):
-    """A remote host reached by ssh. 'system' is the host's, once setup
-    found it; 'program' the daemon's path there, relative to its home."""
-    KIND      = "ssh"
-    KEY_TUPLE = KEY_TUPLE
+class Ssh:
+    """A host reached by ssh. 'system' is the host's, once it was asked;
+    'program' the daemon's path there, relative to its home."""
 
-    def __init__(self, name, spec, root=None):
-        super().__init__(name, spec, root)
+    def __init__(self, name, spec):
+        self.name    = name
+        self.spec    = spec
         self.system  = spec.get("system")
         self.program = None
-
-    @classmethod
-    def entry_faults(cls, name, spec):
-        """
-        RETURN: tuple of (str, str), one (key, text) per fault of an 'ssh'
-                entry's own keys: a key not in 'KEY_TUPLE', a value that is
-                no non-empty string ('port' may be a number), 'host' or
-                'root' missing. Empty, where the entry reads.
-        """
-        fault_list = []
-        for key, value in spec.items():
-            if key in ("name", "kind", "tools"): continue
-            if key not in KEY_TUPLE:
-                fault_list.append((key, "platform '%s': key '%s' is not an "
-                                        "'ssh' key -- %s"
-                                        % (name, key, ", ".join(KEY_TUPLE))))
-            elif key == "port" and isinstance(value, int): continue
-            elif key in STEP_KEY_TUPLE: continue
-            elif not isinstance(value, str) or not value.strip():
-                fault_list.append((key, "platform '%s': key '%s' wants a "
-                                        "text" % (name, key)))
-        for key in REQUIRED:
-            if key not in spec:
-                fault_list.append(("kind", "platform '%s': key '%s' missing "
-                                           "-- an 'ssh' host needs 'host' "
-                                           "and 'root'" % (name, key)))
-        return tuple(fault_list + cls.script_faults(name, spec))
 
     # -- ssh ------------------------------------------------------------
     def ssh_argv(self, *word_tuple, tty_f=False):
@@ -148,62 +100,41 @@ class Ssh(DaemonTalk, Platform):
         return ("cd /d \"%s\" && %s" if self.windows_f() else
                 "cd '%s' && %s") % (self.spec["root"], command)
 
-    # -- the steps --------------------------------------------------------
-    def _check(self):
-        """
-        RETURN: CStepResult, passed where the host answers ssh with the
-                key, its host key known; failed NOT_AVAILABLE, else, the
-                last line ssh said.
-        """
+    # -- what a host needs -------------------------------------------------
+    def fault_of_login(self):
+        """RETURN: None, where the host answers ssh with the key, its host key
+        known; str, else: the last line ssh said."""
         code, output = self._ran(self.ssh_argv("exit"))
-        if code == 0: return CStepResult.passed()
-        return CStepResult.failed(
-            E_PlatformFailure.NOT_AVAILABLE,
-            "host '%s' does not answer on ssh with the key, or its host key "
-            "is not known: %s" % (self.spec["host"], _last(output)))
+        if code == 0: return None
+        return "'%s' does not answer on ssh with the key, or its host key " \
+               "is not known: %s" % (self.spec["host"], _last(output))
 
-    def _setup(self, write=None, log=None):
-        """
-        RETURN: CStepResult, passed where the host's daemon of this hwut
-                stands there (sent where it differed) and 'root' exists;
-                failed NOT_PROVIDED, else -- what failed and the remedy.
-                The entry's 'setup' runs after it (platform.py).
-        """
+    def fault_of_daemon(self):
+        """RETURN: None, where the daemon of this hwut stands on the host now,
+        sent where it differed; str, else: what failed and the remedy."""
         import hwut.adm.version as version
         if not self.system:
             fault = self._asked_system()
-            if fault is not None: return _unprovided(fault)
+            if fault is not None: return fault
         local, fault = daemon_of(version.string, self.system)
-        if local is None: return _unprovided(fault)
+        if local is None: return fault
         directory    = ".hwut/daemon/%s" % version.string
         self.program = "%s/%s" % (directory, program_name(self.system))
-        code, output = self._ran(self.ssh_argv(self._program_word(),
+        code, output = self._ran(self.ssh_argv(self.program_word(),
                                                "--sha256"))
-        if code != 0 or output.strip() != sha256_of(local):
-            fault = self._sent(local, directory)
-            if fault is not None: return _unprovided(fault)
+        if code == 0 and output.strip() == sha256_of(local): return None
+        fault = self.sent(local, directory, self.program)
+        return None if fault is None else "the daemon %s" % fault
+
+    def fault_of_root(self):
+        """RETURN: None, where 'root' stands on the host now; str, else."""
         root = self.spec["root"]
         code, output = self._ran(self.ssh_argv(
                            'if not exist "%s" mkdir "%s"' % (root, root)
                            if self.windows_f() else "mkdir -p '%s'" % root))
-        if code != 0:
-            return _unprovided("'root' %s could not be made on host '%s': %s"
-                               % (root, self.spec["host"], _last(output)))
-        return CStepResult.passed()
-
-    def _launch(self, instance):
-        """RETURN: CStepResult, passed where the daemon started over ssh
-        answered with this hwut's identity; NOT_LAUNCHABLE, else."""
-        fault = self._started(self.ssh_argv(self._program_word(),
-                                            "--self", self.name))
-        if fault is None: return CStepResult.passed()
-        return CStepResult.failed(E_PlatformFailure.NOT_LAUNCHABLE, fault)
-
-    def _shutdown(self, instance):
-        """RETURN: CStepResult, passed: the daemon told to end, the
-        connection closed."""
-        self._said_goodbye()
-        return CStepResult.passed()
+        if code == 0: return None
+        return "'root' %s could not be made on host '%s': %s" \
+               % (root, self.spec["host"], _last(output))
 
     def _script_ran(self, command, timeout):
         """RETURN: (int, str), the exit status and output of 'command'
@@ -215,12 +146,8 @@ class Ssh(DaemonTalk, Platform):
         """RETURN: str, "host '<host>'": a script runs there."""
         return "host '%s'" % self.spec["host"]
 
-    def far_directory(self, directory):
-        """RETURN: str, the entry's 'root': the tree's place there."""
-        return self.spec["root"]
-
     # -- helpers ----------------------------------------------------------
-    def _program_word(self):
+    def program_word(self):
         """RETURN: str, the daemon's path there as the host's shell takes
         it: relative to the home, backslashes on Windows."""
         return self.program.replace("/", "\\") if self.windows_f() \
@@ -239,36 +166,38 @@ class Ssh(DaemonTalk, Platform):
             word_list = output.split()
         if code != 0 or len(word_list) != 2 or "%" in output:
             return ("host '%s' did not say what system it is ('uname -sm', "
-                    "'%%OS%% %%PROCESSOR_ARCHITECTURE%%'); the entry may "
-                    "state 'system' (e.g. 'windows-amd64')"
+                    "'%%OS%% %%PROCESSOR_ARCHITECTURE%%')"
                     % self.spec["host"])
         self.system = system_of(*word_list)
         return None
 
-    def _sent(self, local, directory):
-        """RETURN: None, where the daemon 'local' stands in 'directory' of
-        the host's home now, executable; str, else: why not."""
+    def sent(self, local, directory, target):
+        """RETURN: None, where the file 'local' stands at 'target' in
+        'directory' of the host's home now, executable; str, else: why
+        not."""
         make = ('if not exist "%s" mkdir "%s"' % ((directory.replace(
                     "/", "\\"),) * 2) if self.windows_f() else
                 "mkdir -p '%s'" % directory)
         code, output = self._ran(self.ssh_argv(make))
         if code == 0:
-            code, output = self._ran(self.scp_argv(local, self.program),
+            code, output = self._ran(self.scp_argv(local, target),
                                      timeout=SEND_SEC)
         if code == 0 and not self.windows_f():
-            code, output = self._ran(self.ssh_argv("chmod +x '%s'"
-                                                   % self.program))
+            code, output = self._ran(self.ssh_argv("chmod +x '%s'" % target))
         if code == 0: return None
-        return "the daemon could not be sent to host '%s': %s" \
-               % (self.spec["host"], _last(output))
+        return "could not be sent to host '%s': %s" % (self.spec["host"],
+                                                       _last(output))
+
+
+    def removed(self, directory):
+        """RETURN: None. 'directory' of the host's home is gone; where that
+        failed, it stays."""
+        self._ran(self.ssh_argv(
+            'rmdir /s /q "%s"' % directory.replace("/", "\\")
+            if self.windows_f() else "rm -rf '%s'" % directory))
 
 
 def _last(output):
     """RETURN: str, the last line of 'output' with text; 'no output'."""
     return next((line.strip() for line in reversed(output.splitlines())
                  if line.strip()), "no output")
-
-
-def _unprovided(text):
-    """RETURN: CStepResult, failed NOT_PROVIDED with 'text'."""
-    return CStepResult.failed(E_PlatformFailure.NOT_PROVIDED, text)

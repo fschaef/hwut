@@ -1,0 +1,10 @@
+$ hwut.run hosts.conf   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, 1 skip, <t>
+    NOTE: host 'pc-lab3' NOT FUNCTIONAL (active): it fell silent: no heartbeat for 3 s, or the wire closed; 1 case(s) skipped, not booked; take it out: '--exclude-host pc-lab3'.
+    b's record here: no row
+    b's OUT here:    False
+    b's OUT there:   False
+    sent: sent .hwut/daemon/<v>/hwut-daemon
+SUCCESS: a host's part runs there and is booked here.
+<hwut-end>

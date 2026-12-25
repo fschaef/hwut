@@ -1,4 +1,4 @@
-$ --exclude-local --toolbox linux
+$ --exclude-toolbox local --toolbox linux
     launch   cage       UNPREPARED of toolbox linux, asked for iverilog, ghdl
     on cage   both/TEST test-d.sh
     on cage   linux/TEST test-b.sh

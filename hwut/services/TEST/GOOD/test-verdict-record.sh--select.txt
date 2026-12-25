@@ -1,5 +1,5 @@
 ## the verdict file: 0.0 gone, 0.1 FAIL
-## TMP/hwut-verdicts.csv
+## BOOK/hwut-verdicts.csv
     | run;variant;verdict;revision;hwut;env;report;time;check
     | 0.1;;false;r1;<hwut>;local,local;not-equivalent;<time>;<check>
 ## --untested

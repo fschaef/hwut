@@ -11,17 +11,22 @@ import sys
 import textwrap
 
 from   ..._exit import E_ExitCode, guarded
+from   ..        import hosts_word
 from   ._line   import read
+from ....engine.orchestrator.exploration.hosts_conf import HostsRefused
 from ....engine.orchestrator.exploration.tools_conf import (HERE,
                                                             TOOLS_CONF_NAME,
                                                             tool_db_of)
 from ....engine.orchestrator.plan.toolbox import defined_of
 
-USAGE = "usage: hwut.tools.list [<tool>...] [--help]"
+USAGE = "usage: hwut.tools.list [<hosts file>] [<tool>...] [--help]"
 HELP = """hwut.tools.list -- the toolboxes, their tools, and who holds a tool
 
     hwut.tools.list             every toolbox, then every tool
     hwut.tools.list <tool>...   those tools alone
+    hwut.tools.list <hosts file> ...
+                                the same, and the host that each toolbox is
+                                on, as 'hwut.run <hosts file>' takes them
 
     A TOOLBOX ('toolboxes' in 'HWUT_ROOT/setup.conf') is a promise: its tools
     are there. A tool that holds others -- a container -- promises what it
@@ -30,6 +35,7 @@ HELP = """hwut.tools.list -- the toolboxes, their tools, and who holds a tool
 
     Per tool: what it is, then who promises it -- 'local (here)', 'linux
     (in hwut-dev)' -- in the order they are asked, and its call at each place.
+    'jobs' is how many cases use it at a time, where that is bounded.
     Nothing is started: whether a tool answers now is 'hwut.tools.probe'; who
     needs it is 'hwut.tools.dependencies'."""
 """The page of '--help'."""
@@ -41,8 +47,7 @@ def promise_list(defined, name):
     of the definitions 'defined'."""
     found = []
     for box, spec in defined:
-        for source, tool_tuple in spec.get(
-                "source_tuple", ((box, tuple(spec.get("tools", ()))),)):
+        for source, tool_tuple in spec["source_tuple"]:
             if name in tool_tuple: found.append((box, source))
     return found
 
@@ -76,12 +81,10 @@ def _box_line_list(defined, tool_db):
     """RETURN: list of str, the toolboxes and what each names."""
     line_list = ["TOOLBOXES, in the order they are asked"]
     for box, spec in defined:
-        line_list.append("    %s" % box)
-        for source, tool_tuple in spec.get(
-                "source_tuple", ((spec.get("kind", ""),
-                                  tuple(spec.get("tools", ()))),)):
-            head = "here" if source == HERE else "in %s" % source \
-                   if source in tool_db else source
+        line_list.append("    %s" % box if spec["host"] == HERE
+                         else "    %s, on host '%s'" % (box, spec["host"]))
+        for source, tool_tuple in spec["source_tuple"]:
+            head = "here" if source == HERE else "in %s" % source
             line_list += textwrap.wrap("%s: %s" % (head,
                                                    ", ".join(tool_tuple)),
                                        78, initial_indent=" " * 8,
@@ -98,6 +101,8 @@ def _tool_line_list(defined, tool_db, name):
                               subsequent_indent=" " * 19) \
                 or ["    %s" % name]
     found = promise_list(defined, name)
+    if tool_db.get(name) is not None and tool_db[name].jobs is not None:
+        line_list.append("%19sjobs: %i" % ("", tool_db[name].jobs))
     if tool_db.get(name) is not None and tool_db[name].held_tuple:
         line_list += textwrap.wrap(
             "holds: " + ", ".join(held.name
@@ -120,11 +125,19 @@ def main(argv=None, write=None):
             of the line is not taken; FAULT where 'tools.conf' does not read.
     """
     if write is None: write = print
-    code, root, name_list, _ = read(sys.argv[1:] if argv is None else argv,
-                                    "hwut.tools.list", USAGE, HELP, write)
-    if code is not None: return code
+    try:
+        hosts_file, argv = hosts_word.split(sys.argv[1:] if argv is None
+                                            else argv)
+        code, root, name_list, _ = read(argv, "hwut.tools.list", USAGE, HELP,
+                                        write)
+        if code is not None: return code
+        hosts = None if hosts_file is None \
+                else hosts_word.read(hosts_file, root)
+    except HostsRefused as refusal:
+        write("REFUSED: %s" % refusal)
+        return E_ExitCode.REFUSED
     tool_db = tool_db_of(root)[0]
-    defined = defined_of(root)
+    defined = defined_of(root, hosts)
     if not name_list:
         for line in _box_line_list(defined, tool_db): write(line)
         write("")

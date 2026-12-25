@@ -83,7 +83,7 @@ INHERITABLE_FIELD_TUPLE = ("app_defaults", "language_setup", "ignore",
                            "admit",
                            "test_directory",
                            "free_disk_min_mb",
-                           "script_caps", "platform_tuple",
+                           "script_caps",
                            "toolbox_tuple",
                            "requires_tuple", "feature_name_db")
 LOCAL_FIELD_TUPLE       = ("on_entry", "on_exit", "on_before_test",
@@ -101,8 +101,6 @@ ROOT_CONF_ONLY_REASON_DB = {
                       "tree it stands",
     "free_disk_min_mb": "the floor is a property of the DISK, not of a "
                       "directory: every case on it shares one (D-24)",
-    "platform_tuple": "it is defined once, in the project's root; below it "
-                      "a conf says 'tools: [ <tool> ]' (intend/26 o-53)",
     "toolbox_tuple":  "the toolboxes are defined once, in the project's "
                       "root; below it a conf says 'tools: [ <tool> ]' "
                       "(intend/63 H-32)",
@@ -132,7 +130,6 @@ def root_only_fault(name, conf_name, position):
 #  field sends the reader looking for a word that is not in his file.
 KEY_OF_FIELD = {"target_db":      "target",
                 "language_setup": "language-setup",
-                "platform_tuple": "platform",
                 "toolbox_tuple":  "toolboxes",
                 "requires_tuple": "tools",
                 "feature_source": "requirements.source",

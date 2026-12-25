@@ -1,4 +1,4 @@
-# vut-register 5 generation:273 apps:35 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=19,29=7,30=7,31=5,32=5,33=3,34=4
+# vut-register 5 generation:289 apps:36 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=19,29=7,30=7,31=5,32=5,33=3,34=4,35=3
 test;choice;stain;test_id;choice_id
 test-amend.py;conf;;12;0
 ;languages;;12;1
@@ -34,6 +34,9 @@ test-explorer.py;carriers;;3;0
 test-feature_relation.py;block;;13;0
 ;names;;13;8
 ;tree;;13;4
+test-hosts_conf.py;faults;;35;1
+;reads;;35;0
+;told;;35;2
 test-interview.py;block;;4;0
 ;memo;;4;2
 ;procsitter;;4;4
@@ -44,24 +47,12 @@ test-output.sh;cycle;;5;0
 ;declare;;5;1
 ;forgotten;;5;2
 ;refuse;;5;3
-test-platform.py;bare-name;;19;5
-;bubble;;19;1
-;empty;;19;4
-;engine-unknown;;19;13
+test-platform.py;bubble;;19;1
 ;gone;;19;18
-;image-missing;;19;12
-;key-unknown;;19;11
-;kind-missing;;19;9
-;kind-unknown;;19;10
-;name-doubled;;19;7
-;name-missing;;19;6
-;not-list;;19;3
 ;reads;;19;0
 ;requires;;19;15
 ;root-only;;19;2
-;tools;;19;16
 ;tools-faults;;19;17
-;value-no-string;;19;14
 test-printer.py;directory;;6;0
 ;faults;;6;1
 ;file;;6;2

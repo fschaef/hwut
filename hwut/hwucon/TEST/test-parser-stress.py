@@ -21,10 +21,10 @@
 ______________________________________________________________________________
 
 PURPOSE: The reference parser ('hwut/hwucon/parser.py') challenged
-         beyond the hand-written cases of its own page
-         ('support/test_writing/python/TEST/test-hwucon.py'): many
+         beyond the hand-written cases of its own pages
+         ('support/test_writing/python/TEST/test-<subject>.py'): many
          texts, made by rule, each property counted. The ports are held
-         to that page by link; this one is the reference's alone.
+         to those pages by link; this one is the reference's alone.
 
 CHOICES: scale       big texts end within a bound: 30 s; a string's
                      characters within 1 s

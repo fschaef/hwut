@@ -192,7 +192,7 @@ is an action demanded of it. 'execute' says how it is called for that action.
 
     TOOLS
         tools       the tools this test -- or this choice -- needs beyond
-                    its language's and its directory's (section 15): names
+                    its language's and its directory's (section 16): names
                     of 'HWUT_ROOT/tools.conf'. A case of which a tool is not
                     to be had is skipped, named, never booked
                     (plan/place.py 'place_of'). 'requires' is refused.
@@ -1155,14 +1155,26 @@ ______________________________________________________________________________
     read_tools(text, file, ...)   -> the same, of a text
 
 'HWUT_ROOT/tools.conf' defines what a test may ask for: per tool its 'doc',
-its 'probe' (how one sees that it is there), its 'call', the scripts that
-make it ready once per run, and the tools it holds -- a container is a tool
-that holds tools. The head of the module gives the form. The variables of
+its 'probe' (how one sees that it is there), its 'call', its 'jobs' (how
+many cases use it at a time; a deploy has it alone to its last test), the
+scripts that make it ready once per run, and the tools it holds -- a container
+is a tool that holds tools, a board one with a "$( )" as probe and 'jobs: 1'. The head of the module gives the form. The variables of
 hwut in it stay as written (CText).
 
 ______________________________________________________________________________
 
-15  A TOOL BY ITS NAME -- 'variables.py'
+15  THE HOSTS OF A RUN -- 'hosts_conf.py'
+______________________________________________________________________________
+
+    told_f(path)                 -> bool, the word of a command line is one
+    hosts_of(path, toolboxes)    -> CHosts; HostsRefused with every fault
+
+The hosts file is no part of the project: 'hwut.run <file>' names it. It says
+which hosts there are -- login, 'root', 'jobs', the scripts of the bring-up --
+and which toolbox is on which. The head of the module gives the form.
+______________________________________________________________________________
+
+16  A TOOL BY ITS NAME -- 'variables.py'
 ______________________________________________________________________________
 
     # HWUT_ROOT/setup.conf    who has it

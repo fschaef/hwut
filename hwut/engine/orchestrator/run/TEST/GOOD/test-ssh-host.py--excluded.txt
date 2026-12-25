@@ -1,0 +1,13 @@
+$ hwut.run hosts.conf --exclude-host pc-lab3   [exit 0]
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+$ hwut.run hosts.conf --exclude-host=local   [exit 0]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+$ hwut.run hosts.conf --exclude-host=pc-lab9   [exit 0]
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, <t>
+    NOTE  '--exclude-host pc-lab9': the hosts file names no such host
+SUCCESS: a host's part runs there and is booked here.
+<hwut-end>

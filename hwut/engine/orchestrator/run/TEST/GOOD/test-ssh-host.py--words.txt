@@ -1,0 +1,23 @@
+$ hwut.run hosts.conf hosts-2.conf   [exit 2]
+    REFUSED: two hosts files, 'hosts.conf' and 'hosts-2.conf' => one
+$ hwut.run hosts-3.conf   [exit 2]
+    REFUSED: hosts-3.conf:2:1: VOCABULARY: host 'pc-lab3': 'password' is no key => user, port, key, root, jobs, setup, launch, shutdown, teardown
+             hosts-3.conf:4:13: VOCABULARY: toolbox 'lab' names the host 'pc-lab9'; 'hosts { }' does not define it
+$ hwut.run hosts-4.conf   [exit 2]
+    REFUSED: hosts-4.conf:2:1: SYNTAX: unterminated object: '}' missing
+$ hwut.run test-b* hosts.conf   [exit 0]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, 1 skip, <t>
+    NOTE  the selection is empty: no test case answers the wish
+$ hwut.run hosts.conf   [exit 0]
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, <t>
+    NOTE  toolbox 'lab' on 'pc-lab3'; 'local' not used yet (intend/63 S-5)
+$ hwut.run    [exit 1]
+    SKIP  test-a.sh ............................................. spec [FAIL]
+    SKIP  test-b.sh ............................................. spec [FAIL]
+    RESULTS: 0 ok, 2 fail, <t>
+    ERROR HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'lab': a host stands in the hosts file now => hosts { pc-lab3 { user: "ci", root: "work" } }, toolboxes { <name>: [ "pc-lab3" ] }; hwut.run <file>
+SUCCESS: a host's part runs there and is booked here.
+<hwut-end>

@@ -1,0 +1,2 @@
+A tool may bound its use: 'jobs: <n>' in 'HWUT_ROOT/tools.conf' is how many cases use it at a time -- a board's one, a licence's few. A test and a handler that need it hold one of its jobs, a build none; all the jobs that one needs are taken at once or none. An application whose deploy sets the tool up has it alone from the deploy to its last test; a dependency that needs the tool in between is refused.
+Ruled 2026-12-24 and 2026-12-25; intend/63 H-28, spec/63 D-18, D-19.

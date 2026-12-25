@@ -20,6 +20,8 @@ PURPOSE: 'HWUT_ROOT/tools.conf' READ -- what a tool is, how one sees that it
     probe     a name, a list, or a "$( )"     MANDATORY: is it there?
     doc       text                            MANDATORY at the top level
     call      words, no "$( )"                how it is started
+    jobs      a number >= 1                   how many cases use it at the same
+                                              time; without it no bound (H-28)
     setup, launch                             a "$( )": once per run, before
     shutdown, teardown                        the first case, after the last
     tools     { <name> { probe, doc, call } } what the tool holds
@@ -47,7 +49,8 @@ TOOLS_CONF_NAME  = TOOLS_FILE_NAME
 
 #  THE SCRIPTS A TOOL MAY STATE, in the order they are taken.
 SCRIPT_KEY_TUPLE = ("setup", "launch", "shutdown", "teardown")
-KEY_TUPLE        = ("probe", "doc", "call") + SCRIPT_KEY_TUPLE + ("tools",)
+KEY_TUPLE        = ("probe", "doc", "call", "jobs") + SCRIPT_KEY_TUPLE \
+                   + ("tools",)
 HELD_KEY_TUPLE   = ("probe", "doc", "call")
 
 #  A TOOL'S NAME stands in '%{call.<name>}' and in lists: one bare word.
@@ -72,6 +75,8 @@ class CTool:
     script_db:     tuple        = ()     # of (script key, CText of the
                                          # line inside its '$( )')
     held_tuple:    tuple        = ()     # of CTool, what it holds
+    jobs:          int | None   = None   # how many cases use it at the same
+                                         # time; None: no bound
 
     def script(self, key):
         """RETURN: CText, the line of the script 'key' ('launch');
@@ -134,16 +139,17 @@ def read_tools(text, file, **reading):
     system decides what '@OS.<SYSTEM> { }' adapts.
     """
     document, parse_fault_list = read_text(text, file, **reading)
-    reader = _Reader(file)
+    reader = Reader(file)
     for fault in parse_fault_list:
         reader.fault(E_FaultKind[fault.kind.name], fault.position,
                      fault.message)
     return reader.tool_db(document, KEY_TUPLE, ""), reader.fault_list
 
 
-class _Reader:
+class Reader:
     """Turns the tree of a 'tools.conf' into CTool records; what does not
     read is a Fault in 'fault_list', and its tool is left out."""
+    NAME_DB = variables.NAME_DB        # key -> the variables it knows
 
     def __init__(self, file):
         self.file       = file
@@ -200,11 +206,15 @@ class _Reader:
                      script_db     = tuple((key, found[key])
                                            for key in SCRIPT_KEY_TUPLE
                                            if key in found),
-                     held_tuple    = found.get("tools", ()))
+                     held_tuple    = found.get("tools", ()),
+                     jobs          = found.get("jobs"))
 
     def _refused_key(self, inner, said, key_tuple, holder):
         """RETURN: None. The fault of a key no tool states there."""
-        if holder and inner.key in KEY_TUPLE:
+        if inner.key == "at_once":
+            text = "%s: 'at_once' is 'jobs' now => jobs: %s" \
+                   % (said, getattr(inner.node, "value", 1))
+        elif holder and inner.key in KEY_TUPLE:
             text = "%s: '%s' belongs to the tool that holds it: a held " \
                    "tool states %s" % (said, inner.key, ", ".join(key_tuple))
         else:
@@ -225,8 +235,16 @@ class _Reader:
     def _line(self, entry, said):
         """RETURN: CText, the line inside the one '$( )' of 'entry';
         None, a fault, where its value is no such call."""
-        text = self._text(entry, said)
-        if text is None: return None
+        return self._line_at(entry.node, entry, said)
+
+    def _line_at(self, node, entry, said):
+        """RETURN: CText, the line inside the one '$( )' that is the value of
+        'node', which stands under 'entry'; None, a fault, else."""
+        text = getattr(node, "value", None)
+        if not isinstance(text, str) or not text.strip():
+            return self.fault(E_FaultKind.TYPE, entry.key_position,
+                              "%s: '%s' must be a text, not empty"
+                              % (said, entry.key))
         try:
             line = call_line(text, chain_f=False)
         except command.CommandRefused as refusal:
@@ -243,7 +261,7 @@ class _Reader:
         text = CText(line)
         try:
             command.word_list(line)
-            refusal = variables.unknown_text(entry.key, text)
+            refusal = variables.unknown_text(entry.key, text, self.NAME_DB)
         except command.CommandRefused as error:
             refusal = "'%s': %s" % (entry.key, " ".join(str(error).split()))
         if refusal is None: return text
@@ -280,6 +298,15 @@ class _Reader:
                    "one \"$( )\"" % said)
         return (), None
 
+    def _jobs(self, entry, said):
+        """RETURN: int, how many cases may use the tool at the same time;
+        None, a fault, where the value is no number >= 1."""
+        value = getattr(entry.node, "value", None)
+        if isinstance(value, int) and not isinstance(value, bool) \
+           and value >= 1: return value
+        return self.fault(E_FaultKind.TYPE, entry.key_position,
+                          "%s: 'jobs' is a number >= 1" % said)
+
     def _tools(self, entry, said):
         """RETURN: tuple of CTool, what the tool holds."""
         if isinstance(entry.node, ObjectNode):
@@ -291,9 +318,10 @@ class _Reader:
         return ()
 
 
-_KEY_READER_DB = dict({key: _Reader._line for key in SCRIPT_KEY_TUPLE},
-                      probe=_Reader._probe, doc=_Reader._text,
-                      call=_Reader._call, tools=_Reader._tools)
+_KEY_READER_DB = dict({key: Reader._line for key in SCRIPT_KEY_TUPLE},
+                      probe=Reader._probe, doc=Reader._text,
+                      call=Reader._call, jobs=Reader._jobs,
+                      tools=Reader._tools)
 _WHY_DB = {
     "probe": "how does one see that it is there?",
     "doc":   "what is it?",

@@ -12,6 +12,8 @@
 #         gone     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #         build    { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.plan.one_cast"] }
 #         play     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
+#         slow     { requirements: ["engine.orchestrator.run.setup_note"] }
+#         by-hand  { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #     }
 # }
 #
@@ -57,6 +59,11 @@ build     a case that is built takes 'make' from the rig by its call; its
 play      'hwut.play': where each tool is taken from, the call as it runs; a
           tool that is silent, and a rig that does not start: ERROR, exit 2,
           nothing left standing.
+slow      a 'setup' that takes 3 s: 'SETUP:' with the first line that it
+          wrote, once, in a run and in a play (spec/63 D-22).
+by-hand   'hwut.play' and 'hwut.tools.probe' end what they began: setup,
+          launch, shutdown, teardown (D-23). MEASURED before (3e7a8442):
+          neither called 'teardown'.
 ______________________________________________________________________________
 """
 import os
@@ -78,6 +85,8 @@ word=$1; run=$2
 case $word in
     probe)    test ! -e no-rig || { echo "no rig" >&2; exit 1; } ;;
     setup)    test ! -e no-setup || { echo "disk full" >&2; exit 3; }
+              test ! -e slow || { echo "fetching image 'rig'"; sleep 3
+                                  echo "fetched"; }
               test ! -e stale || echo "NOTE: nothing new to be had" ;;
     launch)   test ! -e no-launch || { echo "no room" >&2; exit 5; }
               : > "up-$run" ;;
@@ -155,9 +164,11 @@ def two(root):
           "ghdl called with [-r x]")
 
 
-def face(root, name, *word_tuple, where="", keep_re=None):
+def face(root, name, *word_tuple, where="", keep_re=None, slow_f=False):
     """RETURN: None. The face 'name' called in 'where' below 'root', the
-    lines that say what happened; then the calls the rig got meanwhile."""
+    lines that say what happened; then the calls the rig got meanwhile.
+    'SETUP: tool ...' is said by a host that is slow: shown where 'slow_f'
+    asks for it."""
     log = os.path.join(root, "rig.log")
     if os.path.exists(log): os.remove(log)
     done = subprocess.run(
@@ -180,7 +191,8 @@ def face(root, name, *word_tuple, where="", keep_re=None):
     keep_re = keep_re or r"(END |RESULTS:|NOTE|REFUSED|ERROR|\s+tool |\s+--)"
     for line in (done.stdout + done.stderr).splitlines():
         if re.match(keep_re, line) and "verdicts for" not in line \
-           and "REGISTERED" not in line:
+           and "REGISTERED" not in line \
+           and (slow_f or not line.startswith("SETUP: tool")):
             print("    %s" % shown(line))
     line_list = open(log).read().splitlines() if os.path.exists(log) else []
     print("    the rig was told: %s"
@@ -295,12 +307,38 @@ def play(root):
          keep_re=_PLAY_RE)
 
 
+def slow(root):
+    """RETURN: None. See the head of this file."""
+    two(root)
+    _written(root, "slow", "")
+    face(root, "run", *_RUN, keep_re=r"(SETUP|RESULTS)", slow_f=True)
+    face(root, "play", "--plain", "test-g.sh", where="gcc/TEST",
+         keep_re=_PLAY_RE, slow_f=True)
+
+
+def by_hand(_root):
+    """RETURN: None. See the head of this file."""
+    root = tree('local: ["server"]')
+    _test(root, "s", "test-s.sh", 'tools: ["server"]', "here")
+    face(root, "play", "--plain", "test-s.sh", where="s/TEST",
+         keep_re=_PLAY_RE)
+    remove_tree(root)
+    root = tree()
+    _written(root, "HWUT_ROOT/tools.conf", _TOOLS.replace(
+        "shutdown %{run} )\"\n         tools", "shutdown %{run} )\"\n"
+        "         teardown: \"$( sh %{root}/rig.sh teardown )\"\n"
+        "         tools"))
+    face(root, "tools.probe", "gcc", keep_re=r".*(rig|gcc)")
+    remove_tree(root)
+
+
 if __name__ == "__main__":
     ROOT = tree()
     try:
         {"held": held, "here": here, "silent": silent,
          "elsewhere": elsewhere, "failing": failing, "noted": noted,
-         "gone": gone, "build": build, "play": play}[sys.argv[1]](ROOT)
+         "gone": gone, "build": build, "play": play,
+         "slow": slow, "by-hand": by_hand}[sys.argv[1]](ROOT)
     finally:
         remove_tree(ROOT, ignore_errors=True)
     print("<hwut-end>")

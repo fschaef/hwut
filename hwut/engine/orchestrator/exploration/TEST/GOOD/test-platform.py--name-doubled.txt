@@ -1,6 +1,0 @@
-HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", role: "host", image: "hwut-dev", recipe: "../adm/container/Containerfile" }, { name: "linux", kind: "container", role: "host", image: "hwut-dev", recipe: "../adm/container/Containerfile" } ] }
-    TEST         toolbox_tuple=None
-                 platform_tuple=None
-                 runs not: 1 conf fault(s)
-    FAULT HWUT_ROOT/setup.conf:2:131: VOCABULARY: platform 'linux' named twice
-<hwut-end>

@@ -1,0 +1,2 @@
+Another host runs a case only where 'root' there holds the revision of this run: its daemon asks with the calls that answered here, after the host's 'setup'. Another revision, changed files, no answer, or local changes here: nothing runs there. A revision named by hand -- 'LUCA' -- is not checked.
+Ruled 2026-12-25; spec/63 D-32.

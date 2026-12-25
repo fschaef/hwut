@@ -833,3 +833,35 @@ COST      The 27 older choices still stand in one page per language: the
           -- and overlaps with the new page in 'reads', 'variants', 'faults'.
 GRAVEYARD Two more choices, 'tables' and 'table-faults', in 'test-hwucon':
           built for ten ports and taken out again on the ruling above.
+
+T-40  THE 27 CHOICES STAND IN SIX PAGES BY SUBJECT, IN EVERY LANGUAGE (2026-12-25)
+PROBLEM   T-39 left 27 choices in one page 'test-hwucon' per language, beside
+          'test-tables'.
+DECISION  Ruled 2026-12-25 (grouping (a)): 'test-values', 'test-structure',
+          'test-relations', 'test-variants', 'test-faults', 'test-access';
+          the faults of a subject stand with their subject, and
+          'test-access' holds how a parser hands its data over. The table of
+          pages and choices: README of 'hwut/hwucon', 'A PAGE HAS ONE SUBJECT'.
+          NO GOOD CONTENT MOVED AND NO PARSER WAS TOUCHED. A page of a port is
+          the old page with what it does not need taken out; nothing in it
+          was written anew. GOOD files, links and registers moved through
+          hwut alone: 'hwut.rename' for 'test-hwucon' -> 'test-values', and
+          for each of the 20 choices that left it 'hwut.play', 'hwut.accept',
+          'hwut.good.rebase', 'hwut.remove' in the reference, 'hwut.good.link'
+          and 'hwut.remove' in a port.
+          MEASURED 2026-12-25: the set of (choice, content of its GOOD) of the
+          reference is the same before and after, 27 of 27; each of the 432
+          links of the ports names the reference text of its own page and
+          choice; every port, built with the tools on the host, prints all 27
+          byte for byte.
+COST      1. hwut carries no choice from one test into another: the 20
+             choices that left the page lost their book history in seventeen
+             languages. The 7 of 'test-values' kept theirs.
+          2. All seventeen languages moved in one cut:
+             'adm/TEST/test-ports-follow.py' asks every port for a page of
+             the reference's name, so the reference could not go first.
+          3. The requirements stand as they were: one per choice in the
+             reference, one per port and page elsewhere.
+GRAVEYARD Five pages, 'values' and 'structure' as one 'syntax': fourteen
+          choices in one page again. 'positions' and 'symbol-tables' with
+          their subjects: the access would have no page.

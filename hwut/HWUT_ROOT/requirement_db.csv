@@ -1607,12 +1607,6 @@ HWUT-1605 ; engine.orchestrator.scheduler.supports_transitive
 HWUT-1606 ; engine.orchestrator.scheduler.worker_bound
 HWUT-1607 ; engine.platforms
 HWUT-1608 ; engine.platforms.imports_no_face
-HWUT-1609 ; engine.platforms.platform_availability
-HWUT-1610 ; engine.platforms.platform_container_call
-HWUT-1611 ; engine.platforms.platform_image_build
-HWUT-1612 ; engine.platforms.platform_kind_keys
-HWUT-1613 ; engine.platforms.platform_stop_ends_run
-HWUT-1614 ; engine.platforms.platform_stream_translated
 HWUT-1615 ; engine.procsitter
 HWUT-1616 ; engine.procsitter.cap_hit_ends_call_and_is_named
 HWUT-1617 ; engine.procsitter.capability_board
@@ -2269,7 +2263,6 @@ HWUT-2271 ; engine.orchestrator.plan.probe_per_system
 HWUT-2272 ; engine.orchestrator.run.board
 HWUT-2273 ; engine.orchestrator.run.caps_per_platform
 HWUT-2274 ; engine.orchestrator.run.provision_unbooked
-HWUT-2275 ; engine.orchestrator.run.remote_host
 HWUT-2276 ; engine.orchestrator.run.run_raises_ends
 HWUT-2277 ; engine.orchestrator.run.ssh_host
 HWUT-2278 ; engine.orchestrator.run.toolbox_probed
@@ -2332,10 +2325,7 @@ HWUT-2336 ; adm.support_layout_vocabulary
 HWUT-2337 ; services.lib.features.old_spellings_refused
 HWUT-2338 ; engine.platforms.host_local
 HWUT-2339 ; engine.platforms.host_ssh
-HWUT-2340 ; engine.platforms.tool_kind
 HWUT-2341 ; engine.platforms.tool_probe
-HWUT-2342 ; engine.platforms.tool_spec
-HWUT-2343 ; engine.platforms.tool_steps
 HWUT-2344 ; test_writing_support.python.hwucon_blanks
 HWUT-2345 ; auxiliary.conf_read_through_facade
 HWUT-2346 ; auxiliary.variables_filled_at_access
@@ -2363,6 +2353,9 @@ HWUT-2375 ; test_writing_support.python.hwucon_written_folded
 HWUT-2380 ; engine.bookkeeper.verdict_names_variant
 HWUT-2381 ; engine.bookkeeper.verdict_twice
 HWUT-2382 ; services.dev.container_pull
+HWUT-2383 ; engine.orchestrator.exploration.tool_jobs
+HWUT-2384 ; engine.platforms.host_probe
+HWUT-2385 ; services.dev.container_clean
 HWUT-2386 ; adm.release_records
 HWUT-2387 ; auxiliary.own_records_by_exact_place
 HWUT-2390 ; test_writing_support.bash.hwucon_tables
@@ -2381,3 +2374,9 @@ HWUT-2402 ; test_writing_support.prolog.hwucon_tables
 HWUT-2403 ; test_writing_support.rust.hwucon_tables
 HWUT-2404 ; test_writing_support.verilog.hwucon_tables
 HWUT-2405 ; test_writing_support.vhdl.hwucon_tables
+HWUT-2410 ; engine.orchestrator.exploration.hosts_conf
+HWUT-2411 ; engine.orchestrator.plan.one_host
+HWUT-2412 ; engine.orchestrator.run.host_revision
+HWUT-2413 ; engine.orchestrator.run.host_steps
+HWUT-2414 ; engine.orchestrator.run.hosts_file
+HWUT-2415 ; engine.platforms.steps_from_their_stage

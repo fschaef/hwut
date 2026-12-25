@@ -31,7 +31,7 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
     (5), 'can' (9), capture.py (7), 'visa' and VisaHub (12); the other
     prototypes. The bus (map 100 and above) is not built in the Verilog
     agent. hwut's side -- 'deploy', 'target', 'tools',
-    HWUT_ROOT/tools.conf, a board's 'check' asked again where a case ends
+    HWUT_ROOT/tools.conf, a board's 'probe' asked again where a case ends
     red -- is built (the book's D-87; intend/56).
 
 
@@ -507,19 +507,23 @@ KEYS -- closed; an unknown key is refused
     needing it, named (R-5). A device is what one test talks to; the
     test reaches it itself, through its hub -- hwut is not on that line.
 
-    A platform of kind 'board' adds what hwut CAN know of a board:
+    A BOARD IS A TOOL TOO (intend/63 H-14): what hwut CAN know of it.
 
-        platform: [ { name: "de10", kind: "board",
-                       check: "jtagconfig", tools: ["quartus"] } ]
+        # HWUT_ROOT/tools.conf
+        de10 { doc: "A DE10 on USB.", probe: "$( jtagconfig )", jobs: 1 }
+        # HWUT_ROOT/setup.conf
+        toolboxes { lab: [ "quartus", "de10" ] }
+        # the head of a test that talks to it
+        tools: [ "quartus", "de10" ]
 
-        check   the command says whether the board is there; NOT
-                AVAILABLE: its cases skipped, not booked, the NOTE,
-                exit 4 (run O-59), else
-        one job its flash (the application's 'deploy') and each test of
-                it hold the board's one job and one of 'local': nothing
-                else of that board runs between them
+        probe   the call says whether the board is there; where it does not
+                exit 0, its cases are skipped, not booked, the NOTE, exit 4
+                (run O-59)
+        jobs    how many tests use it at a time. An application that flashes
+                it ('deploy') has it alone, from the flash to its last test:
+                no other flashes in between
 
-    THE DEVICE NOT REACHABLE -- said by the PLATFORM, never by the test
+    THE DEVICE NOT REACHABLE -- said by its PROBE, never by the test
     (intend/56, ruled 2026-12-16: "A test app should not judge the
     platform"; run O-69). No exit status is reserved:
 
@@ -529,22 +533,20 @@ KEYS -- closed; an unknown key is refused
                                            the link
 
     Inside a test that is behaviour: the case ends red. BEFORE it is
-    booked hwut asks the case's platform; a board answers by its 'check'
-    command:
+    booked hwut asks the probe of the board again:
 
-        check passes   the board is there: red, booked -- the test's
-        check fails    the board is gone: this case and the rest of the
+        it answers     the board is there: red, booked -- the test's
+        it does not    the board is gone: this case and the rest of the
                        board's cases skipped, not booked, exit 4
 
         END   test-d2.sh ................................... [SKIP]
         RESULTS: 2 ok, 0 fail, 2 skip
-        NOTE: toolbox 'emu' NOT FUNCTIONAL (active): 'test -e .../tty'
-              exited 1: no output; 2 case(s) skipped, not booked; take it
-              out: '--exclude-toolbox emu'.
+        NOTE: toolbox 'lab' NOT FUNCTIONAL (active): 'emu' -- its probe
+              'test -e .../tty' exited 1: no output; 2 case(s) skipped, not
+              booked; take it out: '--exclude-toolbox lab'.
 
-    A device used on 'local' with no platform declared has nobody to
-    ask: its absence is red and booked. Declare it as a platform of kind
-    'board' with a 'check'. The same from a deploy is DEPLOY_FAILED.
+    A device that no test names among its 'tools:' has nobody to ask: its
+    absence is red and booked. The same from a deploy is DEPLOY_FAILED.
     Measured: run test-board.py 'lost', 'red'; services/TEST/
     test-device.sh, test-deploy.sh 'absent'; run
     test-provision-unbooked.py 'device', 'meant'.
@@ -710,7 +712,7 @@ KEYS -- closed; an unknown key is refused
       image identity, printed as '##'  the capture, triggered and
       and compared                       timestamped on the target
     ownership: collision group,        the host API and its errors
-      a board platform's one job
+      'jobs: 1' of the board, a tool
     session: one choice = one run
     picture: rows and '##'
 

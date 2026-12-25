@@ -82,7 +82,7 @@ import sys
 import time
 from   contextlib import contextmanager
 from   datetime import datetime, timezone
-from   dataclasses import dataclass, field
+from   dataclasses import dataclass, field, replace
 from hwut.auxiliary.shown_path import shown_path
 
 from .lib.face import write_refusal
@@ -121,6 +121,8 @@ from   ._exit                                        import E_ExitCode
 from   ._target                                      import entered
 from .lib.face import Refused, Fault, FaceError
 from .lib.wallflowers import wallflowers_writer
+from .lib import hosts_word
+from ..engine.orchestrator.exploration.hosts_conf import HostsRefused
 from .lib.cmdline import (face_parser, usage_of,
                                                              parse_or_refuse)
 
@@ -160,6 +162,13 @@ HELP = """hwut.run -- the tree run, rendered live
     hwut.run            runs everything the tree below the root
                         offers: per directory its frame, its builds,
                         its sessions, its tests
+    hwut.run <hosts file> ...
+                        the same, over the hosts that the file states: a
+                        word that names a file with 'hosts { }' or
+                        'toolboxes { }' at its top. Each toolbox runs on the
+                        host that it names, all others here; the book is
+                        written here. A host holds the revision of this run,
+                        or nothing runs there
 
 """ + WISH_HELP + """
 
@@ -255,6 +264,10 @@ OTHER
     --help              this text"""
 
 
+#  THE HOSTS, as another hwut handed them to this one, its daemon (spec/63
+#  section 14); None: a hosts file says them, or every toolbox is here.
+HOSTS_HANDED = None
+
 #  How often the consumer wakes to offer the flow the clock. Short
 #  enough that a held START appears promptly, long enough to cost
 #  nothing.
@@ -291,8 +304,8 @@ class Request:
     directory: str       = "."
     wish:      Wish      = field(default_factory=Wish)
     execution: Execution = field(default_factory=Execution)
-    #  THE COMMAND LINE AS GIVEN: what a remote host's daemon runs its
-    #  part by (spec/50 s.9).
+    #  THE COMMAND LINE for the daemon of another host, which runs its part
+    #  by it (spec/50 s.9): as given, without what holds here alone.
     argv:      tuple     = ()
 
 
@@ -580,6 +593,36 @@ def main(argv=None, write=None, write_error=None, event_sink=None,
         return E_ExitCode.SIGPIPE
 
 
+@dataclass(frozen=True)
+class CPlaceSaid:
+    """Where a run walks, and over which hosts, as the command line says."""
+    directory:  str
+    word_list:  list                   # the other bare words: tests, choices
+    hosts_file: str | None = None      # the word that is a hosts file
+    hosts:      object     = None      # CHosts, read; None: every toolbox here
+
+
+def _place_said(arguments, write):
+    """RETURN: CPlaceSaid of the parsed 'arguments'; None, once 'write' was
+    told why they are refused."""
+    try:
+        hosts_file, word_list = hosts_word.split(arguments.word)
+        #  A TEST NAMED BY PATH IS ENTERED ('services/_target.py', E-47).
+        found = entered(word_list, arguments.directory or ".", write, USAGE)
+        if found is None: return None
+        directory, word_list = found
+        if not os.path.isdir(directory):
+            _abort(write, "the directory '%s' does not exist"
+                          % shown_path(directory))
+            return None
+        return CPlaceSaid(directory, word_list, hosts_file,
+                          HOSTS_HANDED if hosts_file is None
+                          else hosts_word.read(hosts_file, directory))
+    except (HostsRefused, RootConfMissing) as refusal:
+        write("REFUSED: %s" % refusal)
+        return None
+
+
 def _main(argv, write, write_error, captured_f, event_sink=None,
           despite_stain_f=False, force_run_f=False):
     """
@@ -654,25 +697,20 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
             return _abort(write, "'--jobs' takes a positive integer, not '%s'" % arguments.jobs)
         worker_max_n = int(arguments.jobs)
 
-    directory = arguments.directory or "."
-    #  A TEST NAMED BY PATH IS ENTERED ('services/_target.py', E-47).
-    found = entered(arguments.word, directory, write, USAGE)
-    if found is None: return E_ExitCode.REFUSED
-    directory, word_list = found
-    
-    if not os.path.isdir(directory):
-        return _abort(write, "the directory '%s' does not exist" % shown_path(directory))
+    place = _place_said(arguments, write)
+    if place is None: return E_ExitCode.REFUSED
 
     #  THE VARIANTS FIRST: every reading from here on is made for them
     #  (intend/68) -- none, where none is named.
     try:
-        variants_selected(arguments.variant, directory)
+        variants_selected(arguments.variant, place.directory)
     except VariantRefused as refusal:
         return _abort(write, str(refusal))
 
     request = Request(
-        directory = directory,
-        wish      = with_targets(wish, word_list),
+        directory = place.directory,
+        wish      = replace(with_targets(wish, place.word_list),
+                            hosts=place.hosts),
         execution = Execution(
             record          = False if arguments.no_store else None,
             worker_max_n    = worker_max_n,
@@ -683,9 +721,10 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
             lenient_tuple   = lenient_tuple,
             abort_on_fail_f = arguments.abort_on_first_fail
         ),
-        argv      = tuple(argv)
+        argv      = hosts_word.far_argv(argv, place.hosts_file)
     )
 
+    directory, word_list = place.directory, place.word_list
     #  The face knows its own sink; display knows what a terminal is
     #  worth. Tier, ink and width are decided there, once.
     from hwut.auxiliary.terminal import is_terminal, ansi_enabled

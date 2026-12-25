@@ -20,27 +20,18 @@ here. A step that fails leaves the stage where it was.
 A kind derives from 'Platform' and writes '_check', '_setup', '_launch',
 '_shutdown', '_teardown'; the stages are kept here, once.
 
-A PLATFORM'S PARTICULARITIES ARE SCRIPTS (ruled 2026-12-10; spec/50 D-2):
-every platform, 'local' included (run O-57), takes one command per step in
-its entry, its keys the steps' names:
+THE SCRIPTS OF AN ENTRY (ruled 2026-12-10; spec/50 D-2), one command per step,
+its key the step's name:
 
-    platform: [ { name: "win-ci", kind: "ssh", host: "ci@win-ci",
-                   root: "C:/work/proj",
-                   setup: "git fetch -q && git checkout -q -f origin/main" } ]
-
-    check, setup, launch   after the kind's own step, where it passed
+    setup, launch          after the kind's own step, where it passed
     shutdown, teardown     before the kind's own step (undone in reverse)
 
-A command runs where the platform's work is ('_script_ran'): here, in
-the project's root, for 'local', a board and a container; on the host, in its
-'root', for an ssh host. A command that exits other than 0 fails its step
-as the step's name says -- its exit, its last line, its output in
-'TMP/platform-<name>.log'. A launch whose script fails is shut down again.
-A 'check' script is asked any number of times (U-75): it changes nothing.
+A command that exits other than 0 fails its step as the step's name says --
+its exit, its last line, its output in 'TMP/platform-<name>.log'. A launch
+whose script fails is shut down again.
 ______________________________________________________________________________
 """
 import os
-import subprocess
 from dataclasses import dataclass
 from enum        import Enum
 from typing      import Optional
@@ -65,8 +56,6 @@ def program_path(name):
     return shutil.which(name) or name
 
 
-#  THE STEPS AN ENTRY MAY GIVE A COMMAND FOR, in the order they are taken.
-STEP_KEY_TUPLE = ("check", "setup", "launch", "shutdown", "teardown")
 #  HOW LONG A STEP'S COMMAND MAY TAKE: a setup brings what a run needs
 #  (an image, a checkout) and may take long; the others are quick.
 SCRIPT_SEC_DB  = {"setup": 1800}
@@ -135,7 +124,6 @@ class Platform:
     stands at; 'root' the project's root its applications run below (None:
     unknown)."""
     KIND      = None                    # the word a conf names the kind by
-    KEY_TUPLE = ()                      # the keys the kind knows
 
     def __init__(self, name, spec, root=None):
         self.name       = name
@@ -147,21 +135,10 @@ class Platform:
         self._active    = set()         # the instances launched
         self.toolbox    = name          # what a wish takes it out by
 
-    @classmethod
-    def entry_faults(cls, name, spec):
-        """
-        RETURN: tuple of (str, str), one (key, text) per fault of the
-                entry's own keys -- the keys beside 'name' and 'kind',
-                which only the kind knows: 'key' the key the fault stands
-                at, 'text' one line naming the platform.
-                Empty, where the kind takes the entry as it stands.
-        """
-        return ()
-
     def job_n(self):
         """
         RETURN: int, the jobs of this platform that may be held at once --
-                a board's one (LISTS 3.1); None, where it bounds nothing of
+                'jobs' of a tool, a board's one; None, where it bounds nothing of
                 its own and 'local's budget alone counts.
         """
         return None
@@ -288,6 +265,20 @@ class Platform:
             self._checked_f = False
         return result
 
+    def ended(self):
+        """
+        RETURN: CStepResult, passed where the one instance is shut down now
+                and what 'setup' made is removed;
+                the failed step's result, else: NOT_TERMINABLE, NOT_REMOVABLE.
+                The teardown is tried after a failed shutdown all the same.
+
+        The two steps one after another, for a caller that walks them itself
+        and not as tasks of a plan.
+        """
+        down   = self.shutdown()
+        result = self.teardown()
+        return result if down.good_f else down
+
     def is_ready(self):
         """
         RETURN: (True, ""), the platform can be had now: its 'check' --
@@ -301,19 +292,6 @@ class Platform:
         return (True, "") if result.good_f else (False, result.remedy)
 
     #  THE ENTRY'S SCRIPTS -------------------------------------------------
-    @classmethod
-    def script_faults(cls, name, spec):
-        """
-        RETURN: list of (str, str), one (key, text) per step key of 'spec'
-                ('STEP_KEY_TUPLE') whose value is no non-empty string.
-                Empty, where every script given reads.
-        """
-        return [(key, "platform '%s': key '%s' wants a command"
-                      % (name, key))
-                for key in STEP_KEY_TUPLE
-                if key in spec and (not isinstance(spec[key], str)
-                                    or not spec[key].strip())]
-
     def _scripted(self, key, failure):
         """
         RETURN: CStepResult, passed where the entry states no command
@@ -342,23 +320,10 @@ class Platform:
                                   self._logged(line_list))
 
     def _script_ran(self, command, timeout):
-        """
-        RETURN: (int, str), the exit status of 'command' run through this
-                machine's shell in the project's root, and its output,
-                stderr included; (255, why) where it took longer than
-                'timeout' seconds.
-        """
-        cwd = self.root if self.root and os.path.isdir(self.root) else None
-        try:
-            done = subprocess.run(command, shell=True, cwd=cwd,
-                                  stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.PIPE,
-                                  stderr=subprocess.STDOUT,
-                                  text=True, errors="replace",
-                                  timeout=timeout)
-        except subprocess.TimeoutExpired:
-            return 255, "'%s' took longer than %i s" % (command, timeout)
-        return done.returncode, done.stdout
+        """RETURN: (int, str), the exit status of 'command' where the work of
+        the kind is, and its output, stderr included; (255, why) where it did
+        not start or took longer than 'timeout' seconds."""
+        raise NotImplementedError
 
     def _script_where(self):
         """RETURN: str, where a script runs, as a remedy names it; ''

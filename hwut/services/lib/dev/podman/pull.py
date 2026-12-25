@@ -21,17 +21,17 @@ PURPOSE: 'hwut.dev.podman.pull' -- the development container's image, had
 WHAT CANNOT BE FETCHED IS A FAULT: a run then skips what needs the
 container. The remedy is 'hwut.dev.podman.build', once, by hand.
 
-A NAME THAT A KILLED RUN LEFT BEHIND is removed by the next '--as': '<run>'
-begins with the number of the process that runs, and where no such process
-lives the name goes. The image itself stays.
+WHAT A KILLED RUN LEFT BEHIND is removed by the next '--as': its name of the
+image, and its container '<name>-<run>'. '<run>' begins with the number of the
+process that runs; where no such process lives they go. The image itself stays
+('hwut.dev.podman.clean').
 ______________________________________________________________________________
 """
 import re
-import subprocess
 import sys
 
 from ...._exit import E_ExitCode
-from ._common  import (hand_over, image_of, image_stands, options_of,
+from ._common  import (answer, hand_over, image_of, image_stands, options_of,
                        place_of_tree, ran, said, why_of)
 
 NAME  = "hwut.dev.podman.pull"
@@ -69,6 +69,8 @@ def main(argv=None, write=None, run=None, ask=None, lives_f=None):
     if image_stands(tool, image, run):
         write("image '%s' stands" % image)
     else:
+        #  THE FIRST LINE is what a run says that waits for it ('SETUP:').
+        write("fetching image '%s'" % image)
         status = hand_over([tool, "pull", image], write,
                            run or (lambda argv: ran(argv, limit)))
         if status != 0:
@@ -78,15 +80,20 @@ def main(argv=None, write=None, run=None, ask=None, lives_f=None):
             return E_ExitCode.FAULT
     if option_db["--as"] is None: return E_ExitCode.OK
     return _named(tool, image, option_db["--as"], write, run or ran,
-                  ask or _answer, lives_f or _lives_f)
+                  ask or answer, lives_f or _lives_f)
 
 
 def _named(tool, image, name, write, run, ask, lives_f):
     """RETURN: E_ExitCode, OK where 'image' has the name 'name' too; FAULT,
-    else. What runs that live no more left under the same name is removed."""
+    else. What runs that live no more left under the same name is removed, a
+    container before the name that it was started from."""
+    repository = name.rpartition(":")[0]
+    for left in container_left_list(ask([tool, "ps", "-a", "--format",
+                                         "{{.Names}}"]), repository, lives_f):
+        hand_over([tool, "rm", "-f", left], write, run)
     for left in left_list(ask([tool, "image", "ls", "--format",
                                "{{.Repository}}:{{.Tag}}"]),
-                          name.rpartition(":")[0], lives_f):
+                          repository, lives_f):
         hand_over([tool, "rmi", left], write, run)
     status = hand_over([tool, "tag", image, name], write, run)
     if status == 0: return E_ExitCode.OK
@@ -108,10 +115,15 @@ def left_list(text, name, lives_f):
     return result
 
 
-def _answer(argv):
-    """RETURN: str, what the engine writes on stdout for 'argv'."""
-    return subprocess.run(argv, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, text=True).stdout
+def container_left_list(text, name, lives_f):
+    """RETURN: list[str], out of 'text' -- the names of containers, one a line
+    -- those that are '<name>-<word of a run>' of a run that lives no more."""
+    result = []
+    for line in text.split():
+        if not line.startswith(name + "-"): continue
+        run = RUN_RE.fullmatch(line[len(name) + 1:])
+        if run and not lives_f(int(run.group(1))): result.append(line)
+    return result
 
 
 def _lives_f(pid):

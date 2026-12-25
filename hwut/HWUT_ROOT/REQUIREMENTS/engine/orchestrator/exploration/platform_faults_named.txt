@@ -1,2 +1,2 @@
-A 'platform' list that does not read is refused by name -- not a list, empty, a name missing or twice, a kind missing or unknown, the kind's own keys checked by the kind, 'local' and a container that lends tools with their toolbox named -- and its bubble runs nothing.
-adm/WORK/spec/42-platforms.txt, section 1; intend/42 rulings 14, 15, 16.
+A 'toolboxes' or 'tools' that does not read is refused by name; 'platform' is no key any more, and each of its entries names what stands for it now: a toolbox, a tool, a host of a hosts file. Its project runs nothing.
+adm/WORK/spec/42-platforms.txt, section 1; spec/63 sections 7, 13, 14.

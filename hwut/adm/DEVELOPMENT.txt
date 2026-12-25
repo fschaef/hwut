@@ -497,6 +497,7 @@ INSIDE the container, over the tree ON THE HOST'S DISK (services E-134):
     hwut.dev.podman.pull               the image of this tree's recipe, from
                                        the registry where it does not stand
     hwut.dev.podman.build              the same, built on this machine
+    hwut.dev.podman.clean              the images of older recipes, removed
     hwut.dev.podman.enter              a shell inside, the directory
                                        holding 'hwut/' mounted READ-WRITE
                                        at its own absolute path, the

@@ -67,7 +67,7 @@ header     THE PLATFORM OF A TEST APPLICATION (spec/50 section 3, D-4;
            MEASURED before (07afff0 + bundle 19): 'requires ghdl; local
            does not hold it' for an application and for a choice
            alike.
-excluded   '--exclude-local --toolbox linux', S = {linux}, a podman stand-in
+excluded   '--exclude-toolbox local --toolbox linux', S = {linux}, a podman stand-in
            first on PATH answering 1 -- the image absent, no recipe:
            planned all the same, linux's CHECK decides in the run (run
            O-59: REFUSED before, 'PLATFORM missing: linux'). A recipe
@@ -106,7 +106,7 @@ untouched  'hwut.run' itself, each S: the stream's 'not-run' lines, the
 stream     the toolbox, real: a 'podman' that is this machine -- 'run
            -d' starts nothing and is noted, 'exec -w <dir> <c> <prog>'
            runs <prog> of its own tool directory in <dir>, 'rm -f' is
-           noted. 'hwut.run --exclude-local --toolbox linux': every case ok,
+           noted. 'hwut.run --exclude-toolbox local --toolbox linux': every case ok,
            test-b.sh's 'ghdl' answered from the toolbox in its own
            directory; the container started ONCE, removed ONCE, its
            stand-ins gone after the run.
@@ -116,7 +116,7 @@ sigterm    the run ended by SIGTERM while a tool sleeps in the
 play       'hwut.play' decides its directory as 'hwut.run' does
            (ruled 2026-11-03, "yes to play"): in linux/TEST with
            '--exclude-toolbox linux', not run -- the NOTE, EMPTY;
-           without a platform word, and with '--exclude-local --toolbox linux',
+           without a platform word, and with '--exclude-toolbox local --toolbox linux',
            played HERE with the toolbox -- the container started and
            removed around the play; in both/TEST with '-p local -p
            linux', played here on 'local' ('local' is defined first,
@@ -124,7 +124,7 @@ play       'hwut.play' decides its directory as 'hwut.run' does
 gone       THE CONTAINER DIES DURING THE RUN (spec/50 section 6; plan/50
            PF-4b; ruled 2026-12-08: "(b), the others skipped without an
            entry in the book"). '--deterministic -p linux
-           --exclude-local': test-d.sh ok; test-b.sh's tool kills the
+           --exclude-toolbox local': test-d.sh ok; test-b.sh's tool kills the
            container and fails; asked BEFORE that case is booked
            (intend/56 o-1, ruled 2026-12-16 (b2); run O-69), the
            container is gone: test-b.sh closed 'END ... [SKIP]', no book
@@ -475,11 +475,11 @@ def test_excluded():
     recipe from which no image is made."""
     root, bin_dir = tree(), podman_bin(1)
     try:
-        decided(root, ["--exclude-local", "--toolbox", "linux"],
+        decided(root, ["--exclude-toolbox", "local", "--toolbox", "linux"],
                 first_on_path(bin_dir))
         with open(os.path.join(root, "Containerfile"), "w") as fh:
             fh.write("FROM nowhere\n")
-        decided(root, ["--exclude-local", "--toolbox", "linux"],
+        decided(root, ["--exclude-toolbox", "local", "--toolbox", "linux"],
                 first_on_path(bin_dir))
         #  THE CHECK PASSED, THE SETUP FAILS -- in the run (spec/50
         #  section 4; ruled 2026-12-05 (a)): linux's cases red, local's run.
@@ -511,7 +511,7 @@ def test_toolbox():
     """RETURN: None. S = {linux}, the image stands."""
     root, bin_dir = tree(), podman_bin(0)
     try:
-        decided(root, ["--exclude-local", "--toolbox", "linux"],
+        decided(root, ["--exclude-toolbox", "local", "--toolbox", "linux"],
                 first_on_path(bin_dir))
     finally:
         remove_tree(root); remove_tree(bin_dir)
@@ -538,7 +538,7 @@ def test_untouched():
     try:
         for argv, below_tuple in ((["--exclude-toolbox", "linux"], ("linux",)),
                                   ([], ("TEST", "none", "linux", "both")),
-                                  (["--exclude-local", "--toolbox", "linux"],
+                                  (["--exclude-toolbox", "local", "--toolbox", "linux"],
                                    ("TEST", "none", "linux", "both"))):
             before = listing(root, below_tuple)
             done = subprocess.run([sys.executable, "-m", "hwut.services.run",
@@ -631,7 +631,7 @@ def test_gone():
     try:
         done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                "--plain", "--jobs=1", "--deterministic",
-                               "--toolbox", "linux", "--exclude-local"],
+                               "--toolbox", "linux", "--exclude-toolbox", "local"],
                               cwd=root, env=environment,
                               stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True)
@@ -646,7 +646,7 @@ def test_gone():
         call_list = calls_of(bin_dir)
     finally:
         remove_tree(root); remove_tree(bin_dir)
-    print("$ hwut.run --deterministic --toolbox linux --exclude-local   [exit %i]"
+    print("$ hwut.run --deterministic --toolbox linux --exclude-toolbox local   [exit %i]"
           % done.returncode)
     for line in done.stdout.splitlines():
         if line.startswith(("END", "RESULTS", "NOTE:")) \
@@ -714,13 +714,13 @@ def test_stream():
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     try:
         code, event_list, results = run_with_events(
-            root, ["--exclude-local", "--toolbox", "linux"], environment)
+            root, ["--exclude-toolbox", "local", "--toolbox", "linux"], environment)
         call_list = calls_of(bin_dir)
         left = [c for c in call_list[1:] if c.startswith("run ")]
     finally:
         remove_tree(root); remove_tree(bin_dir)
     verdict = verdict_list(event_list)
-    print("$ hwut.run --exclude-local --toolbox linux   [exit %i] %s"
+    print("$ hwut.run --exclude-toolbox local --toolbox linux   [exit %i] %s"
           % (code, results))
     for line in verdict: print("    %s" % line)
     print("the container was asked:")
@@ -767,7 +767,7 @@ def test_sigterm():
     try:
         near = subprocess.Popen([sys.executable, "-m", "hwut.services.run",
                                  "--plain", "--jobs=1", "--deterministic",
-                                 "--exclude-local", "--toolbox", "linux"],
+                                 "--exclude-toolbox", "local", "--toolbox", "linux"],
                                 cwd=root, env=environment,
                                 stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL)
@@ -803,7 +803,7 @@ def test_play():
         for where, argv in (("linux/TEST", ["--exclude-toolbox", "linux",
                                             "test-b.sh"]),
                             ("linux/TEST", ["test-b.sh"]),
-                            ("linux/TEST", ["--exclude-local", "--toolbox", "linux",
+                            ("linux/TEST", ["--toolbox", "linux",
                                             "test-b.sh"]),
                             ("both/TEST", ["--toolbox", "local", "--toolbox", "linux",
                                            "test-d.sh"]),

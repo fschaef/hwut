@@ -38,7 +38,7 @@
 #            does not define: refused, by both, with the same words.
 # way        a tool promised on this host whose probe does not answer: the
 #            NOTE advises nothing. MEASURED before: "take it out:
-#            '--exclude-local'", which is refused where 'local' stands alone,
+#            '--exclude-toolbox local'", which is refused where 'local' stands alone,
 #            and leaves out every case that needs no tool.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)

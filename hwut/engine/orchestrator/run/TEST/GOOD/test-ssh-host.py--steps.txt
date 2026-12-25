@@ -1,0 +1,12 @@
+$ hwut.run hosts.conf   [exit 0]
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, <t>
+    b's record here: ['0;true;lab,pc-lab3;ok']
+    b's OUT here:    False
+    b's OUT there:   True
+    sent: sent .hwut/daemon/<v>/hwut-daemon; sent .hwut/script/<run>/say.sh
+    steps there: setup one (in work); setup two words fixture (in work); launch <run> (in work); shutdown <run> (in work); teardown <work> (in work)
+    files of the scripts left there: none
+SUCCESS: a host's part runs there and is booked here.
+<hwut-end>

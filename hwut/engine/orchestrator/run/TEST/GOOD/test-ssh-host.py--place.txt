@@ -1,0 +1,16 @@
+--- 'lab' on pc-lab3, 'local' here
+$ hwut.run hosts.conf   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    END   test-d.sh .................................................... [OK]
+    RESULTS: 3 ok, 0 fail, 1 skip, <t>
+    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (toolbox 'lab' is on 'pc-lab3', 'local' is on 'local'; no host has both); 1 case(s) skipped, not booked.
+--- 'local' on pc-lab3, 'lab' here
+$ hwut.run hosts.conf   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    END   test-d.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, 2 skip, <t>
+    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (toolbox lab does not provide tool ghdl (not on PATH: ghdl; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked.
+    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox lab does not provide tool ghdl (not on PATH: ghdl; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked.
+SUCCESS: a host's part runs there and is booked here.
+<hwut-end>

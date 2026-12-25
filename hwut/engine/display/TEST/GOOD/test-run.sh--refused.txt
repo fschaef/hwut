@@ -17,8 +17,8 @@ STDERR {
                     [--show-timing] [--show-jobs] [--show-details]
                     [--no-failure-summary] [--brief] [--log <file>]
                     [--toolbox <name>]... [--exclude-toolbox <name>]...
-                    [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
-                    [--format=text|json]
+                    [--exclude-host <name>]... [--ignore=<cap>]...
+                    [--directory=<path>] [--format=text|json]
 }
 == an option nobody knows ==
 STATUS: 2

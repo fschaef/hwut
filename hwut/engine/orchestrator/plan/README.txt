@@ -283,7 +283,7 @@ ______________________________________________________________________________
     place_of(decision, app_set, test, choice)   before anything is started
     handler_place_of(decision, spec, role, ...) the same of a handler
     place_after(place, unit_iterable, started)  once its tools are launched
-        -> CPlace(name, source_tuple, reason, text, unit_tuple)
+        -> CPlace(name, source_tuple, reason, text, unit_tuple, host)
 
 Every face that starts a case asks these, 'hwut.run' and 'hwut.play'.
 'source_tuple' names, per tool the case needs, who serves it: this host or the
@@ -292,6 +292,11 @@ H-38); 'unit_tuple' what must be launched for it; 'name' the toolbox its caps
 and its NOTE are counted under. 'reason' None: the case runs. Else it runs
 nowhere, 'reason' is an E_NoPlace and 'text' says it to a reader: the run skips
 the case, the play answers ERROR.
+
+ONE CASE, ONE HOST. Every toolbox is on a host: 'local', unless a hosts file
+sends it ('exploration/hosts_conf.py'). The sources of a case are all on the
+same: 'host' of its place. Where the toolboxes that have its tools share none,
+the reason is NO_COMMON_HOST.
 
 The decision of the DIRECTORY comes first and is 'bubble.py''s
 ('governing_decision', 'decider').

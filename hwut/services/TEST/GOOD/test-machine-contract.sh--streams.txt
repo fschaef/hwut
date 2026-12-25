@@ -2,8 +2,8 @@ $ hwut.play --no-such-word [exit 2]
   err| REFUSED: 'hwut.play' does not take: --no-such-word
   err| usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
   err|                  [--all] [--toolbox <name>]... [--exclude-toolbox <name>]...
-  err|                  [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
-  err|                  [--variant=<ns.name,...>]
+  err|                  [--exclude-host <name>]... [--ignore=<cap>]...
+  err|                  [--directory=<path>] [--variant=<ns.name,...>]
 $ hwut.diff --no-such-word [exit 2]
   err| REFUSED: 'hwut.diff' does not take: --no-such-word
 $ hwut.report --format xml [exit 2]

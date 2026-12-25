@@ -422,7 +422,8 @@ class CPlainFlow(CRunReportReceiver):
         self.refused_db  = {}        # directory -> [(node, reason), ...]
         self.silent_db   = {}        # directory -> [node, ...]
         self.untested_db = {}        # directory -> hint (no test there)
-        self.platform_failure_list = []   # (name, step, failure, text, log)
+        self.platform_failure_list = []   # (name, step, failure, text, log,
+                                          #  whether 'name' is a host)
         self.meta_n      = 0         # cases the standard label hid
         self.not_run_n   = 0         # test directories no platform took
         self.skip_n      = 0         # cases the wish did not want
@@ -1141,10 +1142,12 @@ class CPlainFlow(CRunReportReceiver):
         if self.tier is E_Tier.SILENT: return
         self._flow(text, text)
 
-    def on_platform_failed(self, when, name, step, failure, text, log=None):
+    def on_platform_failed(self, when, name, step, failure, text, log=None,
+                           host=False):
         """RETURN: None. A platform's step that failed: held for the NOTE
         after RESULTS (spec/50 section 6; U-77), one per platform."""
-        self.platform_failure_list.append((name, step, failure, text, log))
+        self.platform_failure_list.append((name, step, failure, text, log,
+                                           host))
 
     def on_not_run(self, when, directory, platform, reason, text):
         """RETURN: None. A bubble not run here (spec/42): its NOTE,
@@ -1680,12 +1683,15 @@ class CPlainFlow(CRunReportReceiver):
                   "('--abort-on-first-fail'): %i case(s) not run, not "
                   "booked." % self.aborted_n)
         said = set()
-        for name, step, failure, text, log in self.platform_failure_list:
+        for name, step, failure, text, log, host_f \
+            in self.platform_failure_list:
             #  What a toolbox does not provide: one NOTE per cause.
-            key = (name, step, failure, text if step == "provide" else None)
+            key = (name, step, failure, text if step == "provide" else None,
+                   host_f)
             if key in said: continue
             said.add(key)
-            write("NOTE: %s." % _toolbox_note(name, step, failure, text))
+            write("NOTE: %s." % _toolbox_note(name, step, failure, text,
+                                              host_f))
             if log: write("      See %s" % shown_path(log))
 
     def _write_untested(self, write, w):
@@ -1966,17 +1972,21 @@ def hint_line_list(item_list, vocabulary, fail_ink=str, directory_ink=str):
     return line_list
 
 
-def _toolbox_note(name, step, failure, text):
+def _toolbox_note(name, step, failure, text, host_f=False):
     """
     RETURN: str, what a run says of the toolbox 'name' whose 'step' ended
             with 'failure', 'text' the reason; the reason alone, where no
-            toolbox is concerned ('name' is '').
+            toolbox is concerned ('name' is ''). 'host_f': 'name' is a host.
 
     THE WAY PAST IS NAMED ONLY WHERE IT TAKES OUT WHAT IS NOT TO BE HAD (book
     D-116): a toolbox that did not come up. One that lacks a tool serves its
     other cases; without 'local' no case runs that needs no tool.
     """
     if not name: return text
+    if host_f:
+        note = "host '%s' %s (%s): %s" % (name, failure, step, text)
+        return note if step in ("shutdown", "teardown") else \
+               "%s; take it out: '--exclude-host %s'" % (note, name)
     note = "toolbox '%s' %s (%s): %s" % (name, failure, step, text)
     if name == "local" or step == "provide" \
        or failure == NOT_RENEWED: return note

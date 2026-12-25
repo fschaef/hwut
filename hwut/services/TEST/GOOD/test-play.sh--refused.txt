@@ -20,8 +20,8 @@ STDERR {
     REFUSED: 'hwut.play' does not take: --sideways
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [--toolbox <name>]... [--exclude-toolbox <name>]...
-                     [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
-                     [--variant=<ns.name,...>]
+                     [--exclude-host <name>]... [--ignore=<cap>]...
+                     [--directory=<path>] [--variant=<ns.name,...>]
 }
 --- two words too many
 STATUS: 2
@@ -31,8 +31,8 @@ STDERR {
     REFUSED: 'hwut.play' plays ONE test, and one choice of it: <test-app> [<choice>]
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [--toolbox <name>]... [--exclude-toolbox <name>]...
-                     [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
-                     [--variant=<ns.name,...>]
+                     [--exclude-host <name>]... [--ignore=<cap>]...
+                     [--directory=<path>] [--variant=<ns.name,...>]
 }
 --- no application named at all
 STATUS: 2
@@ -42,7 +42,7 @@ STDERR {
     REFUSED: 'hwut.play' plays ONE test, and one choice of it: <test-app> [<choice>]
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [--toolbox <name>]... [--exclude-toolbox <name>]...
-                     [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
-                     [--variant=<ns.name,...>]
+                     [--exclude-host <name>]... [--ignore=<cap>]...
+                     [--directory=<path>] [--variant=<ns.name,...>]
 }
 <hwut-end>

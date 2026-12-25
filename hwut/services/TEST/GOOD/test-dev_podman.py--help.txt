@@ -59,9 +59,10 @@ DESCRIPTION
 WHAT CANNOT BE FETCHED IS A FAULT: a run then skips what needs the
 container. The remedy is 'hwut.dev.podman.build', once, by hand.
 
-A NAME THAT A KILLED RUN LEFT BEHIND is removed by the next '--as': '<run>'
-begins with the number of the process that runs, and where no such process
-lives the name goes. The image itself stays.
+WHAT A KILLED RUN LEFT BEHIND is removed by the next '--as': its name of the
+image, and its container '<name>-<run>'. '<run>' begins with the number of the
+process that runs; where no such process lives they go. The image itself stays
+('hwut.dev.podman.clean').
     [status 0]
 $ hwut.dev.podman.enter --help
     NAME
@@ -99,6 +100,28 @@ away on exit ('--rm').
 Where the image of this tree's recipe does not stand, the face says so and
 names 'hwut.dev.podman.pull' and '.build'; it does neither unasked. Where no
 engine stands, FAULT by name.
+    [status 0]
+$ hwut.dev.podman.clean --help
+    NAME
+    hwut.dev.podman.clean -- the images of the development container that
+    belong to an older recipe, removed from this machine.
+
+USAGE
+    hwut.dev.podman.clean [--dry-run] [--directory=<path>] | --help
+
+DESCRIPTION
+    hwut.dev.podman.clean [--dry-run] [--directory=<path>]
+                                removes every image
+                                'ghcr.io/fschaef/hwut-dev:<checksum>' but the
+                                one of this tree's recipe, and names each;
+                                '--dry-run' only names them; '--directory' is
+                                where the search for the tree's root begins.
+    hwut.dev.podman.clean --help
+                                this text
+
+ANOTHER TREE on this machine may stand on another recipe: its image goes too,
+and its next run fetches it again. An image that a container uses stays, said
+as a FAULT. No run calls this.
     [status 0]
 SUCCESS: help on request.
 <hwut-end>

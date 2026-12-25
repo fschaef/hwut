@@ -89,18 +89,32 @@ reference. The parsers themselves stand elsewhere for now:
 
     hwut/hwucon/parser.py                   the reference, in Python
     hwut/support/test_writing/<language>/   the sixteen others, each with
-                                            'TEST/test-hwucon.*'
-    hwut/support/test_writing/python/TEST/GOOD/test-hwucon.py--*.txt
+                                            the pages named below
+    hwut/support/test_writing/python/TEST/GOOD/test-<subject>.py--*.txt
                                             the GOOD files
+
+A PAGE HAS ONE SUBJECT, in every language (ruled 2026-12-25):
+
+    test-values      scalars, numbers, range, quoting, escapes, triple,
+                     operators
+    test-structure   structure, oneline, comments, binding, blanks, paths,
+                     named
+    test-relations   template, derived, own-keys, relations, relation-faults
+    test-variants    variants, variant-faults
+    test-tables      reads, variants, faults
+    test-faults      refused, unclosed, faults, fuzz
+    test-access      positions, symbol-tables: how a parser hands over what
+                     it read, apart from the language
 
 The reference moved here as 'parser.py' on 2026-12-22 (intend/67). What a
 test author imports is called 'hwucon' in every language, as the language is;
 until that day it was 'hwut_hocon'. The rulings behind the rules:
 'hwut/support/test_writing/RATIONALE.txt' T-3 .. T-19.
 
-    shown by: <choice>      a choice of 'test-hwucon.*'; its GOOD file
-                            is the proof, and every implementation prints
-                            the same file, byte for byte
+    shown by: <choice>      a choice of the page above that lists it --
+                            'test-tables' aside, each name stands once; its
+                            GOOD file is the proof, and every implementation
+                            prints the same file, byte for byte
     shown by: formats '<c>' a choice of 'TEST/test-formats.sh' in this
                             directory (section 15)
     shown by: stress '<c>'  a choice of 'TEST/test-parser-stress.py' in this
@@ -112,10 +126,10 @@ until that day it was 'hwut_hocon'. The rulings behind the rules:
 
 State: 2026-12-25. Seventeen implementations: Python (the reference), C,
 C++, SystemVerilog, VHDL, Perl, node, Java, Rust, Go, bash, PowerShell,
-Erlang, Guile, Haskell, Prolog, Fortran. The reference has two pages in
-'hwut/support/test_writing/python/TEST': 'test-hwucon' with 27 choices, and
-'test-tables' with 3 -- the folded tables of section 18. Every
-implementation prints the GOOD file of each of them, byte for byte.
+Erlang, Guile, Haskell, Prolog, Fortran. The reference has seven pages in
+'hwut/support/test_writing/python/TEST', 30 choices in all -- 'test-tables'
+holds the folded tables of section 18. Every implementation has the same
+seven and prints the GOOD file of each choice, byte for byte.
 'hwut/adm/TEST/test-ports-follow.py' shows a port red that lacks one.
 
 

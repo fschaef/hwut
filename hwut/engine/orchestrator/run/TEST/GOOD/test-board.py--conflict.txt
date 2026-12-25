@@ -1,0 +1,4 @@
+$ hwut.run --jobs=4   [exit 2]
+    REFUSED: CONFIGURATION: d1/TEST/x.sh has 'emu' from its deploy to its last test; 'y.sh' needs it in between => take one of the dependencies out
+SUCCESS: a board runs its tests here, one at a time.
+<hwut-end>

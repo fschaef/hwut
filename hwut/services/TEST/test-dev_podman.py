@@ -1,12 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "hwut.dev.podman.build / pull / enter: the development container"
+#     title:      "hwut.dev.podman.build / pull / enter / clean: the development container"
 #     requirements:   ["services.dev.container_build"]
 #     choices {
 #         build   { }
 #         pull    { requirements: ["services.dev.container_pull", "services.dev.container_recipe"] }
 #         enter   { requirements: ["services.dev.container_enter"] }
+#         clean   { requirements: ["services.dev.container_clean"] }
 #         help    { requirements: ["services.face.help_page"] }
 #         refused { requirements: ["services.face.refusal_by_name"] }
 #     }
@@ -17,7 +18,7 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE THREE FACES OF THE DEVELOPMENT CONTAINER (adm/DEVELOPMENT.txt,
+PURPOSE: THE FACES OF THE DEVELOPMENT CONTAINER (adm/DEVELOPMENT.txt,
          services E-134): what they hand the engine, stated verbatim.
          No engine runs here: a stand-in takes the call and answers the
          status the choice decides, so the page is the CALL -- the root
@@ -26,7 +27,7 @@ PURPOSE: THE THREE FACES OF THE DEVELOPMENT CONTAINER (adm/DEVELOPMENT.txt,
          THAT A PULL OR A BUILD WORKS, THIS PAGE DOES NOT PROVE: only what
          is asked of the engine, and what is said where it answers no.
 
-CHOICES: build, pull, enter, refused, help;
+CHOICES: build, pull, enter, clean, refused, help;
 
 build     the image of this recipe stands: nothing is built; it does not, or
           '--rebuild': 'podman build -t <its name> -f ... .' at the root;
@@ -34,13 +35,16 @@ build     the image of this recipe stands: nothing is built; it does not, or
           a FAULT.
 pull      the image stands: no network; it does not: that one version is
           fetched; that fails: a FAULT with its remedies. '--as' names it
-          for a run, and clears the names of runs that live no more.
+          for a run, and clears what runs that live no more left: their
+          names of it, their containers.
 enter     no command: 'bash', at the working directory, the root mounted
           read-write at its own path, '--userns=keep-id'; a command, with
           and without '--'; a terminal or none; the image missing names
           the faces that bring it; docker's user mapping.
+clean     the images of older recipes go, this tree's stays, no other name is
+          touched; '--dry-run' only names them; one in use is a FAULT.
 refused   an option neither face takes; no root above the directory.
-help      the three texts.
+help      the texts.
 ______________________________________________________________________________
 """
 import os
@@ -56,6 +60,7 @@ from   config import HwutRunner                                  # noqa F401,E40
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services.lib.dev.podman import _common as common  # noqa E402
 from hwut.services.lib.dev.podman import build as build_module  # noqa E402
+from hwut.services.lib.dev.podman import clean as clean_module  # noqa E402
 from hwut.services.lib.dev.podman import enter as enter_module  # noqa E402
 from hwut.services.lib.dev.podman import pull as pull_module  # noqa E402
 
@@ -78,11 +83,13 @@ class Engine:
     """The stand-in: records every call, answers as told."""
 
     def __init__(self, image_f=True, build_status=0, run_status=0,
-                 pull_status=0, push_status=0):
+                 pull_status=0, push_status=0, rmi_status=0):
         self.image_f    = image_f
+        self.more       = ""           # names of images, one a line
         self.run_status = run_status
         self.status_db  = {"build": build_status, "pull": pull_status,
-                           "push": push_status, "tag": 0, "rmi": 0}
+                           "push": push_status, "tag": 0, "rm": 0,
+                           "rmi": rmi_status}
         self.call_list = []
 
     def __call__(self, argv):
@@ -92,13 +99,17 @@ class Engine:
         return self.status_db.get(argv[1], self.run_status)
 
     def ask(self, argv):
-        """RETURN: str, the names that stand on the machine: of runs that
-        live, 12, and that do not, 7; and names that are no run's."""
+        """RETURN: str, the names that stand on the machine, of images or of
+        containers: of runs that live, 12, and that do not, 7; and names that
+        are no run's."""
+        if argv[1] == "ps":
+            return ("hwut-dev-7-0123abcd\nhwut-dev-12-89abcdef\n"
+                    "hwut-dev-mine\nother-7-0123abcd\n")
         return ("localhost/hwut-dev:7-0123abcd\n"
                 "localhost/hwut-dev:12-89abcdef\n"
                 "localhost/hwut-dev:latest\n"
                 "localhost/other:7-0123abcd\n"
-                "ghcr.io/fschaef/hwut-dev:7-0123abcd\n")
+                "ghcr.io/fschaef/hwut-dev:7-0123abcd\n" + self.more)
 
 
 def fixture():
@@ -118,12 +129,13 @@ def call(face, argument_list, engine, root, **kw):
     """RETURN: int, the status; the face's lines shown, the root as
     '<root>', the engine's calls as the face printed them."""
     main = {"build": build_module.main, "pull": pull_module.main,
-            "enter": enter_module.main}[face]
+            "enter": enter_module.main, "clean": clean_module.main}[face]
     print("$ hwut.dev.podman.%s %s"
           % (face, " ".join(a.replace(root, "<root>") if root else a
                             for a in argument_list)))
     line_list = []
     if face == "pull": kw.update(ask=engine.ask, lives_f=lambda pid: pid == 12)
+    if face == "clean": kw.update(ask=engine.ask)
     status = main(argument_list, line_list.append, run=engine, **kw)
     for line in line_list:
         line = re.sub(r"--user=\d+:\d+", "--user=<uid>:<gid>", line)
@@ -229,6 +241,9 @@ def test_pull():
         ([argv for argv in standing.call_list if argv[1] == "rmi"]
          == [["podman", "rmi", "localhost/hwut-dev:7-0123abcd"]],
          "of the names that stand, the one of a run that lives no more goes"),
+        ([argv for argv in standing.call_list if argv[1] == "rm"]
+         == [["podman", "rm", "-f", "hwut-dev-7-0123abcd"]],
+         "so does its container"),
         (crlf == image and edited != image,
          "another recipe is another name; a CRLF is none"),
         (late is None and limit_list == [1500],
@@ -279,6 +294,39 @@ def test_enter():
     verdict(ok, "the host's tree, inside.")
 
 
+def test_clean():
+    """The clean face."""
+    root, below = fixture()
+    _with_engine("podman")
+    here = os.getcwd()
+    os.chdir(below)
+    image = common.image_of(root)
+    older = common.REGISTRY + ":" + "0" * 16
+    try:
+        first, dry, stuck = Engine(), Engine(), Engine(rmi_status=2)
+        for engine in (first, dry, stuck):
+            engine.more = "%s\n%s\n" % (image, older)
+        s1 = call("clean", [], first, root)
+        s2 = call("clean", ["--dry-run"], dry, root)
+        s3 = call("clean", [], stuck, root)
+        none = Engine()
+        none.ask = lambda argv: image + "\n"
+        s4 = call("clean", [], none, root)
+    finally:
+        os.chdir(here)
+    remove_tree(root)
+    gone_list = [argv[2] for argv in first.call_list]
+    ok = check([
+        (s1 == 0 and older in gone_list and image not in gone_list,
+         "the image of an older recipe goes, this tree's stays"),
+        (gone_list == [older], "no other name is touched"),
+        (s2 == 0 and not dry.call_list, "'--dry-run' removes nothing"),
+        (s3 != 0, "one that cannot be removed is a FAULT"),
+        (s4 == 0 and not none.call_list, "none stands: said, OK"),
+    ])
+    verdict(ok, "older recipes, gone.")
+
+
 def test_refused():
     """Refusals by name."""
     root, below = fixture()
@@ -308,8 +356,8 @@ def test_refused():
 
 
 def test_help():
-    """The two texts."""
-    for face in ("build", "pull", "enter"):
+    """The texts."""
+    for face in ("build", "pull", "enter", "clean"):
         call(face, ["--help"], Engine(), "")
     verdict(True, "help on request.")
 
@@ -322,6 +370,7 @@ if __name__ == "__main__":
             "build":   test_build,
             "pull":    test_pull,
             "enter":   test_enter,
+            "clean":   test_clean,
             "refused": test_refused,
             "help":    test_help,
         },

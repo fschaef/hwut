@@ -25,31 +25,29 @@ from ..exploration.tools_conf    import TOOLS_CONF_NAME, tool_db_of
 from ..plan.bubble               import (CONFIGURATION_OPENER,
                                          case_required_tuple,
                                          outside_wish_text, owner_of,
-                                         platform_of, undefined_tuple)
+                                         undefined_tuple)
 from ..plan.determine            import OUTSIDE_WISH
-from ..plan.place                import (CNoPlaceText, handler_place_of,
+from ..plan                      import bubble
+from ..plan.place                import (CNoPlaceText, E_NoPlace,
+                                         handler_place_of,
                                          place_of, with_units_of)
-from ..plan.toolbox              import lacking_of, source_list_of
+from ..plan.toolbox              import source_list_of
 from ...                         import platforms
 
 
 class CCasePlaces:
     """Where the cases of a run below 'root' run. 'outermost' is the
     project's root, 'defined' and 'specified' its toolboxes and those taken,
-    'decision_db' the directories entered; 'host_self' is the name of this
-    host where it serves the part of another run, None else."""
+    'decision_db' the directories entered. This host is 'bubble.PROBE_HERE'."""
 
-    def __init__(self, root, outermost, defined, specified, decision_db,
-                 host_self=None):
+    def __init__(self, root, outermost, defined, specified, decision_db):
         self.root         = os.path.abspath(root)
         self.outermost    = outermost
         self.defined      = tuple(defined)
         self.specified    = specified
         self.decision_db  = decision_db
-        self.host_self    = host_self
-        self.host_part_db = {}         # remote host -> set of its tests
-        self._host_set    = {name for name, spec in self.defined
-                             if platforms.host_f(spec)}
+        self.host_part_db = {}         # another host -> set of its cases,
+                                       # (test below 'root', choice)
         self._place_db    = {}         # (directory, test, choice, what is
                                        # silent) -> CPlace
         self._unit_list   = []         # what was made to be launched
@@ -81,7 +79,7 @@ class CCasePlaces:
         before, silent_set = found(frozenset()), self._silent_set()
         if not silent_set: return before
         after = found(silent_set)
-        return after if after.reason is None \
+        return after if after.reason is None and after.host == before.host \
                         and set(after.unit_tuple) <= set(before.unit_tuple) \
                else before
 
@@ -125,14 +123,18 @@ class CCasePlaces:
         or a CNoPlaceText."""
         def admit(test, choice):
             place = self.place(directory, app_set, test, choice)
-            #  THE CASES OF A REMOTE HOST ARE ITS PART (spec/50 s.9, U-62):
-            #  outside the near side's plan, handed over as one; on the far
-            #  side every other case is the near side's.
+            #  THE CASES OF ANOTHER HOST ARE ITS PART (spec/50 s.9, U-62):
+            #  outside this plan, handed over as one; on the far side every
+            #  other case is the near side's -- also one that has no place,
+            #  unless it is this host that lacks the tool.
             name = os.path.relpath(os.path.join(directory, test), self.root)
-            if self.host_self is None and place.name in self._host_set:
-                self.host_part_db.setdefault(place.name, set()).add(name)
-                return OUTSIDE_WISH
-            if self.host_self is not None and place.name != self.host_self:
+            if bubble.PROBE_HERE == bubble.LOCAL_PLATFORM:
+                if place.host != bubble.PROBE_HERE and place.reason is None:
+                    self.host_part_db.setdefault(
+                        place.host, set()).add((name, choice))
+                    return OUTSIDE_WISH
+            elif place.host != bubble.PROBE_HERE \
+                 or place.reason not in (None, E_NoPlace.PROMISE_BROKEN):
                 return OUTSIDE_WISH
             own       = case_required_tuple(app_set, test, choice)
             undefined = undefined_tuple(self.outermost, own)
@@ -160,7 +162,7 @@ class CCasePlaces:
         RETURN: tuple of Platform, one per tool that must be launched for the
                 places 'place_iterable', in the order they are met, each at
                 stage UNPREPARED: a LaunchedTool, told which of its tools the
-                run asks of it; the platform of a board.
+                run asks of it.
         """
         tool_db, asked_db = tool_db_of(self.outermost)[0], {}
         for place in place_iterable:
@@ -171,8 +173,6 @@ class CCasePlaces:
         unit_tuple = tuple(
             unit_of(name, tool_db, asked_db[name], self.outermost,
                     self._toolbox_of(name))
-            if name in tool_db else
-            platform_of(self.defined, name, self.outermost)
             for name in asked_db)
         self._unit_list += unit_tuple
         return unit_tuple
@@ -183,7 +183,6 @@ def unit_of(name, tool_db, asked_iterable, root, toolbox=None):
     tools 'asked_iterable' are asked; 'root' the project's, 'toolbox' the one
     it is taken from."""
     return platforms.LaunchedTool(tool_db[name], root,
-                                  lacking_of=lambda: lacking_of(name, root),
                                   asked_tuple=tuple(asked_iterable),
                                   toolbox=toolbox)
 

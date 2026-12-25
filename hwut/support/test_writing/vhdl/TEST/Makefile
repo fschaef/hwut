@@ -34,7 +34,9 @@ HEADER    = $(wildcard $(C_SUPPORT)/*.h)
 	chmod +x $@.tmp && mv $@.tmp $@
 
 all: test-deterministic-random.exe test-deterministic-timeline.exe test-space-iterator.exe \
-     test-hwut_fsm.exe test-hwucon.exe test-tables.exe test-hwut_vterm.exe
+     test-hwut_fsm.exe test-tables.exe test-hwut_vterm.exe \
+     test-values.exe test-structure.exe test-relations.exe test-variants.exe \
+     test-faults.exe test-access.exe
 
 clean:
 	rm -rf *.exe *.exe.tmp *.work

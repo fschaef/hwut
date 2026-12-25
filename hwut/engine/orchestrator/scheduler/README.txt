@@ -63,6 +63,11 @@ no platform.
               (budget.py) shared with whoever holds it, 'None' for no
               bound; a bound below one is refused. A FRAME node takes a
               job like any other.
+    tool jobs ('jobs.py') a tool with 'jobs: <n>' is used by n tasks at a
+              time, tests and handlers; a task takes the jobs of all its
+              tools at once or none. A deploy has its tools ALONE to the
+              last test it serves, and starts once all else has ended that
+              these wait for.
     notify    'started' (node), 'ended' (node, state, cause, record),
               'withdrawn' (node).
     settle    a coroutine awaited after every batch of endings and

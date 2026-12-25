@@ -20,7 +20,7 @@ from enum        import Enum
 
 from .           import bubble
 from .bubble     import case_required_tuple, undefined_tuple
-from .toolbox    import source_list_of, taken_from
+from .toolbox    import host_of, source_list_of, taken_from
 from .wish       import LOCAL_PLATFORM
 from ..exploration.tools_conf import HERE, TOOLS_CONF_NAME, tool_db_of
 from ....auxiliary.hwucon_facade import CText
@@ -31,6 +31,7 @@ class E_NoPlace(Enum):
     NOT_DEFINED    = "tools.conf does not know the tool"
     NOT_PROMISED   = "no toolbox promises the tool"
     PROMISE_BROKEN = "promised, and its probe does not answer"
+    NO_COMMON_HOST = "its toolboxes are on different hosts"
     PROVIDER_DOWN  = "the tool that holds it did not start"
     CALL_NOT_USED  = "there only through its call"
 
@@ -53,6 +54,7 @@ class CPlace:
                                           # be launched for the case
     nobody_f:     bool = False            # no toolbox at all promises a tool
                                           # of it
+    host:         str  = LOCAL_PLATFORM   # where it runs
 
     def source_name_tuple(self):
         """RETURN: tuple of str, the names of the sources, each once."""
@@ -100,10 +102,12 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
     if decision is None or not needed: return CPlace(LOCAL_PLATFORM)
     used_list   = [name for place in case_place_iterable
                    for name in place.source_name_tuple()]
-    source_list = source_list_of(decision.defined_tuple,
-                                 decision.specified_set,
-                                 frozenset(dict(decision.absent_tuple)),
-                                 bubble.PROBE_HERE, silent_set)
+    #  A HANDLER RUNS WHERE ITS CASES RUN: on this host.
+    here        = bubble.PROBE_HERE
+    source_list = [source for source in source_list_of(
+                       decision.defined_tuple, decision.specified_set,
+                       {here: frozenset(dict(decision.absent_tuple))},
+                       silent_set) if source.host == here]
     source_list.sort(key=lambda s: used_list.index(s.name)
                                    if s.name in used_list
                                    else len(used_list))
@@ -113,7 +117,7 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
                   tuple((tool, None if source is None else source.name)
                         for tool, source in found),
                   reason, text,
-                  _unit_tuple(found, tool_db_of(decision.root)[0]))
+                  _unit_tuple(found, tool_db_of(decision.root)[0]), host=here)
 
 
 def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
@@ -128,15 +132,26 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
     the tools that did not answer in what was launched: no source has them.
     """
     if decision is None: return CPlace(LOCAL_PLATFORM)
+    defined, specified = decision.defined_tuple, decision.specified_set
     needed = tuple(dict.fromkeys(tuple(decision.platform_tuple or ())
                                  + case_required_tuple(app_set, test,
                                                        choice)))
-    if not needed: return CPlace(LOCAL_PLATFORM)
+    if not needed:
+        return CPlace(LOCAL_PLATFORM, host=host_of(defined, LOCAL_PLATFORM))
     absent_db = dict(decision.absent_tuple)
-    found = taken_from(needed, source_list_of(decision.defined_tuple,
-                                              decision.specified_set,
-                                              frozenset(absent_db),
-                                              bubble.PROBE_HERE, silent_set))
+    lack_db   = bubble.absent_db_of(decision.absent_tuple)
+    found = taken_from(needed, source_list_of(defined, specified, lack_db,
+                                              silent_set))
+    host  = next((source.host for _, source in found if source is not None),
+                 LOCAL_PLATFORM)
+    if host == bubble.PROBE_HERE != LOCAL_PLATFORM \
+       and _no_place(decision, found, absent_db)[0] is None:
+        #  THE HOST IS CHOSEN as the other side chose it; what it lacks is
+        #  this side's to say.
+        found = taken_from(needed, [
+                    source for source in source_list_of(
+                        defined, specified, {host: frozenset(absent_db)},
+                        silent_set) if source.host == host])
     tool_db = tool_db_of(decision.root)[0]
     first   = next((source for _, source in found if source is not None),
                    None)
@@ -148,7 +163,7 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
                    else max(count_db, key=count_db.get),
                    tuple((tool, None if source is None else source.name)
                          for tool, source in found),
-                   unit_tuple=_unit_tuple(found, tool_db))
+                   unit_tuple=_unit_tuple(found, tool_db), host=host)
     reason, text = _no_place(decision, found, absent_db)
     if reason is None:
         reason, text = _call_not_used(place, tool_db, app_set, test, choice)
@@ -168,24 +183,30 @@ def _unpromised(decision, found):
 def _unit_tuple(found, tool_db):
     """RETURN: tuple of str, the names of the tools to be launched for the
     pairs (tool, CSource) 'found': who holds others, and a tool of the host
-    that has a script."""
+    that '_unit_f' names."""
     name_list = []
     for name, source in found:
         if source is None: continue
+        if source.host != bubble.PROBE_HERE: continue    # started over there
         unit = name if source.name == HERE else source.name
-        if unit == bubble.PROBE_HERE: continue      # a remote host, over there
         if unit in tool_db:
-            if tool_db[unit].script_db: name_list.append(unit)
-        elif source.name != HERE and not source.whole_f:
-            name_list.append(unit)                  # a board
+            if _unit_f(tool_db[unit]): name_list.append(unit)
     return tuple(dict.fromkeys(name_list))
+
+
+def _unit_f(tool):
+    """RETURN: bool, True where the CTool 'tool' is more to a run than a
+    program: it has a script; its 'jobs' bound it; its probe is a '$( )', which
+    is asked again where a case ends red (H-14)."""
+    return bool(tool.script_db) or tool.jobs is not None \
+           or tool.probe_call is not None
 
 
 def _no_place(decision, found, absent_db):
     """RETURN: (E_NoPlace, str), why the first tool of 'found' without a
     source has none; (None, None), where each has one."""
     missing = [tool for tool, source in found if source is None]
-    if not missing: return None, None
+    if not missing: return _no_common_host(found)
     undefined = undefined_tuple(decision.root, missing)
     if undefined:
         return (E_NoPlace.NOT_DEFINED,
@@ -200,12 +221,14 @@ def _no_place(decision, found, absent_db):
                           bubble.ROOT_CONF_NAME))
     out = [tool for tool in missing if tool not in absent_db]
     if out:
+        name, spec = next(pair for pair in decision.defined_tuple
+                          if out[0] in pair[1].get("tools", ()))
         return (E_NoPlace.NOT_PROMISED,
                 "toolbox %s does not provide tool %s; '%s' promises it, and "
-                "is not taken"
-                % (LOCAL_PLATFORM, out[0],
-                   next(name for name, spec in decision.defined_tuple
-                        if out[0] in spec.get("tools", ()))))
+                "is %s"
+                % (LOCAL_PLATFORM, out[0], name,
+                   "not taken" if name not in decision.specified_set
+                   else "on host '%s'" % spec["host"]))
     #  A LIBRARY is not looked for on PATH: the words say so.
     lacking = list(dict.fromkeys(each for tool in missing
                                  for each in absent_db.get(tool, ())))
@@ -215,6 +238,17 @@ def _no_place(decision, found, absent_db):
             "toolbox %s does not provide tool %s (%s: %s; %s probe)"
             % (_promising(decision, missing[0]), ", ".join(missing), where,
                ", ".join(lacking), TOOLS_CONF_NAME))
+
+
+def _no_common_host(found):
+    """RETURN: (E_NoPlace, str), the toolboxes that serve the pairs (tool,
+    CSource) 'found' are on more hosts than one; (None, None), else."""
+    host_db = {source.toolbox: source.host for _, source in found}
+    if len(set(host_db.values())) < 2: return None, None
+    return (E_NoPlace.NO_COMMON_HOST,
+            "toolbox %s; no host has %s"
+            % (", ".join("'%s' is on '%s'" % pair for pair in host_db.items()),
+               "both" if len(host_db) == 2 else "them all"))
 
 
 def _quoted(name_iterable):

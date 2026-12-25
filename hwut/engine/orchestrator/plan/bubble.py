@@ -8,9 +8,8 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
     D      the toolboxes DEFINED       the ROOT's 'HWUT_ROOT/setup.conf' -- the
                                        one root of the project (R-1) --
                                        'toolboxes { }', in its order, each
-                                       promising tools; after them the
-                                       boards and remote hosts of
-                                       'platform: [...]'
+                                       promising tools, on the host that a
+                                       hosts file sends it to
     R(d)   the tools directory d       'tools' inherited down the
            needs                       hwut.conf files and its own, ADDED
                                        (o-57); said once for a subtree in
@@ -49,7 +48,7 @@ promises on this host and whose probe in 'HWUT_ROOT/tools.conf' does not answer
 stays promised; the cases needing it are skipped, never booked,
 'tool-not-provided' (run O-55).
 
-REFUSED AT THE START (PlatformRefused): a 'platform' in any hwut.conf
+REFUSED AT THE START (PlatformRefused): 'toolboxes' in any hwut.conf
 below the root (o-53), and -- where 'HWUT_ROOT/tools.conf' stands beside the
 root (o-52) -- a tool announced or required anywhere that it does not
 explain.
@@ -66,7 +65,6 @@ from dataclasses import dataclass
 from ..exploration.task_list     import SelectionError
 from ..exploration.tree_explorer import (ROOT_CONF_NAME, ascended_spec,
                                          root_conf_directory)
-from ...                         import platforms
 from ..exploration.tools_conf    import TOOLS_CONF_NAME, tool_db_of
 from .toolbox                    import (absent_tuple_of, defined_of,
                                          source_list_of, taken_from)
@@ -99,8 +97,8 @@ class CBubbleDecision:
 
 
 class PlatformRefused(SelectionError):
-    """The confs refused at the start (intend/26 o-52, o-53): a 'platform'
-    in an inner root, or a tool 'HWUT_ROOT/tools.conf' does not define."""
+    """The confs refused at the start (intend/26 o-52, o-53): 'toolboxes'
+    below the root, or a tool 'HWUT_ROOT/tools.conf' does not define."""
 
 
 def decision_tuple(top, wish):
@@ -111,7 +109,7 @@ def decision_tuple(top, wish):
             ('decider', R-4).
 
     Raises PlatformRefused where a hwut.conf below the root says
-    'platform' (o-53) or a tool announced or required anywhere in the
+    'toolboxes' (o-53) or a tool announced or required anywhere in the
     project is not defined by 'HWUT_ROOT/tools.conf' (o-52), each named;
     RootConfMissing where no root bounds 'top'.
     """
@@ -120,7 +118,7 @@ def decision_tuple(top, wish):
     #  stops at it; a root above it is beyond the radar, one below it a
     #  project of its own, never walked from here (R-3).
     outermost = root_conf_directory(top)
-    defined   = defined_of(outermost)
+    defined   = defined_of(outermost, wish.hosts)
     absent    = absent_tuple_of(defined, outermost, PROBE_HERE)
     specified, shown = _specified(wish, defined)
     #  THE PLATFORM WORDS LEAVE NOTHING (ruled 2026-11-26): every defined
@@ -138,18 +136,16 @@ def decision_tuple(top, wish):
     refusal_list = list(old_place_refusal_list(outermost))
     read_list    = [(outermost, _name_of(outermost, top),
                      ascended_spec(outermost)[0].requires_tuple or ())]
-    #  EVERY hwut.conf OF THE PROJECT IS ASKED (intend/45 R-1): 'platform'
+    #  EVERY hwut.conf OF THE PROJECT IS ASKED (intend/45 R-1): 'toolboxes'
     #  stands in the root alone (o-53); every tool required is explained
     #  (o-52) -- below the root, wherever it is said.
     for path, conf_spec in _conf_spec_tuple(outermost):
         name = _name_of(path, top)
-        for key, stated in (("platform",  conf_spec.platform_tuple),
-                            ("toolboxes", conf_spec.toolbox_tuple)):
-            if stated is None: continue
+        if conf_spec.toolbox_tuple is not None:
             refusal_list.append(
-                "%s/hwut.conf: '%s' stands in the root alone (%s); "
+                "%s/hwut.conf: 'toolboxes' stands in the root alone (%s); "
                 "here say 'tools: [ <tool> ... ]' (intend/26 o-53)"
-                % (name, key,
+                % (name,
                    shown_path(os.path.join(outermost, ROOT_CONF_NAME))))
         if conf_spec.requires_tuple:
             read_list.append((path, name, conf_spec.requires_tuple))
@@ -199,7 +195,7 @@ def decider(top, wish):
     """
     top       = os.path.abspath(top)
     outermost = root_conf_directory(top)
-    defined   = defined_of(outermost)
+    defined   = defined_of(outermost, wish.hosts)
     absent    = absent_tuple_of(defined, outermost, PROBE_HERE)
     specified, shown = _specified(wish, defined)
 
@@ -441,20 +437,6 @@ def _first_source(required, defined, specified):
                  if source is not None), None)
 
 
-def platform_of(defined, name, outermost):
-    """
-    RETURN: Platform, the board or the remote host 'name' of the definitions
-            'defined', at stage UNPREPARED, its 'recipe' made absolute
-            against the project's root 'outermost'.
-    """
-    spec   = {key: value for key, value in dict(defined).get(name, {}).items()
-              if key != "tools"}
-    recipe = spec.get("recipe")
-    if recipe:
-        spec["recipe"] = os.path.normpath(os.path.join(outermost, recipe))
-    return platforms.of(name, spec, outermost)
-
-
 def defined_tool_set(outermost):
     """
     RETURN: frozenset of str, the tools that 'HWUT_ROOT/tools.conf' defines,
@@ -468,10 +450,22 @@ def defined_tool_set(outermost):
         held.name for tool in tool_db.values() for held in tool.held_tuple)
 
 
-#  THE HOST THIS PROCESS STANDS ON (D-12, spec/50 s.9): 'local'; in a remote
-#  host's daemon, the host's name -- its tools are probed there, where they
+#  THE HOST THIS PROCESS STANDS ON (D-12, spec/50 s.9): 'local'; in the daemon
+#  of another host, that host's name -- its tools are probed there, where they
 #  run.
-PROBE_HERE = LOCAL_PLATFORM
+PROBE_HERE   = LOCAL_PLATFORM
+#  WHAT THE HOST 'local' LACKS, as it said when it handed this process its
+#  part: the daemon of another host chooses the host of a case as it was chosen
+#  there.
+LOCAL_ABSENT = frozenset()
+
+
+def absent_db_of(absent_tuple):
+    """RETURN: dict, host -> frozenset of the tools that it lacks, as far as
+    BOTH sides of a wire know: those of 'local', which are 'absent_tuple' of
+    (tool, what its probe misses) on that host itself."""
+    return {LOCAL_PLATFORM: frozenset(tool for tool, _ in absent_tuple)
+                            if PROBE_HERE == LOCAL_PLATFORM else LOCAL_ABSENT}
 
 
 def _unexplained_tuple(outermost, defined, read_list):

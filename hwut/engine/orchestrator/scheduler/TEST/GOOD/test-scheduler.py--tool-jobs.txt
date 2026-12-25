@@ -1,0 +1,59 @@
+
+--- one job ---
+    test   a.py                   start   (standing: 1)
+    test   free.py                start   (standing: 2)
+    test   a.py                   end     good
+    test   b.py                   start   (standing: 2)
+    test   b.py                   end     good
+    test   free.py                end     good
+
+--- two jobs ---
+    test   a.py                   start   (standing: 1)
+    test   b.py                   start   (standing: 2)
+    test   free.py                start   (standing: 3)
+    test   b.py                   end     good
+    test   a.py                   end     good
+    test   free.py                end     good
+
+--- a deploy: alone to the last test, two jobs or not ---
+    build  deploy[a.py]           start   (standing: 1)
+    test   slow.py                start   (standing: 2)
+    build  deploy[a.py]           end     good
+    test   slow.py                end     good
+    test   a.py 1                 start   (standing: 1)
+    test   a.py 2                 start   (standing: 2)
+    test   a.py 2                 end     good
+    test   a.py 1                 end     good
+    test   other.py               start   (standing: 1)
+    test   other.py               end     good
+
+--- it waits for what its tests wait for ---
+    test   slow.py                start   (standing: 1)
+    test   other.py               start   (standing: 2)
+    test   other.py               end     good
+    test   slow.py                end     good
+    build  deploy[a.py]           start   (standing: 1)
+    build  deploy[a.py]           end     good
+    test   a.py 1                 start   (standing: 1)
+    test   a.py 1                 end     good
+    test   a.py 2                 start   (standing: 1)
+    test   a.py 2                 end     good
+
+--- two applications wait for each other, two tools ---
+    build  deploy[c.py]           start   (standing: 1)
+    build  deploy[d.py]           start   (standing: 2)
+    build  deploy[c.py]           end     good
+    build  deploy[d.py]           end     good
+    test   c.py 1                 start   (standing: 1)
+    test   d.py 1                 start   (standing: 2)
+    test   c.py 1                 end     good
+    test   d.py 1                 end     good
+    test   c.py 2                 start   (standing: 1)
+    test   d.py 2                 start   (standing: 2)
+    test   c.py 2                 end     good
+    test   d.py 2                 end     good
+
+--- the same, one tool ---
+ONE DEPLOY CANNOT SERVE c.py: d.py 1 needs 'b' in between
+ONE DEPLOY CANNOT SERVE d.py: c.py 1 needs 'b' in between
+<hwut-end>

@@ -1,0 +1,2 @@
+'hwut.dev.podman.clean' removes the images of the development container that belong to another recipe than this tree's, naming each; '--dry-run' only names them. No other image is touched, no run calls it.
+Ruled 2026-12-25; spec/63 D-24.

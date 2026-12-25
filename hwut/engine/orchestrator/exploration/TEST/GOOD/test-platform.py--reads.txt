@@ -1,6 +1,4 @@
-HWUT_ROOT/setup.conf:  hwut { toolboxes { local: ["iverilog", "make"], box: ["hwut-dev"] }
-    platform: [ { name: "linux", kind: "container", role: "host", image: "hwut-dev", recipe: "../adm/container/Containerfile" } ] }
+HWUT_ROOT/setup.conf:  hwut { toolboxes { local: ["iverilog", "make"], box: ["hwut-dev"] } }
     TEST         toolbox_tuple=(('local', ('iverilog', 'make')), ('box', ('hwut-dev',)))
-                 platform_tuple=(('linux', {'name': 'linux', 'kind': 'container', 'role': 'host', 'image': 'hwut-dev', 'recipe': '../adm/container/Containerfile'}),)
                  runs
 <hwut-end>

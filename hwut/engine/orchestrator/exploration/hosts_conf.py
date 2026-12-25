@@ -1,0 +1,294 @@
+"""SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
+______________________________________________________________________________
+
+PURPOSE: THE HOSTS FILE (intend/63 H-3, H-11 to H-13; spec/63 section 14):
+         which hosts there are, and which toolbox is on which. It is no part
+         of the project: 'hwut.run <file>' names it; any name, any directory.
+
+    hosts     { <name> { user  "..."   port <n>   key "..."      the login
+                         root  "..."   where the project stands there; none
+                                       stated: the path it has here
+                         jobs  <n>     cases at the same time there; none
+                                       stated: its cores
+                         setup, launch, shutdown, teardown       its bring-up
+                                       and its way back: "$( ... )" or a list
+                                       of them, run there, in 'root', no shell
+                                       in between } }
+    toolboxes { <toolbox>: [ "<host>", ... ] }   in the order of preference
+
+THE NAME OF A HOST is what ssh is given. 'local' is this host: it is not
+defined, it may stand in a list. A toolbox that the file does not name is on
+'local'; so is a case that needs no tool, unless the toolbox 'local' is sent.
+
+VARIABLES of a script: '%{root}', '%{run}', '%{revision}', and
+'%{script.<file>}' -- a file beside the hosts file: hwut sends it, and puts in
+where it stands there.
+
+    told_f(path)            whether a word of the command line is such a file
+    read_hosts(text, ...)   CHosts and the faults
+______________________________________________________________________________
+"""
+import os
+from dataclasses import dataclass, field
+
+from ....auxiliary               import command
+from ....auxiliary.hwucon_facade import (ListNode, ObjectNode, read_file,
+                                         read_text)
+from ....auxiliary.shown_path    import shown_path
+from .                           import variables
+from .fault                      import E_FaultKind
+from .tools_conf                 import SCRIPT_KEY_TUPLE, Reader
+from .tree_explorer              import ROOT_CONF_NAME
+
+#  THE HOST ITSELF: the reserved name.
+LOCAL        = "local"
+LOGIN_TUPLE  = ("user", "port", "key", "root")
+KEY_TUPLE    = LOGIN_TUPLE + ("jobs",) + SCRIPT_KEY_TUPLE
+TOP_TUPLE    = ("hosts", "toolboxes")
+SCRIPT_MARK  = "script."
+
+
+@dataclass(frozen=True, slots=True)
+class CHost:
+    """One host of the file."""
+    name:      str
+    user:      str | None = None
+    port:      int | None = None
+    key:       str | None = None
+    root:      str | None = None
+    jobs:      int | None = None
+    script_db: tuple      = ()        # of (step, tuple of CText)
+
+    def script_tuple(self, step):
+        """RETURN: tuple of CText, the lines of the step 'step', in order;
+        empty, where it states none."""
+        return dict(self.script_db).get(step, ())
+
+    def sent_file_tuple(self):
+        """RETURN: tuple of str, the files that '%{script.<file>}' names in
+        its lines, each once."""
+        return tuple(dict.fromkeys(
+            name[len(SCRIPT_MARK):] for _, line_tuple in self.script_db
+            for line in line_tuple for name, _ in line.name_tuple()
+            if name.startswith(SCRIPT_MARK)))
+
+
+@dataclass(frozen=True, slots=True)
+class CHosts:
+    """A hosts file, read."""
+    file:          str
+    host_tuple:    tuple = ()         # of CHost
+    toolbox_tuple: tuple = ()         # of (toolbox, tuple of host names)
+
+    def host(self, name):
+        """RETURN: CHost, the one of that name; None, else."""
+        return next((h for h in self.host_tuple if h.name == name), None)
+
+    def host_of(self, toolbox):
+        """RETURN: str, the name of the host that the toolbox 'toolbox' is on:
+        the first of its list; 'local', where the file does not name it."""
+        return dict(self.toolbox_tuple).get(toolbox, (LOCAL,))[0]
+
+    def note_tuple(self):
+        """RETURN: tuple of str, a NOTE per toolbox of which hosts are not
+        used yet (D-31)."""
+        return tuple("NOTE  toolbox '%s' on '%s'; %s not used yet (intend/63 "
+                     "S-5)" % (box, name_tuple[0], ", ".join(
+                                   "'%s'" % n for n in name_tuple[1:]))
+                     for box, name_tuple in self.toolbox_tuple
+                     if len(name_tuple) > 1)
+
+
+class HostsRefused(Exception):
+    """The hosts file is not taken: its text is one line per reason."""
+
+
+def told_f(path):
+    """
+    RETURN: bool, True where 'path' is a hosts file: it reads as HWUCON and
+            has 'hosts' or 'toolboxes' at its top; or it ends in '.conf' and
+            does not read -- its faults are said, not passed over.
+    """
+    if not os.path.isfile(path): return False
+    conf_f = path.endswith(".conf")
+    try:
+        document, fault_list = read_file(path, path,
+                                         **command.system_reading())
+    except (OSError, UnicodeDecodeError):
+        return conf_f
+    if fault_list: return conf_f
+    return any(document.get(key) is not None for key in TOP_TUPLE)
+
+
+def hosts_of(path, defined_name_tuple):
+    """
+    RETURN: CHosts, the file 'path', read for a project whose toolboxes are
+            'defined_name_tuple'.
+    Raises HostsRefused with every fault of it.
+    """
+    try:
+        with open(path, encoding="utf-8") as handle: text = handle.read()
+    except (OSError, UnicodeDecodeError) as error:
+        raise HostsRefused("the hosts file '%s' cannot be read: %s"
+                           % (shown_path(path), error)) from None
+    hosts, fault_list = read_hosts(text, path, defined_name_tuple,
+                                   **command.system_reading())
+    if fault_list:
+        raise HostsRefused(("\n" + " " * 9).join(
+                               dict.fromkeys(map(str, fault_list))))
+    return hosts
+
+
+def read_hosts(text, file, defined_name_tuple, **reading):
+    """
+    RETURN: [0] CHosts, what 'text' states and reads without fault
+            [1] list[Fault], every fault; 'file' the name they carry, and
+                whose directory holds the scripts to be sent.
+    """
+    document, parse_fault_list = read_text(text, file, **reading)
+    reader = _HostsReader(file, defined_name_tuple)
+    for fault in parse_fault_list:
+        reader.fault(E_FaultKind[fault.kind.name], fault.position,
+                     fault.message)
+    return reader.hosts(document), reader.fault_list
+
+
+@dataclass(slots=True)
+class _Found:
+    """What stands under 'hosts' and 'toolboxes', as it is read."""
+    host_list:    list = field(default_factory=list)
+    name_set:     set  = field(default_factory=set)    # with a fault too
+    toolbox_list: list = field(default_factory=list)
+
+
+class _HostsReader(Reader):
+    """Turns the tree of a hosts file into a CHosts."""
+    NAME_DB = variables.HOST_NAME_DB
+
+    def __init__(self, file, defined_name_tuple):
+        Reader.__init__(self, file)
+        self.defined = tuple(defined_name_tuple)
+
+    def hosts(self, document):
+        """RETURN: CHosts, what stands in 'document'."""
+        found = _Found()
+        if document is None: return CHosts(self.file)
+        for entry in document.entry_list:
+            if entry.key not in TOP_TUPLE:
+                self.fault(E_FaultKind.VOCABULARY, entry.key_position,
+                           "a hosts file states %s, not '%s'"
+                           % (" and ".join("'%s'" % k for k in TOP_TUPLE),
+                              entry.key))
+            elif not isinstance(entry.node, ObjectNode):
+                self.fault(E_FaultKind.TYPE, entry.key_position,
+                           "'%s' must be an object: %s { ... }"
+                           % (entry.key, entry.key))
+            elif entry.key == "hosts":
+                for each in entry.node.entry_list: self._host(each, found)
+        toolboxes = document.get("toolboxes")
+        if toolboxes is not None and isinstance(toolboxes.node, ObjectNode):
+            for each in toolboxes.node.entry_list: self._toolbox(each, found)
+        return CHosts(self.file, tuple(found.host_list),
+                      tuple(found.toolbox_list))
+
+    def _host(self, entry, found):
+        """RETURN: None. The host of 'entry' is among 'found'."""
+        said   = "host '%s'" % entry.key
+        found.name_set.add(entry.key)
+        if entry.key == LOCAL:
+            return self.fault(E_FaultKind.VOCABULARY, entry.key_position,
+                              "'hosts': 'local' is this host; it is not "
+                              "defined")
+        if entry.key.startswith("-") or not entry.key.strip():
+            return self.fault(E_FaultKind.VOCABULARY, entry.key_position,
+                              "%s: ssh takes no such name" % said)
+        if not isinstance(entry.node, ObjectNode):
+            return self.fault(E_FaultKind.TYPE, entry.key_position,
+                              "%s must be an object: %s { }"
+                              % (said, entry.key))
+        value_db, before = {}, len(self.fault_list)
+        for inner in entry.node.entry_list:
+            read = _HOST_READER_DB.get(inner.key)
+            if read is None:
+                self.fault(E_FaultKind.VOCABULARY, inner.key_position,
+                           "%s: '%s' is no key => %s"
+                           % (said, inner.key, ", ".join(KEY_TUPLE)))
+                continue
+            value_db[inner.key] = read(self, inner, said)
+        if len(self.fault_list) != before: return None
+        found.host_list.append(CHost(
+            entry.key,
+            script_db=tuple((key, value_db.pop(key))
+                            for key in SCRIPT_KEY_TUPLE if key in value_db),
+            **value_db))
+        return None
+
+    def _port(self, entry, said):
+        """RETURN: int, a port; None, a fault, where it is none."""
+        value = getattr(entry.node, "value", None)
+        if isinstance(value, int) and not isinstance(value, bool) \
+           and 0 < value < 65536: return value
+        return self.fault(E_FaultKind.TYPE, entry.key_position,
+                          "%s: 'port' is a number from 1 to 65535" % said)
+
+    def _script(self, entry, said):
+        """RETURN: tuple of CText, the lines of a step: one "$( )" or a list
+        of them; a fault for each that is none, and for a file to be sent
+        that does not stand beside the hosts file."""
+        node_list = entry.node.item_list if isinstance(entry.node, ListNode) \
+                    else [entry.node]
+        if not node_list:
+            self.fault(E_FaultKind.TYPE, entry.key_position,
+                       "%s: '%s' is an empty list" % (said, entry.key))
+        line_list = []
+        for node in node_list:
+            line = self._line_at(node, entry, said)
+            if line is not None: line_list.append(line)
+        for line in line_list: self._files_checked(line, entry, said)
+        return tuple(line_list)
+
+    def _files_checked(self, line, entry, said):
+        """RETURN: None. A fault per file that the CText 'line' sends and
+        that does not stand beside the hosts file."""
+        for name, _ in line.name_tuple():
+            if not name.startswith(SCRIPT_MARK): continue
+            file = name[len(SCRIPT_MARK):]
+            if "/" not in file and "\\" not in file and os.path.isfile(
+                    os.path.join(os.path.dirname(self.file) or ".", file)):
+                continue
+            self.fault(E_FaultKind.VOCABULARY, entry.key_position,
+                       "%s: '%s' sends '%s'; no such file stands beside the "
+                       "hosts file" % (said, entry.key, file))
+
+    def _toolbox(self, entry, found):
+        """RETURN: None. The toolbox of 'entry' and its hosts are among
+        'found'."""
+        said = "toolbox '%s'" % entry.key
+        if entry.key not in self.defined and entry.key != LOCAL:
+            return self.fault(
+                E_FaultKind.VOCABULARY, entry.key_position,
+                "%s is not defined => 'toolboxes { }' of '%s': %s"
+                % (said, ROOT_CONF_NAME,
+                   ", ".join(self.defined) or "none is defined"))
+        node_list = entry.node.item_list if isinstance(entry.node, ListNode) \
+                    else [entry.node]
+        name_list = [getattr(node, "value", None) for node in node_list]
+        if not name_list:
+            return self.fault(E_FaultKind.TYPE, entry.key_position,
+                              "%s names no host" % said)
+        if not all(isinstance(name, str) for name in name_list):
+            return self.fault(E_FaultKind.TYPE, entry.key_position,
+                              "%s: a list of the names of hosts" % said)
+        for name in name_list:
+            if name == LOCAL or name in found.name_set: continue
+            self.fault(E_FaultKind.VOCABULARY, entry.key_position,
+                       "%s names the host '%s'; 'hosts { }' does not define "
+                       "it" % (said, name))
+        found.toolbox_list.append((entry.key, tuple(dict.fromkeys(name_list))))
+        return None
+
+
+_HOST_READER_DB = dict({key: _HostsReader._script for key in SCRIPT_KEY_TUPLE},
+                       user=_HostsReader._text, key=_HostsReader._text,
+                       root=_HostsReader._text, jobs=_HostsReader._jobs,
+                       port=_HostsReader._port)

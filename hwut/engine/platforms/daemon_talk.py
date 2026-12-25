@@ -2,9 +2,11 @@
 ______________________________________________________________________________
 
 PURPOSE: THE TALK WITH A REMOTE HOST'S DAEMON, whatever carries it (spec/50
-         section 9): a container's 'exec -i' (host.py) or ssh (ssh.py).
+         section 9; spec/63 section 14): ssh, today.
          JSON lines both ways; 'platform.launch' -> 'platform.ready' with
          the daemon's identity, compared with this hwut's (U-61);
+         'host.script' -> 'host.script-done'; 'check_revision' ->
+         'check_revision-done';
          'plan.run' -> 'run.event', 'platform.record', 'plan.done';
          'platform.alive' every HEARTBEAT_SEC, three missed NOT FUNCTIONAL
          (D-11); 'platform.shutdown' -> 'platform.bye'.
@@ -75,22 +77,34 @@ class DaemonTalk:
         the same path -- a host that keeps the tree elsewhere says so."""
         return os.path.abspath(directory)
 
-    def run_part(self, argv, directory, on_message):
+    def asked_there(self, order, wanted):
+        """RETURN: dict, the answer of the kind 'wanted' to 'order'; None,
+        where the wire closed or three heartbeats went missing. How long the
+        work may take is the order's own 'timeout', kept there."""
+        try:
+            self._send(order)
+        except (OSError, ValueError, AttributeError):
+            return None
+        return self._next(3 * HEARTBEAT_SEC, wanted=wanted)
+
+    def run_part(self, order, directory, on_message):
         """
         RETURN: CStepResult, passed where the far run said 'plan.done' --
                 every message before it handed to 'on_message' (dict) in
                 order, 'platform.alive' excepted; failed NOT_FUNCTIONAL
                 where the wire closed or three heartbeats went missing.
+                'order' is what the daemon is told of its part: 'argv' and
+                what else the far side must know.
         """
-        self._send({"kind": "plan.run", "argv": list(argv),
-                    "directory": self.far_directory(directory)})
+        self._send(dict(order, kind="plan.run",
+                        directory=self.far_directory(directory)))
         while True:
             message = self._next(3 * HEARTBEAT_SEC)
             if message is None:
                 return CStepResult.failed(
                     E_PlatformFailure.NOT_FUNCTIONAL,
-                    "host '%s' fell silent: no heartbeat for %.0f s, or "
-                    "the wire closed" % (self.name, 3 * HEARTBEAT_SEC))
+                    "it fell silent: no heartbeat for %.0f s, or the wire "
+                    "closed" % (3 * HEARTBEAT_SEC))
             if message.get("kind") == "plan.done":
                 return CStepResult.passed()
             on_message(message)

@@ -1,0 +1,2 @@
+'hwut.run <hosts file>' runs every case on the host of its toolbox and books it here, its verdict naming toolbox and host. 'jobs' of a host bounds it, '--jobs' this one. Without a hosts file everything runs here.
+intend/63 H-3, H-20, H-28; spec/63 section 14.

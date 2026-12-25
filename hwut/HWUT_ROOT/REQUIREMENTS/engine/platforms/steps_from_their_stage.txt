@@ -1,0 +1,2 @@
+What is made ready for a run walks UNPREPARED, PREPARED, ACTIVE, PREPARED, UNPREPARED; a step from the wrong stage is refused by name, one that fails leaves the stage; a check changes none.
+spec/50 section 1, U-5, U-75; platforms RATIONALE PL-6.

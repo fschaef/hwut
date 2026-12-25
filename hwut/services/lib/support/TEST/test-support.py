@@ -70,6 +70,7 @@ PURPOSE: 'hwut.support <language> <dir>' -- what it writes, what it says,
                 red and six skipped on one machine, others on the next.
 ______________________________________________________________________________
 """
+import json
 import os
 import re
 import shutil
@@ -150,8 +151,51 @@ def results(test_dir, prologue=""):
                                                 fail_n)
         for n, reason in not_run_list:
             text += "\n   ## not run here, %i: %s" % (n, reason)
+        if int(fail_n):
+            for line in failed(test_dir): text += "\n   ## " + line
         return text
     return "NO RESULTS -- %s" % (done.stdout + done.stderr).strip()[-400:]
+
+
+def failed(test_dir):
+    """
+    RETURN: list of str, per case that the last run in 'test_dir' failed its
+            name and the reason ('hwut.report'); under the first that ran what
+            differs ('hwut.diff'), 20 lines of it, and the head of a failed
+            build's log.
+
+    WHICH ONE, AND WHY: the count alone told nobody which of 27 it was, and
+    the written demonstration is gone when the page ends (measured 2026-12-25:
+    three censuses, three languages, each steady alone).
+    """
+    report = subprocess.run(face_argv("hwut.report")
+                            + ["--fail", "--format=json"], cwd=test_dir,
+                            capture_output=True, text=True, env=face_env())
+    try:
+        case_list = [case for entry in json.loads(report.stdout)
+                                           ["directory_list"]
+                     for case in entry["case_list"]]
+    except (ValueError, KeyError):
+        return ["failed: 'hwut.report' does not say: %s"
+                % (report.stdout + report.stderr).strip()[-200:]]
+    result = ["failed: %s -- %s" % (case["name"], case["message"])
+              for case in case_list]
+    for name in dict.fromkeys(case["file"] for case in case_list
+                              if case["category"] == "build"):
+        path = os.path.join(test_dir, "TMP", "build-%s.log" % name)
+        if not os.path.isfile(path): continue
+        with open(path, errors="replace") as fh:
+            result += ["    " + line.rstrip() for line in fh][:4]
+    ran = next((case for case in case_list if case["category"] != "build"),
+               None)
+    if ran is None: return result
+    word_list = [word for word in (ran["file"], ran["choice"]) if word]
+    done = subprocess.run(face_argv("hwut.diff") + word_list + ["--plain"],
+                          cwd=test_dir, capture_output=True, text=True,
+                          env=face_env())
+    return result + ["    " + shown(line, os.path.dirname(test_dir))
+                     for line in (done.stdout + done.stderr).splitlines()
+                                 [:20]]
 
 
 def not_run(stdout):

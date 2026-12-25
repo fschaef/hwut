@@ -1,0 +1,11 @@
+$ hwut.run --jobs=4   [exit 0]
+    END   deploy[test-d1.sh] ........................................... [OK]
+    END   deploy[test-d2.sh] ........................................... [OK]
+    END   test-a.sh .................................................... [OK]
+    END   test-d1.sh ................................................... [OK]
+    END   test-d2.sh ................................................... [OK]
+    END   test-slow.sh ................................................. [OK]
+    NOTE: verdicts for revision=fixture
+    RESULTS: 4 ok, 0 fail, <t>
+SUCCESS: a board runs its tests here, one at a time.
+<hwut-end>

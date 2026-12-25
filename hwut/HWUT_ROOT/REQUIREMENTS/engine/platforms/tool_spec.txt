@@ -1,2 +1,0 @@
-A tool's spec is checked key by key: a key no tool has, an 'at_once' that is no number of at least 1, a script that is not exactly one '$( )' call -- each a fault naming the tool and the remedy.
-adm/WORK/intend/63, H-17; intend/65 CmdScheme COMMAND.

@@ -1,15 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "Hosts and tool instances: the wires 'local' and ssh, a tool on a host"
+#     title:      "Hosts: the wires 'local' and ssh; what is asked there; the stages"
 #     choices {
 #         local     { requirements: ["engine.platforms.host_local"] }
 #         ssh       { requirements: ["engine.platforms.host_ssh"] }
-#         probe     { requirements: ["engine.platforms.tool_probe"] }
-#         steps     { requirements: ["engine.platforms.tool_steps"] }
-#         no-shell  { requirements: ["engine.platforms.tool_steps"] }
-#         spec      { requirements: ["engine.platforms.tool_spec"] }
-#         kinds     { requirements: ["engine.platforms.tool_kind"] }
+#         probe     { requirements: ["engine.platforms.tool_probe", "engine.platforms.host_probe"] }
+#         imports   { requirements: ["engine.platforms.imports_no_face"] }
+#         stages    { requirements: ["engine.platforms.steps_from_their_stage"] }
+#         no-shell  { requirements: ["engine.platforms.host_local"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
@@ -17,41 +16,39 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE HOST AND THE TOOL INSTANCE (intend/63 section 5, cut S-3a),
-         beside the platform kinds, called by nobody but this page. PATH
-         is a directory of stand-ins alone: the 'ssh' and the programs
-         the scripts call are fakes that note every call; the machine's
-         own are never seen.
+PURPOSE: THE HOST (intend/63 section 5): how a command line reaches it, and
+         how it is asked what is there. PATH is a directory of stand-ins
+         alone: the 'ssh' and the programs called are fakes that note every
+         call; the machine's own are never seen. THAT A REAL HOST ANSWERS,
+         THIS PAGE DOES NOT PROVE: only what is asked of 'ssh'.
 
-CHOICES: local, ssh, probe, steps, no-shell, spec, kinds;
+CHOICES: local, ssh, probe, no-shell, stages, imports;
 
 local      'local' (H-16): a command line started here, in its root, its
            exit status and output; shell syntax refused, a program not
            found refused -- each (255, why); 'found' by hwut's resolver.
 ssh        an ssh host (H-19): the wire of 'ssh.py' -- its options, the
-           line run in 'root' there; 'where' the host; 'found' None: the
-           daemon probes there (plan P-29).
-probe      a tool's probe on a host: every program found; one of each
-           group of alternatives enough; a missing one NOT AVAILABLE,
-           naming tool, host and program; on an ssh host passed here.
-steps      the walk UNPREPARED -> PREPARED -> ACTIVE -> PREPARED ->
-           UNPREPARED, each script ONCE (H-15); a launch that fails stays
-           PREPARED, NOT LAUNCHABLE, the call's last line; a step from
-           the wrong stage refused by name.
-no-shell   a script is ONE '$( )' call, started with no shell between
-           (intend/65): a quoted word stays one word; a shell variable
-           ('$HOME') and a redirection are refused as shell syntax,
-           nothing started; two calls in one script refused.
-           MEASURED before (e441d02): a platform's step script runs with
+           line run in 'root' there; 'where' the host; 'found' asked there.
+probe      what the probe of a tool misses on a host: names of programs, a
+           library, a '$( )'; a host that does not answer.
+           MEASURED before (3e7a8442): a tool missing on an ssh host passed.
+no-shell   a line is started with no shell between (intend/65): a quoted
+           word stays one word; a shell variable ('$HOME'), a redirection
+           and two calls in one are refused as shell syntax, nothing
+           started.
+           MEASURED before (e441d02): a platform's step script ran with
            'shell=True' (platform.py, '_script_ran').
-spec       the faults of a tool's spec: a key no tool has, 'at_once' no
-           number >= 1, a script that is no call, two calls in one.
-kinds      the work of a kind wrapped, not rewritten (H-14, H-15): a
-           board's 'check' its probe, its 'job_n' 1 its 'at_once', its
-           steps the board's; a container's probe its check ('no engine
-           on PATH'), no bound of its own.
+stages     THE STAGES (plan/50 PF-1; U-5, U-75), on a tool with four scripts:
+           a step from the wrong stage is refused by name; the walk UNPREPARED
+           -> PREPARED -> ACTIVE -> PREPARED -> UNPREPARED, ACTIVE until the
+           last instance ended; check leaves the stage; a setup that fails
+           leaves UNPREPARED, NOT PROVIDED.
+imports    every module of engine/platforms imports the engine, the foundation
+           and the standard library, no face (adm/LAYERING.txt); a planted
+           one is named.
 ______________________________________________________________________________
 """
+import ast
 import json
 import os
 import sys
@@ -60,20 +57,30 @@ import tempfile
 import config                                                     # noqa F401
 from   config import HwutRunner                                   # noqa E402
 from hwut.auxiliary.remove_tree import remove_tree                # noqa E402
-from hwut.engine.platforms.board import Board                     # noqa E402
-from hwut.engine.platforms.container import Container             # noqa E402
-from hwut.engine.platforms.host_wire import LocalHost, SshHost    # noqa E402
-from hwut.engine.platforms.tool_instance import (KindTool,        # noqa E402
-                                                 ToolInstance)
+from hwut.engine.orchestrator.exploration.tools_conf import read_tools  # noqa E402
+from hwut.engine.platforms import LaunchedTool                    # noqa E402
+from hwut.engine.platforms.host_wire import (LocalHost, SshHost,  # noqa E402
+                                             lacking_on)
 from hwut.support.test_writing.python import stand_in            # noqa E402
 
 #  A PROGRAM THAT NOTES ITS NAME AND WORDS, PRINTS THEM, AND EXITS 3 WHERE
-#  ITS FIRST WORD IS 'fail'.
+#  ITS FIRST WORD IS 'fail'. As 'ssh' it stands for a POSIX host that has
+#  'witness' and 'tool', and nothing else; 'unreachable' does not answer.
 _WITNESS = """import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 name = os.path.splitext(os.path.basename(sys.argv[0]))[0]
 with open(os.path.join(here, "calls.txt"), "a") as fh:
     fh.write(json.dumps([name] + sys.argv[1:]) + "\\n")
+if name == "ssh":
+    if "unreachable" in sys.argv:
+        print("ssh: unreachable: No route to host")
+        sys.exit(255)
+    if sys.argv[-1].startswith("uname"):
+        print("Linux x86_64")
+        sys.exit(0)
+    if sys.argv[-1].startswith("command -v"):
+        sys.exit(0 if sys.argv[-1].split()[-1] in ("witness", "tool") else 1)
+    if sys.argv[-1].endswith("fail"): sys.exit(3)
 print(" ".join(sys.argv[1:]))
 if sys.argv[1:2] == ["fail"]:
     print("it broke")
@@ -94,6 +101,9 @@ def check(pair_list):
 def verdict(ok, sentence):
     """RETURN: None. The one closing line HWUT greps for."""
     print("%s: %s" % ("SUCCESS" if ok else "FAILURE", sentence))
+
+
+PLATFORMS_DIR = os.path.join(config.HWUT_DIRECTORY, "engine", "platforms")
 
 
 class Rig:
@@ -176,7 +186,8 @@ def test_ssh():
         print("  call:      %s" % " ".join(call))
         print("  ran:       %i" % code)
         print("  where:     %s" % host.where())
-        print("  found:     %s" % host.found("gcc"))
+        print("  found:     witness %s, gcc %s"
+              % (host.found("witness"), host.found("gcc")))
         ok = check([
             (code == 0, "the line ran"),
             (call == ["ssh", "-o", "BatchMode=yes", "-o",
@@ -185,7 +196,8 @@ def test_ssh():
                       "cd '/srv/work' && make -s helpers"],
              "ssh.py's options, the line run in 'root' there"),
             (host.where() == "host 'frank@pc-lab3'", "'where' the host"),
-            (host.found("gcc") is None, "programs probed there, not here"),
+            (host.found("witness") is True and host.found("gcc") is False,
+             "programs asked for there"),
             (host.root == "/srv/work" and host.name == "pc-lab3",
              "name and root kept"),
         ])
@@ -200,192 +212,212 @@ def test_probe():
     try:
         here  = LocalHost(rig.root)
         there = SshHost("pc-lab5", {"host": "pc-lab5", "root": "/w"})
-        found = ToolInstance("gcc", here, {"probe": (("witness",),
-                                                     ("cc", "tool"))})
-        lost  = ToolInstance("de10", here, {"probe": (("witness",),
-                                                      ("jtagconfig",),
-                                                      ("quartus", "q2"))})
-        far   = ToolInstance("de10", there, {"probe": (("jtagconfig",),)})
-        none  = ToolInstance("plain", here, {})
-        for name, tool in (("found", found), ("lost", lost), ("far", far),
-                           ("none", none)):
-            print("  %-6s %s" % (name + ":", shown(tool.probe())))
+        gone  = SshHost("pc-lab6", {"host": "unreachable", "root": "/w"})
+        case_list = (("found", here,  ("witness", "tool")),
+                     ("lost",  here,  ("witness", "jtagconfig")),
+                     ("far",   there, ("witness", "tool")),
+                     ("far",   there, ("witness", "jtagconfig")),
+                     ("far",   there, ("library:vterm",)),
+                     ("gone",  gone,  ("witness",)))
+        answer_list = [lacking_on(host, names, None)
+                       for _, host, names in case_list]
+        for (name, _, names), lacking in zip(case_list, answer_list):
+            print("  %-6s %-22s lacking: %s"
+                  % (name + ":", " ".join(names), " ".join(lacking) or "-"))
+        asked = [call[-1] for call in rig.calls()]
+        line  = lacking_on(there, (), "witness fail")
+        print("  call:  'witness fail' exits 3 there; lacking: %s" % line)
         ok = check([
-            (found.probe().good_f, "every program found, one alternative "
-                                   "of a group enough"),
-            (shown(lost.probe()) == "NOT AVAILABLE: tool 'de10': not found: "
-                                    "jtagconfig, quartus or q2",
-             "the missing named, alternatives joined by 'or'"),
-            (far.probe().good_f, "an ssh host's probe is its daemon's"),
-            (none.probe().good_f, "no probe, nothing to miss"),
-            (found.stage.name == "UNPREPARED", "a probe changes no stage"),
-            (rig.calls() == [], "a probe starts nothing"),
+            (answer_list[:2] == [(), ("jtagconfig",)],
+             "here: asked of hwut's resolver"),
+            (answer_list[2:4] == [(), ("jtagconfig",)],
+             "a tool missing on an ssh host is missing"),
+            (answer_list[4] == ("library:vterm",),
+             "a library is not found there: nothing asks for it"),
+            (len(answer_list[5]) == 1 and "unreachable" in answer_list[5][0],
+             "a host that does not answer: nothing is there, and why"),
+            ("command -v witness" in asked, "asked there, by its shell"),
+            (line == ("witness fail",), "a probe that is a call runs there"),
         ])
     finally:
         rig.close()
     verdict(ok, "a tool's probe asks its host.")
 
 
-def test_steps():
-    """RETURN: None. The walk of a tool on 'local', each script once."""
+def test_no_shell():
+    """RETURN: None. A line is a call: no shell between."""
     rig = Rig()
     try:
         host = LocalHost(rig.root)
-        tool = ToolInstance("linux", host, {
-                   "setup":    "$( tool build )",
-                   "launch":   "$( tool run )",
-                   "shutdown": "$( tool rm )",
-                   "teardown": "$( tool rmi )"})
-        walk = []
-        for step in ("setup", "launch", "shutdown", "teardown"):
-            result = getattr(tool, step)()
-            walk.append((step, shown(result), tool.stage.name))
-            print("  %-9s %-7s -> %s" % (step, shown(result),
-                                         tool.stage.name))
-        steps_called = [call[1] for call in rig.calls()]
-        wrong = []
-        for step in ("launch", "shutdown", "teardown"):
-            try:
-                getattr(tool, step)()
-            except AssertionError as refusal:
-                wrong.append(str(refusal))
-        for line in wrong: print("  refused:  %s" % line)
-        broken = ToolInstance("de10", host, {"launch": "$( witness fail )"})
-        broken.setup()
-        result = broken.launch()
-        print("  broken:   %s -> %s" % (shown(result), broken.stage.name))
-        ok = check([
-            ([stage for _, _, stage in walk]
-             == ["PREPARED", "ACTIVE", "PREPARED", "UNPREPARED"],
-             "the walk, stage by stage"),
-            (all(text == "passed" for _, text, _ in walk), "every step passed"),
-            (steps_called == ["build", "run", "rm", "rmi"],
-             "each script once, in order"),
-            (wrong == ["tool 'linux': launch from stage UNPREPARED",
-                       "tool 'linux': shutdown from stage UNPREPARED",
-                       "tool 'linux': teardown from stage UNPREPARED"],
-             "a step from the wrong stage refused by name"),
-            (shown(result) == "NOT LAUNCHABLE: tool 'de10': 'witness fail' "
-                              "exited 3: it broke"
-             and broken.stage.name == "PREPARED",
-             "a failed launch stays PREPARED, its last line the remedy"),
-        ])
-    finally:
-        rig.close()
-    verdict(ok, "a tool is made ready once and ended once.")
-
-
-def test_no_shell():
-    """RETURN: None. A tool's script is a call: no shell between."""
-    rig = Rig()
-    try:
-        host  = LocalHost(rig.root)
-        words = ToolInstance("t", host, {"setup": "$( witness 'a b' c )"})
-        dolar = ToolInstance("t", host, {"setup": "$( witness $HOME )"})
-        redir = ToolInstance("t", host, {"setup": "$( witness x > out.txt )"})
-        two   = ToolInstance("t", host, {"setup": "$( witness ) $( tool )"})
-        print("  words:    %s" % shown(words.setup()))
+        words, variable, redirected, doubled = (
+            host.ran(line) for line in ("witness 'a b' c", "witness $HOME",
+                                        "witness x > out.txt",
+                                        "witness && tool"))
+        print("  words:    %i" % words[0])
         print("  noted:    %s" % json.dumps(rig.calls()))
-        variable = dolar.setup()
-        print("  variable: %s" % variable.failure.value)
-        redirected = redir.setup()
-        print("  redirect: %s" % redirected.failure.value)
-        doubled = two.setup()
-        print("  two:      %s" % doubled.remedy)
+        print("  variable: %i" % variable[0])
+        print("  redirect: %i" % redirected[0])
+        print("  two:      %i" % doubled[0])
         ok = check([
             (rig.calls() == [["witness", "a b", "c"]],
              "a quoted word one word"),
-            (not variable.good_f and "shell syntax" in variable.remedy,
+            (variable[0] == 255 and "shell syntax" in variable[1],
              "a shell variable refused"),
-            (not redirected.good_f and "shell syntax" in redirected.remedy
+            (redirected[0] == 255 and "shell syntax" in redirected[1]
              and not os.path.exists(os.path.join(rig.root, "out.txt")),
              "a redirection refused, nothing written"),
-            (not doubled.good_f and "2 calls in one string" in doubled.remedy,
-             "two calls in one script refused"),
+            (doubled[0] == 255 and "shell syntax" in doubled[1],
+             "two calls in one line refused"),
             (len(rig.calls()) == 1, "nothing else started"),
         ])
     finally:
         rig.close()
-    verdict(ok, "a tool's script runs with no shell between.")
+    verdict(ok, "a line runs with no shell between.")
 
 
-def test_spec():
-    """RETURN: None. The faults of a tool's spec, each named."""
-    fault_list = ToolInstance.spec_faults("de10", {
-                     "probe":    (("jtagconfig",),),
-                     "at_once":  0,
-                     "flash":    "$( x )",
-                     "setup":    "make",
-                     "launch":   "$( a ) $( b )",
-                     "teardown": "$( )"})
-    for key, text in fault_list: print("  %-9s %s" % (key + ":", text))
-    clean = ToolInstance.spec_faults("de10", {"probe": (("jtagconfig",),),
-                                              "at_once": 1,
-                                              "setup": "$( make -s )"})
-    print("  clean:    %s" % (clean,))
-    ok = check([
-        ([key for key, _ in fault_list]
-         == ["flash", "at_once", "setup", "launch", "teardown"],
-         "one fault per key, in order"),
-        (clean == (), "a spec that reads has none"),
-        (ToolInstance.spec_faults("x", {"at_once": True})
-         == (("at_once", "tool 'x': 'at_once' wants a number >= 1"),),
-         "'true' is no number"),
-    ])
-    verdict(ok, "a tool's spec is checked key by key.")
+def test_stages():
+    """RETURN: None. The steps of a tool, each from the right stage and from
+    the wrong one."""
+    text = 'x { doc: "x", probe: "witness", ' + ", ".join(
+               '%s: "$( witness %s )"' % (step, step) for step in
+               ("setup", "launch", "shutdown", "teardown")) + " }"
+    rig  = Rig()
 
+    def made(text):
+        """RETURN: LaunchedTool, a new one of the tool 'text' defines."""
+        return LaunchedTool(read_tools(text, "tools.conf")[0]["x"], rig.root)
 
-def test_kinds():
-    """RETURN: None. A board and a container wrapped as tools."""
-    rig = Rig()
+    def refused(title, step):
+        """RETURN: bool, 'step' raises AssertionError; its words shown."""
+        try:
+            step()
+        except AssertionError as error:
+            print("    %-32s refused: %s" % (title, error))
+            return True
+        print("    %-32s NOT refused" % title)
+        return False
     try:
-        here    = Board("de10", {"name": "de10", "kind": "board",
-                                 "check": "exit 0"}, root=rig.root)
-        gone    = Board("de10", {"name": "de10", "kind": "board",
-                                 "check": "exit 4"}, root=rig.root)
-        board   = KindTool("de10", here)
-        absent  = KindTool("de10", gone)
-        box     = KindTool("linux", Container("linux", {"name": "linux",
-                                                         "kind": "container",
-                                                         "image": "x"},
-                                              root=rig.root))
-        walk = [shown(board.probe())]
-        for step in ("setup", "launch", "shutdown", "teardown"):
-            walk.append("%s %s" % (shown(getattr(board, step)()),
-                                   board.stage.name))
-        for line in walk: print("  board:     %s" % line)
-        print("  absent:    %s" % shown(absent.probe()))
-        print("  container: %s" % shown(box.probe()))
+        tool  = made(text)
+        wrong = [refused("setup without a passed check", tool.setup),
+                 refused("launch before setup", tool.launch),
+                 refused("shutdown before launch", tool.shutdown),
+                 refused("teardown before setup", tool.teardown)]
+        stage_list = []
+        for title, step in (("check", tool.check), ("setup", tool.setup),
+                            ("check", tool.check),
+                            ("launch 1", lambda: tool.launch(1)),
+                            ("launch 2", lambda: tool.launch(2)),
+                            ("shutdown 1", lambda: tool.shutdown(1)),
+                            ("shutdown 2", lambda: tool.shutdown(2)),
+                            ("teardown", tool.teardown)):
+            result = step()
+            stage_list.append(tool.stage.name)
+            print("    %-12s %-8s -> %s" % (title, "passed" if result.good_f
+                                            else "failed", tool.stage.name))
+            if title == "launch 1":
+                wrong += [refused("setup while active", tool.setup),
+                          refused("teardown while active", tool.teardown),
+                          refused("instance 1 launched twice", tool.launch)]
+        wrong.append(refused("setup again without a new check", tool.setup))
+        broken = made(text.replace("witness setup", "witness fail"))
+        broken.check()
+        failed = broken.setup()
+        print("    a setup that fails: %s: %s -> %s"
+              % (failed.failure.value, failed.remedy, broken.stage.name))
         ok = check([
-            (board.at_once() == 1, "a board's 'job_n' 1 is its 'at_once'"),
-            (walk == ["passed", "passed PREPARED", "passed ACTIVE",
-                      "passed PREPARED", "passed UNPREPARED"],
-             "the board's own steps, its stage the tool's"),
-            (shown(absent.probe()).startswith("NOT AVAILABLE: 'exit 4' "
-                                              "exited 4"),
-             "a board's 'check' that fails: NOT AVAILABLE"),
-            (box.at_once() is None, "a container bounds nothing of its own"),
-            (not box.probe().good_f
-             and "podman or docker" in box.probe().remedy,
-             "a container's check its probe"),
+            (all(wrong), "every step from the wrong stage: refused"),
+            (stage_list == ["UNPREPARED", "PREPARED", "PREPARED", "ACTIVE",
+                            "ACTIVE", "ACTIVE", "PREPARED", "UNPREPARED"],
+             "check changes no stage; ACTIVE until the last instance ended"),
+            (not failed.good_f and broken.stage.name == "UNPREPARED",
+             "a failed setup: the stage stays UNPREPARED"),
         ])
     finally:
         rig.close()
-    verdict(ok, "a kind's work is wrapped, not rewritten.")
+    verdict(ok, "the stages of what is made ready for a run.")
+
+
+def foreign_import_list(path, package):
+    """
+    RETURN: list of str, every import in the module at 'path' that is
+            neither the standard library nor below 'hwut.engine',
+            'hwut.auxiliary' or 'hwut.adm' --
+            relative imports resolved against 'package'. Empty, where
+            the module keeps the law.
+    """
+    with open(path) as fh: tree = ast.parse(fh.read(), path)
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            name_list = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                base = package.split(".")[:len(package.split("."))
+                                            - node.level + 1]
+                name_list = [".".join(base + ([node.module]
+                                              if node.module else []))]
+            else:
+                name_list = [node.module]
+        else:
+            continue
+        for name in name_list:
+            top = name.split(".")[0]
+            if name == "hwut.engine" or name.startswith("hwut.engine."):
+                continue
+            #  THE FOUNDATION IS NO FACE (adm/LAYERING.txt: 'engine/* ->
+            #  adm', 'engine/* -> auxiliary'; spec/42 section 4, amended
+            #  2026-12-22).
+            if name.split(".")[:2] in (["hwut", "auxiliary"], ["hwut", "adm"]):
+                continue
+            if top != "hwut" and top in sys.stdlib_module_names:
+                continue
+            found.append("%s:%i: %s" % (os.path.basename(path),
+                                         node.lineno, name))
+    return found
+
+
+def test_imports():
+    """RETURN: None. Every module of engine/platforms read for imports
+    of a face -- beyond the engine, the foundation ('auxiliary', 'adm')
+    and the standard library; a planted one named."""
+    module_list = sorted(f for f in os.listdir(PLATFORMS_DIR)
+                         if f.endswith(".py"))
+    found = []
+    for name in module_list:
+        found += foreign_import_list(os.path.join(PLATFORMS_DIR, name),
+                                     "hwut.engine.platforms")
+        print("  read: engine/platforms/%s" % name)
+    for line in found: print("  FOREIGN: %s" % line)
+    planted_dir = tempfile.mkdtemp(prefix="hwut_platforms_planted_")
+    planted = os.path.join(planted_dir, "planted.py")
+    with open(planted, "w") as fh:
+        fh.write("import os\nfrom ...services.lib import x\n"
+                 "from hwut.services import run\nfrom . import local\n")
+    seen = foreign_import_list(planted, "hwut.engine.platforms")
+    remove_tree(planted_dir)
+    for line in seen: print("  planted, named: %s" % line)
+    ok = check([
+        (len(module_list) >= 3, "the helper's modules were read"),
+        (not found, "no module imports a face -- only the engine, the "
+                    "foundation and the standard library"),
+        (seen == ["planted.py:2: hwut.services.lib",
+                  "planted.py:3: hwut.services"],
+         "a planted face import is named, relative and absolute alike"),
+    ])
+    verdict(ok, "the engine imports nothing of the faces.")
 
 
 if __name__ == "__main__":
     HwutRunner(
         argv       = sys.argv,
-        title      = "Hosts and tool instances",
+        title      = "Hosts",
         choice_map = {
             "local":    test_local,
             "ssh":      test_ssh,
             "probe":    test_probe,
-            "steps":    test_steps,
             "no-shell": test_no_shell,
-            "spec":     test_spec,
-            "kinds":    test_kinds,
+            "stages":   test_stages,
+            "imports":  test_imports,
         },
         happy      = "SUCCESS.*",
     ).run()

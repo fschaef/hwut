@@ -501,3 +501,79 @@ GRAVEYARD
           to an hour is no part of a census, and the fall-back tested against a
           recipe that is not the tree's.
           The checksum written into tools.conf: two places to keep equal.
+
+==============================================================================
+S-3b  A BOARD IS A TOOL  (2026-12-25)
+==============================================================================
+base 3e7a8442; spec/63 section 13, D-17 to D-24.
+
+board     'kind: "board"' is refused, its successor named. 'jobs' in 'tools.conf';
+          the holder of a tool is the application, from its deploy to its last
+          test ('scheduler/jobs.py'). A dependency that needs the board in
+          between is refused before the run.
+          MEASURED before: 'test-d1.sh' got 'PONG d2.img' at '--jobs=4'.
+probe     of a tool on an ssh host: asked there. MEASURED before: a missing one
+          passed. 'platforms.lacking_on' is the one place that asks a probe.
+out       'platforms/board.py', 'platforms/tool_instance.py'; of the page
+          'test-hosts.py' the choices 'steps', 'spec', 'kinds'.
+end       'hwut.play' and 'hwut.tools.probe' call 'teardown'.
+setup     'SETUP:' after 2 s, the first line that the script wrote. 'pull' writes
+          first whether the image stands or is fetched.
+left over 'pull --as' removes the container of a dead run too; the images of
+          older recipes: 'hwut.dev.podman.clean', by hand.
+shutdown  of the development container took 10 s: 'sleep' as first process takes
+          no SIGTERM. '--stop-signal=KILL'.
+start     21 probes one after another: 12 s of 15 with 0.44 s per call. o-15.
+flake     of 'test-support.py': spec/63 section 13, finding 1, and o-14.
+workflow  'CWorkflowScheduler.run' was above the limit of intend/71 and is
+          split; '_run' of 'orchestrate.py' (54) lost the lines of the board's
+          jobs, no more.
+NOT MEASURED
+          a real board; a real ssh host; docker.
+GRAVEYARD
+          A lock per board: the job of the scheduler has a holder already.
+          The job held by the deploy alone and taken again by the test: another
+          application flashes in between.
+          Every held tool probed again at every red case: 12 s each.
+
+==============================================================================
+S-4a  THE HOSTS FILE  (2026-12-25)
+==============================================================================
+on S-3b; spec/63 section 14, D-25 to D-35. OPEN: S-4b, the code by the revision
+adapter (needs intend/74 B-1 and the keys of D-36).
+
+file      'hwut.run hosts.conf ...': told by what it holds. 'exploration/
+          hosts_conf.py' reads it, 'services/lib/hosts_word.py' finds the word.
+place     a toolbox has a host ('toolbox.defined_of'), a case has one
+          ('place.CPlace.host'); 'taken_from' keeps to one. 'env' of a verdict is
+          '<toolbox>,<host>'.
+host      'platforms/host.py', walked by 'run/host_part.py' (out of
+          'orchestrate._host_part', which was 17). The daemon has two orders
+          more: 'host.script', 'check_revision'.
+gone      'platform:' whole, each entry refused by its successor; 'platforms/
+          container.py', 'local.py', the container as a host; '--exclude-local'.
+          'engine' and 'root_of' stand in 'services/lib/dev/podman/_common.py'.
+pages     out: 'test-remote-host.py' (its 'foreign', 'silent', 'probe' in
+          'test-ssh-host.py'), 'test-container.py' (its 'stages', 'imports' in
+          'test-hosts.py'), twelve choices of 'test-platform.py',
+          'test-book-defects-8.sh platform-caps'. New: 'test-hosts_conf.py'.
+MEASURED  with a stand-in 'ssh' and 'scp', which run here: the calls, the steps,
+          the booking. With git: the revision brought by 'setup'; an older one,
+          a changed file, a copy without repository, changes here: nothing runs.
+          With a real 'sshd' on the same machine, another user, another home,
+          and the PACKED daemon ('hwut.daemon.build', 38 MB, 22 s): 'setup'
+          sends its script and fetches the revision by git, two cases run as
+          that user and are booked '<toolbox>,<host>'; a revision not to be
+          fetched, a changed file here: NOTE, exit 4, nothing booked; no
+          script and no daemon process left there.
+NOT MEASURED
+          a second machine; Windows; a container brought up by a host.
+FOR THE COORDINATOR
+          'run/host_part.py revision_asked' reads 'get_data' by
+          'revision._get_data_db', 'hand_named_f', 'command_of'. With B-1 it
+          asks the adapter: three calls in one function.
+GRAVEYARD
+          The hosts file sent to the host: it holds logins, and what the daemon
+          needs of it is one table.
+          The far side told the list of its cases: two lists to keep equal;
+          told what 'local' lacks it chooses the same ones.

@@ -1,0 +1,37 @@
+--- brought by 'setup'
+$ hwut.run hosts.conf   [exit 0]
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, <t>
+    b's record here: ['0;true;lab,pc-lab3;ok']
+    b's OUT here:    False
+    b's OUT there:   True
+    sent: sent .hwut/daemon/<v>/hwut-daemon
+--- an older one
+$ hwut.run hosts.conf   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, 1 skip, <t>
+    NOTE: host 'pc-lab3' NOT PROVIDED (setup): 'root' work holds revision <rev 1>, here <rev 2> => push it, and the host's 'setup' in the hosts file fetches it; 1 case(s) skipped, not booked; take it out: '--exclude-host pc-lab3'.
+--- and back
+$ hwut.run hosts.conf   [exit 0]
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, <t>
+--- a file changed there
+$ hwut.run hosts.conf   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, 1 skip, <t>
+    NOTE: host 'pc-lab3' NOT PROVIDED (setup): 'root' work holds revision <rev 2>+changes, here <rev 2> => push it, and the host's 'setup' in the hosts file fetches it; 1 case(s) skipped, not booked; take it out: '--exclude-host pc-lab3'.
+--- a copy without repository
+$ hwut.run hosts.conf   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, 1 skip, <t>
+    NOTE: host 'pc-lab3' NOT PROVIDED (setup): 'root' work does not say its revision ('git rev-parse HEAD' exited 128: fatal: not a git repository (or any of the parent directories): .git), here <rev 2> => push it, and the host's 'setup' in the hosts file fetches it; 1 case(s) skipped, not booked; take it out: '--exclude-host pc-lab3'.
+--- local changes here
+$ hwut.run hosts.conf   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, 1 skip, <t>
+    NOTE: host 'pc-lab3' NOT PROVIDED (setup): local changes here stand on no other host => commit; 1 case(s) skipped, not booked; take it out: '--exclude-host pc-lab3'.
+    calls of ssh: 1, the check
+SUCCESS: a host's part runs there and is booked here.
+<hwut-end>
