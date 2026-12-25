@@ -19,6 +19,7 @@ hwut.cov.run                 -          ok
 hwut.daemon.build            -          ok
 hwut.dev.podman.build        -          ok
 hwut.dev.podman.enter        -          ok
+hwut.dev.podman.pull         -          ok
 hwut.diff                    -          ok
 hwut.execute                 -          ok
 hwut.gate                    -          ok

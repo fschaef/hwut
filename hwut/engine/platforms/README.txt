@@ -62,6 +62,8 @@ A PLATFORM IS ONE OBJECT, WALKED THROUGH ITS STEPS
     step            from        to           fails as
     check()         any         (unchanged)  NOT AVAILABLE
     setup()         UNPREPARED  PREPARED     NOT PROVIDED
+                                             (NOT RENEWED: PREPARED, with what
+                                             stood before)
     launch(i)       PREPARED    ACTIVE       NOT LAUNCHABLE
     shutdown(i)     ACTIVE      PREPARED     NOT TERMINABLE
     teardown()      PREPARED    UNPREPARED   NOT REMOVABLE

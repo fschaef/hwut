@@ -494,8 +494,9 @@ on any machine that has podman (or docker), and the organisation of it
 -- the census, the recording of GOODs, the cutting of bundles -- happens
 INSIDE the container, over the tree ON THE HOST'S DISK (services E-134):
 
-    hwut.dev.podman.build              the image 'hwut-dev', where none
-                                       stands ('--rebuild': anew)
+    hwut.dev.podman.pull               the image of this tree's recipe, from
+                                       the registry where it does not stand
+    hwut.dev.podman.build              the same, built on this machine
     hwut.dev.podman.enter              a shell inside, the directory
                                        holding 'hwut/' mounted READ-WRITE
                                        at its own absolute path, the
@@ -510,6 +511,19 @@ Nothing of the tree is in the image, and nothing is copied: an edit, an
 accepted GOOD, a book entry made inside stands outside the moment it is
 made, under your user id. The container is thrown away on exit; the
 image stays.
+
+A RUN NEVER BUILDS THE IMAGE. Its name is 'ghcr.io/fschaef/hwut-dev:<checksum
+of the Containerfile>': a run takes the one that stands on this machine, with
+no network, else fetches that one version; where that fails, what needs the
+container is skipped, and a NOTE says so. After an edit of the Containerfile the
+name is another: 'hwut.dev.podman.build', once, by hand. On 'main' the workflow
+'.github/workflows/image.yml' puts it into the registry.
+
+EVERY VERSION IN IT IS FIXED: the base by its digest, Ubuntu's packages by the
+date of a snapshot of its archive, the Python packages by
+'adm/requirements.lock', every tarball by its checksum. To renew them: the
+digest and the date in the Containerfile, 'python3 adm/lock.py' for the rest
+of Python, then the census.
 
 What the image leaves out, and why, stands in the Containerfile.
 

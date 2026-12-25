@@ -2,9 +2,9 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 7  (2026-12-24; base 84c6c022). BUILT: S-0a to S-1d.
+VERSION: 9  (2026-12-25; base b7d76bef). BUILT: S-0a to S-1g.
          Version 6: section 12, how S-1c was built where the text left it
-         open; E-1 and E-2 want a word.
+         open; E-1 wants a word.
          Version 5: section 11 reviewed (H-43); H-41 (handlers take tools),
          H-42 (a probe is asked as it is defined, once its toolbox stands
          ready); section 4 as it is built.
@@ -234,9 +234,10 @@ THE CONTAINER OF THIS TREE, written out (H-30); hwut knows no podman:
         doc:      """The development container, adm/container."""
         given { in: "podman exec -i -w %{directory} hwut-dev-%{run}" }
         probe:    "podman"
-        setup:    "$( sh -c 'podman image exists hwut-dev || podman build -t hwut-dev -f adm/container/Containerfile ..' )"
-        launch:   "$( podman run -d --rm --userns=keep-id --name hwut-dev-%{run} -v %{root}:%{root} -w %{root} -e HOME=/tmp hwut-dev sleep infinity )"
+        setup:    "$( %{root}/bin/hwut.dev.podman.pull --as=hwut-dev:%{run} --limit=25 )"
+        launch:   "$( podman run -d --rm --userns=keep-id --name hwut-dev-%{run} -v %{root}:%{root} -w %{root} -e HOME=/tmp hwut-dev:%{run} sleep infinity )"
         shutdown: "$( podman rm -f hwut-dev-%{run} )"
+        teardown: "$( podman rmi hwut-dev:%{run} )"
         tools {
             sh     { probe: $"$( {in} which sh )",      call: $"{in} sh" }
             make   { probe: $"$( {in} which make )",    call: $"{in} make" }
@@ -445,7 +446,7 @@ ______________________________________________________________________________
 
 10 OPEN
 
-(E-1 and E-2 of section 12 want a word. F-1, where a built program runs:
+(E-1 of section 12 wants a word. F-1, where a built program runs:
  'execute' says it, section 6.
  F-2, S-1 before intend/69: closed by (a), section 6.)
 
@@ -483,13 +484,12 @@ ______________________________________________________________________________
         both together where the 'execute' is the application's own, the same
         for all choices, and names a '%{call.<tool>}'; without '%{choice}'.
         All else is refused as before.
-  [E-2] 'test-support.py' -- wants a word. 'hwut.support <language> <dir>'
-        writes a tree of its own in which the person has the tools; no
-        container serves it. A choice that named 'java' would be skipped on
-        every host, for 'linux' has 'java' only through its call. Taken:
-        'tools.conf' defines what these choices need on this very host,
-        'host-java' and 13 more, promised by 'local'; one that is missing
-        skips its choice.
+  [E-2] 'test-support.py' -- RULED 2026-12-24 (S-1e): a choice that needs a
+        language runs WHOLE in the container, 'tools: [ "python", "java" ]'
+        and 'execute: "$( %{call.python} test-support.py %{choice} )"': the
+        tree it writes and the hwut that runs it find the language there.
+        S-1c had asked this very host, by 'host-java' and 13 more entries of
+        'tools.conf'; they are gone.
   [E-3] A tool no toolbox promises SKIPS its cases (section 3); before, the
         run refused to begin. One nobody defines still refuses it.
   [E-4] CALL_NOT_USED is asked per source: a case that calls one tool of a
@@ -512,5 +512,17 @@ ______________________________________________________________________________
         2026-12-24, D-114 (a)).
   [E-11] (S-1d) A 'setup' runs at every start of a run: one that makes
         something asks first whether it stands.
+        A RUN NEVER BUILDS THE IMAGE (RULED 2026-12-25, built with S-1g). Its
+        name is 'ghcr.io/fschaef/hwut-dev:<checksum of the Containerfile>'.
+        The one of this recipe stands on the machine: used, no network asked;
+        else pulled, that one version; the pull fails: the toolbox is not to
+        be had, as a tool that is absent, with its NOTE. Built by
+        '.github/workflows/image.yml' and by hand, 'hwut.dev.podman.build'.
+        GRAVEYARD: the version in the name, raised by hand (U-41); built in
+        the run where the recipe had changed, the standing image as fall-back
+        (2026-12-24).
+        A SETUP MAY SAY SOMETHING (the image uses it no more): a 'setup' that exits 0 and writes a line 'NOTE: ...'
+        did its work with what stood before. The cases run, the line stands
+        after RESULTS ('NOT RENEWED'), the exit status is not changed.
   [E-12] (S-1d) '--exclude-toolbox' is advised for a toolbox that did not come
         up, never for 'local' and never for one missing tool.

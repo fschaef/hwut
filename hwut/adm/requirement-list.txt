@@ -127,7 +127,7 @@ program  javac           support:java          openjdk-21-jdk-headless   Java 21
 program  rustc           support:rust          -                         Rust 1.97, the release tarball (rustc, std)
 program  go              support:go            -                         Go 1.24.7, the release tarball (go.mod: 1.24)
 program  node            support:node          -                         node 22.23.4, the release tarball (node:sqlite)
-program  npm             support:node          -                         comes with node; fetches koffi for hwut_vterm
+program  npm             support:node          -                         comes with node; fetches koffi for hwut_vterm (the image holds it)
 program  verilator       support:verilog       verilator>=5.020          SystemVerilog
 program  ghdl            support:vhdl          ghdl>=4.1                 VHDL (the mcode back end)
 program  iverilog        support:remote        iverilog>=12              the Verilog agent and the prototype (support/remote/iverilog)

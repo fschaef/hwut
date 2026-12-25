@@ -9,7 +9,9 @@
 # no cargo, no crate from outside. '+': rustc joins make's jobserver.
 #______________________________________________________________________________
 RUSTC      ?= rustc
-RUSTFLAGS  ?= --edition 2021 -O
+#  WITHOUT THE LIBRARY'S DEBUG DATA: linked with Ubuntu's own rustc, a program
+#  has 13 MB, above the 10 MB that 'caps { file_size_mb }' grants.
+RUSTFLAGS  ?= --edition 2021 -O -C strip=debuginfo
 SUPPORT     = ..
 LIBRARY_RS  = $(wildcard $(SUPPORT)/src/*.rs)
 

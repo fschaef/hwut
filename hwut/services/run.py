@@ -116,6 +116,7 @@ from ..engine.orchestrator.run.orchestrate import orchestrator
 from ..engine.orchestrator.run.strategy import (
            DEFAULT_STRATEGY, E_RunStrategy, words_of, DETERMINISTIC_SPEC)
 from ..engine.protocol.summary import fold
+from ..engine.protocol.vocabulary import NOT_RENEWED
 from   ._exit                                        import E_ExitCode
 from   ._target                                      import entered
 from .lib.face import Refused, Fault, FaceError
@@ -510,7 +511,8 @@ def do(request: Request, sink=None, flow=None, write=None):
                  refused_n   = len(summary.refused_db),
                  incomplete_f = any(
                      (item.get("kind") == "platform-failed"
-                      and item.get("step") != "shutdown")
+                      and item.get("step") != "shutdown"
+                      and item.get("failure") != NOT_RENEWED)
                      or (item.get("kind") == "tree-done"
                          and item.get("unrun_n"))
                      for item in event_list))

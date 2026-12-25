@@ -51,6 +51,13 @@ impl SelectionMarker {
 /// RETURN: usize, the address of the object 'candidate' is -- its identity.
 fn identity<T: ?Sized>(candidate: &T) -> usize { candidate as *const T as *const () as usize }
 
+/// RETURN: f64, the integer nearest to 'x'; of two equally near, the even one
+///         -- as Python's 'round'. 'f64::round_ties_even' does the same from
+///         Rust 1.77 on; Ubuntu 24.04 brings 1.75.
+fn round_half_even(x: f64) -> f64 {
+    if x.fract().abs() == 0.5 { 2.0 * (x / 2.0).round() } else { x.round() }
+}
+
 /// A platform-independent random number generator (MINSTD).
 #[derive(Clone, Debug)]
 pub struct DeterministicStream {
@@ -151,11 +158,11 @@ impl DeterministicStream {
 
     /// RETURN: i64, 'gauss' rounded to the nearest integer, a half to the
     ///         even one -- as Python's 'round'.
-    pub fn gauss_int(&mut self, mu: f64, sigma: f64) -> i64 { self.gauss(mu, sigma).round_ties_even() as i64 }
+    pub fn gauss_int(&mut self, mu: f64, sigma: f64) -> i64 { round_half_even(self.gauss(mu, sigma)) as i64 }
 
     /// RETURN: i64, 'gauss_within' rounded as 'gauss_int' rounds.
     pub fn gauss_int_within(&mut self, mu: f64, sigma: f64, lower: i64, upper: i64) -> i64 {
-        self.gauss_within(mu, sigma, lower as f64, upper as f64).round_ties_even() as i64
+        round_half_even(self.gauss_within(mu, sigma, lower as f64, upper as f64)) as i64
     }
 
     /// RETURN: Vec<usize>, 'k' distinct indices of 0 .. population_size-1,

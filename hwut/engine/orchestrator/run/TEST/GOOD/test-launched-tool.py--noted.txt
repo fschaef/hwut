@@ -1,0 +1,19 @@
+$ hwut.run --plain --jobs=1 --deterministic   [exit 0]
+    END   test-g.sh .................................................... [OK]
+    END   test-n.sh .................................................... [OK]
+    END   test-v.sh .................................................... [OK]
+    RESULTS: 3 ok, 0 fail, <t>
+    NOTE: toolbox 'linux' NOT RENEWED (setup): 'rig' -- nothing new to be had.
+    the rig was told: probe; setup; launch <run>; exec <run> <root> gcc --version; exec <run> <root> ghdl --version; exec <run> <root>/gcc/TEST gcc x.c; exec <run> <root>/vhd/TEST ghdl -r x; shutdown <run>
+    standing after it: nothing
+$ (gcc/TEST) hwut.play --plain test-g.sh   [exit 0]
+    SETUP: tool 'rig': sh %{root}/rig.sh setup
+    SETUP: nothing new to be had
+    ===== TOOLS ==================================================
+        gcc  from 'rig'
+        $ sh <root>/rig.sh exec <run> <root>/gcc/TEST gcc x.c
+         1 | gcc called with [x.c]
+         2 | <hwut-end>
+    the rig was told: probe; setup; launch <run>; exec <run> <root> gcc --version; exec <run> <root>/gcc/TEST gcc x.c; shutdown <run>
+    standing after it: nothing
+<hwut-end>

@@ -1,0 +1,2 @@
+'hwut.dev.podman.pull' is what a run calls. Where the image of the tree's recipe stands, no network is asked; else that one version is fetched; where that fails, it is a fault and the toolbox is not to be had. It never builds. '--as' gives the image a name for one run and removes the names of runs that live no more.
+Ruled 2026-12-25; intend/63 (spec/63 section 12, E-11).

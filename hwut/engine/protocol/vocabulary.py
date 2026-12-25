@@ -92,6 +92,10 @@ KIND_DB = {
                          "text": str}, {"log": str}),
 }
 
+#  THE ONE 'failure' OF 'platform-failed' AFTER WHICH THE CASES RUN: a setup
+#  did its work, but with what stood before.
+NOT_RENEWED = "NOT RENEWED"
+
 #  WHERE A VERDICT WAS MEASURED (spec/42 section 6): every kind may
 #  carry 'platform', absent for 'local'. It is the LAST optional field of
 #  each kind, so a line codec writes it last and only where it stands --

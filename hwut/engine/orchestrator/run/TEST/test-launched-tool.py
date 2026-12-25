@@ -8,6 +8,7 @@
 #         silent   { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #         elsewhere { requirements: ["engine.orchestrator.run.silent_is_no_source"] }
 #         failing  { requirements: ["engine.orchestrator.run.tool_launched_once"] }
+#         noted    { requirements: ["engine.orchestrator.run.setup_note"] }
 #         gone     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #         build    { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.plan.one_cast"] }
 #         play     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
@@ -45,6 +46,8 @@ elsewhere the same, and this host has a 'ghdl' too: what does not answer is no
 failing   'setup' ends with 3, then 'launch', then the rig's own probe: each
           time both cases are skipped, the reason in the NOTE, exit 4; the
           directory's handler that needs the rig does not run either.
+noted     'setup' ends well and says 'NOTE: ...': the cases run, the note
+          stands after RESULTS, exit 0; the play says it too.
 gone      the rig is lost while its first case runs: the case ends red, the
           probe is asked again, what waits is skipped (run O-69).
 build     a case that is built takes 'make' from the rig by its call; its
@@ -74,7 +77,8 @@ echo "$*" >> rig.log
 word=$1; run=$2
 case $word in
     probe)    test ! -e no-rig || { echo "no rig" >&2; exit 1; } ;;
-    setup)    test ! -e no-setup || { echo "disk full" >&2; exit 3; } ;;
+    setup)    test ! -e no-setup || { echo "disk full" >&2; exit 3; }
+              test ! -e stale || echo "NOTE: nothing new to be had" ;;
     launch)   test ! -e no-launch || { echo "no room" >&2; exit 5; }
               : > "up-$run" ;;
     shutdown) rm "up-$run" ;;
@@ -241,6 +245,15 @@ def failing(root):
         os.remove(os.path.join(root, name))
 
 
+def noted(root):
+    """RETURN: None. See the head of this file."""
+    two(root)
+    _written(root, "stale", "")
+    face(root, "run", *_RUN)
+    face(root, "play", "--plain", "test-g.sh", where="gcc/TEST",
+         keep_re=_PLAY_RE)
+
+
 def gone(root):
     """RETURN: None. See the head of this file."""
     two(root)
@@ -286,7 +299,7 @@ if __name__ == "__main__":
     ROOT = tree()
     try:
         {"held": held, "here": here, "silent": silent,
-         "elsewhere": elsewhere, "failing": failing,
+         "elsewhere": elsewhere, "failing": failing, "noted": noted,
          "gone": gone, "build": build, "play": play}[sys.argv[1]](ROOT)
     finally:
         remove_tree(ROOT, ignore_errors=True)

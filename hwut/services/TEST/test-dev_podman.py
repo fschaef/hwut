@@ -1,10 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "hwut.dev.podman.build / enter: the development container"
+#     title:      "hwut.dev.podman.build / pull / enter: the development container"
 #     requirements:   ["services.dev.container_build"]
 #     choices {
 #         build   { }
+#         pull    { requirements: ["services.dev.container_pull", "services.dev.container_recipe"] }
 #         enter   { requirements: ["services.dev.container_enter"] }
 #         help    { requirements: ["services.face.help_page"] }
 #         refused { requirements: ["services.face.refusal_by_name"] }
@@ -16,28 +17,35 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE TWO FACES OF THE DEVELOPMENT CONTAINER (adm/DEVELOPMENT.txt,
+PURPOSE: THE THREE FACES OF THE DEVELOPMENT CONTAINER (adm/DEVELOPMENT.txt,
          services E-134): what they hand the engine, stated verbatim.
          No engine runs here: a stand-in takes the call and answers the
          status the choice decides, so the page is the CALL -- the root
          mounted at its own path, the working directory kept, the user
          kept, the command or the shell -- and not a machine's podman.
+         THAT A PULL OR A BUILD WORKS, THIS PAGE DOES NOT PROVE: only what
+         is asked of the engine, and what is said where it answers no.
 
-CHOICES: build, enter, refused, help;
+CHOICES: build, pull, enter, refused, help;
 
-build     the image stands: nothing is built, said; '--rebuild' and a
-          missing image: 'podman build -t hwut-dev -f ... .' at the root;
-          a failing build is a FAULT.
+build     the image of this recipe stands: nothing is built; it does not, or
+          '--rebuild': 'podman build -t <its name> -f ... .' at the root;
+          '--push' hands it to the registry; a build or a push that fails is
+          a FAULT.
+pull      the image stands: no network; it does not: that one version is
+          fetched; that fails: a FAULT with its remedies. '--as' names it
+          for a run, and clears the names of runs that live no more.
 enter     no command: 'bash', at the working directory, the root mounted
           read-write at its own path, '--userns=keep-id'; a command, with
           and without '--'; a terminal or none; the image missing names
-          the build face; docker's user mapping.
+          the faces that bring it; docker's user mapping.
 refused   an option neither face takes; no root above the directory.
-help      the two texts.
+help      the three texts.
 ______________________________________________________________________________
 """
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -46,9 +54,10 @@ import config                                                    # noqa F401
 from   config import HwutRunner                                  # noqa F401,E402
 
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
+from hwut.services.lib.dev.podman import _common as common  # noqa E402
 from hwut.services.lib.dev.podman import build as build_module  # noqa E402
 from hwut.services.lib.dev.podman import enter as enter_module  # noqa E402
-build_main, enter_main = build_module.main, enter_module.main
+from hwut.services.lib.dev.podman import pull as pull_module  # noqa E402
 
 
 def check(pair_list):
@@ -68,17 +77,28 @@ def verdict(ok, sentence):
 class Engine:
     """The stand-in: records every call, answers as told."""
 
-    def __init__(self, image_f=True, build_status=0, run_status=0):
-        self.image_f, self.build_status, self.run_status = \
-            image_f, build_status, run_status
+    def __init__(self, image_f=True, build_status=0, run_status=0,
+                 pull_status=0, push_status=0):
+        self.image_f    = image_f
+        self.run_status = run_status
+        self.status_db  = {"build": build_status, "pull": pull_status,
+                           "push": push_status, "tag": 0, "rmi": 0}
         self.call_list = []
 
     def __call__(self, argv):
         """RETURN: int, the status of 'argv' as this stand-in decides."""
         self.call_list.append(argv)
         if argv[1:3] == ["image", "inspect"]: return 0 if self.image_f else 1
-        if argv[1] == "build":               return self.build_status
-        return self.run_status
+        return self.status_db.get(argv[1], self.run_status)
+
+    def ask(self, argv):
+        """RETURN: str, the names that stand on the machine: of runs that
+        live, 12, and that do not, 7; and names that are no run's."""
+        return ("localhost/hwut-dev:7-0123abcd\n"
+                "localhost/hwut-dev:12-89abcdef\n"
+                "localhost/hwut-dev:latest\n"
+                "localhost/other:7-0123abcd\n"
+                "ghcr.io/fschaef/hwut-dev:7-0123abcd\n")
 
 
 def fixture():
@@ -97,20 +117,24 @@ def fixture():
 def call(face, argument_list, engine, root, **kw):
     """RETURN: int, the status; the face's lines shown, the root as
     '<root>', the engine's calls as the face printed them."""
-    main = {"build": build_main, "enter": enter_main}[face]
+    main = {"build": build_module.main, "pull": pull_module.main,
+            "enter": enter_module.main}[face]
     print("$ hwut.dev.podman.%s %s"
           % (face, " ".join(a.replace(root, "<root>") if root else a
                             for a in argument_list)))
     line_list = []
+    if face == "pull": kw.update(ask=engine.ask, lives_f=lambda pid: pid == 12)
     status = main(argument_list, line_list.append, run=engine, **kw)
     for line in line_list:
         line = re.sub(r"--user=\d+:\d+", "--user=<uid>:<gid>", line)
         line = line.replace(root, "<root>") if root else line
         #  A MOUNT THAT IS NOT THE FIXTURE'S IS THE MACHINE'S OWN TREE --
         #  where 'TMPDIR' lies below one, the face finds it. Marked as
-        #  an ANALOGY: the nominal says 'the same path twice', never
-        #  which path.
-        line = re.sub(r"-v (/[^\s:]+):(/\S+)", r"-v ((\1)):((\2))", line)
+        #  '<path>', and only where it is the same path twice.
+        line = re.sub(r"-v (/[^\s:]+):\1(?=\s)", r"-v ((<path>)):((<path>))",
+                      line)
+        #  THE CHECKSUM of a fixture or of the machine's own tree.
+        line = re.sub(r"\b[0-9a-f]{16}\b", "<sum>", line)
         print("    %s" % line)
     print("    [status %d]" % status)
     return status
@@ -119,7 +143,7 @@ def call(face, argument_list, engine, root, **kw):
 def _with_engine(name):
     """RETURN: None. The faces' 'engine()' answers 'name' for this test
     -- the machine's own podman or docker is never asked."""
-    build_module.engine = lambda: name
+    common.engine = lambda: name
     enter_module.engine = lambda: name
 
 
@@ -138,20 +162,79 @@ def test_build():
         s3 = call("build", [], absent, root)
         failing = Engine(image_f=False, build_status=1)
         s4 = call("build", [], failing, root)
+        pushed = Engine()
+        s5 = call("build", ["--push"], pushed, root)
+        s6 = call("build", ["--push"], Engine(push_status=1), root)
+        image = common.image_of(root)
     finally:
         os.chdir(here)
     remove_tree(root)
     ok = check([
         (s1 == 0 and asked_n == 1,
          "an image that stands is not rebuilt unasked"),
-        (s2 == 0 and standing.call_list[-1][:5]
-         == ["podman", "build", "-t", "hwut-dev", "-f"],
+        (s2 == 0 and standing.call_list[-1][:4]
+         == ["podman", "build", "-t", image],
          "'--rebuild' builds it anew, at the root"),
         (s3 == 0 and absent.call_list[-1][1] == "build",
          "an image that does not stand is built"),
-        (s4 != 0, "a build that fails is a FAULT"),
+        (s4 != 0 and s6 != 0, "a build, a push that fails is a FAULT"),
+        (s5 == 0 and [argv[1:] for argv in pushed.call_list[1:]]
+         == [["push", image]], "'--push' hands over the one that stands"),
     ])
     verdict(ok, "the image, built where none stands.")
+
+
+def test_pull():
+    """The pull face."""
+    root, below = fixture()
+    _with_engine("podman")
+    here = os.getcwd()
+    os.chdir(below)
+    limit_list = []
+
+    def slow(argv, timeout=None):
+        """RETURN: never; the engine's own start, that takes too long."""
+        limit_list.append(timeout)
+        raise subprocess.TimeoutExpired(argv, timeout)
+    image = common.image_of(root)
+    try:
+        standing = Engine()
+        s1 = call("pull", ["--as=hwut-dev:12-0123abcd", "--limit=25"],
+                  standing, root)
+        absent = Engine(image_f=False)
+        s2 = call("pull", [], absent, root)
+        failing = Engine(image_f=False, pull_status=125)
+        s3 = call("pull", ["--as=hwut-dev:12-0123abcd"], failing, root)
+        path = os.path.join(root, "hwut", "adm", "container", "Containerfile")
+        with open(path, "wb") as fh: fh.write(b"FROM scratch\r\n")
+        crlf = common.image_of(root)
+        with open(path, "wb") as fh: fh.write(b"FROM scratch\n#\n")
+        edited = common.image_of(root)
+        kept, common.subprocess.run = subprocess.run, slow
+        late = common.ran(["podman", "pull"], 25)
+        common.subprocess.run = kept
+    finally:
+        os.chdir(here)
+    remove_tree(root)
+    def word_list(engine): return [argv[1] for argv in engine.call_list]
+    ok = check([
+        (s1 == 0 and "pull" not in word_list(standing),
+         "the image stands: no network is asked"),
+        (s2 == 0 and absent.call_list[-1] == ["podman", "pull", image],
+         "it does not: this one version is fetched"),
+        (s3 != 0 and "tag" not in word_list(failing),
+         "it cannot be fetched: a FAULT"),
+        (not any("build" in word_list(e) for e in (standing, absent, failing)),
+         "nothing is ever built"),
+        ([argv for argv in standing.call_list if argv[1] == "rmi"]
+         == [["podman", "rmi", "localhost/hwut-dev:7-0123abcd"]],
+         "of the names that stand, the one of a run that lives no more goes"),
+        (crlf == image and edited != image,
+         "another recipe is another name; a CRLF is none"),
+        (late is None and limit_list == [1500],
+         "a pull that takes longer than 25 minutes is ended"),
+    ])
+    verdict(ok, "had without a build, or not at all.")
 
 
 def test_enter():
@@ -204,6 +287,7 @@ def test_refused():
     os.chdir(below)
     try:
         call("build", ["--sideways"], Engine(), root)
+        call("pull", ["--limit=x"], Engine(), root)
         call("enter", ["--sideways"], Engine(), root, tty_f=False)
         _with_engine(None)
         call("build", [], Engine(), root)
@@ -215,6 +299,7 @@ def test_refused():
     os.chdir(elsewhere)
     try:
         call("build", [], Engine(), elsewhere)
+        call("pull", [], Engine(), elsewhere)
         call("enter", [], Engine(), elsewhere, tty_f=False)
     finally:
         os.chdir(here)
@@ -224,7 +309,7 @@ def test_refused():
 
 def test_help():
     """The two texts."""
-    for face in ("build", "enter"):
+    for face in ("build", "pull", "enter"):
         call(face, ["--help"], Engine(), "")
     verdict(True, "help on request.")
 
@@ -235,6 +320,7 @@ if __name__ == "__main__":
         title      = "hwut.dev.podman.build / enter",
         choice_map = {
             "build":   test_build,
+            "pull":    test_pull,
             "enter":   test_enter,
             "refused": test_refused,
             "help":    test_help,

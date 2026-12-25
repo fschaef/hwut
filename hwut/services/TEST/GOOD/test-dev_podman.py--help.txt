@@ -4,22 +4,64 @@ $ hwut.dev.podman.build --help
     'hwut/adm/container/Containerfile'.
 
 USAGE
-    hwut.dev.podman.build [--rebuild] [--directory=<path>] | --help
+    hwut.dev.podman.build [--rebuild] [--push] [--limit=<min>]
+                          [--directory=<path>] | --help
 
 DESCRIPTION
-    hwut.dev.podman.build [--rebuild] [--directory=<path>]
-                                builds the image 'hwut-dev' where none
-                                stands; '--rebuild' builds it anew (after
-                                an edit of the Containerfile). The build
-                                runs at the tree's root -- the directory
-                                holding 'hwut/', found by ascending from
-                                the working directory or '--directory'.
+    hwut.dev.podman.build [--rebuild] [--push] [--limit=<min>]
+                          [--directory=<path>]
+                                builds the image of this tree's recipe,
+                                'ghcr.io/fschaef/hwut-dev:<checksum of the
+                                Containerfile>', where it does not stand on
+                                this machine; '--rebuild' in any case. A run
+                                then finds it without a registry. '--push'
+                                puts it into the registry ('podman login
+                                ghcr.io' before); '--limit' ends the build
+                                after so many minutes. The build runs at the
+                                tree's root -- the directory holding 'hwut/',
+                                found by ascending from the working
+                                directory or '--directory'.
     hwut.dev.podman.build --help
                                 this text
 
+A RUN NEVER BUILDS: it takes the image that stands, or fetches it
+('hwut.dev.podman.pull'). The registry is filled by
+'.github/workflows/image.yml' where the recipe on 'main' changes.
+
 The engine is 'podman', or 'docker' where podman does not stand; neither
-is a FAULT by name. The engine's call is printed before it runs, and its
-exit status is the face's (E-1).
+is a FAULT by name. The engine's call is printed before it runs; one that
+fails is a FAULT.
+    [status 0]
+$ hwut.dev.podman.pull --help
+    NAME
+    hwut.dev.podman.pull -- the development container's image, had without a
+    build: what a run calls ('HWUT_ROOT/tools.conf').
+
+USAGE
+    hwut.dev.podman.pull [--as=<name>:<run>] [--limit=<min>]
+                         [--directory=<path>] | --help
+
+DESCRIPTION
+    hwut.dev.podman.pull [--as=<name>:<run>] [--limit=<min>]
+                         [--directory=<path>]
+                                the image of this tree's recipe,
+                                'ghcr.io/fschaef/hwut-dev:<checksum of the
+                                Containerfile>': where it stands on this
+                                machine, no network is asked; else it is
+                                fetched, that one version. It is never
+                                built. '--as' gives it one more name, for
+                                one run; '--limit' ends the fetching after
+                                so many minutes; '--directory' is where the
+                                search for the tree's root begins.
+    hwut.dev.podman.pull --help
+                                this text
+
+WHAT CANNOT BE FETCHED IS A FAULT: a run then skips what needs the
+container. The remedy is 'hwut.dev.podman.build', once, by hand.
+
+A NAME THAT A KILLED RUN LEFT BEHIND is removed by the next '--as': '<run>'
+begins with the number of the process that runs, and where no such process
+lives the name goes. The image itself stays.
     [status 0]
 $ hwut.dev.podman.enter --help
     NAME
@@ -54,9 +96,9 @@ user id ('--userns=keep-id' with podman; '--user' with docker). The
 container holds the requirements and nothing of the tree; it is thrown
 away on exit ('--rm').
 
-Where the image does not stand, the face says so and names
-'hwut.dev.podman.build'; it does not build unasked. Where no engine
-stands, FAULT by name.
+Where the image of this tree's recipe does not stand, the face says so and
+names 'hwut.dev.podman.pull' and '.build'; it does neither unasked. Where no
+engine stands, FAULT by name.
     [status 0]
 SUCCESS: help on request.
 <hwut-end>

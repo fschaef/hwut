@@ -4,7 +4,8 @@
 # one image, so the work reads the same on any machine
 # (adm/DEVELOPMENT.txt, 'The development container').
 #
-#     hwut.dev.podman.build                  the image 'hwut-dev', from this
+#     hwut.dev.podman.build                  the image, from this
+#     hwut.dev.podman.pull                   the image, from the registry
 #     hwut.dev.podman.enter                  a shell in it, the host's tree
 #                                            mounted read-write at its path
 #     hwut.dev.podman.enter bin/hwut.run     the census, in it
@@ -15,8 +16,8 @@
 #
 # WHAT STANDS IN IT, and why:
 #     python 3.13            the interpreter the tree is written for
-#                            ('match' statements: 3.10 at least); from the
-#                            deadsnakes package source, in a venv whose
+#                            ('match' statements: 3.10 at least); from
+#                            'python-build-standalone', in a venv whose
 #                            'python3' is first on PATH
 #     bidict rapidfuzz regex typeguard pyrsistent prompt_toolkit psutil pint
 #                            the packages the tree imports
@@ -91,21 +92,36 @@
 # NOTHING OF THE TREE IS IN THE IMAGE: the tree is the host's, mounted
 # by 'hwut.dev.podman.enter'; the image holds the requirements alone.
 
-FROM docker.io/library/ubuntu:24.04
+# EVERYTHING FETCHED IS FIXED (ruled 2026-12-24), so that the recipe builds
+# tomorrow what it builds today: the base by its digest, Ubuntu's packages by a
+# dated snapshot of its archive, Lua's and node's by their version, kcov by its
+# commit, the Python packages by 'adm/requirements.lock', every tarball by its
+# sha256. WHERE THE SUMS ARE FROM: PowerShell's and Python's beside the tarballs,
+# measured on them too; node's from its release announcement (nodejs/nodejs.org);
+# Go's from docker-library/golang; rustc's from 'src/stage0' of rust-lang/rust.
+# AN EDIT HERE, of a comment too, is another recipe, and its image has another
+# name: 'hwut.dev.podman.build' once, by hand; on 'main' the workflow 'image'
+# builds it for the registry. A run never builds.
+
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends software-properties-common gpg-agent \
- && add-apt-repository -y ppa:deadsnakes/ppa \
+#  THE SNAPSHOT IS READ OVER https, whose certificates are a package of it: the
+#  first step does without them. What it fetches is signed by the archive's key
+#  all the same.
+RUN sed -i 's|^URIs: .*|URIs: https://snapshot.ubuntu.com/ubuntu/20261224T000000Z|' \
+        /etc/apt/sources.list.d/ubuntu.sources \
+ && apt-get -o Acquire::https::Verify-Peer=false -o Acquire::https::Verify-Host=false update \
+ && apt-get -o Acquire::https::Verify-Peer=false -o Acquire::https::Verify-Host=false \
+        install -y --no-install-recommends ca-certificates \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
-        python3.13 python3.13-venv python3.13-dev \
         gcc g++ gcc-14 libc6-dev make lcov gcovr \
         cmake binutils-dev libdw-dev libelf-dev libcurl4-openssl-dev \
         zlib1g-dev libssl-dev libiberty-dev \
         verilator ghdl iverilog \
-        lua5.4 luarocks \
+        lua5.4 liblua5.4-dev luarocks \
         git mercurial subversion brz fossil zsh openssh-client \
         curl ca-certificates xz-utils \
         libvterm0 libvterm-dev \
@@ -121,11 +137,21 @@ RUN apt-get update \
         util-linux \
  && rm -rf /var/lib/apt/lists/*
 
-RUN apt-get update && apt-get install -y --no-install-recommends liblua5.4-dev && rm -rf /var/lib/apt/lists/* && luarocks --lua-version=5.4 install luacov
+#  luacov, and what it needs.
+RUN luarocks --lua-version=5.4 install datafile 0.11-1 \
+ && luarocks --lua-version=5.4 install luacov 0.17.0-1
+
+#  Python 3.13: Ubuntu 24.04 brings 3.12, and the package source 'deadsnakes'
+#  keeps its newest build alone. This one keeps every release.
+RUN curl -fsSL -o /tmp/python.tar.gz https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18+20261215-x86_64-unknown-linux-gnu-install_only.tar.gz \
+ && echo "f047c0214cc4e037b2189b0d48be9e499bb51d8342fe981d4584b2e1414f9740  /tmp/python.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/python.tar.gz -C /opt \
+ && ln -s /opt/python/bin/python3.13 /usr/local/bin/ \
+ && rm /tmp/python.tar.gz
 
 #  kcov from its source (coverage D-51): the commit measured 2026-11-26.
 RUN git clone https://github.com/SimonKagstrom/kcov.git /tmp/kcov \
- && git -C /tmp/kcov checkout bbaa197 \
+ && git -C /tmp/kcov checkout bbaa197381a34080a0aa0de09de32f9c57c4cbc7 \
  && cmake -S /tmp/kcov -B /tmp/kcov/build -DCMAKE_BUILD_TYPE=Release \
  && make -C /tmp/kcov/build -j"$(nproc)" \
  && install -m 755 /tmp/kcov/build/src/kcov /usr/local/bin/kcov \
@@ -133,22 +159,39 @@ RUN git clone https://github.com/SimonKagstrom/kcov.git /tmp/kcov \
 
 #  Go, node, Rust and PowerShell: their own releases, at the measured
 #  versions (the list's 'support:' rows say why each).
-RUN curl -sSL https://go.dev/dl/go1.24.7.linux-amd64.tar.gz \
-    | tar -xz -C /usr/local \
- && ln -s /usr/local/go/bin/go /usr/local/go/bin/gofmt /usr/local/bin/
-RUN mkdir -p /opt/node \
- && curl -sSL https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.xz \
-    | tar -xJ -C /opt/node --strip-components=1 \
- && ln -s /opt/node/bin/node /opt/node/bin/npm /opt/node/bin/npx /usr/local/bin/
-RUN curl -sSL https://static.rust-lang.org/dist/rust-1.97.0-x86_64-unknown-linux-gnu.tar.xz \
-    | tar -xJ -C /tmp \
- && /tmp/rust-1.97.0-x86_64-unknown-linux-gnu/install.sh --components=rustc,rust-std-x86_64-unknown-linux-gnu \
- && rm -rf /tmp/rust-1.97.0-x86_64-unknown-linux-gnu
+RUN curl -fsSL -o /tmp/go.tar.gz https://go.dev/dl/go1.24.7.linux-amd64.tar.gz \
+ && echo "da18191ddb7db8a9339816f3e2b54bdded8047cdc2a5d67059478f8d1595c43f  /tmp/go.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/go.tar.gz -C /usr/local \
+ && ln -s /usr/local/go/bin/go /usr/local/go/bin/gofmt /usr/local/bin/ \
+ && rm /tmp/go.tar.gz
+RUN curl -fsSL -o /tmp/node.tar.xz https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.xz \
+ && echo "1805bcd35e6815559bd2eb97db438d3fdb0eb3a5e6a977b7c1badca76337e9ce  /tmp/node.tar.xz" | sha256sum -c - \
+ && mkdir -p /opt/node \
+ && tar -xJf /tmp/node.tar.xz -C /opt/node --strip-components=1 \
+ && ln -s /opt/node/bin/node /opt/node/bin/npm /opt/node/bin/npx /usr/local/bin/ \
+ && rm /tmp/node.tar.xz
+#  koffi, through which node's 'hwut_vterm' reaches libvterm: a clone has no
+#  'node_modules', and a run fetches nothing. The version is the one that the
+#  node support's own 'package.json' pins. A 'node_modules' beside it goes
+#  first; NODE_PATH is asked where none stands.
+RUN npm install -g --prefix /opt/node koffi@2.9.0
+ENV NODE_PATH=/opt/node/lib/node_modules
+RUN curl -fsSL -o /tmp/rustc.tar.xz https://static.rust-lang.org/dist/2026-07-09/rustc-1.97.0-x86_64-unknown-linux-gnu.tar.xz \
+ && curl -fsSL -o /tmp/rust-std.tar.xz https://static.rust-lang.org/dist/2026-07-09/rust-std-1.97.0-x86_64-unknown-linux-gnu.tar.xz \
+ && echo "0a8787303c88b018af61b5c53a0c7024d516d175e623eeab35a35eab11dbcad0  /tmp/rustc.tar.xz" | sha256sum -c - \
+ && echo "0c43618128a7a6b96b0b04c04cf7b28dd52fb0991a74c9615fbd1a684ff88712  /tmp/rust-std.tar.xz" | sha256sum -c - \
+ && mkdir /tmp/rustc /tmp/rust-std \
+ && tar -xJf /tmp/rustc.tar.xz -C /tmp/rustc --strip-components=1 \
+ && tar -xJf /tmp/rust-std.tar.xz -C /tmp/rust-std --strip-components=1 \
+ && /tmp/rustc/install.sh && /tmp/rust-std/install.sh \
+ && rm -rf /tmp/rustc /tmp/rust-std /tmp/rustc.tar.xz /tmp/rust-std.tar.xz
 #  PowerShell is no Ubuntu package: Microsoft's release tarball.
-RUN mkdir -p /opt/pwsh \
- && curl -sSL https://github.com/PowerShell/PowerShell/releases/download/v7.4.6/powershell-7.4.6-linux-x64.tar.gz \
-    | tar -xz -C /opt/pwsh \
- && chmod +x /opt/pwsh/pwsh && ln -s /opt/pwsh/pwsh /usr/local/bin/pwsh
+RUN curl -fsSL -o /tmp/pwsh.tar.gz https://github.com/PowerShell/PowerShell/releases/download/v7.4.6/powershell-7.4.6-linux-x64.tar.gz \
+ && echo "6f6015203c47806c5cc444c19d8ed019695e610fbd948154264bf9ca8e157561  /tmp/pwsh.tar.gz" | sha256sum -c - \
+ && mkdir -p /opt/pwsh \
+ && tar -xzf /tmp/pwsh.tar.gz -C /opt/pwsh \
+ && chmod +x /opt/pwsh/pwsh && ln -s /opt/pwsh/pwsh /usr/local/bin/pwsh \
+ && rm /tmp/pwsh.tar.gz
 
 #  THE REFERENCE ENVIRONMENT (intend/54 P-2): the pins of
 #  'adm/requirements.lock', written here by 'python3 adm/lock.py' between
@@ -158,7 +201,8 @@ RUN python3.13 -m venv /opt/hwut-venv \
  && /opt/hwut-venv/bin/pip install --no-cache-dir \
         ruff==0.16.8 coverage==7.18.0 bidict==0.24.1 rapidfuzz==3.14.7 \
         regex==2026.12.10 typeguard==4.7.0 pyrsistent==0.20.0 prompt_toolkit==3.0.53 \
-        psutil==7.2.2 pint==0.26.2
+        psutil==7.2.2 pint==0.26.2 flexcache==0.3 flexparser==0.4 \
+        platformdirs==4.16.0 typing_extensions==4.16.0 wcwidth==0.9.6
 # END requirements.lock
 
 ENV PATH=/opt/hwut-venv/bin:$PATH \

@@ -28,9 +28,9 @@ user id ('--userns=keep-id' with podman; '--user' with docker). The
 container holds the requirements and nothing of the tree; it is thrown
 away on exit ('--rm').
 
-Where the image does not stand, the face says so and names
-'hwut.dev.podman.build'; it does not build unasked. Where no engine
-stands, FAULT by name.
+Where the image of this tree's recipe does not stand, the face says so and
+names 'hwut.dev.podman.pull' and '.build'; it does neither unasked. Where no
+engine stands, FAULT by name.
 ______________________________________________________________________________
 """
 import os
@@ -38,16 +38,14 @@ from hwut.auxiliary.terminal import is_terminal
 import sys
 
 from ...._exit import E_ExitCode
-from ._common import (IMAGE, engine, hand_over,
-                                                   root_of)
-from .build import image_stands
+from ._common  import engine, hand_over, image_of, image_stands, root_of
 
 NAME  = "hwut.dev.podman.enter"
 USAGE = "usage: %s [--directory=<path>] [-- <command>...] | --help" % NAME
 HELP  = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip()
 
 
-def run_argv(tool, root, cwd, command, uid, gid, tty_f):
+def run_argv(tool, image, root, cwd, command, uid, gid, tty_f):
     """
     RETURN: list of str, the engine's call: the root mounted at its own
             path, read-write; the working directory kept; the user kept;
@@ -58,7 +56,7 @@ def run_argv(tool, root, cwd, command, uid, gid, tty_f):
     if tool == "podman": argv.append("--userns=keep-id")
     else:                argv.append("--user=%i:%i" % (uid, gid))
     argv += ["-v", "%s:%s" % (root, root), "-w", cwd,
-             "-e", "HOME=/tmp", IMAGE]
+             "-e", "HOME=/tmp", image]
     argv += list(command) if command else ["bash"]
     return argv
 
@@ -103,14 +101,15 @@ def main(argv=None, write=None, run=None, tty_f=None):
         write("FAULT: no directory holding 'hwut/' above '%s'"
               % os.path.abspath(directory or os.getcwd()))
         return E_ExitCode.FAULT
-    if not image_stands(tool, run):
-        write("FAULT: the image '%s' does not stand; 'hwut.dev.podman.build' "
-              "builds it" % IMAGE)
+    image = image_of(root)
+    if not image_stands(tool, image, run):
+        write("FAULT: no image '%s' on this machine => 'hwut.dev.podman.pull'; "
+              "or 'hwut.dev.podman.build'" % image)
         return E_ExitCode.FAULT
     if tty_f is None: tty_f = is_terminal(sys.stdin)
     cwd = os.path.abspath(directory or os.getcwd())
-    status = hand_over(run_argv(tool, root, cwd, command, os.getuid(),
-                                os.getgid(), tty_f), write, run)
+    status = hand_over(run_argv(tool, image, root, cwd, command,
+                                os.getuid(), os.getgid(), tty_f), write, run)
     return E_ExitCode.OK if status == 0 else E_ExitCode.FAULT
 
 

@@ -45,6 +45,8 @@ from dataclasses import dataclass
 from enum        import Enum
 from typing      import Optional
 
+from ..protocol.vocabulary import NOT_RENEWED
+
 def program_path(name):
     """
     RETURN: str, the file a platform starts for the program 'name' it
@@ -69,6 +71,8 @@ STEP_KEY_TUPLE = ("check", "setup", "launch", "shutdown", "teardown")
 #  (an image, a checkout) and may take long; the others are quick.
 SCRIPT_SEC_DB  = {"setup": 1800}
 SCRIPT_SEC     = 120
+#  HOW A SETUP THAT DID ITS WORK SAYS WHAT A PERSON MUST KNOW OF IT.
+SETUP_NOTE     = "NOTE: "
 
 
 class E_PlatformStage(Enum):
@@ -78,10 +82,12 @@ class E_PlatformStage(Enum):
 
 
 class E_PlatformFailure(Enum):
-    """The six names of a platform that fails, by the step it fails at
-    (spec/50 section 6)."""
+    """The names of a platform that fails, by the step it fails at (spec/50
+    section 6); NOT_RENEWED is of a step that did its work with what stood
+    before: the cases run."""
     NOT_AVAILABLE  = "NOT AVAILABLE"        # check
     NOT_PROVIDED   = "NOT PROVIDED"         # setup
+    NOT_RENEWED    = NOT_RENEWED            # setup, said by its script
     NOT_LAUNCHABLE = "NOT LAUNCHABLE"       # launch
     NOT_FUNCTIONAL = "NOT FUNCTIONAL"       # while active
     NOT_TERMINABLE = "NOT TERMINABLE"       # shutdown
@@ -93,7 +99,8 @@ class CStepResult:
     """What one step of a platform answered.
 
     good_f      the step did what it is for
-    failure     E_PlatformFailure where it did not; None where it did
+    failure     E_PlatformFailure where it did not; None where it did;
+                NOT_RENEWED where it did, with what stood before
     remedy      one line: what is missing or what went wrong, in words a
                 user can act on; '' where the step passed
     log_path    the file holding the step's raw output; None where no
@@ -108,6 +115,12 @@ class CStepResult:
     def passed(cls):
         """RETURN: CStepResult, a step that did what it is for."""
         return cls(True)
+
+    @classmethod
+    def not_renewed(cls, text, log_path=None):
+        """RETURN: CStepResult, a setup that did its work, but with what
+        stood before; 'text' the one line saying why."""
+        return cls(True, E_PlatformFailure.NOT_RENEWED, text, log_path)
 
     @classmethod
     def failed(cls, failure, remedy, log_path=None):
@@ -195,6 +208,8 @@ class Platform:
         if result.good_f:
             result = self._scripted("setup", E_PlatformFailure.NOT_PROVIDED)
         if result.good_f: self.stage = E_PlatformStage.PREPARED
+        if result.failure is E_PlatformFailure.NOT_RENEWED:
+            (write or _dropped)("SETUP: %s" % result.remedy)
         return result
 
     def provided(self, write=None, log=None):
@@ -303,6 +318,8 @@ class Platform:
         """
         RETURN: CStepResult, passed where the entry states no command
                 'key' or the command exits 0 where the platform's work is.
+                not_renewed, where a 'setup' that exits 0 says 'NOTE: ...'
+                at the start of a line: that line.
                 failed 'failure', else -- 'remedy' "'<command>' exited
                 <n>[ on <where>]: <last line>", 'log_path' its output.
         """
@@ -310,8 +327,12 @@ class Platform:
         if not command: return CStepResult.passed()
         code, output = self._script_ran(command,
                                         SCRIPT_SEC_DB.get(key, SCRIPT_SEC))
-        if code == 0: return CStepResult.passed()
         line_list = output.splitlines()
+        if code == 0:
+            note = next((line[len(SETUP_NOTE):].strip() for line in line_list
+                         if line.startswith(SETUP_NOTE)), None)
+            return CStepResult.passed() if key != "setup" or not note else \
+                   CStepResult.not_renewed(note, self._logged(line_list))
         last      = next((line.strip() for line in reversed(line_list)
                           if line.strip()), "no output")
         where     = self._script_where()

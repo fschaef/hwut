@@ -12,3 +12,8 @@ pyrsistent==0.20.0
 prompt_toolkit==3.0.53
 psutil==7.2.2
 pint==0.26.2
+flexcache==0.3
+flexparser==0.4
+platformdirs==4.16.0
+typing_extensions==4.16.0
+wcwidth==0.9.6

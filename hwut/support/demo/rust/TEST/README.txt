@@ -84,7 +84,7 @@ clock_random.rs   those that are no tests. 'clock_random.rs': random
 
 WHAT IT WANTS
 ------------------------------------------------------------------------------
-rustc (written with 1.97, edition 2021) and make; libsqlite3 to link
+rustc (1.75 or later, edition 2021) and make; libsqlite3 to link
 ('shop.rs', 'fixture.rs'; Debian: libsqlite3-dev); libvterm at run time
 ('screen.rs'); python3 for hwut and its pype. The first run compiles ten
 programs, the support crate twice (some 100 s of CPU); later runs reuse

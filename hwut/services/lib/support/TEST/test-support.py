@@ -2,7 +2,10 @@
 #
 # @hwut {
 #     title:    "hwut.support <language>: the support and its demonstration, written out and importable (E-217)"
-#     caps { toolbox { local { timeout_sec: 1800, cpu_sec: 7200, memory_mb: 8192, file_size_mb: 512, child_process_max_n: 512, disk_mb: 8192 } } }   # each choice builds and runs a whole demonstration, twice
+#     #  each choice builds and runs a whole demonstration, twice
+#     caps { toolbox { local { timeout_sec: 1800, cpu_sec: 7200, memory_mb: 8192, file_size_mb: 512, child_process_max_n: 512, disk_mb: 8192 },
+#                      linux { timeout_sec: 1800, cpu_sec: 7200, memory_mb: 8192, file_size_mb: 512, child_process_max_n: 512, disk_mb: 8192 } } }
+#     given { boxed: "$( %{call.python} test-support.py %{choice} )" }   # the whole test, where the language is
 #     #  THE MAKE IT IMPORTABLE LINES ARE THE SYSTEM'S (intend/59 N-18): sh on
 #     #  POSIX, PowerShell on Windows -- one line of either is the other.
 #     tolerance { eq_pattern: ["(?:export [A-Za-z_][A-Za-z0-9_]*=|\\$env:[A-Za-z_][A-Za-z0-9_]* = )[^\\n]*",
@@ -12,23 +15,23 @@
 #         faces      { requirements: ["services.lib.support.faces"] }
 #         refused    { requirements: ["services.lib.support.refused"] }
 #         python     { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         perl       { tools: ["host-perl"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         c          { tools: ["host-gcc"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         cpp        { tools: ["host-gcc"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         java       { tools: ["host-java"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         rust       { tools: ["host-rustc"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         go         { tools: ["host-go"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         node       { tools: ["host-node"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         verilog    { tools: ["host-verilator"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         vhdl       { tools: ["host-ghdl"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         perl       { tools: ["python", "perl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         c          { tools: ["python", "gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         cpp        { tools: ["python", "gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         java       { tools: ["python", "java"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         rust       { tools: ["python", "rustc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         go         { tools: ["python", "go"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         node       { tools: ["python", "node"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         verilog    { tools: ["python", "verilator"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         vhdl       { tools: ["python", "ghdl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         bash       { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         powershell { tools: ["host-pwsh"], requirements: ["services.lib.support.written", "services.lib.support.importable"]
-#                      caps { toolbox { local { file_size_mb: 2097152 } } } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
-#         erlang     { tools: ["host-erlang"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         guile      { tools: ["host-guile"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         haskell    { tools: ["host-ghc"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         prolog     { tools: ["host-swipl"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         fortran    { tools: ["host-gfortran"], requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         powershell { tools: ["python", "pwsh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"]
+#                      caps { toolbox { linux { file_size_mb: 2097152 } } } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
+#         erlang     { tools: ["python", "erlang"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         guile      { tools: ["python", "guile"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         haskell    { tools: ["python", "ghc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         prolog     { tools: ["python", "swipl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         fortran    { tools: ["python", "gfortran"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         python-vterm { requirements: ["services.lib.support.written"] }
 #     }
 # }
@@ -57,10 +60,14 @@ PURPOSE: 'hwut.support <language> <dir>' -- what it writes, what it says,
                 own temporary directory, which is checked not to stand.
                 'cases: ((N))' is what hwut selects there, 'RESULTS: ((N))
                 ok' what passed or was not run on this system; a '##' line
-                names what was not run (intend/59 N-34). The choice needs
-                the language ON THIS HOST ('host-java'): where it is not
-                here, the choice is skipped (intend/63 H-25). MEASURED
-                BEFORE S-1c: it ended red.
+                names what was not run (intend/59 N-34).
+                THE WHOLE TEST RUNS WHERE THE LANGUAGE IS, in the container
+                ('boxed' above; ruled 2026-12-24, spec/63 E-2): the tree it
+                writes and the hwut that runs it find the language there as
+                on a person's machine. Where no toolbox has it, the choice
+                is skipped. Python and bash need nothing and run here.
+                MEASURED before: with the tools of the host, three choices
+                red and six skipped on one machine, others on the next.
 ______________________________________________________________________________
 """
 import os

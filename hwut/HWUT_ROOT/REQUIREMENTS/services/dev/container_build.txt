@@ -1,2 +1,2 @@
-'hwut.dev.podman.build' builds the image where none stands and anew under '--rebuild', at the tree's root; a failing build is a fault.
+'hwut.dev.podman.build' builds the image of the tree's recipe where it does not stand, and in any case under '--rebuild', at the tree's root; '--push' puts it into the registry; a build or a push that fails is a fault.
 README 'hwut.dev.podman.build'; RATIONALE E-134.

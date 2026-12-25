@@ -421,3 +421,83 @@ sigterm   'test-bubble.py sigterm': the page's defect. Two cases ran at a
           time, the signal met the second one started or not: 8 of 25 plays
           differed. Now one at a time: 25 of 25 alike.
 RATIONALE to be written at the end: run O-58 amended by D-114 (a).
+
+==============================================================================
+S-1e  THE RED CASES LEFT  (2026-12-24)
+==============================================================================
+base fa45d7f2.
+
+node      Eleven cases ('test-hwut_vterm.js' all nine, 'screen.js' open and
+          scroll) are red in every clone where nobody ran 'npm install':
+          'koffi' is missing, in the image too. MEASURED the same eleven on
+          8822bdc6: older than S-1c. The recipe installs koffi 2.9.0, the
+          version of 'package.json', and names it by NODE_PATH; with it 90 of
+          90.
+rust      The support and its demonstration did not build with Ubuntu 24.04's
+          own rustc, 1.75: 'f64::round_ties_even' is of 1.77, and a program
+          linked with the debug data of its library has 13 MB, above the cap
+          of 10 MB per file. Now 'round_half_even' and '-C strip=debuginfo':
+          green with 1.75 and with 1.97. That his host has such a rustc is
+          LIKELY, not known.
+support   RULED 2026-12-24: 'test-support.py' runs whole in the container where a
+          choice needs a language (spec/63 E-2); the 14 'host-...' entries
+          are gone. 'c', 'cpp', 'go', 'node' and 'rust' are thereby skipped on
+          a runner without the container, Windows among them. The container
+          keeps to the caps of 'linux': 'podman exec' hands on the caller's
+          file size limit.
+erlang    on the host, before that: NOT FOUND: green with OTP 25 and 27, as root and as a user, nine at
+          once with 24 cores feigned.
+verilog   two things: D-103 and D-104 of the demonstration, and a GOOD from
+          before S-1c. With both defects cured in a copy the GOOD alone is
+          left: '<dir>: HWUT_ROOT TEST c verilog', 'cases: ((27))' and '((27))
+          ok'. To be recorded after they are cured.
+image     as ruled on 2026-12-24; replaced the next morning by S-1g, below.
+setup     that says 'NOTE: ...' and exits 0: 'NOT RENEWED' after RESULTS, exit
+          status unchanged. A new 'failure' of the event 'platform-failed',
+          the one after which the cases run.
+pinned    RULED 2026-12-24: every version. The base by digest; Ubuntu by its
+          snapshot of 2026-12-24T00:00Z; Python 3.13.18 from
+          'python-build-standalone' in place of the deadsnakes PPA, which
+          keeps its newest build alone; luacov 0.17.0-1, datafile 0.11-1; kcov
+          by its whole commit; koffi 2.9.0; every tarball by its sha256; the
+          lock names the five packages too that the locked ones bring.
+          NOT BUILT by its author: docker.io, snapshot.ubuntu.com, nodejs.org
+          and static.rust-lang.org are not reachable from there. Tried: the
+          Python tarball with the whole lock installed in it, PowerShell's
+          checksum. The other checksums are the publishers' (see the file).
+
+==============================================================================
+S-1g  THE IMAGE COMES FROM A REGISTRY  (2026-12-25)
+==============================================================================
+base b7d76bef; S-1e and S-1f with it in one bundle.
+
+RULED 2026-12-25 (Frank-Rene): "das bauen des podman images sollte nicht teil des
+ueblichen census sein"; "wenn es nicht da ist --> ziehe spezifische version, wenn
+das nicht geht --> wie tool nicht vorhanden behandeln".
+name      'ghcr.io/fschaef/hwut-dev:<checksum of the recipe>', on the machine and
+          in the registry. A comment edited is another recipe.
+run       'hwut.dev.podman.pull', a face that cannot build: the image stands: no
+          network; else that one version; else NOT PROVIDED, skipped, exit 4.
+who       '.github/workflows/image.yml' on 'main'; 'hwut.dev.podman.build' by
+builds    hand, '--push' with a login.
+launch    cannot ask for the name: a '$( )' in a '$( )' is refused. 'setup' gives
+          the image the name 'hwut-dev:%{run}', 'teardown' takes it away.
+left over 'hwut-dev:<run>' of a killed run: '%{run}' begins with the number of
+          hwut's process; the next 'setup' removes those whose process lives no
+          more. A play and 'hwut.tools.probe' leave one too (next line).
+FOUND, NOT TOUCHED
+          'play_place.py' and 'tools/probe.py' call 'shutdown', never
+          'teardown', against spec/63 section 4.
+          A run ended by SIGKILL leaves its container running.
+          Images of older recipes stay on the machine, 4 GB each.
+          'adm/lock.py' speaks of a build by the 'linux' platform: gone.
+MEASURED  podman 4.9: the image absent and the registry refused: 27 skipped, the
+          NOTE, exit 4; the image there: 27 ok, the name of a dead run gone,
+          its own name gone. NOT MEASURED: a pull that works; the recipe built.
+GRAVEYARD
+          U-41 (2026-12-04): the version in the image's name, raised by hand.
+          2026-12-24: built in the run where the recipe had changed, the
+          standing image as fall-back with a NOTE. Struck: a build of minutes
+          to an hour is no part of a census, and the fall-back tested against a
+          recipe that is not the tree's.
+          The checksum written into tools.conf: two places to keep equal.

@@ -1,0 +1,2 @@
+The image's name carries the checksum of its Containerfile: a tree asks for exactly the image of its own recipe, on the machine and in the registry.
+Ruled 2026-12-25; intend/63 (spec/63 section 12, E-11).

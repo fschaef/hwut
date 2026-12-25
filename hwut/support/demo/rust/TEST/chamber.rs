@@ -187,8 +187,8 @@ fn print_picture(sample_list: &[(f64, f64)], start_c: f64, setpoint_c: f64) {
     for (t, temp) in sample_list {
         if t % 40.0 != 0.0 { continue; }
         let mut row = vec![' '; 46];
-        row[((setpoint_c - low) / 0.5).round_ties_even() as usize] = '|';
-        row[(((temp - low) / 0.5).round_ties_even() as i64).clamp(0, 45) as usize] = '*';
+        row[((setpoint_c - low) / 0.5).round() as usize] = '|';
+        row[(((temp - low) / 0.5).round() as i64).clamp(0, 45) as usize] = '*';
         let text: String = row.into_iter().collect();
         println!("    {:4.0} s  {}", t, text.trim_end());
     }

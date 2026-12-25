@@ -1,9 +1,9 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: WHAT 'hwut.dev.podman.build' AND 'hwut.dev.podman.enter' SHARE --
-         the engine, the image's name, the tree's root, and the one way
-         a face hands over to the engine.
+PURPOSE: WHAT 'hwut.dev.podman.build', '.pull' AND '.enter' SHARE -- the
+         engine, the image's name, the tree's root, and the one way a face
+         hands over to the engine.
 
     THE ENGINE is 'podman'; 'docker' where podman does not stand (the
     words below are the same for both, but for the user mapping).
@@ -11,12 +11,19 @@ PURPOSE: WHAT 'hwut.dev.podman.build' AND 'hwut.dev.podman.enter' SHARE --
     the working directory: the tree is mounted THERE, at its own
     absolute path, so a path printed inside the container is the same
     path outside.
-    THE IMAGE is 'hwut-dev', built from 'hwut/adm/container/Containerfile'.
+    THE IMAGE is 'ghcr.io/fschaef/hwut-dev:<sum>', '<sum>' the checksum of
+    its recipe, 'hwut/adm/container/Containerfile': a tree asks for exactly
+    the image of its own recipe, on this machine and in the registry
+    (ruled 2026-12-25).
 ______________________________________________________________________________
 """
+import hashlib
 import os
+import subprocess
 
 from hwut.auxiliary.shown_path import shown_path
+
+from ...._exit import E_ExitCode
 
 #  THE ENGINE AND THE ROOT ARE THE ENGINE'S (spec/42 section 4): a
 #  platform of kind 'container' finds them the same way, and the engine
@@ -24,7 +31,91 @@ from hwut.auxiliary.shown_path import shown_path
 from .....engine.platforms.container import (CONTAINERFILE,      # noqa F401
                                             engine, root_of)
 
-IMAGE = "hwut-dev"
+REGISTRY = "ghcr.io/fschaef/hwut-dev"
+
+
+def recipe_sum(root):
+    """RETURN: str, the checksum of the Containerfile of the tree at 'root':
+    16 hex digits of its sha256, a CRLF read as LF."""
+    with open(os.path.join(root, CONTAINERFILE), "rb") as fh:
+        text = fh.read().replace(b"\r\n", b"\n")
+    return hashlib.sha256(text).hexdigest()[:16]
+
+
+def image_of(root):
+    """RETURN: str, the name of the image that belongs to the recipe of the
+    tree at 'root': 'ghcr.io/fschaef/hwut-dev:<checksum of the recipe>'."""
+    return "%s:%s" % (REGISTRY, recipe_sum(root))
+
+
+def image_stands(tool, image, run=None):
+    """RETURN: True, 'image' stands in the engine's store on this machine; no
+    network is asked. 'run' replaces the engine for a test."""
+    argv = [tool, "image", "inspect", image]
+    if run is not None: return run(argv) == 0
+    return subprocess.run(argv, stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode == 0
+
+
+def place_of_tree(directory, write):
+    """
+    RETURN: [0] str, the engine's program; None, where neither stands or no
+                root was found: 'write' was told a FAULT.
+            [1] str, the tree's root; None, as [0].
+    """
+    tool = engine()
+    if tool is None:
+        write("FAULT: neither 'podman' nor 'docker' stands on this machine")
+        return None, None
+    root = root_of(directory)
+    if root is None:
+        write("FAULT: no directory holding '%s' above '%s'"
+              % (CONTAINERFILE, os.path.abspath(directory or os.getcwd())))
+        return None, None
+    return tool, root
+
+
+def ran(argv, limit=None):
+    """RETURN: int, the engine's status, its output passing through; None,
+    where it took longer than 'limit' minutes and was ended."""
+    try:
+        return subprocess.run(argv, timeout=None if limit is None
+                                            else 60 * limit).returncode
+    except subprocess.TimeoutExpired:
+        return None
+
+
+def why_of(status, limit):
+    """RETURN: str, how a call of the engine failed: 'exit 125'; 'longer than
+    25 min', where 'status' is None."""
+    return "longer than %i min" % limit if status is None \
+           else "exit %i" % status
+
+
+def options_of(argv, option_db, name, usage, write):
+    """
+    RETURN: E_ExitCode, REFUSED where a word of 'argv' is none of 'option_db',
+            'write' told so; None, where all were taken into 'option_db':
+            a bool is a flag, an int or None under '--limit' minutes, any
+            other a '<key>=<value>'.
+    """
+    for word in argv:
+        key, given_f, value = word.partition("=")
+        flag_f = isinstance(option_db.get(key), bool)
+        if key in option_db and flag_f != bool(given_f) \
+           and (key != "--limit" or value.isdigit()):
+            option_db[key] = True if flag_f \
+                             else int(value) if key == "--limit" else value
+            continue
+        write("REFUSED: %s does not take: %s" % (name, word))
+        write(usage)
+        return E_ExitCode.REFUSED
+    return None
+
+
+def said(line):
+    """RETURN: None. 'line' on stdout, before what the engine writes there."""
+    print(line, flush=True)
 
 
 def hand_over(argv, write, run=None):

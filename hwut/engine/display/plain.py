@@ -49,6 +49,7 @@ from enum     import Enum
 from ..protocol.receiver import CRunReportReceiver
 from hwut.auxiliary.shown_path import shown_path
 from ..protocol.summary  import fold
+from ..protocol.vocabulary import NOT_RENEWED
 from .word                       import CInk
 from .vocabulary                 import RUN_VOCABULARY
 
@@ -1977,7 +1978,8 @@ def _toolbox_note(name, step, failure, text):
     """
     if not name: return text
     note = "toolbox '%s' %s (%s): %s" % (name, failure, step, text)
-    if name == "local" or step == "provide": return note
+    if name == "local" or step == "provide" \
+       or failure == NOT_RENEWED: return note
     return "%s; take it out: '--exclude-toolbox %s'" % (note, name)
 
 

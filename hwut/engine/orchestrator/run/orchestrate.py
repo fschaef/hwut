@@ -828,16 +828,19 @@ class CTreeScheduler:
             LAUNCH leaves its platform's cases skipped, unbooked (ruled
             2026-12-08 (a), like NOT FUNCTIONAL; CHECK ruled 2026-12-11,
             run O-59) -- said with their count at the run's end; any
-            other step (SHUTDOWN) said at once.
+            other step (SHUTDOWN) said at once; so is a SETUP that did
+            its work with what stood before (NOT RENEWED).
             Each is the console's NOTE after RESULTS (spec/50 s.6)."""
-            if kind != "ended" or state is not E_TaskState.ENDED_BAD:
-                return
+            noted_f = record is not None and record.good_f \
+                      and record.report is not None
+            if kind != "ended" or not (state is E_TaskState.ENDED_BAD
+                                       or noted_f): return
             failure = (record.report if record else None) or "FAILED"
             remedy  = (record.detail if record else None) \
                       or "no reason given"
             log     = record.log if record else None
-            if node.kind in (E_TaskKind.CHECK, E_TaskKind.SETUP,
-                             E_TaskKind.LAUNCH):
+            if not noted_f and node.kind in (E_TaskKind.CHECK, E_TaskKind.SETUP,
+                                             E_TaskKind.LAUNCH):
                 broken_db.setdefault(node.platform,
                                      [remedy, 0, failure,
                                       node.kind.name.lower(), log])

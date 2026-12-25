@@ -1,0 +1,2 @@
+A 'setup' of a tool that exits 0 and says 'NOTE: ...' at the start of a line did its work with what stood before: the cases run, the line stands as a NOTE after RESULTS ('NOT RENEWED'), and the exit status is not changed by it. 'hwut.play' says it too.
+Ruled 2026-12-24; intend/63 (spec/63 section 12, E-11).

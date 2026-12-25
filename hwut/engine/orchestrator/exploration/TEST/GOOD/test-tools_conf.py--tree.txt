@@ -19,20 +19,6 @@
     gcov       gcov                               gcov
     lcov       lcov, gcovr                        lcov
     libvterm   library:vterm                      -
-    host-gcc   gcc, g++, cc, make                 -
-    host-gfortran gfortran, cc, make                 -
-    host-go    go                                 -
-    host-rustc rustc, make                        -
-    host-ghc   ghc, hsc2hs, cc, make              -
-    host-erlang escript, erlc, cc, make            -
-    host-guile guile                              -
-    host-swipl swipl, cc, make                    -
-    host-java  java, javac, make                  -
-    host-node  $( ... )                           -
-    host-perl  $( ... )                           -
-    host-pwsh  pwsh                               -
-    host-ghdl  ghdl, cc, make                     -
-    host-verilator verilator, g++, cc, make           -
     hwut-dev   podman                             -
         sh         asked and called through 'podman'
         make       asked and called through 'podman'

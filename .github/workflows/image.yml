@@ -1,0 +1,30 @@
+name: image
+#  THE DEVELOPMENT CONTAINER'S IMAGE INTO THE REGISTRY (ruled 2026-12-25): a
+#  run never builds it, it fetches 'ghcr.io/fschaef/hwut-dev:<checksum of the
+#  recipe>' ('hwut.dev.podman.pull'). Built here where the recipe on 'main'
+#  changes, and by hand ('workflow_dispatch').
+#  THE PACKAGE IS TO BE PUBLIC, once, by hand: else every pull wants a login.
+on:
+  push:
+    branches: [main]
+    paths: [hwut/adm/container/Containerfile]
+  workflow_dispatch:
+concurrency: { group: image }
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python3 -m pip install -r hwut/adm/requirements.lock
+      - name: build and push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          hwut/bin/hwut.dev.podman.build --push

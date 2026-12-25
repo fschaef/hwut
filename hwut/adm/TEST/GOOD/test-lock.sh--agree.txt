@@ -1,5 +1,5 @@
 named by the list:     10
-pinned by the lock:    10
+pinned by the lock:    15
 named, not pinned:     none
 Containerfile marks:   stand
 Containerfile pins:    the lock's

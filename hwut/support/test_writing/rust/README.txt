@@ -133,7 +133,7 @@ WHERE RUST DIFFERS FROM PYTHON, and how the port meets it:
 
 3  WHAT IT WANTS
 ------------------------------------------------------------------------------
-rustc (written with 1.97, edition 2021) and make -- offline; nothing else to
+rustc (1.75 or later, edition 2021) and make -- offline; nothing else to
 build. For 'hwut_vterm' alone: libvterm AT RUN TIME (Debian: apt install
 libvterm0, as for Python). NO HEADER of libvterm is needed: the module
 declares the library's few structures itself and loads it by 'dlopen' --

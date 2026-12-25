@@ -1,20 +1,20 @@
 $ hwut.dev.podman.enter 
-    $ podman run --rm -it --userns=keep-id -v <root>:<root> -w <root>/hwut/services/TEST -e HOME=/tmp hwut-dev bash
+    $ podman run --rm -it --userns=keep-id -v <root>:<root> -w <root>/hwut/services/TEST -e HOME=/tmp ghcr.io/fschaef/hwut-dev:<sum> bash
     [status 0]
 $ hwut.dev.podman.enter bin/hwut.run --plain
-    $ podman run --rm --userns=keep-id -v <root>:<root> -w <root>/hwut/services/TEST -e HOME=/tmp hwut-dev bin/hwut.run --plain
+    $ podman run --rm --userns=keep-id -v <root>:<root> -w <root>/hwut/services/TEST -e HOME=/tmp ghcr.io/fschaef/hwut-dev:<sum> bin/hwut.run --plain
     [status 0]
 $ hwut.dev.podman.enter -- sh -c cd hwut && ls
-    $ podman run --rm --userns=keep-id -v <root>:<root> -w <root>/hwut/services/TEST -e HOME=/tmp hwut-dev sh -c 'cd hwut && ls'
+    $ podman run --rm --userns=keep-id -v <root>:<root> -w <root>/hwut/services/TEST -e HOME=/tmp ghcr.io/fschaef/hwut-dev:<sum> sh -c 'cd hwut && ls'
     [status 0]
 $ hwut.dev.podman.enter --directory=<root>
-    $ podman run --rm -it --userns=keep-id -v <root>:<root> -w <root> -e HOME=/tmp hwut-dev bash
+    $ podman run --rm -it --userns=keep-id -v <root>:<root> -w <root> -e HOME=/tmp ghcr.io/fschaef/hwut-dev:<sum> bash
     [status 0]
 $ hwut.dev.podman.enter 
-    FAULT: the image 'hwut-dev' does not stand; 'hwut.dev.podman.build' builds it
+    FAULT: no image 'ghcr.io/fschaef/hwut-dev:<sum>' on this machine => 'hwut.dev.podman.pull'; or 'hwut.dev.podman.build'
     [status 1]
 $ hwut.dev.podman.enter 
-    $ docker run --rm --user=<uid>:<gid> -v <root>:<root> -w <root>/hwut/services/TEST -e HOME=/tmp hwut-dev bash
+    $ docker run --rm --user=<uid>:<gid> -v <root>:<root> -w <root>/hwut/services/TEST -e HOME=/tmp ghcr.io/fschaef/hwut-dev:<sum> bash
     [status 0]
   OK  : no command: an interactive shell, the root at its own path, the working directory kept, the user kept
   OK  : a command runs as given; no terminal, no '-it'

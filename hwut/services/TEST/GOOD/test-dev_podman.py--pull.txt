@@ -1,0 +1,21 @@
+$ hwut.dev.podman.pull --as=hwut-dev:12-0123abcd --limit=25
+    image 'ghcr.io/fschaef/hwut-dev:<sum>' stands
+    $ podman rmi localhost/hwut-dev:7-0123abcd
+    $ podman tag ghcr.io/fschaef/hwut-dev:<sum> hwut-dev:12-0123abcd
+    [status 0]
+$ hwut.dev.podman.pull 
+    $ podman pull ghcr.io/fschaef/hwut-dev:<sum>
+    [status 0]
+$ hwut.dev.podman.pull --as=hwut-dev:12-0123abcd
+    $ podman pull ghcr.io/fschaef/hwut-dev:<sum>
+    FAULT: no image 'ghcr.io/fschaef/hwut-dev:<sum>' on this machine, its pull failed (exit 125) => network and registry; or 'hwut.dev.podman.build'
+    [status 1]
+  OK  : the image stands: no network is asked
+  OK  : it does not: this one version is fetched
+  OK  : it cannot be fetched: a FAULT
+  OK  : nothing is ever built
+  OK  : of the names that stand, the one of a run that lives no more goes
+  OK  : another recipe is another name; a CRLF is none
+  OK  : a pull that takes longer than 25 minutes is ended
+SUCCESS: had without a build, or not at all.
+<hwut-end>
