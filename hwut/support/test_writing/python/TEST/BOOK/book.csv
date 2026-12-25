@@ -1,4 +1,4 @@
-# vut-register 5 generation:71 apps:6 marks:0=9,1=9,2=27,3=9,4=8,5=2
+# vut-register 5 generation:75 apps:7 marks:0=9,1=9,2=27,3=9,4=8,5=2,6=3
 test;choice;stain;test_id;choice_id
 test-deterministic-random.py;gauss;;0;0
 ;primitives;;0;1
@@ -64,3 +64,6 @@ test-hwut_vterm.py;attributes;;3;0
 ;unnoticed;;3;8
 test-space-iterator.py;edges;;5;0
 ;product;;5;1
+test-tables.py;faults;;6;2
+;reads;;6;0
+;variants;;6;1

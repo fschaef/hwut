@@ -52,6 +52,9 @@ test-hwut_fsm.exe: test-hwut_fsm.sv $(LIBRARY) $(SUPPORT)/hwut_fsm.sv $(SUPPORT)
 	           $(C_SUPPORT)/hwut_fsm.c $(HEADER)
 	$(call build,)
 
+test-tables.exe: test-tables.sv $(LIBRARY) $(SUPPORT)/hwucon.sv $(SUPPORT)/hwucon_dpi.c $(C_SUPPORT)/hwucon.c $(HEADER)
+	$(call build,)
+
 test-hwucon.exe: test-hwucon.sv $(LIBRARY) $(SUPPORT)/deterministic_random.sv $(SUPPORT)/hwucon.sv \
 	             $(SUPPORT)/hwucon_dpi.c $(C_SUPPORT)/hwucon.c $(HEADER)
 	$(call build,)

@@ -323,6 +323,18 @@ hwucon_parse() {
     local -a _hdeclared _hstated_path _hstated_key _hstated_object _hstated_at _hgeneral _happlied
     local -A _hdeclares _hown
     local _hforeign_line=-1                             # the line whose foreign character the entry read has named (H-83)
+    #  A FOLDED TABLE (README H-85). A CELL is an entry whose key stands in the
+    #  table's head: '_hcell_key', written in quotes or not; '_hcell_none', the
+    #  column's name is a fault. THE ROWS of a table: its cells, one per column,
+    #  '_hrows_n' from '_hrows_first' + 1 on; '_hrows_fault', the head holds a
+    #  fault: no row is held to its count; '_hrows_list', the rows stand in a
+    #  list, without names. Both number from 1, and stay for the second reading.
+    #    _hpick_cell  by member: the cell the picked entry is; 0, it is none
+    #    _hrow_of     by member: the table that read it as a row
+    #    _hsaid       the faults said, those said without a word too
+    local -a _hpick_cell=() _hcell_key=("") _hcell_quoted=(0) _hcell_none=(0) _hrow_of=()
+    local -a _hrows_first=(0) _hrows_n=(0) _hrows_fault=(0) _hrows_list=(0)
+    local _hcell_count=0 _hrows_count=0 _hsaid=0
     local _hdeclared_f _hdiscard _hmute _hself_f _hself_key _hself_node _haround _hx_member _hx_name
     _hwucon_reading
     if (( ${#_hdeclared[@]} )); then
@@ -355,7 +367,7 @@ _hwucon_reading() {
     _hk=() _hv=() _hp=() _hc=() _hkey=() _hkp=() _hprivate=() _hfk=() _hff=() _hfm=() _hfp=()
     _hdeclared=() _hdeclares=() _hown=() _hdeclared_f=0 _hdiscard=0 _hmute=0 _haround=0 _hforeign_line=-1
     _hstated_path=() _hstated_key=() _hstated_object=() _hstated_at=() _hgeneral=() _happlied=()
-    _hself_f=0 _hself_key="" _hself_node=""
+    _hself_f=0 _hself_key="" _hself_node="" _hrow_of=() _hsaid=0
     _hi_line=-1 _hi_col=0 _ht="" _hn=0 _hwide_f=0
     local -A _hkeys=()                                  # object|key -> 1
     #  WHAT A NAME MAY BE LOOKED UP IN, and what is around it ('_hs_outer', 0:
@@ -688,8 +700,15 @@ _hwucon_fault() {
     #  RETURN: 0; the fault of kind '$1' at the position '$2' saying '$3' is
     #          recorded -- or dropped, where a section's text is read a second
     #          time.
+    (( ++_hsaid ))
     (( _hmute )) && return 0
     _hfk+=("$1"); _hff+=("$_hfile"); _hfp+=("$2"); _hfm+=("$3")
+}
+
+_hwucon_faults_cut() {
+    #  RETURN: 0; of the faults recorded the first '$1' are left.
+    (( ${#_hfm[@]} > $1 )) || return 0
+    _hfk=("${_hfk[@]:0:$1}"); _hff=("${_hff[@]:0:$1}"); _hfp=("${_hfp[@]:0:$1}"); _hfm=("${_hfm[@]:0:$1}")
 }
 
 _hwucon_node() {
@@ -901,7 +920,16 @@ _hwucon_document() {
              _hf_line=() _hf_col=() _hf_term=() _hf_before=() _hf_faulty_f=() \
              _hf_key=() _hf_kp=() _hf_name=() _hf_name_n=() _hf_quoted_f=() _hf_member=() _hf_general_f=() \
              _hf_standing=() _hf_into=() _hf_after_line=() _hf_after_col=() _hf_around=() \
-             _hf_base=() _hf_base_k=() _hf_at=()
+             _hf_base=() _hf_base_k=() _hf_at=() \
+             _hf_cell=() _hf_rows=() _hf_cell_n=() _hf_said=() _hf_fault_f=() _hf_silent_f=() \
+             _hf_fault_keep=() _hf_said_keep=()
+    #  A folded table. 'entry': '_hf_cell', it is that cell and begins with its
+    #  value; '_hf_rows', it is a row of that table. 'body': '_hf_rows', its
+    #  entries are rows. 'row', 'rows': '_hf_rows', the table read; 'row':
+    #  '_hf_cell', the one being read, '_hf_cell_n' those read, '_hf_fault_f' the
+    #  count is not held against the row, '_hf_said' the faults said before the
+    #  cell, '_hf_silent_f' it is read into nothing: '_hf_fault_keep' and
+    #  '_hf_said_keep' are what stood before it.
     local _hfn=0 _hfi _hdone=""
     _hwucon_position; _hwucon_node object "" "$REPLY"
     _hwucon_push_body "$REPLY" "" "$1" 0
@@ -913,6 +941,8 @@ _hwucon_document() {
             list)    _hwucon_list_step "$_hfi" ;;
             joined)  _hwucon_joined_step "$_hfi" ;;
             section) _hwucon_section_step "$_hfi" ;;
+            row)     _hwucon_row_step "$_hfi" ;;
+            rows)    _hwucon_rows_step "$_hfi" ;;
         esac
         (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hwucon_hang
     done
@@ -924,7 +954,7 @@ _hwucon_push() {
     #          path '$4'.
     _hfi=$_hfn
     _hf_kind[_hfi]=$1 _hf_phase[_hfi]=begin _hf_node[_hfi]=$2 _hf_scope[_hfi]=$3 _hf_path[_hfi]=$4
-    _hf_section[_hfi]=0 _hf_faulty_f[_hfi]=0 _hf_base_k[_hfi]=0
+    _hf_section[_hfi]=0 _hf_faulty_f[_hfi]=0 _hf_base_k[_hfi]=0 _hf_cell[_hfi]=0 _hf_rows[_hfi]=0
     (( ++_hfn ))
 }
 
@@ -1007,9 +1037,10 @@ _hwucon_body_step() {
         (( ++_hi_col ))
     done
     _hf_line[i]=$_hi_line _hf_col[i]=$_hi_col _hf_phase[i]=read
-    if (( section )); then into=${_hse_body[section]}; _hwucon_section_entry_begin "$i" "$c"; fi
+    if (( section )); then into=${_hse_body[section]}; _hwucon_section_entry_begin "$i" "$c" 0 "${_hf_rows[i]}"; fi
     _hwucon_push_entry "$into" "${_hf_scope[i]}" "${_hf_path[i]}" "${_hf_owner[i]}" "${_hf_owner_path[i]}" \
                       "$section" "${_hf_level[i]}"
+    _hf_rows[_hfi]=${_hf_rows[i]}
 }
 
 _hwucon_section_entry_begin() {
@@ -1017,24 +1048,48 @@ _hwucon_section_entry_begin() {
     #          checked against what the object states ('_hwucon_check_adapted'); it
     #          begins with '$2'. ONE MISTAKE, ONE FAULT: a key stated twice in the
     #          section, a path ('a.b') or 'given' -- refused as written -- is not
-    #          checked.
-    local body=${_hse_body[_hf_section[$1]]} key object_f=0 line=$_hi_line col=$_hi_col found_f=0
+    #          checked. '$3': the entry is that cell, 0 for none; '$4' not 0: it
+    #          is a row of a table.
+    local body=${_hse_body[_hf_section[$1]]} key object_f=0 line=$_hi_line col=$_hi_col found_f=0 bare_f=1 head_col=-1 said
     _hf_before[$1]=${_hc[body]}
     (( _hmute )) && return 0
-    _hmute=1
-    _hwucon_key && { key=$REPLY found_f=1; }
-    #  A key that a foreign character parts from no binder is none: the entry says
-    #  that alone (H-83).
-    _hwucon_blanks; local behind=$_hi_col
-    _hwucon_gap
-    (( _hi_col != behind )) && [[ ${_ht:_hi_col:1} != [:{] ]] && found_f=0
-    [[ ${_ht:_hi_col:1} == : ]] && { (( ++_hi_col )); _hwucon_gap; }
-    [[ ${_ht:_hi_col:1} == "{" ]] && object_f=1
-    _hmute=0
-    _hwucon_goto "$line" "$col"
+    if (( $3 )); then
+        key=${_hcell_key[$3]} found_f=1
+        [[ ${_ht:_hi_col:1} == "{" ]] && object_f=1
+        (( _hcell_quoted[$3] )) && bare_f=0
+    else
+        [[ $2 == '"' ]] && bare_f=0
+        said=$_hsaid
+        _hmute=1
+        _hwucon_key && { key=$REPLY found_f=1; }
+        #  A key that a foreign character parts from no binder is none: the entry
+        #  says that alone (H-83).
+        _hwucon_blanks; local behind=$_hi_col
+        _hwucon_gap
+        (( _hi_col != behind )) && [[ ${_ht:_hi_col:1} != [:{] ]] && found_f=0
+        (( $4 == 0 )) && [[ ${_ht:_hi_col:1} == "[" ]] && head_col=$_hi_col
+        [[ ${_ht:_hi_col:1} == : ]] && { (( ++_hi_col )); _hwucon_gap; }
+        [[ ${_ht:_hi_col:1} == "{" ]] && object_f=1
+        (( $4 )) && object_f=1
+        _hmute=0 _hsaid=$said
+        _hwucon_goto "$line" "$col"
+    fi
     (( found_f )) || return 0
     _hwucon_get "$body" "$key" && return 0
-    [[ $2 != '"' && ( $key == *.* || $key == given ) ]] && return 0
+    (( bare_f )) && [[ $key == *.* || $key == given ]] && return 0
+    if (( head_col >= 0 )); then
+        #  The columns of a table behind the key are passed over, without a word.
+        local fault_n=${#_hfm[@]} rows_count=$_hrows_count cell_count=$_hcell_count
+        said=$_hsaid
+        _hi_col=$head_col
+        _hwucon_parse_head ""
+        [[ ${_ht:_hi_col:1} == : ]] && { (( ++_hi_col )); _hwucon_gap; }
+        object_f=0
+        [[ ${_ht:_hi_col:1} == "{" ]] && object_f=1
+        _hsaid=$said _hrows_count=$rows_count _hcell_count=$cell_count
+        _hwucon_faults_cut "$fault_n"
+        _hwucon_goto "$line" "$col"
+    fi
     _hwucon_position
     _hstated_path+=("${_hse_owner[_hf_section[$1]]}") _hstated_key+=("$key") _hstated_object+=("$object_f") _hstated_at+=("$REPLY")
 }
@@ -1051,7 +1106,8 @@ _hwucon_section_entry_end() {
     _hwucon_child "${_hse_owner[section]}" "k${_hkey[entry]}"
     [[ -n ${_hpick_line[REPLY]+x} ]] && (( _hpick_depth[REPLY] >= _hse_depth[section] )) && return 0
     _hpick_line[REPLY]=${_hf_line[$1]} _hpick_col[REPLY]=${_hf_col[$1]}
-    _hpick_body[REPLY]=${_hse_path[section]} _hpick_depth[REPLY]=${_hse_depth[section]}
+    _hpick_body[REPLY]=${_hse_path[section]} _hpick_depth[REPLY]=${_hse_depth[section]} _hpick_cell[REPLY]=0
+    [[ ${_hf_kind[$1]} == row ]] && _hpick_cell[REPLY]=${_hf_cell[$1]}
     #  THE SECTIONS AROUND IT, as the second reading finds them again: outermost
     #  first, the variant and whether it applies.
     local a=${_hse_around[section]} around=""
@@ -1225,7 +1281,8 @@ _hwucon_entry_begin() {
     #  RETURN: 0; the entry at the cursor is begun: the frame '$1' has ended -- a
     #          fault recorded, the parse recovered -- or it waits for what it needs
     #          read, in the phase that takes it.
-    if [[ ${_ht:_hi_col:1} == '@' ]]; then
+    if [[ ${_ht:_hi_col:1} == '@' ]] && (( ! _hf_cell[$1] )); then
+        if (( _hf_rows[$1] )); then _hwucon_refused_section "${_hf_rows[$1]}"; _hwucon_end ""; return 0; fi
         _hf_phase[$1]=done
         _hwucon_push section "" "${_hf_scope[$1]}" "${_hf_path[$1]}"
         _hf_owner[_hfi]=${_hf_owner[$1]} _hf_owner_path[_hfi]=${_hf_owner_path[$1]} _hf_level[_hfi]=${_hf_level[$1]}
@@ -1241,10 +1298,16 @@ _hwucon_entry_head() {
     #          phase that takes what it needs read -- 'begin' still: it has ended.
     local i=$1 key key_position c quoted_f=0 key_line=$_hi_line key_col=$_hi_col
     local object=${_hf_node[$1]} section=${_hf_section[$1]} scope=${_hf_scope[$1]} at_path=${_hf_path[$1]}
+    local cell=${_hf_cell[$1]} rows=${_hf_rows[$1]} head=0
     _hwucon_position; key_position=$REPLY
-    [[ ${_ht:_hi_col:1} == '"' ]] && quoted_f=1
-    if ! _hwucon_key; then _hwucon_skip_entry '}'; return 0; fi
-    key=$REPLY
+    if (( cell )); then
+        #  A CELL: its key stands in the table's head, its value here.
+        key=${_hcell_key[cell]} quoted_f=${_hcell_quoted[cell]}
+    else
+        [[ ${_ht:_hi_col:1} == '"' ]] && quoted_f=1
+        if ! _hwucon_key; then _hwucon_skip_entry '}'; return 0; fi
+        key=$REPLY
+    fi
     if (( ! quoted_f )) && [[ $key == include ]]; then
         #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         _hwucon_fault REFUSED "$key_position" "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""
@@ -1252,11 +1315,11 @@ _hwucon_entry_head() {
     fi
     #  Blanks only: a comment between a key and its binder leaves the key
     #  without one.
-    _hwucon_blanks
+    (( cell )) || _hwucon_blanks
     #  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
     #  behind it, the entry is read on (README H-83).
-    if _hwucon_step_foreign && [[ ${_ht:_hi_col:1} != [:{] ]] \
-       && ! [[ ${_ht:_hi_col:1} == "[" && $key == variants && $quoted_f == 0 ]]; then
+    if (( ! cell )) && _hwucon_step_foreign && [[ ${_ht:_hi_col:1} != [:{] ]] \
+       && ! [[ ${_ht:_hi_col:1} == "[" && ( $quoted_f == 1 || $key != given ) ]]; then
         _hwucon_skip_entry '}'; return 0
     fi
     if (( ! quoted_f )) && [[ $key == variants ]]; then
@@ -1265,7 +1328,22 @@ _hwucon_entry_head() {
     fi
     local rest blank
     c=${_ht:_hi_col:1}
-    if [[ $c == : ]]; then
+    #  A FOLDED TABLE (README H-85): the columns stand behind the key.
+    if (( rows )); then
+        if [[ $c != : ]]; then
+            local shown=$key
+            (( quoted_f )) && shown="\"$key\""
+            _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "a row of a table is written '$shown: [ ... ]'"
+            _hwucon_skip_block '}'; return 0
+        fi
+    elif (( ! cell )) && [[ $c == "[" && ( $quoted_f == 1 || $key != given ) ]]; then
+        _hwucon_parse_head "$key" || { _hwucon_skip_entry '}'; return 0; }
+        head=$REPLY
+        c=${_ht:_hi_col:1}
+    fi
+    if (( cell )); then
+        :                                               # a cell begins with its value
+    elif [[ $c == : ]]; then
         (( ++_hi_col ))
         local foreign_f=0
         _hwucon_step_foreign && foreign_f=1
@@ -1296,6 +1374,10 @@ _hwucon_entry_head() {
     else
         _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "expected ':' or '{' after key '$key'"
         _hwucon_skip_entry '}'; return 0
+    fi
+    if (( rows )) && [[ ${_ht:_hi_col:1} != "[" ]]; then
+        _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "a row of a table is written '[ ... ]', a cell per column"
+        _hwucon_skip_block '}'; return 0
     fi
     #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
     #  quotes is one key, dots and all.
@@ -1348,6 +1430,7 @@ _hwucon_entry_head() {
                 _hf_name[i]=${path[k]} _hf_name_n[i]=$(( k + 1 )) _hf_into[i]=$REPLY _hf_phase[i]=discarded
                 _hwucon_new_level
                 _hwucon_push_entry "${_hf_into[i]}" "$entry_scope" "$entry_path" "${_hf_into[i]}" "$entry_path" 0 "$REPLY"
+                _hf_cell[_hfi]=$cell _hf_rows[_hfi]=$rows
                 return 0
             fi
         fi
@@ -1377,7 +1460,17 @@ _hwucon_entry_head() {
     _hf_standing[i]=$standing
     [[ -n $standing && ${_hk[${standing:-0}]} == object ]] && stands_f=1
     [[ ${_ht:_hi_col:1} == "{" ]] && brace_f=1
-    if (( section && brace_f )); then
+    #  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+    local object_f=$(( brace_f || rows ))
+    if (( rows && ! _hdiscard )); then
+        if [[ ${_hrow_of[member]-} == "$rows" ]]; then
+            #  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+            _hwucon_fault SYNTAX "$key_position" "duplicate key '$key'; the first stands, this one is refused"
+            _hwucon_skip_block '}'; return 0
+        fi
+        _hrow_of[member]=$rows
+    fi
+    if (( section && object_f )); then
         #  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of its
         #  name (ruled 2026-12-21): read as a section of that object.
         (( ++_hi_col ))
@@ -1386,19 +1479,392 @@ _hwucon_entry_head() {
         _hf_into[i]=$into _hf_phase[i]=object
         _hwucon_child "${_hse_owner[section]}" "k$name"
         _hwucon_section "$REPLY" "$into" "$member" "${_hse_depth[section]}" "${_hse_around[section]}" "${_hse_record_f[section]}"
-        _hwucon_push_section_body "$into" "$scope" "$member" "" "$REPLY"
+        if (( rows )); then _hwucon_push_row "$rows" "$into" "$scope" "$member" "$REPLY"
+        else _hwucon_push_section_body "$into" "$scope" "$member" "" "$REPLY"; _hf_rows[_hfi]=$head; fi
         return 0
     fi
-    if (( general_f )); then (( brace_f || stands_f )) && _hgeneral[member]=object || _hgeneral[member]=value; fi
-    if (( brace_f && stands_f )); then
+    if (( general_f )); then (( object_f || stands_f )) && _hgeneral[member]=object || _hgeneral[member]=value; fi
+    if (( object_f && stands_f )); then
         #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
         (( ++_hi_col ))
         _hf_phase[i]=done
-        _hwucon_push_body "$standing" "}" "$scope" "$member"
+        if (( rows )); then _hwucon_push_row "$rows" "$standing" "$scope" "$member" 0
+        else _hwucon_push_body "$standing" "}" "$scope" "$member"; _hf_rows[_hfi]=$head; fi
         return 0
     fi
     _hf_phase[i]=value
-    _hwucon_value 0 "$scope" "$member"
+    if (( head && ! object_f )); then
+        #  THE ROWS STAND IN A LIST, an object each.
+        _hwucon_position; _hwucon_node list "" "$REPLY"
+        (( ++_hi_col ))
+        _hwucon_push rows "$REPLY" "$scope" "$member"; _hf_rows[_hfi]=$head
+    elif (( head || rows )); then
+        (( ++_hi_col ))
+        _hwucon_position; _hwucon_node object "" "$REPLY"
+        if (( rows )); then _hwucon_push_row "$rows" "$REPLY" "$scope" "$member" 0
+        else _hwucon_push_body "$REPLY" "}" "$scope" "$member"; _hf_rows[_hfi]=$head; fi
+    else
+        _hwucon_value $(( cell != 0 )) "$scope" "$member"
+    fi
+    return 0
+}
+
+# ------------------------------------------------------------- folded tables
+_hwucon_skip_block() {
+    #  RETURN: 0; what is left of a faulty entry is stepped over as
+    #          '_hwucon_skip_entry' does -- and the '{ }' and '[ ]' it opens, over
+    #          as many lines as they take, texts and comments passed over. '$1':
+    #          the closers.
+    local k n depth=0 c
+    while (( _hi_line < _hl_n )); do
+        k=$_hi_col n=${#_ht}
+        while (( k < n )); do
+            c=${_ht:k:1}
+            if [[ $c == '"' ]]; then
+                for (( ++k; k < n; )); do
+                    c=${_ht:k:1}
+                    [[ $c == '"' ]] && break
+                    [[ $c == '\' ]] && (( k += 2 )) || (( ++k ))
+                done
+                (( ++k )); continue
+            fi
+            [[ $c == '#' || ${_ht:k:2} == '//' ]] && break
+            case $c in
+                '{'|'[') (( ++depth )) ;;
+                '}'|']')
+                    if (( depth == 0 )) && [[ $1 == *"$c"* ]]; then _hi_col=$k; return 0; fi
+                    (( --depth )) ;;
+                ',')
+                    if (( depth <= 0 )); then _hi_col=$k; return 0; fi ;;
+            esac
+            (( ++k ))
+        done
+        _hwucon_skip_line
+        (( depth <= 0 )) && return 0
+    done
+    return 0
+}
+
+_hwucon_refused_section() {
+    #  RETURN: 0; a variant section stands inside the folded table '$1': a fault
+    #          that names the form that adapts it, and the section is stepped over
+    #          (README H-86).
+    local rest=${_ht:_hi_col+1} named
+    named="@${rest%%[!A-Z0-9_.]*}"
+    _hwucon_position
+    if (( _hrows_list[$1] )); then
+        _hwucon_fault SYNTAX "$REPLY" "a table holds rows only; a variant adapts the list of rows from outside, as a whole: '$named { <table> [ ... ]: [ ... ] }'"
+    else
+        _hwucon_fault SYNTAX "$REPLY" "a table holds rows only; a variant adapts a cell from outside: '$named { <table> { <row> { <column>: ... } } }'"
+    fi
+    _hwucon_skip_block '}]'
+}
+
+_hwucon_row_begins() {
+    #  RETURN: 0, what begins at the cursor is the table's next row and no cell:
+    #             'key: [' -- or a bare '[' where '$1' is 1: no cell is due, behind
+    #             a fault, behind the last column;
+    #          1, else. The cursor stays.
+    local c=${_ht:_hi_col:1} line=$_hi_line col=$_hi_col mute=$_hmute said=$_hsaid key_f=0 rest blank k result=1
+    if [[ $c == "[" ]]; then (( $1 )); return; fi
+    case $c in ""|']'|'}'|'@'|'$'|'!'|'~'|'{') return 1 ;; esac
+    _hmute=$(( mute + 1 ))
+    _hwucon_key && key_f=1
+    _hmute=$mute _hsaid=$said
+    if (( key_f )); then
+        rest=${_ht:_hi_col}; blank=${rest%%[!$' \t']*}; k=$(( _hi_col + ${#blank} ))
+        if [[ ${_ht:k:1} == : ]]; then
+            rest=${_ht:k+1}; blank=${rest%%[!$' \t']*}; k=$(( k + 1 + ${#blank} ))
+            [[ ${_ht:k:1} == "[" ]] && result=0
+        fi
+    fi
+    _hwucon_goto "$line" "$col"
+    return $result
+}
+
+_hwucon_path_code() {
+    #  RETURN: 0, REPLY = the path that the key '$1' is -- written in quotes with
+    #             '$2' 1 --, each name behind its length: a path is the beginning
+    #             of another where its code is; '_hparts' its names, '_hfirst' the
+    #             first, '_hempty_f' 1 where one of them is empty.
+    local rest=$1 part
+    REPLY="" _hparts=0 _hempty_f=0 _hfirst=""
+    if (( $2 )) || [[ $1 != *.* ]]; then REPLY="${#1}:$1" _hparts=1 _hfirst=$1; return 0; fi
+    while true; do
+        part=${rest%%.*}
+        (( _hparts == 0 )) && _hfirst=$part
+        [[ -z $part ]] && _hempty_f=1
+        REPLY+="${#part}:$part"; (( ++_hparts ))
+        [[ $rest == *.* ]] || break
+        rest=${rest#*.}
+    done
+    return 0
+}
+
+_hwucon_column_refused() {
+    #  RETURN: 0, REPLY = why the column '$1' of the head being read ('col_...') is
+    #             none beside those before it that are one;
+    #          1, it is one.
+    local i=$1 j key=${col_key[$1]} path=${col_path[$1]} other=-1
+    if (( ! col_quoted[i] )) && [[ $_hfirst == given || $_hfirst == variants || $_hfirst == include ]]; then
+        REPLY="'$key' is no column; a key of that name carries quotes: \"$key\""; return 0
+    fi
+    if (( _hempty_f )); then REPLY="'$key' is no path: a name is missing beside a dot"; return 0; fi
+    for (( j = 0; j < i; ++j )); do
+        (( col_none[j] )) && continue
+        if [[ ${col_path[j]} == "$path" ]]; then REPLY="column '$key' stands twice"; return 0; fi
+    done
+    #  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does, the
+    #  one whose path is the shortest beginning of it.
+    for (( j = 0; j < i; ++j )); do
+        (( col_none[j] )) && continue
+        if [[ ${col_path[j]} == "$path"* ]]; then other=$j; break; fi
+    done
+    if (( other < 0 )); then
+        for (( j = 0; j < i; ++j )); do
+            (( col_none[j] )) && continue
+            [[ $path == "${col_path[j]}"* ]] || continue
+            (( other < 0 || col_n[j] < col_n[other] )) && other=$j
+        done
+    fi
+    (( other < 0 )) && return 1
+    REPLY="column '$key' and column '${col_key[other]}' state the same member"
+    return 0
+}
+
+_hwucon_after_cell() {
+    #  RETURN: 0; the cursor stands past what follows a cell -- or a column, a row:
+    #          '$1' -- on its line: a fault where something stands there that is no
+    #          ',', comment or ']', the junk stepped over. '$2' 1: a '}' may stand
+    #          there, it is its owner's.
+    local found=""
+    _hwucon_rest_free "]" && found=$REPLY
+    if _hwucon_step_foreign; then
+        if _hwucon_rest_free "]"; then
+            (( $2 )) && [[ $REPLY == "}" ]] || _hwucon_skip_unquoted
+        fi
+        return 0
+    fi
+    [[ -z $found ]] && return 0
+    (( $2 )) && [[ $found == "}" ]] && return 0
+    _hwucon_separator_fault "$1" "$found"
+    _hwucon_blanks
+    _hwucon_skip_unquoted
+    return 0
+}
+
+_hwucon_parse_head() {
+    #  RETURN: 0, REPLY = the rows of the folded table '$1', its columns read, the
+    #             cursor on the '{' or ':' that opens its rows;
+    #          1, no table stands here (fault recorded).
+    #  A column is a key, written as a key. A COLUMN THAT IS NONE is a fault, and
+    #  the rows are read all the same: one mistake, one fault. Its faults are said
+    #  only where rows follow: '[ 1, 2 ]' behind a key is a list whose ':' was
+    #  forgotten.
+    local key=$1 fault_n=${#_hfm[@]} said=$_hsaid n=0 name quoted_f at k c opener cell rest blank
+    local _hparts _hempty_f _hfirst
+    local -a col_key=() col_quoted=() col_none=() col_path=() col_n=()
+    (( ++_hi_col ))
+    while true; do
+        _hwucon_skip_blank
+        _hwucon_step_foreign && continue
+        if (( _hi_line >= _hl_n )); then
+            _hwucon_faults_cut "$fault_n"
+            _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "unterminated columns of '$key': ']' missing"
+            return 1
+        fi
+        if [[ ${_ht:_hi_col:1} == "]" ]]; then (( ++_hi_col )); break; fi
+        _hwucon_position; at=$REPLY
+        quoted_f=0
+        [[ ${_ht:_hi_col:1} == '"' ]] && quoted_f=1
+        if ! _hwucon_key; then
+            col_key[n]="" col_quoted[n]=0 col_none[n]=1 col_path[n]="" col_n[n]=0
+            (( ++n ))
+            _hwucon_skip_entry ']'
+            continue
+        fi
+        name=$REPLY
+        _hwucon_after_cell "a column" 0
+        _hwucon_path_code "$name" "$quoted_f"
+        col_key[n]=$name col_quoted[n]=$quoted_f col_none[n]=0 col_path[n]=$REPLY col_n[n]=$_hparts
+        if _hwucon_column_refused "$n"; then
+            _hwucon_fault SYNTAX "$at" "$REPLY"
+            col_none[n]=1
+        fi
+        (( ++n ))
+    done
+    _hwucon_blanks
+    k=$_hi_col
+    c=${_ht:k:1}
+    if [[ $c == : ]]; then
+        rest=${_ht:k+1}; blank=${rest%%[!$' \t']*}; k=$(( k + 1 + ${#blank} ))
+    elif [[ $c == "[" ]]; then
+        k=${#_ht}
+    fi
+    opener=${_ht:k:1}
+    if [[ $opener != "{" && $opener != "[" ]]; then
+        _hwucon_faults_cut "$fault_n"
+        _hwucon_position
+        _hwucon_fault SYNTAX "$REPLY" "behind the columns of '$key' stand its rows, '{' or ': ['; a list is written '$key: [ ... ]'"
+        return 1
+    fi
+    if (( n == 0 )); then _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "a table has a column"; fi
+    local rows=$(( ++_hrows_count ))
+    _hrows_first[rows]=$_hcell_count _hrows_n[rows]=$n _hrows_fault[rows]=$(( _hsaid > said )) _hrows_list[rows]=0
+    [[ $opener == "[" ]] && _hrows_list[rows]=1
+    for (( k = 0; k < n; ++k )); do
+        cell=$(( ++_hcell_count ))
+        _hcell_key[cell]=${col_key[k]} _hcell_quoted[cell]=${col_quoted[k]} _hcell_none[cell]=${col_none[k]}
+    done
+    REPLY=$rows
+    return 0
+}
+
+_hwucon_push_row() {
+    #  RETURN: 0; on top a frame of the cells up to ']' -- the cursor stands behind
+    #          the '[' -- as the members of the node '$2' that the columns of the
+    #          table '$1' name, inside the scope '$3', at the path '$4'. A CELL IS
+    #          READ AS AN ENTRY, its column as the key: only so does a variant reach
+    #          it (README H-86). '$5': the section the row is read in, 0 for none.
+    local at
+    _hwucon_position; at=${REPLY%:*}:$(( ${REPLY##*:} - 1 ))
+    _hwucon_scope "$3" object "$2"
+    _hwucon_push row "$2" "$REPLY" "$4"
+    _hwucon_new_level
+    _hf_level[_hfi]=$REPLY _hf_rows[_hfi]=$1 _hf_kp[_hfi]=$at
+    _hf_owner[_hfi]=$2 _hf_owner_path[_hfi]=$4 _hf_section[_hfi]=$5
+    if (( $5 )); then _hf_owner[_hfi]="" _hf_owner_path[_hfi]=${_hse_owner[$5]}; fi
+    _hf_fault_f[_hfi]=${_hrows_fault[$1]} _hf_line[_hfi]=$_hi_line _hf_cell_n[_hfi]=0 _hf_silent_f[_hfi]=0
+}
+
+_hwucon_row_ended() {
+    #  RETURN: 0; the row of frame '$1' has ended: the cells it lacks are a fault,
+    #          where its count is held against it.
+    local i=$1 rows=${_hf_rows[$1]} k lacking=""
+    local n=${_hrows_n[rows]}
+    if (( _hf_cell_n[i] < n && ! _hf_fault_f[i] )); then
+        for (( k = _hf_cell_n[i] + 1; k <= n; ++k )); do
+            lacking+="${lacking:+, }'${_hcell_key[_hrows_first[rows] + k]}'"
+        done
+        _hwucon_fault SYNTAX "${_hf_kp[i]}" "the row lacks $lacking; a cell that holds nothing is written 'null'"
+    fi
+    _hwucon_end "${_hf_node[i]}"
+}
+
+_hwucon_row_step() {
+    #  RETURN: 0; the row of frame '$1' has read on: a cell waits on top, or the row
+    #          has ended.
+    local i=$1 rows=${_hf_rows[$1]} section=${_hf_section[$1]} cell lost_f=0 after_f=0 into
+    local n=${_hrows_n[rows]}
+    if [[ ${_hf_phase[i]} == read ]]; then
+        if (( _hf_silent_f[i] )); then
+            #  What stands in no column is read into nothing, without a word.
+            _hwucon_faults_cut "${_hf_fault_keep[i]}"; _hsaid=${_hf_said_keep[i]}
+        elif (( section )); then
+            _hwucon_section_entry_end "$i"
+        fi
+        after_f=1
+    else
+        _hwucon_skip_blank
+        _hwucon_step_foreign && return 0
+        if [[ ${_ht:_hi_col:1} == "]" ]]; then (( ++_hi_col )); _hwucon_row_ended "$i"; return 0; fi
+        if (( _hi_line > _hf_line[i] )); then
+            _hwucon_row_begins $(( _hf_fault_f[i] || _hf_cell_n[i] >= n )) && lost_f=1
+        fi
+        if (( _hi_line >= _hl_n || lost_f )) || [[ ${_ht:_hi_col:1} == "}" ]]; then
+            #  THE NEXT ROW, or what holds the table, begins: the ']' is missing --
+            #  said once, and never where a fault ate it.
+            (( lost_f && _hf_fault_f[i] && ! _hrows_fault[rows] )) \
+                || _hwucon_fault SYNTAX "${_hf_kp[i]}" "unterminated row: ']' missing"
+            (( lost_f )) && _hi_col=0
+            _hf_fault_f[i]=1
+            _hwucon_row_ended "$i"; return 0
+        fi
+        _hf_said[i]=$_hsaid _hf_after_line[i]=$_hi_line _hf_after_col[i]=$_hi_col _hf_line[i]=$_hi_line _hf_col[i]=$_hi_col
+        cell=0
+        if (( _hf_cell_n[i] < n )); then
+            cell=$(( _hrows_first[rows] + _hf_cell_n[i] + 1 ))
+            (( _hcell_none[cell] )) && cell=0
+        fi
+        _hf_cell[i]=$cell _hf_silent_f[i]=0
+        if [[ ${_ht:_hi_col:1} == "@" ]]; then
+            _hwucon_refused_section "$rows"
+            after_f=1
+        elif (( ! cell )); then
+            if (( _hf_cell_n[i] >= n && ! _hf_fault_f[i] )); then
+                _hwucon_position
+                _hwucon_fault SYNTAX "$REPLY" "the row has more cells than the table columns ($n)"
+            fi
+            _hf_silent_f[i]=1 _hf_fault_keep[i]=${#_hfm[@]} _hf_said_keep[i]=$_hsaid _hf_phase[i]=read
+            _hwucon_value 1 "${_hf_scope[i]}" 0
+            return 0
+        else
+            into=${_hf_node[i]}
+            if (( section )); then into=${_hse_body[section]}; _hwucon_section_entry_begin "$i" "" "$cell" 0; fi
+            _hf_phase[i]=read
+            _hwucon_push_entry "$into" "${_hf_scope[i]}" "${_hf_path[i]}" "${_hf_owner[i]}" "${_hf_owner_path[i]}" \
+                              "$section" "${_hf_level[i]}"
+            _hf_cell[_hfi]=$cell
+            return 0
+        fi
+    fi
+    if (( after_f )); then
+        _hf_phase[i]=begin
+        (( ++_hf_cell_n[i] ))
+        if (( _hi_line == _hf_after_line[i] && _hi_col == _hf_after_col[i] )); then
+            (( ++_hi_col ))
+        elif (( _hsaid == _hf_said[i] && _hi_line < _hl_n )); then
+            _hwucon_after_cell "a cell" 1
+        fi
+        (( _hsaid > _hf_said[i] )) && _hf_fault_f[i]=1
+    fi
+    return 0
+}
+
+_hwucon_rows_step() {
+    #  RETURN: 0; the rows of a table that stand in a list, frame '$1', have read
+    #          on: a row waits on top, or the list has ended.
+    local i=$1 list=${_hf_node[$1]} c found col path
+    if [[ ${_hf_phase[i]} == read ]]; then
+        _hc[list]+="${_hc[list]:+ }$_hdone"
+        _hf_phase[i]=begin
+        if (( _hi_line < _hl_n )) && ! (( _hi_col == 0 && _hi_line > _hf_line[i] )) \
+           && _hwucon_rest_free "]" && [[ $REPLY != "}" ]]; then
+            local _hforeign_n
+            found=$REPLY col=$_hi_col
+            _hwucon_blanks
+            if _hwucon_foreign_at "$_ht" "$_hi_col"; then
+                _hi_col=$col
+            else
+                _hi_col=$col
+                _hwucon_separator_fault "a row" "$found"
+                _hwucon_blanks
+                _hwucon_skip_unquoted
+            fi
+        fi
+    fi
+    _hwucon_skip_blank
+    _hwucon_step_foreign && return 0
+    if (( _hi_line >= _hl_n )); then
+        _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "unterminated table: ']' missing"
+        _hwucon_end "$list"; return 0
+    fi
+    c=${_ht:_hi_col:1}
+    case $c in
+        "}") _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "unterminated table: ']' missing before '}'"
+             _hwucon_end "$list" ;;
+        "]") (( ++_hi_col )); _hwucon_end "$list" ;;
+        "@") _hwucon_refused_section "${_hf_rows[i]}" ;;
+        "[") (( ++_hi_col ))
+             _hf_line[i]=$_hi_line _hf_phase[i]=read
+             local -a items=(${_hc[list]})
+             _hwucon_child "${_hf_path[i]}" "i${#items[@]}"; path=$REPLY
+             _hwucon_position; _hwucon_node object "" "$REPLY"
+             _hwucon_push_row "${_hf_rows[i]}" "$REPLY" "${_hf_scope[i]}" "$path" 0 ;;
+        *)   _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "a row of a table is written '[ ... ]', a cell per column"
+             _hwucon_skip_block ']' ;;
+    esac
+    return 0
 }
 
 _hwucon_general_value() {
@@ -1446,6 +1912,7 @@ _hwucon_overridden() {
     _hwucon_section "${_hf_path[i]}" "${_hf_node[i]}" "${_hpick_body[member]}" "${_hpick_depth[member]}" "$_haround" 0; section=$REPLY
     _hwucon_new_level
     _hwucon_push_entry "${_hf_node[i]}" "${_hf_scope[i]}" "${_hpick_body[member]}" "${_hf_node[i]}" "${_hf_path[i]}" "$section" "$REPLY"
+    _hf_cell[_hfi]=${_hpick_cell[member]:-0}
 }
 
 # ------------------------------------- the variant sections and the declaration

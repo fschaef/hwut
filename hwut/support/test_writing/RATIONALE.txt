@@ -796,3 +796,40 @@ DECISION  1. The page makes the two texts by a loop ('repeated'). MEASURED:
 COST      None measured.
 GRAVEYARD A higher cap for the page: it pays for the page's fault at every
           run.
+
+T-39  A FOLDED TABLE IS READ IN EVERY PORT; A PAGE HAS ONE SUBJECT (2026-12-25)
+PROBLEM   1. The reference read folded tables (README of 'hwut/hwucon', H-85 ..
+             H-87) and the sixteen ports refused them: a text that a converter
+             had folded could be read in Python alone, and no release could be
+             made of that state.
+          2. The page 'test-hwucon' of each language holds 27 choices on every
+             subject the language has. A subject added there makes the one
+             page longer in seventeen places, and what a port lacks is not
+             seen by its name.
+DECISION  1. intend/67, cut T-3: the sixteen parsers read a table as the
+             reference does. A CELL IS READ AS AN ENTRY, its column as the
+             key: only so does a variant reach it. The messages are the
+             reference's, word for word.
+          2. Ruled 2026-12-25: "tests should be grouped by subject, for all
+             languages ... not one single test file testing everything",
+             language and syntax apart from how a parser hands its data over.
+             The tables have a page of their own in every language,
+             'test-tables' -- 'reads', 'variants', 'faults' --, linked to the
+             page of that name in 'python/TEST'. Requirement
+             'test_writing_support.<port>.hwucon_tables' in each.
+          MEASURED 2026-12-25, tools on the host, no container: every port
+          prints the three GOOD files byte for byte, and the 27 of
+          'test-hwucon' as before. Beside the GOOD files, 60 tables made by
+          rule, 140 damaged ones and 12 texts written for what no GOOD file
+          holds were read by all seventeen: one output, 8492 lines, 641
+          faults. That found six ports which passed over the columns behind a
+          section's key that is refused, where the reference does not; now
+          they do as it does.
+COST      The 27 older choices still stand in one page per language: the
+          regrouping is owed, as a cut of its own (intend/67). Until then a
+          language has one page by subject and one that holds everything.
+          'hwucon/TEST/test-tables.py' asks the reference alone what a port
+          is not asked -- tables made by rule, damaged ones, the work per row
+          -- and overlaps with the new page in 'reads', 'variants', 'faults'.
+GRAVEYARD Two more choices, 'tables' and 'table-faults', in 'test-hwucon':
+          built for ten ports and taken out again on the ruling above.

@@ -592,6 +592,26 @@ type pick struct {
 	bodyPath int
 	depth    float64
 	context  *around
+	cell     *tableCell // the cell it is, where it is one
+}
+
+// tableCell says THE ENTRY READ IS A CELL OF A FOLDED TABLE: its key stands in
+// the table's head, 'key', written in quotes or not. All else about it is an
+// entry's affair, a variant that adapts it included (README H-86).
+type tableCell struct {
+	key     string
+	quotedF bool
+}
+
+// tableRows says THE ENTRIES READ ARE THE ROWS OF A FOLDED TABLE: 'cellList'
+// holds a cell per column, nil for a column whose name is a fault; 'faultF',
+// the head holds one: no row is held to its count. 'listF', the rows stand in
+// a list, without names. 'rowSet', the path of each row read.
+type tableRows struct {
+	cellList []*tableCell
+	faultF   bool
+	listF    bool
+	rowSet   map[int]bool
 }
 
 // pathName is a member's name below an object's path; it begins with what it
@@ -937,6 +957,14 @@ func (self *parser) parseBody(c *cursor, terminator rune, path int) *ObjectNode 
 // (intend/61 o-10, ruled 2026-12-19). 'own' is whose sections stand here; 'in'
 // the section the body is of, nil for none: its entries go to 'in.body'.
 func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode, path int, own owner, in *section) *ObjectNode {
+	return self.parseRowsInto(c, terminator, into, path, own, in, nil)
+}
+
+// parseRowsInto
+//
+// RETURN: *ObjectNode, as 'parseBodyInto' -- 'rows': the entries are the rows
+// of that folded table; nil, none.
+func (self *parser) parseRowsInto(c *cursor, terminator rune, into *ObjectNode, path int, own owner, in *section, rows *tableRows) *ObjectNode {
 	result, here := into, newLevel()
 	outer := self.scope
 	self.scope = &scopeLink{object: result, outer: outer}
@@ -962,9 +990,9 @@ func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode, 
 		default:
 			lineBefore := c.iLine
 			if in == nil {
-				self.parseEntry(c, result, path, nil, own, here)
+				self.parseEntryOf(c, result, path, nil, own, here, nil, rows)
 			} else {
-				self.parseSectionEntry(c, in, path, own, here)
+				self.parseSectionEntry(c, in, path, own, here, nil, rows)
 			}
 			if c.iCol == 0 && c.iLine > lineBefore {
 				continue // it left its line already
@@ -995,17 +1023,26 @@ func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode, 
 // key noted, to be checked against what the object states ('checkAdapted').
 // ITS FAULTS ARE SAID HERE, in every reading. In the first, a value of a
 // section that applies is PICKED for its key where no deeper section picks one.
-func (self *parser) parseSectionEntry(c *cursor, in *section, path int, own owner, here *level) {
+func (self *parser) parseSectionEntry(c *cursor, in *section, path int, own owner, here *level, cell *tableCell, rows *tableRows) {
 	begin := c.saved()
 	bareF := c.peek(0) != '"'
-	key, objectF, found := self.peekedKey(c)
+	key, objectF, found := "", false, false
+	if cell != nil {
+		key, objectF, found, bareF = cell.key, c.peek(0) == '{', true, !cell.quotedF
+	} else {
+		key, objectF, found = self.peekedKey(c, rows != nil, false)
+	}
 	//  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
 	//  ('a.b') or 'given' -- refused as written -- is not checked too.
 	if found && self.mute == 0 && in.body.Get(key) == nil && !(bareF && (strings.Contains(key, ".") || key == "given")) {
+		if cell == nil && rows == nil {
+			//  The columns of a table behind the key are passed over.
+			_, objectF, _ = self.peekedKey(c, false, true)
+		}
 		self.pendingList = append(self.pendingList, pending{in.ownerPath, key, objectF, c.position()})
 	}
 	n := len(in.body.EntryList)
-	self.parseEntry(c, in.body, path, in, own, here)
+	self.parseEntryOf(c, in.body, path, in, own, here, cell, rows)
 	if !in.recordF || len(in.body.EntryList) <= n {
 		return
 	}
@@ -1015,16 +1052,17 @@ func (self *parser) parseSectionEntry(c *cursor, in *section, path int, own owne
 	}
 	member := self.child(in.ownerPath, "k"+entry.Key)
 	if standing := self.vary.pickDb[member]; standing == nil || standing.depth < in.depth {
-		self.vary.pickDb[member] = &pick{begin, in.bodyPath, in.depth, in.context}
+		self.vary.pickDb[member] = &pick{begin, in.bodyPath, in.depth, in.context, cell}
 	}
 }
 
 // peekedKey
 //
 // RETURN: (string, bool, true), the key that begins at the cursor and whether
-// its entry holds an object ('k { }', 'k: { }'); ("", false, false), no key
-// begins there. The cursor stays, no fault is said.
-func (self *parser) peekedKey(c *cursor) (string, bool, bool) {
+// its entry holds an object ('k { }', 'k: { }' -- with 'headF', a table
+// 'k [ ... ] { }': its columns are passed over -- or a row of one, 'rowF');
+// ("", false, false), no key begins there. The cursor stays, no fault is said.
+func (self *parser) peekedKey(c *cursor, rowF bool, headF bool) (string, bool, bool) {
 	if c.peek(0) == '@' {
 		return "", false, false
 	}
@@ -1038,11 +1076,16 @@ func (self *parser) peekedKey(c *cursor) (string, bool, bool) {
 		found = false
 	}
 	c.iCol = gapEnd(c.text, c.iCol)
+	if headF && !rowF && c.peek(0) == '[' {
+		self.faultList = nil
+		self.parseHead(c, "")
+		self.faultList = loud
+	}
 	if c.peek(0) == ':' {
 		c.skip(1)
 		c.iCol = gapEnd(c.text, c.iCol)
 	}
-	objectF := c.peek(0) == '{'
+	objectF := rowF || c.peek(0) == '{'
 	c.restore(begin)
 	return key, objectF, found
 }
@@ -1150,7 +1193,19 @@ func (self *parser) memberObject(objectNode *ObjectNode, name string, quotedF bo
 // in directly (nil: none), 'own' whose sections stand here, 'here' the sections
 // of this level.
 func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *section, own owner, here *level) {
-	if c.peek(0) == '@' {
+	self.parseEntryOf(c, objectNode, path, in, own, here, nil, nil)
+}
+
+// parseEntryOf
+//
+// RETURN: nothing; as 'parseEntry' -- 'cell': the entry is that cell of a
+// folded table and begins with its value; 'rows': it is a row of that table.
+func (self *parser) parseEntryOf(c *cursor, objectNode *ObjectNode, path int, in *section, own owner, here *level, cell *tableCell, rows *tableRows) {
+	if c.peek(0) == '@' && cell == nil {
+		if rows != nil {
+			self.refusedSection(c, rows)
+			return
+		}
 		self.parseSection(c, own, path, here)
 		return
 	}
@@ -1159,7 +1214,12 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 	keyPosition := c.position()
 	quotedF := c.peek(0) == '"'
 	keyCol := c.iCol
-	key, found := self.parseKey(c)
+	key, found := "", true
+	if cell != nil {
+		key, quotedF = cell.key, cell.quotedF
+	} else {
+		key, found = self.parseKey(c)
+	}
 	if !found {
 		c.skipEntry("}")
 		return
@@ -1172,10 +1232,13 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 	}
 	//  Blanks only: a comment between a key and its binder leaves the key
 	//  without one.
-	c.iCol = blankEnd(c.text, c.iCol)
+	//  A cell stands where its value begins; no binder is looked for.
+	if cell == nil {
+		c.iCol = blankEnd(c.text, c.iCol)
+	}
 	//  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
 	//  behind it, the entry is read on (README H-83).
-	if self.stepForeign(c) && c.peek(0) != ':' && c.peek(0) != '{' && !(c.peek(0) == '[' && key == "variants" && !quotedF) {
+	if cell == nil && self.stepForeign(c) && c.peek(0) != ':' && c.peek(0) != '{' && !(c.peek(0) == '[' && (quotedF || key != "given")) {
 		c.skipEntry("}")
 		return
 	}
@@ -1183,7 +1246,27 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 		self.declaration(c, keyPosition, path == 0 && in == nil && self.around == nil && self.discard == 0)
 		return
 	}
+	//  A FOLDED TABLE (README H-85): the columns stand behind the key.
+	var head *tableRows
+	if rows != nil {
+		if c.peek(0) != ':' {
+			written := key
+			if quotedF {
+				written = "\"" + key + "\""
+			}
+			self.fault(SYNTAX, c.position(), fmt.Sprintf("a row of a table is written '%s: [ ... ]'", written))
+			skipBlock(c, "}")
+			return
+		}
+	} else if cell == nil && c.peek(0) == '[' && (quotedF || key != "given") {
+		if head = self.parseHead(c, key); head == nil {
+			c.skipEntry("}")
+			return
+		}
+	}
 	switch ch := c.peek(0); {
+	case cell != nil:
+		// the head bound it
 	case ch == ':':
 		c.skip(1)
 		foreignSaidF := self.stepForeign(c)
@@ -1225,6 +1308,11 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 		c.skipEntry("}")
 		return
 	}
+	if rows != nil && c.peek(0) != '[' {
+		self.fault(SYNTAX, c.position(), "a row of a table is written '[ ... ]', a cell per column")
+		skipBlock(c, "}")
+		return
+	}
 	//  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
 	//  quotes is one key, dots and all.
 	nameList := []string{key}
@@ -1264,7 +1352,7 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 				self.generalKind[member] = true
 			}
 			if applyF && self.vary.pickDb[member] != nil {
-				self.overridden(c, begin, entryScope, entryPath, objectNode, path, member, nameList[:k+1])
+				self.overridden(c, begin, entryScope, entryPath, objectNode, path, member, nameList[:k+1], cell, rows)
 				return
 			}
 		}
@@ -1311,31 +1399,62 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 		}
 		objectNode.EntryList = append(objectNode.EntryList, &Entry{name, keyPosition, node})
 	}
-	if in != nil && c.peek(0) == '{' {
+	//  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+	objectF := c.peek(0) == '{' || rows != nil
+	// body
+	//
+	// RETURN: *ObjectNode, the object that begins at the cursor, read by the
+	// form it is written in; 'into' nil: a new one.
+	body := func(into *ObjectNode, own owner, in *section) *ObjectNode {
+		c.skip(1)
+		if into == nil {
+			into = &ObjectNode{Position: c.position()}
+			own = owner{into, member}
+		}
+		if rows != nil {
+			return self.parseRow(c, rows, into, member, own, in)
+		}
+		return self.parseRowsInto(c, '}', into, member, own, in, head)
+	}
+	if rows != nil && self.discard == 0 {
+		if rows.rowSet[member] {
+			//  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+			self.fault(SYNTAX, keyPosition, fmt.Sprintf("duplicate key '%s'; the first stands, this one is refused", key))
+			skipBlock(c, "}")
+			return
+		}
+		rows.rowSet[member] = true
+	}
+	if in != nil && objectF {
 		//  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
 		//  its name (ruled 2026-12-21): read as a section of that object.
-		c.skip(1)
 		into := stands
 		if into == nil {
 			into = &ObjectNode{Position: keyPosition}
 		}
 		inner := &section{self.child(in.ownerPath, "k"+name), into, member, in.depth, in.context, in.recordF}
-		self.parseBodyInto(c, '}', into, member, owner{nil, inner.ownerPath}, inner)
+		body(into, owner{nil, inner.ownerPath}, inner)
 		if into != stands {
 			enter(into)
 		}
 		return
 	}
 	if generalF {
-		self.generalKind[member] = c.peek(0) == '{' || stands != nil
+		self.generalKind[member] = objectF || stands != nil
 	}
-	if stands != nil && c.peek(0) == '{' {
+	if stands != nil && objectF {
 		//  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-		c.skip(1)
-		self.parseBodyInto(c, '}', stands, member, owner{stands, member}, nil)
+		body(stands, owner{stands, member}, nil)
 		return
 	}
-	node := self.parseValue(c, false, member)
+	var node Node
+	if head != nil && !objectF {
+		node = self.parseRowList(c, head, member)
+	} else if head != nil || rows != nil {
+		node = body(nil, owner{}, nil)
+	} else {
+		node = self.parseValue(c, cell != nil, member)
+	}
 	if node == nil {
 		//  The value parser has recovered already (line skipped or cursor
 		//  at the fault); a second skip here would eat the NEXT line.
@@ -1345,6 +1464,373 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 		_, self.generalKind[member] = node.(*ObjectNode)
 	}
 	enter(node)
+}
+
+// ------------------------------------------------------------ folded tables
+
+// parseHead
+//
+// RETURN: *tableRows, the columns of the folded table 'key'; the cursor stands
+// on the '{' or ':' that opens its rows. nil, no table stands here (fault
+// recorded). A column is a key, written as a key. A COLUMN THAT IS NONE is a
+// fault, and the rows are read all the same: one mistake, one fault. Its faults
+// are said only where rows follow: '[ 1, 2 ]' behind a key is a list whose ':'
+// was forgotten.
+func (self *parser) parseHead(c *cursor, key string) *tableRows {
+	said := self.faultList
+	self.faultList = nil
+	// refused
+	//
+	// RETURN: nil; no table stands here, which 'message' says.
+	refused := func(message string) *tableRows {
+		self.faultList = said
+		self.fault(SYNTAX, c.position(), message)
+		return nil
+	}
+	cellList := []*tableCell{}
+	columnList := [][]string{} // name, then path, of every column that is one
+	c.skip(1)
+	for {
+		skipBlank(c)
+		if self.stepForeign(c) {
+			continue
+		}
+		if c.atEnd() {
+			return refused(fmt.Sprintf("unterminated columns of '%s': ']' missing", key))
+		}
+		if c.peek(0) == ']' {
+			c.skip(1)
+			break
+		}
+		position := c.position()
+		quotedF := c.peek(0) == '"'
+		name, found := self.parseKey(c)
+		if !found {
+			cellList = append(cellList, nil)
+			c.skipEntry("]")
+			continue
+		}
+		stray, strayF := restOfLineFree(c, ']')
+		if self.stepForeign(c) {
+			if _, again := restOfLineFree(c, ']'); again {
+				c.skipUnquoted()
+			}
+		} else if strayF {
+			self.separatorFault(c, "a column", stray)
+			c.iCol = blankEnd(c.text, c.iCol)
+			c.skipUnquoted()
+		}
+		namePath := []string{name}
+		if !quotedF {
+			namePath = strings.Split(name, ".")
+		}
+		if message := columnRefused(name, namePath, quotedF, &columnList); message != "" {
+			self.fault(SYNTAX, position, message)
+			cellList = append(cellList, nil)
+		} else {
+			cellList = append(cellList, &tableCell{name, quotedF})
+		}
+	}
+	text := c.text
+	c.iCol = blankEnd(text, c.iCol)
+	k := c.iCol
+	if k < len(text) && text[k] == ':' {
+		k = blankEnd(text, k+1)
+	} else if k < len(text) && text[k] == '[' {
+		k = len(text)
+	}
+	if k >= len(text) || (text[k] != '{' && text[k] != '[') {
+		return refused(fmt.Sprintf("behind the columns of '%s' stand its rows, '{' or ': ['; a list is written '%s: [ ... ]'", key, key))
+	}
+	if len(cellList) == 0 {
+		self.fault(SYNTAX, c.position(), "a table has a column")
+	}
+	found := self.faultList
+	self.faultList = append(said, found...)
+	return &tableRows{cellList, len(found) > 0, text[k] == '[', map[int]bool{}}
+}
+
+// pathBegins
+//
+// RETURN: bool, the path 'shorter' is the beginning of the path 'longer', or
+// the whole of it.
+func pathBegins(longer, shorter []string) bool {
+	if len(shorter) > len(longer) {
+		return false
+	}
+	for i, part := range shorter {
+		if longer[i] != part {
+			return false
+		}
+	}
+	return true
+}
+
+// columnRefused
+//
+// RETURN: string, why the key 'name', the path 'namePath', is no column beside
+// those of 'columnList' -- the name, then the path, of each; "", it is one, and
+// 'columnList' has taken it.
+func columnRefused(name string, namePath []string, quotedF bool, columnList *[][]string) string {
+	if !quotedF && (namePath[0] == "given" || namePath[0] == "variants" || namePath[0] == "include") {
+		return fmt.Sprintf("'%s' is no column; a key of that name carries quotes: \"%s\"", name, name)
+	}
+	for _, part := range namePath {
+		if part == "" {
+			return fmt.Sprintf("'%s' is no path: a name is missing beside a dot", name)
+		}
+	}
+	var other []string
+	for _, column := range *columnList {
+		if len(column)-1 == len(namePath) && pathBegins(column[1:], namePath) {
+			return fmt.Sprintf("column '%s' stands twice", name)
+		}
+		//  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH ...
+		if other == nil && pathBegins(column[1:], namePath) {
+			other = column
+		}
+	}
+	if other == nil {
+		//  ... or, where none does, the one whose path is the shortest
+		//  beginning of it.
+		for _, column := range *columnList {
+			if pathBegins(namePath, column[1:]) && (other == nil || len(column) < len(other)) {
+				other = column
+			}
+		}
+	}
+	if other != nil {
+		return fmt.Sprintf("column '%s' and column '%s' state the same member", name, other[0])
+	}
+	*columnList = append(*columnList, append([]string{name}, namePath...))
+	return ""
+}
+
+// parseRowList
+//
+// RETURN: *ListNode, the rows of a folded table up to ']', an object each.
+func (self *parser) parseRowList(c *cursor, rows *tableRows, path int) *ListNode {
+	position := c.position()
+	rowList := []Node{}
+	c.skip(1)
+	for {
+		skipBlank(c)
+		if self.stepForeign(c) {
+			continue
+		}
+		if c.atEnd() || c.peek(0) == '}' {
+			message := "unterminated table: ']' missing"
+			if !c.atEnd() {
+				message += " before '}'"
+			}
+			self.fault(SYNTAX, c.position(), message)
+			break
+		}
+		if c.peek(0) == ']' {
+			c.skip(1)
+			break
+		}
+		if c.peek(0) == '@' {
+			self.refusedSection(c, rows)
+			continue
+		}
+		if c.peek(0) != '[' {
+			self.fault(SYNTAX, c.position(), "a row of a table is written '[ ... ]', a cell per column")
+			skipBlock(c, "]")
+			continue
+		}
+		c.skip(1)
+		line := c.iLine
+		node := &ObjectNode{Position: c.position()}
+		rowPath := self.child(path, fmt.Sprintf("i%d", len(rowList)))
+		rowList = append(rowList, self.parseRow(c, rows, node, rowPath, owner{node, rowPath}, nil))
+		if c.atEnd() || (c.iCol == 0 && c.iLine > line) {
+			continue
+		}
+		if found, ok := restOfLineFree(c, ']'); ok && found != '}' && !foreignF(c.text, blankEnd(c.text, c.iCol)) {
+			self.separatorFault(c, "a row", found)
+			c.iCol = blankEnd(c.text, c.iCol)
+			c.skipUnquoted()
+		}
+	}
+	return &ListNode{rowList, position}
+}
+
+// parseRow
+//
+// RETURN: *ObjectNode, 'result' holding the cells up to ']' as the members the
+// columns name; the cursor stands behind the '['. A CELL IS READ BY
+// 'parseEntryOf', its column as the key: only so does a variant reach it
+// (README H-86). 'own', 'in': as 'parseBodyInto' takes them.
+func (self *parser) parseRow(c *cursor, rows *tableRows, result *ObjectNode, path int, own owner, in *section) *ObjectNode {
+	begin := c.position()
+	begin.Column--
+	outer := self.scope
+	self.scope = &scopeLink{object: result, outer: outer}
+	defer func() { self.scope = outer }()
+	here := newLevel()
+	cellList := rows.cellList
+	n := 0                // cells read
+	faultF := rows.faultF // the count is not held against the row
+	line := c.iLine
+	for {
+		skipBlank(c)
+		if self.stepForeign(c) {
+			continue
+		}
+		if c.peek(0) == ']' {
+			c.skip(1)
+			break
+		}
+		lostF := c.iLine > line && self.rowBegins(c, faultF || n >= len(cellList))
+		if c.atEnd() || c.peek(0) == '}' || lostF {
+			//  THE NEXT ROW, or what holds the table, begins: the ']' is
+			//  missing -- said once, and never where a fault ate it.
+			if !(lostF && faultF && !rows.faultF) {
+				self.fault(SYNTAX, begin, "unterminated row: ']' missing")
+			}
+			if lostF {
+				c.restore(place{c.iLine, 0})
+			}
+			faultF = true
+			break
+		}
+		faultN := len(self.faultList)
+		before := c.saved()
+		line = c.iLine
+		var cell *tableCell
+		if n < len(cellList) {
+			cell = cellList[n]
+		}
+		if c.peek(0) == '@' {
+			self.refusedSection(c, rows)
+		} else if cell == nil {
+			if n >= len(cellList) && !faultF {
+				self.fault(SYNTAX, c.position(), fmt.Sprintf("the row has more cells than the table columns (%d)", len(cellList)))
+			}
+			loud := self.faultList
+			self.faultList = nil
+			self.parseValue(c, true, 0)
+			self.faultList = loud
+		} else if in == nil {
+			self.parseEntryOf(c, result, path, nil, own, here, cell, nil)
+		} else {
+			self.parseSectionEntry(c, in, path, own, here, cell, nil)
+		}
+		n++
+		if c.saved() == before {
+			c.skip(1)
+		} else if len(self.faultList) == faultN && !c.atEnd() {
+			found, ok := restOfLineFree(c, ']')
+			if self.stepForeign(c) {
+				if again, still := restOfLineFree(c, ']'); still && again != '}' {
+					c.skipUnquoted()
+				}
+			} else if ok && found != '}' {
+				self.separatorFault(c, "a cell", found)
+				c.iCol = blankEnd(c.text, c.iCol)
+				c.skipUnquoted()
+			}
+		}
+		if len(self.faultList) > faultN {
+			faultF = true
+		}
+	}
+	if n < len(cellList) && !faultF {
+		lacking := []string{}
+		for _, cell := range cellList[n:] {
+			lacking = append(lacking, "'"+cell.key+"'")
+		}
+		self.fault(SYNTAX, begin, fmt.Sprintf("the row lacks %s; a cell that holds nothing is written 'null'", strings.Join(lacking, ", ")))
+	}
+	return result
+}
+
+// rowBegins
+//
+// RETURN: bool, what begins at the cursor is the table's next row and no cell:
+// 'key: [' -- or a bare '[' where 'bareF' says that no cell is due: behind a
+// fault, behind the last column. The cursor stays.
+func (self *parser) rowBegins(c *cursor, bareF bool) bool {
+	ch := c.peek(0)
+	if ch == '[' {
+		return bareF
+	}
+	if ch == endRune || ch == '\n' || strings.ContainsRune("]}@$!~{", ch) {
+		return false
+	}
+	begin, loud := c.saved(), self.faultList
+	self.faultList = nil
+	_, found := self.parseKey(c)
+	self.faultList = loud
+	text := c.text
+	k := blankEnd(text, c.iCol)
+	c.restore(begin)
+	if !found || k >= len(text) || text[k] != ':' {
+		return false
+	}
+	k = blankEnd(text, k+1)
+	return k < len(text) && text[k] == '['
+}
+
+// refusedSection
+//
+// RETURN: nothing. A variant section stands inside the folded table of 'rows':
+// a fault that names the form that adapts it, and the section is stepped over
+// (README H-86).
+func (self *parser) refusedSection(c *cursor, rows *tableRows) {
+	k := c.iCol + 1
+	for k < len(c.text) && (c.text[k] >= 'A' && c.text[k] <= 'Z' || c.text[k] >= '0' && c.text[k] <= '9' || c.text[k] == '_' || c.text[k] == '.') {
+		k++
+	}
+	named := string(c.text[c.iCol:k])
+	if rows.listF {
+		self.fault(SYNTAX, c.position(), fmt.Sprintf("a table holds rows only; a variant adapts the list of rows from outside, as a whole: '%s { <table> [ ... ]: [ ... ] }'", named))
+	} else {
+		self.fault(SYNTAX, c.position(), fmt.Sprintf("a table holds rows only; a variant adapts a cell from outside: '%s { <table> { <row> { <column>: ... } } }'", named))
+	}
+	skipBlock(c, "}]")
+}
+
+// skipBlock
+//
+// RETURN: nothing. Steps over what is left of a faulty entry as 'skipEntry'
+// does -- and over the '{ }' and '[ ]' it opens, over as many lines as they
+// take, texts and comments passed over.
+func skipBlock(c *cursor, closerSet string) {
+	depth := 0
+	for !c.atEnd() {
+		text, k := c.text, c.iCol
+	scan:
+		for k < len(text) {
+			switch ch := text[k]; {
+			case ch == '"':
+				for k++; k < len(text) && text[k] != '"'; k++ {
+					if text[k] == '\\' {
+						k++
+					}
+				}
+			case ch == '#' || hasPrefixAt(text, k, "//"):
+				break scan
+			case ch == '{' || ch == '[':
+				depth++
+			case ch == '}' || ch == ']':
+				if depth == 0 && strings.ContainsRune(closerSet, ch) {
+					c.iCol = k
+					return
+				}
+				depth--
+			case ch == ',' && depth <= 0:
+				c.iCol = k
+				return
+			}
+			k++
+		}
+		c.skipLine()
+		if depth <= 0 {
+			return
+		}
+	}
 }
 
 // generalValue
@@ -1387,13 +1873,13 @@ func (self *parser) generalValue(name string, own owner) Node {
 // (README H-73). Its faults were said where the section stands; here it is read
 // without a word, '{name}' standing for the general value.
 func (self *parser) overridden(c *cursor, begin place, entryScope *scopeLink, entryPath int, object *ObjectNode, path, member int,
-	nameList []string) {
+	nameList []string, cell *tableCell, rows *tableRows) {
 	scope := self.scope
 	c.restore(begin)
 	self.discard++
 	general := &ObjectNode{Position: c.position()}
 	self.scope = entryScope
-	self.parseEntry(c, general, entryPath, nil, owner{general, entryPath}, newLevel())
+	self.parseEntryOf(c, general, entryPath, nil, owner{general, entryPath}, newLevel(), cell, rows)
 	self.discard--
 	if self.vary.applied[member] {
 		return
@@ -1418,8 +1904,8 @@ func (self *parser) overridden(c *cursor, begin place, entryScope *scopeLink, en
 	self.scope, self.around, self.faultList = scope, picked.context, nil
 	self.selfValue = &scopeLink{selfF: true, key: nameList[len(nameList)-1], general: held}
 	self.mute++
-	self.parseEntry(c, object, picked.bodyPath,
-		&section{path, nil, picked.bodyPath, picked.depth, picked.context, false}, owner{object, path}, newLevel())
+	self.parseEntryOf(c, object, picked.bodyPath,
+		&section{path, nil, picked.bodyPath, picked.depth, picked.context, false}, owner{object, path}, newLevel(), picked.cell, nil)
 	self.mute--
 	self.selfValue, self.around, self.faultList = nil, outer, loud
 	c.restore(after)

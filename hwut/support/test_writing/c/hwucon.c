@@ -329,9 +329,19 @@ typedef struct HwuconAround {
     int                       depth;
 } HwuconAround;
 
+/* A FOLDED TABLE (README H-85). A CELL is an entry whose key stands in the
+ * table's head: 'key', written in quotes or not, and the path it is. THE ROWS
+ * of a table: a cell per column, NULL for a column whose name is a fault;
+ * 'fault_f', the head holds one: no row is held to its count; 'list_f', the
+ * rows stand in a list, without names.                                     */
+typedef struct { const char* key; int quoted_f; const char** path; size_t path_n; } HwuconCell;
+typedef struct { const HwuconCell** cell; size_t n; int fault_f, list_f; } HwuconRows;
+
 /* Where the entry of a section that applies stands: its place, the path of
- * the section's body, its depth, the sections around it.                   */
-typedef struct { HwuconSpot place; int body_path; double depth; const HwuconAround* context; } HwuconPick;
+ * the section's body, its depth, the sections around it -- and the cell it
+ * is, where it is one.                                                     */
+typedef struct { HwuconSpot place; int body_path; double depth; const HwuconAround* context;
+                 const HwuconCell* cell; } HwuconPick;
 
 /* AN OBJECT'S PATH IS A NUMBER, given on its first meeting and kept for the
  * second reading: the index of its record. 'name' begins with what it is:
@@ -345,6 +355,7 @@ typedef struct {
     HwuconPick*      pick;             /* the entry of a section over it    */
     int              applied_f;        /* that entry stands in the tree     */
     int              refused_f;        /* no second fault below it          */
+    const HwuconRows* row_of;           /* the table that read it as a row   */
 } HwuconPath;
 
 /* A key a section states, checked when the text is read (H-73).            */
@@ -2300,11 +2311,16 @@ _declaration(HwuconCursor* cursor, HwuconPosition key_position, int top_f)
     free(stack);
 }
 
+static HwuconRows* _parse_head(HwuconCursor* cursor, const char* key);
+static size_t      _key_path(HwuconCursor* cursor, const char* key, int quoted_f, const char*** name);
+
 static char*
-_peeked_key(HwuconCursor* cursor, int* object_f)
+_peeked_key(HwuconCursor* cursor, int* object_f, int row_f, int head_f)
 /* RETURN: a new text, the key that begins at the cursor, '*object_f' 1 where
- *         its entry holds an object ('k { }', 'k: { }'); NULL, no key
- *         begins there. The cursor stays, no fault is said.                */
+ *         its entry holds an object ('k { }', 'k: { }' -- with 'head_f', a
+ *         table 'k [ ... ] { }': its columns are passed over -- or a row of
+ *         one, 'row_f'); NULL, no key begins there. The cursor stays, no
+ *         fault is said.                                                   */
 {
     HwuconSpot      place = HwuconCursor_spot(cursor);
     HwuconFaultList* fault = cursor->fault;
@@ -2320,11 +2336,16 @@ _peeked_key(HwuconCursor* cursor, int* object_f)
         if( k >= cursor->text_n || (cursor->text[k] != ':' && cursor->text[k] != '{') ) { free(key); key = NULL; }
     }
     cursor->i_col = _gap_end(cursor->text, cursor->text_n, cursor->i_col);
+    if( head_f && ! row_f && HwuconCursor_peek(cursor, 0) == '[' ) {
+        cursor->fault = &cursor->silent;
+        (void)_parse_head(cursor, "");
+        cursor->fault = fault;
+    }
     if( HwuconCursor_peek(cursor, 0) == ':' ) {
         HwuconCursor_skip(cursor, 1);
         cursor->i_col = _gap_end(cursor->text, cursor->text_n, cursor->i_col);
     }
-    *object_f = HwuconCursor_peek(cursor, 0) == '{';
+    *object_f = row_f || HwuconCursor_peek(cursor, 0) == '{';
     HwuconCursor_goto(cursor, place.i_line, place.i_col);
     return key;
 }
@@ -2380,7 +2401,10 @@ _check_adapted(HwuconCursor* cursor)
  * the call stack. MEASURED before: 10 000 nested objects ended in a
  * segmentation fault.                                                      */
 typedef enum { HWUCON_FRAME_BODY, HWUCON_FRAME_ENTRY, HWUCON_FRAME_SECTION, HWUCON_FRAME_LIST,
-               HWUCON_FRAME_JOINED } HwuconFrameKind;
+               HWUCON_FRAME_JOINED,
+               HWUCON_FRAME_ROW,           /* the cells of one row of a table  */
+               HWUCON_FRAME_ROWS           /* the rows of a table, in a list   */
+} HwuconFrameKind;
 
 typedef enum {
     HWUCON_P_BEGIN,
@@ -2426,6 +2450,16 @@ typedef struct {
     const HwuconLevelSection* base;
     HwuconPosition      position;
     int                 base_k;
+    /* a folded table. ENTRY: 'cell', it is that cell and begins with its
+     * value; 'rows', it is a row of that table. BODY: 'rows', its entries
+     * are rows. ROW, ROWS: 'rows', the table read; ROW: 'cell', the one
+     * being read, 'cell_n' those read, 'fault_f' the count is not held
+     * against the row, 'fault_n' the faults before the cell, 'silent_f' it
+     * is read into nothing.                                                */
+    const HwuconCell*   cell;
+    HwuconRows*         rows;
+    size_t              cell_n, fault_n;
+    int                 fault_f, silent_f;
 } HwuconFrame;
 
 typedef struct { HwuconCursor cursor; HwuconFrame* stack; size_t n, size; HwuconNode* done; } HwuconParse;
@@ -2530,20 +2564,23 @@ _after_entry(HwuconCursor* cursor, size_t line_before)
 }
 
 static void
-_section_entry_begin(HwuconCursor* cursor, HwuconFrame* f)
+_section_entry_begin(HwuconCursor* cursor, HwuconFrame* f, const HwuconCell* cell, int row_f)
 /* RETURN: nothing; the key of the section's entry at the cursor is noted, to
  *         be checked against what the object states ('_check_adapted'). ONE
  *         MISTAKE, ONE FAULT: a key stated twice in the section, a path
- *         ('a.b') or 'given' -- refused as written -- is not checked.      */
+ *         ('a.b') or 'given' -- refused as written -- is not checked.
+ *         'cell': the entry is that cell; 'row_f': it is a row of a table.  */
 {
-    int   bare_f   = HwuconCursor_peek(cursor, 0) != '"';
-    int   object_f = 0;
-    char* key      = _peeked_key(cursor, &object_f);
+    int   bare_f   = cell ? ! cell->quoted_f : HwuconCursor_peek(cursor, 0) != '"';
+    int   object_f = cell ? HwuconCursor_peek(cursor, 0) == '{' : 0;
+    char* key      = cell ? strdup(cell->key) : _peeked_key(cursor, &object_f, row_f, 0);
     f->begin   = HwuconCursor_spot(cursor);
     f->entry_n = f->section->body->entry_n;
     if( key && ! cursor->mute && ! HwuconNode_get(f->section->body, key)
         && ! (bare_f && (strchr(key, '.') || ! strcmp(key, "given"))) ) {
         HwuconPending* pending;
+        /* The columns of a table behind the key are passed over.           */
+        if( ! cell && ! row_f ) free(_peeked_key(cursor, &object_f, 0, 1));
         if( cursor->pending_n == cursor->pending_size ) {
             cursor->pending_size = cursor->pending_size ? 2 * cursor->pending_size : 16;
             cursor->pending      = realloc(cursor->pending, cursor->pending_size * sizeof(HwuconPending));
@@ -2577,6 +2614,7 @@ _section_entry_end(HwuconCursor* cursor, const HwuconFrame* f)
     pick = _keep(cursor, sizeof(HwuconPick));
     pick->place = f->begin; pick->body_path = section->body_path;
     pick->depth = section->depth; pick->context = section->context;
+    pick->cell  = f->kind == HWUCON_FRAME_ROW ? f->cell : NULL;
     cursor->path[member].pick = pick;
 }
 
@@ -2610,8 +2648,11 @@ _body_step(HwuconParse* p, HwuconFrame* f)
     }
     f->line  = cursor->i_line;
     f->phase = HWUCON_P_READ;
-    if( f->section ) _section_entry_begin(cursor, f);
-    _push_entry(p, f->section ? f->section->body : f->node, f->scope, f->path, f->owner, f->owner_path, f->section, f->level);
+    if( f->section ) _section_entry_begin(cursor, f, NULL, f->rows != NULL);
+    {
+        HwuconRows* rows = f->rows;
+        _push_entry(p, f->section ? f->section->body : f->node, f->scope, f->path, f->owner, f->owner_path, f->section, f->level)->rows = rows;
+    }
 }
 
 static void
@@ -2741,6 +2782,379 @@ _joined_step(HwuconParse* p, HwuconFrame* f)
     }
 }
 
+/* ---------------------------------------------------------- folded tables */
+static void
+_skip_block(HwuconCursor* cursor, const char* closer_set)
+/* RETURN: nothing; what is left of a faulty entry is stepped over as
+ *         'HwuconCursor_skip_entry' does -- and the '{ }' and '[ ]' it
+ *         opens, over as many lines as they take, texts and comments passed
+ *         over.                                                            */
+{
+    int depth = 0;
+    while( ! HwuconCursor_at_end(cursor) ) {
+        const char* text = cursor->text;
+        size_t      n = cursor->text_n, k = cursor->i_col;
+        while( k < n ) {
+            char c = text[k];
+            if( c == '"' ) { for(++k; k < n && text[k] != '"'; k += text[k] == '\\' ? 2 : 1) {} }
+            else if( c == '#' || (c == '/' && k + 1 < n && text[k + 1] == '/') ) break;
+            else if( c == '{' || c == '[' ) ++depth;
+            else if( c == '}' || c == ']' ) {
+                if( depth == 0 && strchr(closer_set, c) ) { cursor->i_col = k; return; }
+                --depth;
+            }
+            else if( c == ',' && depth <= 0 ) { cursor->i_col = k; return; }
+            ++k;
+        }
+        HwuconCursor_skip_line(cursor);
+        if( depth <= 0 ) return;
+    }
+}
+
+static void
+_refused_section(HwuconCursor* cursor, const HwuconRows* rows)
+/* RETURN: nothing; a variant section stands inside the folded table of
+ *         'rows': a fault that names the form that adapts it, and the
+ *         section is stepped over (README H-86).                           */
+{
+    const char* named = cursor->text + cursor->i_col;
+    size_t      k     = 1;
+    while( named[k] && (isupper((unsigned char)named[k]) || isdigit((unsigned char)named[k]) || named[k] == '_' || named[k] == '.') ) ++k;
+    if( rows->list_f )
+        _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+               "a table holds rows only; a variant adapts the list of rows from outside, as a whole: "
+               "'%.*s { <table> [ ... ]: [ ... ] }'", (int)k, named);
+    else
+        _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+               "a table holds rows only; a variant adapts a cell from outside: "
+               "'%.*s { <table> { <row> { <column>: ... } } }'", (int)k, named);
+    _skip_block(cursor, "}]");
+}
+
+static int
+_row_begins(HwuconCursor* cursor, int bare_f)
+/* RETURN: 1, what begins at the cursor is the table's next row and no cell:
+ *         'key: [' -- or a bare '[' where 'bare_f' says that no cell is due:
+ *         behind a fault, behind the last column; 0, else. The cursor
+ *         stays.                                                           */
+{
+    HwuconSpot       place = HwuconCursor_spot(cursor);
+    HwuconFaultList* fault = cursor->fault;
+    int              c     = HwuconCursor_peek(cursor, 0), result;
+    char*            key;
+    size_t           k;
+    if( c == '[' ) return bare_f;
+    if( c == 0 || c == '\n' || strchr("]}@$!~{", c) ) return 0;
+    cursor->fault = &cursor->silent;
+    key           = _parse_key(cursor);
+    cursor->fault = fault;
+    k      = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    result = key && k < cursor->text_n && cursor->text[k] == ':';
+    if( result ) {
+        k      = _blank_end(cursor->text, cursor->text_n, k + 1);
+        result = k < cursor->text_n && cursor->text[k] == '[';
+    }
+    free(key);
+    HwuconCursor_goto(cursor, place.i_line, place.i_col);
+    return result;
+}
+
+static int
+_path_begins(const HwuconCell* longer, const HwuconCell* shorter)
+/* RETURN: 1, the path of 'shorter' is the beginning of the path of
+ *         'longer', or the whole of it; 0, else.                           */
+{
+    size_t i;
+    if( shorter->path_n > longer->path_n ) return 0;
+    for(i = 0; i < shorter->path_n; ++i) if( strcmp(shorter->path[i], longer->path[i]) ) return 0;
+    return 1;
+}
+
+static int
+_column_refused(HwuconCursor* cursor, HwuconCell* cell, const HwuconCell** column, size_t column_n,
+                char* buffer, size_t size)
+/* RETURN: 1, the key of 'cell' is no column beside the 'column_n' of
+ *         'column' that are one: 'buffer' says why; 0, it is one, and
+ *         'cell' holds its path.                                           */
+{
+    const char*       key   = cell->key;
+    size_t            first = cell->quoted_f ? strlen(key) : strcspn(key, ".");
+    const HwuconCell* other = NULL;
+    size_t            i;
+    if( ! cell->quoted_f && (   (first == 5 && ! strncmp(key, "given", 5))
+                             || (first == 8 && ! strncmp(key, "variants", 8))
+                             || (first == 7 && ! strncmp(key, "include", 7))) ) {
+        snprintf(buffer, size, "'%s' is no column; a key of that name carries quotes: \"%s\"", key, key);
+        return 1;
+    }
+    cell->path_n = _key_path(cursor, key, cell->quoted_f, &cell->path);
+    if( ! cell->path_n ) {
+        snprintf(buffer, size, "'%s' is no path: a name is missing beside a dot", key);
+        return 1;
+    }
+    for(i = 0; i < column_n; ++i)
+        if( column[i] && column[i]->path_n == cell->path_n && _path_begins(column[i], cell) ) {
+            snprintf(buffer, size, "column '%s' stands twice", key);
+            return 1;
+        }
+    /* THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does,
+     * the one whose path is the shortest beginning of it.                  */
+    for(i = 0; i < column_n && ! other; ++i)
+        if( column[i] && _path_begins(column[i], cell) ) other = column[i];
+    if( ! other )
+        for(i = 0; i < column_n; ++i)
+            if( column[i] && _path_begins(cell, column[i]) && (! other || column[i]->path_n < other->path_n) ) other = column[i];
+    if( other ) {
+        snprintf(buffer, size, "column '%s' and column '%s' state the same member", key, other->key);
+        return 1;
+    }
+    return 0;
+}
+
+static HwuconRows*
+_parse_head(HwuconCursor* cursor, const char* key)
+/* RETURN: the columns of the folded table 'key', the cursor on the '{' or
+ *         ':' that opens its rows; NULL, no table stands here (fault
+ *         recorded). A column is a key, written as a key. A COLUMN THAT IS
+ *         NONE is a fault, and the rows are read all the same: one mistake,
+ *         one fault. Its faults are said only where rows follow: '[ 1, 2 ]'
+ *         behind a key is a list whose ':' was forgotten.                  */
+{
+    HwuconFaultList*   said = cursor->fault;
+    HwuconFaultList    found;
+    const HwuconCell** column = NULL;
+    size_t             n = 0, size = 0, k, i;
+    HwuconRows*        rows;
+    char               why[4096];
+    HwuconFaultList_init(&found);
+    cursor->fault = &found;
+    HwuconCursor_skip(cursor, 1);
+    while( 1 ) {
+        HwuconPosition position;
+        HwuconCell*    cell;
+        char*          name;
+        const char*    stray;
+        size_t         stray_n = 0;
+        int            quoted_f;
+        _skip_blank(cursor);
+        if( _step_foreign(cursor) ) continue;
+        if( HwuconCursor_at_end(cursor) ) {
+            cursor->fault = said;
+            _fault(said, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+                   "unterminated columns of '%s': ']' missing", key);
+            HwuconFaultList_free(&found);
+            free(column);
+            return NULL;
+        }
+        if( HwuconCursor_peek(cursor, 0) == ']' ) { HwuconCursor_skip(cursor, 1); break; }
+        if( n == size ) { size = size ? 2 * size : 8; column = realloc(column, size * sizeof(HwuconCell*)); }
+        position = HwuconCursor_position(cursor);
+        quoted_f = HwuconCursor_peek(cursor, 0) == '"';
+        name     = _parse_key(cursor);
+        if( ! name ) { column[n++] = NULL; HwuconCursor_skip_entry(cursor, "]"); continue; }
+        stray = _rest_of_line_free(cursor, ']', &stray_n);
+        if( _step_foreign(cursor) ) {
+            if( _rest_of_line_free(cursor, ']', &stray_n) ) HwuconCursor_skip_unquoted(cursor);
+        } else if( stray ) {
+            _separator_fault(cursor, "a column", stray, stray_n);
+            cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+            HwuconCursor_skip_unquoted(cursor);
+        }
+        cell = _keep(cursor, sizeof(HwuconCell));
+        cell->key = _keep_n(cursor, name, strlen(name)); cell->quoted_f = quoted_f;
+        cell->path = NULL; cell->path_n = 0;
+        free(name);
+        if( _column_refused(cursor, cell, column, n, why, sizeof(why)) ) {
+            _fault(&found, HWUCON_SYNTAX, cursor->file, position, "%s", why);
+            cell = NULL;
+        }
+        column[n++] = cell;
+    }
+    cursor->fault = said;
+    k = cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    if( k < cursor->text_n && cursor->text[k] == ':' )      k = _blank_end(cursor->text, cursor->text_n, k + 1);
+    else if( k < cursor->text_n && cursor->text[k] == '[' ) k = cursor->text_n;
+    if( k >= cursor->text_n || (cursor->text[k] != '{' && cursor->text[k] != '[') ) {
+        _fault(said, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+               "behind the columns of '%s' stand its rows, '{' or ': ['; a list is written '%s: [ ... ]'", key, key);
+        HwuconFaultList_free(&found);
+        free(column);
+        return NULL;
+    }
+    if( ! n ) _fault(&found, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor), "a table has a column");
+    rows = _keep(cursor, sizeof(HwuconRows));
+    rows->cell = _keep(cursor, (n ? n : 1) * sizeof(HwuconCell*));
+    for(i = 0; i < n; ++i) rows->cell[i] = column[i];
+    rows->n = n; rows->fault_f = found.n > 0; rows->list_f = cursor->text[k] == '[';
+    for(i = 0; i < found.n; ++i) {
+        _fault(said, found.fault[i].kind, found.fault[i].file, found.fault[i].position, "%s", found.fault[i].message);
+    }
+    HwuconFaultList_free(&found);
+    free(column);
+    return rows;
+}
+
+static HwuconFrame*
+_push_row(HwuconParse* p, HwuconRows* rows, HwuconNode* node, const HwuconScope* outer, int path,
+          const HwuconSection* section)
+/* RETURN: the new top frame: the cells up to ']' -- the cursor stands behind
+ *         the '[' -- as the members of 'node' that the columns name. A CELL
+ *         IS READ AS AN ENTRY, its column as the key: only so does a variant
+ *         reach it (README H-86). 'section': the one the row is read in.    */
+{
+    HwuconCursor* cursor = &p->cursor;
+    HwuconFrame*  f      = _push(p, HWUCON_FRAME_ROW, node, _scope(cursor, node, outer, NULL), path);
+    f->rows     = rows;
+    f->position = HwuconCursor_position(cursor);
+    f->position.column -= 1;
+    f->owner    = section ? NULL : node;
+    f->owner_path = section ? section->owner_path : path;
+    f->section  = section;
+    f->level    = _keep(cursor, sizeof(HwuconLevel));
+    f->fault_f  = rows->fault_f;
+    f->line     = cursor->i_line;
+    return f;
+}
+
+static void
+_row_step(HwuconParse* p, HwuconFrame* f)
+/* RETURN: nothing; the row has read on: a cell waits on top, or the row has
+ *         ended.                                                           */
+{
+    HwuconCursor*     cursor = &p->cursor;
+    HwuconRows*       rows   = f->rows;
+    const HwuconCell* cell;
+    int               lost_f, after_f = 0;
+    if( f->phase == HWUCON_P_READ ) {
+        if( f->silent_f ) { cursor->fault = f->fault; _discarded(cursor, p->done); }
+        else if( f->section ) _section_entry_end(cursor, f);
+        after_f = 1;
+    } else {
+        _skip_blank(cursor);
+        if( _step_foreign(cursor) ) return;
+        if( HwuconCursor_peek(cursor, 0) == ']' ) { HwuconCursor_skip(cursor, 1); goto ended; }
+        lost_f = cursor->i_line > f->line && _row_begins(cursor, f->fault_f || f->cell_n >= rows->n);
+        if( HwuconCursor_at_end(cursor) || HwuconCursor_peek(cursor, 0) == '}' || lost_f ) {
+            /* THE NEXT ROW, or what holds the table, begins: the ']' is
+             * missing -- said once, and never where a fault ate it.        */
+            if( ! (lost_f && f->fault_f && ! rows->fault_f) )
+                _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, f->position, "unterminated row: ']' missing");
+            if( lost_f ) HwuconCursor_goto(cursor, cursor->i_line, 0);
+            f->fault_f = 1;
+            goto ended;
+        }
+        f->fault   = cursor->fault;
+        f->fault_n = cursor->fault->n;
+        f->after   = HwuconCursor_spot(cursor);
+        f->line    = cursor->i_line;
+        cell       = f->cell_n < rows->n ? rows->cell[f->cell_n] : NULL;
+        f->cell    = cell;
+        f->silent_f = 0;
+        if( HwuconCursor_peek(cursor, 0) == '@' ) {
+            _refused_section(cursor, rows);
+            after_f = 1;
+        } else if( ! cell ) {
+            const HwuconScope* scope = f->scope;
+            if( f->cell_n >= rows->n && ! f->fault_f )
+                _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+                       "the row has more cells than the table columns (%d)", (int)rows->n);
+            f->silent_f   = 1;
+            cursor->fault = &cursor->silent;
+            f->phase      = HWUCON_P_READ;
+            _value(p, 1, scope, 0, -1);
+            return;
+        } else {
+            HwuconNode*          object = f->section ? f->section->body : f->node;
+            const HwuconScope*   scope  = f->scope;
+            int                  path   = f->path, owner_path = f->owner_path;
+            HwuconNode*          owner  = f->owner;
+            const HwuconSection* section = f->section;
+            HwuconLevel*         level  = f->level;
+            if( section ) _section_entry_begin(cursor, f, cell, 0);
+            f->phase = HWUCON_P_READ;
+            _push_entry(p, object, scope, path, owner, owner_path, section, level)->cell = cell;
+            return;
+        }
+    }
+    if( after_f ) {
+        size_t      found_n = 0;
+        const char* found;
+        f->phase   = HWUCON_P_BEGIN;
+        f->cell_n += 1;
+        if( cursor->i_line == f->after.i_line && cursor->i_col == f->after.i_col ) HwuconCursor_skip(cursor, 1);
+        else if( f->fault->n == f->fault_n && cursor->i_line < cursor->line_n ) {
+            found = _rest_of_line_free(cursor, ']', &found_n);
+            if( _step_foreign(cursor) ) {
+                if( (found = _rest_of_line_free(cursor, ']', &found_n)) && *found != '}' ) HwuconCursor_skip_unquoted(cursor);
+            } else if( found && *found != '}' ) {
+                _separator_fault(cursor, "a cell", found, found_n);
+                cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+                HwuconCursor_skip_unquoted(cursor);
+            }
+        }
+        if( f->fault->n > f->fault_n ) f->fault_f = 1;
+        return;
+    }
+ended:
+    if( f->cell_n < rows->n && ! f->fault_f ) {
+        HwuconText lacking = { NULL, 0, 0 };
+        size_t     i;
+        for(i = f->cell_n; i < rows->n; ++i) HwuconText_add(&lacking, "%s'%s'", i > f->cell_n ? ", " : "", rows->cell[i]->key);
+        _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, f->position,
+               "the row lacks %s; a cell that holds nothing is written 'null'", lacking.text);
+        free(lacking.text);
+    }
+    _end(p, f->node);
+}
+
+static void
+_rows_step(HwuconParse* p, HwuconFrame* f)
+/* RETURN: nothing; the rows of a table that stand in a list have read on: a
+ *         row waits on top, or the list has ended.                         */
+{
+    HwuconCursor* cursor = &p->cursor;
+    int           c;
+    if( f->phase == HWUCON_P_READ ) {
+        size_t      found_n = 0;
+        const char* found;
+        _append_item(f->node, p->done);
+        f->phase = HWUCON_P_BEGIN;
+        if( cursor->i_line < cursor->line_n && ! (cursor->i_col == 0 && cursor->i_line > f->line)
+            && (found = _rest_of_line_free(cursor, ']', &found_n)) && *found != '}'
+            && ! _foreign(cursor->text, cursor->text_n, (size_t)(found - cursor->text), NULL) ) {
+            _separator_fault(cursor, "a row", found, found_n);
+            cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+            HwuconCursor_skip_unquoted(cursor);
+        }
+    }
+    _skip_blank(cursor);
+    if( _step_foreign(cursor) ) return;
+    c = HwuconCursor_peek(cursor, 0);
+    if( HwuconCursor_at_end(cursor) || c == '}' ) {
+        _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+               "unterminated table: ']' missing%s", HwuconCursor_at_end(cursor) ? "" : " before '}'");
+        _end(p, f->node);
+        return;
+    }
+    if( c == ']' ) { HwuconCursor_skip(cursor, 1); _end(p, f->node); return; }
+    if( c == '@' ) { _refused_section(cursor, f->rows); return; }
+    if( c != '[' ) {
+        _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+               "a row of a table is written '[ ... ]', a cell per column");
+        _skip_block(cursor, "]");
+        return;
+    }
+    HwuconCursor_skip(cursor, 1);
+    f->line  = cursor->i_line;
+    f->phase = HWUCON_P_READ;
+    {
+        HwuconRows*        rows  = f->rows;
+        const HwuconScope* scope = f->scope;
+        int                path  = _child_item(cursor, f->path, f->node->item_n);
+        _push_row(p, rows, _node(HWUCON_OBJECT, HwuconCursor_position(cursor)), scope, path, NULL);
+    }
+}
+
 static int
 _entry_binder(HwuconCursor* cursor, const char* key, size_t key_col)
 /* RETURN: 1, the key is bound: the cursor stands before its value, or at
@@ -2860,10 +3274,15 @@ _entry_begin(HwuconParse* p, HwuconFrame* f)
     char*             key;
     const char*       name;
     HwuconEntry*      standing;
-    int               apply_f;
+    int               apply_f, object_f;
     size_t            k, name_n;
+    const HwuconCell* cell = f->cell;
+    HwuconRows*       rows = f->rows;
+    HwuconRows*       head = NULL;
 
-    if( HwuconCursor_peek(cursor, 0) == '@' ) {
+    if( HwuconCursor_peek(cursor, 0) == '@' && ! cell ) {
+        if( rows ) { _refused_section(cursor, rows); _end(p, NULL); return; }
+        {
         HwuconNode*  owner = f->owner;
         int         owner_path = f->owner_path, path = f->path;
         HwuconLevel* level = f->level;
@@ -2873,12 +3292,18 @@ _entry_begin(HwuconParse* p, HwuconFrame* f)
         s = _push(p, HWUCON_FRAME_SECTION, NULL, scope, path);
         s->owner = owner; s->owner_path = owner_path; s->level = level;
         return;
+        }
     }
     f->key_position = HwuconCursor_position(cursor);
-    key             = _parse_key(cursor);
-    if( ! key ) { HwuconCursor_skip_entry(cursor, "}"); _end(p, NULL); return; }
-    f->key = _keep_n(cursor, key, strlen(key));
-    free(key);
+    if( cell ) {
+        /* A CELL: its key stands in the table's head, its value here.      */
+        f->key = cell->key; quoted_f = cell->quoted_f;
+    } else {
+        key = _parse_key(cursor);
+        if( ! key ) { HwuconCursor_skip_entry(cursor, "}"); _end(p, NULL); return; }
+        f->key = _keep_n(cursor, key, strlen(key));
+        free(key);
+    }
     if( ! quoted_f && ! strcmp(f->key, "include") ) {
         /* 'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20). */
         _fault(cursor->fault, HWUCON_REFUSED, cursor->file, f->key_position,
@@ -2889,12 +3314,12 @@ _entry_begin(HwuconParse* p, HwuconFrame* f)
     }
     /* Blanks only: a comment between a key and its binder leaves the key
      * without one.                                                         */
-    cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
-    if( _step_foreign(cursor) ) {
+    if( ! cell ) cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    if( ! cell && _step_foreign(cursor) ) {
         /* A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder
          * stands behind it, the entry is read on (README H-83).            */
         int c = HwuconCursor_peek(cursor, 0);
-        if( c != ':' && c != '{' && ! (c == '[' && ! quoted_f && ! strcmp(f->key, "variants")) ) {
+        if( c != ':' && c != '{' && ! (c == '[' && (quoted_f || strcmp(f->key, "given"))) ) {
             HwuconCursor_skip_entry(cursor, "}");
             _end(p, NULL);
             return;
@@ -2905,7 +3330,27 @@ _entry_begin(HwuconParse* p, HwuconFrame* f)
         _end(p, NULL);
         return;
     }
-    if( ! _entry_binder(cursor, f->key, begin.i_col) ) { _end(p, NULL); return; }
+    /* A FOLDED TABLE (README H-85): the columns stand behind the key.      */
+    if( rows ) {
+        if( HwuconCursor_peek(cursor, 0) != ':' ) {
+            _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+                   quoted_f ? "a row of a table is written '\"%s\": [ ... ]'" : "a row of a table is written '%s: [ ... ]'", f->key);
+            _skip_block(cursor, "}");
+            _end(p, NULL);
+            return;
+        }
+    } else if( ! cell && HwuconCursor_peek(cursor, 0) == '[' && (quoted_f || strcmp(f->key, "given")) ) {
+        head = _parse_head(cursor, f->key);
+        if( ! head ) { HwuconCursor_skip_entry(cursor, "}"); _end(p, NULL); return; }
+    }
+    if( ! cell && ! _entry_binder(cursor, f->key, begin.i_col) ) { _end(p, NULL); return; }
+    if( rows && HwuconCursor_peek(cursor, 0) != '[' ) {
+        _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+               "a row of a table is written '[ ... ]', a cell per column");
+        _skip_block(cursor, "}");
+        _end(p, NULL);
+        return;
+    }
     name_n = _key_path(cursor, f->key, quoted_f, &f->name);
     if( ! name_n ) {
         _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, f->key_position, "'%s' is no path: a name is missing beside a dot", f->key);
@@ -2937,7 +3382,11 @@ _entry_begin(HwuconParse* p, HwuconFrame* f)
                 f->name_n = k + 1;
                 f->into   = _discarded(cursor, _node(HWUCON_OBJECT, HwuconCursor_position(cursor)));
                 f->phase  = HWUCON_P_DISCARDED;
-                _push_entry(p, f->into, entry_scope, entry_path, f->into, entry_path, NULL, _keep(cursor, sizeof(HwuconLevel)));
+                {
+                    HwuconFrame* again = _push_entry(p, f->into, entry_scope, entry_path, f->into, entry_path, NULL,
+                                                     _keep(cursor, sizeof(HwuconLevel)));
+                    again->cell = cell; again->rows = rows;
+                }
                 return;
             }
         }
@@ -2969,32 +3418,66 @@ _entry_begin(HwuconParse* p, HwuconFrame* f)
     }
     standing    = HwuconNode_get(f->node, name);
     f->standing = standing ? standing->node : NULL;
-    if( f->section && HwuconCursor_peek(cursor, 0) == '{' ) {
+    /* AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row. */
+    object_f    = HwuconCursor_peek(cursor, 0) == '{' || rows;
+    if( rows && ! cursor->discard ) {
+        if( cursor->path[f->member].row_of == rows ) {
+            /* ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.  */
+            _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, f->key_position,
+                   "duplicate key '%s'; the first stands, this one is refused", f->key);
+            _skip_block(cursor, "}");
+            _end(p, NULL);
+            return;
+        }
+        cursor->path[f->member].row_of = rows;
+    }
+    if( f->section && object_f ) {
         /* AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
          * its name (ruled 2026-12-21): read as a section of that object.   */
         const HwuconSection* outer = f->section;
         const HwuconSection* inner;
+        const HwuconScope*   scope = f->scope;
+        HwuconNode*          into;
         HwuconCursor_skip(cursor, 1);
-        f->into  = f->standing && f->standing->kind == HWUCON_OBJECT ? f->standing : _node(HWUCON_OBJECT, f->key_position);
+        into = f->into = f->standing && f->standing->kind == HWUCON_OBJECT ? f->standing : _node(HWUCON_OBJECT, f->key_position);
         f->phase = HWUCON_P_SECTION_OBJECT;
         inner    = _section(cursor, _child(cursor, outer->owner_path, 'k', name), f->into, f->member,
                             outer->depth, outer->context, outer->record_f);
-        _push_section_body(p, f->into, f->scope, inner->body_path, NULL, inner);
+        if( rows ) _push_row(p, rows, into, scope, inner->body_path, inner);
+        else       _push_section_body(p, into, scope, inner->body_path, NULL, inner)->rows = head;
         return;
     }
     if( f->general_f )
-        cursor->path[f->member].general_kind = HwuconCursor_peek(cursor, 0) == '{'
+        cursor->path[f->member].general_kind = object_f
             || (f->standing && f->standing->kind == HWUCON_OBJECT) ? HWUCON_KIND_OBJECT : HWUCON_KIND_VALUE;
-    if( HwuconCursor_peek(cursor, 0) == '{' && f->standing && f->standing->kind == HWUCON_OBJECT ) {
+    if( object_f && f->standing && f->standing->kind == HWUCON_OBJECT ) {
         /* FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged; a
          * member stated twice is refused inside, as any key is.            */
+        HwuconNode*        into  = f->standing;
+        const HwuconScope* scope = f->scope;
+        int                member = f->member;
         HwuconCursor_skip(cursor, 1);
         f->phase = HWUCON_P_DONE;
-        _push_body(p, f->standing, '}', f->scope, f->member);
+        if( rows ) _push_row(p, rows, into, scope, member, NULL);
+        else       _push_body(p, into, '}', scope, member)->rows = head;
         return;
     }
     f->phase = HWUCON_P_VALUE;
-    _value(p, 0, f->scope, f->member, -1);
+    {
+        const HwuconScope* scope  = f->scope;
+        int                member = f->member;
+        if( head && ! object_f ) {
+            /* THE ROWS STAND IN A LIST, an object each.                    */
+            HwuconNode* list = _node(HWUCON_LIST, HwuconCursor_position(cursor));
+            HwuconCursor_skip(cursor, 1);
+            _push(p, HWUCON_FRAME_ROWS, list, scope, member)->rows = head;
+        } else if( head || rows ) {
+            HwuconCursor_skip(cursor, 1);
+            if( rows ) _push_row(p, rows, _node(HWUCON_OBJECT, HwuconCursor_position(cursor)), scope, member, NULL);
+            else       _push_body(p, _node(HWUCON_OBJECT, HwuconCursor_position(cursor)), '}', scope, member)->rows = head;
+        } else
+            _value(p, cell != NULL, scope, member, -1);
+    }
 }
 
 static void
@@ -3043,7 +3526,7 @@ _overridden(HwuconParse* p, HwuconFrame* f)
     cursor->fault    = &cursor->silent;
     cursor->mute    += 1;
     section = _section(cursor, f->path, NULL, pick->body_path, pick->depth, pick->context, 0);
-    _push_entry(p, f->node, f->scope, pick->body_path, f->node, f->path, section, _keep(cursor, sizeof(HwuconLevel)));
+    _push_entry(p, f->node, f->scope, pick->body_path, f->node, f->path, section, _keep(cursor, sizeof(HwuconLevel)))->cell = pick->cell;
 }
 
 static void
@@ -3302,6 +3785,8 @@ _parse_document(HwuconParse* p, const HwuconScope* outer)
         case HWUCON_FRAME_SECTION: _section_step(p, f); break;
         case HWUCON_FRAME_LIST:   _list_step(p, f);    break;
         case HWUCON_FRAME_JOINED:  _joined_step(p, f);  break;
+        case HWUCON_FRAME_ROW:     _row_step(p, f);     break;
+        case HWUCON_FRAME_ROWS:    _rows_step(p, f);    break;
         }
     }
     document = p->done;

@@ -1,0 +1,2 @@
+'hwucon-parse' in Guile reads a folded table as 'hwucon.py' reads it -- named rows and rows in a list, a cell that a variant adapts, one fault for one mistake at its place: held against the GOOD files of the Python page 'test-tables.py' by link.
+README of hwut/hwucon, H-85 .. H-87; intend/67, cut T-3, ruled 2026-12-25.

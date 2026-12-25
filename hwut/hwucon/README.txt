@@ -110,12 +110,13 @@ until that day it was 'hwut_hocon'. The rulings behind the rules:
     shown by: NONE          measured on the reference parser on the date
                             given; no test holds it yet (section 14)
 
-State: 2026-12-22. Seventeen implementations: Python (the reference), C,
+State: 2026-12-25. Seventeen implementations: Python (the reference), C,
 C++, SystemVerilog, VHDL, Perl, node, Java, Rust, Go, bash, PowerShell,
-Erlang, Guile, Haskell, Prolog, Fortran. The reference's page has 26
-choices; every implementation prints its GOOD file for all of them, byte
-for byte. 'hwut/adm/TEST/test-ports-follow.py' shows a port red that lacks
-one.
+Erlang, Guile, Haskell, Prolog, Fortran. The reference has two pages in
+'hwut/support/test_writing/python/TEST': 'test-hwucon' with 27 choices, and
+'test-tables' with 3 -- the folded tables of section 18. Every
+implementation prints the GOOD file of each of them, byte for byte.
+'hwut/adm/TEST/test-ports-follow.py' shows a port red that lacks one.
 
 
 1  THE LAW: COOKED, NOT COOKING
@@ -1257,7 +1258,10 @@ H-87 ONE MISTAKE IN A TABLE IS ONE FAULT, and the rows behind it are read. A
      ':' was forgotten, is told so.
      shown by: tables 'faults', 'mutated'
 
-THE REFERENCE ALONE READS TABLES (2026-12-24); the sixteen ports refuse them
-until they follow (intend/67) -- and so what 'hwucon.from.*' folded (H-88).
+ALL SEVENTEEN IMPLEMENTATIONS READ TABLES (2026-12-25, intend/67 T-3): each
+port answers the page 'test-tables' of 'hwut/support/test_writing/python/TEST'
+-- 'reads', 'variants', 'faults' -- by link, and so reads what
+'hwucon.from.*' folded (H-88). The faults are the reference's, word for word.
+     shown by: the page 'test-tables' of every port
 The work per row is constant.
      shown by: tables 'growth'

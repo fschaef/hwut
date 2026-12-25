@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2387
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2406
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2364,3 +2364,19 @@ HWUT-2380 ; engine.bookkeeper.verdict_names_variant
 HWUT-2381 ; engine.bookkeeper.verdict_twice
 HWUT-2382 ; services.dev.container_pull
 HWUT-2386 ; adm.release_records
+HWUT-2390 ; test_writing_support.bash.hwucon_tables
+HWUT-2391 ; test_writing_support.c.hwucon_tables
+HWUT-2392 ; test_writing_support.cpp.hwucon_tables
+HWUT-2393 ; test_writing_support.erlang.hwucon_tables
+HWUT-2394 ; test_writing_support.fortran.hwucon_tables
+HWUT-2395 ; test_writing_support.go.hwucon_tables
+HWUT-2396 ; test_writing_support.guile.hwucon_tables
+HWUT-2397 ; test_writing_support.haskell.hwucon_tables
+HWUT-2398 ; test_writing_support.java.hwucon_tables
+HWUT-2399 ; test_writing_support.node.hwucon_tables
+HWUT-2400 ; test_writing_support.perl.hwucon_tables
+HWUT-2401 ; test_writing_support.powershell.hwucon_tables
+HWUT-2402 ; test_writing_support.prolog.hwucon_tables
+HWUT-2403 ; test_writing_support.rust.hwucon_tables
+HWUT-2404 ; test_writing_support.verilog.hwucon_tables
+HWUT-2405 ; test_writing_support.vhdl.hwucon_tables

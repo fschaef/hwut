@@ -147,7 +147,8 @@ else."
 
 ;;  WHAT ONE READING OF A TEXT KNOWS about variants (README section 16).
 (define-record-type <state>
-  (make-state vary seen triggered declared own-declared declared? discard mute general-kind pending path-db around self-value)
+  (make-state vary seen triggered declared own-declared declared? discard mute general-kind pending path-db around self-value
+              tables rows-seen)
   state?
   (vary         state-vary)                             ; <variation>; #f, read for no variant
   (seen         state-seen         set-state-seen!)     ; the variants the text holds a section for
@@ -168,11 +169,27 @@ else."
   (around       state-around       set-state-around!)
   ;;  (key . node): the general value of the key an entry is read in the place
   ;;  of; #f, none is.
-  (self-value   state-self-value   set-state-self-value!))
+  (self-value   state-self-value   set-state-self-value!)
+  (tables       state-tables       set-state-tables!)   ; the folded tables read
+  ;;  (table . member path) of every row read: a row stands once.
+  (rows-seen    state-rows-seen))
+
+;;  A FOLDED TABLE (README H-85). What the entries of a body ARE: (rows id cells
+;;  fault? list?), the rows of the table numbered 'id' -- a cell per column, #f
+;;  for a column whose name is a fault; 'fault?', the head holds one: no row is
+;;  held to its count; 'list?', the rows stand in a list, without names. What ONE
+;;  entry is: (cell key quoted?), a cell, which begins with its value, its key
+;;  standing in the table's head.
+(define (form-rows? form) "RETURN: #t where 'form' is a table's rows." (and (pair? form) (eq? (car form) 'rows)))
+(define (form-cell? form) "RETURN: #t where 'form' is a cell."         (and (pair? form) (eq? (car form) 'cell)))
+(define (rows-id rows)     "RETURN: exact integer, the table's number." (cadr rows))
+(define (rows-cells rows)  "RETURN: list, a cell or #f per column."     (caddr rows))
+(define (rows-fault? rows) "RETURN: #t where the head holds a fault."   (cadddr rows))
+(define (rows-list? rows)  "RETURN: #t where the rows stand in a list." (list-ref rows 4))
 
 ;;  What a parse for the variants 'name-list' knows: 'pick-db' holds for every
 ;;  member that a section applying states a value of the entry of the deepest --
-;;  (place body-path depth context) --, found in the first reading, standing in
+;;  (place body-path depth context cell), 'cell' the cell it is, #f where none --, found in the first reading, standing in
 ;;  the second ('apply?').
 (define-record-type <variation>
   (make-variation name-list apply? pick-db applied)
@@ -559,7 +576,8 @@ declares. A text that declares nothing reads as it stands, whatever is named."
          (path-db   (make-hash-table)))
     (define (read vary)
       "RETURN: (state document fault-list) of one reading."
-      (let* ((state     (make-state vary '() '() declared '() #f 0 0 (make-hash-table) '() path-db '() #f))
+      (let* ((state     (make-state vary '() '() declared '() #f 0 0 (make-hash-table) '() path-db '() #f
+                                    0 (make-hash-table)))
              (cursor    (make-cursor line-list state))
              (fault-box (list '()))
              (document  (parse-body cursor #f file fault-box outer 0)))
@@ -639,11 +657,12 @@ entry of a section read for 'key', whose general value is 'node'; and
                    (make-builder (position cursor) '() #f) path))
 
 (define* (parse-body-into cursor terminator file fault-box outer into path
-                          #:optional (level (make-level into path '())) section)
+                          #:optional (level (make-level into path '())) section form)
   "RETURN: builder 'into', holding the entries up to 'terminator' -- a new
 one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
 (intend/61 o-10, ruled 2026-12-19). 'level' says whose sections stand here;
-'section' is the section the body is of, #f for none."
+'section' is the section the body is of, #f for none; 'form' the rows of the
+folded table the entries are, #f for entries as written."
   (let ((scope (cons into outer)))
     (let loop ()
       (skip-blank! cursor)
@@ -663,9 +682,9 @@ one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
         (loop))
        (else
         (let ((line-before (cursor-i-line cursor)))
-          (if section
-              (section-entry cursor section file fault-box scope path level)
-              (parse-entry cursor into file fault-box scope path #f level))
+          (cond ((and form (eqv? (peek cursor) #\@)) (table-section-refused! cursor form file fault-box))
+                (section (section-entry cursor section file fault-box scope path level form))
+                (else    (parse-entry cursor into file fault-box scope path #f level form)))
           (unless (or (and (zero? (cursor-i-col cursor)) (> (cursor-i-line cursor) line-before))
                       (at-end? cursor))
             ;;  A '}' BEHIND A VALUE is no separator's business: it closes this
@@ -679,24 +698,29 @@ one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
             (when (zero? (state-mute (cursor-state cursor))) (set-cursor-foreign-line! cursor #f)))
           (loop)))))))
 
-(define (section-entry cursor section file fault-box scope path level)
+(define* (section-entry cursor section file fault-box scope path level #:optional form)
   "RETURN: unspecified. One entry of 'section' is read into its body, and its
 key noted, to be checked against what the object states ('check-adapted!').
 ITS FAULTS ARE SAID HERE, in every reading. In the first, a value of a section
-that applies is PICKED for its key where no deeper section picks one."
+that applies is PICKED for its key where no deeper section picks one. 'form':
+what the entry is -- a cell, a row of a table, #f for none of both."
   (let* ((state  (cursor-state cursor))
          (begin  (place cursor))
          (body   (section-body section))
          (before (builder-entries body))
-         (bare?  (not (eqv? (peek cursor) #\")))
-         (peeked (peeked-key cursor)))
+         (bare?  (if (form-cell? form) (not (caddr form)) (not (eqv? (peek cursor) #\"))))
+         (peeked (cond ((form-cell? form) (cons (cadr form) (eqv? (peek cursor) #\{)))
+                       ((form-rows? form) (let ((peeked (peeked-key cursor))) (and peeked (cons (car peeked) #t))))
+                       (else              (peeked-key cursor)))))
     ;;  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
     ;;  ('a.b') or 'given' -- refused as written -- is not checked too.
     (when (and peeked (zero? (state-mute state)) (not (builder-get body (car peeked)))
                (not (and bare? (or (string-index (car peeked) #\.) (string=? (car peeked) "given")))))
-      (set-state-pending! state (cons (list (section-owner-path section) (car peeked) (cdr peeked) (position cursor))
-                                      (state-pending state))))
-    (parse-entry cursor body file fault-box scope path section level)
+      ;;  The columns of a table behind the key are passed over.
+      (let ((object? (if form (cdr peeked) (cdr (or (peeked-key cursor #t) peeked)))))
+        (set-state-pending! state (cons (list (section-owner-path section) (car peeked) object? (position cursor))
+                                        (state-pending state)))))
+    (parse-entry cursor body file fault-box scope path section level form)
     (when (and (section-record? section) (not (eq? (builder-entries body) before)))
       (let ((entry (car (builder-entries body))))
         (unless (builder? (cadddr entry))
@@ -705,12 +729,13 @@ that applies is PICKED for its key where no deeper section picks one."
                  (standing (hash-ref pick-db member)))
             (when (or (not standing) (< (caddr standing) (section-depth section)))
               (hash-set! pick-db member (list begin (section-body-path section) (section-depth section)
-                                              (section-context section))))))))))
+                                              (section-context section) (and (form-cell? form) form))))))))))
 
-(define (peeked-key cursor)
+(define* (peeked-key cursor #:optional head?)
   "RETURN: (key . object?), the key that begins at the cursor and whether its
 entry holds an object ('k { }', 'k: { }'); #f, no key begins there. The cursor
-stays, no fault is said."
+stays, no fault is said. 'head?': the columns of a table behind the key are
+passed over."
   (and (not (eqv? (peek cursor) #\@))
        (let* ((begin (place cursor))
               (key   (parse-key cursor "" (list '())))
@@ -720,6 +745,10 @@ stays, no fault is said."
               ;;  entry says that alone (H-83).
               (key   (let () (blank)
                             (and (or (= behind (cursor-i-col cursor)) (memv (peek cursor) '(#\: #\{))) key))))
+         (when (and head? key (eqv? (peek cursor) #\[))
+           (let* ((state (cursor-state cursor)) (tables (state-tables state)))
+             (parse-head cursor "" "" (list '()))
+             (set-state-tables! state tables)))
          (when (eqv? (peek cursor) #\:) (skip! cursor 1) (blank))
          (let ((object? (eqv? (peek cursor) #\{)))
            (go-to! cursor begin)
@@ -805,21 +834,33 @@ the path 'key' cannot describe a member of it (fault recorded)."
   "RETURN: #t, 'c' ends a bare key."
   (and (char? c) (string-index key-stop-text c) #t))
 
-(define (parse-entry cursor b file fault-box scope path section level)
+(define* (parse-entry cursor b file fault-box scope path section level #:optional form)
   "RETURN: unspecified. One 'key: value' pair -- or a variant section, or the
 declaration 'variants [ ... ]' -- is read into the builder 'b', whose path is
 'path'; faults recover at the next line. 'section' is the one the entry stands
-in directly, #f for none; 'level' says whose sections stand here."
-  (if (eqv? (peek cursor) #\@)
-      (parse-section cursor level path file fault-box scope)
-      (parse-key-entry cursor b file fault-box scope path section level)))
+in directly, #f for none; 'level' says whose sections stand here. 'form' says
+what the entry is: A CELL of a folded table -- its key stands in the table's
+head, its value here; all else about it is an entry's affair (README H-86) -- a
+row of one, or, #f, an entry as written."
+  (cond ((form-cell? form)
+         (entry-path cursor b (cadr form) (position cursor) (caddr form) file fault-box scope path section level
+                     (place cursor) form #f))
+        ((eqv? (peek cursor) #\@) (parse-section cursor level path file fault-box scope))
+        (else (parse-key-entry cursor b file fault-box scope path section level form))))
 
-(define (parse-key-entry cursor b file fault-box scope path section level)
+(define (parse-key-entry cursor b file fault-box scope path section level form)
   "RETURN: unspecified. As 'parse-entry', where no section stands."
   (let* ((begin-place  (place cursor))
          (state        (cursor-state cursor))
-         (go-on        (lambda (key key-position quoted?)
-                         (entry-path cursor b key key-position quoted? file fault-box scope path section level begin-place)))
+         (row?         (form-rows? form))
+         (go-on        (lambda (key key-position quoted? head)
+                         (if (and row? (not (eqv? (peek cursor) #\[)))
+                             (begin
+                               (fault! fault-box 'SYNTAX file (position cursor)
+                                       "a row of a table is written '[ ... ]', a cell per column")
+                               (skip-block! cursor "}"))
+                             (entry-path cursor b key key-position quoted? file fault-box scope path section level
+                                         begin-place form head))))
          (key-position (position cursor))
          (quoted?      (eqv? (peek cursor) #\"))
          (key-col      (cursor-i-col cursor))
@@ -837,18 +878,27 @@ in directly, #f for none; 'level' says whose sections stand here."
       ;;  Blanks only: a comment between a key and its binder leaves the key
       ;;  without one.
       (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))
-      (let* ((foreign? (step-foreign! cursor file fault-box))
-             (c        (peek cursor)))
+      (let ((foreign? (step-foreign! cursor file fault-box)))
+       (let binder ((c (peek cursor)) (head #f))
         (cond
          ;;  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder
          ;;  stands behind it, the entry is read on (README H-83).
          ((and foreign? (not (memv c '(#\: #\{)))
-               (not (and (eqv? c #\[) (not quoted?) (string=? key "variants"))))
+               (not (and (eqv? c #\[) (or quoted? (not (string=? key "given"))))))
           (skip-entry! cursor "}"))
          ((and (not quoted?) (string=? key "variants"))
           (declaration cursor key-position (and (eqv? path 0) (not section) (null? (state-around state))
                                                 (zero? (state-discard state)))
                        file fault-box))
+         ((and row? (not (eqv? c #\:)))
+          ;;  A ROW OF A TABLE is written '<name>: [ ... ]'.
+          (fault! fault-box 'SYNTAX file (position cursor)
+                  (text-of "a row of a table is written '" (if quoted? (text-of "\"" key "\"") key) ": [ ... ]'"))
+          (skip-block! cursor "}"))
+         ((and (not row?) (eqv? c #\[) (or quoted? (not (string=? key "given"))))
+          ;;  THE COLUMNS OF A FOLDED TABLE behind the key (README H-85).
+          (let ((rows (parse-head cursor key file fault-box)))
+            (if rows (binder (peek cursor) rows) (skip-entry! cursor "}"))))
          ((eqv? c #\:)
           (skip! cursor 1)
           (set! foreign? (step-foreign! cursor file fault-box))
@@ -863,8 +913,8 @@ in directly, #f for none; 'level' says whose sections stand here."
                     (set-cursor-i-col! cursor k)
                     (skip-entry! cursor "}")))
               (begin (skip-space! cursor)
-                     (go-on key key-position quoted?))))
-         ((eqv? c #\{) (go-on key key-position quoted?))
+                     (go-on key key-position quoted? head))))
+         ((eqv? c #\{) (go-on key key-position quoted? head))
          ((and (eqv? c #\+) (eqv? (peek cursor 1) #\=))
           (fault! fault-box 'REFUSED file (position cursor) "'+=' does not exist here")
           (skip-entry! cursor "}"))
@@ -883,12 +933,13 @@ in directly, #f for none; 'level' says whose sections stand here."
          (else
           (fault! fault-box 'SYNTAX file (position cursor)
                   (string-append "expected ':' or '{' after key '" key "'"))
-          (skip-entry! cursor "}"))))))))
+          (skip-entry! cursor "}")))))))))
 
-(define (entry-path cursor b key key-position quoted? file fault-box scope path section level begin-place)
+(define (entry-path cursor b key key-position quoted? file fault-box scope path section level begin-place form head)
   "RETURN: unspecified. The member the key states read into 'b' -- A DOT IN
 A BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in quotes is one
-key, dots and all. The entry began at 'begin-place'."
+key, dots and all. The entry began at 'begin-place'. 'form': what the entry is;
+'head': the rows of the table it opens, #f for none."
   (let* ((name-list (if (or quoted? (not (string-index key #\.))) (list key) (string-split key #\.)))
          (state     (cursor-state cursor))
          (vary      (state-vary state))
@@ -920,32 +971,44 @@ key, dots and all. The entry began at 'begin-place'."
           (cond
            ((and apply? (not given?) (hash-ref (variation-pick-db vary) member))
             => (lambda (pick)
-                 (overridden cursor begin-place scope path b at member file fault-box inner (reverse followed) pick)))
+                 (overridden cursor begin-place scope path b at member file fault-box inner (reverse followed) pick form)))
            (last?
-            (final-member cursor b name key key-position quoted? file fault-box inner member section level general?))
+            (final-member cursor b name key key-position quoted? file fault-box inner member section level general?
+                          form head))
            ((member-object b name quoted? key key-position file fault-box)
             => (lambda (child) (walk child (cdr rest) (cons child inner) member followed)))
            (else (skip-entry! cursor "}")))))))))
 
-(define (final-member cursor b name key key-position quoted? file fault-box scope member section level general?)
+(define (final-member cursor b name key key-position quoted? file fault-box scope member section level general? form head)
   "RETURN: unspecified. The member 'name' of 'b', whose path is 'member', read:
 the 'given' block, an object of a section, further members of an object that
 stands, or a value of a new key."
   (define state (cursor-state cursor))
-  (define brace? (eqv? (peek cursor) #\{))
+  (define row? (form-rows? form))
+  (define written-brace? (eqv? (peek cursor) #\{))
+  ;;  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+  (define brace? (or written-brace? row?))
+  (define (refused!)
+    (fault! fault-box 'SYNTAX file key-position
+            (string-append "duplicate key '" key "'; the first stands, this one is refused")))
   (define (enter! standing node)
     "RETURN: unspecified. 'node' is the member's value -- or refused."
     (if standing
-        (fault! fault-box 'SYNTAX file key-position
-                (string-append "duplicate key '" key "'; the first stands, this one is refused"))
+        (refused!)
         (builder-add! b (list 'entry name key-position node))))
+  (define (open! scope into level section)
+    "RETURN: unspecified. THE OBJECT THAT BEGINS AT THE CURSOR is read into 'into',
+by the form it is written in."
+    (if row?
+        (read-row! cursor form file fault-box scope into member level section)
+        (parse-body-into cursor #\} file fault-box scope into member level section head)))
   (define (general-kind! object?)
     (when general? (hash-set! (state-general-kind state) member (if object? 'object 'value))))
   (cond
    ((and (string=? name "given") (not quoted?))
     ;;  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
     ;;  expressions below, part of no result.
-    (if brace?
+    (if written-brace?
         (let ((own (private-of! b key-position)))
           (skip! cursor 1)
           (parse-body-into cursor #\} file fault-box scope own member))
@@ -962,6 +1025,10 @@ stands, or a value of a new key."
            (stands   (and standing (builder? (cadddr standing)) (cadddr standing))))
       (when section (set-state-self-value! state #f))
       (cond
+       ((row-stated? state form member)
+        ;;  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+        (refused!)
+        (skip-block! cursor "}"))
        ((and section brace?)
         ;;  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
         ;;  its name (ruled 2026-12-21): read as a section of that object.
@@ -970,21 +1037,297 @@ stands, or a value of a new key."
                (owner-path (child-path cursor (section-owner-path section) name))
                (inner      (make-section owner-path into member (section-depth section)
                                          (section-context section) (section-record? section))))
-          (parse-body-into cursor #\} file fault-box scope into member (make-level #f owner-path '()) inner)
+          (open! scope into (make-level #f owner-path '()) inner)
           (unless stands (enter! standing into))))
        ((and brace? stands)
         ;;  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
         (general-kind! #t)
         (skip! cursor 1)
-        (parse-body-into cursor #\} file fault-box scope stands member))
+        (open! scope stands (make-level stands member '()) #f))
        (else
         (general-kind! (or brace? stands))
-        (let ((node (parse-value cursor file fault-box #f scope member)))
+        (let ((node (cond ((and head (not brace?)) (row-list cursor head file fault-box scope member))
+                          ((or head row?)
+                           (skip! cursor 1)
+                           (let ((into (make-builder (position cursor) '() #f)))
+                             (open! scope into (make-level into member '()) #f)
+                             into))
+                          (else (parse-value cursor file fault-box (form-cell? form) scope member)))))
           ;;  #f: the value parser has recovered already; a second skip would
           ;;  eat the NEXT line.
           (when node
             (general-kind! (builder? node))
             (enter! standing node)))))))))
+
+;;  ---------------------------------------------------------- folded tables
+(define (row-stated? state form member)
+  "RETURN: #t, the member at 'member' was read as a row of the table of 'form'
+before; #f, it was not, and is noted -- or the entry is no row, or is read into
+nothing."
+  (and (form-rows? form) (zero? (state-discard state))
+       (let ((row (cons (rows-id form) member)) (seen (state-rows-seen state)))
+         (or (hash-ref seen row)
+             (begin (hash-set! seen row #t) #f)))))
+
+(define (parse-head cursor key file fault-box)
+  "RETURN: rows, the columns of the folded table 'key', the cursor on the '{' or
+':' that opens its rows; #f, no table stands here (fault recorded). A column is
+a key, written as a key. A COLUMN THAT IS NONE is a fault, and the rows are read
+all the same: one mistake, one fault. Its faults are said only where rows
+follow: '[ 1, 2 ]' behind a key is a list whose ':' was forgotten."
+  (let ((said (car fault-box)) (state (cursor-state cursor)))
+    (define (refuse! message)
+      (set-car! fault-box said)
+      (fault! fault-box 'SYNTAX file (position cursor) message)
+      #f)
+    (set-car! fault-box '())
+    (skip! cursor 1)
+    (let loop ((cells '()) (columns '()))
+      (skip-blank! cursor)
+      (cond
+       ((step-foreign! cursor file fault-box) (loop cells columns))
+       ((at-end? cursor) (refuse! (text-of "unterminated columns of '" key "': ']' missing")))
+       ((eqv? (peek cursor) #\])
+        (skip! cursor 1)
+        (let* ((text   (cursor-text cursor))
+               (n      (string-length text))
+               (at     (lambda (i) (and (< i n) (string-ref text i))))
+               (k0     (blank-end text (cursor-i-col cursor)))
+               (k      (case (at k0) ((#\:) (blank-end text (+ k0 1))) ((#\[) n) (else k0)))
+               (opener (at k)))
+          (set-cursor-i-col! cursor k0)
+          (cond
+           ((memv opener '(#\{ #\[))
+            (when (null? cells) (fault! fault-box 'SYNTAX file (position cursor) "a table has a column"))
+            (let ((found (car fault-box)))
+              (set-state-tables! state (+ 1 (state-tables state)))
+              (set-car! fault-box (append found said))
+              (list 'rows (state-tables state) (reverse cells) (pair? found) (eqv? opener #\[))))
+           (else
+            (refuse! (text-of "behind the columns of '" key "' stand its rows, '{' or ': ['; a list is written '"
+                              key ": [ ... ]'"))))))
+       (else
+        (let* ((at      (position cursor))
+               (quoted? (eqv? (peek cursor) #\"))
+               (name    (parse-key cursor file fault-box)))
+          (cond
+           ((not name)
+            (skip-entry! cursor "]")
+            (loop (cons #f cells) columns))
+           (else
+            (after-cell! cursor file fault-box "a column" #f)
+            (let* ((path    (if quoted? (list name) (string-split name #\.)))
+                   (message (column-refused name path quoted? columns)))
+              (cond (message
+                     (fault! fault-box 'SYNTAX file at message)
+                     (loop (cons #f cells) columns))
+                    (else
+                     (loop (cons (list 'cell name quoted?) cells) (append columns (list (cons name path)))))))))))))))
+
+(define (column-refused name path quoted? columns)
+  "RETURN: string, why the key 'name', the path 'path', is no column beside
+'columns' -- (name . path) each, in the order written; #f, it is one."
+  (define (begins? longer shorter)
+    (let loop ((l longer) (s shorter))
+      (cond ((null? s) #t)
+            ((null? l) #f)
+            ((string=? (car s) (car l)) (loop (cdr l) (cdr s)))
+            (else #f))))
+  (define (same other) (text-of "column '" name "' and column '" other "' state the same member"))
+  (cond
+   ((and (not quoted?) (member (car path) '("given" "variants" "include")))
+    (text-of "'" name "' is no column; a key of that name carries quotes: \"" name "\""))
+   ((member "" path) (text-of "'" name "' is no path: a name is missing beside a dot"))
+   ((find (lambda (column) (equal? (cdr column) path)) columns) (text-of "column '" name "' stands twice"))
+   ;;  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does, the
+   ;;  one whose path is the shortest beginning of it.
+   ((find (lambda (column) (begins? (cdr column) path)) columns) => (lambda (column) (same (car column))))
+   (else
+    (let ((shorter (stable-sort (filter (lambda (column) (begins? path (cdr column))) columns)
+                                (lambda (a b) (< (length (cdr a)) (length (cdr b)))))))
+      (and (pair? shorter) (same (car (car shorter))))))))
+
+(define (after-cell! cursor file fault-box what brace?)
+  "RETURN: unspecified. The cursor stands past what follows a cell -- or a column,
+a row: 'what' -- on its line: a fault where something stands there that is no
+',', comment or ']', the junk stepped over. 'brace?': a '}' may stand there, it
+is its owner's."
+  (define (free? found) (or (not found) (and brace? (string=? found "}"))))
+  (let ((found (rest-of-line-free cursor #\])))
+    (cond ((step-foreign! cursor file fault-box)
+           (unless (free? (rest-of-line-free cursor #\])) (skip-unquoted! cursor)))
+          ((free? found) #t)
+          (else
+           (separator-fault! cursor file fault-box what found)
+           (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))
+           (skip-unquoted! cursor)))))
+
+(define (row-list cursor rows file fault-box scope path)
+  "RETURN: list node, the rows of the folded table 'rows' up to ']', an object
+each. The cursor stands on the '['."
+  (let ((start (position cursor)))
+    (skip! cursor 1)
+    (let loop ((items '()) (n 0))
+      (define (done) `(list ,start ,@(reverse items)))
+      (skip-blank! cursor)
+      (cond
+       ((step-foreign! cursor file fault-box) (loop items n))
+       ((at-end? cursor)
+        (fault! fault-box 'SYNTAX file (position cursor) "unterminated table: ']' missing")
+        (done))
+       ((eqv? (peek cursor) #\})
+        (fault! fault-box 'SYNTAX file (position cursor) "unterminated table: ']' missing before '}'")
+        (done))
+       ((eqv? (peek cursor) #\]) (skip! cursor 1) (done))
+       ((eqv? (peek cursor) #\@)
+        (table-section-refused! cursor rows file fault-box)
+        (loop items n))
+       ((eqv? (peek cursor) #\[)
+        (let ((line-before (cursor-i-line cursor)))
+          (skip! cursor 1)
+          (let* ((member (child-path cursor path n))
+                 (into   (make-builder (position cursor) '() #f)))
+            (read-row! cursor rows file fault-box scope into member (make-level into member '()) #f)
+            (unless (or (at-end? cursor)
+                        (and (zero? (cursor-i-col cursor)) (> (cursor-i-line cursor) line-before)))
+              (let* ((found (rest-of-line-free cursor #\]))
+                     (text  (cursor-text cursor))
+                     (k     (blank-end text (cursor-i-col cursor))))
+                (when (and found (not (string=? found "}")) (not (foreign-at? text k)))
+                  (separator-fault! cursor file fault-box "a row" found)
+                  (set-cursor-i-col! cursor k)
+                  (skip-unquoted! cursor))))
+            (loop (cons into items) (+ n 1)))))
+       (else
+        (fault! fault-box 'SYNTAX file (position cursor) "a row of a table is written '[ ... ]', a cell per column")
+        (skip-block! cursor "]")
+        (loop items n))))))
+
+(define (read-row! cursor rows file fault-box outer into path level section)
+  "RETURN: unspecified. The builder 'into' holds the cells up to ']' as the
+members the columns name. The cursor stands behind the '['. A CELL IS READ BY
+'parse-entry', its column as the key: only so does a variant reach it (README
+H-86). 'path', 'level', 'section': where the row stands, as a body's."
+  (let* ((cells    (rows-cells rows))
+         (cell-n   (length cells))
+         (scope    (cons into outer))
+         (begin-at (let ((at (position cursor))) (cons (car at) (- (cdr at) 1)))))
+    (define (ended! n fault?)
+      (when (and (< n cell-n) (not fault?))
+        (fault! fault-box 'SYNTAX file begin-at
+                (text-of "the row lacks "
+                         (string-join (filter-map (lambda (cell) (and cell (text-of "'" (cadr cell) "'")))
+                                                  (list-tail cells n))
+                                      ", ")
+                         "; a cell that holds nothing is written 'null'"))))
+    (define (cell! n fault?)
+      (let ((cell (and (< n cell-n) (list-ref cells n))))
+        (cond
+         ((eqv? (peek cursor) #\@) (table-section-refused! cursor rows file fault-box))
+         ((not cell)
+          (when (and (>= n cell-n) (not fault?))
+            (fault! fault-box 'SYNTAX file (position cursor)
+                    (text-of "the row has more cells than the table columns (" (number->string cell-n) ")")))
+          ;;  What stands in no column is read into nothing, without a word.
+          (parse-value cursor file (list '()) #t scope 0))
+         (section (section-entry cursor section file fault-box scope path level cell))
+         (else    (parse-entry cursor into file fault-box scope path #f level cell)))))
+    ;;  'n' cells are read; 'fault?': the count is not held against the row;
+    ;;  'line': the line of the cell read last.
+    (let loop ((n 0) (fault? (rows-fault? rows)) (line (cursor-i-line cursor)))
+      (skip-blank! cursor)
+      (cond
+       ((step-foreign! cursor file fault-box) (loop n fault? line))
+       ((eqv? (peek cursor) #\]) (skip! cursor 1) (ended! n fault?))
+       (else
+        (let* ((i-line (cursor-i-line cursor))
+               (lost?  (and (> i-line line) (row-begins? cursor (or fault? (>= n cell-n))))))
+          (cond
+           ((or (at-end? cursor) (eqv? (peek cursor) #\}) lost?)
+            ;;  THE NEXT ROW, or what holds the table, begins: the ']' is missing
+            ;;  -- said once, and never where a fault ate it.
+            (unless (and lost? fault? (not (rows-fault? rows)))
+              (fault! fault-box 'SYNTAX file begin-at "unterminated row: ']' missing"))
+            (when lost? (set-cursor-i-col! cursor 0)))
+           (else
+            (let ((before (place cursor)) (said (car fault-box)))
+              (cell! n fault?)
+              (cond ((equal? before (place cursor)) (skip! cursor 1))
+                    ((eq? said (car fault-box))
+                     (unless (at-end? cursor) (after-cell! cursor file fault-box "a cell" #t))))
+              (loop (+ n 1) (or fault? (not (eq? said (car fault-box)))) i-line))))))))))
+
+(define (row-begins? cursor bare?)
+  "RETURN: #t, what begins at the cursor is the table's next row and no cell:
+'key: [' -- or a bare '[' where 'bare?' says that no cell is due: behind a
+fault, behind the last column; #f, else."
+  (let ((c (peek cursor)))
+    (cond
+     ((eqv? c #\[) bare?)
+     ((or (not c) (memv c '(#\newline #\] #\} #\@ #\$ #\! #\~ #\{))) #f)
+     (else
+      (let* ((back (place cursor))
+             (key  (parse-key cursor "" (list '())))
+             (text (cursor-text cursor))
+             (n    (string-length text))
+             (k    (blank-end text (cursor-i-col cursor))))
+        (go-to! cursor back)
+        (and key (< k n) (eqv? (string-ref text k) #\:)
+             (let ((j (blank-end text (+ k 1))))
+               (and (< j n) (eqv? (string-ref text j) #\[)))))))))
+
+(define (table-section-refused! cursor rows file fault-box)
+  "RETURN: unspecified. The cursor stands past a variant section that stands
+inside the folded table 'rows': a fault that names the form that adapts it
+(README H-86)."
+  (let* ((text  (cursor-text cursor))
+         (i     (+ 1 (cursor-i-col cursor)))
+         (end   (let loop ((k i))
+                  (if (and (< k (string-length text))
+                           (let ((c (string-ref text k)))
+                             (or (char<=? #\A c #\Z) (char<=? #\0 c #\9) (memv c '(#\_ #\.)))))
+                      (loop (+ k 1))
+                      k)))
+         (named (text-of "@" (substring text i end))))
+    (fault! fault-box 'SYNTAX file (position cursor)
+            (if (rows-list? rows)
+                (text-of "a table holds rows only; a variant adapts the list of rows from outside, as a whole: '"
+                         named " { <table> [ ... ]: [ ... ] }'")
+                (text-of "a table holds rows only; a variant adapts a cell from outside: '"
+                         named " { <table> { <row> { <column>: ... } } }'")))
+    (skip-block! cursor "}]")))
+
+(define (skip-block! c closer-set)
+  "RETURN: unspecified. Steps over what is left of a faulty entry as 'skip-entry!'
+steps -- and over the '{ }' and '[ ]' it opens, over as many lines as they take,
+texts and comments passed over."
+  (let next-line ((depth 0))
+    (unless (at-end? c)
+      (let* ((text (cursor-text c)) (n (string-length text)))
+        (let loop ((k (cursor-i-col c)) (depth depth))
+          (define (line-ends)
+            (skip-line! c)
+            (when (> depth 0) (next-line depth)))
+          (if (>= k n)
+              (line-ends)
+              (let ((ch (string-ref text k)))
+                (cond
+                 ((eqv? ch #\")
+                  (let skip-string ((k (+ k 1)))
+                    (cond ((>= k n)                          (loop (+ k 1) depth))
+                          ((eqv? (string-ref text k) #\")    (loop (+ k 1) depth))
+                          ((eqv? (string-ref text k) #\\)    (skip-string (+ k 2)))
+                          (else                              (skip-string (+ k 1))))))
+                 ((or (eqv? ch #\#)
+                      (and (eqv? ch #\/) (< (+ k 1) n) (eqv? (string-ref text (+ k 1)) #\/)))
+                  (line-ends))
+                 ((memv ch '(#\{ #\[)) (loop (+ k 1) (+ depth 1)))
+                 ((memv ch '(#\} #\]))
+                  (if (and (= depth 0) (string-index closer-set ch))
+                      (set-cursor-i-col! c k)
+                      (loop (+ k 1) (- depth 1))))
+                 ((and (eqv? ch #\,) (<= depth 0)) (set-cursor-i-col! c k))
+                 (else (loop (+ k 1) depth))))))))))
 
 (define (general-value state name level scope)
   "RETURN: node, the value that '{name}' names in the section's entry for
@@ -1003,7 +1346,7 @@ standing there; #f, none."
                (entry  (and stated (builder-get stated name))))
           (and entry (cadddr entry))))))
 
-(define (overridden cursor begin-place entry-scope entry-path b path member file fault-box scope name-list pick)
+(define (overridden cursor begin-place entry-scope entry-path b path member file fault-box scope name-list pick form)
   "RETURN: unspecified. The entry beginning at 'begin-place' states the member
 'member' of 'b', at 'path', that a section applying overrides: the statement is
 read into nothing -- its faults remain faults -- and, where the member is
@@ -1015,7 +1358,7 @@ here it is read without a word, '{name}' standing for the general value."
          (applied (variation-applied (state-vary state)))
          (general (begin (go-to! cursor begin-place) (make-builder (position cursor) '() #f))))
     (set-state-discard! state (+ (state-discard state) 1))
-    (parse-entry cursor general file fault-box entry-scope entry-path #f (make-level general entry-path '()))
+    (parse-entry cursor general file fault-box entry-scope entry-path #f (make-level general entry-path '()) form)
     (set-state-discard! state (- (state-discard state) 1))
     (unless (hash-ref applied member)
       (hash-set! applied member #t)
@@ -1031,7 +1374,8 @@ here it is read without a word, '{name}' standing for the general value."
         (set-state-self-value! state (cons (last name-list) held))
         (set-state-mute! state (+ (state-mute state) 1))
         (parse-entry cursor b file (list '()) scope (cadr pick)
-                     (make-section path #f (cadr pick) (caddr pick) (cadddr pick) #f) (make-level b path '()))
+                     (make-section path #f (cadr pick) (caddr pick) (cadddr pick) #f) (make-level b path '())
+                     (list-ref pick 4))
         (set-state-mute! state (- (state-mute state) 1))
         (set-state-self-value! state #f)
         (set-state-around! state around)

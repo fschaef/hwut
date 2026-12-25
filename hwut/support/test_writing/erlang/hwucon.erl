@@ -38,8 +38,9 @@
 %% WHAT ONE READING OF A TEXT KNOWS about variants (README section 16).
 -record(st, {names = [],          %% the variants the text is read for, sorted
              apply_f = false,     %% the second reading: the picks stand
-             %% Member path -> {Place, BodyPath, Depth, Context}: for every member
-             %% that a section applying states a value of, the entry of the deepest.
+             %% Member path -> {Place, BodyPath, Depth, Context, Cell}: for every member
+             %% that a section applying states a value of, the entry of the deepest
+             %% -- and the cell it is, none where it is none.
              picks = #{},
              applied = #{},       %% the members whose pick stands
              seen = [], triggered = [],
@@ -52,6 +53,8 @@
              general_kind = #{},
              pending = [],        %% every key a section states: {Position, N, OwnerPath, Key, ObjectF}
              paths = #{},         %% AN OBJECT'S PATH IS A NUMBER: {Path, Name} -> Path
+             tables = 0,          %% the folded tables read
+             rows_seen = #{},     %% {Table, Member} of every row read: a row stands once
              around = [],         %% THE SECTIONS AROUND, innermost first: {Variant, AppliesF}
              self_value = none}). %% {Key, Node}, the general value of the key an entry is read in the place of
 
@@ -65,7 +68,15 @@
 %% (README H-71), newest first: {Variant, Place, BodyPath, Base}. 'hidden_f': its
 %% entries are not seen by one another -- a section read again for one that
 %% relates to it.
--record(body, {path = 0, owner = self, section = none, level = [], hidden_f = false}).
+%%
+%% A FOLDED TABLE (README H-85): 'form' says what the entries of the body ARE --
+%% {rows, Table, Cells, FaultF, ListF}, the rows of the table numbered 'Table':
+%% a cell per column, none for a column whose name is a fault; 'FaultF', the
+%% head holds one: no row is held to its count; 'ListF', the rows stand in a
+%% list, without names -- or what ONE entry is: {cell, Key, QuotedF}, a cell,
+%% which begins with its value, its key standing in the table's head. 'head':
+%% the rows of the table the entry being read opens.
+-record(body, {path = 0, owner = self, section = none, level = [], hidden_f = false, form = none, head = none}).
 
 -define(TRIPLE, <<"\"\"\"">>).
 -define(SUBSTITUTION_MESSAGE, "substitutions '${...}' do not exist here: a "
@@ -376,6 +387,8 @@ body_on(C, Terminator, Object, Outer, B) ->
             case peek(C) of
                 Terminator -> {finished(Object), skip(1, C)};
                 $} -> body(skip(1, fault(syntax, position(C), "unmatched '}'", C)), Terminator, Object, Outer, B);
+                $@ when element(1, B#body.form) == rows ->
+                      body(after_entry(C, table_section_refused(C, B#body.form), Terminator), Terminator, Object, Outer, B);
                 $@ -> {Level, C1} = parse_section(C, owner(Object, B), Scope, B),
                       body(after_entry(C, C1, Terminator), Terminator, Object, Outer, B#body{level = Level});
                 _  -> {Object1, C1} = case B#body.section of
@@ -396,7 +409,7 @@ owner(_, #body{owner = Owner})                  -> Owner.
 %%         first, a value of a section that applies is PICKED for its key where
 %%         no deeper section picks one.
 section_entry(C, Body, Scope, #body{section = Section} = B) ->
-    {Body1, C1} = parse_entry(noted(C, Body, Section), Body, Scope, B),
+    {Body1, C1} = parse_entry(noted(C, Body, Section, B#body.form), Body, Scope, B),
     case {Section#section.record_f, Body1#hwucon_object.entry_list} of
         {true, [#hwucon_entry{key = Key, node = Node} | Rest]}
           when Rest == Body#hwucon_object.entry_list, not is_record(Node, hwucon_object) ->
@@ -404,8 +417,9 @@ section_entry(C, Body, Scope, #body{section = Section} = B) ->
             #section{body_path = BodyPath, depth = Depth, context = Context} = Section,
             #st{picks = Picks} = St = C2#cursor.st,
             case Picks of
-                #{Member := {_, _, Deeper, _}} when Deeper >= Depth -> {Body1, C2};
-                _ -> {Body1, st(St#st{picks = Picks#{Member => {place(C), BodyPath, Depth, Context}}}, C2)}
+                #{Member := {_, _, Deeper, _, _}} when Deeper >= Depth -> {Body1, C2};
+                _ -> Cell = case B#body.form of {cell, _, _} = Form -> Form; _ -> none end,
+                     {Body1, st(St#st{picks = Picks#{Member => {place(C), BodyPath, Depth, Context, Cell}}}, C2)}
             end;
         _ -> {Body1, C1}
     end.
@@ -413,7 +427,13 @@ section_entry(C, Body, Scope, #body{section = Section} = B) ->
 %% RETURN: cursor, with the key of the section's entry here noted. ONE MISTAKE,
 %%         ONE FAULT: a key stated twice in the section, a path ('a.b') or
 %%         'given' -- refused as written -- is not checked against the object too.
-noted(#cursor{st = #st{mute = 0, pending = Pending} = St} = C, Body, #section{owner_path = OwnerPath}) ->
+%%         'Form': what the entry is -- a cell, a row of a table, none of both.
+noted(#cursor{st = #st{mute = 0}} = C, Body, Section, {cell, Key, QuotedF}) ->
+    case key_refused(Key, not QuotedF, Body) of
+        true  -> C;
+        false -> pending(C, Section, Key, peek(C) == ${)
+    end;
+noted(#cursor{st = #st{mute = 0}} = C, Body, Section, Form) ->
     BareF = peek(C) =/= $",
     case parse_key(C) of
         {none, _} -> C;
@@ -423,19 +443,33 @@ noted(#cursor{st = #st{mute = 0, pending = Pending} = St} = C, Body, #section{ow
             C2 = C1#cursor{ic = gap_end(C1#cursor.text, C1#cursor.ic)},
             LostF    = C2#cursor.ic =/= blank_end(C1#cursor.text, C1#cursor.ic)
                        andalso peek(C2) =/= $: andalso peek(C2) =/= ${,
-            RefusedF = LostF orelse lists:keymember(Key, #hwucon_entry.key, Body#hwucon_object.entry_list)
-                       orelse (BareF andalso (dotted_f(Key) orelse Key == <<"given">>)),
-            case RefusedF of
+            case LostF orelse key_refused(Key, BareF, Body) of
                 true  -> C;
                 false ->
-                    C3 = case peek(C2) of
-                             $: -> C2#cursor{ic = gap_end(C2#cursor.text, C2#cursor.ic + 1)};
-                             _  -> C2
+                    %  The columns of a table are passed over, without a word.
+                    Ch = case Form == none andalso peek(C2) == $[ of
+                             true  -> element(2, parse_head(C2, <<>>));
+                             false -> C2
                          end,
-                    st(St#st{pending = [{position(C), length(Pending), OwnerPath, Key, peek(C3) == ${} | Pending]}, C)
+                    C3 = case peek(Ch) of
+                             $: -> Ch#cursor{ic = gap_end(Ch#cursor.text, Ch#cursor.ic + 1)};
+                             _  -> Ch
+                         end,
+                    pending(C#cursor{foreign_line = C3#cursor.foreign_line}, Section, Key, Form =/= none orelse peek(C3) == ${)
             end
     end;
-noted(C, _, _) -> C.
+noted(C, _, _, _) -> C.
+
+%% RETURN: true, the key of a section's entry is not checked against the object:
+%%         it is stated twice in the section, or is a path or 'given', bare.
+key_refused(Key, BareF, Body) ->
+    lists:keymember(Key, #hwucon_entry.key, Body#hwucon_object.entry_list)
+    orelse (BareF andalso (dotted_f(Key) orelse Key == <<"given">>)).
+
+%% RETURN: cursor, with 'Key' noted as one the section states, an object's where
+%%         'ObjectF' says so.
+pending(#cursor{st = #st{pending = Pending} = St} = C, #section{owner_path = OwnerPath}, Key, ObjectF) ->
+    st(St#st{pending = [{position(C), length(Pending), OwnerPath, Key, ObjectF} | Pending]}, C).
 
 %% RETURN: cursor, behind the blanks here.
 blank_skipped(#cursor{text = Text, ic = Ic} = C) -> C#cursor{ic = blank_end(Text, Ic)}.
@@ -544,6 +578,10 @@ unfinished(#hwucon_object{entry_list = Entries} = Object) ->
 %% RETURN: {Object, Cursor}, one 'key: value' pair parsed into 'Object' (the
 %%         body's, built reversed); a fault recovers at the next line. 'Scope' is
 %%         what is seen from here, 'B' where the entry stands.
+parse_entry(C0, Object, Scope, #body{form = {cell, Key, QuotedF}} = B) ->
+    %  A CELL of a folded table: its key stands in the table's head, its value
+    %  here. All else about it is an entry's affair (README H-86).
+    stated(Key, position(C0), QuotedF, C0, C0, Object, Scope, B);
 parse_entry(C0, Object, Scope, #body{section = Section, path = AtPath} = B) ->
     KeyPosition = position(C0),
     QuotedF     = peek(C0) == $",
@@ -564,29 +602,68 @@ parse_entry(C0, Object, Scope, #body{section = Section, path = AtPath} = B) ->
             {ForeignF, C2} = step_foreign(blank_skipped(C1)),
             #st{around = Around, discard = Discard} = C2#cursor.st,
             VariantsF = Key == <<"variants">> andalso not QuotedF,
-            BinderF   = peek(C2) == $: orelse peek(C2) == ${ orelse VariantsF andalso peek(C2) == $[,
+            BinderF   = peek(C2) == $: orelse peek(C2) == ${
+                        orelse (peek(C2) == $[ andalso (QuotedF orelse Key =/= <<"given">>)),
             Bound = if
                         ForeignF, not BinderF -> {stop, skip_entry("}", C2)};
                         VariantsF             -> true;
-                        true                  -> binder(Key, KeyCol, C2)
+                        true                  -> table_binder(Key, QuotedF, KeyCol, B#body.form, C2)
                     end,
             case Bound of
                 true ->
                     TopF = AtPath == 0 andalso Section == none andalso Around == [] andalso Discard == 0,
                     {Object, declaration(C2, KeyPosition, TopF)};
-                {stop, C3} -> {Object, C3};
-                {ok, C3} ->
-                    case path_of(Key, QuotedF) of
-                        error ->
-                            {Object, skip_entry("}", fault(syntax, KeyPosition,
-                                                     ["'", Key, "' is no path: a name is missing beside a dot"], C3))};
-                        Path when Section =/= none, length(Path) > 1 orelse (Key == <<"given">> andalso not QuotedF) ->
-                            {Object, skip_entry("}", fault(syntax, KeyPosition, section_path_message(Key, Path), C3))};
-                        Path ->
-                            Entry = {Key, KeyPosition, QuotedF, {place(C0), Scope, AtPath, []}},
-                            entry_path(Path, Object, true, Scope, Entry, B, C3)
-                    end
+                {stop, C3}     -> {Object, C3};
+                {ok, C3}       -> stated(Key, KeyPosition, QuotedF, C0, C3, Object, Scope, B);
+                {ok, C3, Head} -> stated(Key, KeyPosition, QuotedF, C0, C3, Object, Scope, B#body{head = Head})
             end
+    end.
+
+%% RETURN: {Object, Cursor}, 'Object' with what the key 'Key' states: its value
+%%         begins at 'C3', its entry began at 'C0'.
+stated(Key, KeyPosition, QuotedF, C0, C3, Object, Scope, #body{section = Section, path = AtPath} = B) ->
+    case path_of(Key, QuotedF) of
+        error ->
+            {Object, skip_entry("}", fault(syntax, KeyPosition,
+                                     ["'", Key, "' is no path: a name is missing beside a dot"], C3))};
+        Path when Section =/= none, length(Path) > 1 orelse (Key == <<"given">> andalso not QuotedF) ->
+            {Object, skip_entry("}", fault(syntax, KeyPosition, section_path_message(Key, Path), C3))};
+        Path ->
+            Entry = {Key, KeyPosition, QuotedF, {place(C0), Scope, AtPath, []}},
+            entry_path(Path, Object, true, Scope, Entry, B, C3)
+    end.
+
+%% RETURN: as 'binder' -- and {ok, Cursor, Rows}, the key is bound and the
+%%         columns of A FOLDED TABLE stood behind it (README H-85). 'Form': the
+%%         entry is a row of a table, which is written '<name>: [ ... ]'.
+table_binder(Key, QuotedF, KeyCol, {rows, _, _, _, _}, C) ->
+    case peek(C) of
+        $: ->
+            case binder(Key, KeyCol, C) of
+                {ok, C1} ->
+                    case peek(C1) of
+                        $[ -> {ok, C1};
+                        _  -> {stop, skip_block("}", fault(syntax, position(C1),
+                                                         "a row of a table is written '[ ... ]', a cell per column", C1))}
+                    end;
+                Stop -> Stop
+            end;
+        _ ->
+            Written = case QuotedF of true -> ["\"", Key, "\""]; false -> Key end,
+            {stop, skip_block("}", fault(syntax, position(C), ["a row of a table is written '", Written, ": [ ... ]'"], C))}
+    end;
+table_binder(Key, QuotedF, KeyCol, _, C) ->
+    case peek(C) == $[ andalso (QuotedF orelse Key =/= <<"given">>) of
+        true ->
+            case parse_head(C, Key) of
+                {none, C1} -> {stop, skip_entry("}", C1)};
+                {Head, C1} ->
+                    case binder(Key, KeyCol, C1) of
+                        {ok, C2} -> {ok, C2, Head};
+                        Stop     -> Stop
+                    end
+            end;
+        false -> binder(Key, KeyCol, C)
     end.
 
 %% RETURN: {ok, Cursor} at the value, the key bound by ':' or a brace;
@@ -724,8 +801,12 @@ final_member(<<"given">>, Object, _, Scope, {_, KeyPosition, false, _}, #body{pa
             {Object, fault(syntax, KeyPosition, "'given' holds the keys that templates and expressions "
                                                 "name; it is written 'given { ... }'", C1)}
     end;
-final_member(Name, Object, BuildingF, Scope0, {Key, KeyPosition, _, _}, #body{path = Member, section = Section} = B, GeneralF, C0) ->
-    BraceF   = peek(C0) == ${,
+final_member(Name, Object, BuildingF, Scope0, {Key, KeyPosition, _, _},
+             #body{path = Member, section = Section, form = Form, head = Head} = B, GeneralF, C0) ->
+    RowF     = is_tuple(Form) andalso element(1, Form) == rows,
+    CellF    = is_tuple(Form) andalso element(1, Form) == cell,
+    %  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+    BraceF   = peek(C0) == ${ orelse RowF,
     Standing = lists:keyfind(Name, #hwucon_entry.key, Object#hwucon_object.entry_list),
     Stands   = case Standing of #hwucon_entry{node = #hwucon_object{} = O} -> O; _ -> none end,
     Refused  = fun(C1) -> {Object, fault(syntax, KeyPosition,
@@ -736,18 +817,33 @@ final_member(Name, Object, BuildingF, Scope0, {Key, KeyPosition, _, _}, #body{pa
     Kind     = fun(ObjectF, C1) when GeneralF -> general_kind(Member, case ObjectF of true -> object; false -> value end, C1);
                   (_, C1)                     -> C1
                end,
-    {Scope, C} = case Section of
+    {Scope, Cs} = case Section of
                      none -> {Scope0, C0};
                      _    -> {[{self, Name, general_value(Name, owner(Object, B), Scope0, C0)} | Scope0],
                               st((C0#cursor.st)#st{self_value = none}, C0)}
                  end,
+    %  THE OBJECT THAT BEGINS AT THE CURSOR, read by the form it is written in --
+    %  'Into' new: a new one.
+    Open = fun(Cx0, Into0, Bx) ->
+                   Cx   = skip(1, Cx0),
+                   Into = case Into0 of new -> #hwucon_object{position = position(Cx)}; _ -> Into0 end,
+                   case RowF of
+                       true  -> row(Cx, Form, Into, Scope, Bx);
+                       false -> body(Cx, $}, Into, Scope, Bx#body{form = Head})
+                   end
+           end,
+    {Twice, C} = row_stated(Form, Member, Cs),
     if
+        Twice ->
+            %  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+            {Object1, C1} = Refused(C),
+            {Object1, skip_block("}", C1)};
         Section =/= none, BraceF ->
             %  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
             %  its name (ruled 2026-12-21): read as a section of that object.
             {OwnerPath, C1} = child(Section#section.owner_path, {k, Name}, C),
             Into = case Stands of none -> #hwucon_object{position = KeyPosition}; _ -> unfinished(Stands) end,
-            {Into1, C2} = body(skip(1, C1), $}, Into, Scope,
+            {Into1, C2} = Open(C1, Into,
                                #body{path = Member, owner = {none, OwnerPath},
                                      section = Section#section{owner_path = OwnerPath, body_path = Member}}),
             case Standing of
@@ -757,10 +853,16 @@ final_member(Name, Object, BuildingF, Scope0, {Key, KeyPosition, _, _}, #body{pa
             end;
         BraceF, Stands =/= none ->
             %  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-            {Child1, C1} = body(skip(1, Kind(true, C)), $}, unfinished(Stands), Scope, #body{path = Member}),
+            {Child1, C1} = Open(Kind(true, C), unfinished(Stands), #body{path = Member}),
             {replaced(Name, Child1, Object), C1};
         true ->
-            case parse_value(Kind(BraceF orelse Stands =/= none, C), false, Scope, Member) of
+            Ck   = Kind(BraceF orelse Stands =/= none, C),
+            Read = if
+                       Head =/= none, not BraceF -> row_list(Ck, Head, Scope, Member);
+                       Head =/= none; RowF       -> Open(Ck, new, #body{path = Member});
+                       true                      -> parse_value(Ck, CellF, Scope, Member)
+                   end,
+            case Read of
                 %  The value parser has recovered already (line skipped or
                 %  cursor at the fault); a second skip here would eat the
                 %  NEXT line.
@@ -768,6 +870,291 @@ final_member(Name, Object, BuildingF, Scope0, {Key, KeyPosition, _, _}, #body{pa
                 {Node, C1} when Standing == false -> New(Node, Kind(is_record(Node, hwucon_object), C1));
                 {Node, C1}                      -> Refused(Kind(is_record(Node, hwucon_object), C1))
             end
+    end.
+
+%% ------------------------------------------------------------ folded tables
+%% RETURN: {true, Cursor}, the member at 'Member' was read as a row of the table
+%%         of 'Form' before; {false, Cursor}, it was not, and is noted -- or the
+%%         entry is no row, or is read into nothing.
+row_stated({rows, Table, _, _, _}, Member, #cursor{st = #st{discard = 0, rows_seen = Seen} = St} = C) ->
+    case Seen of
+        #{{Table, Member} := _} -> {true, C};
+        _                       -> {false, st(St#st{rows_seen = Seen#{{Table, Member} => true}}, C)}
+    end;
+row_stated(_, _, C) -> {false, C}.
+
+%% RETURN: {Rows, Cursor}, the columns of the folded table 'Key', the cursor on
+%%         the '{' or ':' that opens its rows; {none, Cursor}, no table stands
+%%         here (fault recorded). A column is a key, written as a key. A COLUMN
+%%         THAT IS NONE is a fault, and the rows are read all the same: one
+%%         mistake, one fault. Its faults are said only where rows follow:
+%%         '[ 1, 2 ]' behind a key is a list whose ':' was forgotten.
+parse_head(#cursor{faults = Said} = C0, Key) ->
+    head_columns(skip(1, C0#cursor{faults = []}), Key, Said, [], []).
+
+head_columns(C0, Key, Said, Cells, Columns) ->
+    case step_foreign(skip_blank(C0)) of
+        {true, C}  -> head_columns(C, Key, Said, Cells, Columns);
+        {false, C} ->
+            case {at_end(C), peek(C)} of
+                {true, _} ->
+                    {none, fault(syntax, position(C), ["unterminated columns of '", Key, "': ']' missing"], C#cursor{faults = Said})};
+                {_, $]} -> head_end(skip(1, C), Key, Said, lists:reverse(Cells));
+                {_, First} ->
+                    Position = position(C),
+                    QuotedF  = First == $",
+                    case parse_key(C) of
+                        {none, C1} -> head_columns(skip_entry("]", C1), Key, Said, [none | Cells], Columns);
+                        {Name, C1} ->
+                            C2   = after_cell(C1, "a column", false),
+                            Path = case QuotedF of true -> [Name]; false -> binary:split(Name, <<".">>, [global]) end,
+                            case column_refused(Name, Path, QuotedF, Columns) of
+                                none    -> head_columns(C2, Key, Said, [{cell, Name, QuotedF} | Cells], Columns ++ [{Name, Path}]);
+                                Message -> head_columns(fault(syntax, Position, Message, C2), Key, Said, [none | Cells], Columns)
+                            end
+                    end
+            end
+    end.
+
+head_end(#cursor{text = Text, ic = Ic} = C0, Key, Said, Cells) ->
+    K0 = blank_end(Text, Ic),
+    C  = C0#cursor{ic = K0},
+    At = fun(I) -> case Text of <<_:I/binary, B, _/binary>> -> B; _ -> none end end,
+    K  = case At(K0) of $: -> blank_end(Text, K0 + 1); $[ -> byte_size(Text); _ -> K0 end,
+    case At(K) of
+        Opener when Opener == ${; Opener == $[ ->
+            C1 = case Cells of [] -> fault(syntax, position(C), "a table has a column", C); _ -> C end,
+            #cursor{faults = Found, st = #st{tables = N} = St} = C1,
+            {{rows, N + 1, Cells, Found =/= [], Opener == $[}, st(St#st{tables = N + 1}, C1#cursor{faults = Found ++ Said})};
+        _ ->
+            {none, fault(syntax, position(C), ["behind the columns of '", Key, "' stand its rows, '{' or ': ['; a list is written '",
+                                               Key, ": [ ... ]'"], C#cursor{faults = Said})}
+    end.
+
+%% RETURN: iodata, why the key 'Name', the path 'Path', is no column beside
+%%         'Columns' -- {Name, Path} each, in the order written; none, it is one.
+column_refused(Name, [First | _] = Path, QuotedF, Columns) ->
+    Begins = fun(Longer, Shorter) -> lists:prefix(Shorter, Longer) end,
+    Leading = [Column || {_, P} = Column <- Columns, Begins(P, Path)],
+    Shorter = lists:keysort(1, [{length(P), Other} || {Other, P} <- Columns, Begins(Path, P)]),
+    Same    = fun(Other) -> ["column '", Name, "' and column '", Other, "' state the same member"] end,
+    if
+        not QuotedF, First == <<"given">>; not QuotedF, First == <<"variants">>; not QuotedF, First == <<"include">> ->
+            ["'", Name, "' is no column; a key of that name carries quotes: \"", Name, "\""];
+        true ->
+            case {lists:member(<<>>, Path), lists:keymember(Path, 2, Columns), Leading, Shorter} of
+                {true, _, _, _}             -> ["'", Name, "' is no path: a name is missing beside a dot"];
+                {_, true, _, _}             -> ["column '", Name, "' stands twice"];
+                %  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none
+                %  does, the one whose path is the shortest beginning of it.
+                {_, _, [{Other, _} | _], _} -> Same(Other);
+                {_, _, _, [{_, Other} | _]} -> Same(Other);
+                _                           -> none
+            end
+    end.
+
+%% RETURN: cursor, past what follows a cell -- or a column, a row: 'What' -- on
+%%         its line: a fault where something stands there that is no ',',
+%%         comment or ']', the junk stepped over. 'BraceF': a '}' may stand
+%%         there, it is its owner's.
+after_cell(C1, What, BraceF) ->
+    Found = rest_free(C1, $]),
+    case step_foreign(C1) of
+        {true, C2} ->
+            case rest_free(C2, $]) of
+                none               -> C2;
+                <<"}">> when BraceF -> C2;
+                _                  -> skip_unquoted(C2)
+            end;
+        _ ->
+            case Found of
+                none               -> C1;
+                <<"}">> when BraceF -> C1;
+                _ ->
+                    C2 = separator_fault(C1, What, Found),
+                    skip_unquoted(C2#cursor{ic = blank_end(C2#cursor.text, C2#cursor.ic)})
+            end
+    end.
+
+%% RETURN: {List, Cursor}, the rows of a folded table up to ']', an object each.
+%%         The cursor stands on the '['.
+row_list(C0, Rows, Scope, Path) -> row_items(skip(1, C0), Rows, position(C0), [], 0, Scope, Path).
+
+row_items(C0, Rows, Position, Items, N, Scope, Path) ->
+    case step_foreign(skip_blank(C0)) of
+        {true, C}  -> row_items(C, Rows, Position, Items, N, Scope, Path);
+        {false, C} ->
+            Done = fun(Cx) -> {#hwucon_list{position = Position, item_list = lists:reverse(Items)}, Cx} end,
+            case {at_end(C), peek(C)} of
+                {true, _} -> Done(fault(syntax, position(C), "unterminated table: ']' missing", C));
+                {_, $}}   -> Done(fault(syntax, position(C), "unterminated table: ']' missing before '}'", C));
+                {_, $]}   -> Done(skip(1, C));
+                {_, $@}   -> row_items(table_section_refused(C, Rows), Rows, Position, Items, N, Scope, Path);
+                {_, $[}   ->
+                    C1 = skip(1, C),
+                    {Member, Cm}  = child(Path, {i, N}, C1),
+                    {Row, C2}     = row(Cm, Rows, #hwucon_object{position = position(C1)}, Scope, #body{path = Member}),
+                    C3 = case at_end(C2) orelse (C2#cursor.ic == 0 andalso C2#cursor.il > C1#cursor.il) of
+                             true  -> C2;
+                             false ->
+                                 case {rest_free(C2, $]), foreign_at(C2#cursor.text, blank_end(C2#cursor.text, C2#cursor.ic))} of
+                                     {none, _}        -> C2;
+                                     {<<"}">>, _}     -> C2;
+                                     {Found, none}    ->
+                                         Cf = separator_fault(C2, "a row", Found),
+                                         skip_unquoted(Cf#cursor{ic = blank_end(Cf#cursor.text, Cf#cursor.ic)});
+                                     _                -> C2
+                                 end
+                         end,
+                    row_items(C3, Rows, Position, [Row | Items], N + 1, Scope, Path);
+                _ ->
+                    Cf = fault(syntax, position(C), "a row of a table is written '[ ... ]', a cell per column", C),
+                    row_items(skip_block("]", Cf), Rows, Position, Items, N, Scope, Path)
+            end
+    end.
+
+%% RETURN: {Object, Cursor}, 'Object' -- built reversed -- with the cells up to
+%%         ']' as the members the columns name. The cursor stands behind the
+%%         '['. A CELL IS READ BY 'parse_entry', its column as the key: only so
+%%         does a variant reach it (README H-86). 'B': where the row stands, as
+%%         a body's.
+row(C0, {rows, _, _, FaultF, _} = Rows, Object, Outer, B) ->
+    {Line, Column} = position(C0),
+    row_on(C0, Rows, Object, Outer, B, {Line, Column - 1}, 0, FaultF, C0#cursor.il).
+
+%% 'N' cells are read; 'FaultF': the count is not held against the row; 'Line':
+%% the line of the cell read last.
+row_on(C0, {rows, _, Cells, HeadFaultF, _} = Rows, Object, Outer, B, Begin, N, FaultF, Line) ->
+    case step_foreign(skip_blank(C0)) of
+        {true, C}  -> row_on(C, Rows, Object, Outer, B, Begin, N, FaultF, Line);
+        {false, C} ->
+            Ended = fun(Cx, Fx) ->
+                            Lacking = case N < length(Cells) andalso not Fx of
+                                          true  -> joined([["'", Key, "'"] || {cell, Key, _} <- lists:nthtail(N, Cells)], ", ");
+                                          false -> none
+                                      end,
+                            case Lacking of
+                                none -> {finished(Object), Cx};
+                                _    -> {finished(Object), fault(syntax, Begin, ["the row lacks ", Lacking,
+                                                                                 "; a cell that holds nothing is written 'null'"], Cx)}
+                            end
+                    end,
+            case peek(C) of
+                $] -> Ended(skip(1, C), FaultF);
+                _  ->
+                    LostF = C#cursor.il > Line andalso row_begins(C, FaultF orelse N >= length(Cells)),
+                    case at_end(C) orelse peek(C) == $} orelse LostF of
+                        true ->
+                            %  THE NEXT ROW, or what holds the table, begins: the ']'
+                            %  is missing -- said once, and never where a fault ate it.
+                            C1 = case LostF andalso FaultF andalso not HeadFaultF of
+                                     true  -> C;
+                                     false -> fault(syntax, Begin, "unterminated row: ']' missing", C)
+                                 end,
+                            Ended(case LostF of true -> go_to({C1#cursor.il, 0}, C1); false -> C1 end, true);
+                        false ->
+                            {Object1, C1} = cell(C, Rows, Object, Outer, B, N, FaultF),
+                            C2 = if
+                                     C1#cursor.il == C#cursor.il, C1#cursor.ic == C#cursor.ic -> skip(1, C1);
+                                     C1#cursor.faults =:= C#cursor.faults ->
+                                         case at_end(C1) of true -> C1; false -> after_cell(C1, "a cell", true) end;
+                                     true -> C1
+                                 end,
+                            row_on(C2, Rows, Object1, Outer, B, Begin, N + 1,
+                                   FaultF orelse C2#cursor.faults =/= C#cursor.faults, C#cursor.il)
+                    end
+            end
+    end.
+
+%% RETURN: {Object, Cursor}, 'Object' with the cell at the cursor, the 'N'+1st of
+%%         its row, read.
+cell(C, {rows, _, Cells, _, _} = Rows, Object, Outer, B, N, FaultF) ->
+    Scope = [Object | Outer],
+    Cell  = case N < length(Cells) of true -> lists:nth(N + 1, Cells); false -> none end,
+    case {peek(C), Cell} of
+        {$@, _} -> {Object, table_section_refused(C, Rows)};
+        {_, none} ->
+            C1 = case N >= length(Cells) andalso not FaultF of
+                     true  -> fault(syntax, position(C), ["the row has more cells than the table columns (",
+                                                          integer_to_list(length(Cells)), ")"], C);
+                     false -> C
+                 end,
+            %  What stands in no column is read into nothing, without a word.
+            {_, C2} = parse_value(C1, true, Scope, 0),
+            {Object, C2#cursor{faults = C1#cursor.faults}};
+        _ when B#body.section == none -> parse_entry(C, Object, Scope, B#body{form = Cell});
+        _                             -> section_entry(C, Object, Scope, B#body{form = Cell})
+    end.
+
+%% RETURN: true, what begins at the cursor is the table's next row and no cell:
+%%         'key: [' -- or a bare '[' where 'BareF' says that no cell is due:
+%%         behind a fault, behind the last column; false, else.
+row_begins(C, BareF) ->
+    case peek(C) of
+        $[  -> BareF;
+        eof -> false;
+        $\n -> false;
+        B when B == $]; B == $}; B == $@; B == $$; B == $!; B == $~; B == ${ -> false;
+        _ ->
+            case parse_key(C) of
+                {none, _} -> false;
+                {_, #cursor{text = Text, ic = Ic}} ->
+                    K = blank_end(Text, Ic),
+                    case Text of
+                        <<_:K/binary, $:, _/binary>> ->
+                            J = blank_end(Text, K + 1),
+                            case Text of <<_:J/binary, $[, _/binary>> -> true; _ -> false end;
+                        _ -> false
+                    end
+            end
+    end.
+
+%% RETURN: cursor, past a variant section that stands inside the folded table
+%%         'Rows': a fault that names the form that adapts it (README H-86).
+table_section_refused(#cursor{text = Text, ic = Ic} = C, {rows, _, _, _, ListF}) ->
+    <<_:Ic/binary, $@, Rest/binary>> = Text,
+    Named = [$@, binary:part(Rest, 0, section_named_n(Rest, 0))],
+    Message = case ListF of
+                  true  -> ["a table holds rows only; a variant adapts the list of rows from outside, as a whole: '",
+                            Named, " { <table> [ ... ]: [ ... ] }'"];
+                  false -> ["a table holds rows only; a variant adapts a cell from outside: '",
+                            Named, " { <table> { <row> { <column>: ... } } }'"]
+              end,
+    skip_block("}]", fault(syntax, position(C), Message, C)).
+
+section_named_n(<<B, Rest/binary>>, N) when B >= $A, B =< $Z; B >= $0, B =< $9; B == $_; B == $. -> section_named_n(Rest, N + 1);
+section_named_n(_, N) -> N.
+
+%% RETURN: cursor, past what is left of a faulty entry as 'skip_entry' steps --
+%%         and past the '{ }' and '[ ]' it opens, over as many lines as they
+%%         take, texts and comments passed over.
+skip_block(CloserSet, C) -> skip_block(CloserSet, 0, C).
+
+skip_block(CloserSet, Depth, #cursor{text = Text, ic = Ic} = C) ->
+    case at_end(C) of
+        true  -> C;
+        false ->
+            case block_end(Text, Ic, Depth, CloserSet) of
+                {at, K}                  -> C#cursor{ic = K};
+                {line, D} when D =< 0    -> skip_line(C);
+                {line, D}                -> skip_block(CloserSet, D, skip_line(C))
+            end
+    end.
+
+block_end(Text, K, Depth, _) when K >= byte_size(Text) -> {line, Depth};
+block_end(Text, K, Depth, CloserSet) ->
+    case Text of
+        <<_:K/binary, "#", _/binary>>  -> {line, Depth};
+        <<_:K/binary, "//", _/binary>> -> {line, Depth};
+        <<_:K/binary, $", _/binary>>   -> block_end(Text, string_end(Text, K + 1), Depth, CloserSet);
+        <<_:K/binary, B, _/binary>> when B == ${; B == $[ -> block_end(Text, K + 1, Depth + 1, CloserSet);
+        <<_:K/binary, B, _/binary>> when B == $}; B == $] ->
+            case Depth == 0 andalso lists:member(B, CloserSet) of
+                true  -> {at, K};
+                false -> block_end(Text, K + 1, Depth - 1, CloserSet)
+            end;
+        <<_:K/binary, $,, _/binary>> when Depth =< 0 -> {at, K};
+        _ -> block_end(Text, K + 1, Depth, CloserSet)
     end.
 
 %% RETURN: Node, the value that '{Name}' names in the section's entry for 'Name'
@@ -795,11 +1182,11 @@ stated_value(Name, #hwucon_object{entry_list = Entries}) ->
 %%         sees the variant's value (README H-73). Its faults were said where the
 %%         section stands; here it is read without a word, '{name}' standing for
 %%         the general value.
-overridden({PickPlace, BodyPath, Depth, Context}, Member, Object, BuildingF, Scope, {_, _, _, {Place, Scope0, Path0, Followed}}, B, C0) ->
+overridden({PickPlace, BodyPath, Depth, Context, PickCell}, Member, Object, BuildingF, Scope, {_, _, _, {Place, Scope0, Path0, Followed}}, B, C0) ->
     C1 = go_to(Place, C0),
     #st{discard = Discard} = St1 = C1#cursor.st,
     {General, C2} = parse_entry(st(St1#st{discard = Discard + 1}, C1), #hwucon_object{position = position(C1)}, Scope0,
-                                #body{path = Path0}),
+                                #body{path = Path0, form = B#body.form}),
     #st{applied = Applied} = St2 = (C2#cursor.st)#st{discard = Discard},
     case Applied of
         #{Member := _} -> {Object, st(St2, C2)};
@@ -812,7 +1199,8 @@ overridden({PickPlace, BodyPath, Depth, Context}, Member, Object, BuildingF, Sco
                            self_value = {hd(Followed), Held}}, go_to(PickPlace, C2)),
             Section = #section{owner_path = B#body.path, body_path = BodyPath, depth = Depth, context = Context, record_f = false},
             Built   = case BuildingF of true -> Object; false -> unfinished(Object) end,
-            {Built1, C4} = parse_entry(C3, Built, Scope, #body{path = BodyPath, owner = {Object, B#body.path}, section = Section}),
+            {Built1, C4} = parse_entry(C3, Built, Scope, #body{path = BodyPath, owner = {Object, B#body.path}, section = Section,
+                                                               form = PickCell}),
             C5 = go_to(place(C2), C4#cursor{faults = C2#cursor.faults}),
             {case BuildingF of true -> Built1; false -> finished(Built1) end,
              st((C5#cursor.st)#st{around = Around, mute = Mute, self_value = none}, C5)}

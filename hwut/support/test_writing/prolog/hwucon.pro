@@ -180,7 +180,8 @@ refuse(Format, Args) :- format(string(M), Format, Args), throw(hwucon_refused(M)
        names      the variants the text is read for
        apply      true in the second reading: the picks stand
        picks      for every member that a section applying states a value of, the
-                  entry of the deepest: pick(Rest, BodyPath, Depth, Context)
+                  entry of the deepest: pick(Rest, BodyPath, Depth, Context, Cell),
+                  Cell the cell it is, or none
        applied    the members whose pick stands
        seen, triggered
        declared   by the tables handed in, then by the text
@@ -196,16 +197,28 @@ refuse(Format, Args) :- format(string(M), Format, Args), throw(hwucon_refused(M)
        self       the general value of the key an entry is read in the place of:
                   Key-Node, or none
        foreign    the line whose foreign character the entry read has named
-                  (H-83), or none                                               */
+                  (H-83), or none
+       tables     the folded tables read
+       rows       Table-Member of every row read: a row stands once
+
+   A FOLDED TABLE (README H-85). What the entries of a body ARE: rows(Id, Cells,
+   Fault, List), the rows of the table numbered Id -- a cell per column, 'none'
+   for a column whose name is a fault; Fault, the head holds one: no row is held
+   to its count; List, the rows stand in a list, without names. What ONE entry is:
+   cell(Key, Quoted), a cell, which begins with its value, its key standing in
+   the table's head. 'none': an entry as written.                               */
 reading_state(Names, Apply, Picks, Paths, Declared,
-              st(Names, Apply, Picks, [], [], [], Declared, none, 0, 0, General, [], Paths, [], none, none)) :-
+              st(Names, Apply, Picks, [], [], [], Declared, none, 0, 0, General, [], Paths, [], none, none, 0, [])) :-
     empty_assoc(General).
 
 st_field(names, 1).    st_field(apply, 2).      st_field(picks, 3).     st_field(applied, 4).
 st_field(seen, 5).     st_field(triggered, 6).  st_field(declared, 7).  st_field(own, 8).
 st_field(discard, 9).  st_field(mute, 10).      st_field(general, 11).  st_field(pending, 12).
 st_field(paths, 13).   st_field(around, 14).    st_field(self, 15).
-st_field(foreign, 16).
+st_field(foreign, 16).  st_field(tables, 17).   st_field(rows, 18).
+
+is_rows(X) :- nonvar(X), X = rows(_, _, _, _).
+is_cell(X) :- nonvar(X), X = cell(_, _).
 
 get_st(St, Field, V) :- st_field(Field, I), !, arg(I, St, V).
 state(ctx(_, _, _, St), Field, V) :- get_st(St, Field, V0), V = V0.
@@ -549,14 +562,20 @@ body_into(Term, Ctx, Outer, Path, B, F0, F) --> body_of(Term, Ctx, Outer, Path, 
 %           BodyPath, Depth, Context, Record), or an object inside one, which
 %           adapts the members of the general object of its name.
 body_of(Term, Ctx, Outer, Path, B, Owner, Section, F0, F) -->
-    body_loop(Term, Ctx, [B|Outer], Path, B, Owner, Section, [], F0, F).
+    body_as(none, Term, Ctx, Outer, Path, B, Owner, Section, F0, F).
+
+%   body_as(+Form, +Terminator, +Ctx, +Outer, +Path, +Obj, +Owner, +Section, F0, F)//
+%   RETURN: as 'body_of', where 'Form' says what the entries are: the rows of a
+%           folded table, or, none, entries as written.
+body_as(Form, Term, Ctx, Outer, Path, B, Owner, Section, F0, F) -->
+    body_loop(Form, Term, Ctx, [B|Outer], Path, B, Owner, Section, [], F0, F).
 
 %   'Level': THE SECTIONS OF THIS LEVEL (README H-71), newest first:
 %   stands(Variant, Rest, BodyPath, Base), Base the section it relates to.
-body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F00, F) -->
+body_loop(Form, Term, Ctx, Scope, Path, B, Owner, Section, Level, F00, F) -->
     skip_blank, step_foreign(Ctx, Foreign, F00, F0), peek(C),
     (   { Foreign == true }
-    ->  body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F0, F)
+    ->  body_loop(Form, Term, Ctx, Scope, Path, B, Owner, Section, Level, F0, F)
     ;   { C == end }
     ->  (   { Term == none } -> { F0 = F }
         ;   fault_at(Ctx, syntax, "unterminated object: '}' missing", [], F0, F)
@@ -565,11 +584,12 @@ body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F00, F) -->
     ->  skip(1), { F0 = F }
     ;   { C == 0'} }
     ->  fault_at(Ctx, syntax, "unmatched '}'", [], F0, F1), skip(1),
-        body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F1, F)
+        body_loop(Form, Term, Ctx, Scope, Path, B, Owner, Section, Level, F1, F)
     ;   here(R0),
-        (   { C == 0'@ } -> variant_section(Ctx, Scope, Owner, Path, Level, Level1, F0, F1)
-        ;   { Section == none } -> entry(Ctx, Scope, B, Path, none, Owner, F0, F1), { Level1 = Level }
-        ;   section_entry(Ctx, Scope, Section, Path, Owner, F0, F1), { Level1 = Level }
+        (   { C == 0'@, is_rows(Form) } -> table_section_refused(Ctx, Form, F0, F1), { Level1 = Level }
+        ;   { C == 0'@ } -> variant_section(Ctx, Scope, Owner, Path, Level, Level1, F0, F1)
+        ;   { Section == none } -> entry_as(Form, Ctx, Scope, B, Path, none, Owner, F0, F1), { Level1 = Level }
+        ;   section_entry(Form, Ctx, Scope, Section, Path, Owner, F0, F1), { Level1 = Level }
         ),
         here(R1),
         (   { R1 == [] ; moved_to_next_line(R0, R1) }
@@ -584,48 +604,72 @@ body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F00, F) -->
             ),
             { state(Ctx, mute, 0) -> set_state(Ctx, foreign, none) ; true }
         ),
-        body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level1, F2, F)
+        body_loop(Form, Term, Ctx, Scope, Path, B, Owner, Section, Level1, F2, F)
     ).
 
-%   section_entry(+Ctx, +Scope, +Section, +Path, +Owner, F0, F)//
+%   section_entry(+Form, +Ctx, +Scope, +Section, +Path, +Owner, F0, F)//
 %   RETURN: one entry of 'Section' read into its body, and its key noted, to be
 %           checked against what the object states ('check_adapted'). ITS FAULTS
 %           ARE SAID HERE, in every reading. In the first, a value of a section
 %           that applies is PICKED for its key where no deeper section picks one.
-section_entry(Ctx, Scope, Section, Path, Owner, F0, F) -->
+%           'Form': what the entry is -- a cell, a row of a table, none of both.
+section_entry(Form, Ctx, Scope, Section, Path, Owner, F0, F) -->
     here(Begin), peek(C),
     {   Section = section(OwnerPath, Body, BodyPath, Depth, Context, Record),
         arg(2, Body, Before),
-        (   state(Ctx, mute, 0), peeked_key(Ctx, Begin, Key, Kind), \+ own_member(Body, Key, _),
+        (   state(Ctx, mute, 0), noted_key(Form, Ctx, Begin, C, Key, Bare), \+ own_member(Body, Key, _),
             %  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
             %  ('a.b') or 'given' -- refused as written -- is not checked too.
-            \+ ( C \== 0'", ( Key == "given" ; sub_string(Key, _, _, _, ".") ) )
-        ->  pos(Ctx, Begin, At), push_state(Ctx, pending, stated(OwnerPath, Key, Kind, At))
+            \+ ( Bare == true, ( Key == "given" ; sub_string(Key, _, _, _, ".") ) )
+        ->  noted_kind(Form, Ctx, Begin, C, Kind),
+            pos(Ctx, Begin, At), push_state(Ctx, pending, stated(OwnerPath, Key, Kind, At))
         ;   true
-        )
+        ),
+        ( is_cell(Form) -> PickCell = Form ; PickCell = none )
     },
-    entry(Ctx, Scope, Body, Path, Section, Owner, F0, F),
+    entry_as(Form, Ctx, Scope, Body, Path, Section, Owner, F0, F),
     {   arg(2, Body, After),
         (   Record == true, After \== Before, After = [entry(K, _, N)|_], \+ functor(N, obj, 3)
         ->  child_path(Ctx, OwnerPath, key(K), Member), state(Ctx, picks, Picks),
-            (   get_assoc(Member, Picks, pick(_, _, Deeper, _)), Deeper >= Depth -> true
-            ;   put_assoc(Member, Picks, pick(Begin, BodyPath, Depth, Context), Picks1),
+            (   get_assoc(Member, Picks, pick(_, _, Deeper, _, _)), Deeper >= Depth -> true
+            ;   put_assoc(Member, Picks, pick(Begin, BodyPath, Depth, Context, PickCell), Picks1),
                 set_state(Ctx, picks, Picks1)
             )
         ;   true
         )
     }.
 
-%   peeked_key(+Ctx, +Rest, -Key, -Kind) is semidet: the key that begins at
+%   noted_key(+Form, +Ctx, +Rest, +Code, -Key, -Bare) is semidet: the key of the
+%   section's entry that begins at 'Rest' with 'Code', and whether it is written
+%   bare; fails where it has none.
+noted_key(cell(Key, Quoted), _, _, _, Key, Bare) :- !, ( Quoted == true -> Bare = false ; Bare = true ).
+noted_key(_, Ctx, Begin, C, Key, Bare) :-
+    ( C == 0'" -> Bare = false ; Bare = true ), peeked_key(Ctx, Begin, false, Key, _).
+
+%   noted_kind(+Form, +Ctx, +Rest, +Code, -Kind) is det: what that entry holds,
+%   'object' or 'value'. The columns of a table behind the key are passed over.
+noted_kind(Form, Ctx, Begin, C, Kind) :-
+    (   is_rows(Form) -> Kind = object
+    ;   is_cell(Form) -> ( C == 0'{ -> Kind = object ; Kind = value )
+    ;   peeked_key(Ctx, Begin, true, _, Kind)
+    ).
+
+%   peeked_key(+Ctx, +Rest, +Head, -Key, -Kind) is semidet: the key that begins at
 %   'Rest', and what its entry holds: 'object' ('k { }', 'k: { }') or 'value';
-%   fails where no key begins there. No fault is said.
-peeked_key(Ctx, R0, Key, Kind) :-
+%   fails where no key begins there. No fault is said. 'Head' true: the columns
+%   of a table behind the key are passed over.
+peeked_key(Ctx, R0, Head, Key, Kind) :-
     phrase(key(Ctx, Key0, _, []), R0, R1), !, Key0 \== none, Key = Key0,
     phrase(blanks, R1, R1b), phrase(gap, R1, R2),
     %  A key that a foreign character parts from no binder is none: the entry says
     %  that alone (H-83).
     ( same_length(R1b, R2) -> true ; R2 = [Binder|_], memberchk(Binder, `:{`) ),
-    ( R2 = [0':|R3] -> phrase(gap, R3, R4) ; R4 = R2 ),
+    (   Head == true, R2 = [0'[|_]
+    ->  state(Ctx, tables, Tables), once(phrase(table_head(Ctx, "", _, _, []), R2, R2h)),
+        set_state(Ctx, tables, Tables)
+    ;   R2h = R2
+    ),
+    ( R2h = [0':|R3] -> phrase(gap, R3, R4) ; R4 = R2h ),
     ( R4 = [0'{|_] -> Kind = object ; Kind = value ), !.
 
 %   check_adapted(+Ctx, F0, F) is det. A VARIANT ADAPTS WHAT STANDS (ruled
@@ -704,9 +748,19 @@ drop_blanks(Cs, Cs).
 %           read into 'Obj', whose path is 'Path'; faults recover at the next
 %           line. 'Section' is the one the entry stands in directly, 'Owner'
 %           whose sections stand here.
-entry(Ctx, Scope, B, Path, Section, Owner, F0, F) -->
+entry(Ctx, Scope, B, Path, Section, Owner, F0, F) --> entry_as(none, Ctx, Scope, B, Path, Section, Owner, F0, F).
+
+%   entry_as(+Form, +Ctx, +Scope, +Obj, +Path, +Section, +Owner, F0, F)//
+%   RETURN: as 'entry', where 'Form' says what the entry is: A CELL of a folded
+%           table -- its key stands in the table's head, its value here; all else
+%           about it is an entry's affair (README H-86) -- a row of one, or, none,
+%           an entry as written.
+entry_as(cell(Key, Quoted), Ctx, Scope, B, Path, Section, Owner, F0, F) --> !,
+    position(Ctx, KeyPos), here(KeyR),
+    entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, place(Path, Section, Owner, KeyR, cell(Key, Quoted), none), F0, F).
+entry_as(Form, Ctx, Scope, B, Path, Section, Owner, F0, F) -->
     position(Ctx, KeyPos), peek(C0), here(KeyR),
-    { Place = place(Path, Section, Owner, KeyR) },
+    { Place = place(Path, Section, Owner, KeyR, Form, _) },
     { C0 == 0'" -> Quoted = true ; Quoted = false },
     key(Ctx, Key, F0, F1),
     (   { Key == none }
@@ -722,7 +776,7 @@ entry(Ctx, Scope, B, Path, Section, Owner, F0, F) -->
         %  where the binder stands behind it, the entry is read on (H-83).
         blanks, step_foreign(Ctx, Foreign, F1, F1a), peek(Binder),
         (   { Foreign == true, \+ memberchk(Binder, `:{`),
-              \+ ( Binder == 0'[, Key == "variants", Quoted == false ) }
+              \+ ( Binder == 0'[, ( Quoted == true ; Key \== "given" ) ) }
         ->  skip_entry(`}`), { F1a = F }
         ;   bound_entry(Ctx, Scope, B, Path, Section, Key, KeyPos, Quoted, KeyR, Place, F1a, F)
         )
@@ -735,7 +789,28 @@ bound_entry(Ctx, Scope, B, Path, Section, Key, KeyPos, Quoted, KeyR, Place, F1, 
     ->  blanks,
         { Path == 0, Section == none, state(Ctx, around, []), state(Ctx, discard, 0) -> Top = true ; Top = false },
         declaration(Ctx, KeyPos, Top, F1, F)
-    ;   peek2(C, C2),
+    ;   { Place = place(_, _, _, _, Form, Head) }, peek(C),
+        (   { is_rows(Form) }
+        ->  %  A ROW OF A TABLE is written '<name>: [ ... ]'.
+            { Head = none },
+            (   { C == 0': } -> binder(Ctx, Scope, B, Key, KeyPos, Quoted, KeyR, Place, F1, F)
+            ;   { Quoted == true -> format(string(W), "\"~w\"", [Key]) ; W = Key },
+                fault_at(Ctx, syntax, "a row of a table is written '~w: [ ... ]'", [W], F1, F), skip_block(`}`)
+            )
+        ;   { C == 0'[, ( Quoted == true ; Key \== "given" ) }
+        ->  %  THE COLUMNS OF A FOLDED TABLE behind the key (README H-85).
+            table_head(Ctx, Key, Head, F1, F2),
+            (   { Head == none } -> skip_entry(`}`), { F2 = F }
+            ;   binder(Ctx, Scope, B, Key, KeyPos, Quoted, KeyR, Place, F2, F)
+            )
+        ;   { Head = none }, binder(Ctx, Scope, B, Key, KeyPos, Quoted, KeyR, Place, F1, F)
+        )
+    ).
+
+%   binder(...)//
+%   RETURN: as 'entry//8', the cursor at the binder of the key 'Key'.
+binder(Ctx, Scope, B, Key, KeyPos, Quoted, KeyR, Place, F1, F) -->
+    (   peek2(C, C2),
         (   { C == 0': }
         ->  skip(1), step_foreign(Ctx, Foreign, F1, F1b), here(R),
             (   { value_missing(R, Stop) }
@@ -744,7 +819,12 @@ bound_entry(Ctx, Scope, B, Path, Section, Key, KeyPos, Quoted, KeyR, Place, F1, 
                 ( { Foreign == true } -> { F1b = F }
                 ; fault_at(Ctx, syntax, "a value is missing after ':'; nothing is written 'null'", [], F1b, F) ),
                 ( { Stop == true } -> blanks ; skip_entry(`}`) )
-            ;   skip_space, entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F1b, F)
+            ;   skip_space, peek(V),
+                (   { Place = place(_, _, _, _, Form, _), is_rows(Form), V \== 0'[ }
+                ->  fault_at(Ctx, syntax, "a row of a table is written '[ ... ]', a cell per column", [], F1b, F),
+                    skip_block(`}`)
+                ;   entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F1b, F)
+                )
             )
         ;   { C == 0'{ }
         ->  entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F1, F)
@@ -785,13 +865,14 @@ value_missing(R, Stop) :-
 %   entry_path(+Ctx, +Scope, +Obj, +Key, +KeyPos, +Quoted, +Place, F0, F)//
 %   RETURN: the member the key states read into 'Obj' -- A DOT IN A BARE
 %           KEY IS A PATH, as in HOCON (intend/61 o-10); a key in quotes is
-%           one key, dots and all. 'Place' is place(Path, Section, Owner, Begin):
-%           those of 'entry', and what was left where the entry began.
+%           one key, dots and all. 'Place' is place(Path, Section, Owner, Begin,
+%           Form, Head): those of 'entry_as', what was left where the entry began,
+%           and the rows of the table the entry opens, or none.
 entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F0, F) -->
     {   ( Quoted == true ; \+ sub_string(Key, _, _, _, ".") ) -> Path = [Key]
     ;   split_string(Key, ".", "", Path)
     },
-    { Place = place(At, Section, _, _) },
+    { Place = place(At, Section, _, _, _, _) },
     (   { memberchk("", Path) }
     ->  { format(string(M), "'~w' is no path: a name is missing beside a dot", [Key]),
           fault(Ctx, syntax, KeyPos, M, F0, F) },
@@ -872,37 +953,343 @@ final_member(Ctx, Scope, B, "given", _, KeyPos, false, Member, _, _, F0, F) --> 
                 "'given' holds the keys that templates and expressions name; it is written 'given { ... }'",
                 F1, F) }
     ).
-final_member(Ctx, Scope0, B, Name, Key, KeyPos, _, Member, place(_, Section, Owner, _), General, F0, F) -->
+final_member(Ctx, Scope0, B, Name, Key, KeyPos, _, Member, place(_, Section, Owner, _, Form, Head), General, F0, F) -->
     peek(C),
+    { is_rows(Form) -> Row = true ; Row = false },
+    %  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+    { ( C == 0'{ ; Row == true ) -> Brace = true ; Brace = false },
     {   Section == none -> Scope = Scope0
     ;   general_value(Ctx, Scope0, Name, Owner, Value), set_state(Ctx, self, none),
         Scope = [general(Name, Value)|Scope0]
     },
     { own_member(B, Name, Standing) -> true ; Standing = none },
     { functor(Standing, obj, 3) -> Stands = true ; Stands = false },
-    (   { C == 0'{, Section = section(OwnerPath, _, _, Depth, Context, Record) }
+    { row_stated(Ctx, Form, Member, Twice) },
+    (   { Twice == true }
+    ->  %  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+        { format(string(M), "duplicate key '~w'; the first stands, this one is refused", [Key]),
+          fault(Ctx, syntax, KeyPos, M, F0, F) },
+        skip_block(`}`)
+    ;   { Brace == true, Section = section(OwnerPath, _, _, Depth, Context, Record) }
     ->  %  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of its
         %  name (ruled 2026-12-21): read as a section of that object.
         skip(1),
         { ( Stands == true -> Into = Standing ; Into = obj(KeyPos, [], none) ),
           child_path(Ctx, OwnerPath, key(Name), InnerPath) },
-        body_of(0'}, Ctx, Scope, Member, Into, owner(none, InnerPath),
-                section(InnerPath, Into, Member, Depth, Context, Record), F0, F1),
+        open_object(Form, Head, Ctx, Scope, Member, Into, owner(none, InnerPath),
+                    section(InnerPath, Into, Member, Depth, Context, Record), F0, F1),
         { Stands == true -> F1 = F ; enter(Ctx, B, Name, Key, KeyPos, Standing, Into, F1, F) }
-    ;   { C == 0'{, Stands == true }
+    ;   { Brace == true, Stands == true }
     ->  %  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
         { General == true -> general_kind(Ctx, Member, object) ; true },
-        skip(1), body_into(0'}, Ctx, Scope, Member, Standing, F0, F)
+        skip(1), open_object(Form, Head, Ctx, Scope, Member, Standing, owner(Standing, Member), none, F0, F)
     ;   {   General == true
-        ->  ( ( C == 0'{ ; Stands == true ) -> Kind = object ; Kind = value ), general_kind(Ctx, Member, Kind)
+        ->  ( ( Brace == true ; Stands == true ) -> Kind = object ; Kind = value ), general_kind(Ctx, Member, Kind)
         ;   true
         },
-        value(Ctx, Scope, Member, false, Node, F0, F1),
+        (   { is_rows(Head), Brace == false }
+        ->  row_list(Ctx, Scope, Member, Head, Node, F0, F1)
+        ;   { is_rows(Head) ; Row == true }
+        ->  skip(1), position(Ctx, At), { Node = obj(At, [], none) },
+            open_object(Form, Head, Ctx, Scope, Member, Node, owner(Node, Member), none, F0, F1)
+        ;   { is_cell(Form) -> InList = true ; InList = false },
+            value(Ctx, Scope, Member, InList, Node, F0, F1)
+        ),
         {   Node == none
         ->  F1 = F              % the value recovered already
         ;   ( General == true -> node_kind(Node, Is), general_kind(Ctx, Member, Is) ; true ),
             enter(Ctx, B, Name, Key, KeyPos, Standing, Node, F1, F)
         }
+    ).
+
+/* FOLDED TABLES (README H-85 .. H-87) --------------------------------------- */
+
+%   row_stated(+Ctx, +Form, +Member, -Twice) is det: Twice true, the member at
+%   'Member' was read as a row of the table of 'Form' before; false, it was not,
+%   and is noted -- or the entry is no row, or is read into nothing.
+row_stated(Ctx, Form, Member, Twice) :-
+    (   is_rows(Form), state(Ctx, discard, 0)
+    ->  Form = rows(Id, _, _, _), state(Ctx, rows, Seen),
+        (   memberchk(Id-Member, Seen) -> Twice = true
+        ;   set_state(Ctx, rows, [Id-Member|Seen]), Twice = false
+        )
+    ;   Twice = false
+    ).
+
+%   open_object(+Form, +Head, +Ctx, +Scope, +Path, +Into, +Owner, +Section, F0, F)//
+%   RETURN: THE OBJECT THAT BEGINS AT THE CURSOR read into 'Into', by the form it
+%           is written in: a row of the table of 'Form', the rows of the table
+%           'Head', or entries.
+open_object(Form, Head, Ctx, Scope, Path, Into, Owner, Section, F0, F) -->
+    (   { is_rows(Form) } -> row(Form, Ctx, Scope, Path, Into, Owner, Section, F0, F)
+    ;   { is_rows(Head) -> As = Head ; As = none },
+        body_as(As, 0'}, Ctx, Scope, Path, Into, Owner, Section, F0, F)
+    ).
+
+%   table_head(+Ctx, +Key, -Rows, F0, F)//
+%   RETURN: the columns of the folded table 'Key', the cursor on the '{' or ':'
+%           that opens its rows; none, no table stands here (fault recorded). A
+%           column is a key, written as a key. A COLUMN THAT IS NONE is a fault,
+%           and the rows are read all the same: one mistake, one fault. Its faults
+%           are said only where rows follow: '[ 1, 2 ]' behind a key is a list
+%           whose ':' was forgotten.
+table_head(Ctx, Key, Rows, F0, F) -->
+    skip(1), head_loop(Ctx, [], [], Cells, H0, H, Ended),
+    (   { Ended == false }
+    ->  fault_at(Ctx, syntax, "unterminated columns of '~w': ']' missing", [Key], F0, F), { Rows = none }
+    ;   blanks, here(R),
+        {   ( R = [0':|R1] -> phrase(blanks, R1, R2) ; R = [0'[|_] -> R2 = [] ; R2 = R ),
+            ( R2 = [Opener0|_], memberchk(Opener0, `{[`) -> Opener = Opener0 ; Opener = none )
+        },
+        (   { Opener == none }
+        ->  fault_at(Ctx, syntax,
+                     "behind the columns of '~w' stand its rows, '{' or ': ['; a list is written '~w: [ ... ]'",
+                     [Key, Key], F0, F),
+            { Rows = none }
+        ;   ( { Cells == [] } -> fault_at(Ctx, syntax, "a table has a column", [], H, H1) ; { H1 = H } ),
+            {   ( H0 == H1 -> Fault = false ; Fault = true ),
+                F0 = H0, H1 = F,
+                count_state(Ctx, tables, 1), state(Ctx, tables, Id),
+                ( Opener == 0'[ -> List = true ; List = false ),
+                Rows = rows(Id, Cells, Fault, List)
+            }
+        )
+    ).
+
+%   'Cells0': the cells read, the last first; 'Columns': Name-Path of every
+%   column accepted, in the order written; 'Ended' false: the text ended first.
+head_loop(Ctx, Cells0, Columns, Cells, H00, H, Ended) -->
+    skip_blank, step_foreign(Ctx, Foreign, H00, H0), peek(C),
+    (   { Foreign == true }
+    ->  head_loop(Ctx, Cells0, Columns, Cells, H0, H, Ended)
+    ;   { C == end }
+    ->  { Ended = false, Cells = [], H0 = H }
+    ;   { C == 0'] }
+    ->  skip(1), { reverse(Cells0, Cells), Ended = true, H0 = H }
+    ;   position(Ctx, P), { C == 0'" -> Quoted = true ; Quoted = false },
+        key(Ctx, Name, H0, H1),
+        (   { Name == none }
+        ->  skip_entry(`]`), head_loop(Ctx, [none|Cells0], Columns, Cells, H1, H, Ended)
+        ;   after_cell(Ctx, "a column", false, H1, H2),
+            {   ( Quoted == true -> Path = [Name] ; split_string(Name, ".", "", Path) ),
+                (   column_refused(Name, Path, Quoted, Columns, M)
+                ->  fault(Ctx, syntax, P, M, H2, H3), Cells1 = [none|Cells0], Columns1 = Columns
+                ;   H3 = H2, Cells1 = [cell(Name, Quoted)|Cells0], append(Columns, [Name-Path], Columns1)
+                )
+            },
+            head_loop(Ctx, Cells1, Columns1, Cells, H3, H, Ended)
+        )
+    ).
+
+%   column_refused(+Name, +Path, +Quoted, +Columns, -Message) is semidet: why the
+%   key 'Name', the path 'Path', is no column beside 'Columns'; fails, it is one.
+column_refused(Name, [First|_], false, _, M) :-
+    memberchk(First, ["given", "variants", "include"]), !,
+    format(string(M), "'~w' is no column; a key of that name carries quotes: \"~w\"", [Name, Name]).
+column_refused(Name, Path, _, Columns, M) :-
+    (   memberchk("", Path)
+    ->  format(string(M), "'~w' is no path: a name is missing beside a dot", [Name])
+    ;   member(_-P, Columns), P == Path
+    ->  format(string(M), "column '~w' stands twice", [Name])
+    %  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does, the
+    %  one whose path is the shortest beginning of it.
+    ;   member(Other-P, Columns), append(Path, _, P)
+    ->  same_member(Name, Other, M)
+    ;   findall(N-O, ( member(O-P, Columns), append(P, _, Path), length(P, N) ), Shorter), Shorter \== [],
+        keysort(Shorter, [_-Other|_]), same_member(Name, Other, M)
+    ).
+
+same_member(Name, Other, M) :- format(string(M), "column '~w' and column '~w' state the same member", [Name, Other]).
+
+%   after_cell(+Ctx, +What, +Brace, F0, F)//
+%   RETURN: past what follows a cell -- or a column, a row: 'What' -- on its line:
+%           a fault where something stands there that is no ',', comment or ']',
+%           the junk stepped over. 'Brace' true: a '}' may stand there, it is its
+%           owner's.
+after_cell(Ctx, What, Brace, F00, F) -->
+    rest_of_line_free(0'], Found),
+    step_foreign(Ctx, Foreign, F00, F0),
+    (   { Foreign == true }
+    ->  rest_of_line_free(0'], Rest),
+        ( { cell_free(Rest, Brace) } -> [] ; skip_unquoted ), { F0 = F }
+    ;   { cell_free(Found, Brace) }
+    ->  { F0 = F }
+    ;   separator_fault(Ctx, What, Found, F0, F), blanks, skip_unquoted
+    ).
+
+cell_free(none, _) :- !.
+cell_free("}", true).
+
+%   row_list(+Ctx, +Scope, +Path, +Rows, -ListNode, F0, F)//
+%   RETURN: the rows of the folded table 'Rows' up to ']', an obj each. The cursor
+%           stands on the '['.
+row_list(Ctx, Scope, Path, Rows, list_node(Items, P), F0, F) -->
+    position(Ctx, P), skip(1), row_items(Ctx, Scope, Path, Rows, [], Items, F0, F).
+
+row_items(Ctx, Scope, Path, Rows, Acc, Items, F00, F) -->
+    skip_blank, step_foreign(Ctx, Foreign, F00, F0), peek(C),
+    (   { Foreign == true }
+    ->  row_items(Ctx, Scope, Path, Rows, Acc, Items, F0, F)
+    ;   { C == end }
+    ->  fault_at(Ctx, syntax, "unterminated table: ']' missing", [], F0, F), { reverse(Acc, Items) }
+    ;   { C == 0'} }
+    ->  fault_at(Ctx, syntax, "unterminated table: ']' missing before '}'", [], F0, F), { reverse(Acc, Items) }
+    ;   { C == 0'] }
+    ->  skip(1), { reverse(Acc, Items), F0 = F }
+    ;   { C == 0'@ }
+    ->  table_section_refused(Ctx, Rows, F0, F1), row_items(Ctx, Scope, Path, Rows, Acc, Items, F1, F)
+    ;   { C == 0'[ }
+    ->  here(R0), skip(1), position(Ctx, P),
+        { length(Acc, I), child_path(Ctx, Path, item(I), Member), Into = obj(P, [], none) },
+        row(Rows, Ctx, Scope, Member, Into, owner(Into, Member), none, F0, F1),
+        here(R1),
+        (   { R1 == [] ; moved_to_next_line(R0, R1) }
+        ->  { F1 = F2 }
+        ;   rest_of_line_free(0'], Found),
+            { phrase(blanks, R1, Rb), ( Rb = [Cf|_], foreign_code(Cf) -> ForeignAt = true ; ForeignAt = false ) },
+            (   { Found \== none, Found \== "}", ForeignAt == false }
+            ->  separator_fault(Ctx, "a row", Found, F1, F2), blanks, skip_unquoted
+            ;   { F1 = F2 }
+            )
+        ),
+        row_items(Ctx, Scope, Path, Rows, [Into|Acc], Items, F2, F)
+    ;   fault_at(Ctx, syntax, "a row of a table is written '[ ... ]', a cell per column", [], F0, F1),
+        skip_block(`]`),
+        row_items(Ctx, Scope, Path, Rows, Acc, Items, F1, F)
+    ).
+
+%   row(+Rows, +Ctx, +Outer, +Path, +Into, +Owner, +Section, F0, F)//
+%   RETURN: the obj 'Into' with the cells up to ']' as the members the columns
+%           name. The cursor stands behind the '['. A CELL IS READ BY 'entry_as',
+%           its column as the key: only so does a variant reach it (README H-86).
+%           'Path', 'Owner', 'Section': where the row stands, as a body's.
+row(Rows, Ctx, Outer, Path, Into, Owner, Section, F0, F) -->
+    here(R),
+    { pos(Ctx, R, position(L, C0)), C1 is C0 - 1, Rows = rows(_, _, HeadFault, _) },
+    row_loop(Rows, Ctx, [Into|Outer], Path, Into, Owner, Section, position(L, C1), 0, HeadFault, R, F0, F).
+
+%   'N' cells are read; 'Fault' true: the count is not held against the row;
+%   'Last': what was left where the cell read last began.
+row_loop(Rows, Ctx, Scope, Path, Into, Owner, Section, Begin, N, Fault, Last, F00, F) -->
+    skip_blank, step_foreign(Ctx, Foreign, F00, F0), peek(C), here(R),
+    { Rows = rows(_, Cells, HeadFault, _), length(Cells, CellN) },
+    (   { Foreign == true }
+    ->  row_loop(Rows, Ctx, Scope, Path, Into, Owner, Section, Begin, N, Fault, Last, F0, F)
+    ;   { C == 0'] }
+    ->  skip(1), { row_ended(Ctx, Cells, Begin, N, Fault, F0, F) }
+    ;   {   later_line(Last, R), ( ( Fault == true ; N >= CellN ) -> Bare = true ; Bare = false ),
+            row_begins(Ctx, R, Bare)
+        ->  Lost = true
+        ;   Lost = false
+        },
+        (   { C == end ; C == 0'} ; Lost == true }
+        ->  %  THE NEXT ROW, or what holds the table, begins: the ']' is missing --
+            %  said once, and never where a fault ate it.
+            {   Lost == true, Fault == true, HeadFault == false -> F0 = F
+            ;   fault(Ctx, syntax, Begin, "unterminated row: ']' missing", F0, F)
+            },
+            ( { Lost == true } -> { line_start(Last, R, Start) }, rest_is(Start) ; [] )
+        ;   cell(Rows, Ctx, Scope, Path, Into, Owner, Section, N, Fault, C, F0, F1),
+            here(R1),
+            (   { same_length(R, R1) } -> skip(1), { F1 = F2 }
+            ;   { F0 == F1 } -> ( { R1 == [] } -> { F1 = F2 } ; after_cell(Ctx, "a cell", true, F1, F2) )
+            ;   { F1 = F2 }
+            ),
+            { ( Fault == true ; F0 \== F2 ) -> Fault1 = true ; Fault1 = false },
+            { N1 is N + 1 },
+            row_loop(Rows, Ctx, Scope, Path, Into, Owner, Section, Begin, N1, Fault1, R, F2, F)
+        )
+    ).
+
+row_ended(Ctx, Cells, Begin, N, Fault, F0, F) :-
+    length(Cells, CellN),
+    (   N < CellN, Fault == false
+    ->  length(Read, N), append(Read, Lacking, Cells),
+        findall(Q, ( member(cell(K, _), Lacking), format(string(Q), "'~w'", [K]) ), Qs),
+        atomic_list_concat(Qs, ', ', List),
+        format(string(M), "the row lacks ~w; a cell that holds nothing is written 'null'", [List]),
+        fault(Ctx, syntax, Begin, M, F0, F)
+    ;   F0 = F
+    ).
+
+%   cell(+Rows, ..., +N, +Fault, +Code, F0, F)//
+%   RETURN: the cell at the cursor, which begins with 'Code', the N+1st of its
+%           row, read into 'Into'.
+cell(Rows, Ctx, Scope, Path, Into, Owner, Section, N, Fault, C, F0, F) -->
+    { Rows = rows(_, Cells, _, _), length(Cells, CellN), ( nth0(N, Cells, Cell0) -> Cell = Cell0 ; Cell = none ) },
+    (   { C == 0'@ }
+    ->  table_section_refused(Ctx, Rows, F0, F)
+    ;   { Cell == none }
+    ->  (   { N >= CellN, Fault == false }
+        ->  fault_at(Ctx, syntax, "the row has more cells than the table columns (~d)", [CellN], F0, F)
+        ;   { F0 = F }
+        ),
+        %  What stands in no column is read into nothing, without a word.
+        value(Ctx, Scope, 0, true, _, _, [])
+    ;   { Section == none }
+    ->  entry_as(Cell, Ctx, Scope, Into, Path, none, Owner, F0, F)
+    ;   section_entry(Cell, Ctx, Scope, Section, Path, Owner, F0, F)
+    ).
+
+%   later_line(+Before, +After) is semidet: a line's end lies between them.
+later_line(R0, R1) :-
+    length(R0, N0), length(R1, N1), K is N0 - N1, K > 0, length(Read, K), append(Read, _, R0), memberchk(0'\n, Read).
+
+%   line_start(+Before, +After, -Start) is det: what is left at the beginning of
+%   the line 'After' stands in, 'Before' standing in an earlier one.
+line_start(R0, R1, Start) :- length(R0, N0), length(R1, N1), K is N0 - N1, line_start_(K, R0, R0, Start).
+
+line_start_(0, _, Best, Best) :- !.
+line_start_(K, [C|T], Best, Start) :-
+    K1 is K - 1, ( C == 0'\n -> line_start_(K1, T, T, Start) ; line_start_(K1, T, Best, Start) ).
+
+%   row_begins(+Ctx, +Rest, +Bare) is semidet: what begins at 'Rest' is the table's
+%   next row and no cell: 'key: [' -- or a bare '[' where 'Bare' says that no
+%   cell is due: behind a fault, behind the last column.
+row_begins(_, [0'[|_], Bare) :- !, Bare == true.
+row_begins(Ctx, R, _) :-
+    R = [C|_], \+ memberchk(C, `\n]}@$!~{`),
+    phrase(key(Ctx, Key, _, []), R, R1), !, Key \== none,
+    phrase(blanks, R1, R2), R2 = [0':|R3], phrase(blanks, R3, R4), R4 = [0'[|_].
+
+%   table_section_refused(+Ctx, +Rows, F0, F)//
+%   RETURN: past a variant section that stands inside the folded table 'Rows': a
+%           fault that names the form that adapts it (README H-86).
+table_section_refused(Ctx, rows(_, _, _, List), F0, F) -->
+    here([_|R]), { section_named(R, Cs) },
+    (   { List == true }
+    ->  fault_at(Ctx, syntax,
+                 "a table holds rows only; a variant adapts the list of rows from outside, as a whole: '@~s { <table> [ ... ]: [ ... ] }'",
+                 [Cs], F0, F)
+    ;   fault_at(Ctx, syntax,
+                 "a table holds rows only; a variant adapts a cell from outside: '@~s { <table> { <row> { <column>: ... } } }'",
+                 [Cs], F0, F)
+    ),
+    skip_block(`}]`).
+
+section_named([C|T], [C|Cs]) :-
+    ( C >= 0'A, C =< 0'Z ; C >= 0'0, C =< 0'9 ; C == 0'_ ; C == 0'. ), !, section_named(T, Cs).
+section_named(_, []).
+
+%   skip_block(+CloserSet)//
+%   RETURN: past what is left of a faulty entry as 'skip_entry' steps -- and past
+%           the '{ }' and '[ ]' it opens, over as many lines as they take, texts
+%           and comments passed over.
+skip_block(Set, S0, S) :- block_rest(S0, Set, 0, S).
+
+block_rest([], _, _, []).
+block_rest([C|T], Set, D, S) :-
+    (   C == 0'\n -> ( D =< 0 -> S = T ; block_rest(T, Set, D, S) )
+    ;   ( C == 0'# ; C == 0'/, T = [0'/|_] )
+    ->  skip_line([C|T], S1), ( D =< 0 -> S = S1 ; block_rest(S1, Set, D, S) )
+    ;   C == 0'" -> string_rest(T, T1), block_rest(T1, Set, D, S)
+    ;   memberchk(C, `{[`) -> D1 is D + 1, block_rest(T, Set, D1, S)
+    ;   memberchk(C, `}]`)
+    ->  (   D =:= 0, memberchk(C, Set) -> S = [C|T]
+        ;   D1 is D - 1, block_rest(T, Set, D1, S)
+        )
+    ;   C == 0',, D =< 0 -> S = [C|T]
+    ;   block_rest(T, Set, D, S)
     ).
 
 %   enter(+Ctx, +B, +Name, +Key, +KeyPos, +Standing, +Node, F0, F) is det: 'Node'
@@ -936,10 +1323,10 @@ general_value(Ctx, Scope, Name, owner(Obj, _), Node) :-
 %           of this place, 'Scope': every relation below sees the variant's value
 %           (README H-73). Its faults were said where the section stands; here it
 %           is read without a word, '{name}' standing for the general value.
-overridden(Ctx, pick(Entry, BodyPath, Depth, Context), Member, place(Path, _, _, Begin), Scope0, Scope, B, At, Names, F0, F) -->
+overridden(Ctx, pick(Entry, BodyPath, Depth, Context, Cell), Member, place(Path, _, _, Begin, Form, _), Scope0, Scope, B, At, Names, F0, F) -->
     rest_is(Begin),
     { pos(Ctx, Begin, P), Void = obj(P, [], none), count_state(Ctx, discard, 1) },
-    entry(Ctx, Scope0, Void, Path, none, owner(Void, Path), F0, F),
+    entry_as(Form, Ctx, Scope0, Void, Path, none, owner(Void, Path), F0, F),
     {   count_state(Ctx, discard, -1), state(Ctx, applied, Applied),
         (   memberchk(Member, Applied) -> true
         ;   %  THE GENERAL VALUE: the statement just read into nothing holds it,
@@ -948,7 +1335,8 @@ overridden(Ctx, pick(Entry, BodyPath, Depth, Context), Member, place(Path, _, _,
             last(Names, Name), state(Ctx, around, Around),
             set_state(Ctx, applied, [Member|Applied]), set_state(Ctx, around, Context), set_state(Ctx, self, Name-Held),
             count_state(Ctx, mute, 1),
-            once(phrase(entry(Ctx, Scope, B, BodyPath, section(At, B, BodyPath, Depth, Context, false), owner(B, At), _, []),
+            once(phrase(entry_as(Cell, Ctx, Scope, B, BodyPath, section(At, B, BodyPath, Depth, Context, false),
+                                 owner(B, At), _, []),
                         Entry, _)),
             count_state(Ctx, mute, -1), set_state(Ctx, around, Around), set_state(Ctx, self, none)
         )

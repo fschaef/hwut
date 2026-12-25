@@ -470,7 +470,23 @@ public final class Hwucon {
 
     /** Where the entry of a section that applies stands: its place, the path of
      *  the section's body, how deep it is, the sections around it. */
-    private record Pick(Place place, int bodyPath, double depth, List<Around> context) {}
+    private record Pick(Place place, int bodyPath, double depth, List<Around> context, Cell cell) {}
+
+    /** THE ENTRY READ IS A CELL OF A FOLDED TABLE: its key stands in the table's
+     *  head, 'key', written in quotes or not. All else about it is an entry's
+     *  affair, a variant that adapts it included (README H-86). */
+    private record Cell(String key, boolean quotedF) {}
+
+    /** THE ENTRIES READ ARE THE ROWS OF A FOLDED TABLE: 'cellList' holds a Cell
+     *  per column, null for a column whose name is a fault; 'faultF', the head
+     *  holds one: no row is held to its count. 'listF', the rows stand in a
+     *  list, without names. 'rowSet', the path of each row read. */
+    private static final class Rows {
+        final List<Cell>   cellList;
+        final boolean      faultF, listF;
+        final Set<Integer> rowSet = new HashSet<>();
+        Rows(List<Cell> cellList, boolean faultF, boolean listF) { this.cellList = cellList; this.faultF = faultF; this.listF = listF; }
+    }
 
     /** A member's name below an object's path; it begins with what it is: 'k' a
      *  key, 'i' a list's index, 'g' the 'given' block, '@' a section. */
@@ -605,11 +621,17 @@ public final class Hwucon {
          *          the document, 'owner' is whose sections stand here, 'section'
          *          the section the body is of (null: none). */
         void body(ObjectNode node, String terminator, Scope outer, int path, Owner owner, Section section) {
-            bodyGoesOn(node, terminator, new Scope(node, outer), path, owner, section, new Level());
+            body(node, terminator, outer, path, owner, section, null);
+        }
+
+        /** RETURN: nothing; as 'body' -- 'rows': the entries are the rows of that
+         *          folded table (null: none). */
+        void body(ObjectNode node, String terminator, Scope outer, int path, Owner owner, Section section, Rows rows) {
+            bodyGoesOn(node, terminator, new Scope(node, outer), path, owner, section, new Level(), rows);
         }
 
         private void bodyGoesOn(ObjectNode node, String terminator, Scope scope, int path, Owner owner, Section section,
-                                Level level) {
+                                Level level, Rows rows) {
             while (true) {
                 skipBlank(cursor);
                 if (stepForeign(cursor, file, faults)) continue;
@@ -626,12 +648,12 @@ public final class Hwucon {
             }
             int line = cursor.iLine;
             after(() -> {
-                      if (section == null) entry(node, scope, path, null, owner, level);
-                      else                 sectionEntry(section, scope, path, owner, level);
+                      if (section == null) entry(node, scope, path, null, owner, level, rows);
+                      else                 sectionEntry(section, scope, path, owner, level, rows);
                   },
                   ignored -> {
                       afterEntry(cursor, file, faults, line);
-                      bodyGoesOn(node, terminator, scope, path, owner, section, level);
+                      bodyGoesOn(node, terminator, scope, path, owner, section, level, rows);
                   });
         }
 
@@ -640,23 +662,24 @@ public final class Hwucon {
          *          ('checkAdapted'). ITS FAULTS ARE SAID HERE, in every reading.
          *          In the first, a value of a section that applies is PICKED for
          *          its key where no deeper section picks one. */
-        void sectionEntry(Section section, Scope scope, int path, Owner owner, Level level) {
+        void sectionEntry(Section section, Scope scope, int path, Owner owner, Level level, Object form) {
             Place      begin = cursor.saved();
             ObjectNode body  = section.body;
-            String     key   = peekedKey();
-            boolean    bareF = !cursor.peek().equals("\"");
+            Cell       cell  = form instanceof Cell c ? c : null;
+            String     key   = cell != null ? cell.key() : peekedKey();
+            boolean    bareF = cell != null ? !cell.quotedF() : !cursor.peek().equals("\"");
             //  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
             //  ('a.b') or 'given' -- refused as written -- is not checked too.
             if (key != null && cursor.mute == 0 && body.get(key) == null && !(bareF && (key.contains(".") || key.equals("given"))))
-                pending.add(new Pending(section.ownerPath, key, peekedObjectF(), cursor.position()));
+                pending.add(new Pending(section.ownerPath, key, peekedObjectF(form), cursor.position()));
             int n = body.entryList.size();
-            after(() -> entry(body, scope, path, section, owner, level),
+            after(() -> entry(body, scope, path, section, owner, level, form),
                   ignored -> {
                       if (!section.recordF || body.entryList.size() <= n) return;
                       Entry last = body.entryList.get(body.entryList.size() - 1);
                       if (last.node() instanceof ObjectNode) return;
                       vary.pickDb.merge(child(section.ownerPath, "k" + last.key()),
-                                        new Pick(begin, section.bodyPath, section.depth, section.context),
+                                        new Pick(begin, section.bodyPath, section.depth, section.context, cell),
                                         (standing, pick) -> standing.depth < pick.depth ? pick : standing);
                   });
         }
@@ -677,11 +700,15 @@ public final class Hwucon {
         }
 
         /** RETURN: boolean, the entry at the cursor holds an object ('k { }',
-         *          'k: { }'). The cursor stays. */
-        boolean peekedObjectF() {
+         *          'k: { }', a table 'k [ ... ] { }', a row of one). The cursor
+         *          stays. 'form': as 'entry' takes it. */
+        boolean peekedObjectF(Object form) {
+            if (form instanceof Rows) return true;
+            if (form instanceof Cell) return cursor.peek().equals("{");
             Place place = cursor.saved();
             parseKey(cursor, file, new ArrayList<>());
             cursor.iCol = gapEnd(cursor.text, cursor.iCol);
+            if (cursor.peek().equals("[")) parseHead("", new ArrayList<>());
             if (cursor.peek().equals(":")) { cursor.skip(1); cursor.iCol = gapEnd(cursor.text, cursor.iCol); }
             boolean objectF = cursor.peek().equals("{");
             cursor.restore(place);
@@ -715,12 +742,25 @@ public final class Hwucon {
          *          the one the entry stands in directly, 'owner' whose sections
          *          stand here, 'level' the sections of this level. */
         void entry(ObjectNode object, Scope scope, int path, Section section, Owner owner, Level level) {
-            if (cursor.peek().equals("@")) { section(owner, path, level, scope); return; }
+            entry(object, scope, path, section, owner, level, null);
+        }
+
+        /** RETURN: nothing; as 'entry' -- 'form': a Cell, the entry is a cell of a
+         *          folded table and begins with its value; a Rows, it is a row of
+         *          one; null, any other. */
+        void entry(ObjectNode object, Scope scope, int path, Section section, Owner owner, Level level, Object form) {
+            Cell cell = form instanceof Cell c ? c : null;
+            Rows rows = form instanceof Rows w ? w : null;
+            if (cursor.peek().equals("@") && cell == null) {
+                if (rows != null) refusedSection(rows);
+                else              section(owner, path, level, scope);
+                return;
+            }
             Place    begin       = cursor.saved();
             Position keyPosition = cursor.position();
-            boolean  quotedF     = cursor.peek().equals("\"");
+            boolean  quotedF     = cell != null ? cell.quotedF() : cursor.peek().equals("\"");
             int      keyCol      = cursor.iCol;
-            String   key         = parseKey(cursor, file, faults);
+            String   key         = cell != null ? cell.key() : parseKey(cursor, file, faults);
             if (key == null) { cursor.skipEntry("}"); return; }
             if (!quotedF && key.equals("include")) {
                 //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
@@ -731,11 +771,12 @@ public final class Hwucon {
             }
             //  Blanks only: a comment between a key and its binder leaves the
             //  key without one.
-            cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+            //  A cell stands where its value begins; no binder is looked for.
+            if (cell == null) cursor.iCol = blankEnd(cursor.text, cursor.iCol);
             //  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder
             //  stands behind it, the entry is read on (README H-83).
-            if (stepForeign(cursor, file, faults) && !cursor.peek().equals(":") && !cursor.peek().equals("{")
-                && !(cursor.peek().equals("[") && key.equals("variants") && !quotedF)) {
+            if (cell == null && stepForeign(cursor, file, faults) && !cursor.peek().equals(":") && !cursor.peek().equals("{")
+                && !(cursor.peek().equals("[") && (quotedF || !key.equals("given")))) {
                 cursor.skipEntry("}");
                 return;
             }
@@ -743,7 +784,24 @@ public final class Hwucon {
                 declaration(keyPosition, path == 0 && section == null && around.isEmpty() && discard == 0);
                 return;
             }
-            if (!boundF(cursor, key, keyCol, file, faults)) return;
+            //  A FOLDED TABLE (README H-85): the columns stand behind the key.
+            Rows head = null;
+            if (rows != null) {
+                if (!cursor.peek().equals(":")) {
+                    fault(cursor.position(), "a row of a table is written '" + (quotedF ? "\"" + key + "\"" : key) + ": [ ... ]'");
+                    skipBlock("}");
+                    return;
+                }
+            } else if (cell == null && cursor.peek().equals("[") && (quotedF || !key.equals("given"))) {
+                head = parseHead(key, faults);
+                if (head == null) { cursor.skipEntry("}"); return; }
+            }
+            if (cell == null && !boundF(cursor, key, keyCol, file, faults)) return;
+            if (rows != null && !cursor.peek().equals("[")) {
+                fault(cursor.position(), "a row of a table is written '[ ... ]', a cell per column");
+                skipBlock("}");
+                return;
+            }
             //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key
             //  in quotes is one key, dots and all.
             List<String> nameList = quotedF || key.indexOf('.') < 0 ? List.of(key) : List.of(key.split("\\.", -1));
@@ -773,7 +831,7 @@ public final class Hwucon {
                 if (!givenF) {
                     if (generalF && k < last) generalKind.put(member, true);
                     if (applyF && vary.pickDb.containsKey(member)) {
-                        overridden(begin, scope, path, holder, at, member, seen, nameList.subList(0, k + 1));
+                        overridden(begin, scope, path, holder, at, member, seen, nameList.subList(0, k + 1), form);
                         return;
                     }
                 }
@@ -783,18 +841,19 @@ public final class Hwucon {
                 seen = new Scope(holder, seen);
                 at   = member;
             }
-            stated(holder, nameList.get(last), key, quotedF, keyPosition, seen, member, section, owner, generalF);
+            stated(holder, nameList.get(last), key, quotedF, keyPosition, seen, member, section, owner, generalF, cell, rows, head);
         }
 
         /** RETURN: nothing; the value of 'name' -- a member of 'object', at the path
          *          'member' -- is read and entered. The cursor stands before it. */
         private void stated(ObjectNode object, String name, String key, boolean quotedF, Position keyPosition, Scope scope,
-                            int member, Section section, Owner owner, boolean generalF) {
-            boolean braceF = cursor.peek().equals("{");
+                            int member, Section section, Owner owner, boolean generalF, Cell cell, Rows rows, Rows head) {
+            //  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+            boolean braceF = cursor.peek().equals("{") || rows != null;
             if (!quotedF && name.equals("given")) {
                 //  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
                 //  expressions below, part of no result.
-                if (!braceF) {
+                if (!cursor.peek().equals("{")) {
                     after(() -> value(false, scope, 0),
                           ignored -> fault(keyPosition, "'given' holds the keys that templates and expressions name; it is written 'given { ... }'"));
                     return;
@@ -815,6 +874,12 @@ public final class Hwucon {
                 seen      = new Scope(generalValue(name, owner, scope), scope, name, false);
                 selfValue = null;
             }
+            if (rows != null && discard == 0 && !rows.rowSet.add(member)) {
+                //  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+                fault(keyPosition, "duplicate key '" + key + "'; the first stands, this one is refused");
+                skipBlock("}");
+                return;
+            }
             if (section != null && braceF) {
                 //  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
                 //  its name (ruled 2026-12-21): read as a section of that object.
@@ -822,7 +887,10 @@ public final class Hwucon {
                 ObjectNode into  = stands != null ? stands : new ObjectNode(keyPosition);
                 Section    inner = new Section(child(section.ownerPath, "k" + name), into, member, section.depth, section.context, section.recordF);
                 Scope      inside = seen;
-                after(() -> body(into, "}", inside, member, new Owner(null, inner.ownerPath), inner),
+                after(() -> {
+                          if (rows != null) row(rows, into, inside, member, new Owner(null, inner.ownerPath), inner);
+                          else              body(into, "}", inside, member, new Owner(null, inner.ownerPath), inner, head);
+                      },
                       ignored -> { if (stands != into) enter.accept(into); });
                 return;
             }
@@ -830,16 +898,286 @@ public final class Hwucon {
             if (braceF && stands != null) {
                 //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
                 cursor.skip(1);
-                body(stands, "}", seen, member, new Owner(stands, member), null);
+                if (rows != null) row(rows, stands, seen, member, new Owner(stands, member), null);
+                else              body(stands, "}", seen, member, new Owner(stands, member), null, head);
                 return;
             }
             Scope at = seen;
-            after(() -> value(false, at, member),
+            after(() -> {
+                      if (head != null && !braceF) rowList(head, at, member);
+                      else if (head != null || rows != null) {
+                          cursor.skip(1);
+                          ObjectNode node = new ObjectNode(cursor.position());
+                          if (rows != null) row(rows, node, at, member, new Owner(node, member), null);
+                          else              body(node, "}", at, member, new Owner(node, member), null, head);
+                      }
+                      else value(cell != null, at, member);
+                  },
                   node -> {
                       if (node == null) return;              // the value parser has recovered already
                       if (generalF) generalKind.put(member, node instanceof ObjectNode);
                       enter.accept(node);
                   });
+        }
+
+        /* ---------------------------------------------------- folded tables */
+        /** RETURN: Rows, the columns of the folded table 'key'; the cursor stands
+         *          on the '{' or ':' that opens its rows. null, no table stands
+         *          here (fault recorded in 'said'). A column is a key, written as
+         *          a key. A COLUMN THAT IS NONE is a fault, and the rows are read
+         *          all the same: one mistake, one fault. */
+        Rows parseHead(String key, List<ParseFault> said) {
+            List<ParseFault>   foundList  = new ArrayList<>();   // said only where rows follow: '[ 1, 2 ]' behind
+            List<Cell>         cellList   = new ArrayList<>();   // a key is a list whose ':' was forgotten
+            List<List<String>> columnList = new ArrayList<>();   // name, then path, of every column that is one
+            cursor.skip(1);
+            while (true) {
+                skipBlank(cursor);
+                if (stepForeign(cursor, file, foundList)) continue;
+                if (cursor.atEnd()) {
+                    said.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(), "unterminated columns of '" + key + "': ']' missing"));
+                    return null;
+                }
+                if (cursor.peek().equals("]")) { cursor.skip(1); break; }
+                Position position = cursor.position();
+                boolean  quotedF  = cursor.peek().equals("\"");
+                String   name     = parseKey(cursor, file, foundList);
+                if (name == null) { cellList.add(null); cursor.skipEntry("]"); continue; }
+                String found = restOfLineFree(cursor, "]");
+                if (stepForeign(cursor, file, foundList)) {
+                    if (restOfLineFree(cursor, "]") != null) cursor.skipUnquoted();
+                } else if (found != null) {
+                    cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+                    foundList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
+                                                 "after a column stands ',' or the line's end, not " + whatItIs(found)));
+                    cursor.skipUnquoted();
+                }
+                List<String> namePath = quotedF ? List.of(name) : List.of(name.split("\\.", -1));
+                String       message  = columnRefused(name, namePath, quotedF, columnList);
+                if (message != null) foundList.add(new ParseFault(FaultKind.SYNTAX, file, position, message));
+                cellList.add(message == null ? new Cell(name, quotedF) : null);
+            }
+            String text = cursor.text;
+            int    k    = cursor.iCol = blankEnd(text, cursor.iCol);
+            if (k < text.length() && text.charAt(k) == ':')      k = blankEnd(text, k + 1);
+            else if (k < text.length() && text.charAt(k) == '[') k = text.length();
+            if (k >= text.length() || (text.charAt(k) != '{' && text.charAt(k) != '[')) {
+                said.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
+                                        "behind the columns of '" + key + "' stand its rows, '{' or ': ['; a list is written '" + key + ": [ ... ]'"));
+                return null;
+            }
+            if (cellList.isEmpty()) foundList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(), "a table has a column"));
+            said.addAll(foundList);
+            return new Rows(cellList, !foundList.isEmpty(), text.charAt(k) == '[');
+        }
+
+        /** RETURN: boolean, the path 'shorter' is the beginning of the path
+         *          'longer', or the whole of it. */
+        private boolean begins(List<String> longer, List<String> shorter) {
+            return shorter.size() <= longer.size() && longer.subList(0, shorter.size()).equals(shorter);
+        }
+
+        /** RETURN: String, why the key 'name', the path 'namePath', is no column
+         *          beside those of 'columnList' -- the name, then the path, of
+         *          each; null, it is one, and 'columnList' has taken it. */
+        private String columnRefused(String name, List<String> namePath, boolean quotedF, List<List<String>> columnList) {
+            if (!quotedF && List.of("given", "variants", "include").contains(namePath.get(0)))
+                return "'" + name + "' is no column; a key of that name carries quotes: \"" + name + "\"";
+            if (namePath.contains("")) return "'" + name + "' is no path: a name is missing beside a dot";
+            List<String> other = null;
+            for (List<String> column : columnList) {
+                List<String> path = column.subList(1, column.size());
+                if (path.equals(namePath)) return "column '" + name + "' stands twice";
+                //  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH ...
+                if (other == null && begins(path, namePath)) other = column;
+            }
+            if (other == null)
+                //  ... or, where none does, the one whose path is the shortest
+                //  beginning of it.
+                for (List<String> column : columnList)
+                    if (begins(namePath, column.subList(1, column.size())) && (other == null || column.size() < other.size())) other = column;
+            if (other != null) return "column '" + name + "' and column '" + other.get(0) + "' state the same member";
+            List<String> column = new ArrayList<>();
+            column.add(name);
+            column.addAll(namePath);
+            columnList.add(column);
+            return null;
+        }
+
+        /** RETURN: nothing; the rows of a folded table up to ']', an object each,
+         *          are the ListNode 'done'. The cursor stands on the '['. */
+        void rowList(Rows rows, Scope scope, int path) {
+            Position position = cursor.position();
+            cursor.skip(1);
+            rowListGoesOn(rows, position, new ArrayList<>(), scope, path);
+        }
+
+        private void rowListGoesOn(Rows rows, Position position, List<Node> rowList, Scope scope, int path) {
+            while (true) {
+                skipBlank(cursor);
+                if (stepForeign(cursor, file, faults)) continue;
+                if (cursor.atEnd() || cursor.peek().equals("}")) {
+                    fault(cursor.position(), "unterminated table: ']' missing" + (cursor.atEnd() ? "" : " before '}'"));
+                    break;
+                }
+                if (cursor.peek().equals("]")) { cursor.skip(1); break; }
+                if (cursor.peek().equals("@")) { refusedSection(rows); continue; }
+                if (!cursor.peek().equals("[")) {
+                    fault(cursor.position(), "a row of a table is written '[ ... ]', a cell per column");
+                    skipBlock("]");
+                    continue;
+                }
+                cursor.skip(1);
+                int        line    = cursor.iLine;
+                ObjectNode node    = new ObjectNode(cursor.position());
+                int        rowPath = child(path, "i" + rowList.size());
+                after(() -> row(rows, node, scope, rowPath, new Owner(node, rowPath), null),
+                      read -> {
+                          rowList.add(read);
+                          if (cursor.iLine < cursor.lineN && !(cursor.iCol == 0 && cursor.iLine > line)) {
+                              String found = restOfLineFree(cursor, "]");
+                              if (found != null && !found.equals("}") && !foreignF(cursor.text, blankEnd(cursor.text, cursor.iCol))) {
+                                  cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+                                  fault(cursor.position(), "after a row stands ',' or the line's end, not " + whatItIs(found));
+                                  cursor.skipUnquoted();
+                              }
+                          }
+                          rowListGoesOn(rows, position, rowList, scope, path);
+                      });
+                return;
+            }
+            done = new ListNode(Collections.unmodifiableList(rowList), position);
+        }
+
+        /** RETURN: nothing; the cells up to ']' are read as the members of 'node'
+         *          that the columns name; 'node' is what is 'done'. The cursor
+         *          stands behind the '['. A CELL IS READ BY 'entry', its column as
+         *          the key: only so does a variant reach it (README H-86).
+         *          'owner', 'section': as 'body' takes them. */
+        void row(Rows rows, ObjectNode node, Scope outer, int path, Owner owner, Section section) {
+            Position at = cursor.position();
+            //  state: the cells read; 1, the count is not held against the row;
+            //  the line of the cell read last.
+            rowGoesOn(rows, node, new Position(at.line(), at.column() - 1), new Scope(node, outer), path, owner, section, new Level(),
+                      new int[] { 0, rows.faultF ? 1 : 0, cursor.iLine });
+        }
+
+        private void rowGoesOn(Rows rows, ObjectNode node, Position begin, Scope scope, int path, Owner owner, Section section,
+                               Level level, int[] state) {
+            List<Cell> cellList = rows.cellList;
+            while (true) {
+                skipBlank(cursor);
+                if (stepForeign(cursor, file, faults)) continue;
+                if (cursor.peek().equals("]")) { cursor.skip(1); break; }
+                boolean lostF = cursor.iLine > state[2] && rowBegins(state[1] != 0 || state[0] >= cellList.size());
+                if (cursor.atEnd() || cursor.peek().equals("}") || lostF) {
+                    //  THE NEXT ROW, or what holds the table, begins: the ']' is
+                    //  missing -- said once, and never where a fault ate it.
+                    if (!(lostF && state[1] != 0 && !rows.faultF)) fault(begin, "unterminated row: ']' missing");
+                    if (lostF) cursor.restore(new Place(cursor.iLine, 0));
+                    state[1] = 1;
+                    break;
+                }
+                List<ParseFault> said   = faults;
+                int              faultN = said.size();
+                Place            before = cursor.saved();
+                state[2] = cursor.iLine;
+                Cell     cell = state[0] < cellList.size() ? cellList.get(state[0]) : null;
+                Runnable read = () -> {
+                    state[0] += 1;
+                    if (cursor.saved().equals(before)) cursor.skip(1);
+                    else if (said.size() == faultN && cursor.iLine < cursor.lineN) {
+                        String found = restOfLineFree(cursor, "]");
+                        if (stepForeign(cursor, file, faults)) {
+                            String again = restOfLineFree(cursor, "]");
+                            if (again != null && !again.equals("}")) cursor.skipUnquoted();
+                        } else if (found != null && !found.equals("}")) {
+                            cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+                            fault(cursor.position(), "after a cell stands ',' or the line's end, not " + whatItIs(found));
+                            cursor.skipUnquoted();
+                        }
+                    }
+                    if (said.size() > faultN) state[1] = 1;
+                };
+                if (cursor.peek().equals("@")) { refusedSection(rows); read.run(); continue; }
+                if (cell == null) {
+                    if (state[0] >= cellList.size() && state[1] == 0)
+                        fault(cursor.position(), "the row has more cells than the table columns (" + cellList.size() + ")");
+                    faults = new ArrayList<>();
+                    after(() -> value(true, scope, 0),
+                          ignored -> { faults = said; read.run(); rowGoesOn(rows, node, begin, scope, path, owner, section, level, state); });
+                    return;
+                }
+                after(() -> {
+                          if (section == null) entry(node, scope, path, null, owner, level, cell);
+                          else                 sectionEntry(section, scope, path, owner, level, cell);
+                      },
+                      ignored -> { read.run(); rowGoesOn(rows, node, begin, scope, path, owner, section, level, state); });
+                return;
+            }
+            if (state[0] < cellList.size() && state[1] == 0) {
+                List<String> lacking = new ArrayList<>();
+                for (Cell cell : cellList.subList(state[0], cellList.size())) lacking.add("'" + cell.key() + "'");
+                fault(begin, "the row lacks " + String.join(", ", lacking) + "; a cell that holds nothing is written 'null'");
+            }
+            done = node;
+        }
+
+        /** RETURN: boolean, what begins at the cursor is the table's next row and
+         *          no cell: 'key: [' -- or a bare '[' where 'bareF' says that no
+         *          cell is due: behind a fault, behind the last column. The cursor
+         *          stays. */
+        private boolean rowBegins(boolean bareF) {
+            String c = cursor.peek();
+            if (c.equals("[")) return bareF;
+            if (c.isEmpty() || c.equals("\n") || "]}@$!~{".contains(c)) return false;
+            Place  place = cursor.saved();
+            String key   = parseKey(cursor, file, new ArrayList<>());
+            String text  = cursor.text;
+            int    k     = blankEnd(text, cursor.iCol);
+            cursor.restore(place);
+            if (key == null || k >= text.length() || text.charAt(k) != ':') return false;
+            k = blankEnd(text, k + 1);
+            return k < text.length() && text.charAt(k) == '[';
+        }
+
+        private static final Pattern SECTION_NAMED_RE = Pattern.compile("@[A-Z0-9_.]*");
+
+        /** RETURN: nothing. A variant section stands inside the folded table of
+         *          'rows': a fault that names the form that adapts it, and the
+         *          section is stepped over (README H-86). */
+        private void refusedSection(Rows rows) {
+            Matcher match = SECTION_NAMED_RE.matcher(cursor.text).region(cursor.iCol, cursor.text.length());
+            String  named = match.lookingAt() ? match.group() : "@";
+            fault(cursor.position(), "a table holds rows only; a variant adapts "
+                  + (rows.listF ? "the list of rows from outside, as a whole: '" + named + " { <table> [ ... ]: [ ... ] }'"
+                                : "a cell from outside: '" + named + " { <table> { <row> { <column>: ... } } }'"));
+            skipBlock("}]");
+        }
+
+        /** RETURN: nothing. Steps over what is left of a faulty entry as
+         *          'skipEntry' does -- and over the '{ }' and '[ ]' it opens, over
+         *          as many lines as they take, texts and comments passed over. */
+        private void skipBlock(String closerSet) {
+            int depth = 0;
+            while (!cursor.atEnd()) {
+                String text = cursor.text;
+                int    k    = cursor.iCol, n = text.length();
+                while (k < n) {
+                    char c = text.charAt(k);
+                    if (c == '"') { for (++k; k < n && text.charAt(k) != '"'; k += text.charAt(k) == '\\' ? 2 : 1) {} }
+                    else if (c == '#' || text.startsWith("//", k)) break;
+                    else if (c == '{' || c == '[') ++depth;
+                    else if (c == '}' || c == ']') {
+                        if (depth == 0 && closerSet.indexOf(c) >= 0) { cursor.iCol = k; return; }
+                        --depth;
+                    }
+                    else if (c == ',' && depth <= 0) { cursor.iCol = k; return; }
+                    ++k;
+                }
+                cursor.skipLine();
+                if (depth <= 0) return;
+            }
         }
 
         /** RETURN: Node, the value that '{name}' names in the section's entry for
@@ -869,11 +1207,11 @@ public final class Hwucon {
          *          stands; here it is read without a word, '{name}' standing for
          *          the general value. */
         private void overridden(Place begin, Scope entryScope, int entryPath, ObjectNode object, int path, int member,
-                                Scope scope, List<String> nameList) {
+                                Scope scope, List<String> nameList, Object form) {
             cursor.restore(begin);
             discard += 1;
             ObjectNode general = new ObjectNode(cursor.position());
-            after(() -> entry(general, entryScope, entryPath, null, new Owner(general, entryPath), new Level()), ignored -> {
+            after(() -> entry(general, entryScope, entryPath, null, new Owner(general, entryPath), new Level(), form), ignored -> {
                 discard -= 1;
                 if (!vary.applied.add(member)) return;
                 //  THE GENERAL VALUE: the statement just read into nothing holds it,
@@ -893,7 +1231,7 @@ public final class Hwucon {
                 selfValue = new Scope(held, null, nameList.get(nameList.size() - 1), false);
                 faults    = new ArrayList<>();
                 cursor.mute     += 1;
-                after(() -> entry(object, scope, pick.bodyPath, section, new Owner(object, path), new Level()), ignored2 -> {
+                after(() -> entry(object, scope, pick.bodyPath, section, new Owner(object, path), new Level(), pick.cell), ignored2 -> {
                     cursor.mute     -= 1;
                     faults    = loud;
                     selfValue = null;

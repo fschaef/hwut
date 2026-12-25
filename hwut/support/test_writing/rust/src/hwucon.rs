@@ -500,7 +500,23 @@ type Around = Option<Rc<AroundLink>>;
 
 /// Where the entry of a section that applies stands: its place, the path of the
 /// section's body, how deep it is, the sections around it.
-struct Pick { place: Place, body_path: usize, depth: f64, context: Around }
+struct Pick { place: Place, body_path: usize, depth: f64, context: Around, cell: Option<Rc<Cell>> }
+
+/// THE ENTRY READ IS A CELL OF A FOLDED TABLE: its key stands in the table's
+/// head, 'key', written in quotes or not. All else about it is an entry's
+/// affair, a variant that adapts it included (README H-86).
+struct Cell { key: String, quoted_f: bool }
+
+/// THE ENTRIES READ ARE THE ROWS OF A FOLDED TABLE: 'cell_list' holds a Cell
+/// per column, None for a column whose name is a fault; 'fault_f', the head
+/// holds one: no row is held to its count. 'list_f', the rows stand in a list,
+/// without names. 'row_set', the path of each row read.
+struct Rows { cell_list: Vec<Option<Rc<Cell>>>, fault_f: bool, list_f: bool, row_set: RefCell<HashSet<usize>> }
+
+/// What an entry is written as: a cell of a folded table, which begins with
+/// its value; a row of one; any other.
+#[derive(Clone)]
+enum Form { Plain, Cell(Rc<Cell>), Rows(Rc<Rows>) }
 
 /// What a parse for the variants 'name_set' knows: for every member that a
 /// section applying states a value of, the entry of the deepest -- found in the
@@ -855,12 +871,20 @@ fn after_entry(cursor: &mut Cursor, p: &mut Parse, line_before: usize) {
 ///         body is of.
 fn parse_body(cursor: &mut Cursor, p: &mut Parse, o: usize, terminator: Option<char>, outer: &Scope, path: usize, owner: Owner,
               section: Option<Rc<Section>>) {
-    body_goes_on(cursor, p, o, terminator, inside(Seen::Object(o), outer), path, owner, section, LevelRef::default());
+    parse_rows_body(cursor, p, o, terminator, outer, path, owner, section, None);
+}
+
+/// RETURN: nothing; as 'parse_body' -- 'rows': the entries are the rows of that
+///         folded table; None, none.
+#[allow(clippy::too_many_arguments)]
+fn parse_rows_body(cursor: &mut Cursor, p: &mut Parse, o: usize, terminator: Option<char>, outer: &Scope, path: usize, owner: Owner,
+                   section: Option<Rc<Section>>, rows: Option<Rc<Rows>>) {
+    body_goes_on(cursor, p, o, terminator, inside(Seen::Object(o), outer), path, owner, section, LevelRef::default(), rows);
 }
 
 #[allow(clippy::too_many_arguments)]
 fn body_goes_on(cursor: &mut Cursor, p: &mut Parse, o: usize, terminator: Option<char>, scope: Scope, path: usize, owner: Owner,
-                section: Option<Rc<Section>>, level: LevelRef) {
+                section: Option<Rc<Section>>, level: LevelRef, rows: Option<Rc<Rows>>) {
     loop {
         skip_blank(cursor);
         if step_foreign(cursor, p) { continue; }
@@ -877,14 +901,15 @@ fn body_goes_on(cursor: &mut Cursor, p: &mut Parse, o: usize, terminator: Option
     }
     let line = cursor.i_line;
     let (scope_in, section_in, level_in) = (scope.clone(), section.clone(), level.clone());
+    let form = match &rows { Some(rows) => Form::Rows(rows.clone()), None => Form::Plain };
     after(p,
           move |cursor, p| match section_in {
-              None          => parse_entry(cursor, p, o, scope_in, path, None, owner, level_in),
-              Some(section) => parse_section_entry(cursor, p, section, scope_in, path, owner, level_in),
+              None          => parse_entry(cursor, p, o, scope_in, path, None, owner, level_in, form),
+              Some(section) => parse_section_entry(cursor, p, section, scope_in, path, owner, level_in, form),
           },
           move |cursor, p| {
               after_entry(cursor, p, line);
-              body_goes_on(cursor, p, o, terminator, scope, path, owner, section, level);
+              body_goes_on(cursor, p, o, terminator, scope, path, owner, section, level, rows);
           });
 }
 
@@ -893,21 +918,30 @@ fn body_goes_on(cursor: &mut Cursor, p: &mut Parse, o: usize, terminator: Option
 ///         ('check_adapted'). ITS FAULTS ARE SAID HERE, in every reading. In
 ///         the first, a value of a section that applies is PICKED for its key
 ///         where no deeper section picks one.
+#[allow(clippy::too_many_arguments)]
 fn parse_section_entry(cursor: &mut Cursor, p: &mut Parse, section: Rc<Section>, scope: Scope, path: usize, owner: Owner,
-                       level: LevelRef) {
+                       level: LevelRef, form: Form) {
     let begin  = (cursor.i_line, cursor.i_col);
-    let bare_f = cursor.peek(0) != Some('"');
+    let cell   = if let Form::Cell(cell) = &form { Some(cell.clone()) } else { None };
+    let bare_f = match &cell { Some(cell) => !cell.quoted_f, None => cursor.peek(0) != Some('"') };
+    let peeked = match &cell {
+        Some(cell) => Some((cell.key.clone(), cursor.peek(0) == Some('{'))),
+        None       => peeked_key(cursor, p, matches!(form, Form::Rows(_)), false),
+    };
+    let plain_f = matches!(form, Form::Plain);
     //  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
     //  ('a.b') or 'given' -- refused as written -- is not checked too.
-    if let Some((key, object_f)) = peeked_key(cursor, p) {
+    if let Some((key, mut object_f)) = peeked {
         if p.mute == 0 && p.get(section.body, &key).is_none() && !(bare_f && (key.contains('.') || key == "given")) {
+            //  The columns of a table behind the key are passed over.
+            if plain_f { if let Some((_, with_head_f)) = peeked_key(cursor, p, false, true) { object_f = with_head_f; } }
             p.pending.push((section.owner_path, key, object_f, cursor.position()));
         }
     }
     let n = p.arena[section.body].entry_list.len();
     let (body, section_in) = (section.body, section.clone());
     after(p,
-          move |cursor, p| parse_entry(cursor, p, body, scope, path, Some(section_in), owner, level),
+          move |cursor, p| parse_entry(cursor, p, body, scope, path, Some(section_in), owner, level, form),
           move |_, p| {
               if !section.record_f || p.arena[body].entry_list.len() <= n { return; }
               let key = match p.arena[body].entry_list.last() {
@@ -918,15 +952,17 @@ fn parse_section_entry(cursor: &mut Cursor, p: &mut Parse, section: Rc<Section>,
               let vary   = p.vary.as_mut().expect("read for variants");
               if vary.pick_db.get(&member).map_or(true, |standing| standing.depth < section.depth) {
                   vary.pick_db.insert(member, Rc::new(Pick { place: begin, body_path: section.body_path, depth: section.depth,
-                                                             context: section.context.clone() }));
+                                                             context: section.context.clone(), cell }));
               }
           });
 }
 
 /// RETURN: Some(key, object_f), the key that begins at the cursor, and whether
-///         its entry holds an object ('k { }', 'k: { }'); None, no key begins
-///         there. The cursor stays, no fault is recorded.
-fn peeked_key(cursor: &mut Cursor, p: &mut Parse) -> Option<(String, bool)> {
+///         its entry holds an object ('k { }', 'k: { }' -- with 'head_f', a
+///         table 'k [ ... ] { }': its columns are passed over -- or a row of
+///         one, 'row_f'); None, no key begins there. The cursor stays, no
+///         fault is recorded.
+fn peeked_key(cursor: &mut Cursor, p: &mut Parse, row_f: bool, head_f: bool) -> Option<(String, bool)> {
     if cursor.peek(0) == Some('@') { return None; }
     let (i_line, i_col) = (cursor.i_line, cursor.i_col);
     let loud = std::mem::take(&mut p.fault_list);
@@ -937,8 +973,13 @@ fn peeked_key(cursor: &mut Cursor, p: &mut Parse) -> Option<(String, bool)> {
     let k = gap_end(cursor.text(), cursor.i_col);
     if k != blank_end(cursor.text(), cursor.i_col) && !matches!(cursor.text().get(k), Some(':') | Some('{')) { key = None; }
     cursor.i_col = k;
+    if head_f && !row_f && cursor.peek(0) == Some('[') {
+        let loud = std::mem::take(&mut p.fault_list);
+        parse_head(cursor, p, "");
+        p.fault_list = loud;
+    }
     if cursor.peek(0) == Some(':') { cursor.skip(1); cursor.i_col = gap_end(cursor.text(), cursor.i_col); }
-    let object_f = cursor.peek(0) == Some('{');
+    let object_f = row_f || cursor.peek(0) == Some('{');
     cursor.i_line = i_line; cursor.i_col = i_col;
     key.map(|key| (key, object_f))
 }
@@ -1069,15 +1110,26 @@ fn bound_f(cursor: &mut Cursor, p: &mut Parse, key: &str, key_col: usize) -> boo
 ///         here, 'level' the sections of this level.
 #[allow(clippy::too_many_arguments)]
 fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scope, mut path: usize, section: Option<Rc<Section>>,
-               owner: Owner, level: LevelRef) {
-    if cursor.peek(0) == Some('@') { parse_section(cursor, p, owner, path, level, scope); return; }
+               owner: Owner, level: LevelRef, form: Form) {
+    let cell = if let Form::Cell(cell) = &form { Some(cell.clone()) } else { None };
+    let rows = if let Form::Rows(rows) = &form { Some(rows.clone()) } else { None };
+    if cursor.peek(0) == Some('@') && cell.is_none() {
+        match &rows {
+            Some(rows) => refused_section(cursor, p, rows),
+            None       => parse_section(cursor, p, owner, path, level, scope),
+        }
+        return;
+    }
     let begin        = (cursor.i_line, cursor.i_col);
     let (entry_scope, entry_path) = (scope.clone(), path);
     let key_position = cursor.position();
-    let quoted_f     = cursor.peek(0) == Some('"');
-    let key = match parse_key(cursor, p) {
-        Some(key) => key,
-        None      => { cursor.skip_entry("}"); return; }
+    let quoted_f     = match &cell { Some(cell) => cell.quoted_f, None => cursor.peek(0) == Some('"') };
+    let key = match &cell {
+        Some(cell) => cell.key.clone(),
+        None       => match parse_key(cursor, p) {
+            Some(key) => key,
+            None      => { cursor.skip_entry("}"); return; }
+        },
     };
     if !quoted_f && key == "include" {
         //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
@@ -1088,11 +1140,12 @@ fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scop
     }
     //  Blanks only: a comment between a key and its binder leaves the key
     //  without one.
-    cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+    //  A cell stands where its value begins; no binder is looked for.
+    if cell.is_none() { cursor.i_col = blank_end(cursor.text(), cursor.i_col); }
     //  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
     //  behind it, the entry is read on (README H-83).
-    if step_foreign(cursor, p) && !matches!(cursor.peek(0), Some(':') | Some('{'))
-       && !(cursor.peek(0) == Some('[') && key == "variants" && !quoted_f) {
+    if cell.is_none() && step_foreign(cursor, p) && !matches!(cursor.peek(0), Some(':') | Some('{'))
+       && !(cursor.peek(0) == Some('[') && (quoted_f || key != "given")) {
         cursor.skip_entry("}");
         return;
     }
@@ -1101,7 +1154,25 @@ fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scop
         declaration(cursor, p, key_position, top_f);
         return;
     }
-    if !bound_f(cursor, p, &key, begin.1) { return; }
+    //  A FOLDED TABLE (README H-85): the columns stand behind the key.
+    let mut head: Option<Rc<Rows>> = None;
+    if rows.is_some() {
+        if cursor.peek(0) != Some(':') {
+            let written = if quoted_f { format!("\"{}\"", key) } else { key.clone() };
+            syntax(p, cursor.position(), format!("a row of a table is written '{}: [ ... ]'", written));
+            skip_block(cursor, "}");
+            return;
+        }
+    } else if cell.is_none() && cursor.peek(0) == Some('[') && (quoted_f || key != "given") {
+        head = parse_head(cursor, p, &key).map(Rc::new);
+        if head.is_none() { cursor.skip_entry("}"); return; }
+    }
+    if cell.is_none() && !bound_f(cursor, p, &key, begin.1) { return; }
+    if rows.is_some() && cursor.peek(0) != Some('[') {
+        syntax(p, cursor.position(), "a row of a table is written '[ ... ]', a cell per column".to_string());
+        skip_block(cursor, "}");
+        return;
+    }
     //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
     //  quotes is one key, dots and all.
     let name_list: Vec<String> = if quoted_f || !key.contains('.') { vec![key.clone()] }
@@ -1131,7 +1202,7 @@ fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scop
         if !given_f {
             if general_f && k < last { p.general_kind.insert(member, true); }
             if apply_f && p.vary.as_ref().map_or(false, |vary| vary.pick_db.contains_key(&member)) {
-                overridden(cursor, p, begin, entry_scope, entry_path, o, path, member, scope, name_list[..=k].to_vec());
+                overridden(cursor, p, begin, entry_scope, entry_path, o, path, member, scope, name_list[..=k].to_vec(), form);
                 return;
             }
         }
@@ -1165,6 +1236,16 @@ fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scop
         scope = inside(Seen::General(name.clone(), general), &scope);
         p.self_value = None;
     }
+    //  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+    let object_f = brace_f || rows.is_some();
+    if let Some(rows) = &rows {
+        if p.discard == 0 && !rows.row_set.borrow_mut().insert(member) {
+            //  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+            syntax(p, key_position, format!("duplicate key '{}'; the first stands, this one is refused", key));
+            skip_block(cursor, "}");
+            return;
+        }
+    }
     let standing   = p.get(o, &name);
     let standing_f = standing.is_some();
     let stands     = if let Some(INode::Object(standing_o)) = standing { Some(standing_o) } else { None };
@@ -1172,7 +1253,7 @@ fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scop
         if standing_f { syntax(p, key_position, format!("duplicate key '{}'; the first stands, this one is refused", key)); }
         else          { p.arena[o].entry_list.push((name, key_position, node)); }
     };
-    if let (Some(section), true) = (&section, brace_f) {
+    if let (Some(section), true) = (&section, object_f) {
         //  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
         //  its name (ruled 2026-12-21): read as a section of that object.
         cursor.skip(1);
@@ -1180,22 +1261,334 @@ fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scop
         let owner_path = p.child(section.owner_path, format!("k{}", name_list[last]));
         let inner      = Rc::new(Section { owner_path, body: into, body_path: member, depth: section.depth,
                                            context: section.context.clone(), record_f: section.record_f });
-        after(p, move |cursor, p| parse_body(cursor, p, into, Some('}'), &scope, member, (None, owner_path), Some(inner)),
+        after(p, move |cursor, p| match rows {
+                  Some(rows) => parse_row(cursor, p, rows, into, &scope, member, (None, owner_path), Some(inner)),
+                  None       => parse_rows_body(cursor, p, into, Some('}'), &scope, member, (None, owner_path), Some(inner), head),
+              },
               move |_, p| if stands.is_none() { enter(p, INode::Object(into)) });
         return;
     }
-    if general_f { p.general_kind.insert(member, brace_f || stands.is_some()); }
-    if let (Some(into), true) = (stands, brace_f) {
+    if general_f { p.general_kind.insert(member, object_f || stands.is_some()); }
+    if let (Some(into), true) = (stands, object_f) {
         //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
         cursor.skip(1);
-        parse_body(cursor, p, into, Some('}'), &scope, member, (Some(into), member), None);
+        match rows {
+            Some(rows) => parse_row(cursor, p, rows, into, &scope, member, (Some(into), member), None),
+            None       => parse_rows_body(cursor, p, into, Some('}'), &scope, member, (Some(into), member), None, head),
+        }
         return;
     }
-    after(p, move |cursor, p| parse_value(cursor, p, false, scope, member),
+    let cell_f = cell.is_some();
+    after(p, move |cursor, p| {
+              if head.is_some() && !object_f { parse_row_list(cursor, p, head.expect("a head"), scope, member); }
+              else if head.is_some() || rows.is_some() {
+                  cursor.skip(1);
+                  let o = p.object(cursor.position());
+                  match rows {
+                      Some(rows) => parse_row(cursor, p, rows, o, &scope, member, (Some(o), member), None),
+                      None       => parse_rows_body(cursor, p, o, Some('}'), &scope, member, (Some(o), member), None, head),
+                  }
+              }
+              else { parse_value(cursor, p, cell_f, scope, member); }
+          },
           move |_, p| if let Some(node) = p.done.take() {      // None: the value parser has recovered already
               if general_f { p.general_kind.insert(member, matches!(node, INode::Object(_))); }
               enter(p, node);
           });
+}
+
+// ------------------------------------------------------------ folded tables
+
+/// RETURN: Some(Rows), the columns of the folded table 'key'; the cursor stands
+///         on the '{' or ':' that opens its rows. None, no table stands here
+///         (fault recorded). A column is a key, written as a key. A COLUMN
+///         THAT IS NONE is a fault, and the rows are read all the same: one
+///         mistake, one fault. Its faults are said only where rows follow:
+///         '[ 1, 2 ]' behind a key is a list whose ':' was forgotten.
+fn parse_head(cursor: &mut Cursor, p: &mut Parse, key: &str) -> Option<Rows> {
+    let said = std::mem::take(&mut p.fault_list);
+    let mut cell_list: Vec<Option<Rc<Cell>>> = Vec::new();
+    let mut column_list: Vec<(String, Vec<String>)> = Vec::new();
+    cursor.skip(1);
+    loop {
+        skip_blank(cursor);
+        if step_foreign(cursor, p) { continue; }
+        if cursor.at_end() {
+            p.fault_list = said;
+            syntax(p, cursor.position(), format!("unterminated columns of '{}': ']' missing", key));
+            return None;
+        }
+        if cursor.peek(0) == Some(']') { cursor.skip(1); break; }
+        let position = cursor.position();
+        let quoted_f = cursor.peek(0) == Some('"');
+        let name = match parse_key(cursor, p) {
+            Some(name) => name,
+            None       => { cell_list.push(None); cursor.skip_entry("]"); continue; }
+        };
+        let stray = rest_of_line_free(cursor, Some(']'));
+        if step_foreign(cursor, p) {
+            if rest_of_line_free(cursor, Some(']')).is_some() { cursor.skip_unquoted(); }
+        } else if let Some(found) = stray {
+            separator_fault(cursor, p, "a column", found);
+            cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+            cursor.skip_unquoted();
+        }
+        let name_path: Vec<String> = if quoted_f { vec![name.clone()] } else { name.split('.').map(|s| s.to_string()).collect() };
+        match column_refused(&name, &name_path, quoted_f, &mut column_list) {
+            Some(message) => { syntax(p, position, message); cell_list.push(None); }
+            None          => cell_list.push(Some(Rc::new(Cell { key: name, quoted_f }))),
+        }
+    }
+    cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+    let text  = cursor.text();
+    let mut k = cursor.i_col;
+    if text.get(k) == Some(&':')      { k = blank_end(text, k + 1); }
+    else if text.get(k) == Some(&'[') { k = text.len(); }
+    let opener = text.get(k).copied();
+    if opener != Some('{') && opener != Some('[') {
+        p.fault_list = said;
+        syntax(p, cursor.position(),
+               format!("behind the columns of '{}' stand its rows, '{{' or ': ['; a list is written '{}: [ ... ]'", key, key));
+        return None;
+    }
+    if cell_list.is_empty() { syntax(p, cursor.position(), "a table has a column".to_string()); }
+    let mut found = std::mem::replace(&mut p.fault_list, said);
+    let fault_f   = !found.is_empty();
+    p.fault_list.append(&mut found);
+    Some(Rows { cell_list, fault_f, list_f: opener == Some('['), row_set: RefCell::new(HashSet::new()) })
+}
+
+/// RETURN: Some(String), why the key 'name', the path 'name_path', is no column
+///         beside those of 'column_list' -- name and path of each; None, it is
+///         one, and 'column_list' has taken it.
+fn column_refused(name: &str, name_path: &[String], quoted_f: bool, column_list: &mut Vec<(String, Vec<String>)>) -> Option<String> {
+    if !quoted_f && ["given", "variants", "include"].contains(&name_path[0].as_str()) {
+        return Some(format!("'{}' is no column; a key of that name carries quotes: \"{}\"", name, name));
+    }
+    if name_path.iter().any(|part| part.is_empty()) { return Some(format!("'{}' is no path: a name is missing beside a dot", name)); }
+    if column_list.iter().any(|(_, path)| path.as_slice() == name_path) { return Some(format!("column '{}' stands twice", name)); }
+    //  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does, the
+    //  one whose path is the shortest beginning of it.
+    let other = column_list.iter().find(|(_, path)| path.starts_with(name_path))
+                .or_else(|| column_list.iter().filter(|(_, path)| name_path.starts_with(path)).min_by_key(|(_, path)| path.len()));
+    if let Some((other, _)) = other { return Some(format!("column '{}' and column '{}' state the same member", name, other)); }
+    column_list.push((name.to_string(), name_path.to_vec()));
+    None
+}
+
+/// RETURN: nothing; the rows of a folded table up to ']', an object each, are
+///         read: the list is 'p.done'. The cursor stands on the '['.
+fn parse_row_list(cursor: &mut Cursor, p: &mut Parse, rows: Rc<Rows>, scope: Scope, path: usize) {
+    let position = cursor.position();
+    cursor.skip(1);
+    row_list_goes_on(cursor, p, rows, position, Vec::new(), scope, path);
+}
+
+fn row_list_goes_on(cursor: &mut Cursor, p: &mut Parse, rows: Rc<Rows>, position: Position, mut row_list: Vec<INode>, scope: Scope,
+                    path: usize) {
+    loop {
+        skip_blank(cursor);
+        if step_foreign(cursor, p) { continue; }
+        if cursor.at_end() || cursor.peek(0) == Some('}') {
+            syntax(p, cursor.position(), format!("unterminated table: ']' missing{}", if cursor.at_end() { "" } else { " before '}'" }));
+            break;
+        }
+        if cursor.peek(0) == Some(']') { cursor.skip(1); break; }
+        if cursor.peek(0) == Some('@') { refused_section(cursor, p, &rows); continue; }
+        if cursor.peek(0) != Some('[') {
+            syntax(p, cursor.position(), "a row of a table is written '[ ... ]', a cell per column".to_string());
+            skip_block(cursor, "]");
+            continue;
+        }
+        cursor.skip(1);
+        let line     = cursor.i_line;
+        let o        = p.object(cursor.position());
+        let row_path = p.child(path, format!("i{}", row_list.len()));
+        let (rows_in, scope_in) = (rows.clone(), scope.clone());
+        after(p, move |cursor, p| parse_row(cursor, p, rows_in, o, &scope_in, row_path, (Some(o), row_path), None),
+              move |cursor, p| {
+                  if let Some(row) = p.done.take() { row_list.push(row); }
+                  if !cursor.at_end() && !(cursor.i_col == 0 && cursor.i_line > line) {
+                      if let Some(found) = rest_of_line_free(cursor, Some(']')) {
+                          if found != '}' && !foreign_f(found) {
+                              separator_fault(cursor, p, "a row", found);
+                              cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+                              cursor.skip_unquoted();
+                          }
+                      }
+                  }
+                  row_list_goes_on(cursor, p, rows, position, row_list, scope, path);
+              });
+        return;
+    }
+    p.done = Some(INode::List(Rc::new(row_list), position));
+}
+
+/// What a row knows while its cells are read: how many are, whether the count
+/// is held against it no more, the line of the cell read last.
+#[derive(Clone, Copy)]
+struct RowState { n: usize, fault_f: bool, line: usize }
+
+/// RETURN: nothing; the cells up to ']' are read as the members of object 'o'
+///         that the columns name; 'o' is what is 'done'. The cursor stands
+///         behind the '['. A CELL IS READ BY 'parse_entry', its column as the
+///         key: only so does a variant reach it (README H-86). 'owner',
+///         'section': as 'parse_body' takes them.
+#[allow(clippy::too_many_arguments)]
+fn parse_row(cursor: &mut Cursor, p: &mut Parse, rows: Rc<Rows>, o: usize, outer: &Scope, path: usize, owner: Owner,
+             section: Option<Rc<Section>>) {
+    let at    = cursor.position();
+    let begin = Position { line: at.line, column: at.column - 1 };
+    let state = RowState { n: 0, fault_f: rows.fault_f, line: cursor.i_line };
+    row_goes_on(cursor, p, rows, o, begin, inside(Seen::Object(o), outer), path, owner, section, LevelRef::default(), state);
+}
+
+/// RETURN: nothing; a cell of a row is read: what follows it on its line is
+///         checked -- it began at 'before', 'fault_n' faults stood then.
+fn cell_read(cursor: &mut Cursor, p: &mut Parse, state: &mut RowState, before: Place, fault_n: usize) {
+    state.n += 1;
+    if (cursor.i_line, cursor.i_col) == before { cursor.skip(1); }
+    else if p.fault_list.len() == fault_n && !cursor.at_end() {
+        let found = rest_of_line_free(cursor, Some(']'));
+        if step_foreign(cursor, p) {
+            if !matches!(rest_of_line_free(cursor, Some(']')), None | Some('}')) { cursor.skip_unquoted(); }
+        } else if let Some(found) = found {
+            if found != '}' {
+                separator_fault(cursor, p, "a cell", found);
+                cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+                cursor.skip_unquoted();
+            }
+        }
+    }
+    if p.fault_list.len() > fault_n { state.fault_f = true; }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn row_goes_on(cursor: &mut Cursor, p: &mut Parse, rows: Rc<Rows>, o: usize, begin: Position, scope: Scope, path: usize, owner: Owner,
+               section: Option<Rc<Section>>, level: LevelRef, mut state: RowState) {
+    let cell_n = rows.cell_list.len();
+    loop {
+        skip_blank(cursor);
+        if step_foreign(cursor, p) { continue; }
+        if cursor.peek(0) == Some(']') { cursor.skip(1); break; }
+        let lost_f = cursor.i_line > state.line && row_begins(cursor, p, state.fault_f || state.n >= cell_n);
+        if cursor.at_end() || cursor.peek(0) == Some('}') || lost_f {
+            //  THE NEXT ROW, or what holds the table, begins: the ']' is
+            //  missing -- said once, and never where a fault ate it.
+            if !(lost_f && state.fault_f && !rows.fault_f) { syntax(p, begin, "unterminated row: ']' missing".to_string()); }
+            if lost_f { cursor.i_col = 0; }
+            state.fault_f = true;
+            break;
+        }
+        let fault_n = p.fault_list.len();
+        let before  = (cursor.i_line, cursor.i_col);
+        state.line  = cursor.i_line;
+        let cell    = rows.cell_list.get(state.n).cloned().flatten();
+        if cursor.peek(0) == Some('@') {
+            refused_section(cursor, p, &rows);
+            cell_read(cursor, p, &mut state, before, fault_n);
+            continue;
+        }
+        let (scope_in, section_in, level_in) = (scope.clone(), section.clone(), level.clone());
+        match cell {
+            None => {
+                if state.n >= cell_n && !state.fault_f {
+                    syntax(p, cursor.position(), format!("the row has more cells than the table columns ({})", cell_n));
+                }
+                let loud = std::mem::take(&mut p.fault_list);
+                after(p, move |cursor, p| parse_value(cursor, p, true, scope_in, 0),
+                      move |cursor, p| {
+                          p.done       = None;
+                          p.fault_list = loud;
+                          cell_read(cursor, p, &mut state, before, fault_n);
+                          row_goes_on(cursor, p, rows, o, begin, scope, path, owner, section, level, state);
+                      });
+            }
+            Some(cell) => {
+                after(p, move |cursor, p| match section_in {
+                          None          => parse_entry(cursor, p, o, scope_in, path, None, owner, level_in, Form::Cell(cell)),
+                          Some(section) => parse_section_entry(cursor, p, section, scope_in, path, owner, level_in, Form::Cell(cell)),
+                      },
+                      move |cursor, p| {
+                          cell_read(cursor, p, &mut state, before, fault_n);
+                          row_goes_on(cursor, p, rows, o, begin, scope, path, owner, section, level, state);
+                      });
+            }
+        }
+        return;
+    }
+    if state.n < cell_n && !state.fault_f {
+        let lacking: Vec<String> = rows.cell_list[state.n..].iter().flatten().map(|cell| format!("'{}'", cell.key)).collect();
+        syntax(p, begin, format!("the row lacks {}; a cell that holds nothing is written 'null'", lacking.join(", ")));
+    }
+    p.done = Some(INode::Object(o));
+}
+
+/// RETURN: bool, what begins at the cursor is the table's next row and no cell:
+///         'key: [' -- or a bare '[' where 'bare_f' says that no cell is due:
+///         behind a fault, behind the last column. The cursor stays.
+fn row_begins(cursor: &mut Cursor, p: &mut Parse, bare_f: bool) -> bool {
+    match cursor.peek(0) {
+        Some('[')       => return bare_f,
+        None | Some('\n') => return false,
+        Some(c) if "]}@$!~{".contains(c) => return false,
+        _ => {}
+    }
+    let place = (cursor.i_line, cursor.i_col);
+    let loud  = std::mem::take(&mut p.fault_list);
+    let key   = parse_key(cursor, p);
+    p.fault_list = loud;
+    let text = cursor.text();
+    let k    = blank_end(text, cursor.i_col);
+    let result = key.is_some() && text.get(k) == Some(&':') && text.get(blank_end(text, k + 1)) == Some(&'[');
+    (cursor.i_line, cursor.i_col) = place;
+    result
+}
+
+/// RETURN: nothing. A variant section stands inside the folded table of 'rows':
+///         a fault that names the form that adapts it, and the section is
+///         stepped over (README H-86).
+fn refused_section(cursor: &mut Cursor, p: &mut Parse, rows: &Rows) {
+    let text  = cursor.text();
+    let named: String = std::iter::once('@').chain(text[cursor.i_col + 1..].iter().copied()
+                        .take_while(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || *c == '_' || *c == '.')).collect();
+    syntax(p, cursor.position(), if rows.list_f {
+        format!("a table holds rows only; a variant adapts the list of rows from outside, as a whole: '{} {{ <table> [ ... ]: [ ... ] }}'", named)
+    } else {
+        format!("a table holds rows only; a variant adapts a cell from outside: '{} {{ <table> {{ <row> {{ <column>: ... }} }} }}'", named)
+    });
+    skip_block(cursor, "}]");
+}
+
+/// RETURN: nothing. Steps over what is left of a faulty entry as 'skip_entry'
+///         does -- and over the '{ }' and '[ ]' it opens, over as many lines as
+///         they take, texts and comments passed over.
+fn skip_block(cursor: &mut Cursor, closer_set: &str) {
+    let mut depth = 0i64;
+    while !cursor.at_end() {
+        let text = cursor.text();
+        let n    = text.len();
+        let mut k = cursor.i_col;
+        let mut stop: Option<usize> = None;
+        while k < n {
+            let c = text[k];
+            if c == '"' {
+                k += 1;
+                while k < n && text[k] != '"' { k += if text[k] == '\\' { 2 } else { 1 }; }
+            }
+            else if c == '#' || (c == '/' && k + 1 < n && text[k + 1] == '/') { break; }
+            else if c == '{' || c == '[' { depth += 1; }
+            else if c == '}' || c == ']' {
+                if depth == 0 && closer_set.contains(c) { stop = Some(k); break; }
+                depth -= 1;
+            }
+            else if c == ',' && depth <= 0 { stop = Some(k); break; }
+            k += 1;
+        }
+        if let Some(k) = stop { cursor.i_col = k; return; }
+        cursor.skip_line();
+        if depth <= 0 { return; }
+    }
 }
 
 /// RETURN: Option<INode>, the value that '{name}' names in the section's entry
@@ -1230,11 +1623,11 @@ fn general_value(p: &Parse, name: &str, owner: Owner, scope: &Scope) -> Option<I
 ///         a word, '{name}' standing for the general value.
 #[allow(clippy::too_many_arguments)]
 fn overridden(cursor: &mut Cursor, p: &mut Parse, begin: Place, entry_scope: Scope, entry_path: usize, o: usize, path: usize,
-              member: usize, scope: Scope, name_list: Vec<String>) {
+              member: usize, scope: Scope, name_list: Vec<String>, form: Form) {
     (cursor.i_line, cursor.i_col) = begin;
     p.discard += 1;
     let general = p.object(cursor.position());
-    after(p, move |cursor, p| parse_entry(cursor, p, general, entry_scope, entry_path, None, (Some(general), entry_path), LevelRef::default()),
+    after(p, move |cursor, p| parse_entry(cursor, p, general, entry_scope, entry_path, None, (Some(general), entry_path), LevelRef::default(), form),
           move |cursor, p| {
         p.discard -= 1;
         let vary = p.vary.as_mut().expect("read for variants");
@@ -1254,7 +1647,8 @@ fn overridden(cursor: &mut Cursor, p: &mut Parse, begin: Place, entry_scope: Sco
         p.mute      += 1;
         let section = Rc::new(Section { owner_path: path, body: general, body_path: pick.body_path, depth: pick.depth,
                                         context: pick.context.clone(), record_f: false });
-        after(p, move |cursor, p| parse_entry(cursor, p, o, scope, pick.body_path, Some(section), (Some(o), path), LevelRef::default()),
+        let picked = match &pick.cell { Some(cell) => Form::Cell(cell.clone()), None => Form::Plain };
+        after(p, move |cursor, p| parse_entry(cursor, p, o, scope, pick.body_path, Some(section), (Some(o), path), LevelRef::default(), picked),
               move |cursor, p| {
             p.mute      -= 1;
             p.self_value = None;

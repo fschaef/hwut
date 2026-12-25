@@ -578,7 +578,8 @@ function notFound(name, scope) {
  *         the document; 'owner', { object, path }, the object whose sections
  *         stand here -- the body's own where null; 'section' the section the
  *         body is of. A generator, run by 'driven'. */
-function* parseBody(cursor, terminator, file, fault_list, outer, into = null, path = 0, owner = null, section = null) {
+function* parseBody(cursor, terminator, file, fault_list, outer, into = null, path = 0, owner = null, section = null,
+                    form = null) {
     const result = into !== null ? into : new ObjectNode(cursor.position());
     //  A CHAIN, innermost first: a level costs one pair, not a copy.
     const scope  = { object: result, outer };
@@ -600,8 +601,8 @@ function* parseBody(cursor, terminator, file, fault_list, outer, into = null, pa
             cursor.skip(1);
         } else {
             const lineBefore = cursor.i_line;
-            if (section === null) yield parseEntry(cursor, result, file, fault_list, scope, path, null, owner, level);
-            else                  yield sectionEntry(cursor, section, file, fault_list, scope, path, owner, level);
+            if (section === null) yield parseEntry(cursor, result, file, fault_list, scope, path, null, owner, level, form);
+            else                  yield sectionEntry(cursor, section, file, fault_list, scope, path, owner, level, form);
             if (cursor.i_col === 0 && cursor.i_line > lineBefore) continue;   // it left its line already
             if (cursor.i_line >= cursor.line_n) continue;
             /* A '}' BEHIND A VALUE is no separator's business: it closes this
@@ -627,16 +628,17 @@ function newLevel() { return { first: null, section_db: new Map() }; }
  *         ('checkAdapted'). ITS FAULTS ARE SAID HERE, in every reading. In the
  *         first reading, a value of a section that applies is PICKED for its
  *         key where no deeper section picks one. */
-function* sectionEntry(cursor, section, file, fault_list, scope, path, owner, level) {
+function* sectionEntry(cursor, section, file, fault_list, scope, path, owner, level, form = null) {
     const begin = cursor.saved(), body = section.body;
-    const key   = peekedKey(cursor);
-    const bareF = cursor.peek() !== '"';
+    const cellF = form instanceof Cell;
+    const key   = cellF ? form.key : peekedKey(cursor);
+    const bareF = cellF ? !form.quoted_f : cursor.peek() !== '"';
     //  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
     //  ('a.b') or 'given' -- refused as written -- is not checked too.
     if (key !== null && !cursor.mute && body.get(key) === null && !(bareF && (key.includes('.') || key === 'given')))
-        cursor.pending.push([section.owner_path, key, peekedObjectF(cursor), cursor.position()]);
+        cursor.pending.push([section.owner_path, key, peekedObjectF(cursor, form), cursor.position()]);
     const n = body.entry_list.length;
-    yield parseEntry(cursor, body, file, fault_list, scope, path, section, owner, level);
+    yield parseEntry(cursor, body, file, fault_list, scope, path, section, owner, level, form);
     if (!section.record_f || body.entry_list.length <= n) return;
     const entry = body.entry_list[body.entry_list.length - 1];
     if (entry.node instanceof ObjectNode) return;
@@ -644,7 +646,8 @@ function* sectionEntry(cursor, section, file, fault_list, scope, path, owner, le
     const standing    = cursor.vary.pick_db.get(member_path);
     if (standing === undefined || standing.depth < section.depth)
         cursor.vary.pick_db.set(member_path, { place: begin, body_path: section.body_path,
-                                               depth: section.depth, context: section.context });
+                                               depth: section.depth, context: section.context,
+                                               form: cellF ? form : null });
 }
 
 /* RETURN: string, the key that begins at the cursor; null, none does. The
@@ -662,11 +665,15 @@ function peekedKey(cursor) {
 }
 
 /* RETURN: boolean, the entry at the cursor holds an object ('k { }',
- *         'k: { }'). The cursor stays. */
-function peekedObjectF(cursor) {
+ *         'k: { }', a table 'k [ ... ] { }', a row of one). The cursor stays.
+ *         'form': as 'parseEntry' takes it. */
+function peekedObjectF(cursor, form = null) {
+    if (form instanceof Rows) return true;
+    if (form instanceof Cell) return cursor.peek() === '{';
     const place = cursor.saved();
     parseKey(cursor, '', []);
     cursor.i_col = gapEnd(cursor.text, cursor.i_col);
+    if (cursor.peek() === '[') parseHead(cursor, '', [], '');
     if (cursor.peek() === ':') { cursor.skip(1); cursor.i_col = gapEnd(cursor.text, cursor.i_col); }
     const object_f = cursor.peek() === '{';
     cursor.restore(place);
@@ -748,16 +755,21 @@ function memberObject(object_node, name, quoted_f, key, key_position, file, faul
  *         entry stands in directly; 'owner', { object, path }: whose sections
  *         stand here; 'level': the sections of this level. */
 function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, section = null,
-                     owner = { object: object_node, path }, level = newLevel()) {
-    if (cursor.peek() === '@') {
+                     owner = { object: object_node, path }, level = newLevel(), form = null) {
+    //  'form': a Cell, the entry is a cell of a folded table and begins with
+    //  its value; a Rows, it is a row of one; null, any other.
+    const cell = form instanceof Cell ? form : null;
+    const rows = form instanceof Rows ? form : null;
+    if (cursor.peek() === '@' && cell === null) {
+        if (rows !== null) { refusedSection(cursor, rows, file, fault_list); return; }
         yield parseSection(cursor, owner, path, level, file, fault_list, scope);
         return;
     }
     const begin        = cursor.saved(), entry_scope = scope, entry_path = path;
     const key_position = cursor.position();
-    const quoted_f     = cursor.peek() === '"';
+    const quoted_f     = cell !== null ? cell.quoted_f : cursor.peek() === '"';
     const keyCol       = cursor.i_col;
-    const key          = parseKey(cursor, file, fault_list);
+    const key          = cell !== null ? cell.key : parseKey(cursor, file, fault_list);
     if (key === null) { cursor.skip_entry('}'); return; }
 
     if (!quoted_f && key === 'include') {
@@ -770,11 +782,12 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
 
     //  Blanks only: a comment between a key and its binder leaves the key
     //  without one.
-    cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+    //  A cell stands where its value begins; no binder is looked for.
+    if (cell === null) cursor.i_col = blankEnd(cursor.text, cursor.i_col);
     //  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
     //  behind it, the entry is read on (README H-83).
-    if (stepForeign(cursor, file, fault_list) && cursor.peek() !== ':' && cursor.peek() !== '{'
-        && !(cursor.peek() === '[' && key === 'variants' && !quoted_f)) {
+    if (cell === null && stepForeign(cursor, file, fault_list) && cursor.peek() !== ':' && cursor.peek() !== '{'
+        && !(cursor.peek() === '[' && (quoted_f || key !== 'given'))) {
         cursor.skip_entry('}');
         return;
     }
@@ -783,8 +796,23 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
                                           && !cursor.discard, file, fault_list);
         return;
     }
+    //  A FOLDED TABLE (README H-85): the columns stand behind the key.
+    let head = null;
+    if (rows !== null) {
+        if (cursor.peek() !== ':') {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                `a row of a table is written '${quoted_f ? `"${key}"` : key}: [ ... ]'`));
+            skipBlock(cursor);
+            return;
+        }
+    } else if (cell === null && cursor.peek() === '[' && (quoted_f || key !== 'given')) {
+        head = parseHead(cursor, file, fault_list, key);
+        if (head === null) { cursor.skip_entry('}'); return; }
+    }
     const c = cursor.peek();
-    if (c === ':') {
+    if (cell !== null) {
+        // the head bound it
+    } else if (c === ':') {
         cursor.skip(1);
         const foreign_f = stepForeign(cursor, file, fault_list);
         if (valueMissing(cursor.text, cursor.i_col)) {
@@ -822,6 +850,13 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
         return;
     }
 
+    if (rows !== null && cursor.peek() !== '[') {
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                                       "a row of a table is written '[ ... ]', a cell per column"));
+        skipBlock(cursor);
+        return;
+    }
+
     //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
     //  quotes is one key, dots and all.
     const name_list = quoted_f || !key.includes('.') ? [key] : key.split('.');
@@ -854,7 +889,7 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
             if (general_f && k < last) cursor.general_kind.set(member_path, true);
             if (apply_f && cursor.vary.pick_db.has(member_path)) {
                 yield overridden(cursor, begin, entry_scope, entry_path, object_node, path, member_path,
-                                 file, fault_list, scope, name_list.slice(0, k + 1));
+                                 file, fault_list, scope, name_list.slice(0, k + 1), form);
                 return;
             }
         }
@@ -886,13 +921,32 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
         cursor.self_value = null;
     }
     const standing = object_node.get(name);
-    if (section !== null && cursor.peek() === '{') {
+    //  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+    const object_f = cursor.peek() === '{' || rows !== null;
+    /* RETURN: generator, the reading of the object that begins at the cursor,
+     *         by the form it is written in. */
+    const body = (into, body_path, body_owner = null, body_section = null) => {
+        cursor.skip(1);
+        if (rows !== null) return parseRow(cursor, rows, file, fault_list, scope, into, body_path, body_owner, body_section);
+        return parseBody(cursor, '}', file, fault_list, scope, into, body_path, body_owner, body_section, head);
+    };
+    if (rows !== null && !cursor.discard) {
+        const row_key = `${path}/${name}`;
+        if (rows.row_set.has(row_key)) {
+            //  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
+                                           `duplicate key '${key}'; the first stands, this one is refused`));
+            skipBlock(cursor);
+            return;
+        }
+        rows.row_set.add(row_key);
+    }
+    if (section !== null && object_f) {
         //  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
         //  its name (ruled 2026-12-21): read as a section of that object.
-        cursor.skip(1);
         const into  = standing !== null && standing.node instanceof ObjectNode ? standing.node : new ObjectNode(key_position);
         const inner = { ...section, owner_path: cursor.child(section.owner_path, `k${name}`), body: into, body_path: member_path };
-        yield parseBody(cursor, '}', file, fault_list, scope, into, member_path, { object: null, path: inner.owner_path }, inner);
+        yield body(into, member_path, { object: null, path: inner.owner_path }, inner);
         if (standing === null) object_node.entry_list.push(new Entry(name, key_position, into));
         else if (standing.node !== into)
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
@@ -900,16 +954,18 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
         return;
     }
     if (general_f)
-        cursor.general_kind.set(member_path, cursor.peek() === '{'
+        cursor.general_kind.set(member_path, object_f
                                              || (standing !== null && standing.node instanceof ObjectNode));
-    if (cursor.peek() === '{' && standing !== null && standing.node instanceof ObjectNode) {
+    if (object_f && standing !== null && standing.node instanceof ObjectNode) {
         //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-        cursor.skip(1);
-        yield parseBody(cursor, '}', file, fault_list, scope, standing.node, member_path);
+        yield body(standing.node, member_path);
         return;
     }
 
-    const node = yield parseValue(cursor, file, fault_list, false, scope, member_path);
+    let node;
+    if (head !== null && !object_f) node = yield parseRowList(cursor, head, file, fault_list, scope, member_path);
+    else if (head !== null || rows !== null) node = yield body(null, member_path);
+    else node = yield parseValue(cursor, file, fault_list, cell !== null, scope, member_path);
     if (node === null) return;          // the value parser has recovered already
     if (general_f) cursor.general_kind.set(member_path, node instanceof ObjectNode);
     if (standing !== null) {
@@ -947,12 +1003,12 @@ function generalValue(cursor, name, owner, scope) {
  *         were said where the section stands; here it is read without a word,
  *         '{name}' standing for the general value. */
 function* overridden(cursor, begin, entry_scope, entry_path, object_node, path, member_path, file, fault_list,
-                     scope, name_list) {
+                     scope, name_list, form = null) {
     const vary = cursor.vary;
     cursor.restore(begin);
     cursor.discard += 1;
     let held = new ObjectNode(cursor.position());
-    yield parseEntry(cursor, held, file, fault_list, entry_scope, entry_path);
+    yield parseEntry(cursor, held, file, fault_list, entry_scope, entry_path, null, undefined, undefined, form);
     cursor.discard -= 1;
     if (vary.applied.has(member_path)) return;
     vary.applied.add(member_path);
@@ -972,11 +1028,256 @@ function* overridden(cursor, begin, entry_scope, entry_path, object_node, path, 
     yield parseEntry(cursor, object_node, file, [], scope, pick.body_path,
                      { owner_path: path, body: null, body_path: pick.body_path, depth: pick.depth,
                        context: pick.context, record_f: false },
-                     { object: object_node, path });
+                     { object: object_node, path }, undefined, pick.form);
     cursor.mute         -= 1;
     cursor.self_value    = null;
     cursor.section_stack = stack;
     cursor.restore(after);
+}
+
+/* ------------------------------------------------------------ folded tables */
+/* THE ENTRY READ IS A CELL OF A FOLDED TABLE: its key stands in the table's
+ * head, 'key', written in quotes or not. All else about it is an entry's
+ * affair, a variant that adapts it included (README H-86). */
+class Cell {
+    constructor(key, quoted_f) { this.key = key; this.quoted_f = quoted_f; }
+}
+
+/* THE ENTRIES READ ARE THE ROWS OF A FOLDED TABLE: 'cell_list' holds a Cell
+ * per column, null for a column whose name is a fault; 'fault_f', the head
+ * holds one: no row is held to its count. 'list_f', the rows stand in a list,
+ * without names. 'row_set', path and name of each row read. */
+class Rows {
+    constructor(cell_list, fault_f, list_f) {
+        this.cell_list = cell_list; this.fault_f = fault_f; this.list_f = list_f; this.row_set = new Set();
+    }
+}
+
+/* RETURN: Rows, the columns of the folded table 'key'; the cursor stands on
+ *         the '{' or ':' that opens its rows. null, no table stands here
+ *         (fault recorded). A column is a key, written as a key. A COLUMN
+ *         THAT IS NONE is a fault, and the rows are read all the same: one
+ *         mistake, one fault. */
+function parseHead(cursor, file, fault_list, key) {
+    const found_list = [];     // said only where rows follow: '[ 1, 2 ]' behind
+    const cell_list  = [];     // a key is a list whose ':' was forgotten
+    const column_list = [];    // [name, path] of every column that is one
+    cursor.skip(1);
+    while (true) {
+        skipBlank(cursor);
+        if (stepForeign(cursor, file, found_list)) continue;
+        if (cursor.at_end()) {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                                           `unterminated columns of '${key}': ']' missing`));
+            return null;
+        }
+        if (cursor.peek() === ']') { cursor.skip(1); break; }
+        const position = cursor.position();
+        const quoted_f = cursor.peek() === '"';
+        const name     = parseKey(cursor, file, found_list);
+        if (name === null) { cell_list.push(null); cursor.skip_entry(']'); continue; }
+        let found = restOfLineFree(cursor, ']');
+        if (stepForeign(cursor, file, found_list)) {
+            found = restOfLineFree(cursor, ']');
+            if (found !== null) cursor.skip_unquoted();
+        } else if (found !== null) {
+            cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+            found_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                `after a column stands ',' or the line's end, not ${whatItIs(found)}`));
+            cursor.skip_unquoted();
+        }
+        const name_path = quoted_f ? [name] : name.split('.');
+        const message   = columnRefused(name, name_path, quoted_f, column_list);
+        if (message !== null) found_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position, message));
+        cell_list.push(message === null ? new Cell(name, quoted_f) : null);
+    }
+    const text = cursor.text;
+    let   k    = cursor.i_col = blankEnd(text, cursor.i_col);
+    if (text[k] === ':')      k = blankEnd(text, k + 1);
+    else if (text[k] === '[') k = text.length;
+    if (text[k] !== '{' && text[k] !== '[') {
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+            `behind the columns of '${key}' stand its rows, '{' or ': ['; a list is written '${key}: [ ... ]'`));
+        return null;
+    }
+    if (!cell_list.length) found_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(), 'a table has a column'));
+    for (const fault of found_list) fault_list.push(fault);
+    return new Rows(cell_list, found_list.length > 0, text[k] === '[');
+}
+
+/* RETURN: string, why the key 'name', the path 'name_path', is no column
+ *         beside those of 'column_list'; null, it is one, and 'column_list'
+ *         has taken it. */
+function columnRefused(name, name_path, quoted_f, column_list) {
+    if (!quoted_f && ['given', 'variants', 'include'].includes(name_path[0]))
+        return `'${name}' is no column; a key of that name carries quotes: "${name}"`;
+    if (!name_path.every(part => part.length > 0)) return `'${name}' is no path: a name is missing beside a dot`;
+    const begins = (longer, shorter) => shorter.length <= longer.length && shorter.every((part, i) => part === longer[i]);
+    if (column_list.some(([, path]) => path.length === name_path.length && begins(path, name_path)))
+        return `column '${name}' stands twice`;
+    //  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does,
+    //  the one whose path is the shortest beginning of it.
+    let other = column_list.find(([, path]) => begins(path, name_path));
+    if (other === undefined)
+        for (const column of column_list)
+            if (begins(name_path, column[1]) && (other === undefined || column[1].length < other[1].length)) other = column;
+    if (other !== undefined) return `column '${name}' and column '${other[0]}' state the same member`;
+    column_list.push([name, name_path]);
+    return null;
+}
+
+/* RETURN: ListNode, the rows of a folded table up to ']', an object each. A
+ *         generator, run by 'driven'. */
+function* parseRowList(cursor, rows, file, fault_list, scope, path) {
+    const position = cursor.position();
+    const row_list = [];
+    cursor.skip(1);
+    while (true) {
+        skipBlank(cursor);
+        if (stepForeign(cursor, file, fault_list)) continue;
+        if (cursor.at_end() || cursor.peek() === '}') {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                "unterminated table: ']' missing" + (cursor.at_end() ? '' : " before '}'")));
+            break;
+        }
+        if (cursor.peek() === ']') { cursor.skip(1); break; }
+        if (cursor.peek() === '@') { refusedSection(cursor, rows, file, fault_list); continue; }
+        if (cursor.peek() !== '[') {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                                           "a row of a table is written '[ ... ]', a cell per column"));
+            skipBlock(cursor, ']');
+            continue;
+        }
+        cursor.skip(1);
+        const line = cursor.i_line;
+        row_list.push(yield parseRow(cursor, rows, file, fault_list, scope, null, cursor.child(path, `i${row_list.length}`)));
+        if (cursor.i_line >= cursor.line_n || (cursor.i_col === 0 && cursor.i_line > line)) continue;
+        const found = restOfLineFree(cursor, ']');
+        if (found !== null && !foreignF(found) && found !== '}') {
+            cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                `after a row stands ',' or the line's end, not ${whatItIs(found)}`));
+            cursor.skip_unquoted();
+        }
+    }
+    return new ListNode(row_list, position);
+}
+
+/* RETURN: ObjectNode, the cells up to ']' as the members the columns name --
+ *         'into' itself, where it is given. A CELL IS READ BY 'parseEntry',
+ *         its column as the key: only so does a variant reach it (README
+ *         H-86). 'owner', 'section': as 'parseBody' takes them. A generator,
+ *         run by 'driven'. */
+function* parseRow(cursor, rows, file, fault_list, outer, into = null, path = 0, owner = null, section = null) {
+    const result = into !== null ? into : new ObjectNode(cursor.position());
+    const begin  = new Position(cursor.position().line, cursor.position().column - 1);
+    const scope  = { object: result, outer };
+    if (owner === null) owner = { object: result, path };
+    const level     = newLevel();
+    const cell_list = rows.cell_list;
+    let   n         = 0;                // cells read
+    let   fault_f   = rows.fault_f;     // the count is not held against the row
+    let   line      = cursor.i_line;
+    while (true) {
+        skipBlank(cursor);
+        if (stepForeign(cursor, file, fault_list)) continue;
+        if (cursor.peek() === ']') { cursor.skip(1); break; }
+        const lost_f = cursor.i_line > line && rowBegins(cursor, fault_f || n >= cell_list.length);
+        if (cursor.at_end() || cursor.peek() === '}' || lost_f) {
+            //  THE NEXT ROW, or what holds the table, begins: the ']' is
+            //  missing -- said once, and never where a fault ate it.
+            if (!(lost_f && fault_f && !rows.fault_f))
+                fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, begin, "unterminated row: ']' missing"));
+            if (lost_f) cursor.restore([cursor.i_line, 0]);
+            fault_f = true;
+            break;
+        }
+        const fault_n = fault_list.length;
+        const before  = [cursor.i_line, cursor.i_col];
+        line = cursor.i_line;
+        const cell = n < cell_list.length ? cell_list[n] : null;
+        if (cursor.peek() === '@') refusedSection(cursor, rows, file, fault_list);
+        else if (cell === null) {
+            if (n >= cell_list.length && !fault_f)
+                fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                    `the row has more cells than the table columns (${cell_list.length})`));
+            yield parseValue(cursor, file, [], true, scope, 0);
+        } else if (section === null) yield parseEntry(cursor, result, file, fault_list, scope, path, null, owner, level, cell);
+        else yield sectionEntry(cursor, section, file, fault_list, scope, path, owner, level, cell);
+        n += 1;
+        if (cursor.i_line === before[0] && cursor.i_col === before[1]) cursor.skip(1);
+        else if (fault_list.length === fault_n && cursor.i_line < cursor.line_n) {
+            const found = restOfLineFree(cursor, ']');
+            if (stepForeign(cursor, file, fault_list)) {
+                const again = restOfLineFree(cursor, ']');
+                if (again !== null && again !== '}') cursor.skip_unquoted();
+            } else if (found !== null && found !== '}') {
+                cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+                fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                    `after a cell stands ',' or the line's end, not ${whatItIs(found)}`));
+                cursor.skip_unquoted();
+            }
+        }
+        if (fault_list.length > fault_n) fault_f = true;
+    }
+    if (n < cell_list.length && !fault_f)
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, begin,
+            `the row lacks ${cell_list.slice(n).map(cell => `'${cell.key}'`).join(', ')}; `
+            + "a cell that holds nothing is written 'null'"));
+    return result;
+}
+
+/* RETURN: boolean, what begins at the cursor is the table's next row and no
+ *         cell: 'key: [' -- or a bare '[' where 'bare_f' says that no cell is
+ *         due: behind a fault, behind the last column. The cursor stays. */
+function rowBegins(cursor, bare_f) {
+    const c = cursor.peek();
+    if (c === '[') return bare_f;
+    if (!c || c === '\n' || ']}@$!~{'.includes(c)) return false;
+    const place = cursor.saved();
+    const key   = parseKey(cursor, '', []);
+    const text  = cursor.text;
+    const k     = blankEnd(text, cursor.i_col);
+    cursor.restore(place);
+    return key !== null && text[k] === ':' && text[blankEnd(text, k + 1)] === '[';
+}
+
+/* RETURN: undefined. A variant section stands inside the folded table of
+ *         'rows': a fault that names the form that adapts it, and the section
+ *         is stepped over (README H-86). */
+function refusedSection(cursor, rows, file, fault_list) {
+    const named = /^@[A-Z0-9_.]*/.exec(cursor.text.slice(cursor.i_col))[0];
+    fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+        'a table holds rows only; a variant adapts '
+        + (rows.list_f ? `the list of rows from outside, as a whole: '${named} { <table> [ ... ]: [ ... ] }'`
+                       : `a cell from outside: '${named} { <table> { <row> { <column>: ... } } }'`)));
+    skipBlock(cursor, '}]');
+}
+
+/* RETURN: undefined. Steps over what is left of a faulty entry as
+ *         'Cursor.skip_entry' does -- and over the '{ }' and '[ ]' it opens,
+ *         over as many lines as they take, texts and comments passed over. */
+function skipBlock(cursor, closer_set = '}') {
+    let depth = 0;
+    while (!cursor.at_end()) {
+        const text = cursor.text;
+        let   k    = cursor.i_col;
+        while (k < text.length) {
+            const c = text[k];
+            if (c === '"') {
+                k += 1;
+                while (k < text.length && text[k] !== '"') k += text[k] === '\\' ? 2 : 1;
+            } else if (c === '#' || text.startsWith('//', k)) break;
+            else if (c === '{' || c === '[') depth += 1;
+            else if (c === '}' || c === ']') {
+                if (depth === 0 && closer_set.includes(c)) { cursor.i_col = k; return; }
+                depth -= 1;
+            } else if (c === ',' && depth <= 0) { cursor.i_col = k; return; }
+            k += 1;
+        }
+        cursor.skip_line();
+        if (depth <= 0) return;
+    }
 }
 
 /* RETURN: string, the variant named behind the '@' at the cursor, '' where

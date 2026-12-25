@@ -232,7 +232,21 @@ data PState = PState
     , vSelfValue   :: Maybe (String, Maybe PNode)
                                     -- the general value of the key an entry is
                                     -- read in the place of
+    , vTables      :: Int           -- the folded tables read
+    , vRowsSeen    :: Set.Set (Int, Int)
+                                    -- table and member path of every row read: a
+                                    -- row stands once
     }
+
+-- | A FOLDED TABLE (README H-85): its rows. A cell per column, Nothing for a
+--   column whose name is a fault: key, and whether it stood in quotes.
+--   'rowsFaultF': the head holds a fault, no row is held to its count.
+--   'rowsListF': the rows stand in a list, without names.
+data Rows = Rows { rowsId :: Int, rowsCells :: [Maybe (String, Bool)], rowsFaultF :: Bool, rowsListF :: Bool }
+
+-- | What the entries of a body ARE -- the rows of a table -- or what ONE entry is:
+--   a cell, which begins with its value, its key standing in the table's head.
+data Form = NoForm | CellForm String Bool | RowsForm Rows
 
 -- | What a name may be looked up in: an object of the text; the entry of a
 --   section read for a key, which names its general value (Nothing: none stands
@@ -243,7 +257,9 @@ data Seen = InObject Int | General String (Maybe PNode) | Handed Int
 type Place = (Int, Int)
 
 -- | Where the entry of a section that applies stands.
-data Pick = Pick { pickPlace :: Place, pickBodyPath :: Int, pickDepth :: Double, pickContext :: [(String, Bool)] }
+--   'pickCell': the cell it is, 'NoForm' where it is none.
+data Pick = Pick { pickPlace :: Place, pickBodyPath :: Int, pickDepth :: Double, pickContext :: [(String, Bool)]
+                 , pickCell :: Form }
 
 -- | A section being read -- or an object inside one, which adapts the members of
 --   the general object of its name. 'secRecordF': its entries are picked.
@@ -685,7 +701,8 @@ parseFor reading sourceLines0 name = do
                               , not (null (bEntries b)) || isJust (bPrivate b) ]   -- else a declaration of variants alone
         , vNames = names, vApplyF = False, vPicks = Map.empty, vApplied = Set.empty, vSeen = Set.empty, vTriggered = Set.empty
         , vDeclared = reverse (nub (concatMap tableVariants (given reading))), vOwnDeclared = Set.empty, vDeclaredF = False
-        , vDiscard = 0, vMute = 0, vGeneralKind = Map.empty, vPending = [], vPaths = Map.empty, vAround = [], vSelfValue = Nothing }
+        , vDiscard = 0, vMute = 0, vGeneralKind = Map.empty, vPending = [], vPaths = Map.empty, vAround = [], vSelfValue = Nothing
+        , vTables = 0, vRowsSeen = Set.empty }
     readFor = runState (parseBody Nothing 0 <* checkAdapted)
 
 -- | RETURN: P Int, the id of a new object of the entries up to 'terminator'
@@ -703,7 +720,12 @@ parseBodyInto terminator path into = parseBodyOf terminator path into (Just into
 -- | RETURN: P Int, as 'parseBodyInto', where 'owner' says whose sections stand
 --           here, and 'section' the section the body is of.
 parseBodyOf :: Maybe Char -> Int -> Int -> Owner -> Maybe Section -> P Int
-parseBodyOf terminator path into owner section = withScope [InObject into] (loop []) >> return into
+parseBodyOf = parseBodyAs NoForm
+
+-- | RETURN: P Int, as 'parseBodyOf', where 'form' says what the entries are: the
+--           rows of a folded table, or entries as written.
+parseBodyAs :: Form -> Maybe Char -> Int -> Int -> Owner -> Maybe Section -> P Int
+parseBodyAs form terminator path into owner section = withScope [InObject into] (loop []) >> return into
   where
     loop level = do
         skipBlank
@@ -726,10 +748,11 @@ parseBodyOf terminator path into owner section = withScope [InObject into] (loop
                         loop level
                     _ -> do
                         lineBefore <- gets iLine
-                        level' <- case (c, section) of
-                            (Just '@', _)   -> parseSection owner path level
-                            (_, Nothing)    -> parseEntry into path Nothing owner >> return level
-                            (_, Just inner) -> sectionEntry inner path owner >> return level
+                        level' <- case (c, section, form) of
+                            (Just '@', _, RowsForm rows) -> tableSectionRefused rows >> return level
+                            (Just '@', _, _)   -> parseSection owner path level
+                            (_, Nothing, _)    -> parseEntryAs form into path Nothing owner >> return level
+                            (_, Just inner, _) -> sectionEntryAs form inner path owner >> return level
                         moved <- gets (\s -> iCol s == 0 && iLine s > lineBefore)
                         endF' <- atEnd
                         unless (moved || endF') $ do
@@ -747,26 +770,34 @@ parseBodyOf terminator path into owner section = withScope [InObject into] (loop
 --           be checked against what the object states ('checkAdapted'). ITS FAULTS
 --           ARE SAID HERE, in every reading. In the first, a value of a section
 --           that applies is PICKED for its key where no deeper section picks one.
-sectionEntry :: Section -> Int -> Owner -> P ()
-sectionEntry section path owner = do
+--           'form': what the entry is -- a cell, a row of a table, none of both.
+sectionEntryAs :: Form -> Section -> Int -> Owner -> P ()
+sectionEntryAs form section path owner = do
     begin  <- place
     at     <- here
-    bareF  <- (/= Just '"') <$> peek 0
+    bareF0 <- (/= Just '"') <$> peek 0
     muteF  <- gets ((> 0) . vMute)
     before <- bEntries <$> builder (secBody section)
-    peeked <- peekedKey
-    forM_' peeked $ \(k, objectF) ->
+    peeked <- case form of
+        CellForm k quotedF -> (\c -> Just (k, c == Just '{', not quotedF)) <$> peek 0
+        RowsForm _         -> fmap (\(k, _) -> (k, True, bareF0)) <$> peekedKey False
+        NoForm             -> fmap (\(k, objectF) -> (k, objectF, bareF0)) <$> peekedKey False
+    forM_' peeked $ \(k, objectF0, bareF) ->
         --  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
         --  ('a.b') or 'given' -- refused as written -- is not checked too.
-        unless (muteF || any (\(k', _, _) -> k' == k) before || (bareF && ('.' `elem` k || k == "given"))) $
+        unless (muteF || any (\(k', _, _) -> k' == k) before || (bareF && ('.' `elem` k || k == "given"))) $ do
+            objectF <- case form of
+                NoForm -> maybe objectF0 snd <$> peekedKey True
+                _      -> return objectF0
             modify (\s -> s { vPending = (secOwnerPath section, k, objectF, at) : vPending s })
-    parseEntry (secBody section) path (Just section) owner
+    parseEntryAs form (secBody section) path (Just section) owner
     entries <- bEntries <$> builder (secBody section)
     case entries of
         ((k, _, stated) : _) | secRecordF section && length entries > length before && not (objectNode stated) -> do
             member <- childPath (secOwnerPath section) ('k' : k)
             modify (\s -> s { vPicks = Map.insertWith (\new old -> if pickDepth old < pickDepth new then new else old) member
-                                           (Pick begin (secBodyPath section) (secDepth section) (secContext section)) (vPicks s) })
+                                           (Pick begin (secBodyPath section) (secDepth section) (secContext section)
+                                                 (case form of { CellForm _ _ -> form; _ -> NoForm })) (vPicks s) })
         _ -> return ()
 
 -- | RETURN: Bool, 'n' is an object.
@@ -776,17 +807,24 @@ objectNode _        = False
 
 -- | RETURN: P (Maybe (String, Bool)), the key that begins at the cursor, and
 --           whether its entry holds an object ('k { }', 'k: { }'); Nothing, no key
---           begins there. The cursor stays, no fault is said.
-peekedKey :: P (Maybe (String, Bool))
-peekedKey = do
+--           begins there. The cursor stays, no fault is said. 'headF': the columns
+--           of a table behind the key are passed over.
+peekedKey :: Bool -> P (Maybe (String, Bool))
+peekedKey headF = do
     begin <- place
     found <- inSilence parseKey
     behind <- gets iCol >>= blankEnd
     skipGap
-    c <- peek 0
+    c0 <- peek 0
     --  A key that a foreign character parts from no binder is none: the entry says
     --  that alone (H-83).
-    lostF <- gets (\s -> iCol s /= behind && c /= Just ':' && c /= Just '{')
+    lostF <- gets (\s -> iCol s /= behind && c0 /= Just ':' && c0 /= Just '{')
+    when (headF && isJust found && not lostF && c0 == Just '[') $ do
+        loud   <- gets faultsR
+        tables <- gets vTables
+        _ <- parseHead ""
+        modify (\s -> s { faultsR = loud, vTables = tables })
+    c <- peek 0
     when (c == Just ':') (skip 1 >> skipGap)
     objectF <- (== Just '{') <$> peek 0
     goTo begin
@@ -860,8 +898,15 @@ bareKey = dropWhileEnd (`elem` " \t") . go
 --           -- read into the object 'into', whose path is 'path'; a fault
 --           recovers at the next line. 'section' is the one the entry stands in
 --           directly, 'owner' whose sections stand here.
-parseEntry :: Int -> Int -> Maybe Section -> Owner -> P ()
-parseEntry into path section owner = do
+--           'form' says what the entry is: A CELL of a folded table -- its key
+--           stands in the table's head, its value here; all else about it is an
+--           entry's affair (README H-86) -- a row of one, or an entry as written.
+parseEntryAs :: Form -> Int -> Int -> Maybe Section -> Owner -> P ()
+parseEntryAs form@(CellForm k quotedF) into path section owner = do
+    begin <- place
+    keyAt <- here
+    entryPath form Nothing into k keyAt quotedF path section owner begin
+parseEntryAs form into path section owner = do
     begin   <- place
     keyAt   <- here
     quotedF <- (== Just '"') <$> peek 0
@@ -881,7 +926,7 @@ parseEntry into path section owner = do
             skipBlanks
             foreignSaidF <- stepForeign
             c            <- peek 0
-            if foreignSaidF && c /= Just ':' && c /= Just '{' && not (c == Just '[' && k == "variants" && not quotedF)
+            if foreignSaidF && c /= Just ':' && c /= Just '{' && not (c == Just '[' && (quotedF || k /= "given"))
                 then skipEntry "}"
                 else bound begin keyAt quotedF keyCol k
   where
@@ -891,6 +936,30 @@ parseEntry into path section owner = do
             topF <- gets (\s -> null (vAround s) && vDiscard s == 0)
             declaration keyAt (topF && path == 0 && isNothing section)
         k -> do
+            c <- peek 0
+            let go rows = entryPath form rows into k keyAt quotedF path section owner begin
+            case form of
+                --  A ROW OF A TABLE is written '<name>: [ ... ]'.
+                RowsForm _
+                    | c == Just ':' -> binder k keyCol $ do
+                        c' <- peek 0
+                        if c' == Just '[' then go Nothing else do
+                            p <- here
+                            fault SYNTAX p "a row of a table is written '[ ... ]', a cell per column"
+                            skipBlock "}"
+                    | otherwise -> do
+                        p <- here
+                        fault SYNTAX p ("a row of a table is written '" ++ (if quotedF then "\"" ++ k ++ "\"" else k) ++ ": [ ... ]'")
+                        skipBlock "}"
+                --  THE COLUMNS OF A FOLDED TABLE behind the key (README H-85).
+                _ | c == Just '[' && (quotedF || k /= "given") -> do
+                        found <- parseHead k
+                        case found of
+                            Nothing   -> skipEntry "}"
+                            Just rows -> binder k keyCol (go (Just rows))
+                  | otherwise -> binder k keyCol (go Nothing)
+    --  THE BINDER behind the key 'k', then 'bound': what reads its value.
+    binder k keyCol bound' = do
             c  <- peek 0
             c1 <- peek 1
             p  <- here
@@ -907,8 +976,8 @@ parseEntry into path section owner = do
                             unless foreignSaidF $
                                 here >>= \q -> fault SYNTAX q "a value is missing after ':'; nothing is written 'null'"
                             if j < n && t U.! j `elem` ",}]" then modify (\s -> s { iCol = j }) else skipEntry "}"
-                        else skipSpace >> entryPath into k keyAt quotedF path section owner begin
-                Just '{' -> entryPath into k keyAt quotedF path section owner begin
+                        else skipSpace >> bound'
+                Just '{' -> bound' 
                 Just '+' | c1 == Just '=' -> fault REFUSED p "'+=' does not exist here" >> skipEntry "}"
                 --  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
                 Just '=' -> fault REFUSED p "'=' does not exist here: a key is bound with ':'" >> skipEntry "}"
@@ -925,8 +994,9 @@ parseEntry into path section owner = do
 -- | RETURN: P (), the member the key states read into 'into' -- A DOT IN A
 --           BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in
 --           quotes is one key, dots and all. The entry began at 'begin'.
-entryPath :: Int -> String -> Position -> Bool -> Int -> Maybe Section -> Owner -> Place -> P ()
-entryPath into k keyAt quotedF path0 section owner begin
+--           'form': what the entry is; 'rows': those of the table it opens.
+entryPath :: Form -> Maybe Rows -> Int -> String -> Position -> Bool -> Int -> Maybe Section -> Owner -> Place -> P ()
+entryPath form rows into k keyAt quotedF path0 section owner begin
     | any null path = do
         fault SYNTAX keyAt ("'" ++ k ++ "' is no path: a name is missing beside a dot")
         skipEntry "}"
@@ -952,8 +1022,9 @@ entryPath into k keyAt quotedF path0 section owner begin
         pick <- gets (Map.lookup member . vPicks)
         case pick of
             Just picked | applyF && not givenF ->
-                overridden picked member begin path0 b at (map InObject inner ++ scope) (reverse (name : followed))
-            _ | null rest -> withScope (map InObject inner) (finalMember b name k keyAt quotedF member section owner generalF)
+                overridden form picked member begin path0 b at (map InObject inner ++ scope) (reverse (name : followed))
+            _ | null rest -> withScope (map InObject inner)
+                                       (finalMember form rows b name k keyAt quotedF member section owner generalF)
               | otherwise -> do
                 child <- memberObject b name
                 case child of
@@ -988,8 +1059,8 @@ generalKind member objectF = modify (\s -> s { vGeneralKind = Map.insert member 
 -- | RETURN: P (), the member 'name' of the object 'b', whose path is 'member',
 --           read: the 'given' block, an object of a section, further members of
 --           an object that stands, or a value.
-finalMember :: Int -> String -> String -> Position -> Bool -> Int -> Maybe Section -> Owner -> Bool -> P ()
-finalMember b name k keyAt quotedF member section owner generalF
+finalMember :: Form -> Maybe Rows -> Int -> String -> String -> Position -> Bool -> Int -> Maybe Section -> Owner -> Bool -> P ()
+finalMember form rows b name k keyAt quotedF member section owner generalF
     | name == "given" && not quotedF = do
         --  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         --  expressions below, part of no result.
@@ -1008,31 +1079,321 @@ finalMember b name k keyAt quotedF member section owner generalF
         self     <- traverse (const (General name <$> generalValue name owner)) section
         when (isJust section) (modify (\s -> s { vSelfValue = Nothing }))
         standing <- statedValue name b
-        braceF   <- (== Just '{') <$> peek 0
+        braceF0  <- (== Just '{') <$> peek 0
+        twiceF   <- rowStated form member
         let stands   = case standing of { Just (PObj o) -> Just o; _ -> Nothing }
+            row'     = case form of { RowsForm x -> Just x; _ -> Nothing }
+            cellF    = case form of { CellForm _ _ -> True; _ -> False }
+            --  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+            braceF   = braceF0 || isJust row'
+            refused  = fault SYNTAX keyAt ("duplicate key '" ++ k ++ "'; the first stands, this one is refused")
             enter v
-                | isJust standing = fault SYNTAX keyAt ("duplicate key '" ++ k ++ "'; the first stands, this one is refused")
+                | isJust standing = refused
                 | otherwise       = addEntry b (name, keyAt, v)
+            --  THE OBJECT THAT BEGINS AT THE CURSOR, read by the form it is written
+            --  in, into 'into'.
+            open into owner' section' = case row' of
+                Just x  -> readRow x into member owner' section'
+                Nothing -> parseBodyAs (maybe NoForm RowsForm rows) (Just '}') member into owner' section' >> return ()
+            opened = do
+                skip 1
+                into <- here >>= newObject
+                open into (Just into, member) Nothing
+                return (Just (PObj into))
         withScope (maybe [] (: []) self) $ case (section, stands) of
+            --  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+            _ | twiceF -> refused >> skipBlock "}"
             (Just outer, _) | braceF -> do
                 --  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object
                 --  of its name (ruled 2026-12-21): read as a section of that object.
                 skip 1
                 into      <- maybe (newObject keyAt) return stands
                 ownerPath <- childPath (secOwnerPath outer) ('k' : name)
-                _ <- parseBodyOf (Just '}') member into (Nothing, ownerPath)
-                                 (Just outer { secOwnerPath = ownerPath, secBody = into, secBodyPath = member })
+                open into (Nothing, ownerPath) (Just outer { secOwnerPath = ownerPath, secBody = into, secBodyPath = member })
                 when (isNothing stands) (enter (PObj into))
             (_, Just o) | braceF -> do
                 --  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
                 when generalF (generalKind member True)
                 skip 1
-                _ <- parseBodyInto (Just '}') member o
-                return ()
+                open o (Just o, member) Nothing
             _ -> do
                 when generalF (generalKind member (braceF || isJust stands))
-                parsed <- parseValue False member
+                parsed <- case rows of
+                    Just x | not braceF     -> Just <$> rowList x member
+                    _ | isJust rows || isJust row' -> opened
+                      | otherwise           -> parseValue cellF member
                 forM_' parsed $ \v -> when generalF (generalKind member (objectNode v)) >> enter v
+
+-- ------------------------------------------------------------ folded tables
+
+-- | RETURN: P Bool, True where the member at 'member' was read as a row of the
+--           table of 'form' before; False, it was not, and is noted -- or the
+--           entry is no row, or is read into nothing.
+rowStated :: Form -> Int -> P Bool
+rowStated (RowsForm rows) member = do
+    s <- gets id
+    let row = (rowsId rows, member)
+    if vDiscard s /= 0 then return False
+        else if Set.member row (vRowsSeen s) then return True
+        else modify (\s' -> s' { vRowsSeen = Set.insert row (vRowsSeen s') }) >> return False
+rowStated _ _ = return False
+
+-- | RETURN: P (Maybe Rows), the columns of the folded table 'key', the cursor on
+--           the '{' or ':' that opens its rows; Nothing, no table stands here
+--           (fault recorded). A column is a key, written as a key. A COLUMN THAT
+--           IS NONE is a fault, and the rows are read all the same: one mistake,
+--           one fault. Its faults are said only where rows follow: '[ 1, 2 ]'
+--           behind a key is a list whose ':' was forgotten.
+parseHead :: String -> P (Maybe Rows)
+parseHead key = do
+    said <- gets faultsR
+    modify (\s -> s { faultsR = [] })
+    skip 1
+    loop said [] []
+  where
+    refuse said p message = modify (\s -> s { faultsR = said }) >> fault SYNTAX p message >> return Nothing
+    loop said cells columns = do
+        skipBlank
+        foreignSaidF <- stepForeign
+        if foreignSaidF then loop said cells columns else loopOn said cells columns
+    loopOn said cells columns = do
+        endF <- atEnd
+        c    <- peek 0
+        p    <- here
+        case c of
+            _ | endF -> refuse said p ("unterminated columns of '" ++ key ++ "': ']' missing")
+            Just ']' -> skip 1 >> headEnd said (reverse cells)
+            _ -> do
+                let quotedF = c == Just '"'
+                found <- parseKey
+                case found of
+                    Nothing   -> skipEntry "]" >> loop said (Nothing : cells) columns
+                    Just name -> do
+                        afterCell "a column" False
+                        let path = if quotedF then [name] else splitDots name
+                        case columnRefused name path quotedF columns of
+                            Nothing      -> loop said (Just (name, quotedF) : cells) (columns ++ [(name, path)])
+                            Just message -> fault SYNTAX p message >> loop said (Nothing : cells) columns
+    headEnd said cells = do
+        t  <- currentText
+        k0 <- gets iCol >>= blankEnd
+        modify (\s -> s { iCol = k0 })
+        p  <- here
+        let n = size t
+            at i = if i < n then Just (t U.! i) else Nothing
+            blank j | j < n && (t U.! j == ' ' || t U.! j == '\t') = blank (j + 1)
+                    | otherwise = j
+            k = case at k0 of { Just ':' -> blank (k0 + 1); Just '[' -> n; _ -> k0 }
+        case at k of
+            Just opener | opener == '{' || opener == '[' -> do
+                when (null cells) (fault SYNTAX p "a table has a column")
+                found <- gets faultsR
+                i     <- gets ((+ 1) . vTables)
+                modify (\s -> s { vTables = i, faultsR = found ++ said })
+                return (Just (Rows i cells (not (null found)) (opener == '[')))
+            _ -> refuse said p ("behind the columns of '" ++ key ++ "' stand its rows, '{' or ': ['; a list is written '"
+                                ++ key ++ ": [ ... ]'")
+
+-- | RETURN: Maybe String, why the key 'name', the path 'path', is no column beside
+--           'columns' -- name and path each, in the order written; Nothing, it is
+--           one.
+columnRefused :: String -> [String] -> Bool -> [(String, [String])] -> Maybe String
+columnRefused name path quotedF columns
+    | not quotedF && take 1 path `elem` [["given"], ["variants"], ["include"]] =
+        Just ("'" ++ name ++ "' is no column; a key of that name carries quotes: \"" ++ name ++ "\"")
+    | any null path                 = Just ("'" ++ name ++ "' is no path: a name is missing beside a dot")
+    | any ((== path) . snd) columns = Just ("column '" ++ name ++ "' stands twice")
+    --  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does, the
+    --  one whose path is the shortest beginning of it.
+    | ((other, _) : _) <- leading   = same other
+    | ((_, other) : _) <- shorter   = same other
+    | otherwise                     = Nothing
+  where
+    leading = [ column | column@(_, p) <- columns, path `isPrefixOf` p ]
+    shorter = sortOn fst [ (length p, other) | (other, p) <- columns, p `isPrefixOf` path ]
+    same other = Just ("column '" ++ name ++ "' and column '" ++ other ++ "' state the same member")
+
+-- | RETURN: P (); the cursor past what follows a cell -- or a column, a row:
+--           'what' -- on its line: a fault where something stands there that is
+--           no ',', comment or ']', the junk stepped over. 'braceF': a '}' may
+--           stand there, it is its owner's.
+afterCell :: String -> Bool -> P ()
+afterCell what braceF = do
+    found        <- restOfLineFree (Just ']')
+    foreignSaidF <- stepForeign
+    let free x = isNothing x || (braceF && x == Just "}")
+    if foreignSaidF
+        then restOfLineFree (Just ']') >>= \rest -> unless (free rest) skipUnquoted
+        else unless (free found) $ forM_' found $ \x -> separatorFault what x >> skipBlanks >> skipUnquoted
+
+-- | RETURN: P PNode, the rows of the folded table 'rows' up to ']', an object
+--           each. The cursor stands on the '['.
+rowList :: Rows -> Int -> P PNode
+rowList rows path = do
+    at <- here
+    skip 1
+    loop at []
+  where
+    loop at items = do
+        skipBlank
+        foreignSaidF <- stepForeign
+        if foreignSaidF then loop at items else loopOn at items
+    loopOn at items = do
+        endF <- atEnd
+        c    <- peek 0
+        p    <- here
+        let done = return (PList (reverse items) at)
+        case c of
+            _ | endF -> fault SYNTAX p "unterminated table: ']' missing" >> done
+            Just '}' -> fault SYNTAX p "unterminated table: ']' missing before '}'" >> done
+            Just ']' -> skip 1 >> done
+            Just '@' -> tableSectionRefused rows >> loop at items
+            Just '[' -> do
+                lineBefore <- gets iLine
+                skip 1
+                member <- childPath path ('i' : show (length items))
+                o      <- here >>= newObject
+                readRow rows o member (Just o, member) Nothing
+                endF' <- atEnd
+                moved <- gets (\s -> iCol s == 0 && iLine s > lineBefore)
+                unless (endF' || moved) $ do
+                    found <- restOfLineFree (Just ']')
+                    t     <- currentText
+                    k     <- gets iCol >>= blankEnd
+                    case found of
+                        Just x | x /= "}" && not (k < size t && foreignF (t U.! k)) ->
+                            separatorFault "a row" x >> skipBlanks >> skipUnquoted
+                        _ -> return ()
+                loop at (PObj o : items)
+            _ -> do
+                fault SYNTAX p "a row of a table is written '[ ... ]', a cell per column"
+                skipBlock "]"
+                loop at items
+
+-- | RETURN: P (), the object 'into' with the cells up to ']' as the members the
+--           columns name. The cursor stands behind the '['. A CELL IS READ BY
+--           'parseEntryAs', its column as the key: only so does a variant reach
+--           it (README H-86). 'path', 'owner', 'section': where the row stands,
+--           as a body's.
+readRow :: Rows -> Int -> Int -> Owner -> Maybe Section -> P ()
+readRow rows into path owner section = do
+    p    <- here
+    line <- gets iLine
+    withScope [InObject into] (loop p { column = column p - 1 } 0 (rowsFaultF rows) line)
+  where
+    cells = rowsCells rows
+    --  'n' cells are read; 'faultF': the count is not held against the row;
+    --  'line': the line of the cell read last.
+    loop begin n faultF line = do
+        skipBlank
+        foreignSaidF <- stepForeign
+        if foreignSaidF then loop begin n faultF line else loopOn begin n faultF line
+    ended begin n faultF =
+        when (n < length cells && not faultF) $
+            fault SYNTAX begin ("the row lacks " ++ intercalate ", " [ "'" ++ k ++ "'" | Just (k, _) <- drop n cells ]
+                                ++ "; a cell that holds nothing is written 'null'")
+    loopOn begin n faultF line = do
+        c <- peek 0
+        if c == Just ']' then skip 1 >> ended begin n faultF else do
+            endF  <- atEnd
+            il    <- gets iLine
+            lostF <- if il > line then rowBegins (faultF || n >= length cells) else return False
+            if endF || c == Just '}' || lostF
+                then do
+                    --  THE NEXT ROW, or what holds the table, begins: the ']' is
+                    --  missing -- said once, and never where a fault ate it.
+                    unless (lostF && faultF && not (rowsFaultF rows)) (fault SYNTAX begin "unterminated row: ']' missing")
+                    when lostF (modify (\s -> s { iCol = 0 }))
+                else do
+                    before  <- place
+                    faults0 <- gets (length . faultsR)
+                    cell n faultF c
+                    after   <- place
+                    faults1 <- gets (length . faultsR)
+                    if after == before then skip 1
+                        else when (faults1 == faults0) (atEnd >>= \e -> unless e (afterCell "a cell" True))
+                    faults2 <- gets (length . faultsR)
+                    loop begin (n + 1) (faultF || faults2 /= faults0) il
+    cell n faultF c = case (c, if n < length cells then cells !! n else Nothing) of
+        (Just '@', _) -> tableSectionRefused rows
+        (_, Nothing)  -> do
+            when (n >= length cells && not faultF) $ do
+                p <- here
+                fault SYNTAX p ("the row has more cells than the table columns (" ++ show (length cells) ++ ")")
+            --  What stands in no column is read into nothing, without a word.
+            kept <- gets faultsR
+            _    <- parseValue True 0
+            modify (\s -> s { faultsR = kept })
+        (_, Just (k, quotedF)) -> case section of
+            Nothing    -> parseEntryAs (CellForm k quotedF) into path Nothing owner
+            Just inner -> sectionEntryAs (CellForm k quotedF) inner path owner
+
+-- | RETURN: P Bool, True where what begins at the cursor is the table's next row
+--           and no cell: 'key: [' -- or a bare '[' where 'bareF' says that no
+--           cell is due: behind a fault, behind the last column; False, else.
+rowBegins :: Bool -> P Bool
+rowBegins bareF = do
+    c <- peek 0
+    case c of
+        Just '['  -> return bareF
+        Nothing   -> return False
+        Just x | x `elem` "\n]}@$!~{" -> return False
+        _ -> do
+            begin <- place
+            found <- inSilence parseKey
+            t     <- currentText
+            k     <- gets iCol >>= blankEnd
+            goTo begin
+            let n = size t
+                blank i | i < n && (t U.! i == ' ' || t U.! i == '\t') = blank (i + 1)
+                        | otherwise = i
+                j = blank (k + 1)
+            return (isJust found && k < n && t U.! k == ':' && j < n && t U.! j == '[')
+
+-- | RETURN: P (); the cursor past a variant section that stands inside the folded
+--           table 'rows': a fault that names the form that adapts it (README
+--           H-86).
+tableSectionRefused :: Rows -> P ()
+tableSectionRefused rows = do
+    p     <- here
+    i     <- gets iCol
+    named <- spanFrom (i + 1) (\c -> (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.')
+    fault SYNTAX p $ if rowsListF rows
+        then "a table holds rows only; a variant adapts the list of rows from outside, as a whole: '@" ++ named
+             ++ " { <table> [ ... ]: [ ... ] }'"
+        else "a table holds rows only; a variant adapts a cell from outside: '@" ++ named
+             ++ " { <table> { <row> { <column>: ... } } }'"
+    skipBlock "}]"
+
+-- | RETURN: P (); what is left of a faulty entry stepped over as 'skipEntry'
+--           steps -- and the '{ }' and '[ ]' it opens, over as many lines as they
+--           take, texts and comments passed over.
+skipBlock :: String -> P ()
+skipBlock closerSet = loop (0 :: Int)
+  where
+    loop depth = do
+        endF <- atEnd
+        unless endF $ do
+            t <- currentText
+            i <- gets iCol
+            let n = size t
+                str k | k >= n          = k + 1
+                      | t U.! k == '"'  = k + 1
+                      | t U.! k == '\\' = str (k + 2)
+                      | otherwise       = str (k + 1)
+                go k d
+                    | k >= n = Left d
+                    | c == '"' = go (str (k + 1)) d
+                    | c == '#' || (c == '/' && k + 1 < n && t U.! (k + 1) == '/') = Left d
+                    | c `elem` "{[" = go (k + 1) (d + 1)
+                    | c `elem` "}]" = if d == 0 && c `elem` closerSet then Right k else go (k + 1) (d - 1)
+                    | c == ',' && d <= 0 = Right k
+                    | otherwise = go (k + 1) d
+                  where c = t U.! k
+            case go i depth of
+                Right k         -> modify (\s -> s { iCol = k })
+                Left d | d <= 0 -> skipLine
+                       | otherwise -> skipLine >> loop d
 
 -- | RETURN: P (Maybe PNode), the value the object 'b' states for 'name'.
 statedValue :: String -> Int -> P (Maybe PNode)
@@ -1065,12 +1426,12 @@ generalValue name (owner, _) = do
 --           'scope': every relation below sees the variant's value (README H-73).
 --           Its faults were said where the section stands; here it is read without
 --           a word, '{name}' standing for the general value.
-overridden :: Pick -> Int -> Place -> Int -> Int -> Int -> [Seen] -> [String] -> P ()
-overridden pick member begin entryPlace b path scope followed = do
+overridden :: Form -> Pick -> Int -> Place -> Int -> Int -> Int -> [Seen] -> [String] -> P ()
+overridden form pick member begin entryPlace b path scope followed = do
     goTo begin
     general <- here >>= newObject
     modify (\s -> s { vDiscard = vDiscard s + 1 })
-    parseEntry general entryPlace Nothing (Just general, entryPlace)
+    parseEntryAs form general entryPlace Nothing (Just general, entryPlace)
     modify (\s -> s { vDiscard = vDiscard s - 1 })
     appliedF <- gets (Set.member member . vApplied)
     unless appliedF $ do
@@ -1085,8 +1446,8 @@ overridden pick member begin entryPlace b path scope followed = do
                         , vSelfValue = Just (last followed, held) })
         goTo (pickPlace pick)
         inScope scope $ inSilence $
-            parseEntry b (pickBodyPath pick)
-                       (Just (Section path b (pickBodyPath pick) (pickDepth pick) (pickContext pick) False)) (Just b, path)
+            parseEntryAs (pickCell pick) b (pickBodyPath pick)
+                         (Just (Section path b (pickBodyPath pick) (pickDepth pick) (pickContext pick) False)) (Just b, path)
         modify (\s -> s { vAround = around, vSelfValue = Nothing })
         goTo after
 

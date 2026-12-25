@@ -1,0 +1,772 @@
+
+--- faults, read for no variant ---
+{ at 1:1
+  key 't01' at 3:1 ->
+    { at 3:15
+      key 'r' at 4:3 ->
+        { at 4:7
+          key 'a' at 4:8 ->
+            1 (int) at 4:8
+        }
+      key 's' at 5:3 ->
+        { at 5:7
+          key 'a' at 5:8 ->
+            3 (int) at 5:8
+        }
+    }
+  key 'ok01' at 7:1 ->
+    True (bool) at 7:7
+  key 't02' at 9:1 ->
+    { at 9:17
+      key 'r' at 10:3 ->
+        { at 10:7
+          key 'a' at 10:8 ->
+            1 (int) at 10:8
+        }
+    }
+  key 'ok02' at 12:1 ->
+    True (bool) at 12:7
+  key 't03' at 14:1 ->
+    { at 14:21
+      key 'r' at 15:3 ->
+        { at 15:7
+          key 'a' at 15:8 ->
+            { at 15:8
+              key 'b' at 15:8 ->
+                { at 15:8
+                  key 'c' at 15:8 ->
+                    1 (int) at 15:8
+                }
+            }
+        }
+    }
+  key 'ok03' at 17:1 ->
+    True (bool) at 17:7
+  key 't04' at 19:1 ->
+    { at 19:18
+      key 'r' at 20:3 ->
+        { at 20:7
+          key 'c' at 20:11 ->
+            2 (int) at 20:11
+        }
+    }
+  key 'ok04' at 22:1 ->
+    True (bool) at 22:7
+  key 't05' at 24:1 ->
+    { at 24:19
+      key 'r' at 25:3 ->
+        { at 25:7
+          key 'b' at 25:11 ->
+            2 (int) at 25:11
+        }
+    }
+  key 'ok05' at 27:1 ->
+    True (bool) at 27:7
+  key 't06' at 29:1 ->
+    { at 29:19
+      key 'r' at 30:3 ->
+        { at 30:7
+          key 'a' at 30:8 ->
+            1 (int) at 30:8
+          key 'c' at 30:11 ->
+            2 (int) at 30:11
+        }
+    }
+  key 'ok06' at 32:1 ->
+    True (bool) at 32:7
+  key 't07' at 34:1 ->
+    { at 34:10
+      key 'r' at 35:3 ->
+        { at 35:7
+        }
+    }
+  key 'ok07' at 37:1 ->
+    True (bool) at 37:7
+  key 't08' at 39:1 ->
+    { at 39:18
+      key 'r' at 40:3 ->
+        { at 40:7
+          key 'a' at 40:8 ->
+            1 (int) at 40:8
+        }
+      key 's' at 41:3 ->
+        { at 41:7
+          key 'a' at 41:8 ->
+            2 (int) at 41:8
+          key 'b' at 41:11 ->
+            3 (int) at 41:11
+          key 'c' at 41:14 ->
+            4 (int) at 41:14
+        }
+    }
+  key 'ok08' at 43:1 ->
+    True (bool) at 43:7
+  key 't09' at 45:1 ->
+    { at 45:12
+      key 'r' at 46:3 ->
+        { at 46:7
+          key 'a' at 46:8 ->
+            1 (int) at 46:8
+        }
+      key 's' at 47:3 ->
+        { at 47:7
+          key 'a' at 47:8 ->
+            4 (int) at 47:8
+        }
+    }
+  key 'ok09' at 49:1 ->
+    True (bool) at 49:7
+  key 't10' at 51:1 ->
+    { at 51:15
+      key 'r' at 52:3 ->
+        { at 52:7
+          key 'b' at 52:13 ->
+            1 (int) at 52:13
+        }
+      key 's' at 53:3 ->
+        { at 53:7
+          key 'a' at 53:8 ->
+            2 (int) at 53:8
+        }
+      key 'u' at 54:3 ->
+        { at 54:7
+          key 'a' at 54:8 ->
+            3 (int) at 54:8
+          key 'b' at 54:11 ->
+            4 (int) at 54:11
+        }
+    }
+  key 'ok10' at 56:1 ->
+    True (bool) at 56:7
+  key 't11' at 58:1 ->
+    { at 58:15
+      key 'r' at 59:3 ->
+        { at 59:7
+          key 'a' at 59:8 ->
+            1 (int) at 59:8
+          key 'b' at 59:13 ->
+            3 (int) at 59:13
+        }
+    }
+  key 'ok11' at 61:1 ->
+    True (bool) at 61:7
+  key 't12' at 63:1 ->
+    { at 63:15
+      key 'r' at 64:3 ->
+        { at 64:7
+          key 'a' at 64:8 ->
+            1 (int) at 64:8
+        }
+    }
+  key 'ok12' at 66:1 ->
+    True (bool) at 66:7
+  key 't13' at 68:1 ->
+    { at 68:15
+      key 'r' at 69:3 ->
+        { at 69:7
+          key 'b' at 69:16 ->
+            'x' (str) at 69:16
+        }
+    }
+  key 'ok13' at 71:1 ->
+    True (bool) at 71:7
+  key 't14' at 73:1 ->
+    { at 73:15
+      key 'r' at 74:3 ->
+        { at 74:7
+          key 'a' at 74:8 ->
+            1 (int) at 74:8
+          key 'b' at 74:11 ->
+            2 (int) at 74:11
+        }
+      key 's' at 75:3 ->
+        { at 75:7
+          key 'a' at 75:8 ->
+            3 (int) at 75:8
+          key 'b' at 75:11 ->
+            4 (int) at 75:11
+        }
+    }
+  key 'ok14' at 77:1 ->
+    True (bool) at 77:7
+  key 't15' at 79:1 ->
+    [ at 79:12
+        { at 80:4
+          key 'a' at 80:5 ->
+            1 (int) at 80:5
+        }
+        { at 81:4
+          key 'a' at 81:5 ->
+            2 (int) at 81:5
+        }
+    ]
+  key 'ok15' at 83:1 ->
+    True (bool) at 83:7
+  key 't16' at 85:1 ->
+    { at 85:12
+      key 'r' at 85:13 ->
+        { at 85:17
+          key 'a' at 85:18 ->
+            1 (int) at 85:18
+        }
+    }
+  key 'ok16' at 86:1 ->
+    True (bool) at 86:7
+  key 't17' at 88:1 ->
+    { at 88:12
+      key 'r' at 89:3 ->
+        { at 89:7
+          key 'a' at 89:8 ->
+            1 (int) at 89:8
+        }
+    }
+  key 'ok17' at 92:1 ->
+    True (bool) at 92:7
+  key 't18' at 94:1 ->
+    { at 94:12
+      key 'u' at 98:3 ->
+        { at 98:7
+          key 'a' at 98:8 ->
+            1 (int) at 98:8
+        }
+    }
+  key 'ok18' at 100:1 ->
+    True (bool) at 100:7
+  key 't19' at 102:1 ->
+    { at 102:12
+      key 's' at 104:3 ->
+        { at 104:7
+          key 'a' at 104:8 ->
+            2 (int) at 104:8
+        }
+    }
+  key 'ok19' at 106:1 ->
+    True (bool) at 106:7
+  key 't20' at 108:1 ->
+    [ at 108:12
+        { at 111:4
+          key 'a' at 111:5 ->
+            2 (int) at 111:5
+        }
+    ]
+  key 'ok20' at 113:1 ->
+    True (bool) at 113:7
+  key 't21' at 115:1 ->
+    [ at 115:12
+        { at 116:4
+          key 'a' at 116:5 ->
+            1 (int) at 116:5
+        }
+        { at 117:4
+          key 'a' at 117:5 ->
+            2 (int) at 117:5
+        }
+    ]
+  key 'ok21' at 119:1 ->
+    True (bool) at 119:7
+  key 't22' at 121:1 ->
+    { at 121:12
+      key 'r' at 122:3 ->
+        { at 122:7
+          key 'a' at 122:8 ->
+            1 (int) at 122:8
+        }
+      key 's' at 125:3 ->
+        { at 125:7
+          key 'a' at 125:8 ->
+            3 (int) at 125:8
+        }
+    }
+  key 'ok22' at 127:1 ->
+    True (bool) at 127:7
+  key 't23' at 129:1 ->
+    { at 129:12
+      key 'r' at 130:3 ->
+        { at 130:7
+        }
+    }
+  key 'ok23' at 132:1 ->
+    True (bool) at 132:7
+  key 't24' at 134:1 ->
+    [ at 134:12
+        { at 136:4
+          key 'a' at 136:5 ->
+            1 (int) at 136:5
+        }
+    ]
+  key 'ok24' at 138:1 ->
+    True (bool) at 138:7
+  key 't25' at 140:1 ->
+    1 (int) at 140:6
+  key 'ok25' at 144:1 ->
+    True (bool) at 144:7
+  key 'ok26' at 147:1 ->
+    True (bool) at 147:7
+  key 'ok27' at 150:1 ->
+    True (bool) at 150:7
+  key 't28' at 152:1 ->
+    { at 152:15
+      key 'r' at 153:3 ->
+        { at 153:7
+          key 'a' at 153:8 ->
+            1 (int) at 153:8
+          key 'b' at 153:11 ->
+            2 (int) at 153:11
+        }
+    }
+  key 'ok28' at 155:1 ->
+    True (bool) at 155:7
+  key 'o29' at 157:1 ->
+    { at 157:6
+      key 't29' at 158:3 ->
+        { at 158:14
+          key 'r' at 158:15 ->
+            { at 158:19
+              key 'a' at 158:20 ->
+                1 (int) at 158:20
+            }
+        }
+    }
+  key 'ok29' at 161:1 ->
+    True (bool) at 161:7
+  key 'o30' at 163:1 ->
+    { at 163:6
+      key 't30' at 164:3 ->
+        { at 164:14
+          key 'r' at 164:15 ->
+            { at 164:19
+              key 'a' at 164:20 ->
+                1 (int) at 164:20
+            }
+        }
+    }
+  key 'ok30' at 167:1 ->
+    True (bool) at 167:7
+  key 'ok31' at 170:1 ->
+    True (bool) at 170:7
+}
+FAULT f.hocon:3:10: SYNTAX: column 'a' stands twice
+FAULT f.hocon:9:10: SYNTAX: column 'a.b' and column 'a' state the same member
+FAULT f.hocon:14:14: SYNTAX: column 'a.b' and column 'a.b.c' state the same member
+FAULT f.hocon:19:7: SYNTAX: 'a..b' is no path: a name is missing beside a dot
+FAULT f.hocon:24:7: SYNTAX: 'given' is no column; a key of that name carries quotes: "given"
+FAULT f.hocon:29:9: SYNTAX: after a column stands ',' or the line's end, not '"'
+FAULT f.hocon:34:9: SYNTAX: a table has a column
+FAULT f.hocon:40:6: SYNTAX: the row lacks 'b', 'c'; a cell that holds nothing is written 'null'
+FAULT f.hocon:46:11: SYNTAX: the row has more cells than the table columns (1)
+FAULT f.hocon:52:8: SYNTAX: 'yes' is no value here: write true
+FAULT f.hocon:53:11: SYNTAX: unterminated string
+FAULT f.hocon:59:10: SYNTAX: after a cell stands ',' or the line's end, not '2'
+FAULT f.hocon:64:11: SYNTAX: a string is written in double quotes: "b: 2"
+FAULT f.hocon:69:10: SYNTAX: '{b}': no key 'b' stands above, in this file
+FAULT f.hocon:74:6: SYNTAX: unterminated row: ']' missing
+FAULT f.hocon:80:3: SYNTAX: unterminated row: ']' missing
+FAULT f.hocon:85:16: SYNTAX: unterminated row: ']' missing
+FAULT f.hocon:90:3: SYNTAX: duplicate key 'r'; the first stands, this one is refused
+FAULT f.hocon:95:5: SYNTAX: a row of a table is written 'r: [ ... ]'
+FAULT f.hocon:96:6: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+FAULT f.hocon:103:6: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+FAULT f.hocon:109:3: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+FAULT f.hocon:110:3: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+FAULT f.hocon:116:9: SYNTAX: after a row stands ',' or the line's end, not '5'
+FAULT f.hocon:123:3: SYNTAX: a table holds rows only; a variant adapts a cell from outside: '@OS.WINDOWS { <table> { <row> { <column>: ... } } }'
+FAULT f.hocon:130:8: SYNTAX: a table holds rows only; a variant adapts a cell from outside: '@OS.WINDOWS { <table> { <row> { <column>: ... } } }'
+FAULT f.hocon:135:3: SYNTAX: a table holds rows only; a variant adapts the list of rows from outside, as a whole: '@OS.WINDOWS { <table> [ ... ]: [ ... ] }'
+FAULT f.hocon:141:1: SYNTAX: duplicate key 't25'; the first stands, this one is refused
+FAULT f.hocon:146:17: SYNTAX: behind the columns of 't26' stand its rows, '{' or ': ['; a list is written 't26: [ ... ]'
+FAULT f.hocon:149:11: SYNTAX: behind the columns of 't27' stand its rows, '{' or ': ['; a list is written 't27: [ ... ]'
+FAULT f.hocon:152:4: SYNTAX: U+00A0 cannot stand outside quotes and comments: a blank is a space or a tab
+FAULT f.hocon:153:10: SYNTAX: U+00A0 cannot stand outside quotes and comments: a blank is a space or a tab
+FAULT f.hocon:169:7: SYNTAX: '[' cannot stand in a bare key: a key with it carries quotes: "given [ a ]"
+FAULT f.hocon:159:27: SYNTAX: 'b': the object states no 'b'; a variant adapts what stands
+FAULT f.hocon:159:35: SYNTAX: 's': the object states no 's'; a variant adapts what stands
+FAULT f.hocon:165:27: SYNTAX: 'a' is a value, not an object; a variant replaces it as a value
+
+--- faults, read for OS.WINDOWS ---
+{ at 1:1
+  key 't01' at 3:1 ->
+    { at 3:15
+      key 'r' at 4:3 ->
+        { at 4:7
+          key 'a' at 4:8 ->
+            1 (int) at 4:8
+        }
+      key 's' at 5:3 ->
+        { at 5:7
+          key 'a' at 5:8 ->
+            3 (int) at 5:8
+        }
+    }
+  key 'ok01' at 7:1 ->
+    True (bool) at 7:7
+  key 't02' at 9:1 ->
+    { at 9:17
+      key 'r' at 10:3 ->
+        { at 10:7
+          key 'a' at 10:8 ->
+            1 (int) at 10:8
+        }
+    }
+  key 'ok02' at 12:1 ->
+    True (bool) at 12:7
+  key 't03' at 14:1 ->
+    { at 14:21
+      key 'r' at 15:3 ->
+        { at 15:7
+          key 'a' at 15:8 ->
+            { at 15:8
+              key 'b' at 15:8 ->
+                { at 15:8
+                  key 'c' at 15:8 ->
+                    1 (int) at 15:8
+                }
+            }
+        }
+    }
+  key 'ok03' at 17:1 ->
+    True (bool) at 17:7
+  key 't04' at 19:1 ->
+    { at 19:18
+      key 'r' at 20:3 ->
+        { at 20:7
+          key 'c' at 20:11 ->
+            2 (int) at 20:11
+        }
+    }
+  key 'ok04' at 22:1 ->
+    True (bool) at 22:7
+  key 't05' at 24:1 ->
+    { at 24:19
+      key 'r' at 25:3 ->
+        { at 25:7
+          key 'b' at 25:11 ->
+            2 (int) at 25:11
+        }
+    }
+  key 'ok05' at 27:1 ->
+    True (bool) at 27:7
+  key 't06' at 29:1 ->
+    { at 29:19
+      key 'r' at 30:3 ->
+        { at 30:7
+          key 'a' at 30:8 ->
+            1 (int) at 30:8
+          key 'c' at 30:11 ->
+            2 (int) at 30:11
+        }
+    }
+  key 'ok06' at 32:1 ->
+    True (bool) at 32:7
+  key 't07' at 34:1 ->
+    { at 34:10
+      key 'r' at 35:3 ->
+        { at 35:7
+        }
+    }
+  key 'ok07' at 37:1 ->
+    True (bool) at 37:7
+  key 't08' at 39:1 ->
+    { at 39:18
+      key 'r' at 40:3 ->
+        { at 40:7
+          key 'a' at 40:8 ->
+            1 (int) at 40:8
+        }
+      key 's' at 41:3 ->
+        { at 41:7
+          key 'a' at 41:8 ->
+            2 (int) at 41:8
+          key 'b' at 41:11 ->
+            3 (int) at 41:11
+          key 'c' at 41:14 ->
+            4 (int) at 41:14
+        }
+    }
+  key 'ok08' at 43:1 ->
+    True (bool) at 43:7
+  key 't09' at 45:1 ->
+    { at 45:12
+      key 'r' at 46:3 ->
+        { at 46:7
+          key 'a' at 46:8 ->
+            1 (int) at 46:8
+        }
+      key 's' at 47:3 ->
+        { at 47:7
+          key 'a' at 47:8 ->
+            4 (int) at 47:8
+        }
+    }
+  key 'ok09' at 49:1 ->
+    True (bool) at 49:7
+  key 't10' at 51:1 ->
+    { at 51:15
+      key 'r' at 52:3 ->
+        { at 52:7
+          key 'b' at 52:13 ->
+            1 (int) at 52:13
+        }
+      key 's' at 53:3 ->
+        { at 53:7
+          key 'a' at 53:8 ->
+            2 (int) at 53:8
+        }
+      key 'u' at 54:3 ->
+        { at 54:7
+          key 'a' at 54:8 ->
+            3 (int) at 54:8
+          key 'b' at 54:11 ->
+            4 (int) at 54:11
+        }
+    }
+  key 'ok10' at 56:1 ->
+    True (bool) at 56:7
+  key 't11' at 58:1 ->
+    { at 58:15
+      key 'r' at 59:3 ->
+        { at 59:7
+          key 'a' at 59:8 ->
+            1 (int) at 59:8
+          key 'b' at 59:13 ->
+            3 (int) at 59:13
+        }
+    }
+  key 'ok11' at 61:1 ->
+    True (bool) at 61:7
+  key 't12' at 63:1 ->
+    { at 63:15
+      key 'r' at 64:3 ->
+        { at 64:7
+          key 'a' at 64:8 ->
+            1 (int) at 64:8
+        }
+    }
+  key 'ok12' at 66:1 ->
+    True (bool) at 66:7
+  key 't13' at 68:1 ->
+    { at 68:15
+      key 'r' at 69:3 ->
+        { at 69:7
+          key 'b' at 69:16 ->
+            'x' (str) at 69:16
+        }
+    }
+  key 'ok13' at 71:1 ->
+    True (bool) at 71:7
+  key 't14' at 73:1 ->
+    { at 73:15
+      key 'r' at 74:3 ->
+        { at 74:7
+          key 'a' at 74:8 ->
+            1 (int) at 74:8
+          key 'b' at 74:11 ->
+            2 (int) at 74:11
+        }
+      key 's' at 75:3 ->
+        { at 75:7
+          key 'a' at 75:8 ->
+            3 (int) at 75:8
+          key 'b' at 75:11 ->
+            4 (int) at 75:11
+        }
+    }
+  key 'ok14' at 77:1 ->
+    True (bool) at 77:7
+  key 't15' at 79:1 ->
+    [ at 79:12
+        { at 80:4
+          key 'a' at 80:5 ->
+            1 (int) at 80:5
+        }
+        { at 81:4
+          key 'a' at 81:5 ->
+            2 (int) at 81:5
+        }
+    ]
+  key 'ok15' at 83:1 ->
+    True (bool) at 83:7
+  key 't16' at 85:1 ->
+    { at 85:12
+      key 'r' at 85:13 ->
+        { at 85:17
+          key 'a' at 85:18 ->
+            1 (int) at 85:18
+        }
+    }
+  key 'ok16' at 86:1 ->
+    True (bool) at 86:7
+  key 't17' at 88:1 ->
+    { at 88:12
+      key 'r' at 89:3 ->
+        { at 89:7
+          key 'a' at 89:8 ->
+            1 (int) at 89:8
+        }
+    }
+  key 'ok17' at 92:1 ->
+    True (bool) at 92:7
+  key 't18' at 94:1 ->
+    { at 94:12
+      key 'u' at 98:3 ->
+        { at 98:7
+          key 'a' at 98:8 ->
+            1 (int) at 98:8
+        }
+    }
+  key 'ok18' at 100:1 ->
+    True (bool) at 100:7
+  key 't19' at 102:1 ->
+    { at 102:12
+      key 's' at 104:3 ->
+        { at 104:7
+          key 'a' at 104:8 ->
+            2 (int) at 104:8
+        }
+    }
+  key 'ok19' at 106:1 ->
+    True (bool) at 106:7
+  key 't20' at 108:1 ->
+    [ at 108:12
+        { at 111:4
+          key 'a' at 111:5 ->
+            2 (int) at 111:5
+        }
+    ]
+  key 'ok20' at 113:1 ->
+    True (bool) at 113:7
+  key 't21' at 115:1 ->
+    [ at 115:12
+        { at 116:4
+          key 'a' at 116:5 ->
+            1 (int) at 116:5
+        }
+        { at 117:4
+          key 'a' at 117:5 ->
+            2 (int) at 117:5
+        }
+    ]
+  key 'ok21' at 119:1 ->
+    True (bool) at 119:7
+  key 't22' at 121:1 ->
+    { at 121:12
+      key 'r' at 122:3 ->
+        { at 122:7
+          key 'a' at 122:8 ->
+            1 (int) at 122:8
+        }
+      key 's' at 125:3 ->
+        { at 125:7
+          key 'a' at 125:8 ->
+            3 (int) at 125:8
+        }
+    }
+  key 'ok22' at 127:1 ->
+    True (bool) at 127:7
+  key 't23' at 129:1 ->
+    { at 129:12
+      key 'r' at 130:3 ->
+        { at 130:7
+        }
+    }
+  key 'ok23' at 132:1 ->
+    True (bool) at 132:7
+  key 't24' at 134:1 ->
+    [ at 134:12
+        { at 136:4
+          key 'a' at 136:5 ->
+            1 (int) at 136:5
+        }
+    ]
+  key 'ok24' at 138:1 ->
+    True (bool) at 138:7
+  key 't25' at 140:1 ->
+    1 (int) at 140:6
+  key 'ok25' at 144:1 ->
+    True (bool) at 144:7
+  key 'ok26' at 147:1 ->
+    True (bool) at 147:7
+  key 'ok27' at 150:1 ->
+    True (bool) at 150:7
+  key 't28' at 152:1 ->
+    { at 152:15
+      key 'r' at 153:3 ->
+        { at 153:7
+          key 'a' at 153:8 ->
+            1 (int) at 153:8
+          key 'b' at 153:11 ->
+            2 (int) at 153:11
+        }
+    }
+  key 'ok28' at 155:1 ->
+    True (bool) at 155:7
+  key 'o29' at 157:1 ->
+    { at 157:6
+      key 't29' at 158:3 ->
+        { at 158:14
+          key 'r' at 158:15 ->
+            { at 158:19
+              key 'a' at 158:20 ->
+                1 (int) at 158:20
+            }
+        }
+    }
+  key 'ok29' at 161:1 ->
+    True (bool) at 161:7
+  key 'o30' at 163:1 ->
+    { at 163:6
+      key 't30' at 164:3 ->
+        { at 164:14
+          key 'r' at 164:15 ->
+            { at 164:19
+              key 'a' at 164:20 ->
+                1 (int) at 164:20
+            }
+        }
+    }
+  key 'ok30' at 167:1 ->
+    True (bool) at 167:7
+  key 'ok31' at 170:1 ->
+    True (bool) at 170:7
+}
+FAULT f.hocon:3:10: SYNTAX: column 'a' stands twice
+FAULT f.hocon:9:10: SYNTAX: column 'a.b' and column 'a' state the same member
+FAULT f.hocon:14:14: SYNTAX: column 'a.b' and column 'a.b.c' state the same member
+FAULT f.hocon:19:7: SYNTAX: 'a..b' is no path: a name is missing beside a dot
+FAULT f.hocon:24:7: SYNTAX: 'given' is no column; a key of that name carries quotes: "given"
+FAULT f.hocon:29:9: SYNTAX: after a column stands ',' or the line's end, not '"'
+FAULT f.hocon:34:9: SYNTAX: a table has a column
+FAULT f.hocon:40:6: SYNTAX: the row lacks 'b', 'c'; a cell that holds nothing is written 'null'
+FAULT f.hocon:46:11: SYNTAX: the row has more cells than the table columns (1)
+FAULT f.hocon:52:8: SYNTAX: 'yes' is no value here: write true
+FAULT f.hocon:53:11: SYNTAX: unterminated string
+FAULT f.hocon:59:10: SYNTAX: after a cell stands ',' or the line's end, not '2'
+FAULT f.hocon:64:11: SYNTAX: a string is written in double quotes: "b: 2"
+FAULT f.hocon:69:10: SYNTAX: '{b}': no key 'b' stands above, in this file
+FAULT f.hocon:74:6: SYNTAX: unterminated row: ']' missing
+FAULT f.hocon:80:3: SYNTAX: unterminated row: ']' missing
+FAULT f.hocon:85:16: SYNTAX: unterminated row: ']' missing
+FAULT f.hocon:90:3: SYNTAX: duplicate key 'r'; the first stands, this one is refused
+FAULT f.hocon:95:5: SYNTAX: a row of a table is written 'r: [ ... ]'
+FAULT f.hocon:96:6: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+FAULT f.hocon:103:6: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+FAULT f.hocon:109:3: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+FAULT f.hocon:110:3: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+FAULT f.hocon:116:9: SYNTAX: after a row stands ',' or the line's end, not '5'
+FAULT f.hocon:123:3: SYNTAX: a table holds rows only; a variant adapts a cell from outside: '@OS.WINDOWS { <table> { <row> { <column>: ... } } }'
+FAULT f.hocon:130:8: SYNTAX: a table holds rows only; a variant adapts a cell from outside: '@OS.WINDOWS { <table> { <row> { <column>: ... } } }'
+FAULT f.hocon:135:3: SYNTAX: a table holds rows only; a variant adapts the list of rows from outside, as a whole: '@OS.WINDOWS { <table> [ ... ]: [ ... ] }'
+FAULT f.hocon:141:1: SYNTAX: duplicate key 't25'; the first stands, this one is refused
+FAULT f.hocon:146:17: SYNTAX: behind the columns of 't26' stand its rows, '{' or ': ['; a list is written 't26: [ ... ]'
+FAULT f.hocon:149:11: SYNTAX: behind the columns of 't27' stand its rows, '{' or ': ['; a list is written 't27: [ ... ]'
+FAULT f.hocon:152:4: SYNTAX: U+00A0 cannot stand outside quotes and comments: a blank is a space or a tab
+FAULT f.hocon:153:10: SYNTAX: U+00A0 cannot stand outside quotes and comments: a blank is a space or a tab
+FAULT f.hocon:169:7: SYNTAX: '[' cannot stand in a bare key: a key with it carries quotes: "given [ a ]"
+FAULT f.hocon:159:27: SYNTAX: 'b': the object states no 'b'; a variant adapts what stands
+FAULT f.hocon:159:35: SYNTAX: 's': the object states no 's'; a variant adapts what stands
+FAULT f.hocon:165:27: SYNTAX: 'a' is a value, not an object; a variant replaces it as a value
+
+--- the columns do not end ---
+{ at 1:1
+}
+FAULT f.hocon:1:9: SYNTAX: unterminated columns of 't': ']' missing
+<hwut-end>

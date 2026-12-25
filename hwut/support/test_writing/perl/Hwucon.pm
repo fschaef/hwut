@@ -547,7 +547,8 @@ sub _parse_body {
     #  (intend/61 o-10, ruled 2026-12-19). 'path' names the body from the
     #  document; 'owner', [object, path], is whose sections stand here, the
     #  body's own where undef; 'section' the section the body is of.
-    my ($cursor, $terminator, $file, $fault, $outer, $into, $path, $owner, $section) = @_;
+    #  'form', the rows of a folded table: the entries are its rows.
+    my ($cursor, $terminator, $file, $fault, $outer, $into, $path, $owner, $section, $form) = @_;
     my $result = $into // Hwucon::Object->new($cursor->position);
     my $scope  = [$result, $outer];
     $path  //= 0;
@@ -571,8 +572,8 @@ sub _parse_body {
         }
         else {
             my $line_before = $cursor->{i_line};
-            if (defined $section) { _section_entry($cursor, $section, $file, $fault, $scope, $path, $owner, $level) }
-            else                  { _parse_entry($cursor, $result, $file, $fault, $scope, $path, undef, $owner, $level) }
+            if (defined $section) { _section_entry($cursor, $section, $file, $fault, $scope, $path, $owner, $level, $form) }
+            else                  { _parse_entry($cursor, $result, $file, $fault, $scope, $path, undef, $owner, $level, $form) }
             next if $cursor->{i_col} == 0 && $cursor->{i_line} > $line_before;   # it left its line already
             next if $cursor->{i_line} >= $cursor->{line_n};
             # A '}' BEHIND A VALUE is no separator's business: it closes this
@@ -600,31 +601,37 @@ sub _section_entry {
     # A section is a hash: 'owner_path', the path of the object adapted; 'body',
     # 'body_path', what its entries are read into; 'depth'; 'context', the
     # sections around and itself; 'record_f', its entries are picked.
-    my ($cursor, $section, $file, $fault, $scope, $path, $owner, $level) = @_;
+    my ($cursor, $section, $file, $fault, $scope, $path, $owner, $level, $form) = @_;
     my ($begin, $body) = ($cursor->saved, $section->{body});
-    my $bare_f = $cursor->peek ne '"';
-    my ($key, $object_f) = _peeked_key($cursor);
+    my $cell_f = ref $form eq "Hwucon::Cell";
+    my $bare_f = $cell_f ? !$form->{quoted_f} : $cursor->peek ne '"';
+    my ($key, $object_f) = $cell_f ? ($form->{key}, $cursor->peek eq "{" ? 1 : 0) : _peeked_key($cursor, $form);
     #  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
     #  ('a.b') or 'given' -- refused as written -- is not checked too.
-    push @{$cursor->{pending}}, [$section->{owner_path}, $key, $object_f, $cursor->position]
-        if defined $key && !$cursor->{mute} && !defined $body->get($key)
-           && !($bare_f && (index($key, ".") >= 0 || $key eq "given"));
+    if (defined $key && !$cursor->{mute} && !defined $body->get($key)
+        && !($bare_f && (index($key, ".") >= 0 || $key eq "given"))) {
+        #  The columns of a table behind the key are passed over.
+        (undef, $object_f) = _peeked_key($cursor, undef, 1) if !defined $form;
+        push @{$cursor->{pending}}, [$section->{owner_path}, $key, $object_f, $cursor->position];
+    }
     my $n = @{$body->{entry_list}};
-    _parse_entry($cursor, $body, $file, $fault, $scope, $path, $section, $owner, $level);
+    _parse_entry($cursor, $body, $file, $fault, $scope, $path, $section, $owner, $level, $form);
     return if !$section->{record_f} || @{$body->{entry_list}} <= $n;
     my $entry = $body->{entry_list}[-1];
     return if ref $entry->node eq "Hwucon::Object";
     my $member   = $cursor->child($section->{owner_path}, "k" . $entry->key);
     my $pick_db  = $cursor->{vary}{pick_db};
-    $pick_db->{$member} = { place => $begin, %$section{qw(body_path depth context)} }
+    $pick_db->{$member} = { place => $begin, %$section{qw(body_path depth context)}, form => $cell_f ? $form : undef }
         if !defined $pick_db->{$member} || $pick_db->{$member}{depth} < $section->{depth};
 }
 
 sub _peeked_key {
     # RETURN: (key, object_f), the key that begins at the cursor, and whether
-    #         its entry holds an object ('k { }', 'k: { }'); (undef, 0), no key
-    #         begins there. The cursor stays, no fault is said.
-    my ($cursor) = @_;
+    #         its entry holds an object ('k { }', 'k: { }' -- with 'head_f', a
+    #         table 'k [ ... ] { }': its columns are passed over -- or a row of
+    #         one, 'form' its rows); (undef, 0), no key begins there. The
+    #         cursor stays, no fault is said.
+    my ($cursor, $form, $head_f) = @_;
     return (undef, 0) if $cursor->peek eq '@';
     my $place = $cursor->saved;
     my $key   = _parse_key($cursor, "", []);
@@ -633,8 +640,9 @@ sub _peeked_key {
     my $k = _gap_end($cursor->{text}, $cursor->{i_col});
     $key = undef if $k != _blank_end($cursor->{text}, $cursor->{i_col}) && _char_at($cursor->{text}, $k) !~ /[:{]/;
     $cursor->{i_col} = $k;
+    _parse_head($cursor, "", [], "") if $head_f && !defined $form && $cursor->peek eq "[";
     if ($cursor->peek eq ":") { $cursor->skip(1); $cursor->{i_col} = _gap_end($cursor->{text}, $cursor->{i_col}) }
-    my $object_f = $cursor->peek eq "{" ? 1 : 0;
+    my $object_f = defined $form || $cursor->peek eq "{" ? 1 : 0;
     $cursor->restore($place);
     return ($key, $object_f);
 }
@@ -721,13 +729,20 @@ sub _parse_entry {
     #         one the entry stands in directly (undef: none), 'owner', [object,
     #         path], whose sections stand here, 'level' the sections of this
     #         level.
-    my ($cursor, $object, $file, $fault, $scope, $path, $section, $owner, $level) = @_;
-    return _parse_section($cursor, $owner, $path, $level, $file, $fault, $scope) if $cursor->peek eq '@';
+    #         'form': a cell, the entry is a cell of a folded table and
+    #         begins with its value; rows, it is a row of one; undef, any other.
+    my ($cursor, $object, $file, $fault, $scope, $path, $section, $owner, $level, $form) = @_;
+    my $cell = ref $form eq "Hwucon::Cell" ? $form : undef;
+    my $rows = ref $form eq "Hwucon::Rows" ? $form : undef;
+    if ($cursor->peek eq '@' && !defined $cell) {
+        return _refused_section($cursor, $rows, $file, $fault) if defined $rows;
+        return _parse_section($cursor, $owner, $path, $level, $file, $fault, $scope);
+    }
     my ($begin, $entry_scope, $entry_path) = ($cursor->saved, $scope, $path);
     my $key_position = $cursor->position;
-    my $quoted_f     = $cursor->peek eq '"';
+    my $quoted_f     = defined $cell ? $cell->{quoted_f} : $cursor->peek eq '"';
     my $key_col      = $cursor->{i_col};
-    my $key = _parse_key($cursor, $file, $fault);
+    my $key = defined $cell ? $cell->{key} : _parse_key($cursor, $file, $fault);
     if (!defined $key) { $cursor->skip_entry('}'); return }
     if (!$quoted_f && $key eq "include") {
         #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
@@ -738,11 +753,12 @@ sub _parse_entry {
     }
     #  Blanks only: a comment between a key and its binder leaves the key
     #  without one.
-    $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
+    #  A cell stands where its value begins; no binder is looked for.
+    $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col}) unless defined $cell;
     #  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
     #  behind it, the entry is read on (README H-83).
-    if (_step_foreign($cursor, $file, $fault) && $cursor->peek ne ":" && $cursor->peek ne "{"
-        && !($cursor->peek eq "[" && $key eq "variants" && !$quoted_f)) {
+    if (!defined $cell && _step_foreign($cursor, $file, $fault) && $cursor->peek ne ":" && $cursor->peek ne "{"
+        && !($cursor->peek eq "[" && ($quoted_f || $key ne "given"))) {
         $cursor->skip_entry('}');
         return;
     }
@@ -751,8 +767,23 @@ sub _parse_entry {
                                              && !$cursor->{discard}, $file, $fault);
         return;
     }
+    #  A FOLDED TABLE (README H-85): the columns stand behind the key.
+    my $head;
+    if (defined $rows) {
+        if ($cursor->peek ne ":") {
+            _fault($fault, "SYNTAX", $file, $cursor->position,
+                   "a row of a table is written '" . ($quoted_f ? "\"$key\"" : $key) . ": [ ... ]'");
+            _skip_block($cursor);
+            return;
+        }
+    }
+    elsif (!defined $cell && $cursor->peek eq "[" && ($quoted_f || $key ne "given")) {
+        $head = _parse_head($cursor, $file, $fault, $key);
+        if (!defined $head) { $cursor->skip_entry('}'); return }
+    }
     my $c = $cursor->peek;
-    if ($c eq ":") {
+    if (defined $cell) { }                 # the head bound it
+    elsif ($c eq ":") {
         $cursor->skip(1);
         my $foreign_f = _step_foreign($cursor, $file, $fault);
         if (_value_missing($cursor->{text}, $cursor->{i_col})) {
@@ -792,6 +823,11 @@ sub _parse_entry {
         $cursor->skip_entry('}');
         return;
     }
+    if (defined $rows && $cursor->peek ne "[") {
+        _fault($fault, "SYNTAX", $file, $cursor->position, "a row of a table is written '[ ... ]', a cell per column");
+        _skip_block($cursor);
+        return;
+    }
     #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
     #  quotes is one key, dots and all.
     my @name = ($quoted_f || index($key, ".") < 0) ? ($key) : split(/\./, $key, -1);
@@ -820,7 +856,7 @@ sub _parse_entry {
         if (!$given_f) {
             $cursor->{general_kind}{$member} = 1 if $general_f && $k < $#name;
             return _overridden($cursor, $begin, $entry_scope, $entry_path, $object, $path, $member,
-                               $file, $fault, $scope, [@name[0 .. $k]])
+                               $file, $fault, $scope, [@name[0 .. $k]], $form)
                 if $apply_f && exists $vary->{pick_db}{$member};
         }
         last if $k == $#name;
@@ -850,7 +886,23 @@ sub _parse_entry {
     }
     my $standing = $object->get($name);
     my $stands   = defined $standing && ref $standing->node eq "Hwucon::Object" ? $standing->node : undef;
-    my $brace_f  = $cursor->peek eq "{";
+    #  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+    my $brace_f  = $cursor->peek eq "{" || defined $rows;
+    my $body     = sub {
+        # RETURN: the object that begins at the cursor, read by the form it is
+        #         written in: (into, path, owner, section).
+        $cursor->skip(1);
+        return _parse_row($cursor, $rows, $file, $fault, $scope, @_) if defined $rows;
+        return _parse_body($cursor, "}", $file, $fault, $scope, @_[0 .. 3], $head);
+    };
+    if (defined $rows && !$cursor->{discard}) {
+        if ($rows->{row_set}{"$path/$name"}++) {
+            #  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+            _fault($fault, "SYNTAX", $file, $key_position, "duplicate key '$key'; the first stands, this one is refused");
+            _skip_block($cursor);
+            return;
+        }
+    }
     my $enter    = sub {
         if (defined $standing) {
             _fault($fault, "SYNTAX", $file, $key_position, "duplicate key '$key'; the first stands, this one is refused");
@@ -860,25 +912,279 @@ sub _parse_entry {
     if (defined $section && $brace_f) {
         #  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
         #  its name (ruled 2026-12-21): read as a section of that object.
-        $cursor->skip(1);
         my $into  = $stands // Hwucon::Object->new($key_position);
         my $inner = { %$section, owner_path => $cursor->child($section->{owner_path}, "k$name"),
                       body => $into, body_path => $member };
-        _parse_body($cursor, "}", $file, $fault, $scope, $into, $member, [undef, $inner->{owner_path}], $inner);
+        $body->($into, $member, [undef, $inner->{owner_path}], $inner);
         $enter->($into) unless defined $stands;
         return;
     }
     $cursor->{general_kind}{$member} = $brace_f || defined $stands ? 1 : 0 if $general_f;
     if ($brace_f && defined $stands) {
         #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-        $cursor->skip(1);
-        _parse_body($cursor, "}", $file, $fault, $scope, $stands, $member);
+        $body->($stands, $member, undef, undef);
         return;
     }
-    my $node = _parse_value($cursor, $file, $fault, 0, $scope, $member);
+    my $node = defined $head && !$brace_f      ? _parse_row_list($cursor, $head, $file, $fault, $scope, $member)
+             : defined $head || defined $rows  ? $body->(undef, $member, undef, undef)
+             : _parse_value($cursor, $file, $fault, defined $cell ? 1 : 0, $scope, $member);
     return unless defined $node;
     $cursor->{general_kind}{$member} = ref $node eq "Hwucon::Object" ? 1 : 0 if $general_f;
     $enter->($node);
+}
+
+#  ------------------------------------------------------------ folded tables
+#  A CELL of a folded table is an entry whose key stands in the table's head:
+#  { key, quoted_f }, blessed 'Hwucon::Cell'. THE ROWS of one, blessed
+#  'Hwucon::Rows': 'cell_list', a cell per column, undef for a column whose
+#  name is a fault; 'fault_f', the head holds one: no row is held to its
+#  count; 'list_f', the rows stand in a list, without names; 'row_set', path
+#  and name of each row read (README H-85, H-86).
+sub _parse_head {
+    # RETURN: rows, the columns of the folded table 'key'; the cursor stands on
+    #         the '{' or ':' that opens its rows. undef, no table stands here
+    #         (fault recorded). A column is a key, written as a key. A COLUMN
+    #         THAT IS NONE is a fault, and the rows are read all the same: one
+    #         mistake, one fault.
+    my ($cursor, $file, $fault, $key) = @_;
+    my (@found, @cell, @column);   # 'found' is said only where rows follow
+    $cursor->skip(1);
+    while (1) {
+        _skip_blank($cursor);
+        next if _step_foreign($cursor, $file, \@found);
+        if ($cursor->at_end) {
+            _fault($fault, "SYNTAX", $file, $cursor->position, "unterminated columns of '$key': ']' missing");
+            return undef;
+        }
+        if ($cursor->peek eq "]") { $cursor->skip(1); last }
+        my $position = $cursor->position;
+        my $quoted_f = $cursor->peek eq '"' ? 1 : 0;
+        my $name     = _parse_key($cursor, $file, \@found);
+        if (!defined $name) { push @cell, undef; $cursor->skip_entry(']'); next }
+        my $stray = _rest_of_line_free($cursor, "]");
+        if (_step_foreign($cursor, $file, \@found)) {
+            $cursor->skip_unquoted if defined _rest_of_line_free($cursor, "]");
+        }
+        elsif (defined $stray) {
+            $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
+            _fault(\@found, "SYNTAX", $file, $cursor->position,
+                   "after a column stands ',' or the line's end, not " . _what_it_is($stray));
+            $cursor->skip_unquoted;
+        }
+        my @path    = $quoted_f ? ($name) : split(/\./, $name, -1);
+        my $message = _column_refused($name, \@path, $quoted_f, \@column);
+        _fault(\@found, "SYNTAX", $file, $position, $message) if defined $message;
+        push @cell, defined $message ? undef : bless({ key => $name, quoted_f => $quoted_f }, "Hwucon::Cell");
+    }
+    my $text = $cursor->{text};
+    my $k    = $cursor->{i_col} = _blank_end($text, $cursor->{i_col});
+    my $at   = sub { $_[0] < length $text ? substr($text, $_[0], 1) : "" };
+    if    ($at->($k) eq ":") { $k = _blank_end($text, $k + 1) }
+    elsif ($at->($k) eq "[") { $k = length $text }
+    if ($at->($k) ne "{" && $at->($k) ne "[") {
+        _fault($fault, "SYNTAX", $file, $cursor->position,
+               "behind the columns of '$key' stand its rows, '{' or ': ['; a list is written '$key: [ ... ]'");
+        return undef;
+    }
+    _fault(\@found, "SYNTAX", $file, $cursor->position, "a table has a column") unless @cell;
+    push @$fault, @found;
+    return bless { cell_list => \@cell, fault_f => @found ? 1 : 0, list_f => $at->($k) eq "[" ? 1 : 0, row_set => {} },
+                 "Hwucon::Rows";
+}
+
+sub _column_refused {
+    # RETURN: string, why the key 'name', the path 'path', is no column beside
+    #         those of 'column' -- [name, path] each; undef, it is one, and
+    #         'column' has taken it.
+    my ($name, $path, $quoted_f, $column) = @_;
+    return "'$name' is no column; a key of that name carries quotes: \"$name\""
+        if !$quoted_f && grep { $path->[0] eq $_ } qw(given variants include);
+    return "'$name' is no path: a name is missing beside a dot" if !@$path || grep { $_ eq "" } @$path;
+    my $begins = sub {
+        my ($longer, $shorter) = @_;
+        return 0 if @$shorter > @$longer;
+        $shorter->[$_] eq $longer->[$_] || return 0 for 0 .. $#$shorter;
+        return 1;
+    };
+    return "column '$name' stands twice" if grep { @{$_->[1]} == @$path && $begins->($_->[1], $path) } @$column;
+    #  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does,
+    #  the one whose path is the shortest beginning of it.
+    my ($other) = grep { $begins->($_->[1], $path) } @$column;
+    if (!defined $other) {
+        for my $c (@$column) {
+            $other = $c if $begins->($path, $c->[1]) && (!defined $other || @{$c->[1]} < @{$other->[1]});
+        }
+    }
+    return "column '$name' and column '$other->[0]' state the same member" if defined $other;
+    push @$column, [$name, $path];
+    return undef;
+}
+
+sub _parse_row_list {
+    # RETURN: Hwucon::List, the rows of a folded table up to ']', an object each.
+    my ($cursor, $rows, $file, $fault, $scope, $path) = @_;
+    my $position = $cursor->position;
+    my @row;
+    $cursor->skip(1);
+    while (1) {
+        _skip_blank($cursor);
+        next if _step_foreign($cursor, $file, $fault);
+        if ($cursor->at_end || $cursor->peek eq "}") {
+            _fault($fault, "SYNTAX", $file, $cursor->position,
+                   "unterminated table: ']' missing" . ($cursor->at_end ? "" : " before '}'"));
+            last;
+        }
+        if ($cursor->peek eq "]") { $cursor->skip(1); last }
+        if ($cursor->peek eq "@") { _refused_section($cursor, $rows, $file, $fault); next }
+        if ($cursor->peek ne "[") {
+            _fault($fault, "SYNTAX", $file, $cursor->position, "a row of a table is written '[ ... ]', a cell per column");
+            _skip_block($cursor, "]");
+            next;
+        }
+        $cursor->skip(1);
+        my $line = $cursor->{i_line};
+        push @row, _parse_row($cursor, $rows, $file, $fault, $scope, undef, $cursor->child($path, "i" . @row));
+        next if $cursor->{i_line} >= $cursor->{line_n} || ($cursor->{i_col} == 0 && $cursor->{i_line} > $line);
+        my $found = _rest_of_line_free($cursor, "]");
+        if (defined $found && $found ne "}"
+            && !_foreign_at($cursor->{text}, _blank_end($cursor->{text}, $cursor->{i_col}))) {
+            $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
+            _fault($fault, "SYNTAX", $file, $cursor->position,
+                   "after a row stands ',' or the line's end, not " . _what_it_is($found));
+            $cursor->skip_unquoted;
+        }
+    }
+    return Hwucon::List->new(\@row, $position);
+}
+
+sub _parse_row {
+    # RETURN: Hwucon::Object, the cells up to ']' as the members the columns
+    #         name -- 'into' itself, where it is given. A CELL IS READ BY
+    #         '_parse_entry', its column as the key: only so does a variant
+    #         reach it (README H-86). 'owner', 'section': as '_parse_body'
+    #         takes them.
+    my ($cursor, $rows, $file, $fault, $outer, $into, $path, $owner, $section) = @_;
+    my $result = $into // Hwucon::Object->new($cursor->position);
+    my $begin  = Hwucon::Position->new($cursor->position->{line}, $cursor->position->{column} - 1);
+    my $scope  = [$result, $outer];
+    $path  //= 0;
+    $owner //= [$result, $path];
+    my $level     = { first => undef, section_db => {} };
+    my $cell_list = $rows->{cell_list};
+    my $n         = 0;                      # cells read
+    my $fault_f   = $rows->{fault_f};       # the count is not held against the row
+    my $line      = $cursor->{i_line};
+    while (1) {
+        _skip_blank($cursor);
+        next if _step_foreign($cursor, $file, $fault);
+        if ($cursor->peek eq "]") { $cursor->skip(1); last }
+        my $lost_f = $cursor->{i_line} > $line && _row_begins($cursor, $fault_f || $n >= @$cell_list);
+        if ($cursor->at_end || $cursor->peek eq "}" || $lost_f) {
+            #  THE NEXT ROW, or what holds the table, begins: the ']' is
+            #  missing -- said once, and never where a fault ate it.
+            _fault($fault, "SYNTAX", $file, $begin, "unterminated row: ']' missing")
+                unless $lost_f && $fault_f && !$rows->{fault_f};
+            $cursor->restore([$cursor->{i_line}, 0]) if $lost_f;
+            $fault_f = 1;
+            last;
+        }
+        my $fault_n = @$fault;
+        my @before  = @$cursor{qw(i_line i_col)};
+        $line = $cursor->{i_line};
+        my $cell = $n < @$cell_list ? $cell_list->[$n] : undef;
+        if ($cursor->peek eq "@") { _refused_section($cursor, $rows, $file, $fault) }
+        elsif (!defined $cell) {
+            _fault($fault, "SYNTAX", $file, $cursor->position,
+                   "the row has more cells than the table columns (" . @$cell_list . ")")
+                if $n >= @$cell_list && !$fault_f;
+            _parse_value($cursor, $file, [], 1, $scope, 0);
+        }
+        elsif (!defined $section) { _parse_entry($cursor, $result, $file, $fault, $scope, $path, undef, $owner, $level, $cell) }
+        else                      { _section_entry($cursor, $section, $file, $fault, $scope, $path, $owner, $level, $cell) }
+        $n++;
+        if ($cursor->{i_line} == $before[0] && $cursor->{i_col} == $before[1]) { $cursor->skip(1) }
+        elsif (@$fault == $fault_n && $cursor->{i_line} < $cursor->{line_n}) {
+            my $found = _rest_of_line_free($cursor, "]");
+            if (_step_foreign($cursor, $file, $fault)) {
+                my $again = _rest_of_line_free($cursor, "]");
+                $cursor->skip_unquoted if defined $again && $again ne "}";
+            }
+            elsif (defined $found && $found ne "}") {
+                $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
+                _fault($fault, "SYNTAX", $file, $cursor->position,
+                       "after a cell stands ',' or the line's end, not " . _what_it_is($found));
+                $cursor->skip_unquoted;
+            }
+        }
+        $fault_f = 1 if @$fault > $fault_n;
+    }
+    _fault($fault, "SYNTAX", $file, $begin,
+           "the row lacks " . join(", ", map { "'$_->{key}'" } @$cell_list[$n .. $#$cell_list])
+           . "; a cell that holds nothing is written 'null'")
+        if $n < @$cell_list && !$fault_f;
+    return $result;
+}
+
+sub _row_begins {
+    # RETURN: 1, what begins at the cursor is the table's next row and no cell:
+    #         'key: [' -- or a bare '[' where 'bare_f' says that no cell is
+    #         due: behind a fault, behind the last column; 0, else. The cursor
+    #         stays.
+    my ($cursor, $bare_f) = @_;
+    my $c = $cursor->peek;
+    return $bare_f ? 1 : 0 if $c eq "[";
+    return 0 if $c eq "" || $c eq "\n" || index(']}@$!~{', $c) >= 0;
+    my $place = $cursor->saved;
+    my $key   = _parse_key($cursor, "", []);
+    my $text  = $cursor->{text};
+    my $k     = _blank_end($text, $cursor->{i_col});
+    $cursor->restore($place);
+    return 0 unless defined $key && $k < length $text && substr($text, $k, 1) eq ":";
+    $k = _blank_end($text, $k + 1);
+    return $k < length $text && substr($text, $k, 1) eq "[" ? 1 : 0;
+}
+
+sub _refused_section {
+    # RETURN: nothing. A variant section stands inside the folded table of
+    #         'rows': a fault that names the form that adapts it, and the
+    #         section is stepped over (README H-86).
+    my ($cursor, $rows, $file, $fault) = @_;
+    my ($named) = substr($cursor->{text}, $cursor->{i_col}) =~ /\A(\@[A-Z0-9_.]*)/;
+    _fault($fault, "SYNTAX", $file, $cursor->position,
+           "a table holds rows only; a variant adapts "
+           . ($rows->{list_f} ? "the list of rows from outside, as a whole: '$named { <table> [ ... ]: [ ... ] }'"
+                              : "a cell from outside: '$named { <table> { <row> { <column>: ... } } }'"));
+    _skip_block($cursor, "}]");
+    return;
+}
+
+sub _skip_block {
+    # RETURN: nothing. Steps over what is left of a faulty entry as
+    #         'skip_entry' does -- and over the '{ }' and '[ ]' it opens, over
+    #         as many lines as they take, texts and comments passed over.
+    my ($cursor, $closer_set) = @_;
+    $closer_set //= "}";
+    my $depth = 0;
+    while (!$cursor->at_end) {
+        my ($text, $k) = ($cursor->{text}, $cursor->{i_col});
+        my $n = length $text;
+        while ($k < $n) {
+            my $c = substr($text, $k, 1);
+            if ($c eq '"') {
+                for (++$k; $k < $n && substr($text, $k, 1) ne '"'; $k += substr($text, $k, 1) eq "\\" ? 2 : 1) {}
+            }
+            elsif ($c eq "#" || substr($text, $k, 2) eq "//") { last }
+            elsif ($c eq "{" || $c eq "[") { ++$depth }
+            elsif ($c eq "}" || $c eq "]") {
+                if ($depth == 0 && index($closer_set, $c) >= 0) { $cursor->{i_col} = $k; return }
+                --$depth;
+            }
+            elsif ($c eq "," && $depth <= 0) { $cursor->{i_col} = $k; return }
+            ++$k;
+        }
+        $cursor->skip_line;
+        return if $depth <= 0;
+    }
 }
 
 sub _general_value {
@@ -909,13 +1215,13 @@ sub _overridden {
     #         place: every relation below sees the variant's value (README
     #         H-73). Its faults were said where the section stands; here it is
     #         read without a word, '{name}' standing for the general value.
-    my ($cursor, $begin, $entry_scope, $entry_path, $object, $path, $member, $file, $fault, $scope, $name_list) = @_;
+    my ($cursor, $begin, $entry_scope, $entry_path, $object, $path, $member, $file, $fault, $scope, $name_list, $form) = @_;
     my $vary = $cursor->{vary};
     $cursor->restore($begin);
     $cursor->{discard}++;
     my $held = Hwucon::Object->new($cursor->position);
     _parse_entry($cursor, $held, $file, $fault, $entry_scope, $entry_path, undef, [$held, $entry_path],
-                 { first => undef, section_db => {} });
+                 { first => undef, section_db => {} }, $form);
     $cursor->{discard}--;
     return if $vary->{applied}{$member}++;
     #  THE GENERAL VALUE: the statement just read into nothing holds it,
@@ -934,7 +1240,7 @@ sub _overridden {
     $cursor->{mute}++;
     _parse_entry($cursor, $object, $file, [], $scope, $pick->{body_path},
                  { owner_path => $path, record_f => 0, %$pick{qw(body_path depth context)} }, [$object, $path],
-                 { first => undef, section_db => {} });
+                 { first => undef, section_db => {} }, $pick->{form});
     $cursor->{mute}--;
     $cursor->{self_value} = undef;
     $cursor->{around}     = $around;

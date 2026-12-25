@@ -1253,10 +1253,33 @@ class HwuconSection {
     }
 }
 
+<#
+A FOLDED TABLE (README H-85). A CELL is an entry whose key stands in the table's
+head: 'key', written in quotes or not, and the path it is.
+#>
+[NoRunspaceAffinity()]
+class HwuconCell {
+    [string] $key; [bool] $quoted_f; [string[]] $path
+
+    HwuconCell([string]$key, [bool]$quoted_f) { $this.key = $key; $this.quoted_f = $quoted_f }
+}
+
+<#
+THE ROWS of a folded table: a cell per column, $null for a column whose name is a
+fault; 'fault_f', the head holds one: no row is held to its count; 'list_f', the
+rows stand in a list, without names.
+#>
+[NoRunspaceAffinity()]
+class HwuconRows {
+    [object[]] $cell; [bool] $fault_f; [bool] $list_f
+
+    HwuconRows([object[]]$cell, [bool]$fault_f, [bool]$list_f) { $this.cell = $cell; $this.fault_f = $fault_f; $this.list_f = $list_f }
+}
+
 <# One object, list, entry or section being read: 'kind' and 'phase' say how its reading goes on. #>
 [NoRunspaceAffinity()]
 class HwuconFrame {
-    [string]       $kind               # body, list, joined, entry, section
+    [string]       $kind               # body, list, joined, entry, section, row, rows
     [string]       $phase = 'begin'
     [object]       $node               # what is read; entry: the object the member is entered in
     [HwuconScope]  $scope
@@ -1273,6 +1296,12 @@ class HwuconFrame {
     [object] $standing; [object] $into                             # entry
     [int] $after_line; [int] $after_col; [object] $loud; [HwuconAround] $around    # what a silent reading puts back
     [object] $base; [int] $base_k                                  # section: the one it relates to next
+    #  A folded table. entry: 'cell', it is that cell and begins with its value;
+    #  'rows', it is a row of that table. body: 'rows', its entries are rows. row,
+    #  rows: 'rows', the table read; row: 'cell', the one being read, 'cell_n'
+    #  those read, 'fault_f' the count is not held against the row, 'fault' and
+    #  'fault_n' the faults before the cell, 'silent_f' it is read into nothing.
+    [HwuconCell] $cell; [HwuconRows] $rows; [int] $cell_n; [object] $fault; [int] $fault_n; [bool] $fault_f; [bool] $silent_f
 
     HwuconFrame([string]$kind, [object]$node, [HwuconScope]$scope, [int]$path) {
         $this.kind = $kind; $this.node = $node; $this.scope = $scope; $this.path = $path
@@ -1330,6 +1359,8 @@ class HwuconParse {
     [HwuconAround] $around
     [object]      $self_key
     [object]      $self_node
+    #  The table that read a member as a row: a row stands once.
+    [System.Collections.Generic.Dictionary[int, object]] $row_of = [System.Collections.Generic.Dictionary[int, object]]::new()
 
     <# RETURN: HwuconParse at the beginning of the text, for the variants 'names' and the symbol tables of 'reading'. #>
     HwuconParse([object[]]$line_list, [string]$file, [string[]]$names, [HwuconReading]$reading) {
@@ -1353,6 +1384,8 @@ class HwuconParse {
                 'list'    { $this.ListStep($f) }
                 'joined'  { $this.JoinedStep($f) }
                 'section' { $this.SectionStep($f) }
+                'row'     { $this.RowStep($f) }
+                'rows'    { $this.RowsStep($f) }
             }
         }
         $document = $this.done
@@ -1468,8 +1501,9 @@ class HwuconParse {
         $f.line  = $cur.i_line; $f.column = $cur.i_col
         $f.phase = 'read'
         $into    = $f.node
-        if ($null -ne $f.section) { $into = $f.section.body; $this.SectionEntryBegin($f, $c -cne '"') }
-        [void]$this.PushEntry($into, $f.scope, $f.path, $f.owner, $f.owner_path, $f.section, $f.level)
+        if ($null -ne $f.section) { $into = $f.section.body; $this.SectionEntryBegin($f, $c -cne '"', $null, $null -ne $f.rows) }
+        $e = $this.PushEntry($into, $f.scope, $f.path, $f.owner, $f.owner_path, $f.section, $f.level)
+        $e.rows = $f.rows
     }
 
     <# RETURN: nothing; what follows an entry on its line is checked -- the entry began on line 'line_before'. #>
@@ -1493,23 +1527,45 @@ class HwuconParse {
     RETURN: nothing; the key of the section's entry at the cursor is noted, to be
             checked against what the object states ('CheckAdapted'). ONE MISTAKE,
             ONE FAULT: a key stated twice in the section, a path ('a.b') or
-            'given' -- refused as written -- is not checked.
+            'given' -- refused as written -- is not checked. 'cell': the entry
+            is that cell, $null for none; 'row_f': it is a row of a table.
     #>
-    hidden [void] SectionEntryBegin([HwuconFrame]$f, [bool]$bare_f) {
+    hidden [void] SectionEntryBegin([HwuconFrame]$f, [bool]$bare_f, [HwuconCell]$cell, [bool]$row_f) {
         $body = $f.section.body
         $f.entry_n = $body.entry_list.Count
         if ($this.cursor.mute -gt 0) { return }
-        $cur  = $this.cursor
-        $key  = [Hwucon]::ParseKey($cur, $this.file, [System.Collections.Generic.List[ParseFault]]::new())
-        #  A key that a foreign character parts from no binder is none: the entry
-        #  says that alone (H-83).
-        $behind = [Hwucon]::BlankEnd($cur.text, $cur.i_col)
-        $cur.i_col = [Hwucon]::GapEnd($cur.text, $cur.i_col)
-        if ($cur.i_col -ne $behind -and $cur.Peek() -cne ':' -and $cur.Peek() -cne '{') { $key = $null }
-        if ($cur.Peek() -ceq ':') { $cur.Skip(1); $cur.i_col = [Hwucon]::GapEnd($cur.text, $cur.i_col) }
-        $object_f = $cur.Peek() -ceq '{'
-        $this.GoTo($f.line, $f.column)
+        $cur      = $this.cursor
+        $head_col = -1
+        $key      = $null
+        $object_f = $false
+        if ($null -ne $cell) {
+            $key      = $cell.key
+            $object_f = $cur.Peek() -ceq '{'
+            $bare_f   = -not $cell.quoted_f
+        } else {
+            $key  = [Hwucon]::ParseKey($cur, $this.file, [System.Collections.Generic.List[ParseFault]]::new())
+            #  A key that a foreign character parts from no binder is none: the entry
+            #  says that alone (H-83).
+            $behind = [Hwucon]::BlankEnd($cur.text, $cur.i_col)
+            $cur.i_col = [Hwucon]::GapEnd($cur.text, $cur.i_col)
+            if ($cur.i_col -ne $behind -and $cur.Peek() -cne ':' -and $cur.Peek() -cne '{') { $key = $null }
+            if (-not $row_f -and $cur.Peek() -ceq '[') { $head_col = $cur.i_col }
+            if ($cur.Peek() -ceq ':') { $cur.Skip(1); $cur.i_col = [Hwucon]::GapEnd($cur.text, $cur.i_col) }
+            $object_f = $row_f -or $cur.Peek() -ceq '{'
+            $this.GoTo($f.line, $f.column)
+        }
         if ($null -eq $key -or $null -ne $body.Get($key) -or ($bare_f -and ($key.IndexOf('.') -ge 0 -or [string]::Equals($key, 'given')))) { return }
+        if ($head_col -ge 0) {
+            #  The columns of a table behind the key are passed over, without a word.
+            $loud = $this.fault_list
+            $this.fault_list = [System.Collections.Generic.List[ParseFault]]::new()
+            $cur.i_col = $head_col
+            [void]$this.ParseHead('')
+            $this.fault_list = $loud
+            if ($cur.Peek() -ceq ':') { $cur.Skip(1); $cur.i_col = [Hwucon]::GapEnd($cur.text, $cur.i_col) }
+            $object_f = $cur.Peek() -ceq '{'
+            $this.GoTo($f.line, $f.column)
+        }
         $this.pending.Add(@{ path = $f.section.owner_path; key = $key; object_f = $object_f; position = $cur.Position(); order = $this.pending.Count })
     }
 
@@ -1522,7 +1578,8 @@ class HwuconParse {
         $member = $this.Child($section.owner_path, 'k' + $entry.key)
         $pick   = $null
         if ($this.picks.TryGetValue($member, [ref]$pick) -and $pick.depth -ge $section.depth) { return }
-        $this.picks[$member] = @{ line = $f.line; column = $f.column; body_path = $section.body_path; depth = $section.depth; context = $section.context }
+        $this.picks[$member] = @{ line = $f.line; column = $f.column; body_path = $section.body_path; depth = $section.depth; context = $section.context
+                                  cell = $(if ($f.kind -ceq 'row') { $f.cell } else { $null }) }
     }
 
     <#
@@ -1683,9 +1740,13 @@ class HwuconParse {
 
     <# RETURN: nothing; the entry at the cursor is begun: it has ended -- a fault recorded, the parse recovered -- or it waits for what it needs read, in the phase that takes it. #>
     hidden [void] EntryBegin([HwuconFrame]$f) {
-        $cur = $this.cursor
-        $c   = $cur.Peek()
-        if ($c -ceq '@') {
+        $cur  = $this.cursor
+        $c    = $cur.Peek()
+        $cell = $f.cell
+        $rows = $f.rows
+        $head = $null
+        if ($c -ceq '@' -and $null -eq $cell) {
+            if ($null -ne $rows) { $this.RefusedSection($rows); $this.End($null); return }
             $f.phase = 'done'
             $s = $this.Push('section', $null, $f.scope, $f.path)
             $s.owner = $f.owner; $s.owner_path = $f.owner_path; $s.level = $f.level
@@ -1695,7 +1756,12 @@ class HwuconParse {
         $begin_line     = $cur.i_line; $begin_col = $cur.i_col
         $entry_scope    = $f.scope; $entry_path = $f.path
         $f.key_position = $cur.Position()
-        $f.key          = [Hwucon]::ParseKey($cur, $this.file, $this.fault_list)
+        if ($null -ne $cell) {
+            #  A CELL: its key stands in the table's head, its value here.
+            $f.key = $cell.key; $quoted_f = $cell.quoted_f
+        } else {
+            $f.key = [Hwucon]::ParseKey($cur, $this.file, $this.fault_list)
+        }
         $key            = $f.key
         if ($null -eq $key) { $this.Refused($null, ''); return }
         if (-not $quoted_f -and [string]::Equals($key, 'include')) {
@@ -1705,18 +1771,33 @@ class HwuconParse {
             $this.Refused($null, ''); return
         }
         #  Blanks only: a comment between a key and its binder leaves the key without one.
-        $this.SkipBlanks()
+        if ($null -eq $cell) { $this.SkipBlanks() }
         #  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
         #  behind it, the entry is read on (README H-83).
-        if ($this.StepForeign()) {
+        if ($null -eq $cell -and $this.StepForeign()) {
             $c = $cur.Peek()
-            if ($c -cne ':' -and $c -cne '{' -and -not ($c -ceq '[' -and [string]::Equals($key, 'variants') -and -not $quoted_f)) { $this.Refused($null, ''); return }
+            if ($c -cne ':' -and $c -cne '{' -and -not ($c -ceq '[' -and ($quoted_f -or -not [string]::Equals($key, 'given')))) { $this.Refused($null, ''); return }
         }
         if (-not $quoted_f -and [string]::Equals($key, 'variants')) {
             $this.Declaration($f.key_position, $f.path -eq 0 -and $null -eq $f.section -and $null -eq $this.around -and $this.discard -eq 0)
             $this.End($null); return
         }
-        if (-not [Hwucon]::EntryBinder($cur, $this.file, $this.fault_list, $key, $begin_col)) { $this.End($null); return }
+        #  A FOLDED TABLE (README H-85): the columns stand behind the key.
+        if ($null -ne $rows) {
+            if ($cur.Peek() -cne ':') {
+                $shown = if ($quoted_f) { "`"$key`"" } else { $key }
+                $this.FaultHere("a row of a table is written '$($shown): [ ... ]'")
+                $this.SkipBlock('}'); $this.End($null); return
+            }
+        } elseif ($null -eq $cell -and $cur.Peek() -ceq '[' -and ($quoted_f -or -not [string]::Equals($key, 'given'))) {
+            $head = $this.ParseHead($key)
+            if ($null -eq $head) { $this.Refused($null, ''); return }
+        }
+        if ($null -eq $cell -and -not [Hwucon]::EntryBinder($cur, $this.file, $this.fault_list, $key, $begin_col)) { $this.End($null); return }
+        if ($null -ne $rows -and $cur.Peek() -cne '[') {
+            $this.FaultHere("a row of a table is written '[ ... ]', a cell per column")
+            $this.SkipBlock('}'); $this.End($null); return
+        }
 
         #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in quotes is one key, dots and all.
         [string[]]$path = if ($quoted_f -or $key.IndexOf('.') -lt 0) { ,$key } else { $key.Split('.') }
@@ -1745,7 +1826,8 @@ class HwuconParse {
                     $f.name_n = $k + 1
                     $f.into   = [ObjectNode]::new($cur.Position())
                     $f.phase  = 'discarded'
-                    [void]$this.PushEntry($f.into, $entry_scope, $entry_path, $f.into, $entry_path, $null, [System.Collections.Generic.List[object]]::new())
+                    $again = $this.PushEntry($f.into, $entry_scope, $entry_path, $f.into, $entry_path, $null, [System.Collections.Generic.List[object]]::new())
+                    $again.cell = $cell; $again.rows = $rows
                     return
                 }
             }
@@ -1776,27 +1858,335 @@ class HwuconParse {
         $f.standing = if ($null -ne $standing) { $standing.node } else { $null }
         $stands_f   = $f.standing -is [ObjectNode]
         $brace_f    = $cur.Peek() -ceq '{'
-        if ($null -ne $f.section -and $brace_f) {
+        #  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+        $object_f   = $brace_f -or $null -ne $rows
+        if ($null -ne $rows -and $this.discard -eq 0) {
+            $before = $null
+            if ($this.row_of.TryGetValue($f.member, [ref]$before) -and [object]::ReferenceEquals($before, $rows)) {
+                #  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+                $this.Fault($f.key_position, "duplicate key '$key'; the first stands, this one is refused")
+                $this.SkipBlock('}'); $this.End($null); return
+            }
+            $this.row_of[$f.member] = $rows
+        }
+        if ($null -ne $f.section -and $object_f) {
             #  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
             #  its name (ruled 2026-12-21): read as a section of that object.
             $cur.Skip(1)
             $outer   = $f.section
             $f.into  = if ($stands_f) { $f.standing } else { [ObjectNode]::new($f.key_position) }
             $f.phase = 'object'
-            $this.PushSectionBody($f.into, $f.scope, $f.member, $null,
-                                  [HwuconSection]::new($this.Child($outer.owner_path, "k$name"), $f.into, $f.member, $outer.depth, $outer.context, $outer.record_f))
+            $inner   = [HwuconSection]::new($this.Child($outer.owner_path, "k$name"), $f.into, $f.member, $outer.depth, $outer.context, $outer.record_f)
+            if ($null -ne $rows) { [void]$this.PushRow($rows, $f.into, $f.scope, $f.member, $inner) }
+            else {
+                $this.PushSectionBody($f.into, $f.scope, $f.member, $null, $inner)
+                $this.stack[$this.stack.Count - 1].rows = $head
+            }
             return
         }
-        if ($f.general_f) { $this.general[$f.member] = if ($brace_f -or $stands_f) { 'object' } else { 'value' } }
-        if ($brace_f -and $stands_f) {
+        if ($f.general_f) { $this.general[$f.member] = if ($object_f -or $stands_f) { 'object' } else { 'value' } }
+        if ($object_f -and $stands_f) {
             #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
             $cur.Skip(1)
             $f.phase = 'done'
-            [void]$this.PushBody($f.standing, '}', $f.scope, $f.member)
+            if ($null -ne $rows) { [void]$this.PushRow($rows, $f.standing, $f.scope, $f.member, $null) }
+            else { $b = $this.PushBody($f.standing, '}', $f.scope, $f.member); $b.rows = $head }
             return
         }
         $f.phase = 'value'
-        $this.Value($false, $f.scope, $f.member, -1)
+        if ($null -ne $head -and -not $object_f) {
+            #  THE ROWS STAND IN A LIST, an object each.
+            $position = $cur.Position()
+            $cur.Skip(1)
+            $r = $this.Push('rows', $null, $f.scope, $f.member)
+            $r.items = [System.Collections.Generic.List[object]]::new(); $r.position = $position; $r.rows = $head
+        } elseif ($null -ne $head -or $null -ne $rows) {
+            $cur.Skip(1)
+            $node = [ObjectNode]::new($cur.Position())
+            if ($null -ne $rows) { [void]$this.PushRow($rows, $node, $f.scope, $f.member, $null) }
+            else { $b = $this.PushBody($node, '}', $f.scope, $f.member); $b.rows = $head }
+        } else {
+            $this.Value($null -ne $cell, $f.scope, $f.member, -1)
+        }
+    }
+
+    # ------------------------------------------------------------ folded tables
+
+    <# RETURN: nothing; what is left of a faulty entry is stepped over as 'SkipEntry' does -- and the '{ }' and '[ ]' it opens, over as many lines as they take, texts and comments passed over. #>
+    hidden [void] SkipBlock([string]$closer_set) {
+        $cur = $this.cursor; $depth = 0
+        while (-not $cur.AtEnd()) {
+            $t = $cur.text; $n = $t.Length; $k = $cur.i_col
+            while ($k -lt $n) {
+                $c = $t[$k]
+                if ($c -ceq '"') {
+                    $k++
+                    while ($k -lt $n -and $t[$k] -cne '"') { if ($t[$k] -ceq '\') { $k += 2 } else { $k++ } }
+                    $k++
+                    continue
+                }
+                if ($c -ceq '#' -or ($c -ceq '/' -and $k + 1 -lt $n -and $t[$k + 1] -ceq '/')) { break }
+                if ($c -ceq '{' -or $c -ceq '[') { $depth++ }
+                elseif ($c -ceq '}' -or $c -ceq ']') {
+                    if ($depth -eq 0 -and $closer_set.IndexOf($c) -ge 0) { $cur.i_col = $k; return }
+                    $depth--
+                }
+                elseif ($c -ceq ',' -and $depth -le 0) { $cur.i_col = $k; return }
+                $k++
+            }
+            $cur.SkipLine()
+            if ($depth -le 0) { return }
+        }
+    }
+
+    <# RETURN: nothing; a variant section stands inside the folded table of 'rows': a fault that names the form that adapts it, and the section is stepped over (README H-86). #>
+    hidden [void] RefusedSection([HwuconRows]$rows) {
+        $cur   = $this.cursor
+        $named = '@' + [regex]::Match($cur.text.Substring($cur.i_col + 1), '^[A-Z0-9_.]*').Value
+        if ($rows.list_f) {
+            $this.FaultHere("a table holds rows only; a variant adapts the list of rows from outside, as a whole: '$named { <table> [ ... ]: [ ... ] }'")
+        } else {
+            $this.FaultHere("a table holds rows only; a variant adapts a cell from outside: '$named { <table> { <row> { <column>: ... } } }'")
+        }
+        $this.SkipBlock('}]')
+    }
+
+    <# RETURN: bool, what begins at the cursor is the table's next row and no cell: 'key: [' -- or a bare '[' where 'bare_f' says that no cell is due: behind a fault, behind the last column. The cursor stays. #>
+    hidden [bool] RowBegins([bool]$bare_f) {
+        $cur = $this.cursor
+        $c   = $cur.Peek()
+        if ($c -ceq '[') { return $bare_f }
+        if ($c -ceq '' -or $c -ceq "`n" -or ']}@$!~{'.IndexOf($c, [System.StringComparison]::Ordinal) -ge 0) { return $false }
+        $line = $cur.i_line; $col = $cur.i_col
+        $key  = [Hwucon]::ParseKey($cur, $this.file, [System.Collections.Generic.List[ParseFault]]::new())
+        $t    = $cur.text
+        $k    = [Hwucon]::BlankEnd($t, $cur.i_col)
+        $result = $null -ne $key -and $k -lt $t.Length -and $t[$k] -ceq ':'
+        if ($result) {
+            $k      = [Hwucon]::BlankEnd($t, $k + 1)
+            $result = $k -lt $t.Length -and $t[$k] -ceq '['
+        }
+        $this.GoTo($line, $col)
+        return $result
+    }
+
+    <# RETURN: bool, the path of 'shorter' is the beginning of the path of 'longer', or the whole of it. #>
+    static hidden [bool] PathBegins([HwuconCell]$longer, [HwuconCell]$shorter) {
+        if ($shorter.path.Length -gt $longer.path.Length) { return $false }
+        for ($i = 0; $i -lt $shorter.path.Length; $i++) { if (-not [string]::Equals($shorter.path[$i], $longer.path[$i])) { return $false } }
+        return $true
+    }
+
+    <# RETURN: string, why the key of 'cell' is no column beside those of 'column' that are one; $null, it is one, and 'cell' holds its path. #>
+    hidden [object] ColumnRefused([HwuconCell]$cell, [object]$column) {
+        $key = $cell.key
+        [string[]]$path = if ($cell.quoted_f -or $key.IndexOf('.') -lt 0) { ,$key } else { $key.Split('.') }
+        if (-not $cell.quoted_f -and ([string]::Equals($path[0], 'given') -or [string]::Equals($path[0], 'variants') -or [string]::Equals($path[0], 'include'))) {
+            return "'$key' is no column; a key of that name carries quotes: `"$key`""
+        }
+        foreach ($part in $path) { if (-not $part) { return "'$key' is no path: a name is missing beside a dot" } }
+        $cell.path = $path
+        foreach ($other in $column) {
+            if ($null -ne $other -and $other.path.Length -eq $path.Length -and [HwuconParse]::PathBegins($other, $cell)) { return "column '$key' stands twice" }
+        }
+        #  THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does, the
+        #  one whose path is the shortest beginning of it.
+        $found = $null
+        foreach ($other in $column) {
+            if ($null -ne $other -and [HwuconParse]::PathBegins($other, $cell)) { $found = $other; break }
+        }
+        if ($null -eq $found) {
+            foreach ($other in $column) {
+                if ($null -ne $other -and [HwuconParse]::PathBegins($cell, $other) -and ($null -eq $found -or $other.path.Length -lt $found.path.Length)) { $found = $other }
+            }
+        }
+        if ($null -ne $found) { return "column '$key' and column '$($found.key)' state the same member" }
+        return $null
+    }
+
+    <# RETURN: nothing; the cursor stands past what follows a cell -- or a column, a row: 'what' -- on its line: a fault where something stands there that is no ',', comment or ']', the junk stepped over. 'brace_f': a '}' may stand there, it is its owner's. #>
+    hidden [void] AfterCell([string]$what, [bool]$brace_f) {
+        $cur   = $this.cursor
+        $found = [Hwucon]::RestOfLineFree($cur, ']')
+        if ($this.StepForeign()) {
+            $rest = [Hwucon]::RestOfLineFree($cur, ']')
+            if ($null -ne $rest -and -not ($brace_f -and $rest -ceq '}')) { $cur.SkipUnquoted() }
+            return
+        }
+        if ($null -eq $found -or ($brace_f -and $found -ceq '}')) { return }
+        [Hwucon]::SeparatorFault($cur, $this.file, $this.fault_list, $what, $found)
+        $this.SkipBlanks()
+        $cur.SkipUnquoted()
+    }
+
+    <#
+    RETURN: HwuconRows, the columns of the folded table 'key', the cursor on the
+            '{' or ':' that opens its rows; $null, no table stands here (fault
+            recorded). A column is a key, written as a key. A COLUMN THAT IS NONE
+            is a fault, and the rows are read all the same: one mistake, one
+            fault. Its faults are said only where rows follow: '[ 1, 2 ]' behind a
+            key is a list whose ':' was forgotten.
+    #>
+    hidden [HwuconRows] ParseHead([string]$key) {
+        $cur    = $this.cursor
+        $said   = $this.fault_list
+        $found  = [System.Collections.Generic.List[ParseFault]]::new()
+        $column = [System.Collections.Generic.List[object]]::new()
+        $this.fault_list = $found
+        $cur.Skip(1)
+        while ($true) {
+            [Hwucon]::SkipBlank($cur)
+            if ($this.StepForeign()) { continue }
+            if ($cur.AtEnd()) {
+                $this.fault_list = $said
+                $this.FaultHere("unterminated columns of '$key': ']' missing")
+                return $null
+            }
+            if ($cur.Peek() -ceq ']') { $cur.Skip(1); break }
+            $position = $cur.Position()
+            $quoted_f = $cur.Peek() -ceq '"'
+            $name     = [Hwucon]::ParseKey($cur, $this.file, $this.fault_list)
+            if ($null -eq $name) { $column.Add($null); $cur.SkipEntry(']'); continue }
+            $this.AfterCell('a column', $false)
+            $cell = [HwuconCell]::new($name, $quoted_f)
+            $why  = $this.ColumnRefused($cell, $column)
+            if ($null -ne $why) { $this.Fault($position, $why); $column.Add($null) } else { $column.Add($cell) }
+        }
+        $this.fault_list = $said
+        $t = $cur.text
+        $k = [Hwucon]::BlankEnd($t, $cur.i_col)
+        $cur.i_col = $k
+        if ($k -lt $t.Length -and $t[$k] -ceq ':')     { $k = [Hwucon]::BlankEnd($t, $k + 1) }
+        elseif ($k -lt $t.Length -and $t[$k] -ceq '[') { $k = $t.Length }
+        if ($k -ge $t.Length -or ($t[$k] -cne '{' -and $t[$k] -cne '[')) {
+            $this.FaultHere("behind the columns of '$key' stand its rows, '{' or ': ['; a list is written '$($key): [ ... ]'")
+            return $null
+        }
+        if ($column.Count -eq 0) { $found.Add([ParseFault]::new('SYNTAX', $this.file, $cur.Position(), 'a table has a column')) }
+        $rows = [HwuconRows]::new($column.ToArray(), $found.Count -gt 0, $t[$k] -ceq '[')
+        $said.AddRange($found)
+        return $rows
+    }
+
+    <#
+    RETURN: HwuconFrame, the new top frame: the cells up to ']' -- the cursor
+            stands behind the '[' -- as the members of 'node' that the columns
+            name. A CELL IS READ AS AN ENTRY, its column as the key: only so does
+            a variant reach it (README H-86). 'section': the one the row is read
+            in, $null for none.
+    #>
+    hidden [HwuconFrame] PushRow([HwuconRows]$rows, [ObjectNode]$node, [HwuconScope]$outer, [int]$path, [HwuconSection]$section) {
+        $cur = $this.cursor
+        $at  = $cur.Position()
+        $f   = $this.Push('row', $node, [HwuconScope]::new($outer, $node, $null, $false), $path)
+        $f.rows       = $rows
+        $f.position   = [Position]::new($at.line, $at.column - 1)
+        $f.owner      = if ($null -ne $section) { $null } else { $node }
+        $f.owner_path = if ($null -ne $section) { $section.owner_path } else { $path }
+        $f.section    = $section
+        $f.level      = [System.Collections.Generic.List[object]]::new()
+        $f.fault_f    = $rows.fault_f
+        $f.line       = $cur.i_line
+        return $f
+    }
+
+    <# RETURN: nothing; the row has ended: the cells it lacks are a fault, where its count is held against it. #>
+    hidden [void] RowEnded([HwuconFrame]$f) {
+        $rows = $f.rows
+        if ($f.cell_n -lt $rows.cell.Length -and -not $f.fault_f) {
+            $lacking = @(for ($i = $f.cell_n; $i -lt $rows.cell.Length; $i++) { "'$($rows.cell[$i].key)'" }) -join ', '
+            $this.Fault($f.position, "the row lacks $lacking; a cell that holds nothing is written 'null'")
+        }
+        $this.End($f.node)
+    }
+
+    <# RETURN: nothing; the row has read on: a cell waits on top, or the row has ended. #>
+    hidden [void] RowStep([HwuconFrame]$f) {
+        $cur = $this.cursor; $rows = $f.rows; $n = $rows.cell.Length
+        $after_f = $false
+        if ($f.phase -ceq 'read') {
+            if ($f.silent_f) { $this.fault_list = $f.fault }         # what stands in no column is read into nothing, without a word
+            elseif ($null -ne $f.section) { $this.SectionEntryEnd($f) }
+            $after_f = $true
+        } else {
+            [Hwucon]::SkipBlank($cur)
+            if ($this.StepForeign()) { return }
+            if ($cur.Peek() -ceq ']') { $cur.Skip(1); $this.RowEnded($f); return }
+            $lost_f = $cur.i_line -gt $f.line -and $this.RowBegins($f.fault_f -or $f.cell_n -ge $n)
+            if ($cur.AtEnd() -or $cur.Peek() -ceq '}' -or $lost_f) {
+                #  THE NEXT ROW, or what holds the table, begins: the ']' is missing
+                #  -- said once, and never where a fault ate it.
+                if (-not ($lost_f -and $f.fault_f -and -not $rows.fault_f)) { $this.Fault($f.position, "unterminated row: ']' missing") }
+                if ($lost_f) { $cur.i_col = 0 }
+                $f.fault_f = $true
+                $this.RowEnded($f); return
+            }
+            $f.fault      = $this.fault_list; $f.fault_n = $this.fault_list.Count
+            $f.after_line = $cur.i_line; $f.after_col = $cur.i_col
+            $f.line       = $cur.i_line; $f.column = $cur.i_col
+            $cell         = if ($f.cell_n -lt $n) { $rows.cell[$f.cell_n] } else { $null }
+            $f.cell       = $cell
+            $f.silent_f   = $false
+            if ($cur.Peek() -ceq '@') {
+                $this.RefusedSection($rows)
+                $after_f = $true
+            } elseif ($null -eq $cell) {
+                if ($f.cell_n -ge $n -and -not $f.fault_f) { $this.FaultHere("the row has more cells than the table columns ($n)") }
+                $f.silent_f      = $true
+                $this.fault_list = [System.Collections.Generic.List[ParseFault]]::new()
+                $f.phase         = 'read'
+                $this.Value($true, $f.scope, 0, -1)
+                return
+            } else {
+                $into = if ($null -ne $f.section) { $f.section.body } else { $f.node }
+                if ($null -ne $f.section) { $this.SectionEntryBegin($f, $false, $cell, $false) }
+                $f.phase = 'read'
+                $e = $this.PushEntry($into, $f.scope, $f.path, $f.owner, $f.owner_path, $f.section, $f.level)
+                $e.cell = $cell
+                return
+            }
+        }
+        if ($after_f) {
+            $f.phase = 'begin'
+            $f.cell_n++
+            if ($cur.i_line -eq $f.after_line -and $cur.i_col -eq $f.after_col) { $cur.Skip([Math]::Max(1, $cur.Peek().Length)) }
+            elseif ($f.fault.Count -eq $f.fault_n -and -not $cur.AtEnd()) { $this.AfterCell('a cell', $true) }
+            if ($f.fault.Count -gt $f.fault_n) { $f.fault_f = $true }
+        }
+    }
+
+    <# RETURN: nothing; the rows of a table that stand in a list have read on: a row waits on top, or the list has ended. #>
+    hidden [void] RowsStep([HwuconFrame]$f) {
+        $cur = $this.cursor
+        if ($f.phase -ceq 'read') {
+            $f.items.Add($this.done)
+            $f.phase = 'begin'
+            if (-not $cur.AtEnd() -and -not ($cur.i_col -eq 0 -and $cur.i_line -gt $f.line)) {
+                $found = [Hwucon]::RestOfLineFree($cur, ']')
+                if ($null -ne $found -and $found -cne '}' -and -not [Hwucon]::ForeignF($cur.text, [Hwucon]::BlankEnd($cur.text, $cur.i_col))) {
+                    [Hwucon]::SeparatorFault($cur, $this.file, $this.fault_list, 'a row', $found)
+                    $this.SkipBlanks()
+                    $cur.SkipUnquoted()
+                }
+            }
+        }
+        [Hwucon]::SkipBlank($cur)
+        if ($this.StepForeign()) { return }
+        $c = $cur.Peek()
+        if ($cur.AtEnd() -or $c -ceq '}') {
+            $this.FaultHere($(if ($cur.AtEnd()) { "unterminated table: ']' missing" } else { "unterminated table: ']' missing before '}'" }))
+            $this.End([ListNode]::new($f.items.ToArray(), $f.position)); return
+        }
+        if ($c -ceq ']') { $cur.Skip(1); $this.End([ListNode]::new($f.items.ToArray(), $f.position)); return }
+        if ($c -ceq '@') { $this.RefusedSection($f.rows); return }
+        if ($c -cne '[') {
+            $this.FaultHere("a row of a table is written '[ ... ]', a cell per column")
+            $this.SkipBlock(']'); return
+        }
+        $cur.Skip(1)
+        $f.line  = $cur.i_line
+        $f.phase = 'read'
+        [void]$this.PushRow($f.rows, [ObjectNode]::new($cur.Position()), $f.scope, $this.Child($f.path, "i$($f.items.Count)"), $null)
     }
 
     <#
@@ -1849,7 +2239,8 @@ class HwuconParse {
         $this.fault_list = [System.Collections.Generic.List[ParseFault]]::new()
         $this.cursor.mute++
         $section = [HwuconSection]::new($f.path, $f.node, $pick.body_path, $pick.depth, $pick.context, $false)
-        [void]$this.PushEntry($f.node, $f.scope, $pick.body_path, $f.node, $f.path, $section, [System.Collections.Generic.List[object]]::new())
+        $e = $this.PushEntry($f.node, $f.scope, $pick.body_path, $f.node, $f.path, $section, [System.Collections.Generic.List[object]]::new())
+        $e.cell = $pick.cell
     }
 
     # ------------------------------------- the variant sections and the declaration

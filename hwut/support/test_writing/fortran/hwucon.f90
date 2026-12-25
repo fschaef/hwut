@@ -178,6 +178,23 @@ module hwucon
         integer                   :: general = STATES_NOTHING
         logical                   :: pick_f = .false., applied_f = .false., refused_f = .false.
         integer                   :: pick_line = 0, pick_col = 0, pick_body = 0, pick_depth = 0, pick_around = 0
+        integer                   :: pick_cell = 0       ! the cell the picked entry is; 0, it is none
+        integer                   :: row_of = 0          ! the table that read the member as a row
+    end type
+
+    ! A FOLDED TABLE (README H-85). A CELL is an entry whose key stands in the
+    ! table's head: 'key', written in quotes or not, and the path it is; 'none_f',
+    ! the column's name is a fault. THE ROWS of a table: its cells, one per column,
+    ! 'n' from 'first' + 1 on; 'fault_f', the head holds a fault: no row is held to
+    ! its count; 'list_f', the rows stand in a list, without names.
+    type :: CellRecord
+        character(:), allocatable :: key
+        logical                   :: quoted_f = .false., none_f = .false.
+        type(string), allocatable :: path(:)
+    end type
+    type :: RowsRecord
+        integer :: first = 0, n = 0
+        logical :: fault_f = .false., list_f = .false.
     end type
 
     ! THE SECTIONS AROUND a place, innermost first: the variant, whether it
@@ -219,6 +236,8 @@ module hwucon
     ! has ended, 'done' is the node it read (0: none), and the frame below goes on
     ! in its phase.
     integer, parameter :: FRAME_BODY = 1, FRAME_LIST = 2, FRAME_JOINED = 3, FRAME_ENTRY = 4, FRAME_SECTION = 5
+    integer, parameter :: FRAME_ROW = 6          ! the cells of one row of a table
+    integer, parameter :: FRAME_ROWS = 7         ! the rows of a table, in a list
     integer, parameter :: AT_BEGIN = 0, AT_READ = 1, AT_DONE = 2
     integer, parameter :: AT_VALUE = 3, AT_GIVEN_VALUE = 4, AT_SECTION_OBJECT = 5, AT_DISCARDED = 6, AT_PICKED = 7
     integer, parameter :: AT_BASE = 8, AT_BODY = 9
@@ -239,6 +258,14 @@ module hwucon
         integer                   :: name_n = 0, member = 0, standing = 0, into = 0
         integer                   :: after_line = 0, after_col = 0, around = 0     ! what a silent reading puts back
         integer                   :: base = 0, base_k = 0
+        ! a folded table. ENTRY: 'cell', it is that cell and begins with its value;
+        ! 'rows', it is a row of that table. BODY: 'rows', its entries are rows.
+        ! ROW, ROWS: 'rows', the table read; ROW: 'cell', the one being read,
+        ! 'cell_n' those read, 'fault_f' the count is not held against the row,
+        ! 'said_n' the faults said before the cell, 'silent_f' it is read into
+        ! nothing: 'fault_keep' and 'said_keep' are what stood before it.
+        integer                   :: cell = 0, rows = 0, cell_n = 0, said_n = 0, fault_keep = 0, said_keep = 0
+        logical                   :: fault_f = .false., silent_f = .false.
     end type
 
     ! THE CURSOR, WHAT THE PARSE BUILT, and what a reading knows about variants
@@ -250,6 +277,10 @@ module hwucon
         type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
         integer                       :: fault_n = 0
+        integer                       :: said_n = 0        ! the faults said, those said without a word too
+        type(CellRecord), allocatable :: cell(:)
+        type(RowsRecord), allocatable :: rows(:)
+        integer                       :: cell_n = 0, rows_n = 0
         integer                       :: step_n = 0, step_max = 0, step_line = 0, step_col = 0
         logical                       :: hung_f = .false.
         type(Frame), allocatable      :: stack(:)
@@ -442,6 +473,7 @@ contains
         type(Position), intent(in)    :: at
         character(*), intent(in)      :: message
         type(ParseFault), allocatable :: grown(:)
+        p%said_n = p%said_n + 1
         if( p%mute > 0 ) return                    ! read a second time, without a word
         if( p%fault_n == size(p%fault) ) then
             allocate(grown(max(8, 2 * p%fault_n)))
@@ -2415,6 +2447,8 @@ contains
             case( FRAME_LIST );    call list_step(p, p%stack_n + 0)
             case( FRAME_JOINED );  call joined_step(p, p%stack_n + 0)
             case( FRAME_SECTION ); call section_step(p, p%stack_n + 0)
+            case( FRAME_ROW );     call row_step(p, p%stack_n + 0)
+            case( FRAME_ROWS );    call rows_step(p, p%stack_n + 0)
             end select
         end do
         root = p%done
@@ -2458,41 +2492,66 @@ contains
         into = p%stack(i)%node
         if( p%stack(i)%section /= 0 ) then
             into = p%section(p%stack(i)%section)%body
-            call section_entry_begin(p, i, c /= '"')
+            call section_entry_begin(p, i, c /= '"', 0, p%stack(i)%rows /= 0)
         end if
         call push_entry(p, into, p%stack(i)%scope + 0, p%stack(i)%path + 0, p%stack(i)%owner + 0, &
                         p%stack(i)%owner_path + 0, p%stack(i)%section + 0, p%stack(i)%level + 0)
+        p%stack(i + 1)%rows = p%stack(i)%rows
     end subroutine
 
-    subroutine section_entry_begin(p, i, bare_f)
+    subroutine section_entry_begin(p, i, bare_in, cell, row_f)
         ! RETURN: nothing; the key of the section's entry at the cursor is noted,
         !         to be checked against what the object states ('check_adapted').
         !         ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
         !         ('a.b') or 'given' -- refused as written -- is not checked.
+        !         'cell': the entry is that cell, 0 for none; 'row_f': it is a row
+        !         of a table.
         type(Parser), intent(inout)  :: p
-        integer, intent(in)          :: i
-        logical, intent(in)          :: bare_f
+        integer, intent(in)          :: i, cell
+        logical, intent(in)          :: bare_in, row_f
         type(StatedKey), allocatable :: grown(:)
         character(:), allocatable    :: key
-        integer                      :: body, behind
-        logical                      :: ok_f, object_f
+        integer                      :: body, behind, head_col, said_n, fault_n, rows_n, cell_n, k
+        logical                      :: ok_f, object_f, bare_f
         body = p%section(p%stack(i)%section)%body
         p%stack(i)%entry_n = size(p%document%node(body)%child)
         if( p%mute > 0 ) return
-        p%mute  = 1
-        ok_f    = parse_key(p, key)
-        ! A key that a foreign character parts from no binder is none: the entry says
-        ! that alone (H-83).
-        behind  = blank_end(p%text, p%i_col)
-        p%i_col = gap_end(p%text, p%i_col)
-        if( p%i_col /= behind .and. peek(p, 0) /= ":" .and. peek(p, 0) /= "{" ) ok_f = .false.
-        if( peek(p, 0) == ":" ) p%i_col = gap_end(p%text, p%i_col + 1)
-        object_f = peek(p, 0) == "{"
-        p%mute  = 0
-        call go_to(p, p%stack(i)%line, p%stack(i)%column)
+        head_col = -1
+        if( cell /= 0 ) then
+            key      = p%cell(cell)%key
+            ok_f     = .true.
+            object_f = peek(p, 0) == "{"
+            bare_f   = .not. p%cell(cell)%quoted_f
+        else
+            bare_f  = bare_in
+            said_n  = p%said_n
+            p%mute  = 1
+            ok_f    = parse_key(p, key)
+            ! A key that a foreign character parts from no binder is none: the entry
+            ! says that alone (H-83).
+            behind  = blank_end(p%text, p%i_col)
+            p%i_col = gap_end(p%text, p%i_col)
+            if( p%i_col /= behind .and. peek(p, 0) /= ":" .and. peek(p, 0) /= "{" ) ok_f = .false.
+            if( .not. row_f .and. peek(p, 0) == "[" ) head_col = p%i_col
+            if( peek(p, 0) == ":" ) p%i_col = gap_end(p%text, p%i_col + 1)
+            object_f = row_f .or. peek(p, 0) == "{"
+            p%mute   = 0
+            p%said_n = said_n
+            call go_to(p, p%stack(i)%line, p%stack(i)%column)
+        end if
         if( .not. ok_f ) return
         if( p%document%get(body, key) /= 0 ) return
         if( bare_f .and. (index(key, ".") > 0 .or. same_text(key, "given")) ) return
+        if( head_col >= 0 ) then
+            ! The columns of a table behind the key are passed over, without a word.
+            said_n = p%said_n; fault_n = p%fault_n; rows_n = p%rows_n; cell_n = p%cell_n
+            p%i_col = head_col
+            k = parse_head(p, "")
+            if( peek(p, 0) == ":" ) p%i_col = gap_end(p%text, p%i_col + 1)
+            object_f = peek(p, 0) == "{"
+            p%said_n = said_n; p%fault_n = fault_n; p%rows_n = rows_n; p%cell_n = cell_n
+            call go_to(p, p%stack(i)%line, p%stack(i)%column)
+        end if
         if( p%stated_n == size(p%stated) ) then
             allocate(grown(2 * p%stated_n))
             grown(1:p%stated_n) = p%stated
@@ -2522,6 +2581,7 @@ contains
         p%path(m)%pick_body   = s%body_path
         p%path(m)%pick_depth  = s%depth
         p%path(m)%pick_around = s%around
+        p%path(m)%pick_cell   = merge(p%stack(i)%cell, 0, p%stack(i)%kind == FRAME_ROW)
     end subroutine
 
     subroutine check_adapted(p)
@@ -2850,8 +2910,17 @@ contains
         character(:), allocatable   :: key, shown_path, closed
         type(string), allocatable   :: path(:)
         integer                     :: begin_line, begin_col, k, m, s, node, section, inner, around, entry_scope, entry_path, level
-        logical                     :: quoted_f, given_f, apply_f, brace_f, stands_f
-        if( peek(p, 0) == "@" ) then
+        integer                     :: cell, rows, head
+        logical                     :: quoted_f, given_f, apply_f, brace_f, stands_f, object_f
+        cell = p%stack(i)%cell
+        rows = p%stack(i)%rows
+        head = 0
+        if( peek(p, 0) == "@" .and. cell == 0 ) then
+            if( rows /= 0 ) then
+                call refused_section(p, rows)
+                call end_frame(p, 0)
+                return
+            end if
             p%stack(i)%phase = AT_DONE
             call push_frame(p, FRAME_SECTION, 0, p%stack(i)%scope + 0, p%stack(i)%path + 0)
             p%stack(i + 1)%owner      = p%stack(i)%owner
@@ -2864,7 +2933,11 @@ contains
         begin_col    = p%i_col
         key_position = here(p)
         section      = p%stack(i)%section
-        if( .not. parse_key(p, key) ) then
+        if( cell /= 0 ) then
+            ! A CELL: its key stands in the table's head, its value here.
+            key      = p%cell(cell)%key
+            quoted_f = p%cell(cell)%quoted_f
+        else if( .not. parse_key(p, key) ) then
             call skip_entry(p, "}")
             call end_frame(p, 0)
             return
@@ -2880,15 +2953,17 @@ contains
         end if
         ! Blanks only: a comment between a key and its binder leaves the key
         ! without one.
-        p%i_col = blank_end(p%text, p%i_col)
-        if( step_foreign(p) ) then
-            ! A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
-            ! behind it, the entry is read on (README H-83).
-            if( peek(p, 0) /= ":" .and. peek(p, 0) /= "{" .and. &
-                .not. (peek(p, 0) == "[" .and. .not. quoted_f .and. same_text(key, "variants")) ) then
-                call skip_entry(p, "}")
-                call end_frame(p, 0)
-                return
+        if( cell == 0 ) then
+            p%i_col = blank_end(p%text, p%i_col)
+            if( step_foreign(p) ) then
+                ! A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder
+                ! stands behind it, the entry is read on (README H-83).
+                if( peek(p, 0) /= ":" .and. peek(p, 0) /= "{" .and. &
+                    .not. (peek(p, 0) == "[" .and. (quoted_f .or. .not. same_text(key, "given"))) ) then
+                    call skip_entry(p, "}")
+                    call end_frame(p, 0)
+                    return
+                end if
             end if
         end if
         if( .not. quoted_f .and. same_text(key, "variants") ) then
@@ -2896,7 +2971,35 @@ contains
             call end_frame(p, 0)
             return
         end if
-        if( .not. entry_binder(p, key, begin_col) ) then
+        ! A FOLDED TABLE (README H-85): the columns stand behind the key.
+        if( rows /= 0 ) then
+            if( peek(p, 0) /= ":" ) then
+                if( quoted_f ) then
+                    call add_fault(p, FAULT_SYNTAX, here(p), "a row of a table is written '" // '"' // key // '"' // ": [ ... ]'")
+                else
+                    call add_fault(p, FAULT_SYNTAX, here(p), "a row of a table is written '" // key // ": [ ... ]'")
+                end if
+                call skip_block(p, "}")
+                call end_frame(p, 0)
+                return
+            end if
+        else if( cell == 0 .and. peek(p, 0) == "[" .and. (quoted_f .or. .not. same_text(key, "given")) ) then
+            head = parse_head(p, key)
+            if( head == 0 ) then
+                call skip_entry(p, "}")
+                call end_frame(p, 0)
+                return
+            end if
+        end if
+        if( cell == 0 ) then
+            if( .not. entry_binder(p, key, begin_col) ) then
+                call end_frame(p, 0)
+                return
+            end if
+        end if
+        if( rows /= 0 .and. peek(p, 0) /= "[" ) then
+            call add_fault(p, FAULT_SYNTAX, here(p), "a row of a table is written '[ ... ]', a cell per column")
+            call skip_block(p, "}")
             call end_frame(p, 0)
             return
         end if
@@ -2957,6 +3060,8 @@ contains
                     p%stack(i)%into   = node
                     p%stack(i)%phase  = AT_DISCARDED
                     call push_entry(p, node, entry_scope, entry_path, node, entry_path, 0, level)
+                    p%stack(i + 1)%cell = cell
+                    p%stack(i + 1)%rows = rows
                     return
                 end if
             end if
@@ -3000,7 +3105,20 @@ contains
         p%stack(i)%standing = k
         stands_f = .false.
         if( k /= 0 ) stands_f = p%document%node(k)%kind == OBJECT_NODE
-        if( section /= 0 .and. brace_f ) then
+        ! AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+        object_f = brace_f .or. rows /= 0
+        if( rows /= 0 .and. p%discard == 0 ) then
+            if( p%path(p%stack(i)%member)%row_of == rows ) then
+                ! ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+                call add_fault(p, FAULT_SYNTAX, key_position, "duplicate key '" // key &
+                               // "'; the first stands, this one is refused")
+                call skip_block(p, "}")
+                call end_frame(p, 0)
+                return
+            end if
+            p%path(p%stack(i)%member)%row_of = rows
+        end if
+        if( section /= 0 .and. object_f ) then
             ! AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
             ! its name (ruled 2026-12-21): read as a section of that object.
             call skip(p, 1)
@@ -3011,20 +3129,543 @@ contains
             around = p%section(section)%around
             inner  = new_section(p, inner, k, p%stack(i)%member + 0, p%section(section)%depth + 0, around, &
                                  merge(.true., .false., p%section(section)%record_f))
-            call push_section_body(p, k, p%stack(i)%scope + 0, p%stack(i)%member + 0, 0, inner)
+            if( rows /= 0 ) then
+                call push_row(p, rows, k, p%stack(i)%scope + 0, p%stack(i)%member + 0, inner)
+            else
+                call push_section_body(p, k, p%stack(i)%scope + 0, p%stack(i)%member + 0, 0, inner)
+                p%stack(i + 1)%rows = head
+            end if
             return
         end if
         if( p%stack(i)%general_f ) &
-            p%path(p%stack(i)%member)%general = merge(STATES_OBJECT, STATES_VALUE, brace_f .or. stands_f)
-        if( brace_f .and. stands_f ) then
+            p%path(p%stack(i)%member)%general = merge(STATES_OBJECT, STATES_VALUE, object_f .or. stands_f)
+        if( object_f .and. stands_f ) then
             ! FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
             call skip(p, 1)
             p%stack(i)%phase = AT_DONE
-            call push_body(p, k, "}", p%stack(i)%scope + 0, p%stack(i)%member + 0)
+            if( rows /= 0 ) then
+                call push_row(p, rows, k, p%stack(i)%scope + 0, p%stack(i)%member + 0, 0)
+            else
+                call push_body(p, k, "}", p%stack(i)%scope + 0, p%stack(i)%member + 0)
+                p%stack(i + 1)%rows = head
+            end if
             return
         end if
         p%stack(i)%phase = AT_VALUE
-        call read_value(p, .false., p%stack(i)%scope + 0, p%stack(i)%member + 0, -1)
+        if( head /= 0 .and. .not. object_f ) then
+            ! THE ROWS STAND IN A LIST, an object each.
+            k = new_node(p, LIST_NODE, here(p))
+            call skip(p, 1)
+            call push_frame(p, FRAME_ROWS, k, p%stack(i)%scope + 0, p%stack(i)%member + 0)
+            p%stack(i + 1)%rows = head
+        else if( head /= 0 .or. rows /= 0 ) then
+            call skip(p, 1)
+            k = new_node(p, OBJECT_NODE, here(p))
+            if( rows /= 0 ) then
+                call push_row(p, rows, k, p%stack(i)%scope + 0, p%stack(i)%member + 0, 0)
+            else
+                call push_body(p, k, "}", p%stack(i)%scope + 0, p%stack(i)%member + 0)
+                p%stack(i + 1)%rows = head
+            end if
+        else
+            call read_value(p, cell /= 0, p%stack(i)%scope + 0, p%stack(i)%member + 0, -1)
+        end if
+    end subroutine
+
+    ! =========================================================== folded tables
+    subroutine skip_block(p, closer_set)
+        ! RETURN: nothing; what is left of a faulty entry is stepped over as
+        !         'skip_entry' does -- and the '{ }' and '[ ]' it opens, over as
+        !         many lines as they take, texts and comments passed over.
+        type(Parser), intent(inout) :: p
+        character(*), intent(in)    :: closer_set
+        integer   :: k, n, depth
+        character :: c
+        depth = 0
+        do while( .not. at_end(p) )
+            n = len(p%text); k = p%i_col
+            do while( k < n )
+                c = p%text(k + 1:k + 1)
+                if( c == '"' ) then
+                    k = k + 1
+                    do while( k < n )
+                        if( p%text(k + 1:k + 1) == '"' ) exit
+                        if( p%text(k + 1:k + 1) == achar(92) ) then
+                            k = k + 2
+                        else
+                            k = k + 1
+                        end if
+                    end do
+                    k = k + 1
+                    cycle
+                end if
+                if( c == "#" ) exit
+                if( c == "/" .and. k + 1 < n ) then
+                    if( p%text(k + 2:k + 2) == "/" ) exit
+                end if
+                if( c == "{" .or. c == "[" ) then
+                    depth = depth + 1
+                else if( c == "}" .or. c == "]" ) then
+                    if( depth == 0 .and. index(closer_set, c) > 0 ) then
+                        p%i_col = k
+                        return
+                    end if
+                    depth = depth - 1
+                else if( c == "," .and. depth <= 0 ) then
+                    p%i_col = k
+                    return
+                end if
+                k = k + 1
+            end do
+            call skip_line(p)
+            if( depth <= 0 ) return
+        end do
+    end subroutine
+
+    subroutine refused_section(p, rows)
+        ! RETURN: nothing; a variant section stands inside the folded table 'rows':
+        !         a fault that names the form that adapts it, and the section is
+        !         stepped over (README H-86).
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: rows
+        character(:), allocatable   :: named
+        character                   :: c
+        integer                     :: k
+        k = p%i_col + 1
+        do while( k < len(p%text) )
+            c = p%text(k + 1:k + 1)
+            if( .not. ((c >= "A" .and. c <= "Z") .or. (c >= "0" .and. c <= "9") .or. c == "_" .or. c == ".") ) exit
+            k = k + 1
+        end do
+        named = p%text(p%i_col + 1:k)
+        if( p%rows(rows)%list_f ) then
+            call add_fault(p, FAULT_SYNTAX, here(p), "a table holds rows only; a variant adapts the list of rows from " &
+                           // "outside, as a whole: '" // named // " { <table> [ ... ]: [ ... ] }'")
+        else
+            call add_fault(p, FAULT_SYNTAX, here(p), "a table holds rows only; a variant adapts a cell from outside: '" &
+                           // named // " { <table> { <row> { <column>: ... } } }'")
+        end if
+        call skip_block(p, "}]")
+    end subroutine
+
+    logical function row_begins(p, bare_f) result(ok_f)
+        ! RETURN: .true., what begins at the cursor is the table's next row and no
+        !         cell: 'key: [' -- or a bare '[' where 'bare_f' says that no cell
+        !         is due: behind a fault, behind the last column; .false., else.
+        !         The cursor stays.
+        type(Parser), intent(inout) :: p
+        logical, intent(in)         :: bare_f
+        character(:), allocatable   :: key
+        character                   :: c
+        integer                     :: line, column, mute, said_n, k
+        logical                     :: key_f
+        c    = peek(p, 0)
+        ok_f = .false.
+        if( c == "[" ) then
+            ok_f = bare_f
+            return
+        end if
+        if( c == NONE .or. c == NL .or. index("]}@$!~{", c) > 0 ) return
+        line = p%i_line; column = p%i_col; mute = p%mute; said_n = p%said_n
+        p%mute   = mute + 1
+        key_f    = parse_key(p, key)
+        p%mute   = mute
+        p%said_n = said_n
+        k = blank_end(p%text, p%i_col)
+        if( key_f .and. k < len(p%text) ) then
+            if( p%text(k + 1:k + 1) == ":" ) then
+                k = blank_end(p%text, k + 1)
+                if( k < len(p%text) ) ok_f = p%text(k + 1:k + 1) == "["
+            end if
+        end if
+        call go_to(p, line, column)
+    end function
+
+    pure logical function path_begins(longer, shorter) result(ok_f)
+        ! RETURN: .true., the path of 'shorter' is the beginning of the path of
+        !         'longer', or the whole of it; .false., else.
+        type(CellRecord), intent(in) :: longer, shorter
+        integer                      :: i
+        ok_f = .false.
+        if( size(shorter%path) > size(longer%path) ) return
+        do i = 1, size(shorter%path)
+            if( .not. same_text(shorter%path(i)%s, longer%path(i)%s) ) return
+        end do
+        ok_f = .true.
+    end function
+
+    function column_refused(cell, column) result(why)
+        ! RETURN: why the key of 'cell' is no column beside those of 'column' that
+        !         are one; '', it is one.
+        type(CellRecord), intent(in) :: cell, column(:)
+        character(:), allocatable    :: why
+        integer                      :: i, other
+        why = ""
+        if( .not. cell%quoted_f ) then
+            if( same_text(cell%path(1)%s, "given") .or. same_text(cell%path(1)%s, "variants") &
+                .or. same_text(cell%path(1)%s, "include") ) then
+                why = "'" // cell%key // "' is no column; a key of that name carries quotes: " // '"' // cell%key // '"'
+                return
+            end if
+        end if
+        do i = 1, size(cell%path)
+            if( len(cell%path(i)%s) > 0 ) cycle
+            why = "'" // cell%key // "' is no path: a name is missing beside a dot"
+            return
+        end do
+        do i = 1, size(column)
+            if( column(i)%none_f ) cycle
+            if( size(column(i)%path) /= size(cell%path) ) cycle
+            if( .not. path_begins(column(i), cell) ) cycle
+            why = "column '" // cell%key // "' stands twice"
+            return
+        end do
+        ! THE FIRST COLUMN THAT LEADS THROUGH ITS PATH -- or, where none does, the
+        ! one whose path is the shortest beginning of it.
+        other = 0
+        do i = 1, size(column)
+            if( column(i)%none_f ) cycle
+            if( .not. path_begins(column(i), cell) ) cycle
+            other = i
+            exit
+        end do
+        if( other == 0 ) then
+            do i = 1, size(column)
+                if( column(i)%none_f ) cycle
+                if( .not. path_begins(cell, column(i)) ) cycle
+                if( other == 0 ) then
+                    other = i
+                else if( size(column(i)%path) < size(column(other)%path) ) then
+                    other = i
+                end if
+            end do
+        end if
+        if( other /= 0 ) why = "column '" // cell%key // "' and column '" // column(other)%key // "' state the same member"
+    end function
+
+    subroutine after_cell(p, what, brace_f)
+        ! RETURN: nothing; the cursor stands past what follows a cell -- or a
+        !         column, a row: 'what' -- on its line: a fault where something
+        !         stands there that is no ',', comment or ']', the junk stepped
+        !         over. 'brace_f': a '}' may stand there, it is its owner's.
+        type(Parser), intent(inout) :: p
+        character(*), intent(in)    :: what
+        logical, intent(in)         :: brace_f
+        character(:), allocatable   :: found
+        logical                     :: free_f
+        found = rest_of_line_free(p, "]")
+        if( step_foreign(p) ) then
+            found  = rest_of_line_free(p, "]")
+            free_f = len(found) == 0
+            if( .not. free_f .and. brace_f ) free_f = found == "}"
+            if( .not. free_f ) call skip_unquoted(p)
+            return
+        end if
+        free_f = len(found) == 0
+        if( .not. free_f .and. brace_f ) free_f = found == "}"
+        if( free_f ) return
+        call separator_fault(p, what, found)
+        p%i_col = blank_end(p%text, p%i_col)
+        call skip_unquoted(p)
+    end subroutine
+
+    integer function parse_head(p, key) result(rows)
+        ! RETURN: the rows of the folded table 'key', its columns read, the cursor
+        !         on the '{' or ':' that opens its rows; 0, no table stands here
+        !         (fault recorded). A column is a key, written as a key. A COLUMN
+        !         THAT IS NONE is a fault, and the rows are read all the same: one
+        !         mistake, one fault. Its faults are said only where rows follow:
+        !         '[ 1, 2 ]' behind a key is a list whose ':' was forgotten.
+        type(Parser), intent(inout)   :: p
+        character(*), intent(in)      :: key
+        type(CellRecord), allocatable :: column(:), grown(:)
+        type(RowsRecord), allocatable :: more(:)
+        type(CellRecord)              :: cell
+        character(:), allocatable     :: name, why
+        type(Position)                :: at
+        character                     :: opener
+        integer                       :: fault_n, said_n, n, k, m
+        logical                       :: quoted_f
+        rows    = 0
+        fault_n = p%fault_n
+        said_n  = p%said_n
+        n       = 0
+        allocate(column(8))
+        call skip(p, 1)
+        do
+            call skip_blank(p)
+            if( step_foreign(p) ) cycle
+            if( at_end(p) ) then
+                p%fault_n = fault_n
+                call add_fault(p, FAULT_SYNTAX, here(p), "unterminated columns of '" // key // "': ']' missing")
+                return
+            end if
+            if( peek(p, 0) == "]" ) then
+                call skip(p, 1)
+                exit
+            end if
+            if( n == size(column) ) then
+                allocate(grown(2 * n))
+                do m = 1, n
+                    grown(m) = column(m)
+                end do
+                call move_alloc(grown, column)
+            end if
+            at       = here(p)
+            quoted_f = peek(p, 0) == '"'
+            cell     = CellRecord()
+            n        = n + 1
+            if( .not. parse_key(p, name) ) then
+                cell%none_f = .true.
+                column(n)   = cell
+                call skip_entry(p, "]")
+                cycle
+            end if
+            call after_cell(p, "a column", .false.)
+            cell%key      = name
+            cell%quoted_f = quoted_f
+            if( quoted_f ) then
+                cell%path = [string(name)]
+            else
+                cell%path = split_dots(name)
+            end if
+            why = column_refused(cell, column(1:n - 1))
+            if( len(why) > 0 ) then
+                call add_fault(p, FAULT_SYNTAX, at, why)
+                cell%none_f = .true.
+            end if
+            column(n) = cell
+        end do
+        k       = blank_end(p%text, p%i_col)
+        p%i_col = k
+        if( k < len(p%text) ) then
+            if( p%text(k + 1:k + 1) == ":" ) then
+                k = blank_end(p%text, k + 1)
+            else if( p%text(k + 1:k + 1) == "[" ) then
+                k = len(p%text)
+            end if
+        end if
+        opener = NONE
+        if( k < len(p%text) ) opener = p%text(k + 1:k + 1)
+        if( opener /= "{" .and. opener /= "[" ) then
+            p%fault_n = fault_n
+            call add_fault(p, FAULT_SYNTAX, here(p), "behind the columns of '" // key // "' stand its rows, '{' or ': ['; " &
+                           // "a list is written '" // key // ": [ ... ]'")
+            return
+        end if
+        if( n == 0 ) call add_fault(p, FAULT_SYNTAX, here(p), "a table has a column")
+        if( p%cell_n + n > size(p%cell) ) then
+            allocate(grown(2 * (p%cell_n + n)))
+            do m = 1, p%cell_n
+                grown(m) = p%cell(m)
+            end do
+            call move_alloc(grown, p%cell)
+        end if
+        if( p%rows_n == size(p%rows) ) then
+            allocate(more(2 * p%rows_n))
+            more(1:p%rows_n) = p%rows(1:p%rows_n)
+            call move_alloc(more, p%rows)
+        end if
+        p%rows_n = p%rows_n + 1
+        rows     = p%rows_n
+        p%rows(rows)%first   = p%cell_n
+        p%rows(rows)%n       = n
+        p%rows(rows)%fault_f = p%said_n > said_n
+        p%rows(rows)%list_f  = opener == "["
+        do m = 1, n
+            p%cell(p%cell_n + m) = column(m)
+        end do
+        p%cell_n = p%cell_n + n
+    end function
+
+    subroutine push_row(p, rows, node, outer, path, section)
+        ! RETURN: nothing; on top a frame of the cells up to ']' -- the cursor
+        !         stands behind the '[' -- as the members of 'node' that the columns
+        !         of 'rows' name. A CELL IS READ AS AN ENTRY, its column as the key:
+        !         only so does a variant reach it (README H-86). 'section': the one
+        !         the row is read in, 0 for none.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: rows, node, outer, path, section
+        type(Position)              :: at
+        integer                     :: s, k
+        s  = new_scope(p, outer, SCOPE_OBJECT, node)
+        k  = new_level(p)
+        at = here(p)
+        at%column = at%column - 1
+        call push_frame(p, FRAME_ROW, node, s, path)
+        p%stack(p%stack_n)%rows         = rows
+        p%stack(p%stack_n)%key_position = at
+        p%stack(p%stack_n)%owner        = node
+        p%stack(p%stack_n)%owner_path   = path
+        if( section /= 0 ) then
+            p%stack(p%stack_n)%owner      = 0
+            p%stack(p%stack_n)%owner_path = p%section(section)%owner_path
+        end if
+        p%stack(p%stack_n)%section = section
+        p%stack(p%stack_n)%level   = k
+        p%stack(p%stack_n)%fault_f = p%rows(rows)%fault_f
+        p%stack(p%stack_n)%line    = p%i_line
+    end subroutine
+
+    subroutine row_ended(p, i)
+        ! RETURN: nothing; the row of frame 'i' has ended: the cells it lacks are a
+        !         fault, where its count is held against it.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        character(:), allocatable   :: lacking
+        integer                     :: rows, m
+        rows = p%stack(i)%rows
+        if( p%stack(i)%cell_n < p%rows(rows)%n .and. .not. p%stack(i)%fault_f ) then
+            lacking = ""
+            do m = p%stack(i)%cell_n + 1, p%rows(rows)%n
+                if( len(lacking) > 0 ) lacking = lacking // ", "
+                lacking = lacking // "'" // p%cell(p%rows(rows)%first + m)%key // "'"
+            end do
+            call add_fault(p, FAULT_SYNTAX, p%stack(i)%key_position, "the row lacks " // lacking &
+                           // "; a cell that holds nothing is written 'null'")
+        end if
+        call end_frame(p, p%stack(i)%node)
+    end subroutine
+
+    subroutine row_step(p, i)
+        ! RETURN: nothing; the row of frame 'i' has read on: a cell waits on top, or
+        !         the row has ended.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        integer                     :: rows, cell, into
+        logical                     :: lost_f, after_f
+        rows    = p%stack(i)%rows
+        after_f = .false.
+        if( p%stack(i)%phase == AT_READ ) then
+            if( p%stack(i)%silent_f ) then
+                ! What stands in no column is read into nothing, without a word.
+                p%fault_n = p%stack(i)%fault_keep
+                p%said_n  = p%stack(i)%said_keep
+            else if( p%stack(i)%section /= 0 ) then
+                call section_entry_end(p, i)
+            end if
+            after_f = .true.
+        else
+            call skip_blank(p)
+            if( step_foreign(p) ) return
+            if( peek(p, 0) == "]" ) then
+                call skip(p, 1)
+                call row_ended(p, i)
+                return
+            end if
+            lost_f = .false.
+            if( p%i_line > p%stack(i)%line ) &
+                lost_f = row_begins(p, p%stack(i)%fault_f .or. p%stack(i)%cell_n >= p%rows(rows)%n)
+            if( at_end(p) .or. peek(p, 0) == "}" .or. lost_f ) then
+                ! THE NEXT ROW, or what holds the table, begins: the ']' is missing
+                ! -- said once, and never where a fault ate it.
+                if( .not. (lost_f .and. p%stack(i)%fault_f .and. .not. p%rows(rows)%fault_f) ) &
+                    call add_fault(p, FAULT_SYNTAX, p%stack(i)%key_position, "unterminated row: ']' missing")
+                if( lost_f ) p%i_col = 0
+                p%stack(i)%fault_f = .true.
+                call row_ended(p, i)
+                return
+            end if
+            p%stack(i)%said_n     = p%said_n
+            p%stack(i)%after_line = p%i_line
+            p%stack(i)%after_col  = p%i_col
+            p%stack(i)%line       = p%i_line
+            p%stack(i)%column     = p%i_col
+            cell = 0
+            if( p%stack(i)%cell_n < p%rows(rows)%n ) then
+                cell = p%rows(rows)%first + p%stack(i)%cell_n + 1
+                if( p%cell(cell)%none_f ) cell = 0
+            end if
+            p%stack(i)%cell     = cell
+            p%stack(i)%silent_f = .false.
+            if( peek(p, 0) == "@" ) then
+                call refused_section(p, rows)
+                after_f = .true.
+            else if( cell == 0 ) then
+                if( p%stack(i)%cell_n >= p%rows(rows)%n .and. .not. p%stack(i)%fault_f ) &
+                    call add_fault(p, FAULT_SYNTAX, here(p), "the row has more cells than the table columns (" &
+                                   // str(p%rows(rows)%n) // ")")
+                p%stack(i)%silent_f   = .true.
+                p%stack(i)%fault_keep = p%fault_n
+                p%stack(i)%said_keep  = p%said_n
+                p%stack(i)%phase      = AT_READ
+                call read_value(p, .true., p%stack(i)%scope + 0, 0, -1)
+                return
+            else
+                into = p%stack(i)%node
+                if( p%stack(i)%section /= 0 ) then
+                    into = p%section(p%stack(i)%section)%body
+                    call section_entry_begin(p, i, .false., cell, .false.)
+                end if
+                p%stack(i)%phase = AT_READ
+                call push_entry(p, into, p%stack(i)%scope + 0, p%stack(i)%path + 0, p%stack(i)%owner + 0, &
+                                p%stack(i)%owner_path + 0, p%stack(i)%section + 0, p%stack(i)%level + 0)
+                p%stack(i + 1)%cell = cell
+                return
+            end if
+        end if
+        if( after_f ) then
+            p%stack(i)%phase  = AT_BEGIN
+            p%stack(i)%cell_n = p%stack(i)%cell_n + 1
+            if( p%i_line == p%stack(i)%after_line .and. p%i_col == p%stack(i)%after_col ) then
+                call skip(p, 1)
+            else if( p%said_n == p%stack(i)%said_n .and. .not. at_end(p) ) then
+                call after_cell(p, "a cell", .true.)
+            end if
+            if( p%said_n > p%stack(i)%said_n ) p%stack(i)%fault_f = .true.
+        end if
+    end subroutine
+
+    subroutine rows_step(p, i)
+        ! RETURN: nothing; the rows of a table that stand in a list, frame 'i', have
+        !         read on: a row waits on top, or the list has ended.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        character(:), allocatable   :: found
+        character                   :: c
+        integer                     :: list, path, k
+        list = p%stack(i)%node
+        if( p%stack(i)%phase == AT_READ ) then
+            p%document%node(list)%child = [p%document%node(list)%child, p%done]
+            p%stack(i)%phase = AT_BEGIN
+            if( .not. at_end(p) .and. .not. (p%i_col == 0 .and. p%i_line > p%stack(i)%line) ) then
+                found = rest_of_line_free(p, "]")
+                if( len(found) > 0 .and. found /= "}" ) then
+                    if( foreign_code(p%text, blank_end(p%text, p%i_col)) == 0 ) then
+                        call separator_fault(p, "a row", found)
+                        p%i_col = blank_end(p%text, p%i_col)
+                        call skip_unquoted(p)
+                    end if
+                end if
+            end if
+        end if
+        call skip_blank(p)
+        if( step_foreign(p) ) return
+        if( at_end(p) ) then
+            call add_fault(p, FAULT_SYNTAX, here(p), "unterminated table: ']' missing")
+            call end_frame(p, list)
+            return
+        end if
+        c = peek(p, 0)
+        if( c == "}" ) then
+            call add_fault(p, FAULT_SYNTAX, here(p), "unterminated table: ']' missing before '}'")
+            call end_frame(p, list)
+        else if( c == "]" ) then
+            call skip(p, 1)
+            call end_frame(p, list)
+        else if( c == "@" ) then
+            call refused_section(p, p%stack(i)%rows + 0)
+        else if( c /= "[" ) then
+            call add_fault(p, FAULT_SYNTAX, here(p), "a row of a table is written '[ ... ]', a cell per column")
+            call skip_block(p, "]")
+        else
+            call skip(p, 1)
+            p%stack(i)%line  = p%i_line
+            p%stack(i)%phase = AT_READ
+            path = child_path(p, p%stack(i)%path + 0, "i" // str(size(p%document%node(list)%child)))
+            k    = new_node(p, OBJECT_NODE, here(p))
+            call push_row(p, p%stack(i)%rows + 0, k, p%stack(i)%scope + 0, path, 0)
+        end if
     end subroutine
 
     integer function general_value(p, i, name) result(k)
@@ -3104,6 +3745,7 @@ contains
         section = new_section(p, p%stack(i)%path + 0, node, r%pick_body, r%pick_depth, r%pick_around, .false.)
         level   = new_level(p)
         call push_entry(p, node, p%stack(i)%scope + 0, r%pick_body, node, p%stack(i)%path + 0, section, level)
+        p%stack(i + 1)%cell = r%pick_cell
     end subroutine
 
     ! ======================================= the variant sections, the declaration
@@ -3690,6 +4332,7 @@ contains
         end do
         p%step_max = n + 64
         allocate(p%stack(16), p%scope(16), p%path(64), p%around(16), p%section(16), p%level_section(16), p%level(16), p%stated(16))
+        allocate(p%cell(16), p%rows(8))
         call read_once(p, reading)
         if( size(p%declared) > 0 ) then
             do i = 1, size(p%name)
@@ -3740,6 +4383,7 @@ contains
             p%path(i)%general   = STATES_NOTHING
             p%path(i)%applied_f = .false.
             p%path(i)%refused_f = .false.
+            p%path(i)%row_of    = 0
         end do
         p%i_line = 0
         call skip_line(p)
