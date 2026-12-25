@@ -30,8 +30,9 @@ green:
              ('adm/lock.py --check' first), the directories of the 'linux'
              platform in the dev image:
                1. hwut.run, the normal pass and the meta pass;
-               2. every record 'BOOK/<commit>.csv' written with its
-                  checksum 'sign=' (intend/58);
+               2. every TEST directory's 'TMP/hwut-verdicts.csv'
+                  written, each line naming the commit, the hwut that
+                  judged and a check (intend/75);
                3. 'hwut.verify --revision=<commit>';
                4. 'evidence-<version>.tar' attached to the release,
                   whatever the outcome: both passes' output and JSON
@@ -40,9 +41,10 @@ green:
                   'hwut.gate' ('gate.txt': go or no-go as the gate
                   reads it; a no-go stops the job, as a failing pass
                   does), and
-                  'records.tar' with every record of the commit.
-             A failed case, a platform not reached (exit 4), or a record
-             not 'ok' fails the job. NO KEY STANDS IN THE JOB: hwut signs
+                  'records.tar' with every verdict file
+                  ('release-records.sh'; 'records.txt' their count).
+             A failed case, a platform not reached (exit 4), a verdict
+             file not 'ok', or NO verdict file at all fails the job. NO KEY STANDS IN THE JOB: hwut signs
              nothing (intend/58).
 
     pypi     builds the wheel ('build.py wheel') and uploads it.
@@ -83,17 +85,21 @@ ______________________________________________________________________________
 
     1. takes 'evidence-<version>.tar' from the release ('gh release
        download'), or the file named -- then nothing reaches the network;
-    2. checks the tag's tree out into a temporary worktree: the records
+    2. checks the tag's tree out into a temporary worktree: the verdicts
        speak of that commit;
-    3. lays the records over it and runs THIS checkout's
-       'hwut.verify --revision=<commit>' -- the release's records alone,
-       each 'ok', or which is not and why;
+    3. lays the verdict files of 'records.tar' over it and runs THIS
+       checkout's 'hwut.verify --revision=<commit>' -- each file 'ok', or
+       which is not and why;
     4. prints the census's RESULTS lines; removes the worktree.
 
-Exit 0: every record of the release is ok.
+Exit 0: every verdict file of the release is ok.
 
-WHAT 'ok' PROVES: the records are what the census wrote, unchanged and in
-place -- against accident. Not against intent: the checksum's formula is
+EVIDENCE OF A RELEASE MADE BEFORE intend/75 holds records
+'BOOK/<commit>.csv'. This hwut reads none: the script refuses such
+evidence, exit 2, and names the script of the release's own tag.
+
+WHAT 'ok' PROVES: the lines are what the census wrote, unchanged and in
+place -- against accident. Not against intent: the check's formula is
 public (intend/58 K-1). Whoever needs that proof signs the evidence
 outside hwut, with a key of their own.
 

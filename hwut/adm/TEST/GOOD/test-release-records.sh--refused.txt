@@ -1,0 +1,5 @@
+REFUSED: no archive named -- usage: adm/packaging/release-records.sh <records.tar> [<directory>]
+STATUS: 2
+REFUSED: no directory 'no-such-directory'
+STATUS: 2
+<hwut-end>

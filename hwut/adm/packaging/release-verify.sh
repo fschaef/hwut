@@ -2,8 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 # ______________________________________________________________________________
 #
-# PURPOSE: CHECK A RELEASE'S EVIDENCE (intend/54 P-3, intend/58) -- the
-#          records against their checksums. See README.txt.
+# PURPOSE: CHECK A RELEASE'S EVIDENCE (intend/54 P-3, intend/58,
+#          intend/75) -- its verdict files, line by line against their
+#          checks. See README.txt.
 #
 #     adm/packaging/release-verify.sh <tag>
 #     adm/packaging/release-verify.sh <tag> --evidence <file.tar>
@@ -11,19 +12,22 @@
 # WHAT IT DOES:
 #   1. takes 'evidence-<version>.tar' from the release <tag> ('gh release
 #      download'), or the file '--evidence' names -- offline;
-#   2. checks the tag's tree out into a temporary worktree: the records
-#      speak of that commit. The hwut that verifies is THIS checkout's:
-#      an old release is checked as well as a new one;
-#   3. lays the records over it and runs 'hwut.verify --revision=<commit>':
-#      the release's records alone, each 'ok' or which is not;
+#   2. checks the tag's tree out into a temporary worktree: the verdicts
+#      speak of that commit. The hwut that verifies is THIS checkout's;
+#   3. lays the verdict files ('records.tar') over it and runs
+#      'hwut.verify --revision=<commit>': each file 'ok' or which is not;
 #   4. prints the census's RESULTS lines and removes the worktree.
 #
-# WHAT 'ok' PROVES: the records are what the census wrote, unchanged and
-# in place -- against accident. Not against intent: the checksum is
-# public (intend/58 K-1).
+# EVIDENCE OF THE FORM BEFORE intend/75 -- records 'BOOK/<commit>.csv' --
+# is refused, and said: this hwut reads no such record. It is checked
+# with the script of its own tag.
 #
-# Exit status: 'hwut.verify''s -- 0 every record ok; 1 any not; 2 refused
-# (no tag, no evidence).
+# WHAT 'ok' PROVES: the lines are what the census wrote, unchanged and in
+# place -- against accident. Not against intent: the check is public
+# (intend/58 K-1).
+#
+# Exit status: 'hwut.verify''s -- 0 every file ok; 1 any not; 2 refused
+# (no tag, no evidence, evidence without a verdict file).
 # ______________________________________________________________________________
 set -euo pipefail
 
@@ -34,7 +38,7 @@ tag=""; evidence=""
 while [ $# -gt 0 ]; do
     case "$1" in
     --evidence) evidence="${2:?'--evidence' names no file}"; shift 2 ;;
-    --help|-h)  sed -n '4,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --help|-h)  sed -n '4,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*)         echo "REFUSED: '$1' -- usage: adm/packaging/release-verify.sh <tag> [--evidence <file.tar>]"; exit 2 ;;
     *)          tag="$1"; shift ;;
     esac
@@ -62,10 +66,24 @@ fi
 mkdir "$work/evidence"
 tar -xf "$evidence" -C "$work/evidence"
 
-#  2. THE TREE THE RECORDS SPEAK OF.
+#  WHAT THE EVIDENCE HOLDS, before any tree is made.
+[ -f "$work/evidence/records.tar" ] \
+    || { echo "REFUSED: the evidence holds no 'records.tar'"; exit 2; }
+if ! tar -tf "$work/evidence/records.tar" | grep -q '/TMP/hwut-verdicts\.csv$'; then
+    if tar -tf "$work/evidence/records.tar" | grep -q '/BOOK/[^/]*\.csv$'; then
+        echo "REFUSED: evidence of the form before intend/75 ('BOOK/<commit>.csv')"
+        echo "         => this hwut reads no such record: check it with the"
+        echo "            script of its own tag, 'git show $tag:hwut/adm/packaging/release-verify.sh'"
+    else
+        echo "REFUSED: 'records.tar' holds no verdict file -- the census proved nothing"
+    fi
+    exit 2
+fi
+
+#  2. THE TREE THE VERDICTS SPEAK OF.
 git -C "$REPO" worktree add -q --detach "$tree" "$commit"
 
-#  3. THE RECORDS, OVER IT; THE CHECK.
+#  3. THE VERDICT FILES, OVER IT; THE CHECK.
 tar -xf "$work/evidence/records.tar" -C "$tree/hwut"
 echo "== $tag  ($commit)"
 status=0

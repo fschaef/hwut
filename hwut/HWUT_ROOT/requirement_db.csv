@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2382
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2387
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2360,3 +2360,4 @@ HWUT-2374 ; test_writing_support.python.hwucon_to_csv
 HWUT-2375 ; test_writing_support.python.hwucon_written_folded
 HWUT-2380 ; engine.bookkeeper.verdict_names_variant
 HWUT-2381 ; engine.bookkeeper.verdict_twice
+HWUT-2386 ; adm.release_records

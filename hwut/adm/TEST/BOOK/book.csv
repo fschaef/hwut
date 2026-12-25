@@ -1,4 +1,4 @@
-# vut-register 5 generation:47 apps:8 marks:0=4,1=7,2=0,3=1,4=4,5=3,6=1,7=18
+# vut-register 5 generation:52 apps:9 marks:0=4,1=7,2=0,3=1,4=4,5=3,6=1,7=18,8=4
 test;choice;stain;test_id;choice_id
 test-book_stain.py;convert;;3;0
 test-bundle.sh;base;;0;2
@@ -31,6 +31,10 @@ test-ports-follow.py;bash;;7;0
 ;rust;;7;15
 ;verilog;;7;16
 ;vhdl;;7;17
+test-release-records.sh;collected;;8;0
+;empty;;8;2
+;refused;;8;3
+;scratch;;8;1
 test-requirement-check.sh;census;;4;0
 ;road;;4;1
 ;support;;4;2

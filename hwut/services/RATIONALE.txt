@@ -9653,3 +9653,27 @@ DECISION  spec/75 C-1. 'hwut.verify' walks to 'TMP/hwut-verdicts.csv' of
           family 'hwut.verdict.*' is the next (spec/75 C-2).
 COST      None known.
 GRAVEYARD A record's context kept as a finding of its own.
+
+E-262 THE RELEASE COLLECTS THE VERDICT FILES; NOTHING COLLECTED IS NO
+      RELEASE                                              (2026-12-25)
+PROBLEM   FOUND by the book session the day after bookkeeper B-39:
+          'publish.yml' filled 'records.tar' from '*/BOOK/<commit>.csv'
+          and pruned every 'TMP'. No such record is written any more; the
+          archive would have been empty, the job green, and the release
+          out without its records. 'release-verify.sh' would have said so
+          afterwards (exit 3).
+DECISION  spec/75 C-1c. 'adm/packaging/release-records.sh' collects
+          'TMP/hwut-verdicts.csv' of every TEST directory, never entering
+          a 'TMP' (a tree a test built there is not the census's), and
+          FAILS where it finds none. 'publish.yml' calls it; its exit
+          stops the job beside the passes', 'hwut.verify''s and
+          'hwut.gate''s. The collection is a script, not lines of the
+          workflow: a page can hold it ('adm/TEST/test-release-records.sh').
+          'release-verify.sh' refuses evidence without a verdict file, and
+          names evidence of the form before by what it is.
+COST      The evidence of a release made before B-39 is checked with the
+          script of its own tag, not with this one.
+          NOT PROVED: the workflow itself. Its first trial run
+          ('workflow_dispatch') is the proof.
+GRAVEYARD The old records read by 'release-verify.sh' for a while: this
+          hwut has no reader for them (spec/75 S-4).

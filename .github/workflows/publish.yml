@@ -37,7 +37,7 @@ jobs:
           out="$RUNNER_TEMP/evidence"; mkdir -p "$out"
           version=$(python3 -c 'from hwut.adm import version; print(version.string)')
           cd hwut
-          normal=0; meta=0; verify=0; gate=0
+          normal=0; meta=0; verify=0; gate=0; records=0
           bin/hwut.run --plain > "$out/census-normal.txt" 2>&1 || normal=$?
           bin/hwut.run --plain --glob 'test-*' > "$out/census-meta.txt" 2>&1 || meta=$?
           #  THE STRUCTURE ALONE ON STDOUT (intend/55 o-1, E-250): the talk
@@ -47,7 +47,8 @@ jobs:
           bin/hwut.report --format=json --glob 'test-*' > "$out/census-meta.json" \
                           2> "$out/census-meta.talk.txt" || true
           bin/hwut.about > "$out/about.txt" 2>&1
-          #  THIS RELEASE'S RECORDS alone, each against its checksum.
+          #  THE VERDICT FILES that hold a line of this commit, line by
+          #  line against their checks (intend/75).
           bin/hwut.verify --revision="$GITHUB_SHA" > "$out/verify.txt" 2>&1 || verify=$?
           #  GO OR NO-GO, as 'hwut.gate' reads it (E-254). A no-go stops the
           #  release, IN ADDITION to the passes' own exits (ruled
@@ -55,15 +56,19 @@ jobs:
           #  gate alone would not see a case red in the first pass.
           bin/hwut.gate --revision="$GITHUB_SHA" > "$out/gate.txt" \
                         2> "$out/gate.talk.txt" || gate=$?
-          find . -path '*/TMP' -prune -o -path "*/BOOK/$GITHUB_SHA.csv" -print \
-               | tar -cf "$out/records.tar" -T -
+          #  THE RECORDS: 'TMP/hwut-verdicts.csv' of every TEST directory.
+          #  NOTHING COLLECTED STOPS THE RELEASE (spec/75 C-1c): a census
+          #  that wrote no verdict file proved nothing.
+          adm/packaging/release-records.sh "$out/records.tar" \
+               > "$out/records.txt" 2>&1 || records=$?
           tar -cf "$RUNNER_TEMP/evidence-$version.tar" -C "$out" .
           if [ "$GITHUB_EVENT_NAME" = release ]; then
               GH_TOKEN="${{ github.token }}" gh release upload "$GITHUB_REF_NAME" \
                    "$RUNNER_TEMP/evidence-$version.tar" --clobber
           fi
-          echo "census normal: exit $normal; meta: exit $meta; verify: exit $verify; gate: exit $gate"
-          [ $normal = 0 ] && [ $meta = 0 ] && [ $verify = 0 ] && [ $gate = 0 ] || exit 1
+          echo "census normal: exit $normal; meta: exit $meta; verify: exit $verify; gate: exit $gate; records: exit $records"
+          [ $normal = 0 ] && [ $meta = 0 ] && [ $verify = 0 ] && [ $gate = 0 ] \
+              && [ $records = 0 ] || exit 1
       - name: the evidence of a trial
         if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
