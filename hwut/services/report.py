@@ -6,7 +6,7 @@ PURPOSE: THE 'hwut.report' COMMAND LINE -- what the RESULT DATABASES
 
 IT READS THE BOOKS, NOT A RUN. A report may be asked of a run that
 happened yesterday, and only the directory's verdict file remembers it
-('TMP/hwut-verdicts.csv', intend/75). So this face explores the tree for
+('BOOK/hwut-verdicts.csv', intend/75). So this face explores the tree for
 its SHAPE -- which applications, which choices, what they are called --
 and asks each directory's book for the VERDICT ON THE REVISION: the
 revision of now ('get_data' in 'HWUT_ROOT/setup.conf'), or the one

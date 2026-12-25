@@ -1,0 +1,2 @@
+Of the lines of 'local_changes_detect', only the files hwut writes itself are no local change, each by its exact place: 'BOOK/book.csv', 'BOOK/hwut-verdicts.csv', a legacy 'GOOD/book.csv' and 'HWUT_ROOT/directories.txt'. Every other file below a directory named 'BOOK' counts, and so does a 'BOOK/' named whole.
+intend/76 FS-1; M-62 of intend/72.

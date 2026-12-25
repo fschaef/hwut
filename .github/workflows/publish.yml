@@ -56,7 +56,7 @@ jobs:
           #  gate alone would not see a case red in the first pass.
           bin/hwut.gate --revision="$GITHUB_SHA" > "$out/gate.txt" \
                         2> "$out/gate.talk.txt" || gate=$?
-          #  THE RECORDS: 'TMP/hwut-verdicts.csv' of every TEST directory.
+          #  THE RECORDS: 'BOOK/hwut-verdicts.csv' of every TEST directory.
           #  NOTHING COLLECTED STOPS THE RELEASE (spec/75 C-1c): a census
           #  that wrote no verdict file proved nothing.
           adm/packaging/release-records.sh "$out/records.tar" \

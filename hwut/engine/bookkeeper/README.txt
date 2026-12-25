@@ -43,7 +43,7 @@ thing depend on WHEN and WHERE it was made? (E-36, in services/RATIONALE)
                                 own directory, beside GOOD/ (B-34); a
                                 'GOOD/book.csv' of before is read once
                                 and moved at the first write.
-    TMP/hwut-verdicts.csv       THE VERDICTS (intend/75): one line per
+    BOOK/hwut-verdicts.csv       THE VERDICTS (intend/75): one line per
                                 run id and variant -- verdict, the
                                 revision it was given on ('+changes'
                                 where files differed), the hwut that

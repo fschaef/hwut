@@ -9677,3 +9677,32 @@ COST      The evidence of a release made before B-39 is checked with the
           ('workflow_dispatch') is the proof.
 GRAVEYARD The old records read by 'release-verify.sh' for a while: this
           hwut has no reader for them (spec/75 S-4).
+
+E-263 hwut's OWN RECORDS ARE NO LOCAL CHANGE, EACH BY ITS EXACT PLACE; THE
+      NOTE NAMES WHAT CHANGED                                  (2026-12-25)
+PROBLEM   'auxiliary/revision.py' dropped every line of
+          'local_changes_detect' with a path through 'BOOK/'. MEASURED by
+          the book session (M-62, intend/76 A): a source 'lib/BOOK/m.py'
+          changed, the lines named the clean revision, the gate said GO.
+          And a run that said '+changes' did not say for what: whoever had
+          committed 'TMP/' searched.
+DECISION  Four exact places and nothing else: 'BOOK/book.csv',
+          'BOOK/hwut-verdicts.csv' (B-40), a legacy 'GOOD/book.csv', the
+          roster 'HWUT_ROOT/directories.txt'. Under the NOTE of the
+          revision a line 'changed:' names the first three files and the
+          number of the rest, before the hint.
+          A 'BOOK/' THE REVISION SYSTEM NAMES WHOLE ('?? x/TEST/BOOK/') IS
+          A CHANGE: it is named whole only where nothing in it is tracked,
+          so its register was never committed, and a clone would give the
+          tests other ids.
+COST      A tree whose registers are not committed is '+changes' from its
+          second run on, where it was clean before: the gate says no-go
+          until 'BOOK/book.csv' is committed. A record 'BOOK/<revision>.csv'
+          left from before intend/75 is a change too, where a project does
+          not ignore it.
+          STAYS: a file that is named exactly 'BOOK/book.csv' or
+          'BOOK/hwut-verdicts.csv' outside a TEST directory is taken for
+          hwut's.
+GRAVEYARD Asking the roster whether the 'BOOK/' is a registered
+          directory's: the lines of a revision system are relative to ITS
+          root, which need not be hwut's; no path can be mapped for sure.

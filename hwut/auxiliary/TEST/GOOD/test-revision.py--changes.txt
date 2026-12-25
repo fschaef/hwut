@@ -6,4 +6,10 @@
 ## only hwut's own records
     revision   x
     hint       commit
+## below a 'BOOK/', and not hwut's
+    revision   x+changes
+    changed    ?? lib/BOOK/m.py
+    changed    ?? a/TEST/BOOK/x.csv
+    changed    ?? b/TEST/BOOK/
+    hint       commit
 <hwut-end>

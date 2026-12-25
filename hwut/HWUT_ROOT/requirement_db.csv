@@ -2364,6 +2364,7 @@ HWUT-2380 ; engine.bookkeeper.verdict_names_variant
 HWUT-2381 ; engine.bookkeeper.verdict_twice
 HWUT-2382 ; services.dev.container_pull
 HWUT-2386 ; adm.release_records
+HWUT-2387 ; auxiliary.own_records_by_exact_place
 HWUT-2390 ; test_writing_support.bash.hwucon_tables
 HWUT-2391 ; test_writing_support.c.hwucon_tables
 HWUT-2392 ; test_writing_support.cpp.hwucon_tables

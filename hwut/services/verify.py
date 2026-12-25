@@ -12,7 +12,7 @@ PURPOSE: 'hwut.verify' -- are the verdicts what hwut wrote, in the place
     hwut.verify ... --revision=<R>      only the files that hold a line
                                         naming revision R
 
-A VERDICT FILE is 'TEST/TMP/hwut-verdicts.csv': one line per run and
+A VERDICT FILE is 'TEST/BOOK/hwut-verdicts.csv': one line per run and
 variant, each naming the revision it was given on and the hwut that gave
 it, and ending on a check (engine/bookkeeper/revision_record.py):
 
@@ -56,8 +56,7 @@ from ._exit    import E_ExitCode
 from .lib.face import Refused, Empty, answered, write_refusal
 from hwut.auxiliary import revision
 from hwut.auxiliary.shown_path import shown_path
-from hwut.auxiliary.no_entry import TRANSIENT_DIRECTORY_NAME
-from hwut.engine.bookkeeper.api import (VERDICT_FILE_NAME,
+from hwut.engine.bookkeeper.api import (BOOK_DIRECTORY_NAME, VERDICT_FILE_NAME,
                                         record_dir_name_of, record_read)
 from hwut.engine.orchestrator.exploration.tree_explorer \
      import RootConfMissing, root_conf_directory
@@ -70,7 +69,7 @@ HELP  = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip() \
 
 #  WHAT HWUT NEVER ENTERS looking for records: its own scratch, the
 #  recordings, the nominals.
-_SKIPPED_NAME_SET = {"TMP", "OUT", "GOOD", "__pycache__"}
+_SKIPPED_NAME_SET = {"TMP", "OUT", "GOOD", "BOOK", "__pycache__"}
 
 OK         = "ok"
 CHANGED    = "changed"
@@ -125,12 +124,12 @@ def _wishlist_directory_list(file_name):
 
 def _record_path_list(directory):
     """
-    RETURN: list of str, every verdict file 'TMP/hwut-verdicts.csv' at or
+    RETURN: list of str, every verdict file 'BOOK/hwut-verdicts.csv' at or
             below 'directory', sorted.
     """
     result = []
     for here, name_list, _ in os.walk(directory):
-        path = os.path.join(here, TRANSIENT_DIRECTORY_NAME, VERDICT_FILE_NAME)
+        path = os.path.join(here, BOOK_DIRECTORY_NAME, VERDICT_FILE_NAME)
         if os.path.isfile(path): result.append(path)
         name_list[:] = sorted(n for n in name_list
                               if n not in _SKIPPED_NAME_SET
@@ -192,7 +191,7 @@ def do(request):
         if finding is not None: result.append(finding)
     if not result:
         raise Empty("EMPTY: no verdict file '%s/%s'%s below %s"
-                    % (TRANSIENT_DIRECTORY_NAME, VERDICT_FILE_NAME,
+                    % (BOOK_DIRECTORY_NAME, VERDICT_FILE_NAME,
                        (" with a line of revision %s" % request.revision)
                        if request.revision else "",
                        ", ".join("'%s'" % d for d in directory_list)))

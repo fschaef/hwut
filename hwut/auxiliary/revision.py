@@ -46,16 +46,20 @@ from .         import hwucon_facade as hwucon
 from .         import command as command_line
 from .no_entry import ROOT_CONF_NAME
 
-#  'revision' stands in a cell of a verdict's line ('TMP/hwut-verdicts.csv'):
+#  'revision' stands in a cell of a verdict's line ('BOOK/hwut-verdicts.csv'):
 #  one line of these.
 REVISION_RE      = re.compile(r"^[A-Za-z0-9._+-]+$")
 #  '$( <command line> )', the whole value; anything else is FIXED.
 #  THE MARK OF A REVISION WITH LOCAL CHANGES (V-5).
 CHANGES_SUFFIX   = "+changes"
-#  WHAT HWUT ITSELF WRITES and therefore drops from the change list: the
-#  book (legacy and new place) and the roster.
-_OWN_RECORD_RE   = re.compile(r"(^|/)(BOOK/|GOOD/book\.csv$|"
-                              r"HWUT_ROOT/directories\.txt$)")
+#  WHAT HWUT ITSELF WRITES and therefore drops from the change list, EACH
+#  BY ITS EXACT PLACE (intend/76 FS-1): the register, the verdict file, the
+#  register's legacy place, the roster. Nothing else below a 'BOOK/' is
+#  hwut's: 'lib/BOOK/m.py' is a source like any other (M-62).
+_OWN_RECORD_RE   = re.compile(r"(^|/)(BOOK/book\.csv|BOOK/hwut-verdicts\.csv|"
+                              r"GOOD/book\.csv|HWUT_ROOT/directories\.txt)$")
+#  HOW MANY CHANGED FILES THE NOTE NAMES before it counts the rest.
+CHANGED_SHOWN_N  = 3
 #  A CM command is a query; one that takes longer is broken.
 COMMAND_TIMEOUT_SEC = 120
 #  THE KEYS OF 'get_data { }', in the order a refusal names them. Every
@@ -98,8 +102,10 @@ class RevisionRefused(Exception):
 
 def own_record_f(line):
     """RETURN: bool, True where a line of 'local_changes_detect' names a
-    record hwut writes itself (a path through 'BOOK/', a legacy
-    'GOOD/book.csv', the roster)."""
+    record hwut writes itself: 'BOOK/book.csv', 'BOOK/hwut-verdicts.csv',
+    a legacy 'GOOD/book.csv', or the roster 'HWUT_ROOT/directories.txt' --
+    the file itself, by its exact place. A directory named whole
+    ('?? x/TEST/BOOK/') is none: its register was never committed."""
     return any(_OWN_RECORD_RE.search(word.strip('"'))
                for word in line.split())
 
@@ -337,10 +343,12 @@ def note_line_list():
 
             NOTE: verdicts for revision=2406afd
             NOTE: verdicts for revision=2406afd+changes
+                  changed: src/a.c, TEST/test-x.py, lib/m.py and 4 more
                   for clean revision: <local_changes_hint>
 
-    the second line only where the files differ from the revision and the
-    root states a hint; empty, where no revision was obtained or asked,
+    the 'changed' line where the files differ from the revision: the first
+    CHANGED_SHOWN_N of them and the number of the rest (intend/76 F-1); the
+    last only where the root states a hint as well; empty, where no revision was obtained or asked,
     or where it is the first revision named by hand, HAND_NAMED_REVISION
     ('LUCA': the root's own comment and 'hwut.run --help' say so)."""
     name = read_name()
@@ -348,7 +356,18 @@ def note_line_list():
         return []
     line_list = ["NOTE: verdicts for revision=%s" % name]
     last = _LAST[0]
-    if _ASKED[0] is None and last is not None and last.changes_f() \
-       and last.hint:
-        line_list.append("      for clean revision: %s" % last.hint)
+    if _ASKED[0] is None and last is not None and last.changes_f():
+        line_list.append("      changed: %s" % changed_text(last.changed_tuple))
+        if last.hint:
+            line_list.append("      for clean revision: %s" % last.hint)
     return line_list
+
+
+def changed_text(changed_tuple):
+    """RETURN: str, the files of 'changed_tuple' (lines of
+    'local_changes_detect') for a reader: the first CHANGED_SHOWN_N by
+    their paths, then 'and <n> more' ('src/a.c, lib/m.py and 4 more')."""
+    name_list = [line.split()[-1].strip('"') for line in changed_tuple]
+    text = ", ".join(name_list[:CHANGED_SHOWN_N])
+    rest = len(name_list) - CHANGED_SHOWN_N
+    return text if rest <= 0 else "%s and %i more" % (text, rest)

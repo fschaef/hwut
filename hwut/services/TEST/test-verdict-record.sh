@@ -14,6 +14,8 @@
 #         commit    { requirements: ["engine.bookkeeper.verdicts_by_revision"] }
 #         variant   { requirements: ["engine.bookkeeper.verdict_names_variant"] }
 #         broken    { requirements: ["engine.bookkeeper.checksum"] }
+#         places    { requirements: ["auxiliary.own_records_by_exact_place",
+#                                 "services.run.revision_note"] }
 #     }
 # }
 #
@@ -23,7 +25,7 @@
 # register 'GOOD/book.csv', of no revision; a report of a tree never run
 # on the revision of now said '[OK]'.
 #
-# record    a run writes 'TMP/hwut-verdicts.csv' -- one line per run id
+# record    a run writes 'BOOK/hwut-verdicts.csv' -- one line per run id
 #           with its verdict, the revision it was given on, the hwut
 #           that gave it, where it ran, its report, UTC time and check;
 #           the register 'BOOK/book.csv' carries no verdict. NOTE names
@@ -49,6 +51,13 @@
 #           stand, and the plain report still says FAIL.
 # broken    a line changed by hand does not sum: said once on stderr,
 #           its case is UNTESTED; the next run writes the line anew.
+# places    WHAT COUNTS AS A LOCAL CHANGE (intend/76 FS-1): the files hwut
+#           writes itself are no change, each by its exact place -- the
+#           register, the verdict file, the roster. A source below a
+#           directory named 'BOOK' is one (M-62: it was none), and so is
+#           a 'BOOK/' the revision system names whole: its register was
+#           never committed. NOTE names the first three changed files
+#           and counts the rest.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -107,7 +116,7 @@ show() {                # <file>
     else echo "    (none)"; fi
 }
 
-V=TMP/hwut-verdicts.csv
+V=BOOK/hwut-verdicts.csv
 
 case "$1" in
 record)
@@ -121,6 +130,19 @@ changes)
     conf '$(echo M TEST/test-a.sh)'; tree; cd TEST
     face $RUN
     show $V
+    ;;
+places)
+    place() {           # <what the revision system says, '\n' between lines>
+        n=$((${n:-0} + 1)); mkdir "$WORK/p$n"; cd "$WORK/p$n"
+        echo "-- the revision system says: $(echo "$1" | sed 's/\\\\n/ | /g')"
+        conf "\$(printf '$1')"; tree; cd TEST
+        $RUN 2>&1 > /dev/null | sed 's/^/    /'
+        cut -d';' -f4 $V | sed -n '2p' | sed 's/^/    the lines name: /'
+    }
+    place '?? TEST/BOOK/hwut-verdicts.csv\\n M TEST/BOOK/book.csv\\n M HWUT_ROOT/directories.txt'
+    place '?? lib/BOOK/m.py'
+    place '?? TEST/BOOK/'
+    place ' M TEST/BOOK/book.csv\\n M src/a.c\\n?? src/b.c\\n M src/c.c\\n M src/d.c\\n?? src/e.c'
     ;;
 untested)
     conf ""; tree; cd TEST
@@ -145,7 +167,7 @@ select)
 #  A LINE MADE BY HAND IS SUMMED BY HAND: else the run reads it as no
 #  verdict, and its case as untested.
 from hwut.engine.bookkeeper import revision_record as record
-path, here = "TMP/hwut-verdicts.csv", "TEST"
+path, here = "BOOK/hwut-verdicts.csv", "TEST"
 line_db = record.line_db_of(record.read(path, here).line_list)
 del line_db[("0.0", "")]
 old = line_db[("0.1", "")]
@@ -174,7 +196,7 @@ from hwut.adm import version
 from hwut.auxiliary.installation import source_digest
 from hwut.engine.bookkeeper import revision_record as record
 signs = base64.urlsafe_b64encode(bytes.fromhex(source_digest()[1])).decode()[:6]
-for line in record.read("TMP/hwut-verdicts.csv", "TEST").line_list:
+for line in record.read("BOOK/hwut-verdicts.csv", "TEST").line_list:
     #  THE SIGNS ARE THE LAST SIX; '-' may stand among them.
     named_version, named_signs = line.hwut[:-7], line.hwut[-6:]
     for word, named, installed in (("version", named_version, version.string),

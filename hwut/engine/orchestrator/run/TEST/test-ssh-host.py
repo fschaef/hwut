@@ -120,7 +120,7 @@ def _record_row_list(directory):
     """RETURN: list of str, 'run;verdict;report' of each line of the
     verdict file in 'directory' (intend/75) -- revision, tool, time and
     check cut, facts of the machine; empty, where none stands."""
-    path = os.path.join(directory, "TMP", "hwut-verdicts.csv")
+    path = os.path.join(directory, "BOOK", "hwut-verdicts.csv")
     if not os.path.exists(path): return []
     return [";".join(line.split(";")[i] for i in (0, 2, 6))
             for line in open(path).read().splitlines()[1:]]

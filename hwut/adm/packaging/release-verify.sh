@@ -69,8 +69,12 @@ tar -xf "$evidence" -C "$work/evidence"
 #  WHAT THE EVIDENCE HOLDS, before any tree is made.
 [ -f "$work/evidence/records.tar" ] \
     || { echo "REFUSED: the evidence holds no 'records.tar'"; exit 2; }
-if ! tar -tf "$work/evidence/records.tar" | grep -q '/TMP/hwut-verdicts\.csv$'; then
-    if tar -tf "$work/evidence/records.tar" | grep -q '/BOOK/[^/]*\.csv$'; then
+if ! tar -tf "$work/evidence/records.tar" | grep -q '/BOOK/hwut-verdicts\.csv$'; then
+    if tar -tf "$work/evidence/records.tar" | grep -q '/TMP/hwut-verdicts\.csv$'; then
+        echo "REFUSED: evidence of the form before intend/76 ('TMP/hwut-verdicts.csv')"
+        echo "         => this hwut reads the verdict file in 'BOOK/': check it with the"
+        echo "            script of its own tag, 'git show $tag:hwut/adm/packaging/release-verify.sh'"
+    elif tar -tf "$work/evidence/records.tar" | grep -q '/BOOK/[^/]*\.csv$'; then
         echo "REFUSED: evidence of the form before intend/75 ('BOOK/<commit>.csv')"
         echo "         => this hwut reads no such record: check it with the"
         echo "            script of its own tag, 'git show $tag:hwut/adm/packaging/release-verify.sh'"

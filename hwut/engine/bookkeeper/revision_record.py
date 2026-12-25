@@ -4,7 +4,7 @@ ______________________________________________________________________________
 PURPOSE: THE VERDICTS OF A TEST DIRECTORY (intend/75, spec/75 S-1) -- ONE
          file, of this machine, held by no revision system:
 
-    TEST/TMP/hwut-verdicts.csv
+    TEST/BOOK/hwut-verdicts.csv
 
     run;variant;verdict;revision;hwut;env;report;time;check
     0.1;;true;2406afd...;2.0.0a3-k3Pq9Z;linux,local;ok;2026-12-24T09:12:07Z;Zk3p9Q
@@ -55,7 +55,6 @@ import time
 from dataclasses import dataclass
 
 from ...auxiliary.installation import source_digest
-from ...auxiliary.no_entry import TRANSIENT_DIRECTORY_NAME
 
 VERDICT_FILE_NAME   = "hwut-verdicts.csv"
 #  WHAT A DIRECTORY UNDER NO ROOT NAMES AS ITS REVISION (library use, a
@@ -105,9 +104,11 @@ def now_text():
 
 
 def path_of(directory):
-    """RETURN: str, the verdict file of the TEST directory 'directory'."""
-    return os.path.join(directory, TRANSIENT_DIRECTORY_NAME,
-                        VERDICT_FILE_NAME)
+    """RETURN: str, the verdict file of the TEST directory 'directory':
+    'BOOK/hwut-verdicts.csv', beside the register. Not under 'TMP/', which
+    is deletable at any time (intend/76 FS-1, ruled 2026-12-25)."""
+    from .bookkeeper import BOOK_DIRECTORY_NAME
+    return os.path.join(directory, BOOK_DIRECTORY_NAME, VERDICT_FILE_NAME)
 
 
 def dir_name_of(directory, root):

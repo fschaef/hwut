@@ -1,2 +1,2 @@
-'hwut.verify' checks every verdict file 'TMP/hwut-verdicts.csv' below the directories or a wishlist's targets, line by line, against its check: 'ok' for each file, exit 0; a file with a line that was changed reads 'changed' with the count of such lines, exit 1. CR LF reads as LF.
+'hwut.verify' checks every verdict file 'BOOK/hwut-verdicts.csv' below the directories or a wishlist's targets, line by line, against its check: 'ok' for each file, exit 0; a file with a line that was changed reads 'changed' with the count of such lines, exit 1. CR LF reads as LF.
 intend/58 C-3; spec/75 S-1.1.

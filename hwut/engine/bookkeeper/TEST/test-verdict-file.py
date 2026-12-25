@@ -14,7 +14,7 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE FORMAT OF 'TMP/hwut-verdicts.csv' BY ITSELF (intend/75,
+PURPOSE: THE FORMAT OF 'BOOK/hwut-verdicts.csv' BY ITSELF (intend/75,
          spec/75 S-1, S-2), below every face: 'revision_record.py'.
 
 CHOICES:
@@ -66,7 +66,7 @@ def shown(found):
 
 def main(choice):
     directory = tempfile.mkdtemp(prefix="hwut_verdict_file_")
-    path = os.path.join(directory, "TMP", record.VERDICT_FILE_NAME)
+    path = record.path_of(directory)
     try:
         if choice == "lines":
             foreign = record.CLine("7", "", "true", "r1", "1.9.9-AAAAAA",

@@ -14,8 +14,9 @@ STATUS: 0
     RESULTS: 2 ok, 0 fail, <s> [sec], <s> [sec] total
     |                                     ok                                     |
     stderr: NOTE: verdicts for revision=r1+changes
+    stderr:       changed: TEST/test-a.sh
     stderr:       for clean revision: commit it
-## TMP/hwut-verdicts.csv
+## BOOK/hwut-verdicts.csv
     | run;variant;verdict;revision;hwut;env;report;time;check
     | 0.0;;true;r1+changes;<hwut>;local,local;ok;<time>;<check>
     | 0.1;;true;r1+changes;<hwut>;local,local;ok;<time>;<check>

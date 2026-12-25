@@ -1108,3 +1108,21 @@ GRAVEYARD The file versioned, with a head of short hands per revision
           V-9's "one file, one tool" drops verdicts). One checksum per
           file (B-38). Old records read for a while, or folded in.
           SUPERSEDES B-35, B-38's checksum per record, V-9.
+
+B-40  THE VERDICT FILE STANDS IN 'BOOK/', NOT IN 'TMP/'        (2026-12-25)
+PROBLEM   B-39 put 'hwut-verdicts.csv' under 'TMP/' because it is not
+          versioned. But 'TMP/' means: deletable at any time, nothing is
+          lost. MEASURED: the sanitize command 'remove <dir>/TMP' and any
+          'rm -rf TMP' took the verdicts of a census with the directory,
+          and the gate then said "never run".
+DECISION  'BOOK/hwut-verdicts.csv', beside the register (ruled 2026-12-25,
+          intend/76 FS-1). It stays unversioned: a project ignores exactly
+          that file. 'revision_record.path_of' is the one place that says
+          it; 'hwut.verify' and the release scripts follow.
+COST      'BOOK/' holds one file that belongs in the repository
+          ('book.csv') and one that does not. A file under
+          'TMP/hwut-verdicts.csv' is read by nobody: the first run writes
+          the new one, and what was measured before is run again.
+GRAVEYARD 'TMP/' with a remove command that spares the file: it protects
+          against hwut's own command, not against a hand, and makes 'TMP/'
+          a directory with an exception.

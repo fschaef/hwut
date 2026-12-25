@@ -1,4 +1,4 @@
 records: 1 verdict file(s)
 STATUS: 0
-./a/TEST/TMP/hwut-verdicts.csv
+./a/TEST/BOOK/hwut-verdicts.csv
 <hwut-end>

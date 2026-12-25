@@ -1,0 +1,19 @@
+-- the revision system says: ?? TEST/BOOK/hwut-verdicts.csv |  M TEST/BOOK/book.csv |  M HWUT_ROOT/directories.txt
+    NOTE: verdicts for revision=r1
+    the lines name: r1
+-- the revision system says: ?? lib/BOOK/m.py
+    NOTE: verdicts for revision=r1+changes
+          changed: lib/BOOK/m.py
+          for clean revision: commit it
+    the lines name: r1+changes
+-- the revision system says: ?? TEST/BOOK/
+    NOTE: verdicts for revision=r1+changes
+          changed: TEST/BOOK/
+          for clean revision: commit it
+    the lines name: r1+changes
+-- the revision system says:  M TEST/BOOK/book.csv |  M src/a.c | ?? src/b.c |  M src/c.c |  M src/d.c | ?? src/e.c
+    NOTE: verdicts for revision=r1+changes
+          changed: src/a.c, src/b.c, src/c.c and 2 more
+          for clean revision: commit it
+    the lines name: r1+changes
+<hwut-end>

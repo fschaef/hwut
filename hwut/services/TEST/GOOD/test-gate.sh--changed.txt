@@ -1,7 +1,7 @@
 STATUS: 1
-    record    TMP/hwut-verdicts.csv  changed -- 1 line(s) do not sum to their check
+    record    BOOK/hwut-verdicts.csv  changed -- 1 line(s) do not sum to their check
     untested  TEST/test-a.sh x
     NO-GO: revision=r1 -- cases: 2, failed: 0, untested: 1, records not genuine: 1
-    stderr: ERROR: TMP/hwut-verdicts.csv: 1 line(s) do not sum to their check
+    stderr: ERROR: BOOK/hwut-verdicts.csv: 1 line(s) do not sum to their check
     stderr:        => no verdict of theirs is taken: untested until run
 <hwut-end>

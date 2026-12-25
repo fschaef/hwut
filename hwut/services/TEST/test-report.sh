@@ -196,7 +196,7 @@ stain_last_ok)
     echo "--- the book"
     cut -d';' -f1-5 tree/suite/TEST/BOOK/book.csv | tail -n +2
     echo "--- the revision's record"
-    cut -d';' -f1,3,7 tree/suite/TEST/TMP/hwut-verdicts.csv
+    cut -d';' -f1,3,7 tree/suite/TEST/BOOK/hwut-verdicts.csv
     echo "--- traditional"
     masked --directory=tree --width=70
     echo "--- junit"

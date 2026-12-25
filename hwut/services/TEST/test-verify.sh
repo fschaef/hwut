@@ -23,7 +23,7 @@
 # check = six signs of the URL-safe base64 of sha256(directory relative
 # to the root, newline, the line's cells before it).
 #
-# ok        a run writes 'TMP/hwut-verdicts.csv'; hwut.verify: ok, exit 0
+# ok        a run writes 'BOOK/hwut-verdicts.csv'; hwut.verify: ok, exit 0
 # changed   one line's verdict edited: 'changed', the count said, exit 1
 # crlf      every LF turned into CR LF (a Windows checkout): still ok
 # moved     the file copied into another TEST directory: changed -- the
@@ -102,7 +102,7 @@ show() {                # <file>
     else echo "    (none)"; fi
 }
 
-V=TMP/hwut-verdicts.csv
+V=BOOK/hwut-verdicts.csv
 
 case "$1" in
 ok)
@@ -150,7 +150,7 @@ revision)
     #  them, so that they sum.
     python3 - <<'EOF'
 from hwut.engine.bookkeeper import revision_record as record
-path, here = "b/TEST/TMP/hwut-verdicts.csv", "b/TEST"
+path, here = "b/TEST/BOOK/hwut-verdicts.csv", "b/TEST"
 line_db = {key: record.line_made(here, line.run, line.variant, line.verdict,
                                  "r0", line.env, line.report, line.time)
            for key, line in record.line_db_of(

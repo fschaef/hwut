@@ -12,7 +12,7 @@ answers "go or no-go", so its exit is that answer. It reads what
 same functions, not a second reading -- of the revision of now, or of
 the one '--revision=<R>' names:
 
-    1. THE VERDICT FILES that hold a line of R ('TMP/hwut-verdicts.csv')
+    1. THE VERDICT FILES that hold a line of R ('BOOK/hwut-verdicts.csv')
        are genuine: every line sums to its check -- none 'changed' or
        'no header' (intend/58 C-4, intend/75).
     2. THE FILES ARE R: a line of '<R>+changes' is a verdict of files

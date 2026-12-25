@@ -7,7 +7,7 @@
 #
 #     adm/packaging/release-records.sh <records.tar> [<directory>]
 #
-# WHAT IT TAKES: 'TMP/hwut-verdicts.csv' of every TEST directory at or
+# WHAT IT TAKES: 'BOOK/hwut-verdicts.csv' of every TEST directory at or
 # below <directory> ('.' where none is named), by its path from there.
 # A 'TMP' is hwut's scratch: what a test built INSIDE one -- a tree of its
 # own, with verdict files of its own -- is not the census's and is left.
@@ -34,10 +34,10 @@ case "$archive" in /*) ;; *) archive="$PWD/$archive" ;; esac
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
 #  '-prune' AT EVERY 'TMP': the search never enters one, so a tree a test
-#  built inside is not seen.
+#  built inside is not seen. The file stands in 'BOOK/' (intend/76 FS-1).
 (cd "$directory" \
- && find . -name TMP -prune -exec test -f "{}/$VERDICT_FILE_NAME" \; -print \
-    | sed "s|\$|/$VERDICT_FILE_NAME|" | LC_ALL=C sort) > "$list"
+ && find . -name TMP -prune -o -type f -path "*/BOOK/$VERDICT_FILE_NAME" -print \
+    | LC_ALL=C sort) > "$list"
 count=$(wc -l < "$list")
 (cd "$directory" && tar -cf "$archive" -T "$list")
 if [ "$count" -eq 0 ]; then

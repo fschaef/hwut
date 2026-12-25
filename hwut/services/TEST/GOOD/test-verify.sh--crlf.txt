@@ -1,5 +1,5 @@
 ## CR LF: 3 lines of the file
 STATUS: 0
-    TEST/TMP/hwut-verdicts.csv  ok
+    TEST/BOOK/hwut-verdicts.csv  ok
     RESULTS: 1 ok, 0 changed
 <hwut-end>

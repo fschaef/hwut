@@ -1,5 +1,6 @@
 BEFORE {
     BOOK/book.csv
+    BOOK/hwut-verdicts.csv
     GOOD/test-app.sh.txt
     TMP/store/observations.bin
     TMP/store/test-app.sh.stdout.times

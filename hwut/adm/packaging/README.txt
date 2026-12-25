@@ -30,7 +30,7 @@ green:
              ('adm/lock.py --check' first), the directories of the 'linux'
              platform in the dev image:
                1. hwut.run, the normal pass and the meta pass;
-               2. every TEST directory's 'TMP/hwut-verdicts.csv'
+               2. every TEST directory's 'BOOK/hwut-verdicts.csv'
                   written, each line naming the commit, the hwut that
                   judged and a check (intend/75);
                3. 'hwut.verify --revision=<commit>';

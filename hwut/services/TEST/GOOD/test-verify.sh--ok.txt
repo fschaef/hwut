@@ -1,8 +1,8 @@
-## TEST/TMP/hwut-verdicts.csv
+## TEST/BOOK/hwut-verdicts.csv
     | run;variant;verdict;revision;hwut;env;report;time;check
     | 0.0;;true;r1;<hwut>;local,local;ok;<time>;<check>
     | 0.1;;true;r1;<hwut>;local,local;ok;<time>;<check>
 STATUS: 0
-    TEST/TMP/hwut-verdicts.csv  ok
+    TEST/BOOK/hwut-verdicts.csv  ok
     RESULTS: 1 ok, 0 changed
 <hwut-end>

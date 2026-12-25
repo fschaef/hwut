@@ -1,4 +1,5 @@
 BEFORE {
+    BOOK/hwut-verdicts.csv
     GOOD/test-app.sh--one.txt
     GOOD/test-app.sh--two.txt
     TMP/store/observations.bin

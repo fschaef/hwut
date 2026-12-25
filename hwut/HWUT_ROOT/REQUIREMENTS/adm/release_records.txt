@@ -1,2 +1,2 @@
-'adm/packaging/release-records.sh' collects 'TMP/hwut-verdicts.csv' of every TEST directory below a directory into one archive, by path, never entering a 'TMP'; an archive that would hold nothing is a failure, exit 1. The release's census calls it: a census that wrote no verdict file publishes nothing.
+'adm/packaging/release-records.sh' collects 'BOOK/hwut-verdicts.csv' of every TEST directory below a directory into one archive, by path, never entering a 'TMP'; an archive that would hold nothing is a failure, exit 1. The release's census calls it: a census that wrote no verdict file publishes nothing.
 intend/54 P-3; intend/75; spec/75 C-1c.

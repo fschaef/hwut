@@ -1,5 +1,5 @@
 STATUS: 1
-    TEST/TMP/hwut-verdicts.csv        ok
-    other/TEST/TMP/hwut-verdicts.csv  changed -- 2 line(s) do not sum to their check
+    TEST/BOOK/hwut-verdicts.csv        ok
+    other/TEST/BOOK/hwut-verdicts.csv  changed -- 2 line(s) do not sum to their check
     RESULTS: 1 ok, 1 changed
 <hwut-end>

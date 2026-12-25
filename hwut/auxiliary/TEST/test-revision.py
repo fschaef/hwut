@@ -5,7 +5,8 @@
 #     choices {
 #         read      { requirements: ["auxiliary.revision_from_get_data"] }
 #         refused   { requirements: ["auxiliary.revision_fails_closed"] }
-#         changes   { requirements: ["auxiliary.local_changes_detected"] }
+#         changes   { requirements: ["auxiliary.local_changes_detected",
+#                                 "auxiliary.own_records_by_exact_place"] }
 #         fixture   { requirements: ["test_writing_support.python.fixture_root"] }
 #     }
 # }
@@ -25,8 +26,9 @@ read      a fixed value and a '$( ... )' command, run beside 'HWUT_ROOT/'.
 refused   no 'get_data', a key missing, a command exiting non-zero, a
           revision that cannot name a file: each refused, by name.
 changes   'local_changes_detect' printing lines: '+changes' -- except
-          for lines naming hwut's own records (BOOK/, GOOD/book.csv, the
-          roster), which never count.
+          for lines naming hwut's own records, each by its exact place
+          ('BOOK/book.csv', 'BOOK/hwut-verdicts.csv', 'GOOD/book.csv', the
+          roster), which never count. Anything else below a 'BOOK/' does.
 fixture   the one helper a test's fixture root is written through (V-20):
           the block entered into the first 'hwut {', a copied one
           replaced, a text without 'hwut {' left as it stands.
@@ -108,8 +110,14 @@ def changes():
          _get_data("x", "$(printf ' M src/a.c\\n?? new.c\\n')"))
     _ask("only hwut's own records",
          _get_data("x", "$(printf ' M a/TEST/BOOK/book.csv\\n"
-                        "?? a/TEST/BOOK/x.csv\\n M a/TEST/GOOD/book.csv\\n"
+                        "?? a/TEST/BOOK/hwut-verdicts.csv\\n"
+                        " M a/TEST/GOOD/book.csv\\n"
                         " M HWUT_ROOT/directories.txt\\n')"))
+    #  EACH BY ITS EXACT PLACE (intend/76 FS-1): what else stands below a
+    #  'BOOK/' is a file like any other, and so is a 'BOOK/' named whole.
+    _ask("below a 'BOOK/', and not hwut's",
+         _get_data("x", "$(printf '?? lib/BOOK/m.py\\n?? a/TEST/BOOK/x.csv\\n"
+                        "?? b/TEST/BOOK/\\n M a/TEST/BOOK/book.csv\\n')"))
 
 
 def fixture():
