@@ -1,0 +1,2 @@
+One mistake in a folded table is one fault at its place -- a column stated twice, cells too few or too many, a row that does not end -- the rows behind it are read, and the faults are the same for every variant.
+README of hwut/hwucon, H-87; ruled 2026-12-23 and 2026-12-24.

@@ -2,10 +2,26 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title:   "hwucon.to.<name>, hwucon.from.<name>: json, toml, xml, hocon"
-#     choices: ["to", "to-refused", "from-json", "from-toml", "from-xml",
-#               "from-hocon", "hocon-refused", "hocon-relation",
-#               "hocon-value", "round", "keys", "variants", "usage"]
+#     title:   "hwucon.to.<name>, hwucon.from.<name>: json, toml, xml, hocon, csv"
+#     choices {
+#         to             {}
+#         to-refused     {}
+#         from-json      {}
+#         from-toml      {}
+#         from-xml       {}
+#         from-hocon     {}
+#         hocon-refused  {}
+#         hocon-relation {}
+#         hocon-value    {}
+#         round          {}
+#         keys           {}
+#         "variants"     {}
+#         usage          {}
+#         fold         { requirements: ["test_writing_support.python.hwucon_written_folded"] }
+#         from-csv     { requirements: ["test_writing_support.python.hwucon_from_csv"] }
+#         csv-refused  { requirements: ["test_writing_support.python.hwucon_from_csv"] }
+#         to-csv       { requirements: ["test_writing_support.python.hwucon_to_csv"] }
+#     }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -35,6 +51,13 @@
 #                 (which no section answers: a warning), for none; two of
 #                 one namespace and an undeclared one refused
 # usage           the command line not understood: exit 2
+# fold            elements of one kind are written as a folded table, from
+#                 every format (H-88); what is not of one kind, and why; a
+#                 table in every other format, HOCON without one
+# from-csv        the first line the columns, a cell TEXT unless the caller
+#                 names its column (H-89)
+# csv-refused     what is no table with a name and one kind of line
+# to-csv          a list of objects, objects with names; what is no table
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 BIN="$HERE/../bin"
@@ -213,6 +236,105 @@ TEXT
     run hwucon.to.hocon --variant=none os.conf
     run hwucon.to.json --variant=OS.WINDOWS --variant=OS.LINUX os.conf
     run hwucon.to.json --variant=OS.BSD os.conf ;;
+fold)
+    cat > kind.json <<'TEXT'
+{"address": {"Heinz":  {"street": "Normalstreet", "zip": 89123, "country": "West Carolina"},
+             "Otto":   {"street": "Otherstreet",  "country": "East Cologne", "zip": 64021},
+             "a b/c":  {"street": "", "zip": null, "country": "-"}},
+ "person":  [{"name": "Gerald", "given": 1, "x.y": [1, [2]]}, {"name": "Claire", "given": 2, "x.y": []}],
+ "deep":    {"er": [{"in": [{"a": 1, "b": 2}, {"a": 3, "b": 4}]}]}}
+TEXT
+    run hwucon.from.json kind.json
+    "$BIN/hwucon.from.json" kind.json > kind.conf
+    for name in json toml xml hocon; do
+        "$BIN/hwucon.to.$name" --variant=none $([ $name = toml ] && echo --null=string) kind.conf > kind.$name
+        "$BIN/hwucon.from.$name" kind.$name > "from-$name.conf"
+        echo "from.$name: $(grep -c ' \[ .* \]\(:\| {\)' "from-$name.conf") tables"
+    done
+    run hwucon.to.hocon kind.conf
+    cat > other.json <<'TEXT'
+{"one element":       [{"a": 1, "b": 2}],
+ "one member":        [{"a": 1}, {"a": 2}],
+ "a member missing":  [{"a": 1, "b": 2}, {"a": 1}],
+ "no objects":        [[1, 2], [3, 4]],
+ "a cell an object":  [{"a": 1, "b": {"c": 1}}, {"a": 1, "b": {"c": 2}}],
+ "a row too long":    [{"a": "0123456789012345678901234567890123456789", "b": "0123456789012345678901234567890123456789"}, {"a": "", "b": ""}],
+ "too long below each other": [{"a": "0123456789012345678901234567890123456789", "b": ""}, {"a": "", "b": "0123456789012345678901234567890123456789"}]}
+TEXT
+    run hwucon.from.json other.json
+    cat > comment.hocon <<'TEXT'
+root = "/opt"
+# comments around the rows stay
+tool {
+    # the compiler
+    cc { exe = "gcc", call = ${tool.cc.exe}" -c" }   # as usual
+    ld { exe = "ld",  call = ${tool.ld.exe}" -o" }
+}
+order {
+    cc { exe = "gcc", call = ${order.cc.exe}" -c" }
+    ld { call = "ld", exe = "ld" }
+}
+inside {
+    a { x = 1     # why one
+        y = 2 }
+    b { x = 3, y = 4 }
+}
+TEXT
+    run hwucon.from.hocon --substitution=relation comment.hocon ;;
+from-csv)
+    printf 'id,zip,name,x.y\r\n1,01067,"Dresden, Mitte",\r\n-2,,"two\nlines, a ""quote""",z\r\n' > a.csv
+    run hwucon.from.csv --root=place a.csv
+    run hwucon.from.csv --root=place --integer=id,zip --empty=null a.csv
+    printf 'n;f;ok\n1;.5;true\n2;1e3;false\n' > b.csv
+    run hwucon.from.csv --root=t --delimiter=semicolon --integer=n --float=f --boolean=ok b.csv
+    printf 'a,,b\n1,2,3\n' > c.csv
+    run hwucon.from.csv --root=t --key =between c.csv
+    run hwucon.from.csv --root=t b.csv
+    printf 'a,b\n' > head.csv
+    run hwucon.from.csv --root=t head.csv
+    printf 'a\n1\n\n' > one.csv
+    run hwucon.from.csv --root=t one.csv
+    printf '\xef\xbb\xbfa\tb\n1\t2\n' > tab.csv
+    run hwucon.from.csv --root=t --delimiter=tab tab.csv
+    "$BIN/hwucon.from.csv" --root=place --integer=id a.csv > a.conf
+    run hwucon.to.csv a.conf ;;
+csv-refused)
+    printf 'id,zip\n1,01067\n2\n3,x\n,4\n' > a.csv
+    run hwucon.from.csv a.csv
+    run hwucon.from.csv --root=t --integer=id,zip,size --float=id a.csv
+    printf 'a,a,\n1,2,3\n' > head.csv
+    run hwucon.from.csv --root=t head.csv
+    printf 'a;b\n1;2,5\n' > semicolon.csv
+    run hwucon.from.csv --root=t semicolon.csv
+    printf 'a,b\n1,"2\n' > open.csv
+    run hwucon.from.csv --root=t open.csv
+    printf 'n\n99999999999999999999\n' > big.csv
+    run hwucon.from.csv --root=t --integer=n big.csv
+    : > empty.csv
+    run hwucon.from.csv --root=t empty.csv ;;
+to-csv)
+    cat > t.conf <<'TEXT'
+person [ name, age, ok, ratio, note ]: [
+    [ "Gerald",   41, true,  0.5, "a, b" ]
+    [ "Claire", 0x2A, false, 1.0, "say \"x\"\nand y" ]
+]
+address { "Heinz" { zip: "01067", city: "Ulm" }
+          "Otto"  { city: "Bonn", zip: null } }
+gap:   [ { a: 1, b: 2 }, { a: 1 } ]
+more:  [ { a: 1 }, { a: 1, b: 2 } ]
+lists: [ { a: [1] } ]
+plain: 1
+none:  [ ]
+TEXT
+    run hwucon.to.csv t.conf
+    run hwucon.to.csv --root=person t.conf
+    run hwucon.to.csv --root=address t.conf
+    run hwucon.to.csv --root=address --row-name=who t.conf
+    run hwucon.to.csv --root=address --row-name=who --null=empty --delimiter=semicolon t.conf
+    run hwucon.to.csv --root=address --row-name=zip --null=string t.conf
+    for key in gap more lists plain none nowhere; do
+        run hwucon.to.csv --root=$key t.conf
+    done ;;
 usage)
     #  argparse words these itself, differently from version to version:
     #  the status is what is held.

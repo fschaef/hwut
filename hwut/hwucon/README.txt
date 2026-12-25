@@ -70,7 +70,10 @@ way to other formats and back, 16 and 17 variants and relations:
     6  templates   -- a relation   17 relations: what the four forms
     7  numbers                        above have in common, the list
     8  expressions -- a relation      relation and the variant relation
-    9  what is refused by name
+    9  what is refused by name       18  folded tables
+
+ONE FORM IS NOT IN IT YET: the folded table (section 18), which the reference
+alone reads so far. It comes in when every parser does.
 
 Sections 13 and 14 are the RECORD -- what changed on 2026-12-19, and every
 ruling behind the rules. They carry no rule of their own; a reader who
@@ -102,6 +105,8 @@ until that day it was 'hwut_hocon'. The rulings behind the rules:
                             directory (section 15)
     shown by: stress '<c>'  a choice of 'TEST/test-parser-stress.py' in this
                             directory: the reference under stress (H-82)
+    shown by: tables '<c>'  a choice of 'TEST/test-tables.py' in this
+                            directory (section 18)
     shown by: NONE          measured on the reference parser on the date
                             given; no test holds it yet (section 14)
 
@@ -833,7 +838,7 @@ ______________________________________________________________________________
     bin/hwucon.to.<name>   [options] [<file>] [-o <file>]   HWUCON -> <name>
     bin/hwucon.from.<name> [options] [<file>] [-o <file>]   <name> -> HWUCON
 
-    <name>: json, toml, xml, hocon. The text comes from <file> or the
+    <name>: json, toml, xml, hocon, csv. The text comes from <file> or the
     standard input; the result goes to the standard output or to '-o'.
 
 H-60 'to' WRITES THE COOKED VALUES (H-1): every template filled, every
@@ -859,6 +864,12 @@ H-62 WHAT IS NOT COVERED IS REFUSED, NAMING THE OPTION THAT HELPS. No
      to.xml      --unwritable=drop|mark         a character XML 1.0 admits
                                                 nowhere
      to.hocon    (none: a cooked text is HOCON)
+     to.csv      --null=empty|string            CSV has no null
+                 --root=<key>                   the table to write, where
+                                                the text states several keys
+                 --row-name=<column>            elements with names: the
+                                                column for the names
+                 --delimiter=comma|semicolon|tab
      every to    --variant=<NAMESPACE>.<NAME>   a variant section: read
                  --variant=none                 for the variants named, or
                                                 for none (H-74)
@@ -882,6 +893,14 @@ H-62 WHAT IS NOT COVERED IS REFUSED, NAMING THE OPTION THAT HELPS. No
                  --append=value                 'key += item'
                  --duplicate=last               a key stated again
                  --root, --big-integer, --non-finite as from.json
+     from.csv    --root=<key>                   the name of the table (H-89)
+                 --integer=<column>,...         the cells of these columns
+                 --float=<column>,...           are no strings
+                 --boolean=<column>,...
+                 --empty=null                   an empty cell of such a
+                                                column
+                 --delimiter=comma|semicolon|tab
+                 --big-integer, --non-finite as from.json
      every from  --key <old>=<new>              a key no text states: the
                                                 empty key (H-20)
                  --control=drop|keep            a control character in a
@@ -896,7 +915,41 @@ H-63 'from' WRITES WHAT READS BACK. Every 'hwucon.from.<name>' parses the
      HWUCON it wrote and compares the tree with the one it was given; a
      difference is exit 3, said as a defect of the converter, and nothing
      is written.
+     The order of an object's keys is not compared: it means nothing (H-81).
      shown by: formats 'round' (to <name>, from <name>: the same values)
+
+H-88 'from' FOLDS. Elements of ONE KIND are written as a folded table
+     (section 18), whatever format they came from. An object or a list is
+     folded where
+       - it holds two elements or more, each an object of two members or
+         more,
+       - all of them have the SAME keys: one that is missing is never filled
+         with 'null', for absent and null are different trees,
+       - no cell is an object, and no comment stands inside an element,
+       - each row takes one line of 79 columns. The cells of a column stand
+         below each other where that fits too.
+     The columns stand in the order of the first element. Where a cell is a
+     relation ('from.hocon'), every element must have that order: a relation
+     sees what stands before it. 'to.hocon' folds nothing: HOCON has no table.
+     In a program: 'plain.written(tree)', with 'width=None' for rows of any
+     length and 'fold_f=False' for none.
+     shown by: formats 'fold'; tables 'folded'
+
+H-89 A CSV DOCUMENT IS A FOLDED TABLE, always, one row or none included. Its
+     first line names the columns; '--root' names the table, for the document
+     does not. A CELL IS TEXT, unless the caller names its column (ruled
+     2026-12-23): NOTHING IS GUESSED, '01067' stays "01067".
+
+         hwucon.from.csv --root=place --integer=id place.csv
+
+         id,zip,city             place [ id, zip, city ]: [
+         1,01067,Dresden             [ 1, "01067", "Dresden" ]
+         2,89073,Ulm                 [ 2, "89073", "Ulm"     ]
+                                 ]
+
+     'to.csv' writes the elements of one key, all with the same keys. A string
+     and a number look alike there: who reads it back names the columns again.
+     shown by: formats 'from-csv', 'csv-refused', 'to-csv'
 
 H-64 HOCON's '${path}' AS A RELATION. '--substitution=relation' writes
      '$"...{name}..."' where every key named holds a string, '!{ {name} }'
@@ -1142,3 +1195,69 @@ H-80 THE FAULTS OF A RELATION ARE THE FAULTS OF ITS PLACE: they are said
 
 IN EVERY PARSER since 2026-12-22. 'hwucon.from.*' writes no list relation: a list
 from another format is a list.
+
+
+18 FOLDED TABLES
+______________________________________________________________________________
+
+ELEMENTS OF ONE KIND, THEIR KEYS WRITTEN ONCE: the columns stand behind the
+key, a row holds a value for each (Frank-Rene's idea, 2026-12-23).
+
+    address [ street, house_number, zip, country ] {
+        "Heinz": [ "Normalstreet", 5,    89123, "West Carolina" ]
+        "Otto":  [ "Otherstreet",  4711, 64021, "East Cologne"  ]
+    }
+
+    person [ name, parents, profession ]: [
+        [ "Gerald", "Erwin&Marry",  "Comedian"    ]
+        [ "Claire", "Klaus&Martha", "Book Writer" ]
+    ]
+
+H-85 A FOLDED TABLE READS AS WRITTEN OUT. The first is the object
+
+         address { "Heinz" { street: "Normalstreet", house_number: 5, ... }
+                   "Otto"  { street: "Otherstreet",  ...                  } }
+
+     the second the list of three-membered objects. THE TREE KNOWS NO TABLE:
+     what asks it cannot tell which form was written, and every rule above
+     holds as for the form written out:
+       - A COLUMN IS A KEY, written as a key: in quotes where it must be, a
+         dot in a bare one a path (H-9). The name of a row too.
+       - A CELL IS ANY VALUE, relations included. '{name}' in a cell sees
+         the cells before it in its row, and what stands above (H-23).
+       - Rows, cells and columns are parted by ',' or the line's end (H-10).
+         A row may run over several lines.
+       - A table under a key that holds an object describes FURTHER MEMBERS
+         of it (H-8): a second table may add columns to the same rows.
+       - A CELL'S POSITION IS ITS OWN, as its key's: a fault points at the
+         cell, not at the column.
+     A row holds AS MANY CELLS AS THERE ARE COLUMNS. A cell that holds nothing
+     is written 'null' (H-17), and reads as null: absent and null are
+     different trees. A table has at least one column.
+     The columns state names, no types.
+     shown by: tables 'reads', 'positions', 'random'
+
+H-86 A VARIANT REACHES A CELL AS IT REACHES ANY VALUE: from outside, by the
+     names of its table, its row and its column (H-73):
+
+         @OS.WINDOWS { address { "Heinz" { zip: 1 } } }
+
+     The cell is adapted where it stands; a cell behind it that names it reads
+     the adapted value. In a section a table may be written too, and adapts
+     the cells it holds. The rows of a list have no names: a list is a value,
+     adapted as a whole.
+     BETWEEN THE BRACES OF A TABLE STAND ROWS ONLY: a section there, or in a
+     row, is a fault that names this form.
+     shown by: tables 'variants', 'random'
+
+H-87 ONE MISTAKE IN A TABLE IS ONE FAULT, and the rows behind it are read. A
+     column that is none -- stated twice, no path, 'given', 'variants' or
+     'include' without quotes -- is said once, in the head; a row whose ']' is
+     missing ends where the next begins. 'choices [ "a", "b" ]', a list whose
+     ':' was forgotten, is told so.
+     shown by: tables 'faults', 'mutated'
+
+THE REFERENCE ALONE READS TABLES (2026-12-24); the sixteen ports refuse them
+until they follow (intend/67) -- and so what 'hwucon.from.*' folded (H-88).
+The work per row is constant.
+     shown by: tables 'growth'

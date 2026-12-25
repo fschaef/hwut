@@ -1,0 +1,2 @@
+Elements of one kind -- two or more objects of two members or more, all with the same keys, no member an object, no comment inside -- are written as a folded table whatever format they came from; what is written reads back to the same tree. HOCON is written without tables.
+README of hwut/hwucon, H-88; ruled 2026-12-23 and 2026-12-24.

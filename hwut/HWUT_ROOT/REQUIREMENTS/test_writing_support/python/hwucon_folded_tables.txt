@@ -1,0 +1,2 @@
+Elements of one kind may be written as a folded table: their keys once, as columns behind the table's key, and a row of cells for each. It reads as the object of objects, or the list of objects, written out in full: the same tree, the same relations between values, every cell at its own position. The work per row is constant.
+README of hwut/hwucon, H-85; ruled 2026-12-23 and 2026-12-24.

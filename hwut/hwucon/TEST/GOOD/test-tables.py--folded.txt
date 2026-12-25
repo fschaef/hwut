@@ -1,0 +1,5 @@
+4000 trees, some with a table: True
+a table where none belongs, or none where one does: 0
+a row beyond the line's width: 0
+read back otherwise: 0
+<hwut-end>

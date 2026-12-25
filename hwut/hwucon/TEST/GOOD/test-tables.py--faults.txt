@@ -1,0 +1,314 @@
+a column twice:
+    | t [ a, a ] {
+    |   r: [ 1, 2 ]
+    |   s: [ 3, 4 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1}
+        s: {'a': 3}
+    behind: True
+    f.conf:1:8: SYNTAX: column 'a' stands twice
+
+two columns, one member:
+    | t [ a, a.b ] {
+    |   r: [ 1, 2 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1}
+    behind: True
+    f.conf:1:8: SYNTAX: column 'a.b' and column 'a' state the same member
+
+the same, the longer first:
+    | t [ a.b.c, a.b ] {
+    |   r: [ 1, 2 ]
+    | }
+    | behind: true
+    t
+        r: {'a': {'b': {'c': 1}}}
+    behind: True
+    f.conf:1:12: SYNTAX: column 'a.b' and column 'a.b.c' state the same member
+
+a column that is no path:
+    | t [ a..b, c ] {
+    |   r: [ 1, 2 ]
+    | }
+    | behind: true
+    t
+        r: {'c': 2}
+    behind: True
+    f.conf:1:5: SYNTAX: 'a..b' is no path: a name is missing beside a dot
+
+a word of the language:
+    | t [ given, b ] {
+    |   r: [ 1, 2 ]
+    | }
+    | behind: true
+    t
+        r: {'b': 2}
+    behind: True
+    f.conf:1:5: SYNTAX: 'given' is no column; a key of that name carries quotes: "given"
+
+junk behind a column:
+    | t [ a "b", c ] {
+    |   r: [ 1, 2 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1, 'c': 2}
+    behind: True
+    f.conf:1:7: SYNTAX: after a column stands ',' or the line's end, not '"'
+
+no column:
+    | t [ ] {
+    |   r: [ ]
+    | }
+    | behind: true
+    t
+        r: {}
+    behind: True
+    f.conf:1:7: SYNTAX: a table has a column
+
+the columns do not end:
+    | t [ a, b
+    | behind: true
+    f.conf:3:1: SYNTAX: unterminated columns of 't': ']' missing
+
+a cell missing:
+    | t [ a, b, c ] {
+    |   r: [ 1 ]
+    |   s: [ 2, 3, 4 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1}
+        s: {'a': 2, 'b': 3, 'c': 4}
+    behind: True
+    f.conf:2:6: SYNTAX: the row lacks 'b', 'c'; a cell that holds nothing is written 'null'
+
+cells too many:
+    | t [ a ] {
+    |   r: [ 1, 2, 3 ]
+    |   s: [ 4 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1}
+        s: {'a': 4}
+    behind: True
+    f.conf:2:11: SYNTAX: the row has more cells than the table columns (1)
+
+a cell that is no value:
+    | t [ a, b ] {
+    |   r: [ yes, 1 ]
+    |   s: [ 2, "x ]
+    |   u: [ 3, 4 ]
+    | }
+    | behind: true
+    t
+        r: {'b': 1}
+        s: {'a': 2}
+        u: {'a': 3, 'b': 4}
+    behind: True
+    f.conf:2:8: SYNTAX: 'yes' is no value here: write true
+    f.conf:3:11: SYNTAX: unterminated string
+
+a blank separates no cells:
+    | t [ a, b ] {
+    |   r: [ 1 2, 3 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1, 'b': 3}
+    behind: True
+    f.conf:2:10: SYNTAX: after a cell stands ',' or the line's end, not '2'
+
+a cell with a key:
+    | t [ a, b ] {
+    |   r: [ 1, b: 2 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1}
+    behind: True
+    f.conf:2:11: SYNTAX: a string is written in double quotes: "b: 2"
+
+a cell names one behind it:
+    | t [ a, b ] {
+    |   r: [ $"{b}", "x" ]
+    | }
+    | behind: true
+    t
+        r: {'b': 'x'}
+    behind: True
+    f.conf:2:10: SYNTAX: '{b}': no key 'b' stands above, in this file
+
+a row does not end:
+    | t [ a, b ] {
+    |   r: [ 1, 2
+    |   s: [ 3, 4 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1, 'b': 2}
+        s: {'a': 3, 'b': 4}
+    behind: True
+    f.conf:2:6: SYNTAX: unterminated row: ']' missing
+
+a row of a list does not end:
+    | t [ a ]: [
+    |   [ 1
+    |   [ 2 ]
+    | ]
+    | behind: true
+    t
+        - {'a': 1}
+        - {'a': 2}
+    behind: True
+    f.conf:2:3: SYNTAX: unterminated row: ']' missing
+
+a row before the brace:
+    | t [ a ] { r: [ 1 }
+    | behind: true
+    t
+        r: {'a': 1}
+    behind: True
+    f.conf:1:14: SYNTAX: unterminated row: ']' missing
+
+a row twice:
+    | t [ a ] {
+    |   r: [ 1 ]
+    |   r: [ 2 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1}
+    behind: True
+    f.conf:3:3: SYNTAX: duplicate key 'r'; the first stands, this one is refused
+
+a row written as an object:
+    | t [ a ] {
+    |   r { a: 1 }
+    |   s: { a: 1
+    |   }
+    |   u: [ 1 ]
+    | }
+    | behind: true
+    t
+        u: {'a': 1}
+    behind: True
+    f.conf:2:5: SYNTAX: a row of a table is written 'r: [ ... ]'
+    f.conf:3:6: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+
+a row that is a value:
+    | t [ a ] {
+    |   r: 1
+    |   s: [ 2 ]
+    | }
+    | behind: true
+    t
+        s: {'a': 2}
+    behind: True
+    f.conf:2:6: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+
+the same in a list:
+    | t [ a ]: [
+    |   { a: 1 }
+    |   1
+    |   [ 2 ]
+    | ]
+    | behind: true
+    t
+        - {'a': 2}
+    behind: True
+    f.conf:2:3: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+    f.conf:3:3: SYNTAX: a row of a table is written '[ ... ]', a cell per column
+
+junk behind a row:
+    | t [ a ]: [
+    |   [ 1 ] 5
+    |   [ 2 ]
+    | ]
+    | behind: true
+    t
+        - {'a': 1}
+        - {'a': 2}
+    behind: True
+    f.conf:2:9: SYNTAX: after a row stands ',' or the line's end, not '5'
+
+a section between the rows:
+    | t [ a ] {
+    |   r: [ 1 ]
+    |   @OS.WINDOWS { r {
+    |     a: 2 } }
+    |   s: [ 3 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1}
+        s: {'a': 3}
+    behind: True
+    f.conf:3:3: SYNTAX: a table holds rows only; a variant adapts a cell from outside: '@OS.WINDOWS { <table> { <row> { <column>: ... } } }'
+
+a section in a row:
+    | t [ a ] {
+    |   r: [ @OS.WINDOWS { a: 1 } ]
+    | }
+    | behind: true
+    t
+        r: {}
+    behind: True
+    f.conf:2:8: SYNTAX: a table holds rows only; a variant adapts a cell from outside: '@OS.WINDOWS { <table> { <row> { <column>: ... } } }'
+
+a section in a list of rows:
+    | t [ a ]: [
+    |   @OS.WINDOWS { a: 1 }
+    |   [ 1 ]
+    | ]
+    | behind: true
+    t
+        - {'a': 1}
+    behind: True
+    f.conf:2:3: SYNTAX: a table holds rows only; a variant adapts the list of rows from outside, as a whole: '@OS.WINDOWS { <table> [ ... ]: [ ... ] }'
+
+a value stands under the name:
+    | t: 1
+    | t [ a ] {
+    |   r: [ 1 ]
+    | }
+    | behind: true
+    t: 1
+    behind: True
+    f.conf:2:1: SYNTAX: duplicate key 't'; the first stands, this one is refused
+
+the ':' of a list forgotten:
+    | choices [ "a", "b" ]
+    | behind: true
+    behind: True
+    f.conf:1:21: SYNTAX: behind the columns of 'choices' stand its rows, '{' or ': ['; a list is written 'choices: [ ... ]'
+
+the ':' before rows forgotten:
+    | t [ a ] [ [ 1 ] ]
+    | behind: true
+    behind: True
+    f.conf:1:9: SYNTAX: behind the columns of 't' stand its rows, '{' or ': ['; a list is written 't: [ ... ]'
+
+'given' is no table:
+    | given [ a ]
+    | behind: true
+    behind: True
+    f.conf:1:7: SYNTAX: '[' cannot stand in a bare key: a key with it carries quotes: "given [ a ]"
+
+a no-break space:
+    | t [ a, b ] {
+    |   r: [ 1, 2 ]
+    | }
+    | behind: true
+    t
+        r: {'a': 1, 'b': 2}
+    behind: True
+    f.conf:1:2: SYNTAX: U+00A0 cannot stand outside quotes and comments: a blank is a space or a tab
+    f.conf:2:10: SYNTAX: U+00A0 cannot stand outside quotes and comments: a blank is a space or a tab
+
+<hwut-end>

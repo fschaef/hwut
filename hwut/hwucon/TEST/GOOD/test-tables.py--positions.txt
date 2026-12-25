@@ -1,0 +1,27 @@
+  1 | address [ street, house_number, zip, country ] {
+  2 |     "Heinz": [ "Normalstreet", 5,    89123, "West Carolina" ]
+  3 |     "Otto":  [ "Otherstreet",  4711, 64021, "East Cologne"  ]
+  4 | }
+  5 | p [ a, b ]: [
+  6 |     [ 1,
+  7 |       "ü" ], [ 3, 4 ]
+  8 | ]
+address at 1:1, its value at 1:49
+    Heinz at 2:5, its value at 2:15
+        street at 2:16, its value at 2:16
+        house_number at 2:32, its value at 2:32
+        zip at 2:38, its value at 2:38
+        country at 2:45, its value at 2:45
+    Otto at 3:5, its value at 3:15
+        street at 3:16, its value at 3:16
+        house_number at 3:32, its value at 3:32
+        zip at 3:38, its value at 3:38
+        country at 3:45, its value at 3:45
+p at 5:1, its value at 5:13
+    [0] at 6:6
+        a at 6:7, its value at 6:7
+        b at 7:7, its value at 7:7
+    [1] at 7:15
+        a at 7:16, its value at 7:16
+        b at 7:19, its value at 7:19
+<hwut-end>

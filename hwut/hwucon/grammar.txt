@@ -59,6 +59,7 @@ ______________________________________________________________________________
 
     entry       = key  gap  ":"  gap  value
                 | key  gap  [ ":"  gap ]  object
+                | folded-table
                 | given-block
                 | variant-section
                 | declaration
@@ -84,6 +85,23 @@ ______________________________________________________________________________
     -- A BARE KEY WITH A DOT IS A PATH: 'a.b: 1' states the member 'b' of
     -- 'a'. A quoted key is one key, dots and all.
 
+    folded-table = key  gap  columns  gap  [ ":"  gap ]  named-rows
+                 | key  gap  columns  gap    ":"  gap    listed-rows
+    columns     = "["  filler  key  { gap separator filler key }  filler  "]"
+    named-rows  = "{"  filler  [ named-row  { gap separator filler named-row } ]
+                  filler  "}"
+    listed-rows = "["  filler  [ row  { gap separator filler row } ]
+                  filler  "]"
+    named-row   = key  gap  ":"  gap  row
+    row         = "["  filler  cell  { gap separator filler cell }  filler  "]"
+    cell        = value
+
+    -- A FOLDED TABLE (README H-85 .. H-87): as many cells in a row as there
+    -- are columns. 'given', 'variants' and 'include' name no column, and
+    -- 'given' and 'variants' no table; in quotes they do. No column is
+    -- another one, nor leads to it ('a' and 'a.b'). No variant-section
+    -- stands between rows or cells.
+
     given-block = "given"  gap  [ ":"  gap ]  object
                   | "given."  path  gap  ":"  gap  value
 
@@ -103,7 +121,8 @@ ______________________________________________________________________________
 
     -- An entry may be a VARIANT SECTION (README H-70 .. H-74). '@' is no
     -- key-char: no key begins with it. Inside a section's object, an
-    -- entry is key ":" value, key object, or a variant-section, the key
+    -- entry is key ":" value, key object, folded-table, or a
+    -- variant-section, the key
     -- one name: no path, no given-block; every key one its object
     -- states, of the same kind, an object adapting the members it names
     -- (README H-73). The declaration stands once, at

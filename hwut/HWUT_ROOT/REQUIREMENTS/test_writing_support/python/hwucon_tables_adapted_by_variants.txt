@@ -1,0 +1,2 @@
+A variant reaches a cell of a folded table as it reaches any value: from outside, by the names of table, row and column. A cell that names an adapted cell reads the adapted value. A section between the rows, or in one, is a fault that names this form.
+README of hwut/hwucon, H-86; ruled 2026-12-23 and 2026-12-24.

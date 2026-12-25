@@ -1,0 +1,32 @@
+rows:
+##! point-cloud constraint={abs(y - z) < 0.05 * z + 1}
+1000 5775.0 5775.0
+1500 5775.0 5775.0
+2000 5775.0 5775.0
+####
+rows in a list:
+##! point-cloud constraint={abs(y - z) < 0.05 * z + 1}
+1000 3577.0 3577.0
+1500 3577.0 3577.0
+2000 3577.0 3577.0
+####
+tables:
+##! point-cloud constraint={abs(y - z) < 0.05 * z + 1}
+200 8966.0 8966.0
+300 8966.0 8966.0
+400 8966.0 8966.0
+####
+columns:
+##! point-cloud constraint={abs(y - z) < 0.05 * z + 1}
+50 1966.0 1966.0
+75 1966.0 1966.0
+100 1966.0 1966.0
+####
+rows adapted:
+##! point-cloud constraint={abs(y - z) < 0.05 * z + 1}
+200 22439.0 22439.0
+300 22439.0 22439.0
+400 22439.0 22439.0
+####
+20 000 rows within 30 s; faults: 0
+<hwut-end>

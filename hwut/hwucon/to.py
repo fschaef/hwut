@@ -3,7 +3,7 @@ ______________________________________________________________________________
 
 PURPOSE: THE COOKED TREE WRITTEN IN ANOTHER FORMAT -- the writers behind
          'hwucon.to.json', 'hwucon.to.toml', 'hwucon.to.xml' and
-         'hwucon.to.hocon' (README section 15).
+         'hwucon.to.hocon' and 'hwucon.to.csv' (README section 15).
 
 Each writer takes the plain tree of 'plain.cooked' and the options of the
 command line and returns the text. What the format cannot hold raises
@@ -23,10 +23,12 @@ so each is an element --
 and 'hwucon.from.xml' reads exactly this document back.
 ______________________________________________________________________________
 """
+import csv
+import io
 import json
 import re
 
-from .plain import Refused, path_text, written
+from .plain import Obj, Refused, key_text, path_text, scalar_text, written
 
 #  WHAT A DOUBLE HOLDS EXACTLY: the integers JSON's readers agree on.
 _DOUBLE_EXACT   = 2**53
@@ -238,13 +240,101 @@ def _xml_value(head, tail, value, option, path, lead, line_list):
 def hocon_text(tree, option):
     """RETURN: str, 'tree' as a HOCON document. A cooked HWUCON text IS
     HOCON but for the control characters HWUCON has no escape for: they are
-    written '\\uXXXX' here."""
+    written '\\uXXXX' here. HOCON knows no folded table: none is written."""
     del option
     return _HOCON_CONTROL_RE.sub(lambda m: "\\u%04X" % ord(m.group()),
-                                 written(tree))
+                                 written(tree, fold_f=False))
 
 
 _HOCON_CONTROL_RE = re.compile("[\x00-\x08\x0B-\x1F\x7F-\x9F]")
 
+
+# ------------------------------------------------------------------------ csv
+
+DELIMITER_DB = {None: ",", "comma": ",", "semicolon": ";", "tab": "\t"}
+
+
+def csv_text(tree, option):
+    """
+    RETURN: str, the one table of 'tree' as a CSV document: its keys in the
+            first line, an element a line.
+    RAISES: Refused, for a tree that holds no table or several, for elements
+            that differ in their keys, for a cell that is a list, an object
+            or null.
+    """
+    key, value  = _csv_table(tree, option)
+    named_f     = isinstance(value, dict)
+    row_list    = list(value.values()) if named_f else value
+    column_list = list(row_list[0])
+    if named_f:
+        if option.row_name is None:
+            raise Refused(
+                "%s: its elements have names (%s, ...), and CSV has columns "
+                "only" % (key_text(key), key_text(next(iter(value)))),
+                "'--row-name=<column>' writes them into a column of that name")
+        if option.row_name in column_list:
+            raise Refused("%s: the elements state a '%s' already"
+                          % (key_text(key), option.row_name),
+                          "'--row-name=<column>' takes another name")
+    name_list = list(value) if named_f else range(len(value))
+    result    = io.StringIO()
+    writer    = csv.writer(result, delimiter=DELIMITER_DB[option.delimiter],
+                           lineterminator="\n")
+    writer.writerow([option.row_name] * named_f + column_list)
+    for name, row in zip(name_list, row_list):
+        writer.writerow([name] * named_f
+                        + [_csv_cell(row[column], option, (key, name, column))
+                           for column in column_list])
+    return result.getvalue()
+
+
+def _csv_table(tree, option):
+    """RETURN: (str, object), the key '--root' names, or the only one, and
+    what it holds: elements of one kind.
+    RAISES: Refused, it holds none."""
+    if option.root is None and len(tree) != 1:
+        raise Refused(
+            "the text states %i keys: a CSV document is one table" % len(tree),
+            "'--root=<key>' names the one to write")
+    key = next(iter(tree)) if option.root is None else option.root
+    if key not in tree:
+        raise Refused("no key %s stands in the text" % key_text(key))
+    value    = tree[key]
+    row_list = list(value.values()) if isinstance(value, dict) else \
+               value if isinstance(value, list) else []
+    if not row_list or not all(isinstance(row, Obj) and row for row in row_list):
+        raise Refused("%s is no table: it holds something else than objects "
+                      "of one kind" % key_text(key))
+    for i, row in enumerate(row_list):
+        name = list(value)[i] if isinstance(value, dict) else i
+        lack = [c for c in row_list[0] if c not in row]
+        more = [c for c in row if c not in row_list[0]]
+        if lack or more:
+            raise Refused(
+                "%s %s '%s' where the first element does%s: a table has the "
+                "same keys in every element"
+                % (path_text((key, name)), "lacks" if lack else "states",
+                   (lack or more)[0], "" if lack else " not"))
+    return key, value
+
+
+def _csv_cell(value, option, path):
+    """RETURN: str, the scalar as a CSV cell: a string as it is, any other as
+    HWUCON states it.
+    RAISES: Refused, for what a cell cannot hold."""
+    if isinstance(value, (dict, list)):
+        raise Refused("%s holds %s: a cell of CSV holds one value"
+                      % (path_text(path),
+                         "a list" if isinstance(value, list) else "an object"))
+    if value is None:
+        if option.null == "empty": return ""
+        if option.null != "string":
+            raise Refused("%s holds null: CSV has no value for nothing"
+                          % path_text(path),
+                          "'--null=empty' leaves the cell empty, "
+                          "'--null=string' writes \"null\"")
+    return value if isinstance(value, str) else scalar_text(value)
+
+
 WRITER_DB = {"json": json_text, "toml": toml_text, "xml": xml_text,
-             "hocon": hocon_text}
+             "hocon": hocon_text, "csv": csv_text}

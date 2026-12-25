@@ -1,9 +1,10 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: A JSON, TOML OR XML DOCUMENT READ INTO THE PLAIN TREE -- the
-         readers behind 'hwucon.from.json', 'hwucon.from.toml' and
-         'hwucon.from.xml' (README section 15); 'hocon.py' reads HOCON.
+PURPOSE: A JSON, TOML, XML OR CSV DOCUMENT READ INTO THE PLAIN TREE -- the
+         readers behind 'hwucon.from.json', 'hwucon.from.toml',
+         'hwucon.from.xml' and 'hwucon.from.csv' (README section 15);
+         'hocon.py' reads HOCON.
 
 Each reader takes the text, the file's name for its messages and the
 options of the command line, and returns
@@ -17,13 +18,18 @@ A reader refuses; it never guesses. 'hwucon.from.xml' reads the document
 shape has no one tree.
 ______________________________________________________________________________
 """
+import csv
 import datetime
+import io
 import json
 import math
+import re
 import tomllib
 import xml.etree.ElementTree as ElementTree
 
-from .plain import Obj, Refused, INT64_MIN, INT64_MAX, RANGE_TEXT, path_text
+from .plain import (Obj, Refused, Table, INT64_MIN, INT64_MAX, RANGE_TEXT,
+                    key_text, path_text)
+from .to    import DELIMITER_DB
 
 
 class _Reading:
@@ -204,4 +210,99 @@ def _xml_value(element, reading, path):
     return None
 
 
-READER_DB = {"json": json_tree, "toml": toml_tree, "xml": xml_tree}
+#  WHAT A CELL OF A COLUMN WITH A TYPE MUST BE: (the pattern, its reading,
+#  its name). The caller names the type; nothing is guessed.
+_CELL_TYPE_DB = {
+    "integer": (re.compile(r"[+-]?[0-9]+\Z"), int, "integer"),
+    "float":   (re.compile(r"[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?\Z"),
+                float, "float"),
+    "boolean": (re.compile(r"(true|false)\Z"), lambda text: text == "true",
+                "'true' or 'false'"),
+}
+
+
+def csv_tree(text, file, option):
+    """RETURN: as the module's head says, for a CSV document: a 'Table' under
+    the key '--root' names, the first line its columns.
+
+    A CELL IS TEXT, unless the caller names its column (ruled 2026-12-23):
+    '01067' stays "01067". Nothing is guessed."""
+    reading   = _Reading(file, option)
+    reader    = csv.reader(io.StringIO(text, newline=""), strict=True,
+                           delimiter=DELIMITER_DB[option.delimiter])
+    line_list = []                          # (line it begins on, its cells)
+    try:
+        begin = 1
+        for cell_list in reader:
+            line_list.append((begin, cell_list or [""]))
+            begin = reader.line_num + 1
+    except csv.Error as error:
+        reading.refuse("%i: no CSV: %s" % (reader.line_num, error))
+        return reading.result(None)
+    if not line_list:
+        reading.refuse("the document is empty: its first line names the "
+                       "columns")
+        return reading.result(None)
+    head    = line_list[0][1]
+    type_db = _csv_type_db(head, reading)
+    for i, name in enumerate(head):
+        if name in head[:i]:
+            reading.refuse("1: the column \"%s\" is stated twice: a HWUCON "
+                           "member stands once" % name)
+    if len(head) == 1 and (";" in head[0] or "\t" in head[0]):
+        option.warning_list = [
+            "%s: one column, %s: '--delimiter=semicolon' or '=tab' parts the "
+            "cells there" % (file, key_text(head[0]))]
+    row_list = []
+    for line, cell_list in line_list[1:]:
+        if len(cell_list) != len(head):
+            reading.refuse("%i: cells: %i; columns the first line names: %i"
+                           % (line, len(cell_list), len(head)),
+                           None if option.delimiter or len(head) > 1 else
+                           "'--delimiter=semicolon' or '=tab' parts the cells "
+                           "there")
+            continue
+        row_list.append(Obj(
+            (name, _csv_value(cell, type_db.get(name), reading, line, name))
+            for name, cell in zip(head, cell_list)))
+    if option.root is None:
+        reading.refuse("a CSV document is a table without a name: a HWUCON "
+                       "text is a set of keys",
+                       "'--root=<key>' writes it under that key")
+    return reading.result(Obj({option.root: Table(row_list, head)}))
+
+
+def _csv_type_db(head, reading):
+    """RETURN: dict[str, str], column -> 'integer', 'float' or 'boolean', as
+    the command line names them; what it names and 'head' lacks, or names
+    twice, is refused."""
+    result = {}
+    for kind in _CELL_TYPE_DB:
+        for name_text in getattr(reading.option, kind) or ():
+            for name in name_text.split(","):
+                if name not in head:
+                    reading.refuse("'--%s=%s': the columns are %s" % (
+                        kind, name, ", ".join(map(key_text, head))))
+                elif result.get(name, kind) != kind:
+                    reading.refuse("'--%s=%s': the column is named '--%s' too"
+                                   % (kind, name, result[name]))
+                result.setdefault(name, kind)
+    return result
+
+
+def _csv_value(cell, kind, reading, line, name):
+    """RETURN: object, the cell as HWUCON holds it: a string, or what 'kind'
+    makes of it; None where it is empty and '--empty=null' says so, or where
+    it was refused."""
+    if kind is None: return cell
+    if cell == "" and reading.option.empty == "null": return None
+    pattern, value_of, what = _CELL_TYPE_DB[kind]
+    if pattern.match(cell): return reading.number(value_of(cell), (name,))
+    reading.refuse("%i: %s holds \"%s\", no %s" % (line, key_text(name), cell, what),
+                   "'--empty=null' writes an empty cell of such a column as "
+                   "null" if cell == "" else None)
+    return None
+
+
+READER_DB = {"json": json_tree, "toml": toml_tree, "xml": xml_tree,
+             "csv": csv_tree}

@@ -1,0 +1,46 @@
+$ hwucon.to.csv t.conf
+    stderr: error: t.conf: the text states 7 keys: a CSV document is one table
+    stderr:        => '--root=<key>' names the one to write
+    [exit 1]
+$ hwucon.to.csv --root=person t.conf
+    name,age,ok,ratio,note
+    Gerald,41,true,0.5,"a, b"
+    Claire,42,false,1.0,"say ""x""
+    and y"
+    [exit 0]
+$ hwucon.to.csv --root=address t.conf
+    stderr: error: t.conf: address: its elements have names (Heinz, ...), and CSV has columns only
+    stderr:        => '--row-name=<column>' writes them into a column of that name
+    [exit 1]
+$ hwucon.to.csv --root=address --row-name=who t.conf
+    stderr: error: t.conf: address.Otto.zip holds null: CSV has no value for nothing
+    stderr:        => '--null=empty' leaves the cell empty, '--null=string' writes "null"
+    [exit 1]
+$ hwucon.to.csv --root=address --row-name=who --null=empty --delimiter=semicolon t.conf
+    who;zip;city
+    Heinz;01067;Ulm
+    Otto;;Bonn
+    [exit 0]
+$ hwucon.to.csv --root=address --row-name=zip --null=string t.conf
+    stderr: error: t.conf: address: the elements state a 'zip' already
+    stderr:        => '--row-name=<column>' takes another name
+    [exit 1]
+$ hwucon.to.csv --root=gap t.conf
+    stderr: error: t.conf: gap[1] lacks 'b' where the first element does: a table has the same keys in every element
+    [exit 1]
+$ hwucon.to.csv --root=more t.conf
+    stderr: error: t.conf: more[1] states 'b' where the first element does not: a table has the same keys in every element
+    [exit 1]
+$ hwucon.to.csv --root=lists t.conf
+    stderr: error: t.conf: lists[0].a holds a list: a cell of CSV holds one value
+    [exit 1]
+$ hwucon.to.csv --root=plain t.conf
+    stderr: error: t.conf: plain is no table: it holds something else than objects of one kind
+    [exit 1]
+$ hwucon.to.csv --root=none t.conf
+    stderr: error: t.conf: none is no table: it holds something else than objects of one kind
+    [exit 1]
+$ hwucon.to.csv --root=nowhere t.conf
+    stderr: error: t.conf: no key nowhere stands in the text
+    [exit 1]
+<hwut-end>

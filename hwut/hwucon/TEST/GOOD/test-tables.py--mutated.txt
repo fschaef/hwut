@@ -1,0 +1,3 @@
+2000 texts; some faulty: True
+hang: 0, raised: 0, other faults for a variant: 0
+<hwut-end>

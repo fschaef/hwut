@@ -2,7 +2,7 @@
 ______________________________________________________________________________
 
 PURPOSE: THE COMMAND LINE of 'hwucon.to.<name>' and 'hwucon.from.<name>',
-         <name> one of json, toml, xml, hocon (README section 15).
+         <name> one of json, toml, xml, hocon, csv (README section 15).
 
     hwucon.to.<name>   [options] [<file>] [-o <file>]   HWUCON -> <name>
     hwucon.from.<name> [options] [<file>] [-o <file>]   <name> -> HWUCON
@@ -22,6 +22,7 @@ written to the standard output, or to the file '-o' names.
 'given' gone. 'from' writes values, and under 'hwucon.from.hocon
 --substitution=relation' templates and expressions; what it writes reads
 back, through the parser, to the same tree -- checked on every run.
+Elements of one kind it writes as a folded table (README section 18).
 ______________________________________________________________________________
 """
 import argparse
@@ -33,12 +34,12 @@ from .to     import WRITER_DB
 from .from_  import READER_DB
 from .hocon  import hocon_tree
 
-NAME_TUPLE = ("json", "toml", "xml", "hocon")
+NAME_TUPLE = ("json", "toml", "xml", "hocon", "csv")
 
 #  THE OPTIONS, each where the construct it answers can occur:
-#  (direction, names) -> (flag, choices | None, help)
+#  (direction | None for both, names) -> (flag, choices | None, help)
 _OPTION_LIST = [
-    ("to",   ("json", "toml", "xml", "hocon"),
+    ("to",   ("json", "toml", "xml", "hocon", "csv"),
      "--variant", None,
      "<NAMESPACE>.<NAME>: a variant the text is read for, one per namespace, given once per variant -- its '@<NAMESPACE>.<NAME> { }' sections apply, every other disappears; 'none': every section disappears"),
     ("to",   ("json",),
@@ -47,19 +48,43 @@ _OPTION_LIST = [
     ("to",   ("toml",),
      "--null", ("omit", "string"),
      "a null: its entry left out, or written \"null\""),
+    ("to",   ("csv",),
+     "--null", ("empty", "string"),
+     "a null: its cell left empty, or written \"null\""),
+    ("to",   ("csv",),
+     "--root", None,
+     "the key whose table is written, where the text states several"),
+    ("to",   ("csv",),
+     "--row-name", None,
+     "elements that have names: the column the names are written into"),
+    (None,   ("csv",),
+     "--delimiter", ("comma", "semicolon", "tab"),
+     "what parts the cells of a line (default: comma)"),
+    ("from", ("csv",),
+     "--integer", None,
+     "<column>[,<column>]...: its cells are integers; the cells of a column no option names are strings"),
+    ("from", ("csv",),
+     "--float", None,
+     "<column>[,<column>]...: its cells are floats"),
+    ("from", ("csv",),
+     "--boolean", None,
+     "<column>[,<column>]...: its cells are 'true' or 'false'"),
+    ("from", ("csv",),
+     "--empty", ("null",),
+     "an empty cell of a column with a type: written null"),
     ("to",   ("xml",),
      "--unwritable", ("drop", "mark"),
      "a character XML 1.0 does not admit: left out, or written U+FFFD"),
-    ("from", ("json", "hocon"),
+    ("from", ("json", "hocon", "csv"),
      "--big-integer", ("float", "string"),
      "an integer beyond 64 bits: written as a float, or as a string"),
-    ("from", ("json", "toml", "xml", "hocon"),
+    ("from", ("json", "toml", "xml", "hocon", "csv"),
      "--non-finite", ("null", "string"),
      "inf, -inf, nan: written null, or as a string"),
     ("from", ("json", "hocon"),
      "--duplicate", None,
      "a key stated twice: which statement holds"),
-    ("from", ("json", "hocon"),
+    ("from", ("json", "hocon", "csv"),
      "--root", None,
      "a document that is no object: the key it is written under"),
     ("from", ("toml",),
@@ -77,10 +102,10 @@ _OPTION_LIST = [
     ("from", ("hocon",),
      "--append", ("value",),
      "'key += item': the list written as it ends up"),
-    ("from", ("json", "toml", "xml", "hocon"),
+    ("from", ("json", "toml", "xml", "hocon", "csv"),
      "--control", ("drop", "keep"),
      "a control character in a string: left out, or written as it is"),
-    ("from", ("json", "toml", "xml", "hocon"),
+    ("from", ("json", "toml", "xml", "hocon", "csv"),
      "--key", None,
      "<old>=<new>: the empty key, which HWUCON cannot state, written under another name; may be given more than once"),
 ]
@@ -99,9 +124,13 @@ def parser_of(direction, name):
     parser.add_argument("file", nargs="?", help="the text to read (default: the standard input)")
     parser.add_argument("-o", "--output", metavar="<file>", help="where the result is written (default: the standard output)")
     for d, name_tuple, flag, choice_tuple, help_text in _OPTION_LIST:
-        if d != direction or name not in name_tuple: continue
+        if d not in (direction, None) or name not in name_tuple: continue
         if flag == "--key":
             parser.add_argument(flag, action="append", default=[], metavar="<old>=<new>", help=help_text)
+        elif flag in ("--integer", "--float", "--boolean"):
+            parser.add_argument(flag, action="append", metavar="<column>,...", help=help_text)
+        elif flag == "--row-name":
+            parser.add_argument(flag, metavar="<column>", help=help_text)
         elif flag == "--variant":
             parser.add_argument(flag, action="append", default=None, metavar="<NAMESPACE>.<NAME>|none", help=help_text)
         elif flag == "--duplicate":

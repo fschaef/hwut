@@ -1,0 +1,2 @@
+The elements of one key, all with the same keys, are written as a CSV document; names of elements go into a column the caller names. A null, a list, an object, a key that is missing is refused, naming the option that helps where one does.
+README of hwut/hwucon, H-89; 2026-12-24.

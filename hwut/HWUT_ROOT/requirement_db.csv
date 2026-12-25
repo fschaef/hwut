@@ -2352,5 +2352,11 @@ HWUT-2356 ; services.lib.tools.probe
 HWUT-2357 ; engine.orchestrator.run.silent_is_no_source
 HWUT-2358 ; services.sanitize.revision_system
 HWUT-2359 ; auxiliary.revision_system_adapter
+HWUT-2370 ; test_writing_support.python.hwucon_folded_tables
+HWUT-2371 ; test_writing_support.python.hwucon_table_faults
+HWUT-2372 ; test_writing_support.python.hwucon_tables_adapted_by_variants
+HWUT-2373 ; test_writing_support.python.hwucon_from_csv
+HWUT-2374 ; test_writing_support.python.hwucon_to_csv
+HWUT-2375 ; test_writing_support.python.hwucon_written_folded
 HWUT-2380 ; engine.bookkeeper.verdict_names_variant
 HWUT-2381 ; engine.bookkeeper.verdict_twice

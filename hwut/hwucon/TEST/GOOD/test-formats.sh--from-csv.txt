@@ -1,0 +1,52 @@
+$ hwucon.from.csv --root=place a.csv
+    place [ id, zip, name, "x.y" ]: [
+        [ "1",  "01067", "Dresden, Mitte",          ""  ]
+        [ "-2", "",      "two\nlines, a \"quote\"", "z" ]
+    ]
+    [exit 0]
+$ hwucon.from.csv --root=place --integer=id,zip --empty=null a.csv
+    place [ id, zip, name, "x.y" ]: [
+        [ 1,  1067, "Dresden, Mitte",          ""  ]
+        [ -2, null, "two\nlines, a \"quote\"", "z" ]
+    ]
+    [exit 0]
+$ hwucon.from.csv --root=t --delimiter=semicolon --integer=n --float=f --boolean=ok b.csv
+    t [ n, f, ok ]: [
+        [ 1, 0.5,    true  ]
+        [ 2, 1000.0, false ]
+    ]
+    [exit 0]
+$ hwucon.from.csv --root=t --key =between c.csv
+    t [ a, between, b ]: [
+        [ "1", "2", "3" ]
+    ]
+    [exit 0]
+$ hwucon.from.csv --root=t b.csv
+    t [ "n;f;ok" ]: [
+        [ "1;.5;true"   ]
+        [ "2;1e3;false" ]
+    ]
+    stderr: warning: b.csv: one column, "n;f;ok": '--delimiter=semicolon' or '=tab' parts the cells there
+    [exit 0]
+$ hwucon.from.csv --root=t head.csv
+    t [ a, b ]: [
+    ]
+    [exit 0]
+$ hwucon.from.csv --root=t one.csv
+    t [ a ]: [
+        [ "1" ]
+        [ ""  ]
+    ]
+    [exit 0]
+$ hwucon.from.csv --root=t --delimiter=tab tab.csv
+    t [ a, b ]: [
+        [ "1", "2" ]
+    ]
+    [exit 0]
+$ hwucon.to.csv a.conf
+    id,zip,name,x.y
+    1,01067,"Dresden, Mitte",
+    -2,,"two
+    lines, a ""quote""",z
+    [exit 0]
+<hwut-end>

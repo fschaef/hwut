@@ -1,0 +1,31 @@
+$ hwucon.from.csv a.csv
+    stderr: error: a.csv: 3: cells: 1; columns the first line names: 2
+    stderr: error: a.csv: a CSV document is a table without a name: a HWUCON text is a set of keys
+    stderr:        => '--root=<key>' writes it under that key
+    [exit 1]
+$ hwucon.from.csv --root=t --integer=id,zip,size --float=id a.csv
+    stderr: error: a.csv: '--integer=size': the columns are id, zip
+    stderr: error: a.csv: '--float=id': the column is named '--integer' too
+    stderr: error: a.csv: 3: cells: 1; columns the first line names: 2
+    stderr: error: a.csv: 4: zip holds "x", no integer
+    stderr: error: a.csv: 5: id holds "", no integer
+    stderr:        => '--empty=null' writes an empty cell of such a column as null
+    [exit 1]
+$ hwucon.from.csv --root=t head.csv
+    stderr: error: head.csv: 1: the column "a" is stated twice: a HWUCON member stands once
+    [exit 1]
+$ hwucon.from.csv --root=t semicolon.csv
+    stderr: error: semicolon.csv: 2: cells: 2; columns the first line names: 1
+    stderr:        => '--delimiter=semicolon' or '=tab' parts the cells there
+    [exit 1]
+$ hwucon.from.csv --root=t open.csv
+    stderr: error: open.csv: 2: no CSV: unexpected end of data
+    [exit 1]
+$ hwucon.from.csv --root=t --integer=n big.csv
+    stderr: error: big.csv: n holds 99999999999999999999: beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
+    stderr:        => '--big-integer=float' writes 1e+20, '--big-integer=string' writes "99999999999999999999"
+    [exit 1]
+$ hwucon.from.csv --root=t empty.csv
+    stderr: error: empty.csv: the document is empty: its first line names the columns
+    [exit 1]
+<hwut-end>

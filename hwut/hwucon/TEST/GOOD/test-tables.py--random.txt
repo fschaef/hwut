@@ -1,0 +1,4 @@
+2000 tables, each read for none, OS.A, OS.B
+some without a fault: True; some adapted: True
+different: 0
+<hwut-end>

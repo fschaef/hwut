@@ -1,0 +1,129 @@
+a cell adapted from outside; the cell behind it reads it:
+    | tool [ exe, call ] {
+    |     cc: [ "gcc", $"{exe} -c" ]
+    |     ld: [ "ld",  $"{exe} -o" ]
+    | }
+    | @OS.WINDOWS { tool { cc { exe: $"{exe}.exe" } } }
+  read for none; applied: none
+    tool
+        cc: {'exe': 'gcc', 'call': 'gcc -c'}
+        ld: {'exe': 'ld', 'call': 'ld -o'}
+  read for OS.WINDOWS; applied: OS.WINDOWS
+    tool
+        cc: {'exe': 'gcc.exe', 'call': 'gcc.exe -c'}
+        ld: {'exe': 'ld', 'call': 'ld -o'}
+  read for OS.WINDOWS, T.TCP; applied: OS.WINDOWS
+    tool
+        cc: {'exe': 'gcc.exe', 'call': 'gcc.exe -c'}
+        ld: {'exe': 'ld', 'call': 'ld -o'}
+
+the section stands above the table:
+    | @OS.WINDOWS { tool { cc { exe: "cl" } } }
+    | tool [ exe, call ] {
+    |     cc: [ "gcc", $"{exe} -c" ]
+    | }
+  read for none; applied: none
+    tool
+        cc: {'exe': 'gcc', 'call': 'gcc -c'}
+  read for OS.WINDOWS; applied: OS.WINDOWS
+    tool
+        cc: {'exe': 'cl', 'call': 'cl -c'}
+  read for OS.WINDOWS, T.TCP; applied: OS.WINDOWS
+    tool
+        cc: {'exe': 'cl', 'call': 'cl -c'}
+
+the section is itself a table:
+    | tool [ exe, n ] {
+    |     cc: [ "gcc", 1 ]
+    |     ld: [ "ld",  2 ]
+    | }
+    | @OS.WINDOWS { tool [ exe ] {
+    |     cc: [ "cl" ]
+    |     ld: [ $"{exe}.exe" ]
+    | } }
+  read for none; applied: none
+    tool
+        cc: {'exe': 'gcc', 'n': 1}
+        ld: {'exe': 'ld', 'n': 2}
+  read for OS.WINDOWS; applied: OS.WINDOWS
+    tool
+        cc: {'exe': 'cl', 'n': 1}
+        ld: {'exe': 'ld.exe', 'n': 2}
+  read for OS.WINDOWS, T.TCP; applied: OS.WINDOWS
+    tool
+        cc: {'exe': 'cl', 'n': 1}
+        ld: {'exe': 'ld.exe', 'n': 2}
+
+sections in sections: the deepest wins:
+    | tool [ exe, n ] { cc: [ "gcc", 1 ] }
+    | @OS.WINDOWS { tool { cc { exe: "cl", n: 2 } }
+    |               @T.TCP { tool { cc { n: 3 } } } }
+  read for none; applied: none
+    tool
+        cc: {'exe': 'gcc', 'n': 1}
+  read for OS.WINDOWS; applied: OS.WINDOWS
+    tool
+        cc: {'exe': 'cl', 'n': 2}
+  read for OS.WINDOWS, T.TCP; applied: OS.WINDOWS, T.TCP
+    tool
+        cc: {'exe': 'cl', 'n': 3}
+
+rows in a list are a value: adapted as a whole:
+    | p [ a, b ]: [ [ 1, 2 ], [ 3, 4 ] ]
+    | @OS.WINDOWS { p [ a, b ]: [ [ 5, 6 ] ] }
+  read for none; applied: none
+    p
+        - {'a': 1, 'b': 2}
+        - {'a': 3, 'b': 4}
+  read for OS.WINDOWS; applied: OS.WINDOWS
+    p
+        - {'a': 5, 'b': 6}
+  read for OS.WINDOWS, T.TCP; applied: OS.WINDOWS
+    p
+        - {'a': 5, 'b': 6}
+
+a section in a cell's own object:
+    | t [ a, sub ] {
+    |     r: [ 1, { x: 1
+    |               @OS.WINDOWS { x: 2 } } ]
+    | }
+  read for none; applied: none
+    t
+        r: {'a': 1, 'sub': {'x': 1}}
+  read for OS.WINDOWS; applied: OS.WINDOWS
+    t
+        r: {'a': 1, 'sub': {'x': 2}}
+  read for OS.WINDOWS, T.TCP; applied: OS.WINDOWS
+    t
+        r: {'a': 1, 'sub': {'x': 2}}
+
+what the table does not state is adapted by none:
+    | t [ a ] { r: [ 1 ] }
+    | @OS.WINDOWS { t { r { b: 1 }, s { a: 1 } } }
+  read for none; applied: none
+    t
+        r: {'a': 1}
+  read for OS.WINDOWS; applied: OS.WINDOWS
+    t
+        r: {'a': 1}
+  read for OS.WINDOWS, T.TCP; applied: OS.WINDOWS
+    t
+        r: {'a': 1}
+  f.conf:3:23: SYNTAX: 'b': the object states no 'b'; a variant adapts what stands
+  f.conf:3:31: SYNTAX: 's': the object states no 's'; a variant adapts what stands
+
+a cell is a value, and stays one:
+    | t [ a ] { r: [ 1 ] }
+    | @OS.WINDOWS { t { r { a { x: 1 } } } }
+  read for none; applied: none
+    t
+        r: {'a': 1}
+  read for OS.WINDOWS; applied: OS.WINDOWS
+    t
+        r: {'a': 1}
+  read for OS.WINDOWS, T.TCP; applied: OS.WINDOWS
+    t
+        r: {'a': 1}
+  f.conf:3:23: SYNTAX: 'a' is a value, not an object; a variant replaces it as a value
+
+<hwut-end>

@@ -1,0 +1,85 @@
+$ hwucon.from.json kind.json
+    address [ street, zip, country ] {
+        Heinz:   [ "Normalstreet", 89123, "West Carolina" ]
+        Otto:    [ "Otherstreet",  64021, "East Cologne"  ]
+        "a b/c": [ "",             null,  "-"             ]
+    }
+    person [ name, "given", "x.y" ]: [
+        [ "Gerald", 1, [1, [2]] ]
+        [ "Claire", 2, []       ]
+    ]
+    deep {
+        er: [
+            {
+                in [ a, b ]: [
+                    [ 1, 2 ]
+                    [ 3, 4 ]
+                ]
+            }
+        ]
+    }
+    [exit 0]
+from.json: 3 tables
+from.toml: 3 tables
+from.xml: 3 tables
+from.hocon: 3 tables
+$ hwucon.to.hocon kind.conf
+    address {
+        Heinz { street: "Normalstreet", zip: 89123, country: "West Carolina" }
+        Otto { street: "Otherstreet", zip: 64021, country: "East Cologne" }
+        "a b/c" { street: "", zip: null, country: "-" }
+    }
+    person: [
+        { name: "Gerald", "given": 1, "x.y": [1, [2]] }
+        { name: "Claire", "given": 2, "x.y": [] }
+    ]
+    deep { er: [{ in: [{ a: 1, b: 2 }, { a: 3, b: 4 }] }] }
+    [exit 0]
+$ hwucon.from.json other.json
+    "one element": [{ a: 1, b: 2 }]
+    "one member": [{ a: 1 }, { a: 2 }]
+    "a member missing": [{ a: 1, b: 2 }, { a: 1 }]
+    "no objects": [[1, 2], [3, 4]]
+    "a cell an object": [
+        {
+            a: 1
+            b { c: 1 }
+        }
+        {
+            a: 1
+            b { c: 2 }
+        }
+    ]
+    "a row too long": [
+        {
+            a: "0123456789012345678901234567890123456789"
+            b: "0123456789012345678901234567890123456789"
+        }
+        { a: "", b: "" }
+    ]
+    "too long below each other" [ a, b ]: [
+        [ "0123456789012345678901234567890123456789", "" ]
+        [ "", "0123456789012345678901234567890123456789" ]
+    ]
+    [exit 0]
+$ hwucon.from.hocon --substitution=relation comment.hocon
+    root: "/opt"
+    # comments around the rows stay
+    tool [ exe, call ] {
+        # the compiler
+        cc: [ "gcc", $"{exe} -c" ]    # as usual
+        ld: [ "ld",  $"{exe} -o" ]
+    }
+    order {
+        cc { exe: "gcc", call: $"{exe} -c" }
+        ld { call: "ld", exe: "ld" }
+    }
+    inside {
+        a {
+            x: 1    # why one
+            y: 2
+        }
+        b { x: 3, y: 4 }
+    }
+    [exit 0]
+<hwut-end>

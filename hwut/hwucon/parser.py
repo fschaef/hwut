@@ -18,6 +18,9 @@ THE SUBSET: nested objects, lists, numbers, booleans ('true', 'false'),
 nothing ('null'), '#' and '//' comments, ':' before a value, a brace
 directly after a key. A dot in a bare key is a PATH -- 'a.b: 1' states the
 member 'b' of 'a'; a key in quotes is one key, dots and all ('"test-gen.c"').
+A FOLDED TABLE, 't [ a, b ] { r: [ 1, 2 ] }', reads as the objects written
+out in full (README H-85): its cells go through '_parse_entry', or no
+variant would reach them.
 The grammar stands in 'hwut/hwucon/grammar.txt'; the rulings of 2026-12-19
 (intend/61 o-10) retired '=', 'yes', 'no' and the other spellings of
 nothing.
@@ -693,6 +696,28 @@ class _Pick:
     body_path: int
     depth:     int
     context:   tuple
+    form:      object = None        # '_Cell', where the entry is a cell
+
+
+@dataclass(frozen=True, slots=True)
+class _Cell:
+    """THE ENTRY READ IS A CELL OF A FOLDED TABLE: its key stands in the
+    table's head, 'key', written in quotes or not. All else about it is an
+    entry's affair, a variant that adapts it included (README H-86)."""
+    key:      str
+    quoted_f: bool
+
+
+@dataclass(slots=True)
+class _Rows:
+    """THE ENTRIES READ ARE THE ROWS OF A FOLDED TABLE: 'cell_list' holds a
+    '_Cell' per column, None for a column whose name is a fault; 'fault_f',
+    the head holds one: no row is held to its count. 'list_f', the rows stand
+    in a list, without names. 'row_set', (path, name) of each row read."""
+    cell_list: list
+    fault_f:   bool
+    list_f:    bool
+    row_set:   set = field(default_factory=set)
 
 
 @dataclass(slots=True)
@@ -767,7 +792,7 @@ def _driven(generator):
 
 
 def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
-                path=0, owner=None, section=None):
+                path=0, owner=None, section=None, form=None):
     """
     RETURN: ObjectNode, the entries up to 'terminator' ('}' or None for
             the end of the text) -- 'into' itself where it is given: the
@@ -776,7 +801,8 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
 
     'path' names the body, from the document. 'owner', (object, path):
     the object whose sections stand here -- the body's own, where None.
-    'section', a '_Section': the body is that section's.
+    'section', a '_Section': the body is that section's. 'form', a '_Rows':
+    the entries are the rows of a folded table; None, else.
 
     'scope' are the objects around this one, a chain '(innermost, outer)'
     ending in '()': where a name in '$"{...}"' or '!"{...}"' is looked up
@@ -814,10 +840,11 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
                 line_before = cursor.i_line
                 if section is None:
                     yield _parse_entry(cursor, result, file, fault_list,
-                                       scope, path, None, owner, level)
+                                       scope, path, None, owner, level,
+                                       form)
                 else:
                     yield _section_entry(cursor, section, file, fault_list,
-                                         scope, path, owner, level)
+                                         scope, path, owner, level, form)
                 if cursor.i_col == 0 and cursor.i_line > line_before:
                     continue                   # it left its line already
                 if cursor.i_line >= cursor.line_n: continue
@@ -841,7 +868,7 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
 
 
 def _section_entry(cursor, section, file, fault_list, scope, path, owner,
-                   level):
+                   level, form=None):
     """RETURN: None. Reads one entry of the section 'section' into its body
     and notes its key, to be checked against what the object states
     ('_check_adapted'). ITS FAULTS ARE SAID HERE, in every reading: the
@@ -853,18 +880,20 @@ def _section_entry(cursor, section, file, fault_list, scope, path, owner,
     var   = cursor.var
     begin = (cursor.i_line, cursor.i_col)
     body  = section.body
-    key   = _peeked_key(cursor)
+    cell_f = isinstance(form, _Cell)
+    key    = form.key if cell_f else _peeked_key(cursor)
     #  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
     #  ('a.b') or 'given' -- refused as written -- is not checked against
     #  the object too.
-    bare_f = cursor.peek() != '"'
+    bare_f = not form.quoted_f if cell_f else cursor.peek() != '"'
     if key is not None and not cursor.mute and body.get(key) is None \
        and not (bare_f and ("." in key or key == "given")):
         cursor.pending.append((section.owner_path, key,
-                               _peeked_object_f(cursor), cursor.position()))
+                               _peeked_object_f(cursor, form),
+                               cursor.position()))
     n = len(body.entry_list)
     yield _parse_entry(cursor, body, file, fault_list, scope, path, section,
-                       owner, level)
+                       owner, level, form)
     if section.record_f and len(body.entry_list) > n \
        and not isinstance(body.entry_list[-1].node, ObjectNode):
         key       = body.entry_list[-1].key
@@ -872,15 +901,19 @@ def _section_entry(cursor, section, file, fault_list, scope, path, owner,
         standing  = pick_db.get(key)
         if standing is None or standing.depth < section.depth:
             pick_db[key] = _Pick(begin, section.body_path, section.depth,
-                                 section.context)
+                                 section.context, form if cell_f else None)
 
 
-def _peeked_object_f(cursor):
+def _peeked_object_f(cursor, form=None):
     """RETURN: True, the entry at the cursor holds an object ('k { }',
-    'k: { }'); False, else. The cursor stays."""
+    'k: { }', a table 'k [ ... ] { }', a row of one); False, else. The
+    cursor stays. 'form': as '_parse_entry' takes it."""
+    if isinstance(form, _Rows): return True
+    if isinstance(form, _Cell): return cursor.peek() == "{"
     place = cursor.saved()
     _parse_key(cursor, "", [])
     cursor.i_col = _gap_end(cursor.text, cursor.i_col)
+    if cursor.peek() == "[": _parse_head(cursor, "", [], "")
     if cursor.peek() == ":":
         cursor.skip(1)
         cursor.i_col = _gap_end(cursor.text, cursor.i_col)
@@ -919,19 +952,26 @@ def _check_adapted(cursor, file, fault_list):
 
 
 def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
-                 section=None, owner=None, level=None):
+                 section=None, owner=None, level=None, form=None):
     """RETURN: None. Parses one 'key: value' pair -- or a variant section,
     or the declaration 'variants [ ... ]' -- into 'object_node', whose
     path is 'path'; faults recover at the next line, or at the '}' that
     closes the object on the fault's line ('_Cursor.skip_entry').
     'section': the '_Section' the entry stands in directly. 'owner',
     (object, path): whose sections stand here; 'level', the sections of
-    this level ('_parse_body'). A generator, run by '_driven'."""
+    this level ('_parse_body'). 'form': a '_Cell', the entry is a cell and
+    begins with its value; a '_Rows', it is a row of a folded table; None,
+    any other. A generator, run by '_driven'."""
     if owner is None: owner = (object_node, path)
     section_f = section is not None
+    cell      = form if isinstance(form, _Cell) else None
+    rows      = form if isinstance(form, _Rows) else None
     if level is None: level = {"namespace": None, "first": None,
                                "names": set(), "sections": {}}
-    if cursor.peek() == "@":
+    if cursor.peek() == "@" and cell is None:
+        if rows is not None:
+            _refused_section(cursor, rows, file, fault_list)
+            return
         yield _parse_section(cursor, owner, path, level, file, fault_list,
                              scope)
         return
@@ -939,8 +979,11 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
     entry_scope  = scope
     entry_path   = path
     key_position = cursor.position()
-    quoted_f     = cursor.peek() == '"'
-    key          = _parse_key(cursor, file, fault_list)
+    if cell is not None:
+        key, quoted_f = cell.key, cell.quoted_f
+    else:
+        quoted_f = cursor.peek() == '"'
+        key      = _parse_key(cursor, file, fault_list)
     if key is None:
         cursor.skip_entry()
         return
@@ -959,14 +1002,15 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
 
     #  Blanks only: a comment between a key and its binder leaves the
     #  key without one.
-    cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+    #  A cell stands where its value begins; no binder is looked for.
+    if cell is None:
+        cursor.i_col = _blank_end(cursor.text, cursor.i_col)
     #  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
     #  behind it, the entry is read on -- 'caps<U+00A0>{' leaves its object
     #  whole, and one mistake says one fault.
-    if _step_foreign(cursor, file, fault_list) \
+    if cell is None and _step_foreign(cursor, file, fault_list) \
        and cursor.peek() not in (":", "{") \
-       and not (cursor.peek() == "[" and key == "variants"
-                and not quoted_f):
+       and not (cursor.peek() == "[" and (quoted_f or key != "given")):
         cursor.skip_entry()
         return
 
@@ -976,7 +1020,26 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
                      file, fault_list)
         return
 
+    #  A FOLDED TABLE (README H-85): the columns stand behind the key.
+    head = None
+    if rows is not None:
+        if cursor.peek() != ":":
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, cursor.position(),
+                "a row of a table is written '%s: [ ... ]'"
+                % (key if not quoted_f else '"%s"' % key)))
+            _skip_block(cursor)
+            return
+    elif cell is None and cursor.peek() == "[" \
+         and (quoted_f or key != "given"):
+        head = _parse_head(cursor, file, fault_list, key)
+        if head is None:
+            cursor.skip_entry()
+            return
+
     match cursor.peek():
+        case _ if cell is not None:
+            pass                          # the head bound it
         case ":":
             cursor.skip(1)
             foreign_f = _step_foreign(cursor, file, fault_list)
@@ -1028,6 +1091,13 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
             cursor.skip_entry()
             return
 
+    if rows is not None and cursor.peek() != "[":
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, cursor.position(),
+            "a row of a table is written '[ ... ]', a cell per column"))
+        _skip_block(cursor)
+        return
+
     #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10, ruled
     #  2026-12-19): 'a.b.c: 1' states the member 'c' of 'b' of 'a'. A key in
     #  quotes is one key, dots and all.
@@ -1067,7 +1137,7 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
             if apply_f and name in var.section_db.get(path, ()):
                 yield _overridden(cursor, begin, entry_scope, entry_path,
                                   object_node, path, name, file, fault_list,
-                                  scope, key_path[:k + 1])
+                                  scope, key_path[:k + 1], form)
                 return
         if k == last: break
         object_node = _member_object(object_node, name, quoted_f, key,
@@ -1119,19 +1189,40 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
         scope = (_Self(name, general), scope)
         cursor.self_value = None
     standing = object_node.get(name)
-    if section_f and cursor.peek() == "{":
+    #  AN OBJECT, HOWEVER IT IS WRITTEN: '{ }', a table of named rows, a row.
+    object_f = cursor.peek() == "{" or rows is not None
+
+    def body(**option_db):
+        """RETURN: generator, the reading of the object that begins at the
+        cursor, by the form it is written in."""
+        cursor.skip(1)
+        if rows is not None:
+            return _parse_row(cursor, rows, file, fault_list, scope,
+                              **option_db)
+        return _parse_body(cursor, "}", file, fault_list, scope, form=head,
+                           **option_db)
+
+    if rows is not None and not cursor.discard:
+        if (path, name) in rows.row_set:
+            #  ONE MISTAKE, ONE FAULT: a row stated twice is refused whole.
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, key_position,
+                "duplicate key '%s'; the first stands, this one is refused"
+                % key))
+            _skip_block(cursor)
+            return
+        rows.row_set.add((path, name))
+    if section_f and object_f:
         #  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object
         #  of its name (ruled 2026-12-21): read as a section of that object.
-        cursor.skip(1)
         into  = standing.node if standing is not None \
                 and isinstance(standing.node, ObjectNode) \
                 else ObjectNode(key_position)
         inner = _Section(None, cursor.child(section.owner_path, name), into,
                          cursor.child(path, name), section.depth,
                          section.context, section.record_f, section.apply_f)
-        yield _parse_body(cursor, "}", file, fault_list, scope, into=into,
-                          path=inner.body_path,
-                          owner=(None, inner.owner_path), section=inner)
+        yield body(into=into, path=inner.body_path,
+                   owner=(None, inner.owner_path), section=inner)
         if standing is None:
             object_node.entry_list.append(Entry(name, key_position, into))
         elif standing.node is not into:
@@ -1142,19 +1233,24 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
         return
 
     if general_f:
-        cursor.general_kind[(path, name)] = cursor.peek() == "{" \
+        cursor.general_kind[(path, name)] = object_f \
             or (standing is not None and isinstance(standing.node, ObjectNode))
-    if cursor.peek() == "{" and standing is not None \
+    if object_f and standing is not None \
        and isinstance(standing.node, ObjectNode):
         #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged;
         #  a member stated twice is refused inside, as any key is.
-        cursor.skip(1)
-        yield _parse_body(cursor, "}", file, fault_list, scope,
-                          into=standing.node, path=cursor.child(path, name))
+        yield body(into=standing.node, path=cursor.child(path, name))
         return
 
-    node = yield _parse_value(cursor, file, fault_list, scope,
-                              path=cursor.child(path, name))
+    if head is not None and not object_f:
+        node = yield _parse_row_list(cursor, head, file, fault_list, scope,
+                                     cursor.child(path, name))
+    elif head is not None or rows is not None:
+        node = yield body(path=cursor.child(path, name))
+    else:
+        node = yield _parse_value(cursor, file, fault_list, scope,
+                                  in_list_f=cell is not None,
+                                  path=cursor.child(path, name))
     if general_f and node is not None:
         cursor.general_kind[(path, name)] = isinstance(node, ObjectNode)
     if node is None:
@@ -1172,7 +1268,7 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
 
 
 def _overridden(cursor, begin, entry_scope, entry_path, object_node, path,
-                name, file, fault_list, scope, key_path=None):
+                name, file, fault_list, scope, key_path=None, form=None):
     """RETURN: None. The entry beginning at 'begin' states 'name' of the
     object at 'path', and a section that applies overrides it: the
     statement is read into nothing -- its faults remain faults -- and,
@@ -1186,7 +1282,7 @@ def _overridden(cursor, begin, entry_scope, entry_path, object_node, path,
     cursor.discard += 1
     general = ObjectNode(cursor.position())
     yield _parse_entry(cursor, general, file, fault_list, entry_scope,
-                       entry_path)
+                       entry_path, form=form)
     cursor.discard -= 1
     applied = var.applied_db.setdefault(path, set())
     if name in applied: return
@@ -1209,7 +1305,7 @@ def _overridden(cursor, begin, entry_scope, entry_path, object_node, path,
                        pick.body_path,
                        _Section(None, path, None, pick.body_path, pick.depth,
                                 pick.context, False, False),
-                       (object_node, path))
+                       (object_node, path), form=pick.form)
     cursor.mute -= 1
     cursor.self_value = None
     cursor.section_stack = stack
@@ -1645,6 +1741,282 @@ def _parse_value(cursor, file, fault_list, scope, in_list_f=False,
         case _:
             return _parse_bare(cursor, position, file, fault_list,
                                in_list_f)
+
+
+def _parse_head(cursor, file, fault_list, key):
+    """
+    RETURN: _Rows, the columns of the folded table 'key'; the cursor stands
+                   on the '{' or ':' that opens its rows.
+            None, no table stands here (fault recorded).
+
+    A column is a key, written as a key. A COLUMN THAT IS NONE is a fault,
+    and the rows are read all the same: one mistake, one fault.
+    """
+    def fault(position, message):
+        found_list.append(ParseFault(E_ParseFault.SYNTAX, file, position,
+                                     message))
+    found_list = []           # said only where rows follow: '[ 1, 2 ]' behind
+    cell_list  = []           # a key is a list whose ':' was forgotten
+    path_db    = {}
+    cursor.skip(1)
+    while True:
+        _skip_blank(cursor)
+        if _step_foreign(cursor, file, found_list): continue
+        if cursor.at_end():
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, cursor.position(),
+                "unterminated columns of '%s': ']' missing" % key))
+            return None
+        if cursor.peek() == "]":
+            cursor.skip(1)
+            break
+        position = cursor.position()
+        quoted_f = cursor.peek() == '"'
+        name     = _parse_key(cursor, file, found_list)
+        if name is None:
+            cell_list.append(None)
+            cursor.skip_entry("]")
+            continue
+        found = _rest_of_line_free(cursor, "]")
+        if _step_foreign(cursor, file, found_list):
+            found = _rest_of_line_free(cursor, "]")
+            if found is not None: cursor.skip_unquoted()
+        elif found is not None:
+            cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+            fault(cursor.position(),
+                  "after a column stands ',' or the line's end, not %s"
+                  % _what_it_is(found))
+            cursor.skip_unquoted()
+        name_path = (name,) if quoted_f else tuple(name.split("."))
+        message   = _column_refused(name, name_path, quoted_f, path_db)
+        if message is not None: fault(position, message)
+        cell_list.append(_Cell(name, quoted_f) if message is None else None)
+
+    text = cursor.text
+    k    = cursor.i_col = _blank_end(text, cursor.i_col)
+    if text[k:k + 1] == ":": k = _blank_end(text, k + 1)
+    elif text[k:k + 1] == "[": k = len(text)
+    if text[k:k + 1] not in ("{", "["):
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, cursor.position(),
+            "behind the columns of '%s' stand its rows, '{' or ': ['; a "
+            "list is written '%s: [ ... ]'" % (key, key)))
+        return None
+    if not cell_list: fault(cursor.position(), "a table has a column")
+    fault_list.extend(found_list)
+    return _Rows(cell_list, bool(found_list), text[k:k + 1] == "[")
+
+
+def _column_refused(name, name_path, quoted_f, path_db):
+    """RETURN: str, why the key 'name', the path 'name_path', is no column
+    beside those of 'path_db'; None, it is one, and 'path_db' has taken it.
+
+    'path_db': every path a column states or leads through -> (the column's
+    name, True where the path is the whole of it). Asked, never walked: the
+    work of a further column does not grow with their number."""
+    if not quoted_f and name_path[0] in ("given", "variants", "include"):
+        return "'%s' is no column; a key of that name carries quotes: " \
+               "\"%s\"" % (name, name)
+    if not all(name_path):
+        return "'%s' is no path: a name is missing beside a dot" % name
+    lead_list = [name_path[:k] for k in range(1, len(name_path))]
+    other     = path_db.get(name_path)
+    if other is not None and other[1]:
+        return "column '%s' stands twice" % name
+    if other is None:
+        other = next((path_db[lead] for lead in lead_list
+                      if lead in path_db and path_db[lead][1]), None)
+    if other is not None:
+        return "column '%s' and column '%s' state the same member" \
+               % (name, other[0])
+    for lead in lead_list: path_db.setdefault(lead, (name, False))
+    path_db[name_path] = (name, True)
+    return None
+
+
+def _parse_row_list(cursor, rows, file, fault_list, scope, path):
+    """RETURN: ListNode, the rows of a folded table up to ']', an object
+    each. A generator, run by '_driven'."""
+    position = cursor.position()
+    row_list = []
+    cursor.skip(1)
+    while True:
+        _skip_blank(cursor)
+        if _step_foreign(cursor, file, fault_list): continue
+        if cursor.at_end() or cursor.peek() == "}":
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, cursor.position(),
+                "unterminated table: ']' missing"
+                + ("" if cursor.at_end() else " before '}'")))
+            break
+        if cursor.peek() == "]":
+            cursor.skip(1)
+            break
+        if cursor.peek() == "@":
+            _refused_section(cursor, rows, file, fault_list)
+            continue
+        if cursor.peek() != "[":
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, cursor.position(),
+                "a row of a table is written '[ ... ]', a cell per column"))
+            _skip_block(cursor, "]")
+            continue
+        cursor.skip(1)
+        line = cursor.i_line
+        row_list.append((yield _parse_row(
+            cursor, rows, file, fault_list, scope,
+            path=cursor.child(path, len(row_list)))))
+        if cursor.i_line >= cursor.line_n \
+           or (cursor.i_col == 0 and cursor.i_line > line): continue
+        found = _rest_of_line_free(cursor, "]")
+        if found is not None and found not in _FOREIGN_SET and found != "}":
+            cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, cursor.position(),
+                "after a row stands ',' or the line's end, not %s"
+                % _what_it_is(found)))
+            cursor.skip_unquoted()
+    return ListNode(tuple(row_list), position)
+
+
+def _parse_row(cursor, rows, file, fault_list, scope, into=None, path=0,
+               owner=None, section=None):
+    """
+    RETURN: ObjectNode, the cells up to ']' as the members the columns
+            name -- 'into' itself, where it is given.
+
+    A CELL IS READ BY '_parse_entry', its column as the key: only so does a
+    variant reach it (README H-86). 'owner', 'section': as '_parse_body'
+    takes them. A generator, run by '_driven'.
+    """
+    result = ObjectNode(cursor.position()) if into is None else into
+    begin  = Position(cursor.position().line, cursor.position().column - 1)
+    scope  = (result, scope)
+    if owner is None: owner = (result, path)
+    level     = {"namespace": None, "first": None, "names": set(),
+                 "sections": {}}
+    cell_list = rows.cell_list
+    n         = 0                 # cells read
+    fault_f   = rows.fault_f      # the count is not held against the row
+    line      = cursor.i_line
+    while True:
+        _skip_blank(cursor)
+        if _step_foreign(cursor, file, fault_list): continue
+        if cursor.peek() == "]":
+            cursor.skip(1)
+            break
+        lost_f = cursor.i_line > line and _row_begins(cursor, fault_f
+                                                        or n >= len(cell_list))
+        if cursor.at_end() or cursor.peek() == "}" or lost_f:
+            #  THE NEXT ROW, or what holds the table, begins: the ']' is
+            #  missing -- said once, and never where a fault ate it.
+            if not (lost_f and fault_f and not rows.fault_f):
+                fault_list.append(ParseFault(
+                    E_ParseFault.SYNTAX, file, begin,
+                    "unterminated row: ']' missing"))
+            if lost_f: cursor.restore((cursor.i_line, 0))
+            fault_f = True
+            break
+        fault_n = len(fault_list)
+        before  = (cursor.i_line, cursor.i_col)
+        line    = cursor.i_line
+        cell    = cell_list[n] if n < len(cell_list) else None
+        if cursor.peek() == "@":
+            _refused_section(cursor, rows, file, fault_list)
+        elif cell is None:
+            if n >= len(cell_list) and not fault_f:
+                fault_list.append(ParseFault(
+                    E_ParseFault.SYNTAX, file, cursor.position(),
+                    "the row has more cells than the table columns (%d)"
+                    % len(cell_list)))
+            yield _parse_value(cursor, file, [], scope, in_list_f=True)
+        elif section is None:
+            yield _parse_entry(cursor, result, file, fault_list, scope, path,
+                               None, owner, level, cell)
+        else:
+            yield _section_entry(cursor, section, file, fault_list, scope,
+                                 path, owner, level, cell)
+        n += 1
+        if (cursor.i_line, cursor.i_col) == before:
+            cursor.skip(1)
+        elif len(fault_list) == fault_n and cursor.i_line < cursor.line_n:
+            found = _rest_of_line_free(cursor, "]")
+            if _step_foreign(cursor, file, fault_list):
+                if _rest_of_line_free(cursor, "]") not in (None, "}"):
+                    cursor.skip_unquoted()
+            elif found is not None and found != "}":
+                cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+                fault_list.append(ParseFault(
+                    E_ParseFault.SYNTAX, file, cursor.position(),
+                    "after a cell stands ',' or the line's end, not %s"
+                    % _what_it_is(found)))
+                cursor.skip_unquoted()
+        if len(fault_list) > fault_n: fault_f = True
+    if n < len(cell_list) and not fault_f:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, begin,
+            "the row lacks %s; a cell that holds nothing is written 'null'"
+            % ", ".join("'%s'" % cell.key for cell in cell_list[n:])))
+    return result
+
+
+def _row_begins(cursor, bare_f):
+    """RETURN: True, what begins at the cursor is the table's next row and
+    no cell: 'key: [' -- or a bare '[' where 'bare_f' says that no cell is
+    due: behind a fault, behind the last column; False, else. The cursor
+    stays."""
+    if cursor.peek() == "[": return bare_f
+    if cursor.peek() == "" or cursor.peek() in "]}@$!~{": return False
+    place = cursor.saved()
+    key   = _parse_key(cursor, "", [])
+    text  = cursor.text
+    k     = _blank_end(text, cursor.i_col)
+    cursor.restore(place)
+    return key is not None and text[k:k + 1] == ":" \
+           and text[_blank_end(text, k + 1):][:1] == "["
+
+
+def _refused_section(cursor, rows, file, fault_list):
+    """RETURN: None. A variant section stands inside the folded table of
+    'rows': a fault that names the form that adapts it, and the section is
+    stepped over (README H-86)."""
+    named = re.match(r"@[A-Z0-9_.]*", cursor.text[cursor.i_col:]).group()
+    fault_list.append(ParseFault(
+        E_ParseFault.SYNTAX, file, cursor.position(),
+        "a table holds rows only; a variant adapts "
+        + ("the list of rows from outside, as a whole: "
+           "'%s { <table> [ ... ]: [ ... ] }'" if rows.list_f else
+           "a cell from outside: "
+           "'%s { <table> { <row> { <column>: ... } } }'") % named))
+    _skip_block(cursor, "}]")
+
+
+def _skip_block(cursor, closer_set="}"):
+    """RETURN: None. Steps over what is left of a faulty entry as
+    '_Cursor.skip_entry' does -- and over the '{ }' and '[ ]' it opens,
+    over as many lines as they take, texts and comments passed over."""
+    depth = 0
+    while not cursor.at_end():
+        text, k = cursor.text, cursor.i_col
+        while k < len(text):
+            c = text[k]
+            if c == '"':
+                k += 1
+                while k < len(text) and text[k] != '"':
+                    k += 2 if text[k] == "\\" else 1
+            elif c == "#" or text.startswith("//", k): break
+            elif c in "{[": depth += 1
+            elif c in "}]":
+                if depth == 0 and c in closer_set:
+                    cursor.i_col = k
+                    return
+                depth -= 1
+            elif c == "," and depth <= 0:
+                cursor.i_col = k
+                return
+            k += 1
+        cursor.skip_line()
+        if depth <= 0: return
 
 
 def _parse_list(cursor, position, file, fault_list, scope, path=0):
