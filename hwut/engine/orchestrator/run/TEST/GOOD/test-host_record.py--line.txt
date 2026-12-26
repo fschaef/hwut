@@ -1,0 +1,57 @@
+--- green, a further file
+    choice          "report"
+    comparison      "ok"
+    cost            {"cpu_time_sec": 0.125, "created": ["stock.csv"], "peak_disk_mb": 0.0, "peak_memory_mb": 4.5, "peak_pids": 2, "wall_clock_sec": 0.25}
+    directory       "d/TEST"
+    env             "lab,pc-lab3"
+    findings        []
+    kind            "platform.record"
+    provision       "ok"
+    recorded        ["stdout", "stock.csv"]
+    stderr_ignored  true
+    subjects        {"stdout": true, "stock.csv": true}
+    test            "shop.py"
+  back: test shop.py, choice report, goal verdict, env lab,pc-lab3, stderr ignored True
+  back: verdict True, report ok
+  back: subjects [('stdout', True), ('stock.csv', True)]
+  back: recorded ['stdout', 'stock.csv']
+  back: cost 0.25 s, cpu 0.125 s, 4.5 MB, 2 pids, disk 0.0 MB, stayed ['stock.csv']
+--- red, two findings
+    choice          null
+    comparison      "constraint"
+    cost            {"cpu_time_sec": 0.125, "created": [], "peak_disk_mb": 0.0, "peak_memory_mb": 4.5, "peak_pids": 2, "wall_clock_sec": 0.25}
+    directory       "d/TEST"
+    env             "lab,pc-lab3"
+    findings        [{"line": 3, "remark": "error: \"speed < 10 m/s\" with: speed=\"12 m/s\"", "side": "OUTPUT", "subject": "stdout"}, {"line": null, "remark": "error: \"load < 5\" with: load=(never bound)", "side": "GOOD", "subject": "stdout"}]
+    kind            "platform.record"
+    provision       "ok"
+    recorded        ["stdout"]
+    stderr_ignored  false
+    subjects        {"stdout": false}
+    test            "drive.py"
+  back: test drive.py, choice None, goal verdict, env lab,pc-lab3, stderr ignored False
+  back: verdict False, report constraint
+  back: subjects [('stdout', False)]
+  back: recorded ['stdout']
+  back: finding in stdout, OUTPUT, line 3: error: "speed < 10 m/s" with: speed="12 m/s"
+  back: finding in stdout, GOOD, line None: error: "load < 5" with: load=(never bound)
+  back: cost 0.25 s, cpu 0.125 s, 4.5 MB, 2 pids, disk 0.0 MB, stayed []
+--- not built
+    choice          "fast"
+    comparison      null
+    cost            null
+    directory       "d/TEST"
+    env             "lab,pc-lab3"
+    findings        []
+    kind            "platform.record"
+    provision       "build-failed"
+    recorded        []
+    stderr_ignored  false
+    subjects        null
+    test            "engine.c"
+  back: test engine.c, choice fast, goal verdict, env lab,pc-lab3, stderr ignored False
+  back: verdict False, report build-failed
+  back: subjects None
+  back: recorded []
+the book reads of the Outcome that came back what it read of the one that went: 3 of 3
+<hwut-end>

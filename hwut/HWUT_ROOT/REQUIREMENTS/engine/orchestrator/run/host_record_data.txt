@@ -1,0 +1,2 @@
+The record of a case that a host ran is data: what the book is owed, key by key, and no object. The run that handed the case out lays it into an Outcome by hwut's own constructors and books it as a case that ran here; a red case with a finding of a constraint among them. What is no record -- a key missing, one too many, a value of another type, a token that is none of hwut's -- is refused with what is wrong, is not booked, and nothing of it is loaded or run.
+spec/63 section 15, R-1 (2026-12-26: "Nothing that is read may execute"), D-58.

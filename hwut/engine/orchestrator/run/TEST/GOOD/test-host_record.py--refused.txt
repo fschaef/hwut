@@ -1,0 +1,15 @@
+the line as it is                  read
+no object                          REFUSED: it is no object
+a key missing                      REFUSED: a record has no 'cost'
+the pickle of the form before      REFUSED: 'outcome' is no key of a record
+another kind                       REFUSED: its kind is not 'platform.record'
+a report that is none of hwut's    REFUSED: 'provision': 'fine' is no report of this hwut
+a number for a bool                REFUSED: 'stderr_ignored' of a record is of another type
+a subject that is no bool          REFUSED: 'subjects' holds what is no bool
+subjects without a comparison      REFUSED: 'comparison' and 'subjects' stand together or not at all
+a finding with a key too many      REFUSED: 'value' is no key of a finding
+a finding on no side               REFUSED: a finding's side is 'LEFT'
+a line that is no number           REFUSED: 'line' of a finding is of another type
+a cost that lacks a number         REFUSED: 'cost' has no 'wall_clock_sec'
+a file that is no name             REFUSED: 'created' of 'cost' holds what is no name
+<hwut-end>

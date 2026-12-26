@@ -5,6 +5,13 @@
 import hashlib
 import os
 
+#  THE FORM OF A 'platform.record' (orchestrator/run/host_record.py; spec/63
+#  D-59). A daemon says it with its identity. A PACKED DAEMON OF AN OLDER
+#  BUILD has this hwut's version and compare, and writes records that this
+#  hwut cannot read: by the number it is told apart before its part begins.
+#  1 was the Outcome as a pickle; it is read by nobody.
+RECORD_FORM = 2
+
 
 def identity():
     """

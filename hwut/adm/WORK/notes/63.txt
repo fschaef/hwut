@@ -654,3 +654,42 @@ ONE RUN BOOKS, THE HOSTS ONLY REPORT (ruled 2026-12-26, 07:54; intend/63 H-48,
 spec/63 version 21). Taken back in the spec: the deliveries, G-1 to G-7 of
 the gate, D-50, D-51. Nothing of them was built. For the book: nothing of a
 verdict is written on a host, of whatever kind; 'hwut.gate' gets no new word.
+
+RULED 12:22 (intend/63 H-49 to H-51; spec/63 version 22): no pickle in a
+report, a record is data; the face is 'hwut.run.remote_agent'; a case reported
+more than once is booked, false beats true. FOUND while measuring for it: a
+record with a finding of a constraint is REFUSED by the guard of the wire
+today ('ConstraintFinding' is no dataclass) -- a red case of that kind on an
+ssh host is not booked. Not built: S-5b0 ends it.
+
+==============================================================================
+S-5b0  A RECORD FROM A HOST IS DATA  (2026-12-26; spec/63 section 15, R-1,
+       D-58, D-59, E-22 to E-25)
+==============================================================================
+on main 30631eae (S-5a is in it). Requirements HWUT-2494, HWUT-2495, from
+hwurq's counter; the head line of the register is hwurq's.
+
+was       'platform.record' {directory, test, choice, good, outcome}:
+          'outcome' the Outcome, pickled, base64; read by '_RecordUnpickler'.
+now       'engine/orchestrator/run/host_record.py': 'record_of' writes what
+          the book is owed, key by key; 'outcome_of' lays it into an Outcome;
+          'fault_of' says what is no record. Out of 'services/lib/run/
+          daemon.py': 'pickle', 'base64', '_RecordUnpickler', 'outcome_of',
+          'record_message'. 'host_part.py' imports nothing of 'services' any
+          more.
+number    'platforms/identity.RECORD_FORM' = 2, in 'platform.ready'; 'DaemonTalk'
+          refuses another: NOT PROVIDED, '=> hwut.daemon.build'.
+MEASURED  BEFORE, 'test-ssh-host.py finding' on the tree of S-5a: the case
+          'constraint [FAIL]' there; here "its record of 'test-b.sh' may not
+          be read (a record may not build '...ConstraintFinding')", no row,
+          the host NOT FUNCTIONAL, exit 4. AFTER: booked
+          'test-b.sh;;false;lab,pc-lab3;output-constraint', exit 1.
+          26 real records (25 of 'support/demo/python' and one with two
+          findings planted): through JSON and back, what the book reads
+          differs in 0.
+pages     new 'test-host_record.py' (line, refused); 'test-ssh-host.py':
+          'finding' and 'older' new, 'hostile' moved in its reason alone
+          ("'outcome' is no key of a record").
+NOT DONE  a finding on the side OUTPUT is written into no text here: the
+          candidate stands on the host, and its OUT stays there (section 14).
+          The cost of a case there is noted in the traces of this machine.

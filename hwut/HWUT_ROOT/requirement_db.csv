@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2494
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2496
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2463,3 +2463,5 @@ HWUT-2490 ; test_writing_support.vhdl.hwucon_faults
 HWUT-2491 ; test_writing_support.vhdl.hwucon_relations
 HWUT-2492 ; test_writing_support.vhdl.hwucon_structure
 HWUT-2493 ; test_writing_support.vhdl.hwucon_variants
+HWUT-2494 ; engine.orchestrator.run.host_record_data
+HWUT-2495 ; engine.orchestrator.run.host_record_form

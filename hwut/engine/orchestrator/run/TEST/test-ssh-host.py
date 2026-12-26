@@ -9,7 +9,9 @@
 #         nodaemon  { requirements: ["engine.orchestrator.run.ssh_host"] }
 #         foreign   { requirements: ["engine.orchestrator.run.ssh_host"] }
 #         silent    { requirements: ["engine.orchestrator.run.ssh_host"] }
-#         hostile   { requirements: ["engine.orchestrator.run.ssh_host"] }
+#         hostile   { requirements: ["engine.orchestrator.run.ssh_host", "engine.orchestrator.run.host_record_data"] }
+#         finding   { requirements: ["engine.orchestrator.run.host_record_data"] }
+#         older     { requirements: ["engine.orchestrator.run.host_record_form"] }
 #         probe     { requirements: ["engine.orchestrator.run.ssh_host", "engine.orchestrator.plan.probe_per_system"] }
 #         steps     { requirements: ["engine.orchestrator.run.host_steps"] }
 #         failing   { requirements: ["engine.orchestrator.run.host_steps"] }
@@ -35,8 +37,8 @@
 # one with PyInstaller -- proved by hand, plan/50 PF-6c.) SO THE CALLS ARE
 # PROVED, AND WHAT THE DAEMON DOES; NOT THAT A SECOND MACHINE WORKS.
 #
-# CHOICES: ssh, resend, absent, nodaemon, foreign, silent, hostile, probe,
-#          steps, failing, revision, place, excluded, words;
+# CHOICES: ssh, resend, absent, nodaemon, foreign, silent, hostile, finding,
+#          older, probe, steps, failing, revision, place, excluded, words;
 #
 # ssh       a/ needs nothing and runs here, b/ needs 'far' and runs on the
 #           host -- its 'kind' stated, "ssh" --, in 'root' there: both END [OK], b booked here as
@@ -52,9 +54,19 @@
 #           talk to a host without a certified compare" (U-61).
 # silent    the daemon answers 'ready', then falls silent in its part: after
 #           three heartbeats NOT FUNCTIONAL.
-# hostile   the host's daemon answers with a record whose pickle would run
-#           a command here: refused, not booked, not run -- data coming
-#           back is untrusted (U-32).
+# hostile   the host's daemon answers with a record that holds a pickle
+#           which would run a command here: it is no record -- A RECORD IS
+#           DATA (spec/63 section 15, R-1), nothing of it is loaded --: not
+#           booked, not run. Data coming back is untrusted (U-32).
+# finding   A RED CASE WITH A FINDING OF A CONSTRAINT, on the host: booked
+#           here, FAIL, as it would be booked had it run here. (MEASURED
+#           2026-12-26, before the record was data: "its record of
+#           'test-b.sh' may not be read (a record may not build
+#           '...constraints.ConstraintFinding')", not booked, the host NOT
+#           FUNCTIONAL.)
+# older     a daemon that answers with this hwut's version and compare, and
+#           whose records are of another form: NOT PROVIDED, the remedy
+#           names 'hwut.daemon.build' (spec/63 D-59).
 # probe     the host's tools are probed ON THE HOST, by its daemon (D-12): one
 #           it lacks -- b is skipped there, never booked, the NOTE, exit 4.
 # steps     each script once, there, in 'root', in order: 'setup' (a list),
@@ -134,12 +146,12 @@ tee -a "$HOME/orders.log" \\
     | PYTHONPATH=%s %s -m hwut.services.lib.run.daemon "$@"
 """
 
-#  A HOSTILE DAEMON: hwut's identity, then a record whose pickle runs a
-#  command where it is loaded.
+#  A HOSTILE DAEMON: hwut's identity, then a record that holds a pickle
+#  which runs a command where it is loaded.
 HOSTILE = """#! %s
 import base64, json, os, pickle, sys
 sys.path.insert(0, %r)
-from hwut.engine.platforms.identity import identity
+from hwut.engine.platforms.identity import RECORD_FORM, identity
 class Evil:
     def __reduce__(self):
         return (os.system, ("echo PWNED > %%s" %% %r,))
@@ -149,10 +161,10 @@ if sys.argv[1:] == ["--sha256"]:
 def send(m): print(json.dumps(m), flush=True)
 for line in sys.stdin:
     kind = json.loads(line)["kind"]
-    if kind == "platform.launch": send(dict({"kind": "platform.ready", "jobs": 1}, **identity()))
+    if kind == "platform.launch": send(dict({"kind": "platform.ready", "jobs": 1, "record": RECORD_FORM}, **identity()))
     elif kind == "plan.run":
         send({"kind": "platform.record", "directory": "b", "test": "test-b.sh",
-              "choice": None, "good": True,
+              "choice": None,
               "outcome": base64.b64encode(pickle.dumps(Evil())).decode()})
         send({"kind": "plan.done", "exit": 0})
     elif kind == "platform.shutdown": send({"kind": "platform.bye"}); break
@@ -160,7 +172,9 @@ for line in sys.stdin:
 
 
 #  A DAEMON THAT IS NOT hwut's: 'foreign' answers with another compare;
-#  'silent' answers ready with hwut's own identity, then says nothing.
+#  'silent' answers ready with hwut's own identity, then says nothing;
+#  'older' answers with hwut's identity and no form of its records -- a
+#  packed daemon of a build before the record was data.
 FOREIGN = """#! %s
 import json, sys
 if sys.argv[1:] == ["--sha256"]:
@@ -172,6 +186,19 @@ for line in sys.stdin:
                           "compare": "0" * 64, "jobs": 1}), flush=True)
 """
 SILENT = """#! %s
+import json, sys
+sys.path.insert(0, %r)
+from hwut.engine.platforms.identity import RECORD_FORM, identity
+if sys.argv[1:] == ["--sha256"]:
+    import hashlib
+    print(hashlib.sha256(open(__file__, "rb").read()).hexdigest()); sys.exit(0)
+for line in sys.stdin:
+    if json.loads(line)["kind"] == "platform.launch":
+        print(json.dumps(dict({"kind": "platform.ready", "jobs": 1,
+                               "record": RECORD_FORM}, **identity())),
+              flush=True)
+"""
+OLDER = """#! %s
 import json, sys
 sys.path.insert(0, %r)
 from hwut.engine.platforms.identity import identity
@@ -267,16 +294,17 @@ class World:
         self.test("a", "test-a.sh")
         self.test("b", "test-b.sh", '"far"', "hwut-far", "far in b\n")
 
-    def test(self, where, name, tools="", call="", said=""):
+    def test(self, where, name, tools="", call="", said="", more=""):
         """RETURN: None. The test 'name' of the directory 'where' that needs
-        'tools', calls 'call', which says 'said'."""
+        'tools', calls 'call', which says 'said'; 'more' stands in its head
+        beside them."""
         directory = os.path.join(self.root, where, "TEST")
         os.makedirs(os.path.join(directory, "GOOD"), exist_ok=True)
         with open(os.path.join(directory, name), "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title: "%s"%s }\necho %s\n%s'
+            fh.write('#! /bin/sh\n# @hwut { title: "%s"%s%s }\necho %s\n%s'
                      'echo "<hwut-end>"\n'
-                     % (name, ", tools: [%s]" % tools if tools else "", name,
-                        call + "\n" if call else ""))
+                     % (name, ", tools: [%s]" % tools if tools else "", more,
+                        name, call + "\n" if call else ""))
         os.chmod(os.path.join(directory, name), 0o755)
         with open(os.path.join(directory, "GOOD", name + ".txt"), "w") as fh:
             fh.write("%s\n%s<hwut-end>\n" % (name, said))
@@ -459,6 +487,16 @@ def test_hostile():
     world.close()
 
 
+def test_finding():
+    """RETURN: None. See the head of this file."""
+    world = World()
+    world.test("b", "test-b.sh", '"far"', 'echo "load ((load: 12))"',
+               "load ((load: 5))\n",
+               ', tolerance { constraints: ["load < 10"] }')
+    simple(world)
+    world.close()
+
+
 def test_probe():
     """RETURN: None. See the head of this file."""
     world = World(tools=TOOLS.replace('probe: "hwut-far"',
@@ -595,7 +633,9 @@ def test_words():
  "nodaemon": test_nodaemon,
  "foreign":  lambda: test_daemon(FOREIGN % sys.executable),
  "silent":   lambda: test_daemon(SILENT % (sys.executable, PARENT)),
+ "older":    lambda: test_daemon(OLDER % (sys.executable, PARENT)),
  "hostile":  test_hostile,
+ "finding":  test_finding,
  "probe":    test_probe,
  "steps":    test_steps,
  "failing":  test_failing,

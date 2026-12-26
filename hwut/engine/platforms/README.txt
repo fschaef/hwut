@@ -36,7 +36,8 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
                     LINK_DB, the class of each kind
     identity.py     identity(): version and the sha256 over
                     engine/compare -- the near side and a daemon must
-                    answer alike
+                    answer alike; RECORD_FORM, the form of a record that
+                    a daemon sends: one of another form is not talked to
     local_host.py   LocalHost: this host as the place of a tool -- how a
                     command line is started here ('ran') and how one asks
                     what is here ('found'); 'lacking_on': what the probe of

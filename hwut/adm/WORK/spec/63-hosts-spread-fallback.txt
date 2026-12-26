@@ -2,8 +2,26 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 21  (2026-12-26; read against fdb1f5f8). BUILT: S-0a to S-1g, S-3b,
-         S-4a, all in main; S-5a.
+VERSION: 26  (2026-12-26; read against 30631eae). BUILT: S-0a to S-1g, S-3b,
+         S-4a, S-5a, all in main; S-5b0.
+         Version 26: S-5b0 as it is built ("go", 12:51): the record on the
+         wire of 'ssh' is data. E-22 to E-25; the record of section 15 says
+         the two reports apart (E-22, TO STRIKE: it was 'verdict', 'report').
+         Version 25: Frank-Rene, 12:45. o-15: no probe at the launch, the
+         probe is the error checker's (D-61; amends H-42, E-6 goes). o-14: a
+         script that is not deterministic is its author's fault -- the
+         demonstration is ours and is repaired (D-62). o-17: 'github.runner'
+         is forgotten (D-41 anew). Nothing is open.
+         Version 24: OPEN written anew ("none of those can be understood",
+         12:38): each item with its case, what is asked, and of whom. o-13
+         and o-16 leave the list: built, and not of this work.
+         Version 23: o-19 closed by (a), 12:34: the hosts of a case that is
+         reported more than once stand in the line's 'env' cell.
+         Version 22: Frank-Rene's rulings of 12:22 on D-52 to D-57. R-1: no
+         pickle, a record is data (the table of section 15; the wire first,
+         S-5b0; D-58, D-59). R-2: 'hwut.run.remote_agent'. R-3: D-56 is
+         struck; a case reported more than once is booked, false beats true
+         (D-60; o-19). D-52 to D-55 and D-57 stand.
          Version 21: ONE RUN BOOKS, THE HOSTS ONLY REPORT (Frank-Rene,
          2026-12-26, 07:54). Taken back: the working files that a host hands
          over (17), the deliveries and G-1 to G-7 of the gate (19), D-50,
@@ -850,7 +868,8 @@ THE CODE ON A HOST                                  (o-12 (a), RULED 2026-12-25)
   the tests to take tools from it, it is a tool of 'tools.conf' there as here
   (H-15).
 
-THE VERDICT LINE   'env' is '<toolbox>,<host>': 'lab,pc-lab3'. The record of a
+THE VERDICT LINE   'env' is '<toolbox>,<host>': 'lab,pc-lab3'. (Several
+  pairs, joined by '+', where several hosts reported the case: section 15.) The record of a
   case run there brings its toolbox; the host is written here ('_env_of', and
   the one call that books a record from a host). The format does not change.
 
@@ -970,7 +989,7 @@ WHAT A KIND ANSWERS -- the base class, 'engine/platforms/link.py':
     sent(file, to), removed(dir)           scp; 'rm -rf'      nothing to send
     daemon_argv(words)                     ssh ...            none: no daemon
     S-5b adds:  live_f                     True               False
-                ordered(order)             on the wire        'shares/<host>.txt'
+                ordered(order)             on the wire        its share, a file
                 report(on_message)         the daemon's       the lines of
                   every message of the     answers, as they   '<host>.report'
                   host's part, one by one  come
@@ -994,33 +1013,131 @@ aws.node NEEDS NO CLASS. It is 'ssh' with a step that runs HERE before the
     node1 { begin: "$( sh aws-up.sh node1 )", end: "$( sh aws-down.sh node1 )" }
 
   hwut learns no word of a cloud. Built when somebody needs it.
-github.runner IS github.action WITH ANOTHER 'runs-on' (read as a runner of
-  one's own, registered with GitHub; o-17). [D-41] A key 'runner' of the kind:
-  '"ubuntu-24.04"' where not stated, '"self-hosted"' else.
+[D-41] WHAT THE WORKFLOW'S 'runs-on' GETS is a key of the kind
+  'github.action': 'runner', '"ubuntu-24.04"' where not stated. It goes into
+  'shares/matrix.json'. ('github.runner' is no kind and no word of hwut:
+  "forget the github.runner, just some word that i dropped", 2026-12-26.)
 
 THE REPORT -- what a host says of its part. ONE THING, whatever carries it
-                                                                    [D-53]
+                                                          [D-53; R-1, H-49]
     over a wire        the daemon's answers to the order 'plan.run', one JSON
-    (ssh, as today)    object per line: 'run.event' {event}; 'platform.record'
-                       {directory, test, choice, good, outcome}, one per case
-                       as it ends; 'plan.done' {exit}
+    (ssh)              object per line: 'run.event' {event}; 'platform.record',
+                       one per case as it ends; 'plan.done' {exit}
     in a file          THE SAME LINES, in '<directory>/<host>.report', under
     (github.action)    ONE HEAD LINE: who reports, and what it was measured
                        on. Over a wire these are two answers,
                        'platform.ready' and 'check_revision-done'.
 
       {"kind": "report.head", "host": "r2", "toolboxes": ["linux"],
-       "revision": "<R>", "version": "<hwut>", "compare": "<sha256>"}
+       "revision": "<R>", "version": "<hwut>", "compare": "<sha256>",
+       "record": 2}
 
   - 'revision': what 'get_data { }' answers in the checkout of the runner,
     'R+changes' where it has them. 'version', 'compare': 'identity()', what a
     daemon says of itself (U-61).
   - NO VERDICT IS WRITTEN ON THE RUNNER; no 'BOOK/' is touched there.
   - A report without 'plan.done' was cut: the runner died in its part.
-  - It is the wire in a file, no document: nobody edits it, and hwut keeps
-    none. WORTH KNOWING: 'outcome' is a pickle, as on the wire; it is read by
-    the reader that guards the wire ('_RecordUnpickler', U-32). A report is
-    untrusted.
+  - It is the wire in a file, no document: nobody edits it, hwut keeps none.
+
+NO PICKLE: A RECORD IS DATA               (RULED 2026-12-26, 12:22; R-1, H-49)
+  "An outcome is written as data: JSON, as the line around it already is.
+  Nothing that is read may execute."
+
+  TODAY 'platform.record' carries 'outcome': the Outcome of the case, pickled,
+  base64. MEASURED on fdb1f5f8 with S-5a, the 25 cases of
+  'support/demo/python':
+    the 25 lines                     98 234 bytes; as data: 9 415
+    of the pickle   59 %   the test's WHOLE CONFIGURATION. The book reads its
+                           name and nothing else
+                    13 %   the recorded output, as text. The book asks WHICH
+                           subjects were recorded, never what
+    the goal        'verdict' in 25 of 25: a host runs; it never accepts and
+                    never displays
+  AND THE GUARD OF THE WIRE REFUSES A RED CASE TODAY. A record with a finding
+  of a constraint is not read -- "a record may not build '...constraints.
+  ConstraintFinding'": the class is no dataclass --, so the case is not booked
+  and its host is said NOT FUNCTIONAL. In main, for 'ssh'. MEASURED with a
+  finding planted into a real record; no page has such a case on a host.
+
+  THE RECORD AS DATA -- what the book is owed, and nothing else:
+
+    {"kind": "platform.record", "directory": "services/TEST",
+     "test": "shop.py", "choice": "sell",
+     "provision": "ok", "comparison": "ok", "env": "linux,r2",
+     "stderr_ignored": false,
+     "subjects": {"stdout": true, "stock.csv": true},
+     "recorded": ["stdout", "stock.csv"],
+     "findings": [{"subject": "stdout", "side": "OUTPUT", "line": 12,
+                   "remark": "<the sentence>"}],
+     "cost": {"wall_clock_sec": 0.04, "cpu_time_sec": 0.03,
+              "peak_memory_mb": 4.8, "peak_pids": 1, "peak_disk_mb": 0.0,
+              "created": []}}
+
+  WHAT OF THE OUTCOME DOES NOT GO INTO JSON AS IT IS, AND WHAT BECOMES OF IT
+  (every field of the 25 Outcomes walked; what is not named is a str, a
+  number, a bool or None, and goes as it is):
+
+    of the Outcome            is                       in the record
+    ------------------------  -----------------------  ----------------------
+    pending[0], the test's    a tree of dataclasses:   NOT SENT. Its name is
+    configuration             caps, choices, compare   'test'. No configuration
+                                                       rides with a verdict
+                                                       (bookkeeper B-6)
+    pending[1], the goal      an Enum                  NOT SENT: 'verdict',
+                                                       always
+    result                    a dataclass; its         NOT SENT (E-22): they
+                              verdict and report are   are derived HERE, as
+                              properties, DERIVED      for a case run here
+    result.provision.report,  Enum E_TestRunResult     their tokens, apart:
+    result.comparison.report                           'provision', and
+                                                       'comparison' -- null
+                                                       where nothing was
+                                                       compared
+    result.provision.records  a tuple of dataclasses,  THE LAST ONE, which
+                              with an Enum             alone the book reads:
+                              'containment'            'cost', five numbers
+                                                       and the files that
+                                                       stayed. Not sent:
+                                                       containment, exit code,
+                                                       the tail of stderr
+    result.provision          a tuple of str; a str    NOT SENT: the book
+    .resolution, .detail;                              reads none. The display
+    result.comparison.detail                           has its own lines
+                                                       ('run.event'), as today
+    result.comparison         per subject a tuple of   per finding: subject,
+    .finding_db               ConstraintFinding -- a   side, line and the
+                              class of its own, its    REMARK, the sentence as
+                              values quantities with   it is made there. The
+                              units                    values do not travel
+    result.comparison         a dict, str -> bool      as it is: 'subjects';
+    .subject_verdict_db                                null where nothing was
+                                                       compared
+    recorded_db               a dict, subject -> THE   the names: 'recorded'.
+                              TEXT that was recorded   OUT stays there
+                                                       (section 14)
+    entry                     None until booked        NOT SENT
+    a tuple, anywhere         --                       a list
+
+  HOW IT IS BOOKED HERE: by 'booked()', as today. The reader lays the record
+  into an Outcome by hwut's own constructors, key by key; NO NAME OF A CLASS IS
+  READ FROM A LINE. A key that is missing, one too many, a value of another
+  type: the record may not be read -- the host's failure, said, not booked
+  (U-32, as today).
+  NOT TOUCHED, a finding: the cost of a case run there is noted in the traces
+  HERE, under this machine, as for an ssh host today.
+
+  [D-58] ONE FORM FOR BOTH, AND THE WIRE FIRST (R-1 leaves the order to this
+    work): 'platform.record' changes for 'ssh' in a cut of its own, S-5b0,
+    before any report is written. A file that is "the wire in a file" can
+    have no form of its own; and the cut ends the red case above for 'ssh'.
+    Out of 'daemon.py': 'pickle', 'base64', '_RecordUnpickler', 'outcome_of'.
+    Both ends are one hwut and change together: no second form is read
+    (E-251).
+  [D-59] THE FORM HAS A NUMBER, 'record': 2, in 'platform.ready' and in the
+    head. A PACKED DAEMON OF AN OLDER BUILD has the same version and the same
+    'compare' sum, and would be taken: with another number or none it is NOT
+    PROVIDED, '=> hwut.daemon.build'. Without it every case of that host
+    ended "may not be read", and nobody would know the remedy.
 
 WHAT EACH KIND CANNOT DO
     ssh             reach a host that takes no login from here: a job of a CI
@@ -1070,7 +1187,7 @@ THE CUT OF THE WORK, BEFORE THE RUN      [D-42] 'hwut.plan' does it: it takes a
 
 THE FACE ON THE HOST'S SIDE              [D-44, amended 2026-12-26]
 
-    hwut.run.remote-agent <host> <toolbox>[,<toolbox>] --wishlist <file>
+    hwut.run.remote_agent <host> <toolbox>[,<toolbox>] --wishlist <file>
                           --reports=<directory>
 
   THE DAEMON'S 'plan.run' WITHOUT A WIRE: it plans, builds, runs and compares
@@ -1130,14 +1247,31 @@ THE COLLECTING SIDE: 'hwut.run' WITH '--reports'                     [D-55]
     broke ('CHostPart.run' books in its 'finally')
       NOTE: host 'r3' is NOT FUNCTIONAL: its report ends without 'plan.done';
             12 case(s) skipped, not booked
-  [D-56] THE SAME CASE REPORTED TWICE -- in two reports, or twice in one: NO
-    record of it is booked, from either. It is named with its hosts, exit 4:
-      NOTE: './services/TEST/test-a.sh x' is reported twice: r2, r3; not
-            booked
-    hwut picks none: the two may differ, and a doubt is not passed over
-    (intend/76 FS-12; in the verdict file, what stands twice is untested --
-    ruled 2026-12-25). The run reads the heads and the cases of all reports
-    before it books the first.
+  A CASE REPORTED MORE THAN ONCE            (RULED 2026-12-26, 12:22; R-3, H-51)
+    "A case reported more than once on the same revision and the same hwut IS
+    booked: false beats true; only all true is true." (D-56, none booked, is
+    STRUCK.)
+    - ONE LINE, as for every case. Its verdict: true where every report of the
+      case says true; false else.
+    - No exit 4 and no skip for it: the run ends as its cases say.
+    - EVERY HOST THAT REPORTED IT IS NAMED IN THE LINE (o-19 (a), RULED
+      12:34: "a makes more sense"). 'env' names every pair, joined by '+':
+          false   linux,r3+linux,r2    FIRST the one whose record is booked
+                                       (D-60): who was red is the first
+          true    linux,r2+linux,r3    in the order of the hosts file: the
+                                       verdict rests on both
+      A pair is named once. No NOTE for it. The cell is summed by the line's
+      check as before; no reader takes it apart today.
+    - Of two revisions or two hwuts it cannot be: such a report was refused
+      before (above; that stands).
+    [D-60] WHERE IT IS FALSE, ITS REPORT IS THE LOUDEST REASON among the false
+      ones, in the order by which hwut folds reasons anyway
+      ('first_by_precedence', operations/report.py). Findings and cost: of
+      the record whose reason that is; among equals the first host in the
+      order of the hosts file. A further file of the case
+      ('<choice>//<file>'): the same rule, file by file.
+    The run reads every report before it books the first case: the fold is in
+    hand for whoever books -- a report, a wire, this host.
   [D-57] A CASE THAT IS REPORTED BY A HOST WHOSE PART IT IS NOT, once: booked.
     It was run on this revision by this hwut, and its line says where. The cut
     decides who is ASKED; it is no reason to throw a measurement away.
@@ -1145,7 +1279,7 @@ THE COLLECTING SIDE: 'hwut.run' WITH '--reports'                     [D-55]
 THE CENSUS ON A CI, WHOLE (S-5c)
 
     job 'plan'      hwut.plan ci-hosts.conf --shares=shares
-    jobs r1 .. rN   hwut.run.remote-agent <host> <toolboxes> --wishlist
+    jobs r1 .. rN   hwut.run.remote_agent <host> <toolboxes> --wishlist
                     shares/<host>.txt --reports=reports
     job 'collect'   hwut.run ci-hosts.conf --reports=reports
                     hwut.gate                               GO / NO-GO
@@ -1158,16 +1292,21 @@ THE CENSUS ON A CI, WHOLE (S-5c)
 THE CUTS
   S-5a   BUILT 2026-12-26. 'Link', 'kind'; 'Ssh' under it; 'SshHost' out.
          Outside: the key 'kind', and its place in one remedy. Mergeable alone.
+  S-5b0  BUILT 2026-12-26. THE RECORD AS DATA, on the wire of 'ssh' (D-58,
+         D-59). Outside: a red case with a finding is booked on a host; a
+         daemon of another build is refused with its remedy. Mergeable alone.
+         Needs: S-5a.
   S-5b1  'hwut.plan --shares'. Outside: the option. Mergeable alone.
-  S-5b2  'hwut.run.remote-agent': the report as a file. Outside: the face.
-         Mergeable alone: a wishlist of 'hwut.report.list' serves it.
+  S-5b2  'hwut.run.remote_agent': the report as a file. Outside: the face.
+         Mergeable alone: a wishlist of 'hwut.report.list' serves it. Needs:
+         S-5b0.
   S-5b3  'github.action' and 'hwut.run --reports'; 'report()', 'ordered()',
          'live_f' in 'Link'. Outside: the kind, the option. Needs: S-5b2.
   S-5c   the workflow of the census; its first run, a finding in itself. Needs:
          S-5b3. THE GATE AS IT STANDS: nothing of intend/75 step 2 is needed.
   S-5d   the first free host in list order, with a wire: S-5 as it stood.
 IDS     HWUT-2416 'engine.orchestrator.exploration.host_kind', HWUT-2417
-        'engine.platforms.host_kinds_one_base'; from HWUT-2418
+        'engine.platforms.host_kinds_one_base'
 
 HOW S-5a WAS BUILT where the text left it open
   E-18  THE KEYS ARE THE KIND'S (spec/42 ruling 14; adm/LAYERING.txt:
@@ -1189,6 +1328,37 @@ HOW S-5a WAS BUILT where the text left it open
         on another host by ssh) is retired: since S-4a the daemon there asks,
         as 'local' ('test-ssh-host.py probe'). 'test-hosts.py ssh' shows what
         the kind asks of 'ssh' and 'scp', word by word, with mocks of both.
+
+
+HOW S-5b0 WAS BUILT where it left the text
+  E-22  THE RECORD SAYS THE TWO REPORTS APART, 'provision' and 'comparison',
+        and NO 'verdict' and NO 'report' (version 22 had those two, "said
+        there"). Verdict and report are derived HERE by 'TestResult', the
+        class that derives them for a case run here. One truth: a line cannot
+        say 'true' beside a subject that did not match, and no class stands
+        beside 'TestResult' for a result that was reported. TO STRIKE.
+  E-23  THE RECORD HAS A MODULE OF ITS OWN, 'engine/orchestrator/run/
+        host_record.py': 'record_of' (the daemon; the face of S-5b2),
+        'outcome_of' and 'fault_of' (the run that books). 'host_part.py' took
+        its reader from 'services' before -- upwards --; it does not any more.
+  E-24  WHAT STANDS IN FOR WHAT DID NOT TRAVEL: the test's configuration is
+        its name ('CTestNamed'); a finding is its side, its line and its
+        remark ('CFinding'); the process is its numbers ('CCost'). 'booked()'
+        and the bookkeeper are not touched: they read exactly these.
+  E-25  MEASURED: 26 real records -- the 25 cases of 'support/demo/python' and
+        one with two findings planted -- through JSON and back: what the book
+        reads differs in 0. BEFORE, on the tree of S-5a, 'test-ssh-host.py
+        finding': the case red there, "may not be read" here, no row, the host
+        NOT FUNCTIONAL, exit 4. AFTER: booked 'false', 'output-constraint',
+        exit 1.
+        NOT DONE: a finding on the side OUTPUT is written into no text here;
+        the candidate stands on the host (section 14).
+IDS     HWUT-2494 'engine.orchestrator.run.host_record_data', HWUT-2495
+        'engine.orchestrator.run.host_record_form': FROM hwurq's COUNTER, as
+        every number from now on (the coordinator, 2026-12-26, 13:18); the
+        head line of 'requirement_db.csv' is left as 'hwurq.sync' writes it.
+        MEASURED: the counter passes over the numbers that are taken (2410
+        to 2417): after 2409 it gives 2418.
 
 ______________________________________________________________________________
 
@@ -1284,31 +1454,93 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN
+OPEN: NOTHING. Two decisions that came out of the last open items, TO STRIKE:
+
+  [D-61] NO PROBE AT THE LAUNCH; THE PROBE IS THE ERROR CHECKER'S   (was o-15)
+    Frank-Rene, 2026-12-26, 12:45: "do not probe at all before launch, let the
+    error checker use the probe to distinghuish between bad binary, or so and
+    required tools not being installed."
+    TODAY ('LaunchedTool.launch'): when the container 'hwut-dev' runs, hwut
+      asks every tool in it that a case of the run needs
+      ('podman exec ... which <program>'), ONE AFTER ANOTHER, before the
+      first case: 21 calls in a census. MEASURED with a mock of podman that
+      takes 0.44 s per call: 12.3 s. A tool that does not answer is no source
+      (H-42); its cases go to the next source that has it (E-6), else they
+      are skipped with a NOTE, before they ran.
+    THEN: nothing is asked at the launch. A case runs. WHERE IT ENDS RED, and
+      before it is booked, the tools that it needs are asked -- the error
+      checker stands since S-3b ('functional()', section 13), and asks one
+      tool of the container today:
+          the tool answers           the failure is the test's: booked, FAIL
+          the tool does not answer   not the test's: skipped, NOT booked, the
+                                     NOTE that names the tool, exit 4; the
+                                     rest of that tool's cases are skipped
+                                     without running
+    WHAT GOES WITH IT, said so that it can be struck:
+      1 It AMENDS H-42 ("a probe is asked ... once its toolbox stands ready").
+      2 E-6 goes for a tool of a container: a case is not sent on to the next
+        source where the container lacks its tool. It is skipped, with the
+        NOTE. That is a 'tools.conf' that promises what the image does not
+        hold: a fault to be read, not to be run around.
+      3 A green case is never asked about: a tool that is missing and that
+        no case misses is not said.
+      4 READ NARROWLY: the tools that a holder HOLDS are meant. What THIS HOST
+        has is still asked before the run -- a look into PATH, remembered for
+        the run, no call --, for it decides WHERE a case runs: 'erlang' on
+        the host where it is, else in the container (H-38). Without it every
+        such case would start on the host and fail first.
+      5 'hwut.tools.probe' asks all, as it does: that is what the face is for.
+    A CUT OF ITS OWN, S-3c. Not built before "go".
+
+  [D-62] THE DEMONSTRATION 'protocol.sh slow' IS REPAIRED         (was o-14)
+    Frank-Rene, 12:45: "if the pype-script author fails to produce
+    determinism, it is his fault and lack of understanding." READ AS: nothing
+    of 'hwut.pype' changes. The author here is hwut: the script is its own
+    demonstration, in 16 languages, and 'hwut.support <language>' hands it to
+    users as the thing to copy.
+    WHAT IS WRONG WITH IT:
+        slow() { ...; echo "request 2"; ...; sleep 3; echo "response 2"; }
+        slow | hwut.pype protocol.pype
+      The service answers request 2 after 3 s. The pype's law: a request
+      that I HAVE WAITED FOR over 1 s is late. Its stopwatch starts when the
+      pype is up, not when the service wrote.
+        the pype is up after 0.1 s   it waits 2.9 s   "answered, late"  GOOD
+        the pype is up after 2.2 s   it waits 0.8 s   "answered"        red
+      The second is a busy machine: the start of a Python program took that
+      long. MEASURED 2026-12-25, the start held back: by 0, 1, 1.5 s right;
+      by 2, 2.5 s red.
+    THE REPAIR: THE SERVICE BEGINS WHEN ITS READER IS UP. 'protocol.pype'
+      makes a file at its start; 'slow' writes its first line only when the
+      file is there. Three lines per language. The start of the pype then
+      counts for nothing; what is left of the clock is a RUNNING pype that
+      stalls for 2 s.
+    NOT TAKEN: 'sleep 10' for 'sleep 3' -- the same fault, moved; 7 s more in
+      each of the 16 cases.
+    A cut of its own, with the next one that touches the demonstrations.
+
+  NO LONGER OPEN
+  (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)
+  (o-15, o-14: D-61 and D-62 above.)
+  (o-13 BUILT as (a) in S-4a, in main since 2cdd8654; it stood here to be
+   struck. A bring-up of a host that is more than a few calls is a script;
+   how the hosts file names one that hwut has to send there:
+       setup: "$( sh %{script.bring-up.sh} )"
+   'bring-up.sh' stands beside the hosts file. hwut sends it to
+   '~/.hwut/script/<run>/' on the host, puts that path in, and removes it
+   after 'teardown' (E-14). Not taken: (b) a text without '$( )' is a file to
+   send; (c) the script written out in the hosts file.)
+  (o-16 NOT OF THIS WORK: with the coordinator, intend/79 o-3 and o-9. The
+   demonstration of C++ has 27 cases ('hwut.report.list'). 'hwut.run' says
+   '27 ok', 'hwut.report' '28 ok': it counts the file 'stock.csv' of the case
+   'shop.cpp report' as a case. With the build of 'garage.exe' broken, 4 cases
+   cannot run: the run says '23 ok, 5 fail' -- the build as a fifth; ruled
+   right, "nothing to do", 2026-12-25 --, the report '24 ok, 4 fail'.)
   (o-12 closed 2026-12-25 by (a): scripts of the host, in the hosts file; the
    code by the revision adapter, acting there.)
-  o-14 THE TEST THAT READS A CLOCK ('protocol.sh slow', section 13, finding 1):
-       (a) the service waits until its reader reads: 'protocol.pype' makes a
-           file at its start, 'slow' sleeps only then. Right at any load; three
-           lines more in a demonstration that people read
-       (b) 3 s become 10 s: the same at three times the load, 7 s slower
-  o-15 THE 21 PROBES of the development container, one after another: at once,
-       as many as the run has jobs. After Frank-Rene's numbers.
-  o-13 (taken as (a), 2026-12-25; struck by a word)
-       A SCRIPT TO BE SENT TO THE HOST, where a bring-up is more than calls: how
-       a host names it. The file stands beside the hosts file.
-       (a) setup: "$( sh %{script.bring-up.sh} )"      '%{script.<file>}': hwut
-                                                       sends it, and puts in
-                                                       where it stands there
-       (b) setup: "bring-up.sh"                        a text that is no '$( )'
-                                                       is a file to send
-       (c) setup: """#! /bin/sh ... """                the script itself
-  o-16 WHAT RESULTS COUNTS (section 17). The broken build as a result of its
-       own: "nothing to do" (the coordinator, 2026-12-25, 22:50). LEFT: the
-       report counts a further output file as a case, 28 for 27; it is the row
-       of intend/79 o-3 and o-9, the coordinator's.
-  o-17 'github.runner': a runner of one's own, registered with GitHub? Then it is
-       a key 'runner' of github.action (D-41), no kind.
+  (o-19 closed 2026-12-26, 12:34, by (a): the hosts of a case that is reported
+   more than once stand in the line's 'env' cell, section 15. Not (b), a NOTE:
+   gone with the terminal, and a verdict that is green on two hosts would
+   read as green on one.)
   (o-18 closed 2026-12-26, 07:54, by the ruling of section 15: one run books,
    the hosts only report. The answer "(a), the gate takes the deliveries" of
    07:14 is taken back.)

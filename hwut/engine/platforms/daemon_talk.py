@@ -4,7 +4,8 @@ ______________________________________________________________________________
 PURPOSE: THE TALK WITH A REMOTE HOST'S DAEMON, whatever carries it (spec/50
          section 9; spec/63 section 14): ssh, today.
          JSON lines both ways; 'platform.launch' -> 'platform.ready' with
-         the daemon's identity, compared with this hwut's (U-61);
+         the daemon's identity, compared with this hwut's (U-61), and the
+         form of its records ('identity.RECORD_FORM');
          'host.script' -> 'host.script-done'; 'check_revision' ->
          'check_revision-done';
          'plan.run' -> 'run.event', 'platform.record', 'plan.done';
@@ -19,7 +20,7 @@ import subprocess
 import sys
 import threading
 
-from .identity import identity
+from .identity import RECORD_FORM, identity
 from .platform import CStepResult, E_PlatformFailure
 
 #  HOW LONG THE DAEMON MAY TAKE TO ANSWER 'platform.launch'.
@@ -69,6 +70,11 @@ class DaemonTalk:
                     "talk to a host without a certified compare (U-61)"
                     % (ready.get("version"), str(ready.get("compare"))[:12],
                        mine["version"], mine["compare"][:12]))
+        if ready.get("record") != RECORD_FORM:
+            self._stop_daemon()
+            return ("the daemon is of another build: its records are of form "
+                    "%s, here form %i => hwut.daemon.build"
+                    % (ready.get("record", 1), RECORD_FORM))
         self.ready = ready
         return None
 

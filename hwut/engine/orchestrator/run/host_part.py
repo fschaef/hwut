@@ -149,13 +149,13 @@ class CHostPart:
     def _booked(self, message):
         """RETURN: None. The record 'message' is in the book of its directory,
         with the very code that books one of this host."""
-        from ....services.lib.run.daemon import outcome_of
-        from .dispatcher import _booking, bookkeeper_of
+        from .dispatcher  import _booking, bookkeeper_of
+        from .host_record import outcome_of
         try:
             outcome = outcome_of(message)
         except Exception as error:                      # noqa: BLE001
-            #  DATA COMING BACK IS UNTRUSTED (U-32): a record that may not be
-            #  read is the host's failure -- never built here.
+            #  DATA COMING BACK IS UNTRUSTED (U-32): what is no record is
+            #  the host's failure. Nothing of it is loaded or run.
             self._emit("platform-failed", name=self.name, step="active",
                        host=True, failure="NOT FUNCTIONAL",
                        text="its record of '%s' may not be read (%s); not "
@@ -163,7 +163,7 @@ class CHostPart:
             return
         entry = next((entry for entry in self._tree_plan
                       if entry.directory == message.get("directory")), None)
-        if outcome is None or entry is None: return
+        if entry is None: return
         path = os.path.normpath(os.path.join(self._tree_plan.root,
                                              entry.directory))
         try:

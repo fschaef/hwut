@@ -510,6 +510,24 @@ intend/78, K-1 to K-5; the proposal is spec/63, sections 15 and 16)
        kind of a host decides how the order travels and how the report comes
        back; who writes the verdict is the same for every kind. 'hwut.gate'
        reads the tree as it does today.
+  H-49 NO PICKLE IN A REPORT (2026-12-26, 12:22): "An outcome is written as
+       data: JSON, as the line around it already is. Nothing that is read may
+       execute." One form for the wire and the file is the aim.
+  H-50 THE FACE IS 'hwut.run.remote_agent', with an underscore (12:22).
+  H-51 A CASE REPORTED MORE THAN ONCE on the same revision and the same hwut
+       IS BOOKED: "false beats true; only all true is true." Every reporting
+       host is named, in the line's 'env' cell or in a NOTE; no exit 4 for
+       it. A report of another revision or another hwut is refused.
+       IN THE LINE (12:34, on spec/63 o-19): "a makes more sense".
+  H-52 NO PROBE AT THE LAUNCH (2026-12-26, 12:45): "do not probe at all
+       before launch, let the error checker use the probe to distinghuish
+       between bad binary, or so and required tools not being installed."
+       AMENDS H-42. Read in spec/63 D-61 for the tools that a holder holds.
+  H-53 A SCRIPT THAT IS NOT DETERMINISTIC IS ITS AUTHOR'S FAULT (12:45): "if
+       the pype-script author fails to produce determinism, it is his fault
+       and lack of understanding." Nothing of 'hwut.pype' is changed for it.
+  (H-46: 'github.runner' is forgotten, 12:45: "just some word that i
+       dropped".)
 
 ------------------------------------------------------------------------------
 4  THE FILES

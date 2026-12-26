@@ -1,0 +1,2 @@
+The form of a record has a number, which a daemon says with its identity when it is launched. A daemon that says another, or none -- a packed daemon of an older build, of this hwut's version and compare -- is not talked to: NOT PROVIDED, with 'hwut.daemon.build' as the remedy.
+spec/63 section 15, D-59.

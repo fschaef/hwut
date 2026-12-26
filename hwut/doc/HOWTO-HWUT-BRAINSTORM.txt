@@ -1138,3 +1138,13 @@ a hang traded for a traceback.
 and died with a traceback; with 600 s it was 'killed' by hwut after 300 s.
 Before a bound is widened, ask what ends the wait where the thing waited for
 never comes.
+
+A PAGE OF A WIRE CARRIES A RED CASE TOO. Measured 2026-12-26: the guard that
+read a host's record let through "dataclasses and enums of hwut" -- and the
+finding of a constraint is neither. Every page sent green cases over the
+wire, and one hostile pickle; so a red case with a finding was never booked
+on a host, and nobody saw. A wire is shown with what is red on it: a case
+that fails for each kind of reason that brings data of its own (a finding, a
+further file, a build that broke).
+  AND A GUARD THAT ADMITS BY THE KIND OF A CLASS says nothing of what the
+reader needs. The record is data now: its reader names every key it takes.

@@ -1,0 +1,10 @@
+$ hwut.run hosts.conf   [exit 1]
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh ....................................... constraint [FAIL]
+    RESULTS: 1 ok, 1 fail, <t>
+    b's record here: ['test-b.sh;;false;lab,pc-lab3;output-constraint']
+    b's OUT here:    False
+    b's OUT there:   True
+    sent: sent .hwut/daemon/<v>/hwut-daemon
+SUCCESS: a host's part runs there and is booked here.
+<hwut-end>

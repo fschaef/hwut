@@ -1,7 +1,7 @@
 $ hwut.run hosts.conf   [exit 4]
     END   test-a.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, <t>
-    NOTE: host 'pc-lab3' NOT FUNCTIONAL (active): its record of 'test-b.sh' may not be read (a record may not build 'posix.system'); not booked; take it out: '--exclude-host pc-lab3'.
+    NOTE: host 'pc-lab3' NOT FUNCTIONAL (active): its record of 'test-b.sh' may not be read ('outcome' is no key of a record); not booked; take it out: '--exclude-host pc-lab3'.
     b's record here: no row
     b's OUT here:    False
     b's OUT there:   False

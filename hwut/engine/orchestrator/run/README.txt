@@ -214,6 +214,15 @@ through its steps ('platforms/host.py'), beside the plan of this host; the
 daemon there runs the part as a run of its own, its events come into this
 queue, its records are booked here once the part has ended.
 
+A RECORD IS DATA -- 'host_record.py'. A host says of a case what the book is
+owed, key by key ('record_of'): the two reports, the subjects, the findings
+with their remarks, the cost of its process. No object travels. Here
+'outcome_of' lays the line into an Outcome by hwut's own constructors, and
+'booked()' books it as a case that ran here; verdict and report are derived
+here, not sent. What is no record is refused with what is wrong, not booked,
+and nothing of it is loaded or run (TEST: 'test-host_record.py';
+'test-ssh-host.py finding', 'hostile').
+
 ==============================================================================
 THIS COMPONENT IS OPERATIONAL ONLY
 ==============================================================================
