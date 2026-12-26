@@ -12,7 +12,10 @@
 #                                     "test_writing_support.python.hwucon_tables_adapted_by_variants"] }
 #         mutated    { requirements: ["test_writing_support.python.hwucon_table_faults"] }
 #         folded     { requirements: ["test_writing_support.python.hwucon_written_folded"] }
-#         growth     { requirements: ["test_writing_support.python.hwucon_folded_tables"] }
+#         growth     { requirements: ["test_writing_support.python.hwucon_folded_tables"]
+#                      # the bound is a safety net and no statement: any
+#                      # number of seconds is the same line
+#                      tolerance { eq_pattern: ["within [0-9]+ s"] } }
 #     }
 # }
 #
@@ -24,8 +27,12 @@ PURPOSE: A FOLDED TABLE (README H-85 .. H-87) reads as the objects written
          each text stands here twice, folded and written out, and both are
          read.
 
-         THE PORTS DO NOT READ TABLES YET (intend/67): so this page, and no
-         choice of 'test-hwucon.py', which every port must answer.
+         EVERY PORT READS TABLES (2026-12-25, support/test_writing T-39) and
+         answers 'support/test_writing/python/TEST/test-tables.py'. This
+         page is the reference's alone: 'random', 'mutated', 'folded' and
+         'growth' ask what no port is asked; 'reads', 'variants',
+         'positions' and 'faults' stand here from before the ports read
+         tables (intend/67 o-8).
 
 CHOICES: reads       tables of named rows and of rows in a list, every way of
                      writing them, and the first user's text (intend/75)

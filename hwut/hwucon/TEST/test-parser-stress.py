@@ -26,8 +26,8 @@ PURPOSE: The reference parser ('hwut/hwucon/parser.py') challenged
          texts, made by rule, each property counted. The ports are held
          to those pages by link; this one is the reference's alone.
 
-CHOICES: scale       big texts end within a bound: 30 s; a string's
-                     characters within 1 s
+CHOICES: scale       big texts end. The bound of 600 s is a safety net: it
+                     stops what never ends and states nothing about speed
          deep        10 000 levels of every kind of nesting are read with 100
                      Python frames allowed: the parse keeps its own stack (ruled 2026-12-20) -- of
                      variant sections and relations too
@@ -44,7 +44,7 @@ CHOICES: scale       big texts end within a bound: 30 s; a string's
                      grows linearly: read at n, 2n, 3n and 4n, the slope --
                      the work a further unit costs -- is constant; judged
                      by a region of 'compare'. Not a string's characters,
-                     which C reads: 'scale' holds them
+                     which C reads: no page states their growth
          order       ORDER IS A LIST'S, ACCESS IS AN OBJECT'S (README H-81):
                      every order of an object's members reads to the same
                      mapping, written order kept in the tree; a list in
@@ -83,7 +83,10 @@ WHAT 'growth' CANNOT SEE (2026-12-22): it counts Python's instructions, and
 what a C function does inside one of them -- a regular expression, a copy --
 counts as one. A string's characters are read by one regular expression: the
 count was 0 whatever the length, and a slow expression put there on purpose
-left 'growth' green. So 'scale' alone holds that class, by a bound of its own.
+left 'growth' green. 'scale' held that class by a bound of one second until
+2026-12-26; ruled then: a bound makes no statement, it is a safety net. One
+second of wall clock read the load of the machine. So no page states how the
+reading of a string's characters grows; 'scale' says that it ends.
 
 THE REGION. 'growth' prints counted instructions, which differ with every
 change of the parser. It puts each class's points (size, slope of the step
@@ -117,11 +120,10 @@ from hwut.hwucon.parser import (parse, SourceLine, ObjectNode,     # noqa: E402
                                 ListNode, source_lines, decoded)
 from hwut.hwucon import plain                                     # noqa: E402
 
-#  A BOUND NO LINEAR PARSE COMES NEAR: 100 000 entries take about a second.
-SCALE_BOUND_S = 30
-#  THE BOUND OF WHAT C READS: 1 000 000 characters of a string take about
-#  0.006 s; an expression that is quadratic in them, minutes.
-C_BOUND_S     = 1
+#  A SAFETY NET, NO STATEMENT (ruled 2026-12-25, 2026-12-26): the wall clock
+#  stops a parse that never ends; it measures no speed. 100 000 entries take
+#  about a second.
+SCALE_BOUND_S = 600
 
 
 class Hang(Exception):
@@ -184,17 +186,15 @@ C_CLASS_SET = {"a string's characters"}
 
 
 def test_scale():
-    """RETURN: None. Big texts end within SCALE_BOUND_S, those of
-    C_CLASS_SET within C_BOUND_S."""
+    """RETURN: None. Big texts end; SCALE_BOUND_S stops one that does not."""
     n = 100_000
     for name, label, maker in SCALE_CLASS_LIST:
-        bound_s = C_BOUND_S if name in C_CLASS_SET else SCALE_BOUND_S
         try:
-            document, fault_list = bounded_parse(maker(n), bound_s)
+            document, fault_list = bounded_parse(maker(n), SCALE_BOUND_S)
             print("%-36s ends; %d entries at the top, %d faults"
                   % (label(n), len(document.entry_list), len(fault_list)))
         except Hang:
-            print("%-36s HANGS beyond %d s" % (label(n), bound_s))
+            print("%-36s HANGS beyond %d s" % (label(n), SCALE_BOUND_S))
 
 
 # ----------------------------------------------------------------- deep

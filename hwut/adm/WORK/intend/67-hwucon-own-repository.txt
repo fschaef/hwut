@@ -35,11 +35,13 @@ today. Until one is, a split buys order and costs double work.
 WHERE IT STANDS
 ------------------------------------------------------------------------------
 
-    hwut/auxiliary/hwut_hocon.py   reference parser, 2572 lines,
-                                   standard library only
+    hwut/hwucon/parser.py          reference parser, 3076 lines,
+                                   standard library only (stage 1)
     hwut/hwucon/                   README, grammar, converters, tests
     hwut/support/test_writing/     16 ports, held to the reference's
-                                   GOOD files by link
+                                   GOOD files by link; seven pages by
+                                   subject in each of the seventeen
+                                   languages (stage 2b)
 
     who reaches in:   12 non-test modules of hwut import the parser
     who reaches out:  'hwucon/convert.py' alone uses hwut (it finds a
@@ -47,7 +49,8 @@ WHERE IT STANDS
                       hwucon's test pages use hwut's Python runner
 
     behind:           nothing since stage 2 (2026-12-22); before, five of
-                      26 choices were the reference's alone
+                      26 choices were the reference's alone. 30 choices
+                      today, every one in all seventeen (2026-12-25)
 
 ------------------------------------------------------------------------------
 WHAT "DONE" CHANGES
@@ -90,6 +93,35 @@ Stages 1 and 2 lose nothing where stage 3 never comes.
      Every port runs without the container where the tools are installed:
      in a THROWAWAY clone, let 'local' announce all tools in
      'HWUT_ROOT/setup.conf' and rename 'linux' in the pages' 'caps'.
+  2a TABLES IN EVERY PORT. DONE 2026-12-25 (3e7a8442): the sixteen ports
+     read a folded table as the reference does; page 'test-tables' with
+     'reads', 'variants', 'faults' in each. support/test_writing T-39.
+  2b THE PAGES BY SUBJECT. DONE 2026-12-25 (2cdd8654). Ruled 06:36: "tests
+     should be grouped by subject, for all languages ... not one single
+     test file testing everything. also tests should group language
+     features and syntax away from acces features, i.e. how the parsers
+     provide the data". Ruled 11:45, the grouping (a):
+
+         test-values      scalars, numbers, range, quoting, escapes,
+                          triple, operators
+         test-structure   structure, oneline, comments, binding, blanks,
+                          paths, named
+         test-relations   template, derived, own-keys, relations,
+                          relation-faults
+         test-variants    variants, variant-faults
+         test-tables      reads, variants, faults
+         test-faults      refused, unclosed, faults, fuzz
+         test-access      positions, symbol-tables
+
+     Ruled 11:53: the GOOD files, links and registers move by hwut's own
+     faces and never by hand ("das ist ein guter test für hwut.rename").
+     Ruled 12:08: all seventeen languages in one cut, because
+     'adm/TEST/test-ports-follow.py' asks every port for a page of the
+     reference's name. No GOOD content moved; support/test_writing T-40.
+  2c NO BOUND IN A PARSER. Ruled 2026-12-25: no parser counts steps or
+     reads a clock; the bound of 'fuzz' is the test's, and it is wide: a
+     wall clock stops what never ends, it measures no speed.
+     support/test_writing T-41.
   3  THE SPLIT: the new repository, a first tag, hwut takes hwucon by the
      road of o-2.
 
@@ -147,4 +179,21 @@ o-6  THE RECORD. The rulings of the language are T-entries of
            nothing rewritten; the old history stays in hwut
        (b) copy the language's entries over
            complete in one place; the same text stands twice
+
+o-7  A PORT'S REQUIREMENTS, PER PAGE OR ONE. Today the reference has one
+     requirement per choice, a port 'test_writing_support.<port>.hwucon'
+     for every choice of its six pages and '...hwucon_tables' for the
+     seventh.
+     (a) as it is: seventeen requirements say "this port reads HWUCON".
+     (b) one per page and port: 96 more; a report says which subject a
+         port fails in, which the page's name says already.
+
+o-8  'hwucon/TEST/test-tables.py' REPEATS 'reads', 'variants', 'positions',
+     'faults' beside 'support/test_writing/python/TEST/test-tables.py'.
+     (a) the four go from 'hwucon/TEST'; 'random', 'mutated', 'folded',
+         'growth' stay: the reference's alone, as 'test-parser-stress.py'.
+     (b) both stand: the same texts are read twice.
+
+o-9  THE EXAMPLE OF README SECTION 0 SHOWS NO TABLE. Adding one moves the
+     GOOD of 'hwucon/TEST/test-readme-example.py'.
 ------------------------------------------------------------------------------
