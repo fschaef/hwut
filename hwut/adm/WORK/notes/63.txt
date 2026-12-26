@@ -611,3 +611,46 @@ now       a PATH that holds nothing, the face started by the interpreter's own
 MEASURED  the three cases green against their standing GOODs. A venv's python
           by its own path is the venv's; by a link in another directory the
           bare one (E-197 holds).
+
+==============================================================================
+S-5a  A HOST HAS A KIND  (2026-12-26; spec/63 section 15, E-18 to E-21)
+==============================================================================
+on main fdb1f5f8 (the two bundles of the night are in it).
+
+base      'platforms/link.py', class Link: 'fault_of_reach', 'fault_of_hwut',
+          'fault_of_root', 'sent', 'removed', 'daemon_argv'. 'Ssh(Link)' in
+          'ssh.py'; 'host.LINK_DB' holds the class of each kind, 'Host' asks
+          its 'self.link' and nothing else. (Named 'Wire' until the ruling of
+          07:54: a kind that answers by a report has no wire. D-52.)
+key       'kind' of a host; without it 'ssh'. The reader of the hosts file
+          takes the kinds and their keys from 'platforms.kind_key_db()'.
+out       'SshHost', 'HostWire' ('host_wire.py' is 'local_host.py'): no module
+          made one since S-4a. Requirement HWUT-2384 with it.
+pages     'test-hosts.py': 'ssh' anew (the kind, by mocks of 'ssh' and 'scp'),
+          'kinds' new, 'probe' on this host alone, 'local' without 'where';
+          'test-hosts_conf.py reads', 'faults'; 'test-ssh-host.py words'.
+waits     'test-board.py', 'test-ssh-host.py', 'test-launched-tool.py': every
+          wait 600 s (10, 30, 60, 180 before): a wall clock stops what never
+          ends.
+one-job   'test-board.py one-job ... killed' in the first census of this
+          cut. ROOT, in main since S-3b: the page showed its instrument by TWO
+          'talk' clients on one pty; they take each other's answers, and the
+          one that comes short sat in a blocking read behind its deadline.
+          MEASURED on main's emulator, 4 busy loops on 2 cores: 2 of 243
+          pairs; overlap counted 1 in 243 of 243 (the GOOD was right). In
+          main it is a traceback after 30 s; the wide clock of this cut made
+          it 'killed' after 300 s -- slower, not new.
+          NOW: the instrument is ONE client that opens two sessions ('talk
+          <tty> OPEN CLOSE'): 0 of 250 never ended, overlap 1 in 250 of 250.
+          No GOOD moved. TRIED AND TAKEN BACK: a 'talk' that reads without
+          blocking, so that its deadline holds for two clients too. A write
+          that does not wait fails where two write at once (EAGAIN, 4 of 250
+          pairs): a hang traded for a traceback. 'talk' is as in main; its
+          bound for an answer is 120 s (10 before), as every wait here.
+NOT BUILT 'github.action', the shares, the face on the host's side, the
+          collecting side of 'hwut.run': S-5b1 to S-5b3.
+
+ONE RUN BOOKS, THE HOSTS ONLY REPORT (ruled 2026-12-26, 07:54; intend/63 H-48,
+spec/63 version 21). Taken back in the spec: the deliveries, G-1 to G-7 of
+the gate, D-50, D-51. Nothing of them was built. For the book: nothing of a
+verdict is written on a host, of whatever kind; 'hwut.gate' gets no new word.

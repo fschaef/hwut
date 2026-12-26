@@ -176,7 +176,8 @@ def face(root, name, *word_tuple, where="", keep_re=None, slow_f=False):
          *word_tuple], cwd=os.path.join(root, where),
         env=dict(os.environ,
                  PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY)),
-        capture_output=True, text=True, timeout=180)
+        capture_output=True, text=True,
+        timeout=600)    # a wall clock stops what never ends: wide
     run_set = set(re.findall(r"\b\d+-[0-9a-f]{8}\b",
                              open(log).read() if os.path.exists(log) else ""))
     def shown(line):

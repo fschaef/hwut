@@ -13,6 +13,8 @@ PURPOSE: A BOARD ON A PSEUDO-TERMINAL, for the pages of plan/50 PF-7
         pid to '<directory>/pid' and serves lines until 'QUIT'.
     board_emulator.py talk <tty> <line> ...
         one SESSION: 'OPEN', each line, 'CLOSE'; prints every answer.
+        The lines 'OPEN CLOSE' make it two sessions at once, by one
+        client: what a page shows its instrument by.
 
     line            answer
     OPEN            OPENED            a session begins (one at a time)
@@ -32,6 +34,14 @@ import select
 import sys
 import time
 import tty
+
+#  AN ANSWER THAT NEVER COMES IS WAITED FOR THIS LONG. The bound stops what
+#  never ends and measures no speed (ruled 2026-12-25): an answer takes
+#  milliseconds. ONE CLIENT AT A TIME: where two are on the pty at once, one
+#  takes the other's answer, and that one waits in its read behind this bound
+#  (MEASURED 2026-12-26: 2 of 243 pairs). Reading without blocking is no
+#  cure: a write that does not wait fails where two write at once (4 of 250).
+ANSWER_SEC = 120
 
 
 def serve(directory):
@@ -89,7 +99,7 @@ def talk(path, line_list):
     buffer = b""
     for line in ["OPEN"] + list(line_list) + ["CLOSE"]:
         os.write(fd, (line + "\n").encode())
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + ANSWER_SEC
         while b"\n" not in buffer:
             ready, _, _ = select.select([fd], [], [], 0.5)
             if ready: buffer += os.read(fd, 4096)

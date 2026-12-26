@@ -503,6 +503,13 @@ intend/78, K-1 to K-5; the proposal is spec/63, sections 15 and 16)
        implizitaets-scheiss, dass muss alles weg."
        NARROWED the same evening, 22:50: "stand-in-programs as mocks are fine,
        but not as wrappers or so." spec/63 section 16 has the pages.
+  H-48 ONE RUN BOOKS; THE HOSTS ONLY REPORT (2026-12-26, 07:54): "run
+       interacts with runners, but stores the verdict files locally in the
+       directory, possible 'merges' content, i.e. enters data from multiple
+       runners. the runners only report, they do not write verdicts." The
+       kind of a host decides how the order travels and how the report comes
+       back; who writes the verdict is the same for every kind. 'hwut.gate'
+       reads the tree as it does today.
 
 ------------------------------------------------------------------------------
 4  THE FILES

@@ -1,15 +1,11 @@
-  found: witness tool           lacking: -
-  lost:  witness jtagconfig     lacking: jtagconfig
-  far:   witness tool           lacking: -
-  far:   witness jtagconfig     lacking: jtagconfig
-  far:   library:vterm          lacking: library:vterm
-  gone:  witness                lacking: host 'unreachable' did not say what system it is ('uname -sm', '%OS% %PROCESSOR_ARCHITECTURE%')
-  call:  'witness fail' exits 3 there; lacking: witness fail
-  OK  : here: asked of hwut's resolver
-  OK  : a tool missing on an ssh host is missing
-  OK  : a library is not found there: nothing asks for it
-  OK  : a host that does not answer: nothing is there, and why
-  OK  : asked there, by its shell
-  OK  : a probe that is a call runs there
-SUCCESS: a tool's probe asks its host.
+  found:   witness tool           lacking: -
+  lost:    witness jtagconfig     lacking: jtagconfig
+  library: library:hwut-no-such   lacking: library:hwut-no-such
+  call:    'witness well' exits 0; lacking: -
+  call:    'witness fail' exits 3; lacking: witness fail
+  OK  : names: asked of hwut's resolver, what is not found is named
+  OK  : a library that the loader does not find is named
+  OK  : a probe of names starts nothing
+  OK  : a probe that is a call answers by its exit status
+SUCCESS: a tool's probe asks this host.
 <hwut-end>

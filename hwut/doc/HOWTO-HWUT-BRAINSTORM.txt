@@ -1123,3 +1123,18 @@ steady alone: the species of 2.6, one level down.
   AND A WALL CLOCK STOPS WHAT NEVER ENDS; IT MEASURES NO SPEED (ruled
 2026-12-25). State it wide (600 s in the demonstrations, services E-266); a
 call that spins is cut by 'cpu_sec'.
+
+TWO READERS ON ONE pty TAKE EACH OTHER'S ANSWERS, AND A DEADLINE BEHIND A
+BLOCKING READ IS NONE. Measured 2026-12-26: 'test-board.py one-job' showed its
+instrument by two clients of the board's emulator at once. 'select' told both
+that an answer stood there; one read it, the other sat in 'os.read' for ever --
+its 10 s deadline was looked at only after the read. 2 of 243 pairs under load
+(4 busy loops, 2 cores), none in some ten censuses before. An instrument is
+shown by ONE client that does the wrong thing on purpose (two sessions opened
+on one line): 0 of 250. READING WITHOUT BLOCKING IS NO CURE: on a tty a write
+that does not wait fails where two write at once (EAGAIN, 4 of 250 pairs) --
+a hang traded for a traceback.
+  AND A WIDE WALL CLOCK MAKES A HIDDEN HANG SLOW, NOT NEW: the page waited 30 s
+and died with a traceback; with 600 s it was 'killed' by hwut after 300 s.
+Before a bound is widened, ask what ends the wait where the thing waited for
+never comes.

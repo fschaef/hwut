@@ -1,6 +1,7 @@
-# vut-register 5 generation:30 apps:2 marks:1=9
+# vut-register 5 generation:31 apps:2 marks:1=10
 test;choice;stain;test_id;choice_id
 test-hosts.py;imports;;1;7
+;kinds;;1;9
 ;local;;1;2
 ;no-shell;;1;3
 ;probe;;1;0

@@ -1,11 +1,22 @@
-  call:      ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -T -i ~/.ssh/lab -p 2222 frank@pc-lab3 cd '/srv/work' && make -s helpers
-  ran:       0
-  where:     host 'frank@pc-lab3'
-  found:     witness True, gcc False
-  OK  : the line ran
-  OK  : ssh.py's options, the line run in 'root' there
-  OK  : 'where' the host
-  OK  : programs asked for there
-  OK  : name and root kept
-SUCCESS: an ssh host is today's wire.
+  reach: well
+      $ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -T -i ~/.ssh/lab -p 2222 frank@pc-lab3 exit
+  hwut: well
+      $ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -T -i ~/.ssh/lab -p 2222 frank@pc-lab3 uname -sm
+      $ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -T -i ~/.ssh/lab -p 2222 frank@pc-lab3 .hwut/daemon/<v>/hwut-daemon --sha256
+      $ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -T -i ~/.ssh/lab -p 2222 frank@pc-lab3 mkdir -p '.hwut/daemon/<v>'
+      $ scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/lab -P 2222 <cache>/hwut-daemon frank@pc-lab3:.hwut/daemon/<v>/hwut-daemon
+      $ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -T -i ~/.ssh/lab -p 2222 frank@pc-lab3 chmod +x '.hwut/daemon/<v>/hwut-daemon'
+  root: well
+      $ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -T -i ~/.ssh/lab -p 2222 frank@pc-lab3 mkdir -p '/srv/work'
+  the daemon is started by:
+      $ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -T -i ~/.ssh/lab -p 2222 frank@pc-lab3 .hwut/daemon/<v>/hwut-daemon --self pc-lab3
+  a host that does not answer: 'unreachable' does not answer on ssh with the key, or its host key is not known: ssh: unreachable: No route to host
+  OK  : reached, hwut and 'root' there
+  OK  : never a password, never a new host key; the key, the port, 'user@host'
+  OK  : the same options in every call, of 'scp' too
+  OK  : the daemon sent once: the copy there answered another sha256
+  OK  : the daemon started by its path below the home there
+  OK  : a host that does not answer is said, with ssh's last line
+  OK  : its word is 'ssh', its keys the login
+SUCCESS: the kind 'ssh' reaches a host by 'ssh' and 'scp'.
 <hwut-end>

@@ -20,7 +20,7 @@ PURPOSE: A TOOL THAT IS MADE READY FOR A RUN AND ENDED AFTER IT (spec/63
                                                     NOT REMOVABLE
 
 One instance per run: the stages of 'platform.py'; its scripts and probes run
-by its HOST ('host_wire.py'), without a shell, in the project's root.
+by its HOST ('local_host.py'), without a shell, in the project's root.
 
 'jobs' OF A TOOL (H-28) is its 'job_n': how many cases use it at a time.
 
@@ -35,7 +35,7 @@ import uuid
 
 from ...auxiliary.hwucon_facade import CValues
 
-from .host_wire import LocalHost, lacking_on
+from .local_host import LocalHost, lacking_on
 from .platform  import CStepResult, E_PlatformFailure, Platform
 
 #  A SETUP THAT TAKES LONGER THAN THIS SAYS WHAT IT DOES.
@@ -54,8 +54,8 @@ def run_word():
 
 
 class LaunchedTool(Platform):
-    """The tool 'tool' (a CTool of 'tools.conf') on the HostWire 'host' -- this
-    host, where none is given --, for one run. 'asked_tuple' names the held
+    """The tool 'tool' (a CTool of 'tools.conf') on the LocalHost 'host' -- one
+    of the project's 'root', where none is given --, for one run. 'asked_tuple' names the held
     tools that the run needs of it."""
     KIND = "tool"
 

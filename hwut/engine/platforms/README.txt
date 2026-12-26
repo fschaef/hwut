@@ -26,18 +26,22 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
                     <cache>/<version>/<system>/, PyPI's 'hwut-daemon'
     daemon_talk.py  DaemonTalk: the wire to a host's daemon, whatever
                     carries it
-    ssh.py          Ssh: the calls of 'ssh' and 'scp' to one host; its
-                    system asked, the packed daemon and 'root' brought there
+    link.py         Link: THE KIND OF A HOST, the base class -- what a host
+                    is asked on its way up and down, whatever reaches it
+    ssh.py          Ssh, the kind 'ssh': the calls of 'ssh' and 'scp' to one
+                    host; its system asked, the packed daemon and 'root'
+                    brought there
     host.py         Host: a host of a hosts file, on the wire of 'daemon_talk':
-                    its bring-up, 'check_revision', its part, its way back
+                    its bring-up, 'check_revision', its part, its way back;
+                    LINK_DB, the class of each kind
     identity.py     identity(): version and the sha256 over
                     engine/compare -- the near side and a daemon must
                     answer alike
-    host_wire.py    LocalHost, SshHost: the HOST -- how a command line
-                    reaches a place ('ran') and how it is asked what is
-                    there ('found'); 'lacking_on': what the probe of a
-                    tool misses on a host. A LaunchedTool runs its
-                    scripts and probes by one
+    local_host.py   LocalHost: this host as the place of a tool -- how a
+                    command line is started here ('ran') and how one asks
+                    what is here ('found'); 'lacking_on': what the probe of
+                    a tool misses. A LaunchedTool runs its scripts and
+                    probes by one; on another host the daemon there does
 
 ONE OBJECT, WALKED THROUGH ITS STEPS             # stage UNPREPARED
 
@@ -67,7 +71,8 @@ step's name says, its exit and last line the remedy.
                           here, in the project's root; after the launch the
                           probes of the held tools that the run asks for; the
                           output of a failed one in 'TMP/platform-<name>.log'
-    host        check     it answers ssh with hwut's key, its host key known
+    host        check     it can be reached, as its kind reaches it (ssh: it
+                          answers with hwut's key, its host key known)
                 setup     the packed daemon, sent where its sha256 differs, and
                           started ('platform.ready' within
                           'HWUT_DAEMON_READY_SEC', 60 s; the same compare);
@@ -81,6 +86,13 @@ step's name says, its exit and last line the remedy.
                 the scripts are those of the hosts file, run there in 'root',
                 under the daemon
 
+A HOST HAS A KIND (intend/78 K-1, K-3; spec/63 section 15): 'kind: "ssh"' in
+the hosts file, 'ssh' where none is stated. One class per kind under 'Link'
+answers six things -- 'fault_of_reach', 'fault_of_hwut', 'fault_of_root',
+'sent', 'removed', 'daemon_argv' --, and 'Host' asks nothing else of it. A new
+kind is a class in 'LINK_DB'; its 'KEY_TUPLE' names the keys of a host that it
+alone reads, and the hosts file's reader takes them from there (TEST: 'kinds').
+
 WHAT A CONTAINER'S TOOL CANNOT DO, said rather than hidden: a path outside
 the mounted root does not exist in it; the caller's environment does not
 reach the tool (its working directory does); stdin passes, a terminal does
@@ -90,6 +102,6 @@ WHAT IS THE SAME ON BOTH SIDES OF THE WIRE: hwut, its compare, the revision
 of the tree -- and which case is whose: the daemon is told which toolbox is on
 which host and what 'local' lacks, and chooses as this side did.
 
-SPEC:  adm/WORK/spec/63-hosts-spread-fallback.txt, sections 4, 13, 14;
+SPEC:  adm/WORK/spec/63-hosts-spread-fallback.txt, sections 4, 13, 14, 15;
        adm/WORK/spec/50-platform.txt, sections 1 and 9.
 PLAN:  adm/WORK/plan/50-platform.txt.

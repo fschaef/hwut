@@ -1,2 +1,2 @@
-Every other host is reached over the wire of today's ssh platform: its ssh options, the host key never accepted anew, the command line run in the host's 'root' there; its programs are asked for there.
-adm/WORK/intend/63, H-19, section 5; spec/63 section 13.
+A host of the kind 'ssh' is reached by 'ssh' and 'scp': never a password, never a host key accepted anew, the host's key and port, 'user@host' where a user is stated. hwut's packed daemon is sent to the host's home where the copy there answers another checksum, and is started there by its path.
+adm/WORK/intend/63, H-19; intend/78 K-1; spec/63 sections 14, 15.

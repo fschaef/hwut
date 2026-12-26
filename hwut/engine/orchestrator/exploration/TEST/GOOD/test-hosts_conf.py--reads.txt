@@ -1,6 +1,6 @@
-pc-lab1  user=None port=None key=None root=None jobs=None
+pc-lab1  kind=None user=None port=None key=None root=None jobs=None
     sent:     -
-pc-lab3  user=frank port=2222 key=~/.ssh/lab root=/srv/work jobs=4
+pc-lab3  kind=ssh user=frank port=2222 key=~/.ssh/lab root=/srv/work jobs=4
     setup     systemctl start hub
     setup     sh %{script.up.sh} %{revision}
     launch    podman run --name x-%{run} -v %{root}:/w x

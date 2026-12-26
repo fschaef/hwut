@@ -75,6 +75,9 @@ import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
+#  A WALL CLOCK STOPS WHAT NEVER ENDS; IT MEASURES NO SPEED (ruled 2026-12-25).
+#  Every wait of this page ends by it, and none is narrower.
+ENDLESS_SEC = 600
 HERE     = os.path.dirname(os.path.abspath(__file__))
 EMULATOR = os.path.join(HERE, "board_emulator.py")
 
@@ -85,11 +88,11 @@ def board():
     directory = tempfile.mkdtemp(prefix="hwut_board_emu_")
     process   = subprocess.Popen([sys.executable, EMULATOR, "serve",
                                   directory])
-    #  WAIT AS LONG AS THE EMULATOR LIVES, up to 60 s: under a full meta
-    #  pass a 5 s bound ran out, the pty stood not yet, and the page died
-    #  before its first line (MEASURED 2026-12-12, bundle 48's gate:
-    #  'one-job ... stderr [FAIL]', steady 8 of 8 alone).
-    deadline = time.monotonic() + 60
+    #  WAIT AS LONG AS THE EMULATOR LIVES: under a full meta pass a 5 s
+    #  bound ran out, the pty stood not yet, and the page died before its
+    #  first line (MEASURED 2026-12-12, bundle 48's gate: 'one-job ... stderr
+    #  [FAIL]', steady 8 of 8 alone).
+    deadline = time.monotonic() + ENDLESS_SEC
     while not os.path.exists(os.path.join(directory, "tty")):
         if process.poll() is not None or time.monotonic() > deadline:
             print("FAILURE: the board emulator gave no tty (exit %s)"
@@ -157,7 +160,8 @@ def run(root, bin_dir, argv, sort_f=False):
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                            "--plain"] + argv, cwd=root, env=environment,
-                          capture_output=True, text=True, timeout=180)
+                          capture_output=True, text=True,
+                          timeout=ENDLESS_SEC)
     shown = []
     for line in (done.stdout + done.stderr).splitlines():
         line = line.replace(root, "<root>").replace(
@@ -183,7 +187,7 @@ def stopped(directory, process):
     """RETURN: list of str, the emulator's session log, once it is
     stopped and its directory removed."""
     process.send_signal(signal.SIGTERM)
-    process.wait(timeout=10)
+    process.wait(timeout=ENDLESS_SEC)
     log = session_list(directory)
     remove_tree(directory, ignore_errors=True)
     return log
@@ -242,14 +246,14 @@ def test_one_job():
     session of the board overlaps another -- after the instrument showed
     it sees an overlap."""
     emulator_dir, process = board()
-    talk = [sys.executable, EMULATOR, "talk",
-            os.path.join(emulator_dir, "tty"), "PING"]
-    pair = [subprocess.Popen(talk, stdout=subprocess.DEVNULL)
-            for _ in range(2)]
-    for one in pair: one.wait(timeout=30)
-    #  TWO CLIENTS ON ONE pty MAY READ EACH OTHER'S ANSWERS: a session's
-    #  CLOSE can be lost, and the emulator would count every later one as
-    #  overlapping. The run below gets a fresh board.
+    #  TWO SESSIONS AT ONCE, BY ONE CLIENT ('OPEN' inside a session). Two
+    #  clients on one pty take each other's answers, and the one that comes
+    #  short never ends (MEASURED 2026-12-26: 2 of 243 pairs under load;
+    #  'one-job ... killed'). One client: nothing can be taken.
+    subprocess.run([sys.executable, EMULATOR, "talk",
+                    os.path.join(emulator_dir, "tty"), "OPEN", "CLOSE"],
+                   stdout=subprocess.DEVNULL, timeout=ENDLESS_SEC)
+    #  THE RUN BELOW GETS A FRESH BOARD: its log holds the run alone.
     print("the instrument: two sessions at once by hand, overlapping: %i"
           % overlap_n(stopped(emulator_dir, process)))
     emulator_dir, process = board()

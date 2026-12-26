@@ -5,7 +5,11 @@ PURPOSE: THE HOSTS FILE (intend/63 H-3, H-11 to H-13; spec/63 section 14):
          which hosts there are, and which toolbox is on which. It is no part
          of the project: 'hwut.run <file>' names it; any name, any directory.
 
-    hosts     { <name> { user  "..."   port <n>   key "..."      the login
+    hosts     { <name> { kind  "ssh"   how the host is reached; none stated:
+                                       by ssh. The kinds are those of
+                                       'engine/platforms' ('link.py')
+                         user  "..."   port <n>   key "..."      the login of
+                                       the kind 'ssh': the keys are the kind's
                          root  "..."   where the project stands there; none
                                        stated: the path it has here
                          jobs  <n>     cases at the same time there; none
@@ -35,6 +39,7 @@ from ....auxiliary               import command
 from ....auxiliary.hwucon_facade import (ListNode, ObjectNode, read_file,
                                          read_text)
 from ....auxiliary.shown_path    import shown_path
+from ...platforms                import KIND_DEFAULT, kind_key_db
 from .                           import variables
 from .fault                      import E_FaultKind
 from .tools_conf                 import SCRIPT_KEY_TUPLE, Reader
@@ -42,9 +47,17 @@ from .tree_explorer              import ROOT_CONF_NAME
 
 #  THE HOST ITSELF: the reserved name.
 LOCAL        = "local"
-LOGIN_TUPLE  = ("user", "port", "key", "root")
-KEY_TUPLE    = LOGIN_TUPLE + ("jobs",) + SCRIPT_KEY_TUPLE
+#  THE KEYS OF EVERY HOST; those of its kind stand before them ('key_tuple_of').
+KIND_KEY     = "kind"
+COMMON_TUPLE = ("root", "jobs") + SCRIPT_KEY_TUPLE
 TOP_TUPLE    = ("hosts", "toolboxes")
+
+
+def key_tuple_of(kind):
+    """RETURN: tuple of str, the keys that a host of the kind 'kind' may
+    state, in the order a remedy names them: 'kind', those of the kind alone,
+    those of every host."""
+    return (KIND_KEY,) + kind_key_db()[kind] + COMMON_TUPLE
 SCRIPT_MARK  = "script."
 
 
@@ -52,6 +65,7 @@ SCRIPT_MARK  = "script."
 class CHost:
     """One host of the file."""
     name:      str
+    kind:      str | None = None      # None: the one of 'KIND_DEFAULT'
     user:      str | None = None
     port:      int | None = None
     key:       str | None = None
@@ -207,21 +221,35 @@ class _HostsReader(Reader):
                               "%s must be an object: %s { }"
                               % (said, entry.key))
         value_db, before = {}, len(self.fault_list)
+        kind      = self._kind(entry, said)
+        key_tuple = key_tuple_of(kind or KIND_DEFAULT)
         for inner in entry.node.entry_list:
-            read = _HOST_READER_DB.get(inner.key)
-            if read is None:
+            if inner.key == KIND_KEY: continue
+            if inner.key not in key_tuple:
                 self.fault(E_FaultKind.VOCABULARY, inner.key_position,
                            "%s: '%s' is no key => %s"
-                           % (said, inner.key, ", ".join(KEY_TUPLE)))
+                           % (said, inner.key, ", ".join(key_tuple)))
                 continue
-            value_db[inner.key] = read(self, inner, said)
+            value_db[inner.key] = _HOST_READER_DB[inner.key](self, inner, said)
         if len(self.fault_list) != before: return None
         found.host_list.append(CHost(
-            entry.key,
+            entry.key, kind,
             script_db=tuple((key, value_db.pop(key))
                             for key in SCRIPT_KEY_TUPLE if key in value_db),
             **value_db))
         return None
+
+    def _kind(self, entry, said):
+        """RETURN: str, the kind that the host of 'entry' states, one that
+        hwut knows; None, where it states none -- or one that is unknown, a
+        fault: its keys are then read as those of 'KIND_DEFAULT'."""
+        stated = entry.node.get(KIND_KEY)
+        if stated is None: return None
+        value = getattr(stated.node, "value", None)
+        if isinstance(value, str) and value in kind_key_db(): return value
+        return self.fault(E_FaultKind.VOCABULARY, stated.key_position,
+                          "%s: 'kind' is one of: %s"
+                          % (said, ", ".join(kind_key_db())))
 
     def _port(self, entry, said):
         """RETURN: int, a port; None, a fault, where it is none."""

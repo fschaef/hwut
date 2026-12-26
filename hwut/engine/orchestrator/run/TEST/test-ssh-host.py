@@ -39,7 +39,7 @@
 #          steps, failing, revision, place, excluded, words;
 #
 # ssh       a/ needs nothing and runs here, b/ needs 'far' and runs on the
-#           host, in 'root' there: both END [OK], b booked here as
+#           host -- its 'kind' stated, "ssh" --, in 'root' there: both END [OK], b booked here as
 #           'lab,pc-lab3'; its OUT stands THERE; exit 0. 'jobs' of the host is
 #           what the far run is told; '--jobs' is this host's alone.
 # resend    two runs: the daemon sent in the first, not in the second --
@@ -89,6 +89,9 @@ from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 from hwut.support.test_writing.python import stand_in as program_on_path  # noqa: E402
 
+#  A WALL CLOCK STOPS WHAT NEVER ENDS; IT MEASURES NO SPEED (ruled 2026-12-25).
+#  Every wait of this page ends by it, and none is narrower.
+ENDLESS_SEC = 600
 PARENT = os.path.dirname(config.HWUT_DIRECTORY)
 
 SSH = """import os, subprocess, sys
@@ -337,7 +340,7 @@ class World:
                                "--plain", "--jobs=1", "--deterministic",
                                *word_tuple], cwd=self.root,
                               env=self.environment, capture_output=True,
-                              text=True, timeout=180)
+                              text=True, timeout=ENDLESS_SEC)
         if title: print("--- %s" % title)
         print("$ hwut.run %s   [exit %i]" % (" ".join(word_tuple),
                                              done.returncode))
@@ -395,7 +398,7 @@ def simple(world, host="", title=None):
 def test_ssh():
     """RETURN: None. See the head of this file."""
     world = World()
-    simple(world, 'user: "ci", jobs: 2')
+    simple(world, 'kind: "ssh", user: "ci", jobs: 2')
     for line in open(os.path.join(world.home, "orders.log")):
         order = json.loads(line)
         print("    told: %s" % "  ".join(

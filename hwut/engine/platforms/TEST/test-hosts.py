@@ -1,11 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "Hosts: the wires 'local' and ssh; what is asked there; the stages"
+#     title:      "Hosts: this one as the place of a tool; the kinds of another, 'ssh'; the stages"
 #     choices {
 #         local     { requirements: ["engine.platforms.host_local"] }
 #         ssh       { requirements: ["engine.platforms.host_ssh"] }
-#         probe     { requirements: ["engine.platforms.tool_probe", "engine.platforms.host_probe"] }
+#         kinds     { requirements: ["engine.platforms.host_kinds_one_base"] }
+#         probe     { requirements: ["engine.platforms.tool_probe"] }
 #         imports   { requirements: ["engine.platforms.imports_no_face"] }
 #         stages    { requirements: ["engine.platforms.steps_from_their_stage"] }
 #         no-shell  { requirements: ["engine.platforms.host_local"] }
@@ -16,22 +17,29 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE HOST (intend/63 section 5): how a command line reaches it, and
-         how it is asked what is there. PATH is a directory of stand-ins
-         alone: the 'ssh' and the programs called are fakes that note every
-         call; the machine's own are never seen. THAT A REAL HOST ANSWERS,
-         THIS PAGE DOES NOT PROVE: only what is asked of 'ssh'.
+PURPOSE: THE HOST (intend/63 section 5; spec/63 section 15): how a command
+         line is started on this one, and how another is reached, kind by
+         kind. PATH is a directory of mocks alone: 'ssh', 'scp' and the
+         programs called note every call and answer as the page tells them;
+         the machine's own are never seen. THAT A REAL HOST ANSWERS, THIS PAGE
+         DOES NOT PROVE: only what is asked of 'ssh' and 'scp'.
 
-CHOICES: local, ssh, probe, no-shell, stages, imports;
+CHOICES: local, ssh, kinds, probe, no-shell, stages, imports;
 
 local      'local' (H-16): a command line started here, in its root, its
            exit status and output; shell syntax refused, a program not
            found refused -- each (255, why); 'found' by hwut's resolver.
-ssh        an ssh host (H-19): the wire of 'ssh.py' -- its options, the
-           line run in 'root' there; 'where' the host; 'found' asked there.
-probe      what the probe of a tool misses on a host: names of programs, a
-           library, a '$( )'; a host that does not answer.
-           MEASURED before (3e7a8442): a tool missing on an ssh host passed.
+ssh        the kind 'ssh' (H-19; 'ssh.py'): what each function of 'Link' asks
+           of 'ssh' and 'scp', word by word -- never a password, never a new
+           host key, the key and the port; the daemon sent where the copy
+           there answers another sha256; a host that does not answer.
+kinds      ONE BASE CLASS (intend/78 K-3): every kind of 'LINK_DB' is a
+           'Link', bears its own word, and answers all that the base asks; a
+           planted kind that leaves functions out is named with them. A host
+           that states no kind is reached by ssh. No key of a kind is a key
+           of every host.
+probe      what the probe of a tool misses here: names of programs, a
+           library, a '$( )'.
 no-shell   a line is started with no shell between (intend/65): a quoted
            word stays one word; a shell variable ('$HOME'), a redirection
            and two calls in one are refused as shell syntax, nothing
@@ -59,13 +67,17 @@ from   config import HwutRunner                                   # noqa E402
 from hwut.auxiliary.remove_tree import remove_tree                # noqa E402
 from hwut.engine.orchestrator.exploration.tools_conf import read_tools  # noqa E402
 from hwut.engine.platforms import LaunchedTool                    # noqa E402
-from hwut.engine.platforms.host_wire import (LocalHost, SshHost,  # noqa E402
-                                             lacking_on)
+from hwut.engine.orchestrator.exploration import hosts_conf       # noqa E402
+from hwut.engine.platforms import (CRevisionAsked, Host,          # noqa E402
+                                   KIND_DEFAULT, LINK_DB, Link)
+from hwut.engine.platforms import daemon_cache                    # noqa E402
+from hwut.engine.platforms.local_host import LocalHost, lacking_on  # noqa E402
+from hwut.engine.platforms.ssh import Ssh                         # noqa E402
 from hwut.support.test_writing.python import stand_in            # noqa E402
 
-#  A PROGRAM THAT NOTES ITS NAME AND WORDS, PRINTS THEM, AND EXITS 3 WHERE
-#  ITS FIRST WORD IS 'fail'. As 'ssh' it stands for a POSIX host that has
-#  'witness' and 'tool', and nothing else; 'unreachable' does not answer.
+#  A MOCK: IT NOTES ITS NAME AND WORDS, PRINTS THEM, AND EXITS 3 WHERE ITS
+#  FIRST WORD IS 'fail'. As 'ssh' it plays a POSIX host; 'unreachable' does
+#  not answer.
 _WITNESS = """import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 name = os.path.splitext(os.path.basename(sys.argv[0]))[0]
@@ -78,9 +90,6 @@ if name == "ssh":
     if sys.argv[-1].startswith("uname"):
         print("Linux x86_64")
         sys.exit(0)
-    if sys.argv[-1].startswith("command -v"):
-        sys.exit(0 if sys.argv[-1].split()[-1] in ("witness", "tool") else 1)
-    if sys.argv[-1].endswith("fail"): sys.exit(3)
 print(" ".join(sys.argv[1:]))
 if sys.argv[1:2] == ["fail"]:
     print("it broke")
@@ -107,14 +116,14 @@ PLATFORMS_DIR = os.path.join(config.HWUT_DIRECTORY, "engine", "platforms")
 
 
 class Rig:
-    """A root and a bin directory that alone is PATH, the stand-ins
-    'witness', 'tool' and 'ssh' in it; every call noted in 'calls.txt'."""
+    """A root and a bin directory that alone is PATH, the mocks 'witness',
+    'tool', 'ssh' and 'scp' in it; every call noted in 'calls.txt'."""
 
     def __init__(self):
         """RETURN: None. The fixture made and PATH set to it."""
         self.root = tempfile.mkdtemp(prefix="hwut_hosts_")
         self.bin  = os.path.join(self.root, "bin")
-        for name in ("witness", "tool", "ssh"):
+        for name in ("witness", "tool", "ssh", "scp"):
             stand_in.python_program(self.bin, name, _WITNESS)
         self.path = os.environ.get("PATH")
         os.environ["PATH"] = self.bin
@@ -153,7 +162,6 @@ def test_local():
         print("  lost:      %i %s" % (lost_code, lost.splitlines()[0].strip()))
         print("  found:     witness %s, nothing-here %s"
               % (host.found("witness"), host.found("nothing-here")))
-        print("  where:     '%s', name '%s'" % (host.where(), host.name))
         ok = check([
             ((code, output) == (0, "one two words\n"),
              "a line runs here, a quoted word one word"),
@@ -166,8 +174,6 @@ def test_local():
             (host.found("witness") is True
              and host.found("nothing-here") is False,
              "'found' by hwut's resolver"),
-            (host.where() == "" and host.name == "local",
-             "'local' names no place"),
         ])
     finally:
         rig.close()
@@ -175,73 +181,144 @@ def test_local():
 
 
 def test_ssh():
-    """RETURN: None. An ssh host runs a line over today's wire."""
-    rig = Rig()
+    """RETURN: None. The kind 'ssh': what is asked of 'ssh' and 'scp'."""
+    import hwut.adm.version as version
+    rig   = Rig()
+    cache = os.path.join(rig.root, "cache")
+    local = os.path.join(cache, version.string,
+                         daemon_cache.system_of("Linux", "x86_64"),
+                         "hwut-daemon")
+    os.makedirs(os.path.dirname(local))
+    with open(local, "w") as fh: fh.write("the packed daemon\n")
+    before = os.environ.get("HWUT_DAEMON_CACHE")
+    os.environ["HWUT_DAEMON_CACHE"] = cache
+    key = os.path.expanduser("~/.ssh/lab")
+
+    def said(call):
+        """RETURN: str, a noted call without what differs between machines
+        and versions."""
+        return " ".join(call).replace(local, "<cache>/hwut-daemon") \
+                             .replace(key, "~/.ssh/lab") \
+                             .replace(version.string, "<v>")
     try:
-        host = SshHost("pc-lab3", {"host": "frank@pc-lab3",
-                                   "root": "/srv/work",
-                                   "key": "~/.ssh/lab", "port": 2222})
-        code, output = host.ran("make -s helpers")
-        call = rig.calls()[0]
-        print("  call:      %s" % " ".join(call))
-        print("  ran:       %i" % code)
-        print("  where:     %s" % host.where())
-        print("  found:     witness %s, gcc %s"
-              % (host.found("witness"), host.found("gcc")))
+        link = Ssh(hosts_conf.CHost("pc-lab3", user="frank", port=2222,
+                                    key="~/.ssh/lab"), "/srv/work")
+        fault_list = []
+        for title, step in (("reach", link.fault_of_reach),
+                            ("hwut", link.fault_of_hwut),
+                            ("root", link.fault_of_root)):
+            n = len(rig.calls())
+            fault_list.append(step())
+            print("  %s: %s" % (title, fault_list[-1] or "well"))
+            for call in rig.calls()[n:]: print("      $ %s" % said(call))
+        argv = [os.path.basename(link.daemon_argv("--self", "pc-lab3")[0])] \
+               + link.daemon_argv("--self", "pc-lab3")[1:]
+        print("  the daemon is started by:")
+        print("      $ %s" % said(argv))
+        gone = Ssh(hosts_conf.CHost("unreachable"), "/w").fault_of_reach()
+        print("  a host that does not answer: %s" % gone)
+        call_list = rig.calls()
+        option    = ["-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes"]
         ok = check([
-            (code == 0, "the line ran"),
-            (call == ["ssh", "-o", "BatchMode=yes", "-o",
-                      "StrictHostKeyChecking=yes", "-T", "-i", "~/.ssh/lab",
-                      "-p", "2222", "frank@pc-lab3",
-                      "cd '/srv/work' && make -s helpers"],
-             "ssh.py's options, the line run in 'root' there"),
-            (host.where() == "host 'frank@pc-lab3'", "'where' the host"),
-            (host.found("witness") is True and host.found("gcc") is False,
-             "programs asked for there"),
-            (host.root == "/srv/work" and host.name == "pc-lab3",
-             "name and root kept"),
+            (fault_list == [None, None, None], "reached, hwut and 'root' "
+                                               "there"),
+            (call_list[0] == ["ssh"] + option + ["-T", "-i", key, "-p",
+                                                 "2222", "frank@pc-lab3",
+                                                 "exit"],
+             "never a password, never a new host key; the key, the port, "
+             "'user@host'"),
+            (all(" ".join(option) in " ".join(call) for call in call_list),
+             "the same options in every call, of 'scp' too"),
+            ([call[0] for call in call_list].count("scp") == 1,
+             "the daemon sent once: the copy there answered another sha256"),
+            (argv[-3:] == [".hwut/daemon/%s/hwut-daemon" % version.string,
+                           "--self", "pc-lab3"],
+             "the daemon started by its path below the home there"),
+            (gone is not None and "does not answer on ssh" in gone,
+             "a host that does not answer is said, with ssh's last line"),
+            ((Ssh.KIND, Ssh.KEY_TUPLE) == ("ssh", ("user", "port", "key")),
+             "its word is 'ssh', its keys the login"),
         ])
     finally:
+        if before is None: del os.environ["HWUT_DAEMON_CACHE"]
+        else:              os.environ["HWUT_DAEMON_CACHE"] = before
         rig.close()
-    verdict(ok, "an ssh host is today's wire.")
+    verdict(ok, "the kind 'ssh' reaches a host by 'ssh' and 'scp'.")
+
+
+def test_kinds():
+    """RETURN: None. Every kind of host answers all that 'Link' asks."""
+    asked = sorted(name for name, member in vars(Link).items()
+                   if callable(member) and not name.startswith("__"))
+
+    def left(link):
+        """RETURN: list of str, the functions of 'Link' that the class
+        'link' does not answer itself."""
+        return [name for name in asked
+                if getattr(link, name) is getattr(Link, name)]
+
+    class Half(Link):
+        """A planted kind that answers one question of six."""
+        KIND = "half"
+
+        def fault_of_reach(self):
+            """RETURN: None."""
+            return None
+    print("  asked of every kind: %s" % ", ".join(asked))
+    for kind, link in sorted(LINK_DB.items()):
+        print("  %-5s keys: %-16s answers: %s"
+              % (kind, ", ".join(link.KEY_TUPLE) or "-",
+                 "all" if not left(link) else "NOT " + ", ".join(left(link))))
+    print("  planted 'half' leaves out: %s" % ", ".join(left(Half)))
+    link = Host(hosts_conf.CHost("pc-lab1"), ".", CRevisionAsked("r")).link
+    print("  a host that states no kind: %s" % type(link).KIND)
+    common = set(hosts_conf.COMMON_TUPLE) | {hosts_conf.KIND_KEY}
+    ok = check([
+        (len(asked) == 6, "the base class asks six things"),
+        (all(issubclass(link, Link) and link.KIND == kind
+             for kind, link in LINK_DB.items()),
+         "every kind is a 'Link' and bears its own word"),
+        (not any(left(link) for link in LINK_DB.values()),
+         "every kind answers all of them"),
+        (left(Half) == [name for name in asked if name != "fault_of_reach"],
+         "a kind that leaves functions out is named with them"),
+        (KIND_DEFAULT == "ssh" and isinstance(link, Ssh),
+         "a host that states no kind is reached by ssh"),
+        (not any(common & set(link.KEY_TUPLE) for link in LINK_DB.values()),
+         "no key of a kind is a key of every host"),
+    ])
+    verdict(ok, "one base class, and the kinds answer it.")
 
 
 def test_probe():
-    """RETURN: None. A tool's probe on 'local' and on an ssh host."""
+    """RETURN: None. A tool's probe on this host."""
     rig = Rig()
     try:
-        here  = LocalHost(rig.root)
-        there = SshHost("pc-lab5", {"host": "pc-lab5", "root": "/w"})
-        gone  = SshHost("pc-lab6", {"host": "unreachable", "root": "/w"})
-        case_list = (("found", here,  ("witness", "tool")),
-                     ("lost",  here,  ("witness", "jtagconfig")),
-                     ("far",   there, ("witness", "tool")),
-                     ("far",   there, ("witness", "jtagconfig")),
-                     ("far",   there, ("library:vterm",)),
-                     ("gone",  gone,  ("witness",)))
-        answer_list = [lacking_on(host, names, None)
-                       for _, host, names in case_list]
-        for (name, _, names), lacking in zip(case_list, answer_list):
-            print("  %-6s %-22s lacking: %s"
+        here = LocalHost(rig.root)
+        case_list = (("found",   ("witness", "tool")),
+                     ("lost",    ("witness", "jtagconfig")),
+                     ("library", ("library:hwut-no-such",)))
+        answer_list = [lacking_on(here, names, None) for _, names in case_list]
+        for (name, names), lacking in zip(case_list, answer_list):
+            print("  %-8s %-22s lacking: %s"
                   % (name + ":", " ".join(names), " ".join(lacking) or "-"))
-        asked = [call[-1] for call in rig.calls()]
-        line  = lacking_on(there, (), "witness fail")
-        print("  call:  'witness fail' exits 3 there; lacking: %s" % line)
+        started = len(rig.calls())
+        good, bad = (lacking_on(here, (), line)
+                     for line in ("witness well", "witness fail"))
+        print("  call:    'witness well' exits 0; lacking: %s" % (good or "-"))
+        print("  call:    'witness fail' exits 3; lacking: %s" % " ".join(bad))
         ok = check([
             (answer_list[:2] == [(), ("jtagconfig",)],
-             "here: asked of hwut's resolver"),
-            (answer_list[2:4] == [(), ("jtagconfig",)],
-             "a tool missing on an ssh host is missing"),
-            (answer_list[4] == ("library:vterm",),
-             "a library is not found there: nothing asks for it"),
-            (len(answer_list[5]) == 1 and "unreachable" in answer_list[5][0],
-             "a host that does not answer: nothing is there, and why"),
-            ("command -v witness" in asked, "asked there, by its shell"),
-            (line == ("witness fail",), "a probe that is a call runs there"),
+             "names: asked of hwut's resolver, what is not found is named"),
+            (answer_list[2] == ("library:hwut-no-such",),
+             "a library that the loader does not find is named"),
+            (started == 0, "a probe of names starts nothing"),
+            ((good, bad) == ((), ("witness fail",)),
+             "a probe that is a call answers by its exit status"),
         ])
     finally:
         rig.close()
-    verdict(ok, "a tool's probe asks its host.")
+    verdict(ok, "a tool's probe asks this host.")
 
 
 def test_no_shell():
@@ -414,6 +491,7 @@ if __name__ == "__main__":
         choice_map = {
             "local":    test_local,
             "ssh":      test_ssh,
+            "kinds":    test_kinds,
             "probe":    test_probe,
             "no-shell": test_no_shell,
             "stages":   test_stages,

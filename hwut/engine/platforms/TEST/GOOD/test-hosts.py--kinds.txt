@@ -1,0 +1,12 @@
+  asked of every kind: daemon_argv, fault_of_hwut, fault_of_reach, fault_of_root, removed, sent
+  ssh   keys: user, port, key  answers: all
+  planted 'half' leaves out: daemon_argv, fault_of_hwut, fault_of_root, removed, sent
+  a host that states no kind: ssh
+  OK  : the base class asks six things
+  OK  : every kind is a 'Link' and bears its own word
+  OK  : every kind answers all of them
+  OK  : a kind that leaves functions out is named with them
+  OK  : a host that states no kind is reached by ssh
+  OK  : no key of a kind is a key of every host
+SUCCESS: one base class, and the kinds answer it.
+<hwut-end>

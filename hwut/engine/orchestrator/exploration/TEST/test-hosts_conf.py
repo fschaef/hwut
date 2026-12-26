@@ -3,8 +3,8 @@
 # @hwut {
 #     title:    "The hosts file: which hosts there are, which toolbox is on which"
 #     choices {
-#         reads   { requirements: ["engine.orchestrator.exploration.hosts_conf"] }
-#         faults  { requirements: ["engine.orchestrator.exploration.hosts_conf"] }
+#         reads   { requirements: ["engine.orchestrator.exploration.hosts_conf", "engine.orchestrator.exploration.host_kind"] }
+#         faults  { requirements: ["engine.orchestrator.exploration.hosts_conf", "engine.orchestrator.exploration.host_kind"] }
 #         told    { requirements: ["engine.orchestrator.exploration.hosts_conf"] }
 #     }
 # }
@@ -16,7 +16,7 @@ PURPOSE: 'exploration/hosts_conf.py' (spec/63 section 14, D-25 to D-31).
 
 CHOICES: reads, faults, told;
 
-reads     every key of a host; one that states none; a step of one call and of
+reads     every key of a host, its 'kind' too; one that states none; a step of one call and of
           a list; a file to be sent; the host of a toolbox: the first of its
           list, 'local' where the file does not name it, 'local' sent.
 faults    everything that is refused, each with its place.
@@ -38,6 +38,7 @@ _TEXT = '''
 hosts {
     pc-lab1 { }
     pc-lab3 {
+        kind: "ssh"
         user: "frank"
         port: 2222
         key:  "~/.ssh/lab"
@@ -63,6 +64,8 @@ _FAULT_TUPLE = (
     ("a name that ssh reads as an option", 'hosts { "-oX" { } }'),
     ("a host that is a text",   'hosts { a: "b" }'),
     ("a key no host has",       'hosts { a { password: "x" } }'),
+    ("a kind nobody knows",     'hosts { a { kind: "telnet", user: "u" } }'),
+    ("a kind that is no text",  'hosts { a { kind: 1 } }'),
     ("'jobs' of none",          'hosts { a { jobs: 0 } }'),
     ("a port that is none",     'hosts { a { port: "ssh" } }'),
     ("an empty user",           'hosts { a { user: "" } }'),
@@ -103,9 +106,9 @@ def reads():
     """RETURN: None. See the head of this file."""
     hosts, fault_list = _read(_TEXT)
     for host in hosts.host_tuple:
-        print("%s  user=%s port=%s key=%s root=%s jobs=%s"
-              % (host.name, host.user, host.port, host.key, host.root,
-                 host.jobs))
+        print("%s  kind=%s user=%s port=%s key=%s root=%s jobs=%s"
+              % (host.name, host.kind, host.user, host.port, host.key,
+                 host.root, host.jobs))
         for step, line_tuple in host.script_db:
             for line in line_tuple: print("    %-9s %s" % (step, line.raw))
         print("    sent:     %s" % (", ".join(host.sent_file_tuple()) or "-"))

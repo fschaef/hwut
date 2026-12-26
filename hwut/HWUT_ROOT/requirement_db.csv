@@ -2354,7 +2354,6 @@ HWUT-2380 ; engine.bookkeeper.verdict_names_variant
 HWUT-2381 ; engine.bookkeeper.verdict_twice
 HWUT-2382 ; services.dev.container_pull
 HWUT-2383 ; engine.orchestrator.exploration.tool_jobs
-HWUT-2384 ; engine.platforms.host_probe
 HWUT-2385 ; services.dev.container_clean
 HWUT-2386 ; adm.release_records
 HWUT-2387 ; auxiliary.own_records_by_exact_place
@@ -2382,3 +2381,5 @@ HWUT-2412 ; engine.orchestrator.run.host_revision
 HWUT-2413 ; engine.orchestrator.run.host_steps
 HWUT-2414 ; engine.orchestrator.run.hosts_file
 HWUT-2415 ; engine.platforms.steps_from_their_stage
+HWUT-2416 ; engine.orchestrator.exploration.host_kind
+HWUT-2417 ; engine.platforms.host_kinds_one_base

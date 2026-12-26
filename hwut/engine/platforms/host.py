@@ -4,8 +4,9 @@ ______________________________________________________________________________
 PURPOSE: A HOST OF A HOSTS FILE, WALKED THROUGH ITS STEPS (spec/63 section 14;
          D-32, D-35): the steps of a tool, asked of a host.
 
-    check      ssh answers, the key is taken, the host is        NOT AVAILABLE
-               known
+    check      the host can be reached, as its kind reaches it   NOT AVAILABLE
+               ('link.py'; by ssh: it answers, the key is
+               taken, the host is known)
     setup      1 hwut's daemon, sent where it differs, and       NOT PROVIDED
                  started; it compares as this hwut does (U-61)
                2 the host's 'setup' -- it brings the code
@@ -20,6 +21,9 @@ THE SCRIPTS OF THE HOST RUN UNDER THE DAEMON, as hwut starts every '$( )': the
 program itself, no shell between, in 'root'. '%{script.<file>}' stands beside
 the hosts file; it is sent to '.hwut/script/<run>/' in the host's home, and
 removed there at the end.
+
+A HOST HAS A KIND (intend/78 K-1): 'LINK_DB' holds the class of each, 'ssh'
+where a host states none. What differs from kind to kind is behind 'self.link'.
 
 THE SAME REVISION OR NOTHING: what is asked there are the calls that answered
 here ('get_data { }'), not those of the tree there. A revision named by hand
@@ -36,6 +40,11 @@ from .platform      import (CStepResult, E_PlatformFailure, Platform,
                             SCRIPT_SEC, SCRIPT_SEC_DB)
 from .ssh           import Ssh
 
+#  THE KINDS OF A HOST, by their word in a hosts file; the one of a host that
+#  states none.
+LINK_DB          = {Ssh.KIND: Ssh}
+KIND_DEFAULT     = Ssh.KIND
+
 SCRIPT_DIRECTORY = ".hwut/script"
 SILENT           = "it fell silent"
 
@@ -51,6 +60,12 @@ class CRevisionAsked:
     changed_f:         bool = False      # they do, here
 
 
+def kind_key_db():
+    """RETURN: dict, per kind of host -- its word in a hosts file -- the keys
+    of a host that this kind alone reads."""
+    return {kind: link.KEY_TUPLE for kind, link in LINK_DB.items()}
+
+
 class Host(DaemonTalk, Platform):
     """The host 'spec' (a CHost) of a hosts file in 'script_directory', for one
     run of the project at 'root', whose revision is 'asked'
@@ -62,12 +77,7 @@ class Host(DaemonTalk, Platform):
         self.host     = spec
         self.asked    = asked
         self.far_root = spec.root or self.root
-        self.link     = Ssh(spec.name, {
-            "host": spec.name if spec.user is None
-                    else "%s@%s" % (spec.user, spec.name),
-            "port": spec.port,
-            "key":  None if spec.key is None else os.path.expanduser(spec.key),
-            "root": self.far_root})
+        self.link     = LINK_DB[spec.kind or KIND_DEFAULT](spec, self.far_root)
         self._script_directory = script_directory
         self._sent_f           = False     # files of '%{script.<file>}' stand
                                            # there
@@ -79,8 +89,8 @@ class Host(DaemonTalk, Platform):
 
     # -- the steps ---------------------------------------------------------
     def _check(self):
-        """RETURN: CStepResult, passed where the host answers ssh."""
-        fault = self.link.fault_of_login()
+        """RETURN: CStepResult, passed where the host can be reached."""
+        fault = self.link.fault_of_reach()
         if fault is None: return CStepResult.passed()
         return CStepResult.failed(E_PlatformFailure.NOT_AVAILABLE, fault)
 
@@ -88,7 +98,7 @@ class Host(DaemonTalk, Platform):
         """RETURN: CStepResult, passed where the daemon answers, the host's
         'setup' ended well and 'root' there holds this run's revision; the
         daemon has ended again, else."""
-        for step in (self._fault_of_changes, self.link.fault_of_daemon,
+        for step in (self._fault_of_changes, self.link.fault_of_hwut,
                      self.link.fault_of_root, self._fault_of_files,
                      self._fault_of_start,
                      lambda: self._fault_of_scripts("setup"),
@@ -153,8 +163,7 @@ class Host(DaemonTalk, Platform):
 
     def _fault_of_start(self):
         """RETURN: None, where the daemon answered; str, else."""
-        return self._started(self.link.ssh_argv(self.link.program_word(),
-                                                "--self", self.name))
+        return self._started(self.link.daemon_argv("--self", self.name))
 
     def _fault_of_scripts(self, step):
         """RETURN: None, where every line of the step 'step' exited 0 there,

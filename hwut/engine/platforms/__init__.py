@@ -8,17 +8,22 @@ PURPOSE: WHAT IS MADE READY FOR A RUN AND ENDED AFTER IT (spec/50 section 1;
     LaunchedTool    a tool of 'HWUT_ROOT/tools.conf' with scripts or 'jobs':
                     a container that holds others, a board, a server
     Host            a host of a hosts file, with hwut's daemon on it
-    LocalHost, SshHost, lacking_on
-                    how a command line reaches a host, and what the probe of a
-                    tool misses there
+    Link, LINK_DB, KIND_DEFAULT, kind_key_db
+                    the kinds of a host: the base class, the class of each
+                    kind, the kind of a host that states none, their keys
+    LocalHost, lacking_on
+                    how a command line is started on this host, and what the
+                    probe of a tool misses here
 
 THE ENGINE IMPORTS NOTHING OF THE FACES: this package imports the engine,
 the foundation ('auxiliary', 'adm') and the standard library, as
 adm/LAYERING.txt allows (spec/42 section 4, amended 2026-12-22).
 ______________________________________________________________________________
 """
-from .host      import CRevisionAsked, Host                     # noqa: F401
-from .host_wire import LOCAL, LocalHost, SshHost, lacking_on    # noqa: F401
+from .host      import (CRevisionAsked, Host, KIND_DEFAULT,     # noqa: F401
+                        LINK_DB, kind_key_db)
+from .local_host import LOCAL, LocalHost, lacking_on            # noqa: F401
+from .link      import Link                                     # noqa: F401
 from .launched_tool import LaunchedTool, run_word               # noqa: F401
 from .platform  import (CStepResult, E_PlatformFailure,        # noqa: F401
                         E_PlatformStage, Platform)

@@ -1,0 +1,2 @@
+Every kind of host implements one base class, 'Link': whether the host can be reached, hwut's daemon and the project's root brought there, a file sent and a directory removed, the call that starts the daemon. A kind bears its own word and answers all of them; one that leaves a function out is named with it. A host that states no kind is reached by ssh.
+intend/78 K-1, K-3; spec/63 section 15, D-37.

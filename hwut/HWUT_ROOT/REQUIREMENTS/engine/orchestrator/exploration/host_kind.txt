@@ -1,0 +1,2 @@
+A host of a hosts file may state its 'kind', the way it is reached. A kind that hwut does not know is refused with those that it knows. The keys of a host are those of every host and those of its kind; any other is refused with the keys that may stand.
+intend/78 K-1; spec/42 ruling 14 (the keys are the kind's); spec/63 section 15.

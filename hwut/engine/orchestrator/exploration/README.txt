@@ -1170,8 +1170,19 @@ ______________________________________________________________________________
     hosts_of(path, toolboxes)    -> CHosts; HostsRefused with every fault
 
 The hosts file is no part of the project: 'hwut.run <file>' names it. It says
-which hosts there are -- login, 'root', 'jobs', the scripts of the bring-up --
-and which toolbox is on which. The head of the module gives the form.
+which hosts there are -- 'kind', login, 'root', 'jobs', the scripts of the
+bring-up -- and which toolbox is on which. The head of the module gives the
+form.
+
+    key_tuple_of(kind)           -> the keys that a host of that kind may state
+
+A HOST HAS A KIND, 'ssh' where it states none. The kinds and the keys of each
+are those of 'engine/platforms' ('kind_key_db'): the reader asks there and
+knows no kind itself (spec/42 ruling 14: the keys are the kind's).
+
+    host 'a': 'kind' is one of: ssh
+    host 'a': 'password' is no key => kind, user, port, key, root, jobs, setup,
+        launch, shutdown, teardown
 ______________________________________________________________________________
 
 16  A TOOL BY ITS NAME -- 'variables.py'
