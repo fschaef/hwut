@@ -1092,6 +1092,14 @@ pype READS: held back by 1.5 s the page was right, by 2 s wrong. On a quiet
 machine never seen, in a full census a candidate for one red case of 27. An
 interval that a second process measures needs a handshake, or a margin above
 the start of that process under full load.
+  THE HANDSHAKE, BUILT 2026-12-26 (spec/63 D-62): the reader makes a file when
+it is up, the writer waits for the file before its first line. Measured in the
+16 languages at once, the start of each pype held back by 2 s: before, 16 of
+16 said "answered"; after, 16 of 16 "answered, late". NOT 'sleep 10' for
+'sleep 3': the same fault, moved, and 7 s more in every case.
+  AND A WAIT FOR ANOTHER PROCESS HAS AN END OF ITS OWN: the writer goes on
+after 60 s. A reader that cannot start ends the page after 63 s with the
+reader's exit, not at the wall clock of the run.
   AND THE PAGE THAT RUNS A SUITE PRINTS WHICH CASE FAILED: 'test-support.py'
 said '26 ok, 1 fail' and its tree was gone; three censuses, three languages, no
 name. Now a '##' line names the case and the difference; no GOOD moves by it.

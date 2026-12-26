@@ -55,6 +55,13 @@ breaking() {
 }
 
 slow() {
+    #  THE SERVICE BEGINS WHEN ITS READER IS UP: 'protocol.pype' makes the
+    #  file at its start. Its clock then times the service, and not how long
+    #  a pype takes to start. After 60 s the service goes on without it.
+    n=0
+    until [ -e "$PROTOCOL_READER_UP" ] || [ $n -ge 1200 ]; do
+        sleep 0.05; n=$((n + 1))
+    done
     echo "request 1"; echo "response 1"
     echo "request 2"; echo "request 3"; echo "response 3"
     sleep 3
@@ -64,6 +71,8 @@ slow() {
 case "$1" in
     clean)  producer | pype "$HERE/protocol.pype" ;;
     broken) breaking | pype "$HERE/protocol.pype" ;;
-    slow)   slow     | pype "$HERE/protocol.pype" ;;
+    slow)   export PROTOCOL_READER_UP="${TMPDIR:-/tmp}/protocol-reader-up.$$"
+            trap 'rm -f "$PROTOCOL_READER_UP"' EXIT
+            slow     | pype "$HERE/protocol.pype" ;;
     *)      echo "choices: clean, broken, slow"; exit 1 ;;
 esac

@@ -24,6 +24,12 @@ SERVING/on: <entry> => {
     def overdue():
         return [id for id in asked_db if open_db.get(id) == 0
                 and id not in late_set and pype.time() - asked_db[id] > 1.0]
+    # THE READER IS UP: a service that is timed waits for this file before
+    # its first line ('slow'). How long this script took to start is then no
+    # input -- on a busy machine that is seconds.
+    import os
+    if os.environ.get("PROTOCOL_READER_UP"):
+        open(os.environ["PROTOCOL_READER_UP"], "w").close()
 }
 SERVING/on: "request" <id = int> => {
     if id in open_db:

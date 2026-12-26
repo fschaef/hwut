@@ -744,3 +744,30 @@ NOT DONE  nothing reads a report yet (S-5b3). The agent does not check that
           lists share a host that is not the first of both has no place
           (spec o-20).
 NOT MEASURED  a runner of a CI; a second machine; the container.
+
+==============================================================================
+D-62  THE DEMONSTRATION 'protocol slow': THE SERVICE BEGINS WHEN ITS READER
+      IS UP  (2026-12-26; spec/63 D-62, E-36 to E-39)
+==============================================================================
+on main dd7ecfe6 with the bundle of S-5b1 and S-5b2 applied. Requirement
+HWUT-2500, given by 'hwurq.sync' on that tree: the number holds where that
+bundle went in first.
+
+was       slow() { ...; echo "request 2"; ...; sleep 3; echo "response 2" }
+          | hwut.pype protocol.pype -- the pype calls late what it HAS WAITED
+          FOR over 1 s, and its clock begins when it is up.
+now       'protocol.pype' (one text, 17 directories) makes the file that
+          'PROTOCOL_READER_UP' names, in the '<entry>' of its start scope;
+          'slow' (16 'protocol.sh', one text; 'protocol.cpp') names the file,
+          waits for it -- 60 s at most -- before its first line, and removes
+          it. A mass edit: '/tmp/d62/edit.py' of the session, in the bundle's
+          note as text.
+MEASURED  the start of the pype held back by 2 s, 16 languages at once:
+          before 16 of 16 "exchange 2: answered", after 16 of 16 "answered,
+          late (over 1 s)". C++ by hand, 2.5 s: wrong before, right after.
+          The 51 cases 'protocol' with the container: 51 ok, no GOOD moved.
+          A pype that cannot start: the page ends after 63 s, exit 2.
+pages     new 'services/lib/support/TEST/test-demo-slow.sh' (held, alike);
+          steady 6 of 6 quiet, 8 of 8 under 4 busy loops on 2 cores.
+NOT MEASURED  Windows: the branch of 'protocol.cpp' is written, not run.
+LEFT      a pype that runs and stalls for 2 s of the 3 s.

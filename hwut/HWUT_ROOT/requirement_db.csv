@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2500
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2501
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2469,3 +2469,4 @@ HWUT-2496 ; engine.orchestrator.plan.share_cut
 HWUT-2497 ; services.plan.shares_written
 HWUT-2498 ; services.run.remote_agent_refused
 HWUT-2499 ; services.run.remote_agent_reports
+HWUT-2500 ; services.lib.support.demo_service_waits_for_reader

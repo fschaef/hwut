@@ -33,6 +33,7 @@
  */
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <mutex>
 #include <random>
 #include <string>
@@ -91,6 +92,37 @@ static FILE* pype_open()
 #endif
 }
 
+static std::string reader_up;      // the file that says: the pype is up
+
+static std::string reader_up_named()
+/* RETURN: std::string, the file that 'protocol.pype' makes at its start: a
+ *         name of this process, told to the pype by the environment word
+ *         'PROTOCOL_READER_UP'. To be called before the pype is started. */
+{
+    const char* directory = std::getenv("TMPDIR");
+#ifdef _WIN32
+    if( ! directory || ! *directory ) directory = std::getenv("TEMP");
+    const std::string file = std::string(directory && *directory ? directory : ".")
+                             + "\\protocol-reader-up." + std::to_string((long)GetCurrentProcessId());
+    _putenv_s("PROTOCOL_READER_UP", file.c_str());
+#else
+    const std::string file = std::string(directory && *directory ? directory : "/tmp")
+                             + "/protocol-reader-up." + std::to_string((long)getpid());
+    setenv("PROTOCOL_READER_UP", file.c_str(), 1);
+#endif
+    return file;
+}
+
+static void reader_awaited()
+/* RETURN: nothing. The pype is up -- its file stands --, or 60 s have
+ *         passed: the service goes on without it.                        */
+{
+    for(int n = 0; n < 1200; ++n) {
+        if( FILE* up = std::fopen(reader_up.c_str(), "r") ) { std::fclose(up); return; }
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+}
+
 static void say(FILE* pype, std::mutex& lock, const std::string& text)
 /* RETURN: nothing. 'text' given to the pype as one line, at once. */
 {
@@ -130,9 +162,12 @@ static void breaking(FILE* pype)
 }
 
 static void slow(FILE* pype)
-/* RETURN: nothing. Request 2 answered only after 3 s. */
+/* RETURN: nothing. Request 2 answered only after 3 s.
+ * THE SERVICE BEGINS WHEN ITS READER IS UP: the pype's clock then times the
+ * service, and not how long a pype takes to start.                       */
 {
     std::mutex lock;
+    reader_awaited();
     for(const char* line : { "request 1", "response 1", "request 2", "request 3", "response 3" })
         say(pype, lock, line);
     std::this_thread::sleep_for(std::chrono::seconds(3));
@@ -151,13 +186,16 @@ int main(int argc, char** argv)
                         : choice == "slow"   ? slow
                         :                      nullptr;
     if( ! feed ) { std::printf("choices: clean, broken, slow\n"); return 1; }
+    if( feed == slow ) reader_up = reader_up_named();
     FILE* pype = pype_open();
     if( ! pype ) { std::perror("protocol.exe: popen"); return 1; }
     feed(pype);
 #ifdef _WIN32
-    return _pclose(pype);
+    int status = _pclose(pype);
 #else
     int status = pclose(pype);
-    return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+    status = WIFEXITED(status) ? WEXITSTATUS(status) : 1;
 #endif
+    if( ! reader_up.empty() ) std::remove(reader_up.c_str());
+    return status;
 }

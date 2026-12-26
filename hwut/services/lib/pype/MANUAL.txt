@@ -705,6 +705,15 @@ WHERE a tick falls between two input lines depends on the clock. A test
 that compares its output makes that timing its own business: margins
 well above the machine's jitter, or ticks that only count.
 
+THE CLOCK BEGINS WHEN THE SCRIPT READS, not when its writer wrote. What a
+writer sent before the pype was up is, to the pype, as old as the pype:
+on a busy machine the start of the script takes seconds, and a wait that
+the script measures comes out shorter by that much. A writer whose timing
+a pype judges WAITS UNTIL THE PYPE IS UP: the script makes a file in the
+'<entry>' handler of its start scope, the writer writes its first line
+when the file stands -- 'protocol.pype' and the choice 'slow' of the
+demonstrations ('hwut.support <language>') show the few lines it takes.
+
 
 14  SYSTEMS: '.pypes'  (the book's RQ-2)
 ______________________________________________________________________________

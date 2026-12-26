@@ -1,5 +1,7 @@
-# vut-register 5 generation:21 apps:1 marks:0=20
+# vut-register 5 generation:24 apps:2 marks:0=20,1=2
 test;choice;stain;test_id;choice_id
+test-demo-slow.sh;alike;;1;0
+;held;;1;1
 test-support.py;bash;;0;0
 ;c;;0;1
 ;cpp;;0;2

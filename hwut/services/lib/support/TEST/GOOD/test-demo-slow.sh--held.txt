@@ -1,0 +1,18 @@
+bash         exchange 2: answered, late (over 1 s); law: kept
+c            exchange 2: answered, late (over 1 s); law: kept
+erlang       exchange 2: answered, late (over 1 s); law: kept
+fortran      exchange 2: answered, late (over 1 s); law: kept
+go           exchange 2: answered, late (over 1 s); law: kept
+guile        exchange 2: answered, late (over 1 s); law: kept
+haskell      exchange 2: answered, late (over 1 s); law: kept
+java         exchange 2: answered, late (over 1 s); law: kept
+node         exchange 2: answered, late (over 1 s); law: kept
+perl         exchange 2: answered, late (over 1 s); law: kept
+powershell   exchange 2: answered, late (over 1 s); law: kept
+prolog       exchange 2: answered, late (over 1 s); law: kept
+python       exchange 2: answered, late (over 1 s); law: kept
+rust         exchange 2: answered, late (over 1 s); law: kept
+verilog      exchange 2: answered, late (over 1 s); law: kept
+vhdl         exchange 2: answered, late (over 1 s); law: kept
+left behind in the directory of the files that say 'up': 0
+<hwut-end>

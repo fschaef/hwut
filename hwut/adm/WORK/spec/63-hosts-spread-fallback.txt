@@ -2,8 +2,11 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 27  (2026-12-26; read against dd7ecfe6). BUILT: S-0a to S-1g, S-3b,
+VERSION: 28  (2026-12-26; read against dd7ecfe6). BUILT: S-0a to S-1g, S-3b,
          S-4a, S-5a, S-5b0, all in main; S-5b1, S-5b2.
+         The demonstration 'protocol slow' (D-62).
+         Version 28: D-62 as it is built: the service of 'slow' begins
+         when its reader is up, in 17 languages. E-36 to E-39.
          Version 27: S-5b1 and S-5b2 as they are built ("go", 15:34): the
          cut of a run among the hosts, written ('hwut.plan --shares'), and
          the host that reports into a file ('hwut.run.remote_agent').
@@ -1529,7 +1532,8 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
 ______________________________________________________________________________
 
 OPEN: o-20, below. Two decisions that came out of the last open items, TO
-STRIKE: D-61, D-62.
+STRIKE: D-61, D-62 (built). [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle
+of S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
 
   [D-61] NO PROBE AT THE LAUNCH; THE PROBE IS THE ERROR CHECKER'S   (was o-15)
     Frank-Rene, 2026-12-26, 12:45: "do not probe at all before launch, let the
@@ -1565,7 +1569,15 @@ STRIKE: D-61, D-62.
         the host where it is, else in the container (H-38). Without it every
         such case would start on the host and fail first.
       5 'hwut.tools.probe' asks all, as it does: that is what the face is for.
-    A CUT OF ITS OWN, S-3c. Not built before "go".
+    A CUT OF ITS OWN, S-3c. "Go" 2026-12-26, 15:34 ("S-3c and the
+    demonstration repair after b2, in your order").
+    RULED 2026-12-26, 16:38 (Frank-Rene), on how it is cut: the error checker
+      that it changes is three closures inside 'orchestrate._run' (C901: 54).
+      Asked: (a) carve the checker out, '_run' stays above 12; (b) leave
+      '_run', reach the checker by a hook; (c) '_run' to 12 first. "(c) then
+      check only related tests and continue": S-3c0, '_run' at 12 or below,
+      nothing outside moves; the related pages after each step, the census at
+      the cut. Then S-3c.
 
   [D-62] THE DEMONSTRATION 'protocol.sh slow' IS REPAIRED         (was o-14)
     Frank-Rene, 12:45: "if the pype-script author fails to produce
@@ -1591,7 +1603,35 @@ STRIKE: D-61, D-62.
       stalls for 2 s.
     NOT TAKEN: 'sleep 10' for 'sleep 3' -- the same fault, moved; 7 s more in
       each of the 16 cases.
-    A cut of its own, with the next one that touches the demonstrations.
+    BUILT 2026-12-26, a cut of its own. Where the text above left it open:
+  E-36  17 LANGUAGES, NOT 16: the demonstration of C++ feeds its pype from the
+        program itself ('protocol.cpp', 'popen'); it had the same fault and
+        has the same repair, in C++. The branch for Windows is written, not
+        run.
+  E-37  THE FILE IS NAMED BY THE ENVIRONMENT WORD 'PROTOCOL_READER_UP'. The
+        choice 'slow' names it ('${TMPDIR:-/tmp}/protocol-reader-up.<pid>')
+        and removes it at its end; 'protocol.pype' makes it in the '<entry>'
+        of its start scope, where the word is set -- 'clean' and 'broken' set
+        none, and nothing is made. Seven lines in a 'protocol.sh', not three.
+  E-38  THE WAIT HAS AN END OF ITS OWN: after 60 s the service goes on.
+        MEASURED with a pype that cannot start: the page ends after 63 s with
+        the pype's exit, 2 -- before the repair after 3 s. NOT TAKEN: no
+        bound; the page would end at the wall clock of the run, 600 s.
+  E-39  THE PAGE 'services/lib/support/TEST/test-demo-slow.sh': 'held' holds
+        the start of the pype back by 2 s in the 16 'protocol.sh' at once;
+        'alike': 'slow' is one text in 16 files, 'protocol.pype' one in 17.
+        'pype/MANUAL.txt' section 13 says the rule for an author: the clock
+        begins when the script reads.
+  MEASURED  the start of the pype held back by 2 s, 16 languages at once:
+        BEFORE, on 30631eae: 16 of 16 "exchange 2: answered". AFTER: 16 of
+        16 "answered, late (over 1 s)". One language, held back by 0, 1, 2.5
+        and 4 s: right each time. C++ by hand, 2.5 s: wrong before, right
+        after. The 51 cases 'protocol' of the 17 languages with the
+        container: 51 ok, no GOOD moved. The page under 4 busy loops on 2
+        cores: 8 of 8 alike.
+  WHAT IS LEFT OF THE CLOCK: a pype that RUNS and stalls for 2 s of the 3 s.
+  ID    HWUT-2500 'services.lib.support.demo_service_waits_for_reader', given by
+        'hwurq.sync' on dd7ecfe6.
 
   o-20  A CASE OF TWO TOOLBOXES, AND A HOST THAT IS NOT THE FIRST OF BOTH LISTS
     THE CASE (measured, the project of 'test-shares.py' with one test more):

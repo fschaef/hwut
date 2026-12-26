@@ -1,0 +1,7 @@
+'protocol.sh':   16 file(s)
+    'slow()', comments apart:  1 text(s)
+    the choice 'slow':         1 text(s)
+'protocol.pype': 17 file(s), 1 text(s)
+    it says that it is up:     17 file(s)
+    'slow' waits for it:       17 file(s)
+<hwut-end>
