@@ -136,17 +136,16 @@ case "$1" in
         record
         "$BIN/hwut.accept" --whole test-q.sh 2>&1 | grep -E "REFUSED|constraint" ;;
     help-coverage)
-        mkdir -p "$WORK/nocov"
-        #  AN EXEC WRAPPER, NOT A SYMLINK: a venv's python started through a
-        #  link in another directory runs as the bare base interpreter --
-        #  without the venv's modules, so 'hwut.help' said 'absent' and
-        #  exited 1 on a machine whose python3 is a venv (E-197).
-        for p in python3 sh dirname readlink; do
-            printf '#!/bin/sh\nexec %s "$@"\n' "$(command -v $p)" > "$WORK/nocov/$p"
-            chmod +x "$WORK/nocov/$p"
-        done
+        #  A PATH THAT HOLDS NOTHING, and the face started by its interpreter,
+        #  named by its own path: no program stands in for another (ruled
+        #  2026-12-25: mocks, no wrappers). MEASURED before (E-197): a LINK
+        #  to a venv's python in another directory runs the bare base
+        #  interpreter, without the venv's modules; by its own path it is
+        #  the venv's.
+        mkdir -p "$WORK/nothing"
+        PYTHON=$(command -v python3)
         OUT=$(mktemp -d)        # no 'HWUT_ROOT/setup.conf' in or above it
-        ( cd "$OUT" && PATH="$WORK/nocov" COLUMNS=72 "$BIN/hwut.help" 2>&1 \
+        ( cd "$OUT" && PATH="$WORK/nothing" COLUMNS=72 "$PYTHON" -m hwut.services._launch hwut.help 2>&1 \
              | grep -E -A2 "(MISSING|OPTIONAL): the program 'coverage'"; echo "exit ${PIPESTATUS[0]}" )
         rm -rf "$OUT" ;;
     numeral)

@@ -23,8 +23,10 @@
 #
 # module-absent  a bare interpreter ('venv --without-pip') first on PATH:
 #                'hwut.run' reports, status 1.
-# no-python      PATH holds only what the shim and '_no_python.sh' call,
-#                as 'exec <abs path>' wrappers (E-197): status 127.
+# no-python      PATH holds only what the shim and '_no_python.sh' call:
+#                links to the real programs, no python among them (a link
+#                to a venv's python would run the bare one, E-197): status
+#                127.
 # too-old        the age check, on the versions either side of the
 #                requirement list's 'python3' minimum.
 # crash          a 'bidict' on PYTHONPATH whose import segfaults: the
@@ -82,8 +84,7 @@ fi
 if [ "$1" == "no-python" ]; then
     mkdir tools
     for tool in dirname readlink basename sed uname; do
-        printf '#! /bin/sh\nexec %s "$@"\n' "$(command -v $tool)" > tools/$tool
-        chmod +x tools/$tool
+        ln -s "$(command -v $tool)" tools/$tool
     done
     PATH="$WORK/tools" /bin/sh "$BIN/hwut.run" --plain > out.txt 2> err.txt
     echo "status $?, stdout $(wc -c < out.txt) bytes"

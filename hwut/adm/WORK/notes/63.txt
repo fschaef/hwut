@@ -597,3 +597,17 @@ MEASURED  eight demonstrations of C++ at once on two cores, in the container:
           '--jobs=8' and '--jobs=2' 8 of 8 red, 'garage.exe' cut at 60 s;
           '--jobs=1' 8 of 8 green. No GOOD moves.
           The limit itself goes to 600 s by services E-266, not here.
+
+==============================================================================
+THE WRAPPERS ARE OUT  (2026-12-25; spec/63 section 16, D-48)
+==============================================================================
+ruled     "stand-in-programs as mocks are fine, but not as wrappers or so."
+were      'exec <the real program> "$@"' under the real one's name, on a PATH of
+          the page: 'test-book-defects-4.sh help-coverage', 'test-book-defects-
+          5.sh cov-remedy' (python3, sh, dirname, readlink, env, bash),
+          'test-urgency.sh no-python' (dirname, readlink, basename, sed, uname).
+now       a PATH that holds nothing, the face started by the interpreter's own
+          path; 'no-python': links to the five real programs.
+MEASURED  the three cases green against their standing GOODs. A venv's python
+          by its own path is the venv's; by a link in another directory the
+          bare one (E-197 holds).

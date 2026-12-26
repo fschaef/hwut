@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 17  (2026-12-25; read against 09ae686d). BUILT: S-0a to S-1g, S-3b,
+VERSION: 18  (2026-12-25; read against 09ae686d). BUILT: S-0a to S-1g, S-3b,
          S-4a, all in main.
          Version 10: sections 13 (S-3b) and 14 (S-4), before they are
          built; D-17 to D-35; S-2 moves behind S-4.
@@ -20,6 +20,7 @@ VERSION: 17  (2026-12-25; read against 09ae686d). BUILT: S-0a to S-1g, S-3b,
          anew, o-18 closed); D-47 ruled, to be built with 'place'.
          Version 17: the hosts hand over their WORKING files, the gate alone
          writes the global one (D-45 anew, o-18 open again); D-47 built.
+         Version 18: the wrappers are out (D-48 built; section 16).
          Version 6: section 12, how S-1c was built where the text left it
          open; E-1 wants a word.
          Version 5: section 11 reviewed (H-43); H-41 (handlers take tools),
@@ -1049,23 +1050,30 @@ ______________________________________________________________________________
     MOCK       a program that PLAYS another one: its answer is the fixture's
     WRAPPER    a program of a real one's name that PASSES ON to the real one
 
-  WRAPPERS THAT STAND, MEASURED on 2cdd8654 -- 'exec <the real one> "$@"':
+  THE WRAPPERS, MEASURED on 2cdd8654 -- 'exec <the real one> "$@"' -- AND WHAT
+  STANDS IN THEIR PLACE [D-48], BUILT 2026-12-25:
 
-    page (all services/TEST)             of                in its place [D-48]
+    page (all services/TEST)             wrapped           now
     -----------------------------------  ----------------  -------------------
-    test-book-defects-4.sh help-coverage python3, sh,      the real python by
-    test-book-defects-5.sh numeral       dirname, readlink its path:
-                                         (env, bash)       PATH=<empty>
-                                                           /.../python3 -m
-                                                           hwut.services._launch
-                                                           <face>
+    test-book-defects-4.sh help-coverage python3, sh,      a PATH that holds
+                                         dirname, readlink nothing; the face by
+    test-book-defects-5.sh cov-remedy    the same, env,    its interpreter, the
+                                         bash              interpreter by its
+                                                           own path: "$PYTHON"
+                                                           -m hwut.services.
+                                                           _launch <face>; the
+                                                           fixture's
+                                                           'interpreter:' names
+                                                           that path too
     test-urgency.sh no-python            dirname,          links to the real
                                          readlink,         ones: the launcher in
                                          basename, sed,    'sh' is the subject
                                          uname             and needs them
-    The wrappers came by E-197: a LINK to a python of a venv runs the bare one.
-    By its own path it does not; and 'no-python' links no python. TRIED:
-    'help-coverage' says the same three lines this way. The other two: not yet.
+    No GOOD moves: the three cases say what they said.
+    The wrappers came by E-197: a LINK to a python of a venv, in another
+    directory, runs the bare one. MEASURED again 2026-12-25: so it is; started
+    by its own path it is the venv's. 'no-python' links no python.
+    (Versions 16 and 17 called the second case 'numeral'; it is 'cov-remedy'.)
 
   MOCKS, THEY STAY: ssh and scp (test-ssh-host.py), podman (test-bubble.py,
     test-plan.py, test-platform-console.py), gcov and witness (test-cov_run.py),
@@ -1145,9 +1153,10 @@ OPEN
        (b) setup: "bring-up.sh"                        a text that is no '$( )'
                                                        is a file to send
        (c) setup: """#! /bin/sh ... """                the script itself
-  o-16 WHAT RESULTS COUNTS (section 17): (a) cases, and nothing else, in every
-       face: 27 of 27; a broken build is named by its own line, as today; (b) as
-       today.
+  o-16 WHAT RESULTS COUNTS (section 17). The broken build as a result of its
+       own: "nothing to do" (the coordinator, 2026-12-25, 22:50). LEFT: the
+       report counts a further output file as a case, 28 for 27; it is the row
+       of intend/79 o-3 and o-9, the coordinator's.
   o-17 'github.runner': a runner of one's own, registered with GitHub? Then it is
        a key 'runner' of github.action (D-41), no kind.
   o-18 (to the coordinator) WHO JOINS THE LINES (D-45): (a) the gate takes the

@@ -544,11 +544,11 @@ PY
         #  case since D-47: the case is not measurable, its reason a NOTE.
         #  MEASURED before D-46: "looked for 'coverage', 'slipcover',
         #  'trace' -- read by this build: 'coverage' => install it".
-        mkdir -p "$WORK/nocov"
-        for p in python3 sh dirname readlink env bash; do    # E-197: wrappers
-            printf '#!/bin/sh\nexec %s "$@"\n' "$(command -v $p)" > "$WORK/nocov/$p"
-            chmod +x "$WORK/nocov/$p"
-        done
+        #  A PATH THAT HOLDS NOTHING: the face and the test's interpreter are
+        #  named by their own path, no program stands in for another (ruled
+        #  2026-12-25: mocks, no wrappers; E-197 for why no link).
+        mkdir -p "$WORK/nothing"
+        PYTHON=$(command -v python3)
         mkdir -p "$WORK/HWUT_ROOT"
         printf '#! /usr/bin/env python3\n# @hwut { choices: ["x"] }\nprint("hi")\nprint("<hwut-end>")\n' > test-a.py
         chmod +x test-a.py
@@ -556,9 +556,9 @@ PY
         "$BIN/hwut.play" test-a.py x --plain > /dev/null 2>&1   # a nominal:
         "$BIN/hwut.accept" test-a.py x > /dev/null 2>&1        # the case runs
         for tool in '"coverage"' '["coverage", "slipcover"]' '"gcovr"' '"nosuch"'; do
-            printf 'hwut {\n    language-setup { python { extensions: [".py"], interpreter: "$( python3 )"\n        coverage: %s } }\n}\n' "$tool" | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
+            printf 'hwut {\n    language-setup { python { extensions: [".py"], interpreter: "$( %s )"\n        coverage: %s } }\n}\n' "$PYTHON" "$tool" | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
             echo "== coverage = $tool, no tool on PATH"
-            PATH="$WORK/nocov" "$BIN/hwut.cov.run" --plain --dont-ask 2>&1 \
+            PATH="$WORK/nothing" "$PYTHON" -m hwut.services._launch hwut.cov.run --plain --dont-ask 2>&1 \
                 | grep -E "^ERROR|NOT MEASURABLE|not measurable \[" \
                 | sed -E "s/this build knows .*/this build knows .../" | shown
         done ;;
