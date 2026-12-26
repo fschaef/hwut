@@ -27,7 +27,7 @@ jobs:
         #  every share but 'share-00', as a JSON list of their numbers
         run: |
           cd hwut/adm/census
-          echo "list=$(ls share-*.wish | sed 's/share-//; s/\.wish//' | grep -v '^00$' | python3 -c 'import sys, json; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+          echo "list=$(ls share-*.wish | sed 's/share-//; s/\.wish//' | python3 -c 'import sys, json; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
 
   share:
     needs: shares
@@ -57,7 +57,7 @@ jobs:
         #  where cases are red, and the last step judges.
         run: |
           set +e
-          bin/hwut.run --wishlist adm/census/share-${{ matrix.share }}.wish --no-colour --plain > ../census.txt 2>&1
+          bin/hwut.dev.podman.enter -- bin/hwut.run --wishlist adm/census/share-${{ matrix.share }}.wish --no-colour --plain > ../census.txt 2>&1
           echo "exit=$?" > ../exit.txt
           set -e
           grep RESULTS ../census.txt | tail -1 > ../results.txt || true
@@ -95,7 +95,7 @@ jobs:
       - name: the census, added up
         run: |
           {
-            echo "## census of ${GITHUB_SHA::8} without share-00"
+            echo "## census of ${GITHUB_SHA::8}"
             echo '```'
             for d in shares/share-*; do printf '%-9s %s\n' "$(basename $d)" "$(cat $d/results.txt 2>/dev/null || echo 'NO RESULT')"; done
             echo
@@ -105,4 +105,4 @@ jobs:
             echo "registers and other files a share changed:"
             cat shares/share-*/status.txt 2>/dev/null | sort -u
             echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY" census-all.txt
