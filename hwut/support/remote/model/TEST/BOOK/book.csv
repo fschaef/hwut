@@ -17,9 +17,9 @@ test-line.py;bytes;;2;0
 ;crc;;2;2
 ;encode;;2;3
 ;noise;;2;1
-test-list.py;directory;stderr-untolerated;3;1
-;given;stderr-untolerated;3;2
-;nothing;stderr-untolerated;3;0
+test-list.py;directory;;3;1
+;given;;3;2
+;nothing;;3;0
 test-plugin.py;absent;;1;0
 ;file;;1;1
 ;keys;;1;5
