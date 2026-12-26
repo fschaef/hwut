@@ -4,13 +4,13 @@
  *     build      { framework: "make", target: "%.exe" }
  *     execute:    "$( %{call.sh} ./%.exe )"
  *     choices {
- *         comments  { requirements: ["test_writing_support.java.hwucon"] }
- *         named     { requirements: ["test_writing_support.java.hwucon"] }
- *         binding   { requirements: ["test_writing_support.java.hwucon"] }
- *         blanks    { requirements: ["test_writing_support.java.hwucon"] }
- *         paths     { requirements: ["test_writing_support.java.hwucon"] }
- *         oneline   { requirements: ["test_writing_support.java.hwucon"] }
- *         structure { requirements: ["test_writing_support.java.hwucon"] }
+ *         comments  { requirements: ["test_writing_support.java.hwucon_structure"] }
+ *         named     { requirements: ["test_writing_support.java.hwucon_structure"] }
+ *         binding   { requirements: ["test_writing_support.java.hwucon_structure"] }
+ *         blanks    { requirements: ["test_writing_support.java.hwucon_structure"] }
+ *         paths     { requirements: ["test_writing_support.java.hwucon_structure"] }
+ *         oneline   { requirements: ["test_writing_support.java.hwucon_structure"] }
+ *         structure { requirements: ["test_writing_support.java.hwucon_structure"] }
  *     }
  *     interactive: true
  * }

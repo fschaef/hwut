@@ -3,13 +3,13 @@
 # @hwut {
 #     title:      "HWUCON parser: structure"
 #     choices {
-#         comments  { requirements: ["test_writing_support.perl.hwucon"] }
-#         named     { requirements: ["test_writing_support.perl.hwucon"] }
-#         binding   { requirements: ["test_writing_support.perl.hwucon"] }
-#         blanks    { requirements: ["test_writing_support.perl.hwucon"] }
-#         paths     { requirements: ["test_writing_support.perl.hwucon"] }
-#         oneline   { requirements: ["test_writing_support.perl.hwucon"] }
-#         structure { requirements: ["test_writing_support.perl.hwucon"] }
+#         comments  { requirements: ["test_writing_support.perl.hwucon_structure"] }
+#         named     { requirements: ["test_writing_support.perl.hwucon_structure"] }
+#         binding   { requirements: ["test_writing_support.perl.hwucon_structure"] }
+#         blanks    { requirements: ["test_writing_support.perl.hwucon_structure"] }
+#         paths     { requirements: ["test_writing_support.perl.hwucon_structure"] }
+#         oneline   { requirements: ["test_writing_support.perl.hwucon_structure"] }
+#         structure { requirements: ["test_writing_support.perl.hwucon_structure"] }
 #     }
 #     interactive: true
 # }

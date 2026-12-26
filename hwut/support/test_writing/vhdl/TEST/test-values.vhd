@@ -4,13 +4,13 @@
 --     build      { framework: "make", target: "%.exe" }
 --     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {
---         escapes   { requirements: ["test_writing_support.vhdl.hwucon"] }
---         operators { requirements: ["test_writing_support.vhdl.hwucon"] }
---         range     { requirements: ["test_writing_support.vhdl.hwucon"] }
---         numbers   { requirements: ["test_writing_support.vhdl.hwucon"] }
---         quoting   { requirements: ["test_writing_support.vhdl.hwucon"] }
---         scalars   { requirements: ["test_writing_support.vhdl.hwucon"] }
---         triple    { requirements: ["test_writing_support.vhdl.hwucon"] }
+--         escapes   { requirements: ["test_writing_support.vhdl.hwucon_values"] }
+--         operators { requirements: ["test_writing_support.vhdl.hwucon_values"] }
+--         range     { requirements: ["test_writing_support.vhdl.hwucon_values"] }
+--         numbers   { requirements: ["test_writing_support.vhdl.hwucon_values"] }
+--         quoting   { requirements: ["test_writing_support.vhdl.hwucon_values"] }
+--         scalars   { requirements: ["test_writing_support.vhdl.hwucon_values"] }
+--         triple    { requirements: ["test_writing_support.vhdl.hwucon_values"] }
 --     }
 --     interactive: true
 -- }

@@ -1,11 +1,11 @@
 % @hwut {
 %     title:      "HWUCON parser: relations"
 %     choices {
-%         own-keys  { requirements: ["test_writing_support.prolog.hwucon"] }
-%         derived   { requirements: ["test_writing_support.prolog.hwucon"] }
-%         template  { requirements: ["test_writing_support.prolog.hwucon"] }
-%         relations         { requirements: ["test_writing_support.prolog.hwucon"] }
-%         relation-faults   { requirements: ["test_writing_support.prolog.hwucon"] }
+%         own-keys  { requirements: ["test_writing_support.prolog.hwucon_relations"] }
+%         derived   { requirements: ["test_writing_support.prolog.hwucon_relations"] }
+%         template  { requirements: ["test_writing_support.prolog.hwucon_relations"] }
+%         relations         { requirements: ["test_writing_support.prolog.hwucon_relations"] }
+%         relation-faults   { requirements: ["test_writing_support.prolog.hwucon_relations"] }
 %     }
 %     interactive: true
 % }

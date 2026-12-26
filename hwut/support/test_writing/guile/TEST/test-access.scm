@@ -1,8 +1,8 @@
 ;; @hwut {
 ;;     title:      "HWUCON parser: access"
 ;;     choices {
-;;         positions { requirements: ["test_writing_support.guile.hwucon"] }
-;;         symbol-tables     { requirements: ["test_writing_support.guile.hwucon"] }
+;;         positions { requirements: ["test_writing_support.guile.hwucon_access"] }
+;;         symbol-tables     { requirements: ["test_writing_support.guile.hwucon_access"] }
 ;;     }
 ;;     interactive: true
 ;; }

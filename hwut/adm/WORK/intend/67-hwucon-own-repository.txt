@@ -180,13 +180,18 @@ o-6  THE RECORD. The rulings of the language are T-entries of
        (b) copy the language's entries over
            complete in one place; the same text stands twice
 
-o-7  A PORT'S REQUIREMENTS, PER PAGE OR ONE. Today the reference has one
-     requirement per choice, a port 'test_writing_support.<port>.hwucon'
-     for every choice of its six pages and '...hwucon_tables' for the
-     seventh.
-     (a) as it is: seventeen requirements say "this port reads HWUCON".
-     (b) one per page and port: 96 more; a report says which subject a
-         port fails in, which the page's name says already.
+o-7  A PORT'S REQUIREMENTS, PER PAGE OR ONE. RULED 2026-12-26: (b), one per
+     page, by the generic requirement -- "verwende bitte generic
+     requirements. das ist gerade für solche fälle da." Seven members
+     of 'GENERIC_REQUIREMENTS/utilities/' ('hwucon_values', '_structure',
+     '_relations', '_variants', '_tables', '_faults', '_access') stand
+     below every port; a page's choices name the member of its subject.
+     The one member 'hwucon' became 'hwucon_values' by 'hwurq.rename' and
+     kept its sixteen ids; the sixteen requirements 'hwucon_tables' that
+     cut T-3 wrote into the ports one by one are the generic member now,
+     ids kept. How a port names 'parse' is said once, in the generic's
+     own text: a member where the language has namespaces, a prefix from
+     general to specific where it has none.
 
 o-8  'hwucon/TEST/test-tables.py' REPEATS 'reads', 'variants', 'positions',
      'faults' beside 'support/test_writing/python/TEST/test-tables.py'.

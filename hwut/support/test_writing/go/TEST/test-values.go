@@ -3,13 +3,13 @@
 //     build      { framework: "make", target: "%.exe"
 //                  caps { toolbox { linux { file_size_mb: 256 } } } }
 //     choices {
-//          escapes   { requirements: ["test_writing_support.go.hwucon"] }
-//          operators { requirements: ["test_writing_support.go.hwucon"] }
-//          range     { requirements: ["test_writing_support.go.hwucon"] }
-//          numbers   { requirements: ["test_writing_support.go.hwucon"] }
-//          quoting   { requirements: ["test_writing_support.go.hwucon"] }
-//          scalars   { requirements: ["test_writing_support.go.hwucon"] }
-//          triple    { requirements: ["test_writing_support.go.hwucon"] }
+//          escapes   { requirements: ["test_writing_support.go.hwucon_values"] }
+//          operators { requirements: ["test_writing_support.go.hwucon_values"] }
+//          range     { requirements: ["test_writing_support.go.hwucon_values"] }
+//          numbers   { requirements: ["test_writing_support.go.hwucon_values"] }
+//          quoting   { requirements: ["test_writing_support.go.hwucon_values"] }
+//          scalars   { requirements: ["test_writing_support.go.hwucon_values"] }
+//          triple    { requirements: ["test_writing_support.go.hwucon_values"] }
 //     }
 //     interactive: true
 // }

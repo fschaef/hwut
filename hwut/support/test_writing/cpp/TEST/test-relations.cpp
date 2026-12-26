@@ -2,11 +2,11 @@
  *     title:      "HWUCON parser: relations"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         own-keys  { requirements: ["test_writing_support.cpp.hwucon"] }
- *         derived   { requirements: ["test_writing_support.cpp.hwucon"] }
- *         template  { requirements: ["test_writing_support.cpp.hwucon"] }
- *         relations         { requirements: ["test_writing_support.cpp.hwucon"] }
- *         relation-faults   { requirements: ["test_writing_support.cpp.hwucon"] }
+ *         own-keys  { requirements: ["test_writing_support.cpp.hwucon_relations"] }
+ *         derived   { requirements: ["test_writing_support.cpp.hwucon_relations"] }
+ *         template  { requirements: ["test_writing_support.cpp.hwucon_relations"] }
+ *         relations         { requirements: ["test_writing_support.cpp.hwucon_relations"] }
+ *         relation-faults   { requirements: ["test_writing_support.cpp.hwucon_relations"] }
  *     }
  *     interactive: true
  * }

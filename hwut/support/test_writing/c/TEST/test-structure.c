@@ -2,13 +2,13 @@
  *     title:      "HWUCON parser: structure"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         comments  { requirements: ["test_writing_support.c.hwucon"] }
- *         named     { requirements: ["test_writing_support.c.hwucon"] }
- *         binding   { requirements: ["test_writing_support.c.hwucon"] }
- *         blanks    { requirements: ["test_writing_support.c.hwucon"] }
- *         paths     { requirements: ["test_writing_support.c.hwucon"] }
- *         oneline   { requirements: ["test_writing_support.c.hwucon"] }
- *         structure { requirements: ["test_writing_support.c.hwucon"] }
+ *         comments  { requirements: ["test_writing_support.c.hwucon_structure"] }
+ *         named     { requirements: ["test_writing_support.c.hwucon_structure"] }
+ *         binding   { requirements: ["test_writing_support.c.hwucon_structure"] }
+ *         blanks    { requirements: ["test_writing_support.c.hwucon_structure"] }
+ *         paths     { requirements: ["test_writing_support.c.hwucon_structure"] }
+ *         oneline   { requirements: ["test_writing_support.c.hwucon_structure"] }
+ *         structure { requirements: ["test_writing_support.c.hwucon_structure"] }
  *     }
  *     interactive: true
  * }

@@ -2,13 +2,13 @@
  *     title:      "HWUCON parser: values"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         escapes   { requirements: ["test_writing_support.cpp.hwucon"] }
- *         operators { requirements: ["test_writing_support.cpp.hwucon"] }
- *         range     { requirements: ["test_writing_support.cpp.hwucon"] }
- *         numbers   { requirements: ["test_writing_support.cpp.hwucon"] }
- *         quoting   { requirements: ["test_writing_support.cpp.hwucon"] }
- *         scalars   { requirements: ["test_writing_support.cpp.hwucon"] }
- *         triple    { requirements: ["test_writing_support.cpp.hwucon"] }
+ *         escapes   { requirements: ["test_writing_support.cpp.hwucon_values"] }
+ *         operators { requirements: ["test_writing_support.cpp.hwucon_values"] }
+ *         range     { requirements: ["test_writing_support.cpp.hwucon_values"] }
+ *         numbers   { requirements: ["test_writing_support.cpp.hwucon_values"] }
+ *         quoting   { requirements: ["test_writing_support.cpp.hwucon_values"] }
+ *         scalars   { requirements: ["test_writing_support.cpp.hwucon_values"] }
+ *         triple    { requirements: ["test_writing_support.cpp.hwucon_values"] }
  *     }
  *     interactive: true
  * }

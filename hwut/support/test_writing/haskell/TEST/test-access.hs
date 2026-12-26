@@ -2,8 +2,8 @@
 --     title:      "HWUCON parser: access"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         positions { requirements: ["test_writing_support.haskell.hwucon"] }
---         symbol-tables     { requirements: ["test_writing_support.haskell.hwucon"] }
+--         positions { requirements: ["test_writing_support.haskell.hwucon_access"] }
+--         symbol-tables     { requirements: ["test_writing_support.haskell.hwucon_access"] }
 --     }
 --     interactive: true
 -- }

@@ -1,13 +1,13 @@
 # @hwut {
 #     title:      "HWUCON parser: values"
 #     choices {
-#         escapes   { requirements: ["test_writing_support.powershell.hwucon"] }
-#         operators { requirements: ["test_writing_support.powershell.hwucon"] }
-#         range     { requirements: ["test_writing_support.powershell.hwucon"] }
-#         numbers   { requirements: ["test_writing_support.powershell.hwucon"] }
-#         quoting   { requirements: ["test_writing_support.powershell.hwucon"] }
-#         scalars   { requirements: ["test_writing_support.powershell.hwucon"] }
-#         triple    { requirements: ["test_writing_support.powershell.hwucon"] }
+#         escapes   { requirements: ["test_writing_support.powershell.hwucon_values"] }
+#         operators { requirements: ["test_writing_support.powershell.hwucon_values"] }
+#         range     { requirements: ["test_writing_support.powershell.hwucon_values"] }
+#         numbers   { requirements: ["test_writing_support.powershell.hwucon_values"] }
+#         quoting   { requirements: ["test_writing_support.powershell.hwucon_values"] }
+#         scalars   { requirements: ["test_writing_support.powershell.hwucon_values"] }
+#         triple    { requirements: ["test_writing_support.powershell.hwucon_values"] }
 #     }
 #     caps { toolbox { linux { file_size_mb: 2097152 } } }
 #     interactive: true

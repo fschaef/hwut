@@ -2,11 +2,11 @@
 !     title:      "HWUCON parser: relations"
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         own-keys  { requirements: ["test_writing_support.fortran.hwucon"] }
-!         derived   { requirements: ["test_writing_support.fortran.hwucon"] }
-!         template  { requirements: ["test_writing_support.fortran.hwucon"] }
-!         relations         { requirements: ["test_writing_support.fortran.hwucon"] }
-!         relation-faults   { requirements: ["test_writing_support.fortran.hwucon"] }
+!         own-keys  { requirements: ["test_writing_support.fortran.hwucon_relations"] }
+!         derived   { requirements: ["test_writing_support.fortran.hwucon_relations"] }
+!         template  { requirements: ["test_writing_support.fortran.hwucon_relations"] }
+!         relations         { requirements: ["test_writing_support.fortran.hwucon_relations"] }
+!         relation-faults   { requirements: ["test_writing_support.fortran.hwucon_relations"] }
 !     }
 !     interactive: true
 ! }

@@ -3,8 +3,8 @@
 # @hwut {
 #     title:      "HWUCON parser: access"
 #     choices {
-#         positions { requirements: ["test_writing_support.perl.hwucon"] }
-#         symbol-tables     { requirements: ["test_writing_support.perl.hwucon"] }
+#         positions { requirements: ["test_writing_support.perl.hwucon_access"] }
+#         symbol-tables     { requirements: ["test_writing_support.perl.hwucon_access"] }
 #     }
 #     interactive: true
 # }

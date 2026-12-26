@@ -1,10 +1,10 @@
 # @hwut {
 #     title:      "HWUCON parser: faults"
 #     choices {
-#         faults    { requirements: ["test_writing_support.powershell.hwucon"] }
-#         fuzz      { requirements: ["test_writing_support.powershell.hwucon"] }
-#         refused   { requirements: ["test_writing_support.powershell.hwucon"] }
-#         unclosed  { requirements: ["test_writing_support.powershell.hwucon"] }
+#         faults    { requirements: ["test_writing_support.powershell.hwucon_faults"] }
+#         fuzz      { requirements: ["test_writing_support.powershell.hwucon_faults"] }
+#         refused   { requirements: ["test_writing_support.powershell.hwucon_faults"] }
+#         unclosed  { requirements: ["test_writing_support.powershell.hwucon_faults"] }
 #     }
 #     caps { toolbox { linux { file_size_mb: 2097152 } } }
 #     interactive: true

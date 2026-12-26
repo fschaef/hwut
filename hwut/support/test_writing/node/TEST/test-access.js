@@ -1,8 +1,8 @@
 // @hwut {
 //     title:      "HWUCON parser: access"
 //     choices {
-//         positions       { requirements: ["test_writing_support.node.hwucon"] }
-//         symbol-tables   { requirements: ["test_writing_support.node.hwucon"] }
+//         positions       { requirements: ["test_writing_support.node.hwucon_access"] }
+//         symbol-tables   { requirements: ["test_writing_support.node.hwucon_access"] }
 //     }
 //     interactive: true
 // }

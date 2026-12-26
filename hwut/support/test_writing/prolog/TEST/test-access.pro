@@ -1,8 +1,8 @@
 % @hwut {
 %     title:      "HWUCON parser: access"
 %     choices {
-%         positions { requirements: ["test_writing_support.prolog.hwucon"] }
-%         symbol-tables     { requirements: ["test_writing_support.prolog.hwucon"] }
+%         positions { requirements: ["test_writing_support.prolog.hwucon_access"] }
+%         symbol-tables     { requirements: ["test_writing_support.prolog.hwucon_access"] }
 %     }
 %     interactive: true
 % }

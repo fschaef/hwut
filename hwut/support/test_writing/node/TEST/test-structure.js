@@ -1,13 +1,13 @@
 // @hwut {
 //     title:      "HWUCON parser: structure"
 //     choices {
-//         structure   { requirements: ["test_writing_support.node.hwucon"] }
-//         oneline     { requirements: ["test_writing_support.node.hwucon"] }
-//         comments    { requirements: ["test_writing_support.node.hwucon"] }
-//         binding     { requirements: ["test_writing_support.node.hwucon"] }
-//         blanks      { requirements: ["test_writing_support.node.hwucon"] }
-//         paths       { requirements: ["test_writing_support.node.hwucon"] }
-//         named       { requirements: ["test_writing_support.node.hwucon"] }
+//         structure   { requirements: ["test_writing_support.node.hwucon_structure"] }
+//         oneline     { requirements: ["test_writing_support.node.hwucon_structure"] }
+//         comments    { requirements: ["test_writing_support.node.hwucon_structure"] }
+//         binding     { requirements: ["test_writing_support.node.hwucon_structure"] }
+//         blanks      { requirements: ["test_writing_support.node.hwucon_structure"] }
+//         paths       { requirements: ["test_writing_support.node.hwucon_structure"] }
+//         named       { requirements: ["test_writing_support.node.hwucon_structure"] }
 //     }
 //     interactive: true
 // }

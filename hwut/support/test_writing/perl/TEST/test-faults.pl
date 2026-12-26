@@ -3,10 +3,10 @@
 # @hwut {
 #     title:      "HWUCON parser: faults"
 #     choices {
-#         faults    { requirements: ["test_writing_support.perl.hwucon"] }
-#         fuzz      { requirements: ["test_writing_support.perl.hwucon"] }
-#         refused   { requirements: ["test_writing_support.perl.hwucon"] }
-#         unclosed  { requirements: ["test_writing_support.perl.hwucon"] }
+#         faults    { requirements: ["test_writing_support.perl.hwucon_faults"] }
+#         fuzz      { requirements: ["test_writing_support.perl.hwucon_faults"] }
+#         refused   { requirements: ["test_writing_support.perl.hwucon_faults"] }
+#         unclosed  { requirements: ["test_writing_support.perl.hwucon_faults"] }
 #     }
 #     interactive: true
 # }

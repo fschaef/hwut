@@ -4,8 +4,8 @@
 --     build      { framework: "make", target: "%.exe" }
 --     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {
---         positions { requirements: ["test_writing_support.vhdl.hwucon"] }
---         symbol-tables     { requirements: ["test_writing_support.vhdl.hwucon"] }
+--         positions { requirements: ["test_writing_support.vhdl.hwucon_access"] }
+--         symbol-tables     { requirements: ["test_writing_support.vhdl.hwucon_access"] }
 --     }
 --     interactive: true
 -- }

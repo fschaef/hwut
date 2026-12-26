@@ -1,11 +1,11 @@
 // @hwut {
 //     title:      "HWUCON parser: relations"
 //     choices {
-//         template          { requirements: ["test_writing_support.node.hwucon"] }
-//         derived           { requirements: ["test_writing_support.node.hwucon"] }
-//         own-keys          { requirements: ["test_writing_support.node.hwucon"] }
-//         relations         { requirements: ["test_writing_support.node.hwucon"] }
-//         relation-faults   { requirements: ["test_writing_support.node.hwucon"] }
+//         template          { requirements: ["test_writing_support.node.hwucon_relations"] }
+//         derived           { requirements: ["test_writing_support.node.hwucon_relations"] }
+//         own-keys          { requirements: ["test_writing_support.node.hwucon_relations"] }
+//         relations         { requirements: ["test_writing_support.node.hwucon_relations"] }
+//         relation-faults   { requirements: ["test_writing_support.node.hwucon_relations"] }
 //     }
 //     interactive: true
 // }

@@ -1,8 +1,8 @@
 # @hwut {
 #     title:      "HWUCON parser: variants"
 #     choices {
-#         "variants"        { requirements: ["test_writing_support.powershell.hwucon"] }
-#         variant-faults    { requirements: ["test_writing_support.powershell.hwucon"] }
+#         "variants"        { requirements: ["test_writing_support.powershell.hwucon_variants"] }
+#         variant-faults    { requirements: ["test_writing_support.powershell.hwucon_variants"] }
 #     }
 #     caps { toolbox { linux { file_size_mb: 2097152 } } }
 #     interactive: true

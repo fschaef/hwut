@@ -4,11 +4,11 @@
  *     build      { framework: "make", target: "%.exe" }
  *     execute:    "$( %{call.sh} ./%.exe )"
  *     choices {
- *         own-keys  { requirements: ["test_writing_support.java.hwucon"] }
- *         derived   { requirements: ["test_writing_support.java.hwucon"] }
- *         template  { requirements: ["test_writing_support.java.hwucon"] }
- *         relations         { requirements: ["test_writing_support.java.hwucon"] }
- *         relation-faults   { requirements: ["test_writing_support.java.hwucon"] }
+ *         own-keys  { requirements: ["test_writing_support.java.hwucon_relations"] }
+ *         derived   { requirements: ["test_writing_support.java.hwucon_relations"] }
+ *         template  { requirements: ["test_writing_support.java.hwucon_relations"] }
+ *         relations         { requirements: ["test_writing_support.java.hwucon_relations"] }
+ *         relation-faults   { requirements: ["test_writing_support.java.hwucon_relations"] }
  *     }
  *     interactive: true
  * }

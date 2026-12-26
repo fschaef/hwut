@@ -3,13 +3,13 @@
 # @hwut {
 #     title:      "HWUCON parser: values"
 #     choices {
-#         escapes   { requirements: ["test_writing_support.bash.hwucon"] }
-#         operators { requirements: ["test_writing_support.bash.hwucon"] }
-#         range     { requirements: ["test_writing_support.bash.hwucon"] }
-#         numbers   { requirements: ["test_writing_support.bash.hwucon"] }
-#         quoting   { requirements: ["test_writing_support.bash.hwucon"] }
-#         scalars   { requirements: ["test_writing_support.bash.hwucon"] }
-#         triple    { requirements: ["test_writing_support.bash.hwucon"] }
+#         escapes   { requirements: ["test_writing_support.bash.hwucon_values"] }
+#         operators { requirements: ["test_writing_support.bash.hwucon_values"] }
+#         range     { requirements: ["test_writing_support.bash.hwucon_values"] }
+#         numbers   { requirements: ["test_writing_support.bash.hwucon_values"] }
+#         quoting   { requirements: ["test_writing_support.bash.hwucon_values"] }
+#         scalars   { requirements: ["test_writing_support.bash.hwucon_values"] }
+#         triple    { requirements: ["test_writing_support.bash.hwucon_values"] }
 #     }
 #     interactive: true
 # }

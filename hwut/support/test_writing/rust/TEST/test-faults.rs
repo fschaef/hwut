@@ -2,10 +2,10 @@
 //     title:      "HWUCON parser: faults"
 //     build      { framework: "make", target: "%.exe" }
 //     choices {
-//         faults    { requirements: ["test_writing_support.rust.hwucon"] }
-//         fuzz      { requirements: ["test_writing_support.rust.hwucon"] }
-//         refused   { requirements: ["test_writing_support.rust.hwucon"] }
-//         unclosed  { requirements: ["test_writing_support.rust.hwucon"] }
+//         faults    { requirements: ["test_writing_support.rust.hwucon_faults"] }
+//         fuzz      { requirements: ["test_writing_support.rust.hwucon_faults"] }
+//         refused   { requirements: ["test_writing_support.rust.hwucon_faults"] }
+//         unclosed  { requirements: ["test_writing_support.rust.hwucon_faults"] }
 //     }
 //     interactive: true
 // }

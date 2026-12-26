@@ -4,8 +4,8 @@
  *     build      { framework: "make", target: "%.exe" }
  *     execute:    "$( %{call.sh} ./%.exe )"
  *     choices {
- *         "variants"        { requirements: ["test_writing_support.java.hwucon"] }
- *         variant-faults    { requirements: ["test_writing_support.java.hwucon"] }
+ *         "variants"        { requirements: ["test_writing_support.java.hwucon_variants"] }
+ *         variant-faults    { requirements: ["test_writing_support.java.hwucon_variants"] }
  *     }
  *     interactive: true
  * }

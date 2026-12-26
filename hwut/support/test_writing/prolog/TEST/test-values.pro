@@ -1,13 +1,13 @@
 % @hwut {
 %     title:      "HWUCON parser: values"
 %     choices {
-%         escapes   { requirements: ["test_writing_support.prolog.hwucon"] }
-%         operators { requirements: ["test_writing_support.prolog.hwucon"] }
-%         range     { requirements: ["test_writing_support.prolog.hwucon"] }
-%         numbers   { requirements: ["test_writing_support.prolog.hwucon"] }
-%         quoting   { requirements: ["test_writing_support.prolog.hwucon"] }
-%         scalars   { requirements: ["test_writing_support.prolog.hwucon"] }
-%         triple    { requirements: ["test_writing_support.prolog.hwucon"] }
+%         escapes   { requirements: ["test_writing_support.prolog.hwucon_values"] }
+%         operators { requirements: ["test_writing_support.prolog.hwucon_values"] }
+%         range     { requirements: ["test_writing_support.prolog.hwucon_values"] }
+%         numbers   { requirements: ["test_writing_support.prolog.hwucon_values"] }
+%         quoting   { requirements: ["test_writing_support.prolog.hwucon_values"] }
+%         scalars   { requirements: ["test_writing_support.prolog.hwucon_values"] }
+%         triple    { requirements: ["test_writing_support.prolog.hwucon_values"] }
 %     }
 %     interactive: true
 % }

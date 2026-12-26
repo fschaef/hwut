@@ -1,8 +1,8 @@
 %% @hwut {
 %%     title:      "HWUCON parser: access"
 %%     choices {
-%%         positions { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         symbol-tables     { requirements: ["test_writing_support.erlang.hwucon"] }
+%%         positions { requirements: ["test_writing_support.erlang.hwucon_access"] }
+%%         symbol-tables     { requirements: ["test_writing_support.erlang.hwucon_access"] }
 %%     }
 %%     interactive: true
 %% }

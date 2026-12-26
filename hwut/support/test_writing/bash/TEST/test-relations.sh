@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "HWUCON parser: relations"
 #     choices {
-#         own-keys  { requirements: ["test_writing_support.bash.hwucon"] }
-#         derived   { requirements: ["test_writing_support.bash.hwucon"] }
-#         template  { requirements: ["test_writing_support.bash.hwucon"] }
-#         relations         { requirements: ["test_writing_support.bash.hwucon"] }
-#         relation-faults   { requirements: ["test_writing_support.bash.hwucon"] }
+#         own-keys  { requirements: ["test_writing_support.bash.hwucon_relations"] }
+#         derived   { requirements: ["test_writing_support.bash.hwucon_relations"] }
+#         template  { requirements: ["test_writing_support.bash.hwucon_relations"] }
+#         relations         { requirements: ["test_writing_support.bash.hwucon_relations"] }
+#         relation-faults   { requirements: ["test_writing_support.bash.hwucon_relations"] }
 #     }
 #     interactive: true
 # }

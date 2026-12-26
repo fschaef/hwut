@@ -1,13 +1,13 @@
 % @hwut {
 %     title:      "HWUCON parser: structure"
 %     choices {
-%         comments  { requirements: ["test_writing_support.prolog.hwucon"] }
-%         named     { requirements: ["test_writing_support.prolog.hwucon"] }
-%         binding   { requirements: ["test_writing_support.prolog.hwucon"] }
-%         blanks    { requirements: ["test_writing_support.prolog.hwucon"] }
-%         paths     { requirements: ["test_writing_support.prolog.hwucon"] }
-%         oneline   { requirements: ["test_writing_support.prolog.hwucon"] }
-%         structure { requirements: ["test_writing_support.prolog.hwucon"] }
+%         comments  { requirements: ["test_writing_support.prolog.hwucon_structure"] }
+%         named     { requirements: ["test_writing_support.prolog.hwucon_structure"] }
+%         binding   { requirements: ["test_writing_support.prolog.hwucon_structure"] }
+%         blanks    { requirements: ["test_writing_support.prolog.hwucon_structure"] }
+%         paths     { requirements: ["test_writing_support.prolog.hwucon_structure"] }
+%         oneline   { requirements: ["test_writing_support.prolog.hwucon_structure"] }
+%         structure { requirements: ["test_writing_support.prolog.hwucon_structure"] }
 %     }
 %     interactive: true
 % }

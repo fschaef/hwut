@@ -1,13 +1,13 @@
 %% @hwut {
 %%     title:      "HWUCON parser: structure"
 %%     choices {
-%%         comments  { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         named     { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         binding   { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         blanks    { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         paths     { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         oneline   { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         structure { requirements: ["test_writing_support.erlang.hwucon"] }
+%%         comments  { requirements: ["test_writing_support.erlang.hwucon_structure"] }
+%%         named     { requirements: ["test_writing_support.erlang.hwucon_structure"] }
+%%         binding   { requirements: ["test_writing_support.erlang.hwucon_structure"] }
+%%         blanks    { requirements: ["test_writing_support.erlang.hwucon_structure"] }
+%%         paths     { requirements: ["test_writing_support.erlang.hwucon_structure"] }
+%%         oneline   { requirements: ["test_writing_support.erlang.hwucon_structure"] }
+%%         structure { requirements: ["test_writing_support.erlang.hwucon_structure"] }
 %%     }
 %%     interactive: true
 %% }

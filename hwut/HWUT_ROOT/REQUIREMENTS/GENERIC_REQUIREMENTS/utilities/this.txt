@@ -1,1 +1,1 @@
-The utilities of a test writing support port: each does what its Python original does, held against the Python test's GOOD files by link.
+The utilities of a test writing support port: each does what its Python original does, held against the Python test's GOOD files by link. A port offers each under the name its language gives it: as a member of the utility's module or class where the language has namespaces or classes, and with a prefix that runs from general to specific where it has none, as 'Hwucon_parse' in C.

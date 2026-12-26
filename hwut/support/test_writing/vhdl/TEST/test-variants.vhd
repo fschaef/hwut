@@ -4,8 +4,8 @@
 --     build      { framework: "make", target: "%.exe" }
 --     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {
---         "variants"        { requirements: ["test_writing_support.vhdl.hwucon"] }
---         variant-faults    { requirements: ["test_writing_support.vhdl.hwucon"] }
+--         "variants"        { requirements: ["test_writing_support.vhdl.hwucon_variants"] }
+--         variant-faults    { requirements: ["test_writing_support.vhdl.hwucon_variants"] }
 --     }
 --     interactive: true
 -- }

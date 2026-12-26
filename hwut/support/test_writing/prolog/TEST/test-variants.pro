@@ -1,8 +1,8 @@
 % @hwut {
 %     title:      "HWUCON parser: variants"
 %     choices {
-%         "variants"        { requirements: ["test_writing_support.prolog.hwucon"] }
-%         variant-faults    { requirements: ["test_writing_support.prolog.hwucon"] }
+%         "variants"        { requirements: ["test_writing_support.prolog.hwucon_variants"] }
+%         variant-faults    { requirements: ["test_writing_support.prolog.hwucon_variants"] }
 %     }
 %     interactive: true
 % }

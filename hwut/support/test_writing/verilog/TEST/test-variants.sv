@@ -3,8 +3,8 @@
 //     build      { framework: "make", target: "%.exe"
 //                  caps { toolbox { linux { memory_mb: 2048 } } } }
 //     choices {
-//         "variants"        { requirements: ["test_writing_support.verilog.hwucon"] }
-//         variant-faults    { requirements: ["test_writing_support.verilog.hwucon"] }
+//         "variants"        { requirements: ["test_writing_support.verilog.hwucon_variants"] }
+//         variant-faults    { requirements: ["test_writing_support.verilog.hwucon_variants"] }
 //     }
 //     interactive: true
 // }

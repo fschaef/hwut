@@ -2,8 +2,8 @@
 !     title:      "HWUCON parser: access"
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         positions { requirements: ["test_writing_support.fortran.hwucon"] }
-!         symbol-tables     { requirements: ["test_writing_support.fortran.hwucon"] }
+!         positions { requirements: ["test_writing_support.fortran.hwucon_access"] }
+!         symbol-tables     { requirements: ["test_writing_support.fortran.hwucon_access"] }
 !     }
 !     interactive: true
 ! }

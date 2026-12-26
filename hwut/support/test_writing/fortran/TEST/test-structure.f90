@@ -2,13 +2,13 @@
 !     title:      "HWUCON parser: structure"
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         comments  { requirements: ["test_writing_support.fortran.hwucon"] }
-!         named     { requirements: ["test_writing_support.fortran.hwucon"] }
-!         binding   { requirements: ["test_writing_support.fortran.hwucon"] }
-!         blanks    { requirements: ["test_writing_support.fortran.hwucon"] }
-!         paths     { requirements: ["test_writing_support.fortran.hwucon"] }
-!         oneline   { requirements: ["test_writing_support.fortran.hwucon"] }
-!         structure { requirements: ["test_writing_support.fortran.hwucon"] }
+!         comments  { requirements: ["test_writing_support.fortran.hwucon_structure"] }
+!         named     { requirements: ["test_writing_support.fortran.hwucon_structure"] }
+!         binding   { requirements: ["test_writing_support.fortran.hwucon_structure"] }
+!         blanks    { requirements: ["test_writing_support.fortran.hwucon_structure"] }
+!         paths     { requirements: ["test_writing_support.fortran.hwucon_structure"] }
+!         oneline   { requirements: ["test_writing_support.fortran.hwucon_structure"] }
+!         structure { requirements: ["test_writing_support.fortran.hwucon_structure"] }
 !     }
 !     interactive: true
 ! }

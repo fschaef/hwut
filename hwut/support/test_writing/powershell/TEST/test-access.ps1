@@ -1,8 +1,8 @@
 # @hwut {
 #     title:      "HWUCON parser: access"
 #     choices {
-#         positions { requirements: ["test_writing_support.powershell.hwucon"] }
-#         symbol-tables     { requirements: ["test_writing_support.powershell.hwucon"] }
+#         positions { requirements: ["test_writing_support.powershell.hwucon_access"] }
+#         symbol-tables     { requirements: ["test_writing_support.powershell.hwucon_access"] }
 #     }
 #     caps { toolbox { linux { file_size_mb: 2097152 } } }
 #     interactive: true

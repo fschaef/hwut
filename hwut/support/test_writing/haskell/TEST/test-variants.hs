@@ -2,8 +2,8 @@
 --     title:      "HWUCON parser: variants"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         "variants"        { requirements: ["test_writing_support.haskell.hwucon"] }
---         variant-faults    { requirements: ["test_writing_support.haskell.hwucon"] }
+--         "variants"        { requirements: ["test_writing_support.haskell.hwucon_variants"] }
+--         variant-faults    { requirements: ["test_writing_support.haskell.hwucon_variants"] }
 --     }
 --     interactive: true
 -- }

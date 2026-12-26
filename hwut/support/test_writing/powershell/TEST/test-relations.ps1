@@ -1,11 +1,11 @@
 # @hwut {
 #     title:      "HWUCON parser: relations"
 #     choices {
-#         own-keys  { requirements: ["test_writing_support.powershell.hwucon"] }
-#         derived   { requirements: ["test_writing_support.powershell.hwucon"] }
-#         template  { requirements: ["test_writing_support.powershell.hwucon"] }
-#         relations         { requirements: ["test_writing_support.powershell.hwucon"] }
-#         relation-faults   { requirements: ["test_writing_support.powershell.hwucon"] }
+#         own-keys  { requirements: ["test_writing_support.powershell.hwucon_relations"] }
+#         derived   { requirements: ["test_writing_support.powershell.hwucon_relations"] }
+#         template  { requirements: ["test_writing_support.powershell.hwucon_relations"] }
+#         relations         { requirements: ["test_writing_support.powershell.hwucon_relations"] }
+#         relation-faults   { requirements: ["test_writing_support.powershell.hwucon_relations"] }
 #     }
 #     caps { toolbox { linux { file_size_mb: 2097152 } } }
 #     interactive: true

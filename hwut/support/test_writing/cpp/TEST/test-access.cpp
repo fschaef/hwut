@@ -2,8 +2,8 @@
  *     title:      "HWUCON parser: access"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         positions { requirements: ["test_writing_support.cpp.hwucon"] }
- *         symbol-tables     { requirements: ["test_writing_support.cpp.hwucon"] }
+ *         positions { requirements: ["test_writing_support.cpp.hwucon_access"] }
+ *         symbol-tables     { requirements: ["test_writing_support.cpp.hwucon_access"] }
  *     }
  *     interactive: true
  * }

@@ -2,10 +2,10 @@
 !     title:      "HWUCON parser: faults"
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         faults    { requirements: ["test_writing_support.fortran.hwucon"] }
-!         fuzz      { requirements: ["test_writing_support.fortran.hwucon"] }
-!         refused   { requirements: ["test_writing_support.fortran.hwucon"] }
-!         unclosed  { requirements: ["test_writing_support.fortran.hwucon"] }
+!         faults    { requirements: ["test_writing_support.fortran.hwucon_faults"] }
+!         fuzz      { requirements: ["test_writing_support.fortran.hwucon_faults"] }
+!         refused   { requirements: ["test_writing_support.fortran.hwucon_faults"] }
+!         unclosed  { requirements: ["test_writing_support.fortran.hwucon_faults"] }
 !     }
 !     interactive: true
 ! }

@@ -4,10 +4,10 @@
  *     build      { framework: "make", target: "%.exe" }
  *     execute:    "$( %{call.sh} ./%.exe )"
  *     choices {
- *         faults    { requirements: ["test_writing_support.java.hwucon"] }
- *         fuzz      { requirements: ["test_writing_support.java.hwucon"] }
- *         refused   { requirements: ["test_writing_support.java.hwucon"] }
- *         unclosed  { requirements: ["test_writing_support.java.hwucon"] }
+ *         faults    { requirements: ["test_writing_support.java.hwucon_faults"] }
+ *         fuzz      { requirements: ["test_writing_support.java.hwucon_faults"] }
+ *         refused   { requirements: ["test_writing_support.java.hwucon_faults"] }
+ *         unclosed  { requirements: ["test_writing_support.java.hwucon_faults"] }
  *     }
  *     interactive: true
  * }

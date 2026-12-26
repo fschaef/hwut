@@ -2,13 +2,13 @@
 //     title:      "HWUCON parser: values"
 //     build      { framework: "make", target: "%.exe" }
 //     choices {
-//         escapes   { requirements: ["test_writing_support.rust.hwucon"] }
-//         operators { requirements: ["test_writing_support.rust.hwucon"] }
-//         range     { requirements: ["test_writing_support.rust.hwucon"] }
-//         numbers   { requirements: ["test_writing_support.rust.hwucon"] }
-//         quoting   { requirements: ["test_writing_support.rust.hwucon"] }
-//         scalars   { requirements: ["test_writing_support.rust.hwucon"] }
-//         triple    { requirements: ["test_writing_support.rust.hwucon"] }
+//         escapes   { requirements: ["test_writing_support.rust.hwucon_values"] }
+//         operators { requirements: ["test_writing_support.rust.hwucon_values"] }
+//         range     { requirements: ["test_writing_support.rust.hwucon_values"] }
+//         numbers   { requirements: ["test_writing_support.rust.hwucon_values"] }
+//         quoting   { requirements: ["test_writing_support.rust.hwucon_values"] }
+//         scalars   { requirements: ["test_writing_support.rust.hwucon_values"] }
+//         triple    { requirements: ["test_writing_support.rust.hwucon_values"] }
 //     }
 //     interactive: true
 // }

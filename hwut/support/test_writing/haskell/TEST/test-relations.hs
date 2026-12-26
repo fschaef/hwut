@@ -2,11 +2,11 @@
 --     title:      "HWUCON parser: relations"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         own-keys  { requirements: ["test_writing_support.haskell.hwucon"] }
---         derived   { requirements: ["test_writing_support.haskell.hwucon"] }
---         template  { requirements: ["test_writing_support.haskell.hwucon"] }
---         relations         { requirements: ["test_writing_support.haskell.hwucon"] }
---         relation-faults   { requirements: ["test_writing_support.haskell.hwucon"] }
+--         own-keys  { requirements: ["test_writing_support.haskell.hwucon_relations"] }
+--         derived   { requirements: ["test_writing_support.haskell.hwucon_relations"] }
+--         template  { requirements: ["test_writing_support.haskell.hwucon_relations"] }
+--         relations         { requirements: ["test_writing_support.haskell.hwucon_relations"] }
+--         relation-faults   { requirements: ["test_writing_support.haskell.hwucon_relations"] }
 --     }
 --     interactive: true
 -- }

@@ -4,8 +4,8 @@
  *     build      { framework: "make", target: "%.exe" }
  *     execute:    "$( %{call.sh} ./%.exe )"
  *     choices {
- *         positions { requirements: ["test_writing_support.java.hwucon"] }
- *         symbol-tables     { requirements: ["test_writing_support.java.hwucon"] }
+ *         positions { requirements: ["test_writing_support.java.hwucon_access"] }
+ *         symbol-tables     { requirements: ["test_writing_support.java.hwucon_access"] }
  *     }
  *     interactive: true
  * }

@@ -1,13 +1,13 @@
 // @hwut {
 //     title:      "HWUCON parser: values"
 //     choices {
-//         scalars     { requirements: ["test_writing_support.node.hwucon"] }
-//         numbers     { requirements: ["test_writing_support.node.hwucon"] }
-//         range       { requirements: ["test_writing_support.node.hwucon"] }
-//         quoting     { requirements: ["test_writing_support.node.hwucon"] }
-//         escapes     { requirements: ["test_writing_support.node.hwucon"] }
-//         triple      { requirements: ["test_writing_support.node.hwucon"] }
-//         operators   { requirements: ["test_writing_support.node.hwucon"] }
+//         scalars     { requirements: ["test_writing_support.node.hwucon_values"] }
+//         numbers     { requirements: ["test_writing_support.node.hwucon_values"] }
+//         range       { requirements: ["test_writing_support.node.hwucon_values"] }
+//         quoting     { requirements: ["test_writing_support.node.hwucon_values"] }
+//         escapes     { requirements: ["test_writing_support.node.hwucon_values"] }
+//         triple      { requirements: ["test_writing_support.node.hwucon_values"] }
+//         operators   { requirements: ["test_writing_support.node.hwucon_values"] }
 //     }
 //     interactive: true
 // }

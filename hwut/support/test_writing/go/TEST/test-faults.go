@@ -3,10 +3,10 @@
 //     build      { framework: "make", target: "%.exe"
 //                  caps { toolbox { linux { file_size_mb: 256 } } } }
 //     choices {
-//          faults    { requirements: ["test_writing_support.go.hwucon"] }
-//          fuzz      { requirements: ["test_writing_support.go.hwucon"] }
-//          refused   { requirements: ["test_writing_support.go.hwucon"] }
-//          unclosed  { requirements: ["test_writing_support.go.hwucon"] }
+//          faults    { requirements: ["test_writing_support.go.hwucon_faults"] }
+//          fuzz      { requirements: ["test_writing_support.go.hwucon_faults"] }
+//          refused   { requirements: ["test_writing_support.go.hwucon_faults"] }
+//          unclosed  { requirements: ["test_writing_support.go.hwucon_faults"] }
 //     }
 //     interactive: true
 // }

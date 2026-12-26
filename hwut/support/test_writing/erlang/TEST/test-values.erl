@@ -1,13 +1,13 @@
 %% @hwut {
 %%     title:      "HWUCON parser: values"
 %%     choices {
-%%         escapes   { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         operators { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         range     { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         numbers   { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         quoting   { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         scalars   { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         triple    { requirements: ["test_writing_support.erlang.hwucon"] }
+%%         escapes   { requirements: ["test_writing_support.erlang.hwucon_values"] }
+%%         operators { requirements: ["test_writing_support.erlang.hwucon_values"] }
+%%         range     { requirements: ["test_writing_support.erlang.hwucon_values"] }
+%%         numbers   { requirements: ["test_writing_support.erlang.hwucon_values"] }
+%%         quoting   { requirements: ["test_writing_support.erlang.hwucon_values"] }
+%%         scalars   { requirements: ["test_writing_support.erlang.hwucon_values"] }
+%%         triple    { requirements: ["test_writing_support.erlang.hwucon_values"] }
 %%     }
 %%     interactive: true
 %% }

@@ -3,8 +3,8 @@
 //     build      { framework: "make", target: "%.exe"
 //                  caps { toolbox { linux { file_size_mb: 256 } } } }
 //     choices {
-//          positions { requirements: ["test_writing_support.go.hwucon"] }
-//          symbol-tables     { requirements: ["test_writing_support.go.hwucon"] }
+//          positions { requirements: ["test_writing_support.go.hwucon_access"] }
+//          symbol-tables     { requirements: ["test_writing_support.go.hwucon_access"] }
 //     }
 //     interactive: true
 // }

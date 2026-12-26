@@ -1,0 +1,1 @@
+A port's hwucon utility reads VALUES as 'hwucon.py' reads them -- strings and their quoting, numbers in every radix and their range, the spellings of nothing, an operator sign as a key: held against the GOOD files of the Python page 'test-values.py' by link.

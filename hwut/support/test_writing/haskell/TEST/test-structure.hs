@@ -2,13 +2,13 @@
 --     title:      "HWUCON parser: structure"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         comments  { requirements: ["test_writing_support.haskell.hwucon"] }
---         named     { requirements: ["test_writing_support.haskell.hwucon"] }
---         binding   { requirements: ["test_writing_support.haskell.hwucon"] }
---         blanks    { requirements: ["test_writing_support.haskell.hwucon"] }
---         paths     { requirements: ["test_writing_support.haskell.hwucon"] }
---         oneline   { requirements: ["test_writing_support.haskell.hwucon"] }
---         structure { requirements: ["test_writing_support.haskell.hwucon"] }
+--         comments  { requirements: ["test_writing_support.haskell.hwucon_structure"] }
+--         named     { requirements: ["test_writing_support.haskell.hwucon_structure"] }
+--         binding   { requirements: ["test_writing_support.haskell.hwucon_structure"] }
+--         blanks    { requirements: ["test_writing_support.haskell.hwucon_structure"] }
+--         paths     { requirements: ["test_writing_support.haskell.hwucon_structure"] }
+--         oneline   { requirements: ["test_writing_support.haskell.hwucon_structure"] }
+--         structure { requirements: ["test_writing_support.haskell.hwucon_structure"] }
 --     }
 --     interactive: true
 -- }

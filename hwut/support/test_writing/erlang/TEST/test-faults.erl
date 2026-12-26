@@ -1,10 +1,10 @@
 %% @hwut {
 %%     title:      "HWUCON parser: faults"
 %%     choices {
-%%         faults    { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         fuzz      { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         refused   { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         unclosed  { requirements: ["test_writing_support.erlang.hwucon"] }
+%%         faults    { requirements: ["test_writing_support.erlang.hwucon_faults"] }
+%%         fuzz      { requirements: ["test_writing_support.erlang.hwucon_faults"] }
+%%         refused   { requirements: ["test_writing_support.erlang.hwucon_faults"] }
+%%         unclosed  { requirements: ["test_writing_support.erlang.hwucon_faults"] }
 %%     }
 %%     interactive: true
 %% }

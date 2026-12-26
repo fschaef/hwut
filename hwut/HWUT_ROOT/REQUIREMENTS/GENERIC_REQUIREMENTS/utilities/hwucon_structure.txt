@@ -1,0 +1,1 @@
+A port's hwucon utility reads STRUCTURE as 'hwucon.py' reads it -- objects and lists, entries on one line, comments, binding and separating, characters that look like blanks, paths, names in quotes: held against the GOOD files of the Python page 'test-structure.py' by link.

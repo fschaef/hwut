@@ -906,3 +906,26 @@ GRAVEYARD The step counter in every parser, as Fortran had it: deterministic,
           for bash only: the same clock, the next load. Whether a time limit
           should be counted in measured steps of the machine instead of
           seconds is a question for hwut itself, not for these pages.
+
+T-42  A PORT'S PARSER HAS ONE REQUIREMENT PER PAGE, AND THEY ARE GENERIC (2026-12-26)
+PROBLEM   Since T-40 a port has seven pages by subject, and one requirement
+          'test_writing_support.<port>.hwucon' for the 27 choices of six of
+          them. T-39 had written 'hwucon_tables' as a requirement of its own
+          into each of the sixteen ports: sixteen files that say one thing.
+DECISION  Ruled 2026-12-26: one requirement per page, as members of the
+          generic 'utilities' -- 'hwucon_values', 'hwucon_structure',
+          'hwucon_relations', 'hwucon_variants', 'hwucon_tables',
+          'hwucon_faults', 'hwucon_access'. Seven files stand for 112
+          requirements. A choice names the member of its page.
+          'hwurq.rename +utilities.hwucon +utilities.hwucon_values' carried
+          the member, its ids and the links of 96 pages in one act; the five
+          other pages were then set to their own member. The sixteen
+          overrides '<m>-in-this.txt' went: each named the port's function
+          and described the whole parser. The rule for that name stands once,
+          in the generic's 'this.txt'.
+          MEASURED: no id lost; 16 kept by the rename, 16 kept by the tables
+          (same name, now inherited); 80 new, HWUT-2406..2409 and 2418..2493.
+COST      A requirement report no longer quotes a port's function name.
+GRAVEYARD One requirement per port and page as files of their own: 96 files
+          for what seven say. Leaving it at one per port: the page's name
+          says the subject, but the requirement tree does not.

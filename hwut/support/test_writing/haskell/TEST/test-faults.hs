@@ -2,10 +2,10 @@
 --     title:      "HWUCON parser: faults"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         faults    { requirements: ["test_writing_support.haskell.hwucon"] }
---         fuzz      { requirements: ["test_writing_support.haskell.hwucon"] }
---         refused   { requirements: ["test_writing_support.haskell.hwucon"] }
---         unclosed  { requirements: ["test_writing_support.haskell.hwucon"] }
+--         faults    { requirements: ["test_writing_support.haskell.hwucon_faults"] }
+--         fuzz      { requirements: ["test_writing_support.haskell.hwucon_faults"] }
+--         refused   { requirements: ["test_writing_support.haskell.hwucon_faults"] }
+--         unclosed  { requirements: ["test_writing_support.haskell.hwucon_faults"] }
 --     }
 --     interactive: true
 -- }

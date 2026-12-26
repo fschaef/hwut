@@ -2,13 +2,13 @@
 !     title:      "HWUCON parser: values"
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         escapes   { requirements: ["test_writing_support.fortran.hwucon"] }
-!         operators { requirements: ["test_writing_support.fortran.hwucon"] }
-!         range     { requirements: ["test_writing_support.fortran.hwucon"] }
-!         numbers   { requirements: ["test_writing_support.fortran.hwucon"] }
-!         quoting   { requirements: ["test_writing_support.fortran.hwucon"] }
-!         scalars   { requirements: ["test_writing_support.fortran.hwucon"] }
-!         triple    { requirements: ["test_writing_support.fortran.hwucon"] }
+!         escapes   { requirements: ["test_writing_support.fortran.hwucon_values"] }
+!         operators { requirements: ["test_writing_support.fortran.hwucon_values"] }
+!         range     { requirements: ["test_writing_support.fortran.hwucon_values"] }
+!         numbers   { requirements: ["test_writing_support.fortran.hwucon_values"] }
+!         quoting   { requirements: ["test_writing_support.fortran.hwucon_values"] }
+!         scalars   { requirements: ["test_writing_support.fortran.hwucon_values"] }
+!         triple    { requirements: ["test_writing_support.fortran.hwucon_values"] }
 !     }
 !     interactive: true
 ! }

@@ -3,10 +3,10 @@
 # @hwut {
 #     title:      "HWUCON parser: faults"
 #     choices {
-#         faults    { requirements: ["test_writing_support.bash.hwucon"] }
-#         fuzz      { requirements: ["test_writing_support.bash.hwucon"] }
-#         refused   { requirements: ["test_writing_support.bash.hwucon"] }
-#         unclosed  { requirements: ["test_writing_support.bash.hwucon"] }
+#         faults    { requirements: ["test_writing_support.bash.hwucon_faults"] }
+#         fuzz      { requirements: ["test_writing_support.bash.hwucon_faults"] }
+#         refused   { requirements: ["test_writing_support.bash.hwucon_faults"] }
+#         unclosed  { requirements: ["test_writing_support.bash.hwucon_faults"] }
 #     }
 #     interactive: true
 # }

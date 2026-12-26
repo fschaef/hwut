@@ -1,11 +1,11 @@
 %% @hwut {
 %%     title:      "HWUCON parser: relations"
 %%     choices {
-%%         own-keys  { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         derived   { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         template  { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         relations         { requirements: ["test_writing_support.erlang.hwucon"] }
-%%         relation-faults   { requirements: ["test_writing_support.erlang.hwucon"] }
+%%         own-keys  { requirements: ["test_writing_support.erlang.hwucon_relations"] }
+%%         derived   { requirements: ["test_writing_support.erlang.hwucon_relations"] }
+%%         template  { requirements: ["test_writing_support.erlang.hwucon_relations"] }
+%%         relations         { requirements: ["test_writing_support.erlang.hwucon_relations"] }
+%%         relation-faults   { requirements: ["test_writing_support.erlang.hwucon_relations"] }
 %%     }
 %%     interactive: true
 %% }

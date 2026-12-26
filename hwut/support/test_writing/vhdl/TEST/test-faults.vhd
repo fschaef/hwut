@@ -4,10 +4,10 @@
 --     build      { framework: "make", target: "%.exe" }
 --     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {
---         faults    { requirements: ["test_writing_support.vhdl.hwucon"] }
---         fuzz      { requirements: ["test_writing_support.vhdl.hwucon"] }
---         refused   { requirements: ["test_writing_support.vhdl.hwucon"] }
---         unclosed  { requirements: ["test_writing_support.vhdl.hwucon"] }
+--         faults    { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
+--         fuzz      { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
+--         refused   { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
+--         unclosed  { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
 --     }
 --     interactive: true
 -- }

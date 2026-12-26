@@ -1,10 +1,10 @@
 // @hwut {
 //     title:      "HWUCON parser: faults"
 //     choices {
-//         refused    { requirements: ["test_writing_support.node.hwucon"] }
-//         unclosed   { requirements: ["test_writing_support.node.hwucon"] }
-//         faults     { requirements: ["test_writing_support.node.hwucon"] }
-//         fuzz       { requirements: ["test_writing_support.node.hwucon"] }
+//         refused    { requirements: ["test_writing_support.node.hwucon_faults"] }
+//         unclosed   { requirements: ["test_writing_support.node.hwucon_faults"] }
+//         faults     { requirements: ["test_writing_support.node.hwucon_faults"] }
+//         fuzz       { requirements: ["test_writing_support.node.hwucon_faults"] }
 //     }
 //     interactive: true
 // }

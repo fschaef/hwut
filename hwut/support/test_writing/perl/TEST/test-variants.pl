@@ -3,8 +3,8 @@
 # @hwut {
 #     title:      "HWUCON parser: variants"
 #     choices {
-#         "variants"        { requirements: ["test_writing_support.perl.hwucon"] }
-#         variant-faults    { requirements: ["test_writing_support.perl.hwucon"] }
+#         "variants"        { requirements: ["test_writing_support.perl.hwucon_variants"] }
+#         variant-faults    { requirements: ["test_writing_support.perl.hwucon_variants"] }
 #     }
 #     interactive: true
 # }
