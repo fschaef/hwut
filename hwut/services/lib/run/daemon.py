@@ -160,9 +160,11 @@ def _hosts_handed(order):
                   tuple((box, (host,)) for box, host in host_db.items()))
 
 
-def _plan_run(order, self_name):
+def plan_run(order, self_name, send=send):
     """RETURN: int, the far run's exit status -- its events and records
-    sent as they come; 'order' the 'plan.run', run in its 'directory'."""
+    handed to 'send' as they come, a message each; 'order' the 'plan.run',
+    run in its 'directory'. NOTHING IS BOOKED: the run that hears the
+    messages books (U-37; spec/63 section 15)."""
     argv, directory = order.get("argv", []), order.get("directory")
     if directory: os.chdir(_place(directory))
     from ....engine.orchestrator.plan import bubble
@@ -219,7 +221,7 @@ def main(argv=None):
                 send(dict({"kind": "platform.ready", "record": RECORD_FORM,
                            "jobs": os.cpu_count() or 1}, **identity()))
             elif kind == "plan.run":
-                code = _plan_run(order, self_name)
+                code = plan_run(order, self_name)
                 send({"kind": "plan.done", "exit": code})
             elif kind == "host.script":
                 send(_script_run(order))

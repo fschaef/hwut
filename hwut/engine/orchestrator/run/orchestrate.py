@@ -54,6 +54,7 @@ from ..exploration.tree_explorer   import root_conf_directory
 from ..plan.place                  import CNoPlaceText
 from .case_place                   import CCasePlaces
 from .host_part                    import CHostPart, host_part_tuple
+from ..plan.share                  import share_tuple_of
 from ...platforms                  import E_PlatformStage
 from ..plan.form                   import (CTask,
                                            PLATFORM_STEP_KIND_SET)
@@ -1528,7 +1529,11 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
                    not_run_tuple = tuple(said_list),
                    not_run_n     = not_run_n,
                    gone_tuple    = roster_gone_tuple(root, wish),
-                   host_part_tuple = host_part_tuple(places, wish))
+                   host_part_tuple = host_part_tuple(places, wish),
+                   share_tuple     = () if wish.hosts is None
+                                     else share_tuple_of(places.host_box_db,
+                                                         places.host_tie_db,
+                                                         wish.hosts))
 
 
 

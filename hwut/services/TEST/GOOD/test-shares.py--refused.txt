@@ -1,0 +1,8 @@
+$ --shares=shares   [exit 2]
+    REFUSED: '--shares' cuts a run over the hosts of a hosts file => hwut.plan <hosts file> --shares=shares
+$ ci.conf --shares=full   [exit 2]
+    REFUSED: '--shares=full': it stands and holds something => an empty directory, or none
+$ ci.conf ci-2.conf --shares=shares   [exit 2]
+    REFUSED: two hosts files, 'ci.conf' and 'ci-2.conf' => one
+written by a refused call: False
+<hwut-end>

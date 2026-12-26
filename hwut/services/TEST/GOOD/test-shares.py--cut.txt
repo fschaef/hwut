@@ -1,0 +1,42 @@
+$ ci.conf --shares=shares   [exit 4]
+    SHARES: 9 case(s) for 3 host(s) => shares
+        r1           4 case(s), lab  => shares/r1.txt
+        r2           4 case(s), lab  => shares/r2.txt
+        r3           1 case(s), rig  => shares/r3.txt
+        r4           no case
+        local        1 case(s), in no share: this host runs them
+    NOTE: 1 case(s) without a place => shares/none.txt
+--- shares/matrix.json
+    [
+     {
+      "host": "r1",
+      "toolboxes": "lab",
+      "cases": 4
+     },
+     {
+      "host": "r2",
+      "toolboxes": "lab",
+      "cases": 4
+     },
+     {
+      "host": "r3",
+      "toolboxes": "rig",
+      "cases": 1
+     }
+    ]
+--- shares/none.txt
+    # no toolbox promises 'lost' => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    four/TEST/test-h.sh
+--- shares/r1.txt
+    one/TEST/test-a.sh x
+    one/TEST/test-a.sh y
+    one/TEST/test-a.sh z
+    one/TEST/test-b.sh
+--- shares/r2.txt
+    three/TEST/test-e.sh
+    two/TEST/test-c.sh p
+    two/TEST/test-c.sh q
+    two/TEST/test-d.sh
+--- shares/r3.txt
+    three/TEST/test-f.sh
+<hwut-end>

@@ -300,3 +300,30 @@ the reason is NO_COMMON_HOST.
 
 The decision of the DIRECTORY comes first and is 'bubble.py''s
 ('governing_decision', 'decider').
+
+______________________________________________________________________________
+12  THE SHARES OF THE HOSTS  (share.py)
+______________________________________________________________________________
+
+    share_tuple_of(box_db, tie_db, hosts)
+        -> (CShare(host, toolbox_tuple, case_tuple), ...)
+
+THE CUT OF A RUN AMONG THE HOSTS OF A TOOLBOX (spec/63 D-43), where a hosts
+file gives a toolbox a LIST of hosts. 'box_db' says per case of another host
+the toolboxes its tools are taken from ('CPlace.toolbox_tuple'), 'tie_db' per
+directory what 'dependency' ties; both are filled by the gate of the run
+('run/case_place.py'), so 'hwut.plan' and 'hwut.run' cut the same.
+
+    WHO MAY TAKE A CASE   a host in the list of EVERY toolbox of the case
+    THE UNIT              a test application with all its choices, and the
+                          applications of its directory that 'dependency'
+                          ties to it: what is tied is not torn apart
+    THE RULE              the largest unit first, to the host with the fewest
+                          cases; equal units by path, equal hosts by the
+                          order of the list
+
+Nothing in it is measured: no duration, no load of a host. The same tree, the
+same hosts file and the same selection give the same shares, in whatever order
+the cases are asked. A host that no toolbox of the run names is not in the
+cut; one that gets no case is, with none. A case that no host may take is in
+no share; who writes the shares says so ('services/plan.py', 'none.txt').

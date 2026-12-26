@@ -1,0 +1,19 @@
+$ ci.conf --shares=shares --glob test-c*   [exit 0]
+    SHARES: 2 case(s) for 1 host(s) => shares
+        r1           2 case(s), lab  => shares/r1.txt
+        r2           no case
+--- shares/matrix.json
+    [
+     {
+      "host": "r1",
+      "toolboxes": "lab",
+      "cases": 2
+     }
+    ]
+--- shares/r1.txt
+    two/TEST/test-c.sh p
+    two/TEST/test-c.sh q
+$ ci.conf --shares=none-of-it --glob test-g*   [exit 3]
+    SHARES: 0 case(s) for 0 host(s) => none-of-it
+        local        1 case(s), in no share: this host runs them
+<hwut-end>

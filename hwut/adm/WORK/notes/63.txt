@@ -693,3 +693,54 @@ pages     new 'test-host_record.py' (line, refused); 'test-ssh-host.py':
 NOT DONE  a finding on the side OUTPUT is written into no text here: the
           candidate stands on the host, and its OUT stays there (section 14).
           The cost of a case there is noted in the traces of this machine.
+
+==============================================================================
+S-5b1, S-5b2  THE SHARES OF THE HOSTS, AND A HOST THAT REPORTS INTO A FILE
+       (2026-12-26; spec/63 section 15, D-42 to D-44, D-53, D-54, E-26 to E-35)
+==============================================================================
+on main dd7ecfe6 (S-5b0 is in it). Requirements HWUT-2496 to HWUT-2499, given
+by 'hwurq.sync' on that main; the head line of the register is hwurq's.
+
+new       'engine/orchestrator/plan/share.py': 'share_tuple_of', the rule of
+          D-43, and nothing else. 'services/lib/run/remote_agent.py' with the
+          launcher 'bin/hwut.run.remote_agent'.
+moved     'CPlace.toolbox_tuple' (the toolboxes a case takes its tools from);
+          'CCasePlaces.host_box_db', 'host_tie_db' (what the cut asks, filled
+          by the gate where it hands a case to another host);
+          'CTreePlan.share_tuple'; 'orchestrate' cuts where a hosts file is
+          given. 'services/plan.py': '--shares', 'do_shares',
+          'shares_written'; 'do' and 'printed' (above 12) are not touched,
+          'main' came down to 12 by '_request_said'. 'daemon.plan_run' takes
+          where its lines go ('send'). 'case_place.NOT_HERE_SINK': who hears
+          of a case that is asked of a host and is not its own -- None on a
+          wire.
+faces     hwut.plan <hosts file> --shares=<directory>     exit 0, 3, 4; 2
+          hwut.run.remote_agent <host> <toolboxes> --wishlist <file>
+                                --reports=<directory> [--jobs=<n>]
+                                                          exit 0, 4; 2
+MEASURED  the project of 'services/TEST/test-shares.py' (lab on r1, r2; rig on
+          r3, r4; ten cases): 9 cases for 3 hosts, 4 + 4 + 1, r4 none, 1 for
+          this host, 1 without a place: exit 4. Cut twice: byte for byte the
+          same. A share read as a wishlist and cut again: its cases, no other.
+          r1 with one case made red: exit 0, 27 lines, 4 records, 4 of 4 read
+          by the reader of the run that books; no 'BOOK/' afterwards. r3
+          without its tool: exit 4, the report whole, no record.
+          BEFORE the NOTE of E-34: r1, handed r3's share beside its own, ran
+          four cases and said nothing of the fifth.
+          A share line with './' selected 0 cases when read back (E-26).
+          On hwut's own tree, with a 'podman' that only notes its calls:
+          'r1 local' handed a case of haskell: 0 calls, REFUSED; 'r1
+          local,linux': 2 calls, exit 4, the report whole.
+pages     new 'services/TEST/test-shares.py' (cut, alike, wish, refused,
+          report, absent, agent-refused, not-its-own);
+          'engine/orchestrator/plan/TEST/test-share.py' (rule, unit, hosts).
+          Moved, each by a word of this cut and by nothing else:
+          'test-plan.py help' and 'refused' (the usage line and the help of
+          'hwut.plan' name '--shares'), 'test-cmdline.py faces' (one option
+          more of 'hwut.services.plan': 19 for 18), 'test-help-pages.sh shape'
+          (one face more).
+NOT DONE  nothing reads a report yet (S-5b3). The agent does not check that
+          its wishlist is the share cut for it. A case of two toolboxes whose
+          lists share a host that is not the first of both has no place
+          (spec o-20).
+NOT MEASURED  a runner of a CI; a second machine; the container.

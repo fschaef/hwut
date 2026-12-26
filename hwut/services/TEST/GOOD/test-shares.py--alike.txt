@@ -1,0 +1,28 @@
+$ ci.conf --shares=first   [exit 4]
+    SHARES: 9 case(s) for 3 host(s) => first
+        r1           4 case(s), lab  => first/r1.txt
+        r2           4 case(s), lab  => first/r2.txt
+        r3           1 case(s), rig  => first/r3.txt
+        r4           no case
+        local        1 case(s), in no share: this host runs them
+    NOTE: 1 case(s) without a place => first/none.txt
+$ ci.conf --shares=second   [exit 4]
+    SHARES: 9 case(s) for 3 host(s) => second
+        r1           4 case(s), lab  => second/r1.txt
+        r2           4 case(s), lab  => second/r2.txt
+        r3           1 case(s), rig  => second/r3.txt
+        r4           no case
+        local        1 case(s), in no share: this host runs them
+    NOTE: 1 case(s) without a place => second/none.txt
+cut twice, the same files with the same bytes: True
+$ ci.conf --wishlist first/r1.txt --shares=again-r1   [exit 0]
+    SHARES: 4 case(s) for 1 host(s) => again-r1
+        r1           4 case(s), lab  => again-r1/r1.txt
+        r2           no case
+the share of r1, read as a wishlist and cut again: its cases, and no other: True
+$ ci.conf --wishlist first/r2.txt --shares=again-r2   [exit 0]
+    SHARES: 4 case(s) for 2 host(s) => again-r2
+        r1           2 case(s), lab  => again-r2/r1.txt
+        r2           2 case(s), lab  => again-r2/r2.txt
+the share of r2, read as a wishlist and cut again: its cases, and no other: True
+<hwut-end>

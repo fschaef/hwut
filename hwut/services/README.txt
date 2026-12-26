@@ -87,6 +87,31 @@ The faces:
                  to replay is to re-determine (plan/RATIONALE, P-4).
                  The Bookkeeper is made here and handed down, only
                  where the wish asks the base.
+                 WITH A HOSTS FILE AND '--shares=<directory>' (spec/63
+                 S-5b1) it WRITES THE CUT of the run among the hosts
+                 and starts nothing: '<host>.txt', a wishlist of the
+                 host's cases with paths from the directory of the
+                 call; 'matrix.json', [{"host", "toolboxes", "cases"}],
+                 for a workflow's matrix; 'none.txt', the cases without
+                 a place under their reasons. The rule is
+                 'engine/orchestrator/plan/share.py''s. Exit 4 where a
+                 case has no place, 3 where no case is another host's.
+
+    hwut.run.remote_agent  (lib/run/remote_agent.py)
+                 A HOST'S SHARE, RUN WHERE NO WIRE REACHES IN (spec/63
+                 S-5b2): a CI runner, a machine behind a firewall. It
+                 is told which host it is and which toolboxes it
+                 provides, runs the cases of '--wishlist <file>' and
+                 BOOKS NOTHING: one file '<reports>/<host>.report'
+                 holds a head line (host, toolboxes, revision, hwut,
+                 form of a record) and the lines an ssh host would say
+                 on its wire, each record as data. The exit says
+                 whether the report is WHOLE, not what the cases said:
+                 0, red cases or not; 4 where a case could not be run;
+                 2 where nothing was run, and no report is left. A
+                 report that stands is never written over. The run
+                 that books reads the reports ('hwut.run <hosts file>
+                 --reports=<dir>', S-5b3, not built yet).
 
     hwut.run     (run.py)
                  what the framework RUNS: the live tree run. Explores

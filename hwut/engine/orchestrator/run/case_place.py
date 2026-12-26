@@ -35,6 +35,13 @@ from ..plan.toolbox              import source_list_of
 from ...                         import platforms
 
 
+#  WHO HEARS OF A CASE THAT IS ASKED OF THIS HOST AND IS NOT ITS OWN: None on
+#  a wire, where the near side cut the part and counts the rest; a callable
+#  (test below the root, choice) where a list was handed over by hand
+#  ('hwut.run.remote_agent': a share may be the wrong one).
+NOT_HERE_SINK = None
+
+
 class CCasePlaces:
     """Where the cases of a run below 'root' run. 'outermost' is the
     project's root, 'defined' and 'specified' its toolboxes and those taken,
@@ -48,6 +55,10 @@ class CCasePlaces:
         self.decision_db  = decision_db
         self.host_part_db = {}         # another host -> set of its cases,
                                        # (test below 'root', choice)
+        self.host_box_db  = {}         # such a case -> the toolboxes that
+                                       # its tools are taken from
+        self.host_tie_db  = {}         # the directory of such a case, below
+                                       # 'root' -> its 'dependency'
         self._place_db    = {}         # (directory, test, choice, what is
                                        # silent) -> CPlace
         self._unit_list   = []         # what was made to be launched
@@ -132,9 +143,15 @@ class CCasePlaces:
                 if place.host != bubble.PROBE_HERE and place.reason is None:
                     self.host_part_db.setdefault(
                         place.host, set()).add((name, choice))
+                    #  WHAT A CUT AMONG SEVERAL HOSTS ASKS ('plan/share.py').
+                    self.host_box_db[(name, choice)] = \
+                        place.toolbox_tuple or (place.name,)
+                    self.host_tie_db[os.path.dirname(name)] = getattr(
+                        app_set.directory_spec, "dependency", None) or {}
                     return OUTSIDE_WISH
             elif place.host != bubble.PROBE_HERE \
                  or place.reason not in (None, E_NoPlace.PROMISE_BROKEN):
+                if NOT_HERE_SINK is not None: NOT_HERE_SINK(name, choice)
                 return OUTSIDE_WISH
             own       = case_required_tuple(app_set, test, choice)
             undefined = undefined_tuple(self.outermost, own)

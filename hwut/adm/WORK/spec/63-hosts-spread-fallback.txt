@@ -2,8 +2,13 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 26  (2026-12-26; read against 30631eae). BUILT: S-0a to S-1g, S-3b,
-         S-4a, S-5a, all in main; S-5b0.
+VERSION: 27  (2026-12-26; read against dd7ecfe6). BUILT: S-0a to S-1g, S-3b,
+         S-4a, S-5a, S-5b0, all in main; S-5b1, S-5b2.
+         Version 27: S-5b1 and S-5b2 as they are built ("go", 15:34): the
+         cut of a run among the hosts, written ('hwut.plan --shares'), and
+         the host that reports into a file ('hwut.run.remote_agent').
+         E-26 to E-35; D-42 corrected in the form of a share line (E-26);
+         o-20, one question.
          Version 26: S-5b0 as it is built ("go", 12:51): the record on the
          wire of 'ssh' is data. E-22 to E-25; the record of section 15 says
          the two reports apart (E-22, TO STRIKE: it was 'verdict', 'report').
@@ -1159,11 +1164,12 @@ THE CUT OF THE WORK, BEFORE THE RUN      [D-42] 'hwut.plan' does it: it takes a
 
     hwut.plan ci-hosts.conf --shares=shares
 
-  writes 'shares/<host>.txt', a wishlist in the form of 'hwut.report.list'
-  ('./<path>/<test> <choice>'; that round trip exists), and
-  'shares/matrix.json': [{"host": "r2", "toolboxes": "linux", "runner": ...}].
-  It starts nothing. A case without a place stands in 'shares/none.txt' and on
-  stderr, exit 4.
+  writes 'shares/<host>.txt', a wishlist ('<path>/<test> <choice>', the paths
+  from the directory of the call and WITHOUT './': E-26), and
+  'shares/matrix.json': [{"host": "r2", "toolboxes": "linux", "cases": 465}]
+  ('runner' is the kind 'github.action''s and comes with it: E-27).
+  It starts nothing. A case without a place stands in 'shares/none.txt' under
+  its reason, exit 4 (E-28).
 
   WHERE a case goes: its toolbox as in every run (section 14), then a host of
   that toolbox's list. AMONG SEVERAL [D-43]:
@@ -1296,10 +1302,11 @@ THE CUTS
          D-59). Outside: a red case with a finding is booked on a host; a
          daemon of another build is refused with its remedy. Mergeable alone.
          Needs: S-5a.
-  S-5b1  'hwut.plan --shares'. Outside: the option. Mergeable alone.
-  S-5b2  'hwut.run.remote_agent': the report as a file. Outside: the face.
-         Mergeable alone: a wishlist of 'hwut.report.list' serves it. Needs:
-         S-5b0.
+  S-5b1  BUILT 2026-12-26. 'hwut.plan <hosts file> --shares=<directory>';
+         'plan/share.py'. Outside: the option. Mergeable alone.
+  S-5b2  BUILT 2026-12-26. 'hwut.run.remote_agent': the report as a file.
+         Outside: the face. Mergeable alone: nothing reads a report yet
+         (S-5b3). Needs: S-5b0.
   S-5b3  'github.action' and 'hwut.run --reports'; 'report()', 'ordered()',
          'live_f' in 'Link'. Outside: the kind, the option. Needs: S-5b2.
   S-5c   the workflow of the census; its first run, a finding in itself. Needs:
@@ -1359,6 +1366,73 @@ IDS     HWUT-2494 'engine.orchestrator.run.host_record_data', HWUT-2495
         head line of 'requirement_db.csv' is left as 'hwurq.sync' writes it.
         MEASURED: the counter passes over the numbers that are taken (2410
         to 2417): after 2409 it gives 2418.
+
+HOW S-5b1 AND S-5b2 WERE BUILT, WHERE THE TEXT ABOVE LEFT IT OPEN  (Claude)
+
+  E-26  A SHARE LINE HAS NO './'. D-42 said './<path>/<test> <choice>'. In a
+        wishlist './' is the directory THE LIST STANDS IN; a path without it
+        is read from the root of the run. MEASURED: a share with './', read
+        back from 'shares/', selected 0 cases. The paths are from the
+        directory of the call; the host calls the agent from the same
+        directory of its checkout.
+  E-27  'matrix.json' NAMES THE HOSTS THAT HAVE CASES: "host", "toolboxes" (one
+        word, commas in it), "cases" (a number). No "runner": that key is the
+        kind 'github.action''s (D-41) and comes with it (S-5b3). A host
+        without a case gets no file and no entry: no job for nothing.
+  E-28  THE EXIT OF '--shares': 0; 4 where a case has no place; 3 where no
+        case is another host's ('matrix.json' is '[]' then). REFUSED, 2,
+        before anything is read: no hosts file; a directory that holds
+        something -- a share of an older cut beside a new one is a case run
+        twice.
+  E-29  THE CASES OF THIS HOST ARE IN NO SHARE and are counted in the answer
+        ("local  n case(s), in no share: this host runs them"): the run that
+        collects runs them itself, as every run with a hosts file.
+  E-30  WHAT TIES: 'dependency' of the directory, among the applications of
+        that directory that other hosts run; a chain is one unit (b after a,
+        c after b: three applications, one host). The same names in another
+        directory are not tied.
+  E-31  ONE RULE, ASKED DIRECTLY: 'plan/share.py', 'share_tuple_of(box_db,
+        tie_db, hosts)'. The gate of the run fills both tables for the cases
+        it hands to other hosts ('CCasePlaces.host_box_db', 'host_tie_db');
+        'CTreePlan.share_tuple' carries the cut. The page 'test-share.py'
+        asks the rule without a tree: 5, 3, 3, 2, 1, 1, 1 cases over three
+        hosts give 6, 5, 5; asked in the opposite order: the same.
+  E-32  THE AGENT TAKES THE ORDER THAT A WIRE WOULD HAVE BROUGHT: the toolboxes
+        named are on this host, every other toolbox of the project on
+        "(another host)". The daemon's 'plan_run' runs it; what it took more
+        is where its lines go ('send').
+  E-33  THE REPORT CANNOT BE WRITTEN OVER (it is opened to be new), and every
+        line is on the disk as it comes: a job that is killed leaves a report
+        without 'plan.done', and that says it was cut. Where nothing was run
+        (the run's exit 2 or 3), the file is removed.
+  E-34  A CASE OF THE WISHLIST THAT IS NOT THIS HOST'S IS NAMED (not in D-44).
+        MEASURED before: r1, handed r3's share beside its own, ran its four
+        cases and said nothing of the fifth. Now a NOTE names it; where no
+        case is this host's: REFUSED, no report. On a wire nothing changes:
+        the near side cuts the part ('case_place.NOT_HERE_SINK' is None).
+        NOT CHECKED BY THE AGENT: that its wishlist is the share that was cut
+        for it. The run that collects cuts again and holds every report
+        against its share (S-5b3).
+  E-35  'NOT USED YET' (D-31) is not said by '--shares': the cut uses every
+        host of a list.
+  MEASURED, on the project of 'services/TEST/test-shares.py' (lab on r1, r2;
+        rig on r3, r4; ten cases): 9 cases for 3 hosts, 4 + 4 + 1; r4 none;
+        1 for this host; 1 without a place, exit 4. Cut twice: the same
+        files, byte for byte. Each share read as a wishlist and cut again:
+        its cases and no other. r1 runs its share with one case made red:
+        exit 0, 27 lines, 4 records, the red one in it, 4 of 4 read by the
+        reader of the run that books, no 'BOOK/' in the tree. r3 without its
+        tool: exit 4, the report whole, no record.
+        A TOOLBOX THAT IS NOT NAMED IS NOT SET UP, on hwut's own tree with a
+        'podman' that only notes its calls: 'r1 local', handed a case of
+        'support/demo/haskell' (ghc is in the container alone): 0 calls,
+        REFUSED, "no case of the wishlist is this host's". 'r1 local,linux':
+        2 calls ('image inspect', 'pull'), exit 4, the report whole.
+  NOT MEASURED: a runner of a CI; a second machine; the container.
+IDS     HWUT-2497 'services.plan.shares_written', HWUT-2496
+        'engine.orchestrator.plan.share_cut', HWUT-2499
+        'services.run.remote_agent_reports', HWUT-2498
+        'services.run.remote_agent_refused': given by 'hwurq.sync' on dd7ecfe6.
 
 ______________________________________________________________________________
 
@@ -1454,7 +1528,8 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN: NOTHING. Two decisions that came out of the last open items, TO STRIKE:
+OPEN: o-20, below. Two decisions that came out of the last open items, TO
+STRIKE: D-61, D-62.
 
   [D-61] NO PROBE AT THE LAUNCH; THE PROBE IS THE ERROR CHECKER'S   (was o-15)
     Frank-Rene, 2026-12-26, 12:45: "do not probe at all before launch, let the
@@ -1517,6 +1592,27 @@ OPEN: NOTHING. Two decisions that came out of the last open items, TO STRIKE:
     NOT TAKEN: 'sleep 10' for 'sleep 3' -- the same fault, moved; 7 s more in
       each of the 16 cases.
     A cut of its own, with the next one that touches the demonstrations.
+
+  o-20  A CASE OF TWO TOOLBOXES, AND A HOST THAT IS NOT THE FIRST OF BOTH LISTS
+    THE CASE (measured, the project of 'test-shares.py' with one test more):
+        toolboxes { lab: [ "r1", "r3" ], rig: [ "r3", "r4" ] }
+        five/TEST/test-i.sh needs 'far' (of lab) and 'deep' (of rig)
+      r3 stands in both lists. 'hwut.plan --shares' says:
+        none.txt:  # toolbox 'lab' is on 'r1', 'rig' is on 'r3'; no host has both
+                   five/TEST/test-i.sh
+      With 'lab: [ "r3", "r1" ]' the case goes to r3.
+    WHY: where a case runs (section 14) asks THE FIRST host of each list
+      (D-31: the others are "not used yet"), and says NO_COMMON_HOST before
+      the cut is asked. The cut itself would place it: 'test-share.py hosts'
+      sends such a case to the host that both lists name.
+    ASKED OF Frank-Rene:
+      (a) the place of a case takes THE FIRST HOST THAT EVERY LIST NAMES, in
+          the order of the first list; a wire run sends the case there too.
+          Buys: the reason is true, the case runs. Costs: section 14 moves,
+          for runs with a wire as well; it is half of S-5d.     <- recommended
+      (b) it stays, until S-5d; the reason says what is ("no host is the
+          first of both lists => put 'r3' first"). Buys: nothing moves but a
+          text. Costs: a hosts file must be ordered by hand.
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

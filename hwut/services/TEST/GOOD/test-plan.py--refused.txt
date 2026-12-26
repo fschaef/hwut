@@ -9,7 +9,7 @@ $ hwut.plan --since=noon
                      [-l|--label <expr>] [--language=<name>]...
                      [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
                      [<file-glob> [choice-glob]...] [--directory=<path>]
-                     [--deterministic] [--format=text|json]
+                     [--deterministic] [--format=text|json] [--shares=<path>]
     [status 2]
 
 --- '--fail' beside '--pass' ---
@@ -22,7 +22,7 @@ $ hwut.plan --fail --pass
                      [-l|--label <expr>] [--language=<name>]...
                      [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
                      [<file-glob> [choice-glob]...] [--directory=<path>]
-                     [--deterministic] [--format=text|json]
+                     [--deterministic] [--format=text|json] [--shares=<path>]
     [status 2]
 
 --- an OPTION the face does not take ---
@@ -35,6 +35,6 @@ $ hwut.plan --sideways
                      [-l|--label <expr>] [--language=<name>]...
                      [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
                      [<file-glob> [choice-glob]...] [--directory=<path>]
-                     [--deterministic] [--format=text|json]
+                     [--deterministic] [--format=text|json] [--shares=<path>]
     [status 2]
 <hwut-end>

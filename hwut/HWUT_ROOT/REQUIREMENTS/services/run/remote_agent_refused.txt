@@ -1,0 +1,2 @@
+hwut.run.remote_agent refuses, with exit 2, what would leave a report nobody may trust, and says the remedy: no wishlist, no host or no report named; a toolbox the tree does not state; a wishlist that is not there, selects nothing, is of another tree, or holds no case of this host; a report that stands already -- it is never written over. Where it refuses, no report is left.
+spec/63 section 15, D-44 (amended), D-54, S-5b2.

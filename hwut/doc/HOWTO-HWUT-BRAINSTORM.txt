@@ -1148,3 +1148,15 @@ that fails for each kind of reason that brings data of its own (a finding, a
 further file, a build that broke).
   AND A GUARD THAT ADMITS BY THE KIND OF A CLASS says nothing of what the
 reader needs. The record is data now: its reader names every key it takes.
+
+A WISHLIST LINE WITH './' IS READ FROM THE LIST'S OWN DIRECTORY. Measured
+2026-12-26: the shares of 'hwut.plan --shares' were written as
+'./<path>/<test> <choice>' into a directory 'shares/'; read back with
+'--wishlist shares/r1.txt' they selected 0 cases -- './' in a wishlist is
+replaced by the directory THE LIST STANDS IN, a path without it is read from
+the root of the run. A list that travels (a share, an artifact of a workflow)
+carries paths WITHOUT './', and is read where it was cut: from the same
+directory of the tree.
+  AND A FILE THAT IS WRITTEN TO BE READ BACK IS SHOWN READ BACK. The page cuts,
+reads each share as a wishlist and cuts again: the share holds its cases and
+no other. A page that only printed the file would have recorded the './'.

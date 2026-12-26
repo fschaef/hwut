@@ -1,0 +1,6 @@
+--- 5, 3, 3, 2, 1, 1, 1 over r1, r2, r3
+    r1  lab        6  d/five x5  d/one-c x1
+    r2  lab        5  c/three-a x3  d/two x2
+    r3  lab        5  a/one-a x1  b/one-b x1  d/three-b x3
+the cases asked in the opposite order, the same shares: True
+<hwut-end>

@@ -55,6 +55,9 @@ class CPlace:
     nobody_f:     bool = False            # no toolbox at all promises a tool
                                           # of it
     host:         str  = LOCAL_PLATFORM   # where it runs
+    toolbox_tuple: tuple = ()             # the toolboxes that its tools are
+                                          # taken from, each once; none: it
+                                          # needs no tool, 'name' is its box
 
     def source_name_tuple(self):
         """RETURN: tuple of str, the names of the sources, each once."""
@@ -163,7 +166,8 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
                    else max(count_db, key=count_db.get),
                    tuple((tool, None if source is None else source.name)
                          for tool, source in found),
-                   unit_tuple=_unit_tuple(found, tool_db), host=host)
+                   unit_tuple=_unit_tuple(found, tool_db), host=host,
+                   toolbox_tuple=tuple(count_db))
     reason, text = _no_place(decision, found, absent_db)
     if reason is None:
         reason, text = _call_not_used(place, tool_db, app_set, test, choice)

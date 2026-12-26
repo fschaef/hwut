@@ -1,0 +1,28 @@
+$ ci.conf --shares=shares   [exit 4]
+    SHARES: 9 case(s) for 3 host(s) => shares
+        r1           4 case(s), lab  => shares/r1.txt
+        r2           4 case(s), lab  => shares/r2.txt
+        r3           1 case(s), rig  => shares/r3.txt
+        r4           no case
+        local        1 case(s), in no share: this host runs them
+    NOTE: 1 case(s) without a place => shares/none.txt
+$ hwut.run.remote_agent    [exit 2]
+    REFUSED: '--wishlist' is not stated
+    usage: hwut.run.remote_agent <host> <toolbox>[,<toolbox>]... --wishlist <file> --reports=<directory> [--jobs=<n>] | --help
+$ hwut.run.remote_agent r1 lab --reports=reports   [exit 2]
+    REFUSED: '--wishlist' is not stated
+    usage: hwut.run.remote_agent <host> <toolbox>[,<toolbox>]... --wishlist <file> --reports=<directory> [--jobs=<n>] | --help
+$ hwut.run.remote_agent r1 labb --wishlist shares/r1.txt --reports=reports   [exit 2]
+    REFUSED: toolbox 'labb' is not defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf': lab, rig
+$ hwut.run.remote_agent r1 lab --wishlist none.txt --reports=reports   [exit 2]
+    REFUSED: the wishlist 'none.txt' cannot be read -- [Errno 2] No such file or directory: 'none.txt'
+$ hwut.run.remote_agent r1 lab --wishlist empty.txt --reports=reports   [exit 2]
+    REFUSED: the wishlist 'empty.txt' names no case
+$ hwut.run.remote_agent r1 lab --wishlist foreign.txt --reports=reports   [exit 2]
+    REFUSED: the run of the wishlist 'foreign.txt' ended with exit 3: it names no case of this tree, or what the tree does not offer => 'hwut.run --wishlist foreign.txt' says which; no report is left
+--- reports/r1.report: does not stand
+$ hwut.run.remote_agent r1 lab --wishlist shares/r1.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r1', 4 case(s) => reports/r1.report
+$ hwut.run.remote_agent r1 lab --wishlist shares/r1.txt --reports=reports --jobs=1   [exit 2]
+    REFUSED: 'reports/r1.report' stands already => another '--reports', or remove it
+<hwut-end>

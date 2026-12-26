@@ -1,0 +1,7 @@
+--- in d: b after a, c after b; in e: nothing tied
+    r1  lab        5  d/a x2  d/b x1  d/c x1  e/b x1
+    r2  lab        4  d/alone x3  e/a x1
+--- the same without 'dependency'
+    r1  lab        5  d/alone x3  d/c x1  e/b x1
+    r2  lab        4  d/a x2  d/b x1  e/a x1
+<hwut-end>

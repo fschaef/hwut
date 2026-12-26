@@ -12,7 +12,7 @@ $ hwut.plan --help
                   [-l|--label <expr>] [--language=<name>]...
                   [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
                   [<file-glob> [choice-glob]...] [--directory=<path>]
-                  [--deterministic] [--format=text|json]
+                  [--deterministic] [--format=text|json] [--shares=<path>]
 
     DESCRIPTION
         hwut.plan           the plan of everything the tree below the
@@ -23,6 +23,22 @@ $ hwut.plan --help
                             the steps of a launched tool on one line; the exclusion
                             sets
         --deterministic     the order of '--strategy=linear': the tree's
+        hwut.plan <hosts file>
+                            the same over the hosts that the file states: what
+                            another host runs is outside this plan
+        hwut.plan <hosts file> --shares=<directory>
+                            THE CUT, WRITTEN: every case that another host runs
+                            goes to one host of its toolbox's list -- a test
+                            application with all that 'dependency' ties to it
+                            stays together; the largest first, to the host with
+                            the fewest. In <directory>, which is made:
+                                <host>.txt     its cases, a wishlist: paths from
+                                               the directory of this call, where
+                                               the host runs them too
+                                matrix.json    [{"host", "toolboxes", "cases"}]
+                                none.txt       the cases without a place, each
+                                               under its reason
+                            Nothing is started and nothing is drawn.
 
     SELECTION -- the wish; an absent keyword asks nothing
         --fail              the last recorded run's verdict was negative
@@ -133,10 +149,13 @@ $ hwut.plan --help
     The configuration the framework READ is the service 'hwut.config.show'.
 
     EXIT STATUS (the face's own, intend/55 o-6)
-        0    the plan was drawn -- whatever faults and refusals it shows
+        0    the plan was drawn -- whatever faults and refusals it shows; the
+             shares were written
         2    the command line cannot be read, or the wish names what the
-             directory does not offer
+             directory does not offer; '--shares' without a hosts file, or
+             into a directory that holds something
         3    the command line reads, and asks for nothing: the wish
-             selects no test case
+             selects no test case; no case is another host's
+        4    '--shares': written, and a case has no place ('none.txt')
     [status 0]
 <hwut-end>
