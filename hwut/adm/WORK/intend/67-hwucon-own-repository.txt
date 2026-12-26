@@ -163,22 +163,21 @@ o-4  WHAT TEST AUTHORS IMPORT. RULED 2026-12-22: (a), renamed at once, no old
      'hwut_hocon' was released in 2.0.0a1 to a3: the release notes name the
      change. (Struck: old names kept as doors for a time.)
 
-o-5  WHAT JUDGES HWUCON'S OWN TESTS.
-       (a) hwut, as a tool of development only               <- recommended
-           the pages stay as they are; D-2 holds for use, not for
-           development
-       (b) a small runner of its own comparing texts
-           no hwut at all; tolerance regions are lost, and the growth
-           page is judged by one
+o-5  WHAT JUDGES HWUCON'S OWN TESTS. RULED 2026-12-26: (a), hwut, as a tool
+     of development only. The pages stay as they are; who uses hwucon
+     needs no hwut, who develops it does. A new state of the parser is
+     tested by a hwut that can already read it: a change of the language
+     that touches hwut's own configuration goes in that order. (Struck: a
+     runner of its own; tolerances, links and registers would be lost.)
 
-o-6  THE RECORD. The rulings of the language are T-entries of
-     'support/test_writing/RATIONALE.txt', among entries about other
-     things. RATIONALE is append-only.
-       (a) a new RATIONALE in hwucon that opens by citing them
-                                                             <- recommended
-           nothing rewritten; the old history stays in hwut
-       (b) copy the language's entries over
-           complete in one place; the same text stands twice
+o-6  THE RECORD. RULED 2026-12-26: IT MOVES -- "if hwucon moves, than all
+     history, all rationale.txt shall move along." 'hwucon/RATIONALE.txt'
+     goes whole. Of 'support/test_writing/RATIONALE.txt', which also holds
+     the other utilities, every entry about the language, the parser or
+     its ports goes to hwucon word for word, under its T-number; in hwut
+     one line stays for each ("T-n: moved to hwucon"). A move of history,
+     no rewriting: the append-only rule is set aside for this one move.
+     (Struck: a new record that cites the old; a copy that stands twice.)
 
 o-7  A PORT'S REQUIREMENTS, PER PAGE OR ONE. RULED 2026-12-26: (b), one per
      page, by the generic requirement -- "verwende bitte generic
@@ -193,11 +192,14 @@ o-7  A PORT'S REQUIREMENTS, PER PAGE OR ONE. RULED 2026-12-26: (b), one per
      own text: a member where the language has namespaces, a prefix from
      general to specific where it has none.
 
-o-8  'hwucon/TEST/test-tables.py' REPEATS 'reads', 'variants', 'positions',
-     'faults' beside 'support/test_writing/python/TEST/test-tables.py'.
-     (a) the four go from 'hwucon/TEST'; 'random', 'mutated', 'folded',
-         'growth' stay: the reference's alone, as 'test-parser-stress.py'.
-     (b) both stand: the same texts are read twice.
+o-8  STRUCK 2026-12-26, THE PREMISE WAS WRONG. It said that
+     'hwucon/TEST/test-tables.py' repeats 'reads', 'variants', 'faults'
+     of 'support/test_writing/python/TEST/test-tables.py'. MEASURED: the
+     names are the same, the pages are not. The one in 'hwucon/TEST'
+     reads each form alone and says for each that it reads AS WRITTEN OUT
+     (99, 129, 314 lines); the one the ports answer prints the annotated
+     tree of one text (257, 501, 772 lines). 11, 9 and 31 lines of the
+     first stand in the second. Nothing goes.
 
 o-9  THE EXAMPLE OF README SECTION 0 SHOWS NO TABLE. Adding one moves the
      GOOD of 'hwucon/TEST/test-readme-example.py'.

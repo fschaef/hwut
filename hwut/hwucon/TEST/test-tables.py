@@ -29,10 +29,12 @@ PURPOSE: A FOLDED TABLE (README H-85 .. H-87) reads as the objects written
 
          EVERY PORT READS TABLES (2026-12-25, support/test_writing T-39) and
          answers 'support/test_writing/python/TEST/test-tables.py'. This
-         page is the reference's alone: 'random', 'mutated', 'folded' and
-         'growth' ask what no port is asked; 'reads', 'variants',
-         'positions' and 'faults' stand here from before the ports read
-         tables (intend/67 o-8).
+         page is the reference's alone and asks what no port is asked:
+         that each form reads AS WRITTEN OUT ('reads', 'variants'), where
+         every key and cell stands ('positions'), one fault per mistake
+         case by case ('faults'), and 'random', 'mutated', 'folded',
+         'growth'. The choices 'reads', 'variants' and 'faults' share
+         their names with the ports' page, not their content.
 
 CHOICES: reads       tables of named rows and of rows in a list, every way of
                      writing them, and the first user's text (intend/75)
