@@ -25,13 +25,10 @@
 #define _DEFAULT_SOURCE
 #include <fcntl.h>
 #include <math.h>
-#include <setjmp.h>
-#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/time.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -417,34 +414,20 @@ void hwut_vhpi_hwucon_hand_in(int h)
     hwucon_given[hwucon_given_n++] = table;
 }
 
-static sigjmp_buf hwucon_jump;
-static void       _hwucon_alarmed(int signal_id) { (void)signal_id; siglongjmp(hwucon_jump, 1); }
-
-static void
-_timer(long microseconds)
-{
-    struct itimerval t;
-    memset(&t, 0, sizeof(t));
-    t.it_value.tv_sec  = microseconds / 1000000;
-    t.it_value.tv_usec = microseconds % 1000000;
-    setitimer(ITIMER_REAL, &t, NULL);
-}
-
 int hwut_vhpi_hwucon_parse(const HwutVhpi_String* text, int line_offset, int column_offset,
-                          const HwutVhpi_String* file, int bound_us)
+                          const HwutVhpi_String* file)
 /* RETURN: the handle of the parsed document, if success -- 'text' split at
  *         every '\n' (an ending one gives a last, empty line), line i
  *         numbered i + 1 + line_offset, every line 'column_offset' columns
- *         in; -1 where the parse took longer than 'bound_us' microseconds
- *         ('bound_us' 0: unbounded) -- its tree is lost; -2 where what
- *         'hwut_vhpi_hwucon_read_for' named is refused: the result says why. */
+ *         in; -2 where what 'hwut_vhpi_hwucon_read_for' named is refused:
+ *         the result says why.                                              */
 {
-    char         error[4096];
-    HwuconReading reading;
-    static HwuconSourceLine* volatile line;
-    static HwuconDocument*  volatile document;
-    static char*            volatile copy;
-    volatile size_t n = 1;
+    char              error[4096];
+    HwuconReading     reading;
+    HwuconSourceLine* line;
+    HwuconDocument*   document;
+    char*             copy;
+    size_t n = 1;
     size_t k;
     char*  p;
     copy = strdup(_text(0, text));
@@ -460,20 +443,11 @@ int hwut_vhpi_hwucon_parse(const HwutVhpi_String* text, int line_offset, int col
     document = calloc(1, sizeof(HwuconDocument));
     document->file = strdup(_text(1, file));
     HwuconFaultList_init(&document->fault);
-    if( bound_us > 0 ) {
-        signal(SIGALRM, _hwucon_alarmed);
-        if( sigsetjmp(hwucon_jump, 1) ) {
-            HwuconFaultList_free(&document->fault); free(document->file); free(document); free(line); free(copy);
-            return -1;
-        }
-        _timer(bound_us);
-    }
     HwuconNameList_init(&document->triggered); HwuconNameList_init(&document->seen);
     reading.variant   = (const char* const*)hwucon_variant; reading.variant_n = hwucon_variant_n;
     reading.given     = hwucon_given;                      reading.given_n   = hwucon_given_n;
     reading.triggered = &document->triggered;              reading.seen      = &document->seen;
     document->document = Hwucon_parse_for(line, n, document->file, &document->fault, &reading, error, sizeof(error));
-    if( bound_us > 0 ) _timer(0);
     while( hwucon_variant_n ) free(hwucon_variant[--hwucon_variant_n]);
     hwucon_given_n = 0;
     if( ! document->document ) {

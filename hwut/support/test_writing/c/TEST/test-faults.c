@@ -184,7 +184,7 @@ static const char* FUZZ_ALPHABET[] = {
 };
 #define FUZZ_ALPHABET_N (sizeof(FUZZ_ALPHABET) / sizeof(FUZZ_ALPHABET[0]))
 #define FUZZ_INPUT_N    3000
-#define FUZZ_BOUND_US   500000                  /* one parse takes well under a millisecond */
+#define FUZZ_BOUND_US   60000000L   /* no parse comes near it: it only ends one that never would */
 
 static char*
 mutated(DeterministicStream* stream, const char* original)

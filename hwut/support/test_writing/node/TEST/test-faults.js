@@ -129,7 +129,7 @@ const FUZZ_ALPHABET = [...'{}[]",=:#/\\$ \n\t-+.eE0a', '"""', '${', '//', '+='];
 
 const FUZZ_INPUT_N  = 3000;
 
-const FUZZ_BOUND_MS = 500;            // one parse takes well under a millisecond
+const FUZZ_BOUND_MS = 60000;          // no parse comes near it: it only ends one that never would
 
 /* RETURN: string, 'text' edited by one to four random insertions, deletions
  *         and duplications of a short stretch. */

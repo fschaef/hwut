@@ -24,7 +24,6 @@ use strict;
 use warnings;
 use FindBin;
 use lib "$FindBin::Bin/..";
-use Time::HiRes qw(ualarm);
 use Hwut::Runner;
 use Hwucon;
 use Hwut::DeterministicRandom;
@@ -148,7 +147,7 @@ my @FUZZ_SEED = (
 #  WHAT A TYPO IS MADE OF -- the Python test's alphabet, in its order.
 my @FUZZ_ALPHABET = ((split //, "{}[]\",=:#/\\\$ \n\t-+.eE0a"), '"""', '${', '//', '+=');
 my $FUZZ_INPUT_N  = 3000;
-my $FUZZ_BOUND_US = 500_000;
+my $FUZZ_BOUND_S = 60;              # no parse comes near it: it only ends one that never would
 
 sub mutated {
     # RETURN: string, 'text' edited by one to four random insertions,
@@ -180,14 +179,14 @@ sub test_fuzz {
         my $text = mutated($stream, $stream->select(\@FUZZ_SEED));
         my $ok = eval {
             local $SIG{ALRM} = sub { die "Hang\n" };
-            ualarm($FUZZ_BOUND_US);
+            alarm($FUZZ_BOUND_S);
             my (undef, $fault_list) = Hwucon::parse(lines($text), "f.hocon");
-            ualarm(0);
+            alarm(0);
             $tally{@$fault_list ? "with faults" : "clean"} += 1;
             1;
         };
         next if $ok;
-        ualarm(0);
+        alarm(0);
         if ($@ eq "Hang\n") { $tally{hang} += 1; $example{hang} //= $text }
         else                { $tally{exception} += 1; $example{exception} //= "$@\n$text" }
     }

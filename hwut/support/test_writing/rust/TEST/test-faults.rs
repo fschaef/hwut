@@ -132,7 +132,7 @@ const FUZZ_SEED_TUPLE: [&str; 2] = [
 const FUZZ_ALPHABET: [&str; 26] = ["{", "}", "[", "]", "\"", ",", "=", ":", "#", "/", "\\", "$", " ", "\n", "\t",
                                    "-", "+", ".", "e", "E", "0", "a", "\"\"\"", "${", "//", "+="];
 const FUZZ_INPUT_N: usize = 3000;
-const FUZZ_BOUND_S: f64 = 0.5;                // one parse takes well under a millisecond
+const FUZZ_BOUND_S: f64 = 60.0;               // no parse comes near it: it only ends one that never would
 
 /// RETURN: String, 'text' edited by one to four random insertions, deletions
 ///         and duplications of a short stretch -- drawn as Python draws them.

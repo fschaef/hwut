@@ -17,7 +17,10 @@
 # PURPOSE: The bash port of 'python/TEST/test-faults.py', choice for
 #          choice, held against its GOOD files by '.link'. 'fuzz' draws its
 #          3000 mutated headers from the same stream as Python's, and owes
-#          the same counts.
+#          the same counts. THE BOUND IS THE PAGE'S, not the parser's: a
+#          ticker signals the page every few seconds, and a parse found
+#          running past FUZZ_BOUND_S is reported as the hang and ends the
+#          page.
 #______________________________________________________________________________
 source "$(dirname "$0")/../hwut_runner.sh"
 source "$(dirname "$0")/../hwucon.sh"
@@ -99,7 +102,7 @@ $'hwut {\n    target     { clean: "./c.sh" }\n    dependency { "a.py": ["b.py on
 FUZZ_ALPHABET=('{' '}' '[' ']' '"' ',' '=' ':' '#' '/' '\' '$' ' ' $'\n' $'\t' '-' '+' '.' 'e' 'E' '0' 'a'
                '"""' '${' '//' '+=')
 FUZZ_INPUT_N=3000
-FUZZ_BOUND_S=0.5                 # one parse takes a few milliseconds
+FUZZ_BOUND_S=60                  # no parse comes near it: it only ends one that never would
 
 mutated() {
     #  RETURN: 0, REPLY = the text '$2' edited by one to four random
@@ -121,33 +124,59 @@ mutated() {
     REPLY=$text
 }
 
+fuzz_report() {
+    #  RETURN: 0; the counts of 'fuzz_tally' and the first example of a hang
+    #          and of an exception, if any, are printed.
+    local k
+    banner "$FUZZ_INPUT_N mutated headers"
+    for k in clean "with faults" hang exception; do printf '    %-12s %d\n' "$k" "${fuzz_tally[$k]}"; done
+    for k in hang exception; do
+        [[ -n ${fuzz_example[$k]+x} ]] && printf 'FIRST %s:\n%s\n' "${k^^}" "${fuzz_example[$k]}"
+    done
+    return 0
+}
+
+fuzz_tick() {
+    #  RETURN: 0, no parse runs, or the one that does began less than
+    #             FUZZ_BOUND_S ago. Else it does not return: the parse is
+    #             counted as the hang, the counts are printed and the page
+    #             ends -- bash cannot leave a function from a trap.
+    (( fuzz_began_s >= 0 && SECONDS - fuzz_began_s > FUZZ_BOUND_S )) || return 0
+    fuzz_tally[hang]=1; fuzz_example[hang]=$fuzz_text
+    fuzz_report
+    exit 0
+}
+
 test_fuzz() {
     local LC_ALL=C
-    local -A tally=([clean]=0 [with faults]=0 [hang]=0 [exception]=0) example=()
-    local k text status
+    declare -gA fuzz_tally=([clean]=0 [with faults]=0 [hang]=0 [exception]=0) fuzz_example=()
+    declare -g  fuzz_began_s=-1 fuzz_text=""
+    #  THE SHELL THAT PARSES is signalled, by its own id: with --interactive a
+    #  choice runs in a child of the page, and '$$' would name the page -- which
+    #  has no trap and would die of the signal (MEASURED 2026-12-25).
+    local k text status ticker me=$BASHPID
+    trap fuzz_tick USR1
+    ( while sleep 5; do kill -USR1 "$me" 2>/dev/null || exit; done ) >/dev/null 2>&1 &
+    ticker=$!
     dr_stream_new fuzz_stream 4711
     for (( k = 0; k < FUZZ_INPUT_N; ++k )); do
         dr_stream_select fuzz_stream FUZZ_SEED_TUPLE
         mutated fuzz_stream "$REPLY"; text=$REPLY
         hwucon_source_lines src "$text"
-        hwucon_parse doc src f.hocon bound_s=$FUZZ_BOUND_S; status=$?
-        if (( status == 2 )); then
-            (( ++tally[hang] ))
-            [[ -n ${example[hang]+x} ]] || example[hang]=$text
-        elif (( status != 0 )); then
-            (( ++tally[exception] ))
-            [[ -n ${example[exception]+x} ]] || example[exception]="status $status"$'\n'$text
+        fuzz_text=$text; fuzz_began_s=$SECONDS
+        hwucon_parse doc src f.hocon; status=$?
+        fuzz_began_s=-1
+        if (( status != 0 )); then
+            (( ++fuzz_tally[exception] ))
+            [[ -n ${fuzz_example[exception]+x} ]] || fuzz_example[exception]="status $status"$'\n'$text
         elif (( ${#doc_fault_message[@]} )); then
-            (( ++tally[with faults] ))
+            (( ++fuzz_tally[with faults] ))
         else
-            (( ++tally[clean] ))
+            (( ++fuzz_tally[clean] ))
         fi
     done
-    banner "$FUZZ_INPUT_N mutated headers"
-    for k in clean "with faults" hang exception; do printf '    %-12s %d\n' "$k" "${tally[$k]}"; done
-    for k in hang exception; do
-        [[ -n ${example[$k]+x} ]] && printf 'FIRST %s:\n%s\n' "${k^^}" "${example[$k]}"
-    done
+    kill "$ticker" 2>/dev/null; trap - USR1
+    fuzz_report
 }
 
 declare -A choice_map=(

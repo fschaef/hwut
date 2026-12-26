@@ -155,7 +155,7 @@ final class TestFaults {
     //  that it refuses by name, and some ordinary ones.
     static final List<String> FUZZ_ALPHABET = fuzzAlphabet();
     static final int          FUZZ_INPUT_N  = 3000;
-    static final long         FUZZ_BOUND_MS = 500;      // one parse takes well under a millisecond
+    static final long         FUZZ_BOUND_MS = 60000;    // no parse comes near it: it only ends one that never would
 
     /** RETURN: List of String, every character of Python's alphabet, then
      *          its four pieces of several. */

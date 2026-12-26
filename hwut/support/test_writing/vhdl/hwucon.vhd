@@ -93,8 +93,7 @@ package hwucon is
                     variable document : out HwuconNodeAccess;
                     variable faults   : out HwuconFaultVectorAccess;
                     line_offset   : integer := 0;
-                    column_offset : integer := 0;
-                    bound_us      : natural := 0);
+                    column_offset : integer := 0);
     -- A SYMBOL TABLE: keys a parse may name as keys stated before its text
     -- (README H-75) -- the givens of another text, or plain values. A handle;
     -- 'NO_TABLE', none. 'free_table' gives it back.
@@ -131,10 +130,10 @@ end package;
 
 package body hwucon is
     impure function hwut_vhpi_hwucon_parse(text : string; line_offset : integer; column_offset : integer;
-                                          file_name : string; bound_us : integer) return integer;
+                                          file_name : string) return integer;
     attribute foreign of hwut_vhpi_hwucon_parse : function is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hwucon_parse";
     impure function hwut_vhpi_hwucon_parse(text : string; line_offset : integer; column_offset : integer;
-                                          file_name : string; bound_us : integer) return integer is
+                                          file_name : string) return integer is
     begin assert false severity failure; return 0; end function;
 
     impure function hwut_vhpi_hwucon_root(h : integer) return integer;
@@ -275,21 +274,21 @@ package body hwucon is
     end procedure;
 
     procedure parse_lines(lines : str_list; file_name : string;
-                          line_offset : integer; column_offset : integer; bound_us : natural;
+                          line_offset : integer; column_offset : integer;
                           variable h        : out integer;
                           variable document : out HwuconNodeAccess;
                           variable faults   : out HwuconFaultVectorAccess) is
         -- RETURN: nothing; as 'parse', for what 'hwut_vhpi_hwucon_read_for'
         --         and '_hand_in' named. 'h' is the document's handle, still
-        --         open; -1, the parse hung; -2, the reading was refused.
+        --         open; -2, the reading was refused.
         variable c    : integer;
         variable f    : HwuconFaultVectorAccess;
         variable text : line;
     begin
         if lines'length > 0 and lines(lines'right) = LF then
-            c := hwut_vhpi_hwucon_parse(lines(lines'left to lines'right - 1), line_offset, column_offset, file_name, bound_us);
+            c := hwut_vhpi_hwucon_parse(lines(lines'left to lines'right - 1), line_offset, column_offset, file_name);
         else
-            c := hwut_vhpi_hwucon_parse(lines, line_offset, column_offset, file_name, bound_us);
+            c := hwut_vhpi_hwucon_parse(lines, line_offset, column_offset, file_name);
         end if;
         h := c;
         if c < 0 then document := null; faults := null; return; end if;
@@ -314,18 +313,14 @@ package body hwucon is
                     variable document : out HwuconNodeAccess;
                     variable faults   : out HwuconFaultVectorAccess;
                     line_offset   : integer := 0;
-                    column_offset : integer := 0;
-                    bound_us      : natural := 0) is
+                    column_offset : integer := 0) is
         -- RETURN: nothing; 'document' is the annotated tree of 'lines' -- its
         --         root object -- and 'faults' every fault found, in order,
         --         'file_name' naming the file in them; the parse never fails.
-        --         'bound_us' > 0 bounds the parse to that many microseconds:
-        --         where it took longer, 'document' and 'faults' are null --
-        --         the parse HUNG.
         variable h : integer;
     begin
         hwut_vhpi_hwucon_read_for("");
-        parse_lines(lines, file_name, line_offset, column_offset, bound_us, h, document, faults);
+        parse_lines(lines, file_name, line_offset, column_offset, h, document, faults);
         if h >= 0 then hwut_vhpi_hwucon_free(h); end if;
     end procedure;
 
@@ -347,7 +342,7 @@ package body hwucon is
     begin
         hwut_vhpi_hwucon_read_for(variant_set);
         for i in given'range loop hwut_vhpi_hwucon_hand_in(given(i)); end loop;
-        parse_lines(lines, file_name, 0, 0, 0, h, document, faults);
+        parse_lines(lines, file_name, 0, 0, h, document, faults);
         deallocate(triggered); deallocate(error);
         if h < 0 then
             error     := new string'(result);

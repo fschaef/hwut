@@ -147,7 +147,7 @@ var FUZZ_SEED_TUPLE = []string{
 var FUZZ_ALPHABET = append(strings.Split("{}[]\",=:#/\\$ \n\t-+.eE0a", ""), `"""`, "${", "//", "+=")
 
 const FUZZ_INPUT_N = 3000
-const FUZZ_BOUND = 500 * time.Millisecond // one parse takes well under a millisecond
+const FUZZ_BOUND = 60 * time.Second // no parse comes near it: it only ends one that never would
 
 // mutated returns 'text' edited by one to four random insertions, deletions
 // and duplications of a short stretch -- the stream drawn as Python draws it.

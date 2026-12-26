@@ -165,7 +165,7 @@ static const std::vector<std::string> FUZZ_ALPHABET = {
     "0", "a", "\"\"\"", "${", "//", "+="
 };
 static const int  FUZZ_INPUT_N = 3000;
-static const long FUZZ_BOUND_US = 500000;          // one parse takes well under a millisecond
+static const long FUZZ_BOUND_US = 60000000L;   // no parse comes near it: it only ends one that never would
 
 static std::string
 mutated(hwut::DeterministicStream& stream, std::string text)

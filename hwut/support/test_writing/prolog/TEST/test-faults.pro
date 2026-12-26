@@ -90,7 +90,7 @@ fuzz_alphabet(A) :-
     append(Singles, ["\"\"\"", "${", "//", "+="], A).
 
 fuzz_input_n(3000).
-fuzz_bound_s(0.5).
+fuzz_bound_s(60).               % no parse comes near it: it only ends one that never would
 
 %   mutated(+Alphabet, +Text0, -Text)//
 %   RETURN: 'Text0' edited by one to four

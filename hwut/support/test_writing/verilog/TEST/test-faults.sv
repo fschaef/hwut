@@ -17,8 +17,10 @@
 // PURPOSE: The SystemVerilog port of 'python/TEST/test-faults.py', choice
 //          for choice, held against its GOOD files by '.link'. A value prints
 //          as Python's '%r (type)' prints it; the fuzz draws the same edits
-//          from the same seed ('deterministic_random') and bounds every parse
-//          by a timer.
+//          from the same seed ('deterministic_random'). SystemVerilog raises
+//          nothing and has no timer to end a parse with: 'exception' and
+//          'hang' are 0, and a parse that does not end is stopped by hwut's
+//          limit on the page -- the parser holds no bound of its own.
 // _____________________________________________________________________________
 import hwut_runner::*;
 import hwut_pytext::*;
@@ -27,7 +29,6 @@ import deterministic_random::*;
 
 class Test extends HwutRunner;
     localparam int FUZZ_INPUT_N = 3000;
-    localparam int FUZZ_BOUND_US = 500000;      // one parse takes well under a millisecond
 
     function new();
         // RETURN: the runner of this test.
@@ -188,33 +189,22 @@ class Test extends HwutRunner;
             "{", "}", "[", "]", "\"", ",", "=", ":", "#", "/", "\\", "$", " ", "\n", "\t", "-", "+", ".",
             "e", "E", "0", "a", "\"\"\"", "${", "//", "+="};
         DeterministicStream stream = new(4711);
-        int                 clean = 0, with_faults = 0, hang = 0, exception = 0;
-        string              first_hang = "";
-        bit                 first_hang_f = 0;
+        int                 clean = 0, with_faults = 0;
         for (int k = 0; k < FUZZ_INPUT_N; k++) begin
             string     text = mutated(stream, stream.select(seed_list), alphabet);
             SourceLine line_list[$] = {};
             Fault      fault_list[$] = {};
-            bit        hang_f;
             ObjectNode document;
             lines(text, line_list);
-            document = parse_bounded(line_list, "f.hocon", fault_list, FUZZ_BOUND_US, hang_f);
-            if (hang_f) begin
-                hang += 1;
-                if (!first_hang_f) begin first_hang = text; first_hang_f = 1; end
-            end
-            else if (fault_list.size()) with_faults += 1;
-            else                        clean += 1;
+            document = parse(line_list, "f.hocon", fault_list);
+            if (fault_list.size()) with_faults += 1;
+            else                   clean += 1;
         end
         banner($sformatf("%0d mutated headers", FUZZ_INPUT_N));
         $display("    %s %0d", padded("clean", 12), clean);
         $display("    %s %0d", padded("with faults", 12), with_faults);
-        $display("    %s %0d", padded("hang", 12), hang);
-        $display("    %s %0d", padded("exception", 12), exception);     // SystemVerilog raises nothing: always 0
-        if (first_hang_f) begin
-            $display("FIRST HANG:");
-            $display("%s", first_hang);
-        end
+        $display("    %s %0d", padded("hang", 12), 0);                  // see PURPOSE
+        $display("    %s %0d", padded("exception", 12), 0);             // SystemVerilog raises nothing
     endfunction
 
     virtual task play(string choice);

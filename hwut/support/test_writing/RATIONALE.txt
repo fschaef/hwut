@@ -865,3 +865,44 @@ COST      1. hwut carries no choice from one test into another: the 20
 GRAVEYARD Five pages, 'values' and 'structure' as one 'syntax': fourteen
           choices in one page again. 'positions' and 'symbol-tables' with
           their subjects: the access would have no page.
+
+T-41  NO PARSER HOLDS A BOUND; THE FUZZ'S BOUND IS THE TEST'S, AND IT IS HIGH (2026-12-25)
+PROBLEM   'bash/TEST test-faults.sh fuzz' was red in a full census: 'hang 1'
+          where the GOOD says 'hang 0'. The bound was 0.5 s and one parse in
+          bash takes 14.5 ms on average (MEASURED, 3000 texts in 43.6 s): 34
+          times the mean, and the load of a census ate it. Sixteen of the
+          seventeen pages bounded a parse by the wall clock. And the bound
+          had crept INTO three parsers, where only a test asked for it:
+          Fortran counted its steps and answered 'hung'; bash took an option
+          'bound_s' and read the clock in its loop; SystemVerilog and VHDL
+          took a parameter 'bound_us', their C glue set a timer.
+DECISION  Ruled 2026-12-25: no step counter and no reading of time in any
+          parser. The bound's only task is to find a parse that never ends;
+          it is no measure. So:
+          1. Out of 'fortran/hwucon.f90': the step counter and 'hung'. Out
+             of 'bash/hwucon.sh': 'bound_s', the deadline, status 2. Out of
+             'verilog/hwucon.sv', 'vhdl/hwucon.vhd' and their C glue
+             ('hwucon_dpi.c', 'hwut_vhpi.c'): 'bound_us', the timer,
+             'parse_bounded'.
+          2. A page that can end a parse from outside does so after 60 s
+             (python, c, cpp, perl, guile, node, java, go, rust, erlang,
+             haskell, prolog, powershell; bash by a ticker that signals the
+             page). No parse comes near it: about 4000 times the slowest
+             mean.
+          3. Fortran, SystemVerilog and VHDL have no way to end a parse
+             from the page: their 'hang' is 0, and a parse that does not end
+             is stopped by hwut's limit on the page.
+          NO GOOD MOVED. MEASURED: every changed port prints its choices
+          byte for byte as before (fortran, bash, verilog, vhdl: all 30; the
+          thirteen others: the four of 'test-faults'); a page of bash whose
+          third parse never returns, its bound set to 3 s, said 'hang 1',
+          the text, and ended after 5 s.
+COST      A parser that hangs costs a minute per text that hangs it before
+          the page says so, and in three languages the page says nothing:
+          hwut's limit ends it. That is the price of a parser without test
+          code in it.
+GRAVEYARD The step counter in every parser, as Fortran had it: deterministic,
+          but code of the product that serves the test alone. A longer bound
+          for bash only: the same clock, the next load. Whether a time limit
+          should be counted in measured steps of the machine instead of
+          seconds is a question for hwut itself, not for these pages.

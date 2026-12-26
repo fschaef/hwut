@@ -128,7 +128,7 @@ WHERE RUST DIFFERS FROM PYTHON, and how the port meets it:
                            panic in a choice ends that choice alone (status 1
                            for a panic, its message in the error sink)
     a hung parse           the fuzz runs each parse in a thread of its own and
-                           waits 0.5 s for it (Python: SIGALRM)
+                           waits FUZZ_BOUND_S for it (Python: SIGALRM)
 
 
 3  WHAT IT WANTS

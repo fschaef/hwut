@@ -47,7 +47,7 @@ package hwucon;
 
     import "DPI-C" function void    hwut_sv_hwucon_lines_clear();
     import "DPI-C" function void    hwut_sv_hwucon_lines_add(string text, int line, int column_offset);
-    import "DPI-C" function chandle hwut_sv_hwucon_parse(string file, int bound_us);
+    import "DPI-C" function chandle hwut_sv_hwucon_parse(string file);
     import "DPI-C" function void    hwut_sv_hwucon_parse_free(chandle parse);
     import "DPI-C" function chandle hwut_sv_hwucon_document(chandle parse);
     import "DPI-C" function int     hwut_sv_hwucon_fault_n(chandle parse);
@@ -324,18 +324,16 @@ package hwucon;
     endclass
 
     function automatic ObjectNode parse_whole(SourceLine line_list[$], string file, Reading reading,
-                                              ref Fault fault_list[$], input int bound_us, output bit hang_f);
+                                              ref Fault fault_list[$]);
         // RETURN: the document, the outermost object, of 'line_list', read
         //         for 'reading' (null: for nothing); 'fault_list' holds every
         //         fault, in order, 'file' named in each. Null, the reading was
-        //         refused ('reading.error'), or -- 'hang_f' 1, with 'bound_us'
-        //         > 0 -- the parse outlasted the bound and was abandoned.
+        //         refused ('reading.error').
         chandle    parse;
         chandle    root;
         chandle    table_;
         ObjectNode document;
         fault_list = {};
-        hang_f     = 0;
         hwut_sv_hwucon_lines_clear();
         hwut_sv_hwucon_reading_clear();
         foreach (line_list[i]) hwut_sv_hwucon_lines_add(line_list[i].text, line_list[i].line, line_list[i].column_offset);
@@ -343,13 +341,9 @@ package hwucon;
             foreach (reading.variant_set[i]) hwut_sv_hwucon_variant_add(reading.variant_set[i]);
             foreach (reading.given[i])       hwut_sv_hwucon_given_add(reading.given[i].handle);
         end
-        parse = hwut_sv_hwucon_parse(file, bound_us);
+        parse = hwut_sv_hwucon_parse(file);
         hwut_sv_hwucon_lines_clear();
         hwut_sv_hwucon_reading_clear();
-        if (parse == null) begin
-            hang_f = 1;
-            return null;
-        end
         if (reading != null) begin
             reading.error     = hwut_sv_hwucon_error(parse);
             reading.triggered = split_names(hwut_sv_hwucon_triggered(parse));
@@ -374,30 +368,20 @@ package hwucon;
         return document;
     endfunction
 
-    function automatic ObjectNode parse_bounded(SourceLine line_list[$], string file, ref Fault fault_list[$],
-                                                input int bound_us, output bit hang_f);
-        // RETURN: the document of 'line_list', as 'parse' gives it. With
-        //         'bound_us' > 0 a parse that outlasts it is abandoned: null,
-        //         and 'hang_f' 1.
-        return parse_whole(line_list, file, null, fault_list, bound_us, hang_f);
-    endfunction
-
     function automatic ObjectNode parse_for(SourceLine line_list[$], string file, Reading reading,
                                             ref Fault fault_list[$]);
         // RETURN: the document of 'line_list', read for 'reading', and what
         //         the parse says of it there; null, 'reading' names no
         //         variant, two of one namespace, or one that neither the text
         //         nor a table handed in declares: 'reading.error' says which.
-        bit hang_f;
-        return parse_whole(line_list, file, reading, fault_list, 0, hang_f);
+        return parse_whole(line_list, file, reading, fault_list);
     endfunction
 
     function automatic ObjectNode parse(SourceLine line_list[$], string file, ref Fault fault_list[$]);
         // RETURN: the document, the outermost object, of 'line_list';
         //         'fault_list' holds every fault, in order, 'file' named in
         //         each -- Python's '(document, fault_list) = parse(...)'.
-        bit hang_f;
-        return parse_bounded(line_list, file, fault_list, 0, hang_f);
+        return parse_whole(line_list, file, null, fault_list);
     endfunction
 
 endpackage

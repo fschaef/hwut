@@ -90,7 +90,7 @@ $FUZZ_INPUT_N  = 3000
 #  One parse takes well under a millisecond. MEASURED 2026-12-22, three pages at
 #  once on two cores: a runtime's pause of more than the 500 ms that stood here was
 #  counted as a hang, in 4 of 9 runs before the variants came and in 8 of 9 since.
-$FUZZ_BOUND_MS = 10000
+$FUZZ_BOUND_MS = 60000           # no parse comes near it: it only ends one that never would
 
 <# RETURN: string, 'text' edited by one to four random insertions, deletions and duplications of a short stretch. #>
 function mutated([DeterministicStream]$stream, [string]$text) {

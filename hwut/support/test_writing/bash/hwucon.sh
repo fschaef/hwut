@@ -39,10 +39,7 @@
 # '_fault_position', '_fault_message'.
 #
 # The parser accumulates faults and recovers at the next line; it never
-# fails. A bound -- 'bound_s=0.5' -- ends a parse that runs past it: status
-# 2, the tree as far as read (Python's test raises from SIGALRM; bash has no
-# way to leave a function from a trap, so the parse's loops look at the
-# clock). The scan works on bytes (LC_ALL=C), a column counts characters.
+# fails. The scan works on bytes (LC_ALL=C), a column counts characters.
 #______________________________________________________________________________
 [[ -n ${_HWUT_HWUCON_SH:-} ]] && return 0
 _HWUT_HWUCON_SH=1
@@ -258,8 +255,6 @@ hwucon_parse() {
     #  RETURN: 0, the tree '$1' (see the head) is the document the source
     #             lines '$2' hold -- every entry of the outermost level,
     #             possibly none -- and its faults name the file '$3';
-    #          2, the option 'bound_s=<seconds>' was given and the parse ran
-    #             past it: the tree stands as far as it was read;
     #          3, REPLY = why the text cannot be read so: the options name no
     #             variant, two of one namespace, or one that neither the text
     #             nor a symbol table handed in declares. A text that declares
@@ -270,10 +265,9 @@ hwucon_parse() {
     #  A TREE'S NAME IS THE CALLER'S: every name here that is no '_h...' would
     #  shadow it. MEASURED 2026-12-22: 'doc=$1' made '_hd[root]' of a tree called
     #  'doc' an element of that local -- 'root' stayed empty in the caller's.
-    local _hx_doc=$1 _hx_src=$2 _hx_file=$3 _hx_option _hx_bound_s="" _hnames="" _hgiven=""
+    local _hx_doc=$1 _hx_src=$2 _hx_file=$3 _hx_option _hnames="" _hgiven=""
     for _hx_option in "${@:4}"; do
         case $_hx_option in
-            bound_s=*)  _hx_bound_s=${_hx_option#bound_s=} ;;
             variants=*) _hnames=${_hx_option#variants=} ;;
             given=*)    _hgiven=${_hx_option#given=} ;;
         esac
@@ -293,12 +287,7 @@ hwucon_parse() {
     _hd=()
     #  THE CURSOR: line, column (a byte index into the line), the line's text.
     local _hl_n=${#_hlt[@]} _hi_line _hi_col _ht _hn _hfile=$_hx_file _hwide_f
-    local _hdeadline=0 _hhang_f=0 _hwucon_kind="" _hv_position=""
-    if [[ -n $_hx_bound_s ]]; then
-        local _hx_micro
-        printf -v _hx_micro '%.0f' "${_hx_bound_s}e6" 2>/dev/null || _hx_micro=$(( ${_hx_bound_s%.*} * 1000000 ))
-        _hdeadline=$(( ${EPOCHREALTIME/./} + _hx_micro ))
-    fi
+    local _hwucon_kind="" _hv_position=""
     #  WHAT A READING KNOWS ABOUT VARIANTS (README of 'hwut/hwucon/', section 16):
     #    _happly_f    1, the second reading: the picks stand
     #    _hpick_*     by member: the entry of the deepest section applying that
@@ -356,9 +345,8 @@ hwucon_parse() {
     #  stand; where none does, it is the answer. The second puts each section's
     #  entry where the general one stands, so that every relation below it reads
     #  the variant's value.
-    if (( ${#_hpick_line[@]} && ! _hhang_f )); then _happly_f=1; _hwucon_reading; fi
+    if (( ${#_hpick_line[@]} )); then _happly_f=1; _hwucon_reading; fi
     _hd[triggered]=$_hx_triggered _hd[seen]=$_hx_seen _hd[variants]="${_hdeclared[*]}"
-    (( _hhang_f )) && return 2
     return 0
 }
 
@@ -401,7 +389,7 @@ _hwucon_reading() {
     _hwucon_skip_line                                   # onto the first line
     _hwucon_document "$_hx_scope"
     _hd[root]=$REPLY
-    (( _hhang_f )) || _hwucon_check_adapted
+    _hwucon_check_adapted
     return 0
 }
 
@@ -719,12 +707,6 @@ _hwucon_node() {
     (( ++_hn ))
 }
 
-_hwucon_hang() {
-    #  RETURN: 0; the parse ran past its bound: it is marked hung and the
-    #          cursor put at the end -- every loop then ends.
-    _hhang_f=1; _hi_line=$_hl_n; _ht=""; _hwide_f=0
-}
-
 _hwucon_skip_space() {
     #  RETURN: 0; blanks and a comment on the current line are skipped.
     #  The most called function of the parser: the common case -- nothing
@@ -944,7 +926,6 @@ _hwucon_document() {
             row)     _hwucon_row_step "$_hfi" ;;
             rows)    _hwucon_rows_step "$_hfi" ;;
         esac
-        (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hwucon_hang
     done
     REPLY=$_hdone
 }

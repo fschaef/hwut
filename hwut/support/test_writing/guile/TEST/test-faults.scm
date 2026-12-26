@@ -142,7 +142,7 @@ uniformly."
   (list->vector (append (map string (string->list "{}[]\",=:#/\\$ \n\t-+.eE0a"))
                         '("\"\"\"" "${" "//" "+="))))
 (define FUZZ-INPUT-N 3000)
-(define FUZZ-BOUND-US 500000)            ; one parse takes well under a millisecond
+(define FUZZ-BOUND-S 60)                 ; no parse comes near it: it only ends one that never would
 
 (define (slice text i j)
   "RETURN: string, Python's 'text[i:j]' for 0 <= i, j: clamped to the text."
@@ -170,7 +170,7 @@ Python test consumes it."
 
 (define (test-fuzz)
   "RETURN: unspecified. Every mutated header ends and answers faults: a
-parse past FUZZ-BOUND-US is cut by SIGALRM and counted a hang."
+parse past FUZZ-BOUND-S is cut by SIGALRM and counted a hang."
   (sigaction SIGALRM (lambda (signal) (throw 'hang)))
   (let ((stream (make-deterministic-stream 4711))
         (tally  (list (cons "clean" 0) (cons "with faults" 0) (cons "hang" 0) (cons "exception" 0)))
@@ -180,7 +180,7 @@ parse past FUZZ-BOUND-US is cut by SIGALRM and counted a hang."
       (let ((text (mutated stream (stream-select stream FUZZ-SEED-VECTOR))))
         (catch #t
           (lambda ()
-            (setitimer ITIMER_REAL 0 0 0 FUZZ-BOUND-US)
+            (setitimer ITIMER_REAL 0 0 FUZZ-BOUND-S 0)
             (call-with-values (lambda () (hwucon-parse (lines text) "f.hocon"))
               (lambda (document fault-list)
                 (setitimer ITIMER_REAL 0 0 0 0)

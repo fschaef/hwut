@@ -127,7 +127,7 @@ fuzzInputN = 3000
 
 -- | The bound of one parse, in microseconds.
 fuzzBoundUs :: Int
-fuzzBoundUs = 500000           -- one parse takes well under a millisecond
+fuzzBoundUs = 60000000         -- no parse comes near it: it only ends one that never would
 
 -- | RETURN: Draw String, 'text' edited by one to four random insertions,
 --           deletions and duplications of a short stretch.

@@ -3,22 +3,13 @@
  *
  * PURPOSE: THE DPI-C FACE OF '../c/hwucon.c' for 'hwucon.sv'. The C
  *          port parses; this file holds the lines it is given, runs the parse
- *          -- bounded in time where asked -- and lets SystemVerilog walk the
- *          tree and the faults through 'chandle's: a parse ('HwutSvParse*'),
- *          a node ('HwuconNode*').
- *
- * THE BOUND: 'hwut_sv_hwucon_parse(file, bound_us)' with 'bound_us' > 0 ends a
- * parse that outlasts it ('setitimer', 'siglongjmp' out of the C parser into
- * this file -- no SystemVerilog frame is crossed) and says 'hang'; the tree
- * of a hung parse is lost, as the bound is a failure anyway.
+ *          and lets SystemVerilog walk the tree and the faults through
+ *          'chandle's: a parse ('HwutSvParse*'), a node ('HwuconNode*').
  * _____________________________________________________________________________
  */
 #define _POSIX_C_SOURCE 200809L
-#include <setjmp.h>
-#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/time.h>
 #include "hwucon.h"
 
 typedef struct {
@@ -97,41 +88,16 @@ _parsed(HwutSvParse* self)
     return Hwucon_parse_for(_line, _line_n, self->file, &self->fault, &reading, self->error, sizeof(self->error));
 }
 
-static sigjmp_buf _hang_jump;
-static void       _alarmed(int signal_id) { (void)signal_id; siglongjmp(_hang_jump, 1); }
-
-static void
-_set_timer(long microseconds)
-{
-    struct itimerval t;
-    memset(&t, 0, sizeof(t));
-    t.it_value.tv_sec  = microseconds / 1000000;
-    t.it_value.tv_usec = microseconds % 1000000;
-    setitimer(ITIMER_REAL, &t, NULL);
-}
-
 void*
-hwut_sv_hwucon_parse(const char* file, int bound_us)
+hwut_sv_hwucon_parse(const char* file)
 /* RETURN: the parse of the lines held, for what 'hwut_sv_hwucon_reading_...'
- *         and its kin hold, 'file' named in its faults; NULL
- *         where 'bound_us' > 0 and the parse outlasted it (a hang).        */
+ *         and its kin hold, 'file' named in its faults.                    */
 {
-    HwutSvParse* volatile self = calloc(1, sizeof(HwutSvParse));
+    HwutSvParse* self = calloc(1, sizeof(HwutSvParse));
     self->file = strdup(file);
     HwuconFaultList_init(&self->fault);
     HwuconNameList_init(&self->triggered); HwuconNameList_init(&self->seen);
-    if( bound_us <= 0 ) {
-        self->document = _parsed(self);
-        return self;
-    }
-    signal(SIGALRM, _alarmed);
-    if( sigsetjmp(_hang_jump, 1) ) {                /* the tree of a hung parse is lost */
-        free(self->file); free(self);
-        return NULL;
-    }
-    _set_timer(bound_us);
     self->document = _parsed(self);
-    _set_timer(0);
     return self;
 }
 

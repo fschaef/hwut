@@ -75,8 +75,7 @@ THE IDIOMS OF BASH, the same across the modules:
                      ('fsm_machine_path_to': status 1 is None, success with
                      an empty REPLY_LIST is '()')
     keywords         'key=value' words after the positional ones: 'dfa=0',
-                     'name=protocol', 'masked=0', 'start=now', 'bound_s=0.5',
-                     'react_s=0'
+                     'name=protocol', 'masked=0', 'start=now', 'react_s=0'
     a class          a name whose functions are its methods; the base calls
                      '<class>_fire' where declared ('declare -F'), abstract
                      where not
@@ -119,9 +118,11 @@ WHERE BASH DIFFERS FROM PYTHON, and how the port meets it:
     no big integers        bash's arithmetic is 64 bit; a HWUCON number in a
                            radix beyond 60 bits is converted in limbs, so it
                            prints as Python's int does
-    no exceptions out of   the HWUCON fuzz's bound: the parse looks at the clock
-    a signal handler       (EPOCHREALTIME) in its loops and ends with status 2
-                           -- Python's SIGALRM raises out of the parse
+    no exceptions out of   the HWUCON fuzz's bound is the test page's: a
+    a signal handler       ticker signals the page, and a parse found running
+                           past the bound is reported and ends the page --
+                           Python's SIGALRM raises out of the parse. The
+                           parser holds no bound and reads no clock
     a choice ends          by returning; in --interactive mode each choice runs
                            in a subshell, so an 'exit' in a choice ends that
                            choice alone; 'parallel=process' runs it in the

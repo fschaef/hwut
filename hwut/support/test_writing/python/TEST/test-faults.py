@@ -188,7 +188,7 @@ FUZZ_ALPHABET = tuple('{}[]",=:#/\\$ \n\t-+.eE0a') \
 FUZZ_INPUT_N  = 3000
 
 
-FUZZ_BOUND_S  = 0.5              # one parse takes well under a millisecond
+FUZZ_BOUND_S  = 60               # no parse comes near it: it only ends one that never would
 
 
 def mutated(stream, text):

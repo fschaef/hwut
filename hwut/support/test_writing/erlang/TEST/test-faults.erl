@@ -144,7 +144,7 @@ test_unclosed() ->
 -define(FUZZ_ALPHABET, [<<C>> || C <- "{}[]\",=:#/\\$ \n\t-+.eE0a"] ++
                        [<<"\"\"\"">>, <<"${">>, <<"//">>, <<"+=">>]).
 -define(FUZZ_INPUT_N, 3000).
--define(FUZZ_BOUND_MS, 500).            % one parse takes well under a millisecond
+-define(FUZZ_BOUND_MS, 60000).          % no parse comes near it: it only ends one that never would
 
 %% RETURN: {Text, Stream}, 'Text0' edited by one to four random insertions,
 %%         deletions and duplications of a short stretch.

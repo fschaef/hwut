@@ -45,11 +45,7 @@
 ! array grows without invalidating one, and nothing is freed node by node.
 !
 ! THE PARSE NEVER RAISES: faults accumulate and the parse recovers at the
-! next line. AND IT ENDS: a parse that stands at one place more often than its
-! text could need is stopped -- the text treated as ended -- and says so in
-! 'hung'.
-! Python bounds the fuzz's parse by a timer; Fortran has no signal to raise
-! one with, and the bound is the parser's own, deterministic.
+! next line.
 ! _____________________________________________________________________________
 module hwucon
     use, intrinsic :: iso_fortran_env, only: int64, real64
@@ -281,8 +277,6 @@ module hwucon
         type(CellRecord), allocatable :: cell(:)
         type(RowsRecord), allocatable :: rows(:)
         integer                       :: cell_n = 0, rows_n = 0
-        integer                       :: step_n = 0, step_max = 0, step_line = 0, step_col = 0
-        logical                       :: hung_f = .false.
         type(Frame), allocatable      :: stack(:)
         integer                       :: stack_n = 0, done = 0
         type(Scope), allocatable      :: scope(:)
@@ -851,21 +845,8 @@ contains
 
     subroutine skip_blank(p)
         ! RETURN: nothing; blanks, newlines, commas and comments were skipped.
-        !         THE BOUND: past 'step_max' calls at ONE place the text
-        !         counts as ended and 'hung_f' says so -- a section's text may
-        !         be read more than once, so all calls bound nothing.
         type(Parser), intent(inout) :: p
         integer                     :: i
-        if( p%step_line /= p%i_line .or. p%step_col /= p%i_col ) p%step_n = 0
-        p%step_line = p%i_line
-        p%step_col  = p%i_col
-        p%step_n    = p%step_n + 1
-        if( p%step_n > p%step_max ) then
-            p%hung_f = .true.
-            p%i_line = p%line_n + 1
-            p%text   = ""
-            return
-        end if
         do while( p%i_line <= p%line_n )
             i = p%i_col
             do while( i < len(p%text) )
@@ -2452,7 +2433,7 @@ contains
             end select
         end do
         root = p%done
-        if( .not. p%hung_f ) call check_adapted(p)
+        call check_adapted(p)
     end function
 
     ! ========================================================= body and lists
@@ -4266,24 +4247,21 @@ contains
         call add_fault(p, FAULT_SYNTAX, at, "after " // what // " stands ',' or the line's end, not " // what_it_is(found))
     end subroutine
 
-    subroutine parse(line_list, file, document, fault_list, hung)
+    subroutine parse(line_list, file, document, fault_list)
         ! RETURN: nothing; 'document' holds the tree -- 'document%root' the
         !         object of every entry of the outermost level, possibly none
         !         -- and 'fault_list' every fault found, none on a clean
-        !         parse. 'file' names the file in the faults. 'hung' is
-        !         .true. where the parse was stopped by its bound (see the
-        !         head) -- never, for a parser without a fault of its own.
+        !         parse. 'file' names the file in the faults.
         type(SourceLine), intent(in)               :: line_list(:)
         character(*), intent(in)                   :: file
         type(HwuconDocument), intent(out)           :: document
         type(ParseFault), allocatable, intent(out) :: fault_list(:)
-        logical, intent(out), optional             :: hung
         type(HwuconReading)                        :: reading
         character(:), allocatable                  :: error
-        call parse_for(line_list, file, reading, document, fault_list, error, hung)
+        call parse_for(line_list, file, reading, document, fault_list, error)
     end subroutine
 
-    subroutine parse_for(line_list, file, reading, document, fault_list, error, hung)
+    subroutine parse_for(line_list, file, reading, document, fault_list, error)
         ! RETURN: nothing; as 'parse', the text read for 'reading', whose
         !         'triggered' and 'seen' are filled in; 'error' is ''. Else
         !         'error' says why the text cannot be read so: 'reading' names no
@@ -4297,11 +4275,9 @@ contains
         type(HwuconDocument), intent(out)           :: document
         type(ParseFault), allocatable, intent(out) :: fault_list(:)
         character(:), allocatable, intent(out)     :: error
-        logical, intent(out), optional             :: hung
         type(Parser)                               :: p
-        integer                                    :: i, n
+        integer                                    :: i
         logical                                    :: picked_f
-        if( present(hung) ) hung = .false.
         allocate(fault_list(0), document%variants(0))
         if( allocated(reading%triggered) ) deallocate(reading%triggered)
         if( allocated(reading%seen) )      deallocate(reading%seen)
@@ -4326,11 +4302,6 @@ contains
                     p%line_list(1)%text = p%line_list(1)%text(4:)
             end if
         end if
-        n = 0
-        do i = 1, p%line_n
-            n = n + len(line_list(i)%text) + 1
-        end do
-        p%step_max = n + 64
         allocate(p%stack(16), p%scope(16), p%path(64), p%around(16), p%section(16), p%level_section(16), p%level(16), p%stated(16))
         allocate(p%cell(16), p%rows(8))
         call read_once(p, reading)
@@ -4356,14 +4327,13 @@ contains
             p%path(i)%pick_f = p%path(i)%pick_f .and. p%path(i)%general == STATES_VALUE
             picked_f         = picked_f .or. p%path(i)%pick_f
         end do
-        if( picked_f .and. .not. p%hung_f ) then
+        if( picked_f ) then
             p%apply_f = .true.
             call read_once(p, reading)
         end if
         document          = p%document
         document%variants = p%declared
         fault_list        = p%fault(1:p%fault_n)
-        if( present(hung) ) hung = p%hung_f
     end subroutine
 
     subroutine read_once(p, reading)

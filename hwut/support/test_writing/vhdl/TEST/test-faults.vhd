@@ -18,8 +18,10 @@
 -- PURPOSE: The VHDL port of 'python/TEST/test-faults.py', choice for
 --          choice, held against its GOOD files by '.link'. A value prints as
 --          Python's '%r (type)' prints it; the fuzz draws the same edits from
---          the same seed ('deterministic_random', VHDL's own) and bounds every
---          parse by a timer.
+--          the same seed ('deterministic_random', VHDL's own). VHDL raises
+--          nothing and has no timer to end a parse with: 'exception' and
+--          'hang' are 0, and a parse that does not end is stopped by hwut's
+--          limit on the page -- the parser holds no bound of its own.
 -- _____________________________________________________________________________
 use std.textio.all;
 use work.hwut_runner.all;
@@ -145,7 +147,6 @@ architecture test of test_faults is
         "    # comment" & LF &
         "}" & LF;
     constant FUZZ_INPUT_N  : positive := 3000;
-    constant FUZZ_BOUND_US : positive := 500000;        -- one parse takes well under a millisecond
 
     function normal(text : string) return string is
         -- RETURN: string, 'text' indexed from 1.
@@ -196,31 +197,26 @@ architecture test of test_faults is
     procedure run_fuzz is
         variable stream      : DeterministicStream;
         variable text        : line;
-        variable first_hang  : line;
         variable document    : HwuconNodeAccess;
         variable faults      : HwuconFaultVectorAccess;
-        variable clean, with_faults, hang, exception : natural := 0;
+        variable clean, with_faults : natural := 0;
     begin
         stream.init(4711);
         for k in 1 to FUZZ_INPUT_N loop
             if stream.select_index(2) = 0 then mutated(stream, FUZZ_SEED_0, text);
             else                               mutated(stream, FUZZ_SEED_1, text);
             end if;
-            parse(text.all & LF, "f.hocon", document, faults, bound_us => FUZZ_BOUND_US);
-            if document = null then                     -- the tree of a hung parse is lost
-                hang := hang + 1;
-                if first_hang = null then first_hang := new string'(text.all); end if;
-            elsif faults'length > 0 then with_faults := with_faults + 1;
-            else                         clean       := clean + 1;
+            parse(text.all & LF, "f.hocon", document, faults);
+            if faults'length > 0 then with_faults := with_faults + 1;
+            else                      clean       := clean + 1;
             end if;
             free(document); free(faults); deallocate(text);
         end loop;
         banner(integer'image(FUZZ_INPUT_N) & " mutated headers");
         print("    " & ljust("clean", 12)       & " " & integer'image(clean));
         print("    " & ljust("with faults", 12) & " " & integer'image(with_faults));
-        print("    " & ljust("hang", 12)        & " " & integer'image(hang));
-        print("    " & ljust("exception", 12)   & " " & integer'image(exception));   -- VHDL raises nothing: always 0
-        if first_hang /= null then print("FIRST HANG:" & LF & first_hang.all); end if;
+        print("    " & ljust("hang", 12)        & " " & integer'image(0));           -- see PURPOSE
+        print("    " & ljust("exception", 12)   & " " & integer'image(0));           -- VHDL raises nothing
     end procedure;
     constant VARIANT_FAULT_TEXT : string :=
         "variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]" & LF &

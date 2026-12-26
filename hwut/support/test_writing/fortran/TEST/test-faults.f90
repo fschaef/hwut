@@ -16,8 +16,10 @@
 ! PURPOSE: The Fortran port of 'python/TEST/test-faults.py', choice for
 !          choice, held against its GOOD files by '.link'. A value prints as
 !          Python's '%r (type)' prints it; the fuzz draws the same edits from
-!          the same seed ('deterministic_random'), and a parse stopped by its
-!          bound counts as a hang. Fortran raises nothing: 'exception' is 0.
+!          the same seed ('deterministic_random'). Fortran raises nothing and
+!          has no signal to end a parse with: 'exception' and 'hang' are 0,
+!          and a parse that does not end is stopped by hwut's limit on the
+!          page -- the parser holds no bound of its own.
 !          The texts are Fortran literals: no escape is resolved in them, so
 !          a backslash stands for itself.
 ! _____________________________________________________________________________
@@ -186,10 +188,9 @@ contains
         type(DeterministicStream)     :: stream
         type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
-        character(:), allocatable     :: text, first_hang
+        character(:), allocatable     :: text
         character(12)                 :: label
-        integer                       :: n, k, clean, with_faults, hang
-        logical                       :: hung
+        integer                       :: n, k, clean, with_faults
         seed(1)%s = '"@hwut" {' // NL // &
                     '    title:    "T"' // NL // &
                     '    choices:  ["a", "b"]' // NL // &
@@ -213,15 +214,11 @@ contains
         stream      = DeterministicStream(4711)
         clean       = 0
         with_faults = 0
-        hang        = 0
         do n = 1, FUZZ_INPUT_N
             k    = stream%select(size(seed))
             text = mutated(stream, seed(k)%s, alphabet)
-            call parse(lines(text), "f.hocon", document, fault, hung)
-            if( hung ) then
-                hang = hang + 1
-                if( .not. allocated(first_hang) ) first_hang = text
-            else if( size(fault) > 0 ) then
+            call parse(lines(text), "f.hocon", document, fault)
+            if( size(fault) > 0 ) then
                 with_faults = with_faults + 1
             else
                 clean = clean + 1
@@ -230,9 +227,8 @@ contains
         call banner(str(FUZZ_INPUT_N) // " mutated headers")
         label = "clean";       call say("    " // label // " " // str(clean))
         label = "with faults"; call say("    " // label // " " // str(with_faults))
-        label = "hang";        call say("    " // label // " " // str(hang))
+        label = "hang";        call say("    " // label // " " // str(0))      ! see PURPOSE
         label = "exception";   call say("    " // label // " " // str(0))      ! Fortran raises nothing
-        if( allocated(first_hang) ) call say("FIRST HANG:" // NL // first_hang)
     end subroutine
 
 end module test_faults_choices
