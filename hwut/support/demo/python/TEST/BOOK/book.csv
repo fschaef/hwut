@@ -24,5 +24,4 @@ protocol.sh;broken;;1;1
 ;clean;;1;0
 ;slow;;1;2
 shop.py;report;;8;1
-;report//stock.csv
 ;sell;;8;0

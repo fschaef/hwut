@@ -219,6 +219,10 @@ def _rows_of_model(content):
     for test in sorted(content):
         choice_db = content[test].get("choices", {})
         for key in sorted(choice_db, key=lambda k: (k != NO_CHOICE_KEY, k)):
+            #  THE ROW OF AN EXTRA FILE (run O-64, 'a//r.json') IS NO
+            #  REGISTRATION: it is not written (B-43). It lives in the
+            #  model, and comes back from the verdict file's lines.
+            if file_row_split(key) is not None: continue
             book  = choice_db[key]
             yield {"test":   "" if test == last_test else test,
                    "choice": "" if key == NO_CHOICE_KEY else key,
@@ -1444,9 +1448,19 @@ class Bookkeeper:
         """
         from . import revision_record
         place  = self.record_place()
-        row_db = revision_record.countable_db(
-                     self._record_read(place).line_list, place.name,
-                     _variant_text())
+        line_list = self._record_read(place).line_list
+        #  THE ROWS OF EXTRA FILES COME FROM THE LINES (B-43): every line
+        #  '<choice>//<file>' of a choice the register knows is a row of
+        #  the model, whatever revision it names; only a line that counts
+        #  lays a verdict on it, below.
+        for line in line_list:
+            split = file_row_split(line.choice)
+            if split is None or line.test not in content: continue
+            choice_db = content[line.test].setdefault("choices", {})
+            if (split[0] or NO_CHOICE_KEY) not in choice_db: continue
+            choice_db.setdefault(line.choice, {})
+        row_db = revision_record.countable_db(line_list, place.name,
+                                              _variant_text())
         if not row_db: return
         for test, test_book in content.items():
             choice_db = test_book.get("choices", {})

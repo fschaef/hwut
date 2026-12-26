@@ -19,6 +19,7 @@
 #         doubled   { requirements: ["engine.bookkeeper.verdict_names_its_run",
 #                                 "engine.bookkeeper.register_id_twice_said"] }
 #         renamed   { requirements: ["engine.bookkeeper.verdict_names_its_run"] }
+#         files     { requirements: ["engine.bookkeeper.verdicts_by_revision"] }
 #     }
 # }
 #
@@ -72,6 +73,13 @@
 #           the new one, also the line of another variant; verdict,
 #           revision and time as they were, the check summed anew. The
 #           report still reads [OK], and the file verifies.
+# files     AN EXTRA FILE OF A TEST IS NO ROW OF THE REGISTER (bookkeeper
+#           B-43). MEASURED before (17bab70e): a run wrote ';x//result.json'
+#           into the tracked 'BOOK/book.csv', and every census changed
+#           eight registers. Now the register holds its choices alone; the
+#           file's verdict stands in the verdict file, and report and gate
+#           read it there -- green, and red. With the verdict file gone the
+#           file is not listed: nothing says it was ever compared.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -252,6 +260,32 @@ variant)
     face $RUN test-a.sh x --variant=OPT.O3
     show $V
     echo "## the plain report: the plain run's verdict stands"
+    face $REPORT
+    ;;
+files)
+    conf ""; mkdir TEST
+    cat > TEST/test-w.sh <<'EOF'
+#! /bin/bash
+# @hwut { title: "w", choices: ["x"], output: ["stdout", "result.json"] }
+printf '%s' "{\"n\": 1}" > result.json
+echo "ok"
+echo "<hwut-end>"
+EOF
+    cd TEST
+    $PLAY test-w.sh x > /dev/null && $ACCEPT test-w.sh x > /dev/null
+    $RUN > /dev/null 2>&1
+    show BOOK/book.csv
+    show $V
+    face $REPORT
+    echo "## the file's content moves"
+    sed -i 's/: 1}/: 2}/' test-w.sh
+    $RUN > /dev/null 2>&1
+    show BOOK/book.csv
+    show $V
+    echo "## hwut.gate"
+    (cd .. && face $GATE)
+    echo "## the verdict file gone"
+    rm $V
     face $REPORT
     ;;
 doubled)

@@ -26,5 +26,4 @@ protocol.sh;broken;;2;1
 screen.ps1;open;;8;0
 ;scroll;;8;1
 shop.ps1;report;;5;1
-;report//stock.csv
 ;sell;;5;0

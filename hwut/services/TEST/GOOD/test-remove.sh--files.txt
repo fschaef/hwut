@@ -2,7 +2,7 @@
     tree/suite/TEST {
         GOOD:     test-app.sh--one.result.json test-app.sh--one.txt test-app.sh--two.result.json test-app.sh--two.txt 
         stamps:   test-app.sh--one.result.json.when test-app.sh--one.stdout.when test-app.sh--two.result.json.when test-app.sh--two.stdout.when 
-        book:     test-app.sh;one;;0;0 ;one//result.json ;two;;0;1 ;two//result.json 
+        book:     test-app.sh;one;;0;0 ;two;;0;1 
         verdicts: test-app.sh;one;true test-app.sh;one//result.json;true test-app.sh;two;true test-app.sh;two//result.json;true 
     }
 --- one choice removed: two
@@ -16,7 +16,7 @@ STATUS: 0
     tree/suite/TEST {
         GOOD:     test-app.sh--one.result.json test-app.sh--one.txt 
         stamps:   test-app.sh--one.result.json.when test-app.sh--one.stdout.when 
-        book:     test-app.sh;one;;0;0 ;one//result.json 
+        book:     test-app.sh;one;;0;0 
         verdicts: test-app.sh;one;true test-app.sh;one//result.json;true 
     }
 --- the test entire

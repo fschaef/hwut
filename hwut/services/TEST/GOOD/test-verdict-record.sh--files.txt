@@ -1,0 +1,77 @@
+## BOOK/book.csv
+    | # vut-register 5 generation:2 apps:1 marks:0=1
+    | test;choice;stain;test_id;choice_id
+    | test-w.sh;x;;0;0
+## BOOK/hwut-verdicts.csv
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-w.sh;x;;true;r1;<hwut>;local,local;ok;<time>;<check>
+    | test-w.sh;x//result.json;;true;r1;<hwut>;local,local;ok;<time>;<check>
+STATUS: 0
+    ==============================================================================
+    
+    TEST                                                         <date>
+    ------------------------------------------------------------------------------
+    
+     * w:
+    
+            test-w.sh x ....................................................[OK]
+                      x//result.json .......................................[OK]
+    
+    ==============================================================================
+    
+    SUMMARY:
+    
+        Fails: Untested: N: Verdict:          Directory:
+    
+                         1    [OK]     TEST
+    
+    ------------------------------------------------------------------------------
+                                                                          (1 test)
+    
+    ==============================================================================
+    
+    RESULTS: 2 ok, 0 fail
+    |                                     ok                                     |
+    stderr: NOTE: verdicts for revision=r1
+## the file's content moves
+## BOOK/book.csv
+    | # vut-register 5 generation:2 apps:1 marks:0=1
+    | test;choice;stain;test_id;choice_id
+    | test-w.sh;x;;0;0
+## BOOK/hwut-verdicts.csv
+    | test;choice;variant;verdict;revision;hwut;env;report;time;check
+    | test-w.sh;x;;false;r1;<hwut>;local,local;not-equivalent-with-nominal;<time>;<check>
+    | test-w.sh;x//result.json;;false;r1;<hwut>;local,local;not-equivalent-with-nominal;<time>;<check>
+## hwut.gate
+STATUS: 1
+    fail      TEST/test-w.sh x  not-equivalent-diverged
+    fail      TEST/test-w.sh x//result.json  not-equivalent-with-nominal
+    NO-GO: revision=r1 -- cases: 1, failed: 2, untested: 0, records not genuine: 0
+## the verdict file gone
+STATUS: 0
+    ==============================================================================
+    
+    TEST                                                         <date>
+    ------------------------------------------------------------------------------
+    
+     * w:
+    
+            test-w.sh x ..............................................[UNTESTED]
+    
+    ==============================================================================
+    
+    SUMMARY:
+    
+        Fails: Untested: N: Verdict:          Directory:
+    
+                       1 1    [UNTESTED] TEST
+    
+    ------------------------------------------------------------------------------
+                                                                          (1 test)
+    
+    ==============================================================================
+    
+    RESULTS: 0 ok, 0 fail, 1 untested
+    |                                  untested                                  |
+    stderr: NOTE: verdicts for revision=r1
+<hwut-end>

@@ -6,9 +6,6 @@ END   :          a ................................................. [OK]
 RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total
 test;choice;stain;test_id;choice_id
 test-w.sh;a;;0;0
-;a//data.csv
-;a//result.json
-;a//x.bin
 test;choice;verdict;report
 test-w.sh;a;true;ok
 test-w.sh;a//data.csv;true;ok
@@ -22,9 +19,6 @@ END   :          a ............................................... [FAIL]
 RESULTS: 0 ok, 1 fail, <t> [sec], <t> [sec] total
 test;choice;stain;test_id;choice_id
 test-w.sh;a;;0;0
-;a//data.csv
-;a//result.json
-;a//x.bin
 test;choice;verdict;report
 test-w.sh;a;false;not-equivalent-with-nominal
 test-w.sh;a//data.csv;false;not-equivalent-with-nominal

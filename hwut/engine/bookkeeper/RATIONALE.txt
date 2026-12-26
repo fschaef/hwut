@@ -1191,3 +1191,27 @@ DECISION  'rename_choice' re-keys the rows of the choice's files with it,
 COST      'choices()' still answers the rows of files among the choices;
           its callers that mean choices filter ('file_row_split'). Not
           changed here: who else reads it was not measured.
+
+B-43  THE ROW OF AN EXTRA FILE IS NOT WRITTEN INTO THE REGISTER; IT COMES
+      BACK FROM THE VERDICT FILE                               (2026-12-25)
+PROBLEM   A run booked each extra file of a case (run O-64) as a row
+          ';a//result.json' of the book. Since B-39 the book file is the
+          register alone, tracked; the row landed there, without ids.
+          MEASURED in five censuses of 2026-12-25: eight tracked registers
+          changed by that one line each time, and had to be read and set
+          back before every commit (intend/79, BREAK 3).
+DECISION  '_rows_of_model' writes no row whose key is an extra file's. The
+          MODEL keeps such rows: 'book()' makes one for every line
+          '<choice>//<file>' of the verdict file whose choice the register
+          knows, of whatever revision; a line that counts lays its verdict
+          on it, as before. So every reader -- report, details, gate,
+          rename, remove -- reads what it read. A row an old register
+          still holds is read once more and gone at the next write; the
+          nine registers of the tree that held one are without it.
+COST      With the verdict file gone, no extra file is listed until the
+          next run: nothing in the repository says a case has one but its
+          declaration. (The register said so by accident.)
+          NOT BUILT of intend/79 section 3: a register that holds the marks
+          of an unresolved merge is read as before. To read both sides and
+          write the union would resolve a merge without a word; to refuse
+          the write would end a run in the middle. It wants a ruling.
