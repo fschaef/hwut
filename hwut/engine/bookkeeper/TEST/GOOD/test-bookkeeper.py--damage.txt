@@ -1,6 +1,10 @@
-INSPECT: damaged base reads as {}
+INSPECT: reading a damaged base: book.csv:1: not the column head of a register
+         writing over it:        book.csv:1: not the column head of a register
+         a missing base reads as {}
          a later write recovers: verdict = true
-  OK  : a damaged base reads as empty, it does not raise
+  OK  : a damaged base is refused, by file and line
+  OK  : no write goes over it
+  OK  : a missing base reads as empty, it does not raise
   OK  : writing recovers the base
-SUCCESS: a lost base never fails a run.
+SUCCESS: trash is refused; a lost base never fails a run.
 <hwut-end>

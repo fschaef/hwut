@@ -9788,3 +9788,16 @@ COST      A demonstration that hangs without spinning holds its job for ten
 GRAVEYARD A bound that reads no clock (a count of steps); fewer jobs for
           the run inside; the page's choices not all at once: each answers
           a question the wall clock does not ask.
+
+E-267  EVERY FACE REFUSES A REGISTER THAT IS NONE               (2026-12-26)
+PROBLEM   Bookkeeper B-44 raises 'RegisterFault' where 'BOOK/book.csv'
+          holds what is no line of a register. Some thirty faces read the
+          book; a catch in each is thirty places to forget one.
+DECISION  ONE place: 'services/_launch.py run_face', through which every
+          face runs. It says 'REFUSED: <file>:<line>: <why>: <the line>'
+          and what to do, on stderr, and exits 2 -- the code of a refusal.
+COST      What a face printed before it read the book stands above the
+          refusal ('hwut.remove' has said 'TO BE FORGOTTEN' by then).
+          A census ends at the first such directory.
+GRAVEYARD A catch per face. A report page that lists the directory as
+          broken and goes on (ruled out: no work on trash).

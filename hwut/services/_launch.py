@@ -211,8 +211,18 @@ def run_face(module, face):
     #  of stdout before the face is imported, so every write passes it.
     from ._streams import split_installed
     split_installed()
+    from ..engine.bookkeeper.api import RegisterFault
     try:
         runpy.run_module(module, run_name="__main__", alter_sys=True)
+    except RegisterFault as fault:
+        #  A REGISTER THAT IS NONE (bookkeeper B-44): every face ends here,
+        #  with the file and the line, and touches nothing.
+        sys.stderr.write("REFUSED: %s\n"
+                         "         => the register holds what is no line of "
+                         "one (a merge not resolved?);\n"
+                         "            set it right, then call again\n"
+                         % fault)
+        sys.exit(2)
     except ModuleNotFoundError as error:
         top = (error.name or "").split(".")[0]
         if top not in census_module_set():

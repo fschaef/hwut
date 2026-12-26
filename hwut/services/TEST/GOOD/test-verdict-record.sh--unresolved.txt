@@ -1,0 +1,32 @@
+## the marks above the head
+## hwut.run --jobs=1 --deterministic --no-colour --plain
+STATUS: 2
+    stderr: REFUSED: BOOK/book.csv:1: not the column head of a register: '<<<<<<< HEAD'
+    stderr:          => the register holds what is no line of one (a merge not resolved?);
+    stderr:             set it right, then call again
+## hwut.report --plain
+STATUS: 2
+    stderr: REFUSED: BOOK/book.csv:1: not the column head of a register: '<<<<<<< HEAD'
+    stderr:          => the register holds what is no line of one (a merge not resolved?);
+    stderr:             set it right, then call again
+## hwut.gate
+STATUS: 2
+    stderr: REFUSED: BOOK/book.csv:1: not the column head of a register: '<<<<<<< HEAD'
+    stderr:          => the register holds what is no line of one (a merge not resolved?);
+    stderr:             set it right, then call again
+## hwut.remove test-a.sh x --dont-ask
+STATUS: 2
+    TO BE FORGOTTEN, in '.':
+    stderr: REFUSED: BOOK/book.csv:1: not the column head of a register: '<<<<<<< HEAD'
+    stderr:          => the register holds what is no line of one (a merge not resolved?);
+    stderr:             set it right, then call again
+## the file: as it stood
+## both sides kept, the marks taken out: a second head line
+STATUS: 2
+    stderr: REFUSED: BOOK/book.csv:2: a second head line: '# vut-register 5 generation:3 apps:1 marks:0=2'
+    stderr:          => the register holds what is no line of one (a merge not resolved?);
+    stderr:             set it right, then call again
+## a row of before B-43
+STATUS: 0
+    RESULTS: 2 ok, 0 fail
+<hwut-end>

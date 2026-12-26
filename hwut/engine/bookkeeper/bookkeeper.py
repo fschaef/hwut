@@ -208,6 +208,57 @@ def this_host():
 #  THE TABLE CODEC (B-6). The model the accessors answer from stays
 #  what it was; only its life on disk is a table.
 
+class RegisterFault(Exception):
+    """A register that is no register: 'path', the number and the text of
+    the first line that is no line of one, and why."""
+
+    def __init__(self, path, line_n, line, why):
+        """RETURN: RegisterFault, saying file, line and reason."""
+        super().__init__("%s:%i: %s: '%s'" % (path, line_n, why, line))
+        self.path, self.line_n, self.line, self.why = path, line_n, line, why
+
+
+def register_fault_of(path, line_list):
+    """
+    RETURN: RegisterFault, the first line of the register's text
+                'line_list' that is no line of a register -- a second
+                head line '# vut-register', a first line below the '#'
+                block that is not the column head ('test' its first
+                cell);
+            None, where every line is one.
+
+    WHAT THIS IS FOR (bookkeeper B-44, ruled 2026-12-26: "we should not
+    work on trash. if a register is broken, we should refuse!"): a merge
+    that was not resolved leaves lines of the revision system in the file.
+    hwut knows no revision system's marks; it knows what a register's line
+    is.
+
+    WHAT IT CANNOT SEE: a foreign line among the ROWS. A row of one cell
+    is a test without choice, stain or id (B-9: a row ends with its last
+    fact), and a row of an older book may hold more cells than its head
+    (the 'platform' column) -- no count of cells says "no row". Two sides
+    that both wrote the register differ in the head line's 'generation', so their marks
+    stand around the head, where they are seen.
+    """
+    head_n, column_head_f = 0, False
+    for i, line in enumerate(line_list, 1):
+        if line.startswith("# vut-register"):
+            head_n += 1
+            if head_n > 1:
+                return RegisterFault(path, i, line, "a second head line")
+        elif line.startswith("#") or column_head_f:
+            continue
+        else:
+            #  THE FIRST LINE BELOW THE '#' BLOCK. B-6's one-day table was
+            #  ','-separated: its head says 'test' first as well.
+            separator = BOOK_SEPARATOR if BOOK_SEPARATOR in line else ","
+            if line.split(separator)[0] != _COLUMN_TUPLE[0]:
+                return RegisterFault(path, i, line,
+                                     "not the column head of a register")
+            column_head_f = True
+    return None
+
+
 def _rows_of_model(content):
     """
     YIELD: [0] dict  one row per (test, choice), in that order -- the
@@ -1357,8 +1408,10 @@ class Bookkeeper:
         no 'stderr' cell (B-29): tolerance stands in the test's block
         alone, and what an untolerated word leaves here is a stain.
 
-        A missing or unreadable base reads as empty: the base is a
-        record, and its loss must never fail a run. A book written
+        A missing base, or one that cannot be opened, reads as empty: the
+        base is a record, and its loss must never fail a run. A base that
+        IS there and holds what is no line of a register is another
+        matter: 'RegisterFault' (B-44). A book written
         before B-6 ('result_db.json') is read where no '.csv' stands,
         its configuration dropped on the way in.
         """
@@ -1377,6 +1430,12 @@ class Bookkeeper:
                 line_list = fh.read().splitlines()
         except Exception:
             return {}
+        #  A REGISTER THAT IS NONE IS REFUSED (B-44): it is tracked, so what
+        #  stands in it and is no line of one is a fault of the tree, not a
+        #  lost record. Nothing is read of it and nothing written over it.
+        fault = register_fault_of(shown_path(os.path.relpath(str(path))),
+                                  line_list)
+        if fault is not None: raise fault
         try:
             #  THE '#' BLOCK IS NOT A COMMENT. A gnuplot '#' line may be
             #  skipped; this one carries the register's scope-wide facts

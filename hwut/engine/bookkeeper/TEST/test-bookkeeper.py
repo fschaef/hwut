@@ -37,7 +37,8 @@ THE BOOKKEEPER: THE NAMING, THE BASE, AND THE DIVERGENCE VERDICTS.
 
     CONSISTENCY CONTRACT
              the base is write-protected after every write; a damaged
-             base reads as empty and a later write recovers it; a
+             base is refused (B-44); a missing one reads as empty and a
+             later write recovers it; a
              declared name never recorded raises no complaint.
 
     Each choice prints the whole picture, so wrongness is visible.
@@ -61,7 +62,8 @@ from hwut.engine.bookkeeper.configuration import E_TestVerdict   # noqa E402
 from hwut.engine.bookkeeper.bookkeeper import (    # noqa E402
                                            Bookkeeper,
                                            compare_setup_delta,
-                                           BOOK_FILE_NAME, unstable_f)
+                                           BOOK_FILE_NAME, unstable_f,
+                                           RegisterFault)
 from hwut.engine.operations.configuration import (TestConfiguration,  # noqa E402
                                            TestChoiceConfiguration,
                                            E_SourceKind)
@@ -296,8 +298,10 @@ def test_protection():
 
 
 def test_damage():
-    """The base is a record. A damaged base reads as EMPTY, it does not
-    raise; a later write recovers it."""
+    """The register is tracked. One that holds what is no line of a
+    register is REFUSED (B-44): reading raises, naming file and line, and
+    no write goes over it. One that is MISSING reads as empty, and a
+    later write recovers it."""
     directory     = _place("print('x')\n")
     configuration = _configured(directory)
     book          = Bookkeeper(directory)
@@ -307,24 +311,46 @@ def test_damage():
     os.chmod(book.book_path, 0o644)
     with open(book.book_path, "w") as fh:
         fh.write("{ this is not json")
-    damaged = book.book()
-    #  THE REGISTER WENT WITH THE BASE: its ids are issued again, as
-    #  'hwut.sanitize' would (E-41) -- a row is keyed by one (B-35).
+
+    def fault_of(act):
+        """RETURN: str, what the RegisterFault raised by 'act' says, the
+                   directory cut off;
+                   None, if 'act' raised none."""
+        try:                          act()
+        except RegisterFault as fault: return "%s:%i: %s" % (
+            os.path.basename(fault.path), fault.line_n, fault.why)
+        return None
+
+    read_fault  = fault_of(book.book)
+    write_fault = fault_of(lambda: book.record(result, configuration,
+                                               E_Goal.VERDICT))
+    with open(book.book_path) as fh: stands = fh.read()
+
+    #  THE REGISTER IS GONE: its ids are issued again, as 'hwut.sanitize'
+    #  would (E-41) -- a row is keyed by one (B-35).
+    os.remove(book.book_path)
+    missing = Bookkeeper(directory).book()
     _born(directory)
     book.record(result, configuration, E_Goal.VERDICT)
     after   = book.result("demo", None)
 
-    print("INSPECT: damaged base reads as %r" % damaged)
+    print("INSPECT: reading a damaged base: %s" % read_fault)
+    print("         writing over it:        %s" % write_fault)
+    print("         a missing base reads as %r" % missing)
     print("         a later write recovers: verdict = %s"
           % after["verdict"])
     ok = _check([
-        (damaged == {},
-         "a damaged base reads as empty, it does not raise"),
+        (read_fault is not None,
+         "a damaged base is refused, by file and line"),
+        (write_fault is not None and stands == "{ this is not json",
+         "no write goes over it"),
+        (missing == {},
+         "a missing base reads as empty, it does not raise"),
         (after is not None and after["verdict"] is E_TestVerdict.PASS,
          "writing recovers the base"),
     ])
     remove_tree(directory, ignore_errors=True)
-    _verdict(ok, "a lost base never fails a run.")
+    _verdict(ok, "trash is refused; a lost base never fails a run.")
 
 
 def test_reproduce():

@@ -20,6 +20,7 @@
 #                                 "engine.bookkeeper.register_id_twice_said"] }
 #         renamed   { requirements: ["engine.bookkeeper.verdict_names_its_run"] }
 #         files     { requirements: ["engine.bookkeeper.verdicts_by_revision"] }
+#         unresolved { requirements: ["engine.bookkeeper.protected_base"] }
 #     }
 # }
 #
@@ -80,6 +81,15 @@
 #           file's verdict stands in the verdict file, and report and gate
 #           read it there -- green, and red. With the verdict file gone the
 #           file is not listed: nothing says it was ever compared.
+# unresolved  A REGISTER THAT IS NONE IS REFUSED (bookkeeper B-44). A merge
+#           that nobody resolved left the revision system's lines in
+#           'BOOK/book.csv' around the head line -- where they stand when
+#           both sides wrote the register: 'generation' differs. Run,
+#           report, gate and remove each end with the file and the line,
+#           exit 2; the file stands as it stood. MEASURED before
+#           (fdb1f5f8): each of them went on, 'hwut.gate' said GO, and
+#           'hwut.remove' wrote the register anew over the marks. A row of
+#           a register written before B-43 (';x//r.json') is still read.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -261,6 +271,28 @@ variant)
     show $V
     echo "## the plain report: the plain run's verdict stands"
     face $REPORT
+    ;;
+unresolved)
+    conf ""; tree; cd TEST
+    $RUN > /dev/null 2>&1
+    cp BOOK/book.csv "$WORK/register"
+    chmod u+w BOOK/book.csv
+    echo "## the marks above the head"
+    { echo "<<<<<<< HEAD"; head -1 "$WORK/register"
+      echo "======="; head -1 "$WORK/register"; echo ">>>>>>> other"
+      tail -n +2 "$WORK/register"; } > BOOK/book.csv
+    cp BOOK/book.csv "$WORK/marked"
+    for word in "$RUN" "$REPORT" "$GATE" "$ROOT/hwut/bin/hwut.remove test-a.sh x --dont-ask"; do
+        echo "## ${word##*/bin/}" | sed "s|$ROOT|<root>|g"
+        face $word
+    done
+    echo "## the file: $(cmp -s BOOK/book.csv "$WORK/marked" && echo as it stood || echo CHANGED)"
+    echo "## both sides kept, the marks taken out: a second head line"
+    { head -1 "$WORK/register"; cat "$WORK/register"; } > BOOK/book.csv
+    face $REPORT
+    echo "## a row of before B-43"
+    { cat "$WORK/register"; echo ";x//r.json"; } > BOOK/book.csv
+    face $REPORT | grep -E "STATUS|RESULTS|REFUSED"
     ;;
 files)
     conf ""; mkdir TEST

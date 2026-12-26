@@ -1215,3 +1215,40 @@ COST      With the verdict file gone, no extra file is listed until the
           of an unresolved merge is read as before. To read both sides and
           write the union would resolve a merge without a word; to refuse
           the write would end a run in the middle. It wants a ruling.
+
+B-44  A REGISTER THAT IS NONE IS REFUSED                        (2026-12-26)
+PROBLEM   B-6's law: "a missing or unreadable base reads as empty: the base
+          is a record, and its loss must never fail a run". Since B-39 the
+          book file is the register, tracked. A merge nobody resolved
+          leaves the revision system's lines in it. MEASURED on fdb1f5f8,
+          '<<<<<<< HEAD' above the head line: run, report and accept went
+          on, 'hwut.gate' said GO, and 'hwut.remove' wrote the register
+          anew over the marks.
+DECISION  Ruled (Frank-Rene, 2026-12-26): "we should not work on trash. if
+          a register is broken, we should refuse!"
+          'register_fault_of' names the first line that is no line of a
+          register:
+              (1) a second head line '# vut-register';
+              (2) a first line below the '#' block that is not the column
+                  head ('test' its first cell).
+          'book()' raises 'RegisterFault'; the launcher of every face
+          ('services/_launch.py') ends with 'REFUSED: <file>:<line>: ...',
+          exit 2. Nothing is read of the file and nothing written over it.
+          hwut knows NO revision system's marks: it knows what a register's
+          line is.
+          THE LAW IS AMENDED, not struck: a base that is MISSING or cannot
+          be opened still reads as empty.
+COST      One unresolved register stops every face in its directory -- and
+          a census that passes it.
+          NOT SEEN: a foreign line among the ROWS alone. No count of cells
+          says "no row": a row of one cell is a test without choice (B-9),
+          and an older book's row holds more cells than its head (the
+          'platform' column; both were built as rules, measured as 16 red
+          cases, and struck). Two sides that both wrote the register
+          differ in 'generation', so their marks stand around the head,
+          where (1) or (2) sees them. Ids that stand twice after a merge
+          resolved by keeping both sides are said (B-41).
+GRAVEYARD Reading both sides and writing the union (a merge resolved
+          without its author). Knowing git's marks (a solution for one
+          revision system). Saying it and going on (work on trash). A
+          count of cells per row (see NOT SEEN).
