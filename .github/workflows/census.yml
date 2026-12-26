@@ -1,8 +1,13 @@
 name: census
 #  THE CENSUS IN SHARES, UNTIL hwut SPREADS IT ITSELF (intend/63 S-5b). A
-#  stopgap: one job per wishlist 'hwut/adm/census/share-<k>.wish', but
-#  'share-00', which is the developer's own machine's. The wishlists are
-#  written by 'hwut/adm/census-shares.py <n>' and committed.
+#  stopgap: one job per wishlist 'hwut/adm/census/share-<k>.wish'. The
+#  wishlists are written by 'hwut/adm/census-shares.py <n>' and committed.
+#
+#  'hwut.run' RUNS ON THE RUNNER ITSELF, as on a developer's machine: it sends
+#  the cases of the toolbox 'linux' into the development container and runs
+#  the others where it stands. So the runner needs what those others need
+#  ('zsh', 'libvterm0', a LaTeX for 'hwut.cov's pdf): measured on the first
+#  runs of 2026-12-26, which were red in exactly those cases.
 #
 #  It answers ONE question: is this state green. The verdict files stay on the
 #  runners; nothing here feeds 'hwut.gate'.
@@ -24,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: list
-        #  every share but 'share-00', as a JSON list of their numbers
+        #  every share, as a JSON list of their numbers
         run: |
           cd hwut/adm/census
           echo "list=$(ls share-*.wish | sed 's/share-//; s/\.wish//' | python3 -c 'import sys, json; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
@@ -42,9 +47,19 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@v4
+      - name: where the outputs go
+        #  OUTSIDE THE TREE: a file written into it makes the revision
+        #  '<commit>+changes'. (Set here and not in the job's 'env': that
+        #  knows no 'runner' context -- the run of 2026-12-26 16:43 did not
+        #  start for it.)
+        run: echo "OUT=$RUNNER_TEMP/census" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: python3 -m pip install -r hwut/adm/requirements.lock
+      - name: what the cases outside the container need
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends zsh libvterm0 latexmk texlive-latex-base texlive-latex-recommended
       - name: the development container's image
         env:
           TOKEN: ${{ github.token }}
@@ -56,34 +71,31 @@ jobs:
         #  The run's exit is kept, not obeyed: the lines below it are wanted
         #  where cases are red, and the last step judges.
         run: |
+          mkdir -p "$OUT"
           set +e
-          bin/hwut.dev.podman.enter -- bin/hwut.run --wishlist adm/census/share-${{ matrix.share }}.wish --no-colour --plain > ../census.txt 2>&1
-          echo "exit=$?" > ../exit.txt
+          bin/hwut.run --wishlist adm/census/share-${{ matrix.share }}.wish --no-colour --plain > "$OUT/census.txt" 2>&1
+          echo "exit=$?" > "$OUT/exit.txt"
           set -e
-          grep RESULTS ../census.txt | tail -1 > ../results.txt || true
-          bin/hwut.report.list --fail --wishlist adm/census/share-${{ matrix.share }}.wish > ../fail.txt 2>&1 || true
-          git status -s > ../status.txt
+          grep RESULTS "$OUT/census.txt" | tail -1 > "$OUT/results.txt" || true
+          bin/hwut.report.list --fail --wishlist adm/census/share-${{ matrix.share }}.wish > "$OUT/fail.txt" 2>&1 || true
+          grep "^NOTE: toolbox\|^NOTE: verdicts" "$OUT/census.txt" > "$OUT/notes.txt" || true
+          git status -s > "$OUT/status.txt"
           {
             echo "### share ${{ matrix.share }}"
             echo '```'
-            cat ../results.txt ../fail.txt
-            echo "-- git status -s:"; cat ../status.txt
+            cat "$OUT/results.txt" "$OUT/fail.txt" "$OUT/notes.txt"
+            echo "-- git status -s:"; cat "$OUT/status.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: share-${{ matrix.share }}
-          path: |
-            census.txt
-            results.txt
-            fail.txt
-            status.txt
-            exit.txt
+          path: ${{ runner.temp }}/census/
       - name: green?
         run: |
-          cat results.txt fail.txt
-          grep -qx "exit=0" exit.txt
+          cat "$OUT/results.txt" "$OUT/fail.txt"
+          grep -qx "exit=0" "$OUT/exit.txt"
 
   sum:
     needs: share
@@ -92,17 +104,28 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { path: shares }
-      - name: the census, added up
+      - name: the census, added up, then every share's full output
         run: |
           {
             echo "## census of ${GITHUB_SHA::8}"
             echo '```'
-            for d in shares/share-*; do printf '%-9s %s\n' "$(basename $d)" "$(cat $d/results.txt 2>/dev/null || echo 'NO RESULT')"; done
+            for d in shares/share-*; do printf '%-9s %s  (%s)\n' "$(basename $d)" "$(cat $d/results.txt 2>/dev/null || echo 'NO RESULT')" "$(cat $d/exit.txt 2>/dev/null)"; done
             echo
             echo "red cases:"
             cat shares/share-*/fail.txt 2>/dev/null | sort
+            echo
+            echo "toolboxes not available, revisions not clean:"
+            cat shares/share-*/notes.txt 2>/dev/null | sort | uniq -c
             echo
             echo "registers and other files a share changed:"
             cat shares/share-*/status.txt 2>/dev/null | sort -u
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY" census-all.txt
+          for d in shares/share-*; do
+            printf '\n==================== %s ====================\n' "$(basename $d)" >> census-all.txt
+            cat $d/census.txt >> census-all.txt 2>/dev/null || echo "NO OUTPUT" >> census-all.txt
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: census
+          path: census-all.txt
