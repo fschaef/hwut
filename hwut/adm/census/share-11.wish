@@ -1,0 +1,8 @@
+#  Written by 'adm/census-shares.py 19'; share 11 of 20. Not edited by hand.
+#  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
+adm/TEST/
+engine/compare/region/potpourri/solver/TEST/
+support/demo/c/TEST/
+support/demo/fortran/TEST/
+support/demo/verilog/TEST/
+support/demo/vhdl/TEST/

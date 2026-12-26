@@ -1,0 +1,10 @@
+#  Written by 'adm/census-shares.py 19'; share 8 of 20. Not edited by hand.
+#  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
+engine/compare/feeder/TEST/
+engine/procsitter/TEST/
+services/lib/pype/TEST/
+services/lib/viewers/keyed/TEST/
+support/demo/erlang/TEST/
+support/demo/go/TEST/
+support/demo/haskell/TEST/
+support/demo/perl/TEST/

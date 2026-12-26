@@ -1,0 +1,108 @@
+name: census
+#  THE CENSUS IN SHARES, UNTIL hwut SPREADS IT ITSELF (intend/63 S-5b). A
+#  stopgap: one job per wishlist 'hwut/adm/census/share-<k>.wish', but
+#  'share-00', which is the developer's own machine's. The wishlists are
+#  written by 'hwut/adm/census-shares.py <n>' and committed.
+#
+#  It answers ONE question: is this state green. The verdict files stay on the
+#  runners; nothing here feeds 'hwut.gate'.
+#
+#  Started by hand, or by a push to a branch 'census/<anything>':
+#      git push origin HEAD:census/try
+on:
+  push:
+    branches: ["census/**"]
+  workflow_dispatch:
+concurrency:
+  group: census-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shares:
+    runs-on: ubuntu-24.04
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        #  every share but 'share-00', as a JSON list of their numbers
+        run: |
+          cd hwut/adm/census
+          echo "list=$(ls share-*.wish | sed 's/share-//; s/\.wish//' | grep -v '^00$' | python3 -c 'import sys, json; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+
+  share:
+    needs: shares
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        share: ${{ fromJson(needs.shares.outputs.list) }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python3 -m pip install -r hwut/adm/requirements.lock
+      - name: the development container's image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          hwut/bin/hwut.dev.podman.pull
+      - name: run the share
+        working-directory: hwut
+        #  The run's exit is kept, not obeyed: the lines below it are wanted
+        #  where cases are red, and the last step judges.
+        run: |
+          set +e
+          bin/hwut.run --wishlist adm/census/share-${{ matrix.share }}.wish --no-colour --plain > ../census.txt 2>&1
+          echo "exit=$?" > ../exit.txt
+          set -e
+          grep RESULTS ../census.txt | tail -1 > ../results.txt || true
+          bin/hwut.report.list --fail --wishlist adm/census/share-${{ matrix.share }}.wish > ../fail.txt 2>&1 || true
+          git status -s > ../status.txt
+          {
+            echo "### share ${{ matrix.share }}"
+            echo '```'
+            cat ../results.txt ../fail.txt
+            echo "-- git status -s:"; cat ../status.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: share-${{ matrix.share }}
+          path: |
+            census.txt
+            results.txt
+            fail.txt
+            status.txt
+            exit.txt
+      - name: green?
+        run: |
+          cat results.txt fail.txt
+          grep -qx "exit=0" exit.txt
+
+  sum:
+    needs: share
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: shares }
+      - name: the census, added up
+        run: |
+          {
+            echo "## census of ${GITHUB_SHA::8} without share-00"
+            echo '```'
+            for d in shares/share-*; do printf '%-9s %s\n' "$(basename $d)" "$(cat $d/results.txt 2>/dev/null || echo 'NO RESULT')"; done
+            echo
+            echo "red cases:"
+            cat shares/share-*/fail.txt 2>/dev/null | sort
+            echo
+            echo "registers and other files a share changed:"
+            cat shares/share-*/status.txt 2>/dev/null | sort -u
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

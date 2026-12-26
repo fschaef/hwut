@@ -1,0 +1,8 @@
+#  Written by 'adm/census-shares.py 19'; share 12 of 20. Not edited by hand.
+#  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
+services/TEST/
+test-book-defects-5.sh
+test-face-records.py
+test-platform-console.py
+test-preferences.py
+test-run-disk.sh
