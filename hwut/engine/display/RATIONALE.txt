@@ -1176,3 +1176,23 @@ DECISION  Ruled 2026-12-15 (intend/53 V-28): a fourth region, 'untested',
           on magenta; '.hwut.conf' colours 'ground-untested'). The closing
           marker wears it where it is the last region.
 COST      Every page drawing a bar with untested cases moved.
+
+D-49  WHOSE FAILURE IT IS: A CLASS PER TOKEN                     (2026-12-26)
+PROBLEM   intend/80. A token's category says where the fault lies; nothing
+          said who answers for it. The run kept its own set of the tokens
+          it never books ('PROVISION_SET', 'orchestrator/run/
+          orchestrate.py'), and "not booked" is said in seven modules.
+DECISION  'E_FailureClass': TEST (booked, exit 1), PROVISION (the bench's:
+          skipped, not booked, a NOTE, exit 4), CONFIGURATION (refused,
+          exit 2). 'class_of(token)' answers for every token; a token
+          nobody classed is the test's -- booked, never dropped.
+          THE TABLE IS MAIN AS IT IS (F-1 of intend/80, an invisible
+          step): three tokens are the bench's -- 'interpreter-not-found',
+          'disk-short', 'tool-not-provided' --, sixty the test's, none the
+          configuration's. The page 'test-failure.py classes' holds the
+          class 'provision' to the run's 'PROVISION_SET'.
+COST      Two places say the same until the run reads the table: the page
+          is the guard. The run was not touched in this cut (agent 63
+          works in it).
+NOT YET   The run deriving what it books from 'class_of'; the tokens that
+          the rulings may move (intend/80 o-5, o-6).

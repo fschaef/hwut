@@ -6,6 +6,7 @@
 #         brief   { requirements: ["engine.display.failure_table"] }
 #         explain { requirements: ["engine.display.failure_table"] }
 #         total   { requirements: ["engine.display.failure_table"] }
+#         classes { requirements: ["engine.display.failure_table"] }
 #     }
 #     interactive: true
 # }
@@ -26,13 +27,21 @@ THE FAILURE TABLE (display D-34), 'engine/display/failure.py'.
                write ('E_TestRunResult' but 'ok'); every member of
                'E_Failure' has its brief line and its Failure; the
                table is frozen.
+    classes    WHOSE FAILURE IT IS (D-49, intend/80): every token has one
+               class -- the test's, the bench's ('provision'), the
+               configuration's --, shown whole. The tokens of the class
+               'provision' are exactly the ones the run never books
+               ('PROVISION_SET' of 'orchestrator/run/orchestrate.py'): two
+               places, held to one another here until the run reads the
+               table.
 ______________________________________________________________________________
 """
 import sys
 from config import HwutRunner                                # noqa: F401
 
 from hwut.engine.display.failure import (E_Failure, E_FailureCategory,
-                                           HEAL_OPENER_STR,
+                                           E_FailureClass, HEAL_OPENER_STR,
+                                           class_of, token_set_of,
                                            failure_db, failure_of)
 from hwut.engine.display.failure import _brief_failure_db
 from hwut.engine.display.word import reason_word, phrase
@@ -120,10 +129,34 @@ def test_total():
     _verdict(ok, "one entry per reason, and none missing.")
 
 
+def test_classes():
+    from hwut.engine.orchestrator.run.orchestrate import PROVISION_SET
+    for failure_class in E_FailureClass:
+        token_list = sorted(token_set_of(failure_class))
+        print("%s: %i" % (failure_class.value, len(token_list)))
+        #  The test's are every other token: 'brief' lists them all.
+        if failure_class is not E_FailureClass.TEST:
+            for token in token_list:
+                print("    %-26s %s" % (token, failure_of(token).category.value))
+    classed_n = sum(len(token_set_of(c)) for c in E_FailureClass)
+    ok = _check([
+        (classed_n == len(E_Failure),
+         "every failure has exactly one class"),
+        (token_set_of(E_FailureClass.PROVISION) == set(PROVISION_SET),
+         "the class 'provision' is what the run never books"),
+        (class_of("ok") is None and class_of(None) is None,
+         "no failure, no class"),
+        (class_of("a-token-of-tomorrow") is E_FailureClass.TEST,
+         "a token nobody classed is the test's: booked, never dropped"),
+    ])
+    _verdict(ok, "one table says whose failure it is.")
+
+
 if __name__ == "__main__":
     HwutRunner(sys.argv,
                "The failure table: one entry per reason a case fails;", {
         "brief":   test_brief,
         "explain": test_explain,
         "total":   test_total,
+        "classes": test_classes,
     }).run()

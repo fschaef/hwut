@@ -122,6 +122,66 @@ class E_FailureCategory(Enum):
     ENVIRONMENT = "environment"
 
 
+class E_FailureClass(Enum):
+    """WHOSE FAILURE IT IS (display D-49, intend/80): the answer to "does
+    the outcome say something about the software at this revision?".
+
+        TEST           yes: a verdict. Booked '[FAIL]'; the run ends 1.
+        PROVISION      no: the bench did not provide -- toolbox, host or
+                       tool. The case is skipped, NOT booked, one NOTE
+                       says who owes what; the run ends 4.
+        CONFIGURATION  no: the files contradict each other or themselves.
+                       REFUSED before anything runs; the run ends 2.
+
+    A category ('E_FailureCategory') says WHERE the fault lies, for a
+    reader; the class says WHO ANSWERS for it, for the book.
+    """
+    TEST          = "test"
+    PROVISION     = "provision"
+    CONFIGURATION = "configuration"
+
+
+#  THE TOKENS THAT ARE NOT THE TEST'S, AS MAIN TREATS THEM (D-49). Every
+#  token that does not stand here is the test's: an error of a case is a
+#  failure of the test (ruled 2026-10-23) unless a ruling says otherwise.
+#
+#      interpreter-not-found   ruled 2026-12-08 (run O-43)
+#      disk-short              ruled 2026-12-09
+#      tool-not-provided       ruled 2026-12-10 (run O-55)
+#
+#  NO TOKEN IS OF THE CLASS 'CONFIGURATION' today: what is refused before
+#  a run never becomes a case's report.
+_NOT_THE_TESTS_DB = {
+    E_Failure.INTERPRETER_NOT_FOUND: E_FailureClass.PROVISION,
+    E_Failure.DISK_SHORT:            E_FailureClass.PROVISION,
+    E_Failure.TOOL_NOT_PROVIDED:     E_FailureClass.PROVISION,
+}
+
+
+def class_of(token):
+    """
+    RETURN: E_FailureClass, whose failure the wire token 'token' names:
+            PROVISION or CONFIGURATION where '_NOT_THE_TESTS_DB' says so;
+            TEST for every other token of 'E_Failure' -- and for a token
+            the table does not carry: what nobody classed is booked, never
+            dropped.
+            None, where the token names no failure ('ok', empty, None).
+    """
+    if not token or token == "ok": return None
+    try:               failure_id = E_Failure(token)
+    except ValueError: return E_FailureClass.TEST
+    return _NOT_THE_TESTS_DB.get(failure_id, E_FailureClass.TEST)
+
+
+def token_set_of(failure_class):
+    """
+    RETURN: frozenset[str], the wire tokens of 'E_Failure' whose class is
+            'failure_class'.
+    """
+    return frozenset(failure_id.value for failure_id in E_Failure
+                     if class_of(failure_id.value) is failure_class)
+
+
 #  THE HEADING A CATEGORY STANDS UNDER (D-35), in HINTS and in
 #  'hwut.help': the name, and the state in telegraphic words -- never a
 #  sentence (RULED 2026-10-02).
