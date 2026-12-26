@@ -52,7 +52,8 @@ from ..plan.bubble                 import (NOT_RUN, RUN, case_candidate_set,
 from ..plan.toolbox                import defined_of
 from ..exploration.tree_explorer   import root_conf_directory
 from ..plan.place                  import CNoPlaceText
-from .case_place                   import CCasePlaces
+from .case_place                   import (CCasePlaces, lacking_text,
+                                           needed_db_of)
 from .host_part                    import CHostPart, host_part_tuple
 from ..plan.share                  import share_tuple_of
 from ...platforms                  import E_PlatformStage
@@ -681,301 +682,410 @@ class CTreeScheduler:
     async def _run(self, tree_plan, queue):
         """RETURN: None. 'run' without its last word on the platforms."""
         self.queue = queue
-        def emit(kind, **field_db):
-            queue.put_nowait(event(kind, self.clock(), **field_db))
+        await CTreeRun(self, tree_plan, queue).run()
 
-        _announced(tree_plan, emit)
-        #  THE PARTS OF THE REMOTE HOSTS run beside the near plan, each
-        #  by its daemon; their cases end in this stream, booked here
-        #  (spec/50 s.9; U-62, U-37).
-        host_task_list = [asyncio.ensure_future(
-                              CHostPart(part, tree_plan, emit,
-                                        self.queue.put_nowait).run(self.argv))
-                          for part in tree_plan.host_part_tuple]
 
-        root = tree_plan.root
-        plan = run_plan_of(
-                   tree_plan, self.strategy,
-                   lambda directory: duration_db_of(os.path.normpath(
-                                         os.path.join(root, directory))))
-        node_db = {}
-        for node in plan:
-            node_db.setdefault(node.directory, []).append(node)
-        unit_db = {entry.directory:
-                       CDirectoryWork(root, entry, self.dispatcher_factory,
-                                      tuple(node_db.get(entry.directory,
-                                                        ())))
-                   for entry in tree_plan}
-        ended_list = []                 # units whose last task ended
+class CTreeRun:
+    """ONE RUN OF A TREE PLAN, by the CTreeScheduler 'owner': what the run
+    knows while it goes -- the work of its directories, its platforms and
+    those that broke, what could not be provided for, the task that ended
+    it -- and what it says at its end. Its report stream goes into 'queue'.
 
-        def begun(unit):
-            """RETURN: bool, True where the unit's door opened."""
-            #  ITS BEGINNING MAY ALREADY SKIP CASES (a tool missing, O-55):
-            #  the platform's NOTE must hear of them.
-            unit.provision_note = provision_note
-            try:
-                unit.begin(emit)
-                return True
-            except Exception as error:                  # noqa: BLE001
-                #  A HELD LOCK, A RAISING FACTORY: the directory is
-                #  bad, the tree runs on (the old '_guarded').
-                unit.broke(error)
-                unit._released()
-                emit("dir-done", directory=unit.directory,
-                     good=False, fail_db={})
-                unit.done = CDirDone(False, 0)
-                return False
+    WHO CALLS WHAT: 'run' walks the run from its announcement to
+    'tree-done'. The workflow scheduler ('live') calls 'dispatcher_of',
+    'notify', 'broke' and 'settle' while it runs the plan; a directory's work
+    (CDirectoryWork) calls back 'skipped_f' and 'provision_note'.
+    """
 
-        #  THE PLATFORMS' STEPS (spec/50 section 4) serve the tree: their
-        #  dispatcher is ready-made; a step that fails is said -- its
-        #  tasks end UNSUPPORTED, each naming it.
-        platform_db = {platform.name: platform
-                       for platform in tree_plan.platform_tuple}
-        step_dispatcher = PlatformStepDispatcher(
-            platform_db, lambda line: emit("warning", text=line))
-
-        def step_notify(kind, node, state=None, cause=None, record=None):
-            """RETURN: None. A step that ended BAD: a CHECK, SETUP or
-            LAUNCH leaves its platform's cases skipped, unbooked (ruled
-            2026-12-08 (a), like NOT FUNCTIONAL; CHECK ruled 2026-12-11,
-            run O-59) -- said with their count at the run's end; any
-            other step (SHUTDOWN) said at once; so is a SETUP that did
-            its work with what stood before (NOT RENEWED).
-            Each is the console's NOTE after RESULTS (spec/50 s.6)."""
-            noted_f = record is not None and record.good_f \
-                      and record.report is not None
-            if kind != "ended" or not (state is E_TaskState.ENDED_BAD
-                                       or noted_f): return
-            failure = (record.report if record else None) or "FAILED"
-            remedy  = (record.detail if record else None) \
-                      or "no reason given"
-            log     = record.log if record else None
-            if not noted_f and node.kind in (E_TaskKind.CHECK, E_TaskKind.SETUP,
-                                             E_TaskKind.LAUNCH):
-                broken_db.setdefault(node.platform,
-                                     [remedy, 0, failure,
-                                      node.kind.name.lower(), log])
-                return
-            extra = {} if log is None else {"log": log}
-            emit("platform-failed",
-                 step=node.kind.name.lower(), failure=failure,
-                 **_told(platform_db, node.platform, remedy), **extra)
-
+    def __init__(self, owner, tree_plan, queue):
+        self.owner     = owner
+        self.tree_plan = tree_plan
+        self.queue     = queue
+        self.plan            = None  # the run plan
+        self.unit_db         = {}    # directory -> CDirectoryWork
+        self.ended_list      = []    # units whose last task ended
+        self.platform_db     = {}    # name -> Platform
+        self.step_dispatcher = None  # the platforms' steps'
         #  A PLATFORM NO LONGER FUNCTIONAL (spec/50 section 6; ruled
         #  2026-12-08 (b)): asked where one of its cases failed; gone, the
         #  cases still waiting on it are withdrawn, those still running
         #  end unbooked -- SKIPPED, no entry in the book -- and one NOTE
         #  after RESULTS counts them.
         #  platform -> [remedy, skip n, failure, step, log]
-        broken_db = {}
+        self.broken_db    = {}
         #  toolbox -> {(report, tool's detail): [skip n, first detail]} (O-43)
-        provision_db = {}
-
-        def provision_note(node, report, detail, platform=None):
-            """RETURN: None. A case (or a deploy) the platform could not
-            provide for, counted under its platform and report; a TEST
-            alone counts as a skipped case. 'node' None: a case refused
-            before the plan, its platform named by 'platform'."""
-            name  = platform if platform is not None \
-                    else getattr(node, "platform", None) or "local"
-            entry = provision_db.setdefault(name, {}) \
-                                .setdefault(_provision_key(report, detail),
-                                            [0, detail])
-            if entry[1] is None: entry[1] = detail
-            if node is None or node.kind is E_TaskKind.TEST: entry[0] += 1
-        live      = []                       # the workflow scheduler
+        self.provision_db = {}
+        self.live         = None     # the workflow scheduler
         #  THE RUN ENDED AT ITS FIRST FAILURE ('--abort-on-first-fail',
         #  ruled 2026-12-16; run O-70): the task that failed, and the
         #  cases stopped or never started since.
-        abort_db  = {"by": None, "skip_n": 0}
+        self.abort_db     = {"by": None, "skip_n": 0}
 
-        def aborted(node):
-            """RETURN: None. 'node' ended FAILED and the run is to end at
-            its first failure: said once, where it happens; what runs is
-            told to stop, what waits is withdrawn -- but a platform's
-            SHUTDOWN, which still tidies up."""
-            if not self.abort_on_fail_f or abort_db["by"] is not None:
-                return
-            abort_db["by"] = node.name()
-            running_n = live[0].abort(
-                keep=lambda target: target.kind is E_TaskKind.SHUTDOWN)
-            emit("warning",
-                 text="NOTE: '--abort-on-first-fail': '%s' in '%s' failed "
-                      "-- the run ends here; %s."
-                      % (node.name(), node.directory,
-                         "nothing else was running" if running_n == 0
-                         else "trying to stop %i running task(s) and "
-                              "their processes" % running_n))
+    def emit(self, kind, **field_db):
+        """RETURN: None. The event 'kind' with its fields, at the owner's
+        clock, is in the stream."""
+        self.queue.put_nowait(event(kind, self.owner.clock(), **field_db))
 
-        def skipped_f(node, cause=None):
-            """RETURN: bool, True where the task 'node' is to end
-            skipped, unbooked -- its platform broken, or the step that
-            left it unsupported a broken platform's -- counted then
-            (a TEST alone counts)."""
-            name = next((n for n in node.unit_tuple if n in broken_db),
-                        node.platform)
-            if name not in broken_db and isinstance(cause, str):
-                name = platform_db.get(plan.node(cause).platform) \
-                       and plan.node(cause).platform
-            gone = broken_db.get(name)
-            if gone is None: return False
-            if node.kind is E_TaskKind.TEST: gone[1] += 1
-            return True
-
-        def probed(node, state):
-            if node.kind is not E_TaskKind.TEST \
-               or state is not E_TaskState.ENDED_BAD: return
-            for name in node.unit_tuple: probed_unit(name)
-
-        def probed_unit(name):
-            """RETURN: None. The launched tool 'name' is asked whether it
-            stands still; where it does not, what waits for it is
-            withdrawn."""
-            platform = platform_db.get(name)
-            if platform is None or name in broken_db \
-               or platform.stage is not E_PlatformStage.ACTIVE: return
-            alive = platform.functional()
-            if alive.good_f: return
-            broken_db[name] = [alive.remedy, 0, alive.failure.value,
-                               "active", None]
-            launch = CTask.step(E_TaskKind.LAUNCH, name, 1).key()
-            live[0].withdraw_supported(
-                launch, keep=lambda target: target.kind is E_TaskKind.SHUTDOWN)
-
-        def dispatcher_of(node):
-            if node.kind in PLATFORM_STEP_KIND_SET: return step_dispatcher
-            unit = unit_db[node.directory]
-            if unit.broken_f: return None
-            if not unit.begun_f and not begun(unit): return None
-            return unit.dispatcher_of(node)
-
-        def notify(kind, node, **field_db):
-            if node.kind in PLATFORM_STEP_KIND_SET:
-                step_notify(kind, node, **field_db)
-                return
-            unit = unit_db[node.directory]
-            #  A TASK ENDED BEFORE ITS DIRECTORY'S FIRST TASK STARTED: left
-            #  unsupported by a platform's step, which serves the tree
-            #  (spec/50 section 4). The directory begins now, to say it.
-            #  MEASURED (2026-12-08): 'emit' was None, the run raised, the
-            #  face waited for ever.
-            if abort_db["by"] is not None and kind == "withdrawn" \
-               and not unit.begun_f and unit.done is None:
-                #  THE RUN ENDED BEFORE THIS DIRECTORY BEGAN: it does not
-                #  begin now to say nothing -- its cases are counted.
-                if node.kind is E_TaskKind.TEST: abort_db["skip_n"] += 1
-                unit.open_n -= 1
-                if unit.open_n == 0: unit.done = CDirDone(True, 0)
-                return
-            #  '.done': the door never opened.
-            if unit.done is not None \
-               or not unit.begun_f and not begun(unit): return
-            unit.skip_f = skipped_f
-            unit.cause_kind_of = lambda cause: plan.node(cause).kind
-            unit.node_of       = plan.node
-            unit.provision_note = provision_note
-            unit.lenient_set   = self.lenient_set
-            unit.abort_f = abort_db["by"] is not None
-            if kind == "withdrawn" and node.kind is E_TaskKind.TEST:
-                skipped_f(node)                  # counted where withdrawn
-                abort_db["skip_n"] += unit.abort_f
-            #  THE PLATFORM IS ASKED BEFORE THE CASE IS SAID OR BOOKED
-            #  (intend/56 o-1, ruled 2026-12-16 (b2); run O-69): the case
-            #  that shows the loss is the platform's too. MEASURED before:
-            #  asked after, that case stood red in the book.
-            if kind == "ended": probed(node, field_db.get("state"))
-            if unit.notify(kind, node, **field_db): aborted(node)
-            if unit.open_n == 0: ended_list.append(unit)
-
-        def broke(node, error):
-            if node.kind in PLATFORM_STEP_KIND_SET:
-                emit("fault", directory=".",
-                     text="platform '%s': %s raised: %s"
-                          % (node.platform, node.name(), error))
-                return
-            unit_db[node.directory].broke(error)
-
-        async def settle():
-            while ended_list:
-                unit = ended_list.pop(0)
-                if unit.done is None: await unit.end()
-
+    async def run(self):
+        """RETURN: None. The run plan of the tree plan was run under the
+        owner's budget; 'tree-done' and the closing None are in the
+        stream."""
+        tree_plan, owner = self.tree_plan, self.owner
+        _announced(tree_plan, self.emit)
+        #  THE PARTS OF THE REMOTE HOSTS run beside the near plan, each
+        #  by its daemon; their cases end in this stream, booked here
+        #  (spec/50 s.9; U-62, U-37).
+        host_task_list = [asyncio.ensure_future(
+                              CHostPart(part, tree_plan, self.emit,
+                                        self.queue.put_nowait).run(owner.argv))
+                          for part in tree_plan.host_part_tuple]
+        self._planned()
         #  A DIRECTORY WITH NOTHING TO RUN (every case refused, [MISDEP],
         #  an empty selection) reports before the first task starts, in
         #  the tree's order (spec/49 C-12).
         for entry in tree_plan:
-            unit = unit_db[entry.directory]
+            unit = self.unit_db[entry.directory]
             if unit.runnable_f(): continue
-            if begun(unit): await unit.end()
+            if self.begun(unit): await unit.end()
 
-        scheduler = CWorkflowScheduler(dispatcher_of,
-                                       budget   = CBudget(self.worker_max_n),
-                                       notify   = notify,
-                                       settle   = settle,
-                                       broke    = broke,
+        self.live = CWorkflowScheduler(self.dispatcher_of,
+                                       budget   = CBudget(owner.worker_max_n),
+                                       notify   = self.notify,
+                                       settle   = self.settle,
+                                       broke    = self.broke,
                                        tool_jobs = tool_jobs_of(
-                                           _limit_db(tree_plan), plan))
-        live.append(scheduler)
-        await scheduler.run(plan)
-        await settle()
-        host_done_list = list(await asyncio.gather(*host_task_list))
-        done_list = [unit_db[entry.directory].done for entry in tree_plan]
+                                           _limit_db(tree_plan), self.plan))
+        await self.live.run(self.plan)
+        await self.settle()
+        self._ended(list(await asyncio.gather(*host_task_list)))
+        self.queue.put_nowait(None)
+
+    def _planned(self):
+        """RETURN: None. The run plan stands, the work of every directory
+        with its tasks, and the platforms with the dispatcher of their
+        steps."""
+        tree_plan, root = self.tree_plan, self.tree_plan.root
+        self.plan = run_plan_of(
+                        tree_plan, self.owner.strategy,
+                        lambda directory: duration_db_of(os.path.normpath(
+                                              os.path.join(root, directory))))
+        node_db = {}
+        for node in self.plan:
+            node_db.setdefault(node.directory, []).append(node)
+        self.unit_db = {entry.directory:
+                            CDirectoryWork(root, entry,
+                                           self.owner.dispatcher_factory,
+                                           tuple(node_db.get(entry.directory,
+                                                             ())))
+                        for entry in tree_plan}
+        #  THE PLATFORMS' STEPS (spec/50 section 4) serve the tree: their
+        #  dispatcher is ready-made; a step that fails is said -- its
+        #  tasks end UNSUPPORTED, each naming it.
+        self.platform_db = {platform.name: platform
+                            for platform in tree_plan.platform_tuple}
+        self.step_dispatcher = PlatformStepDispatcher(
+            self.platform_db, lambda line: self.emit("warning", text=line))
+
+    def begun(self, unit):
+        """RETURN: bool, True where the unit's door opened."""
+        #  ITS BEGINNING MAY ALREADY SKIP CASES (a tool missing, O-55):
+        #  the platform's NOTE must hear of them.
+        unit.provision_note = self.provision_note
+        try:
+            unit.begin(self.emit)
+            return True
+        except Exception as error:                  # noqa: BLE001
+            #  A HELD LOCK, A RAISING FACTORY: the directory is
+            #  bad, the tree runs on (the old '_guarded').
+            unit.broke(error)
+            unit._released()
+            self.emit("dir-done", directory=unit.directory,
+                      good=False, fail_db={})
+            unit.done = CDirDone(False, 0)
+            return False
+
+    def step_notify(self, kind, node, state=None, cause=None, record=None):
+        """RETURN: None. A step that ended BAD: a CHECK, SETUP or
+        LAUNCH leaves its platform's cases skipped, unbooked (ruled
+        2026-12-08 (a), like NOT FUNCTIONAL; CHECK ruled 2026-12-11,
+        run O-59) -- said with their count at the run's end; any
+        other step (SHUTDOWN) said at once; so is a SETUP that did
+        its work with what stood before (NOT RENEWED).
+        Each is the console's NOTE after RESULTS (spec/50 s.6)."""
+        noted_f = record is not None and record.good_f \
+                  and record.report is not None
+        if kind != "ended" or not (state is E_TaskState.ENDED_BAD
+                                   or noted_f): return
+        failure, remedy, log = _step_said(record)
+        if not noted_f and node.kind in (E_TaskKind.CHECK, E_TaskKind.SETUP,
+                                         E_TaskKind.LAUNCH):
+            self.broken_db.setdefault(node.platform,
+                                      [remedy, 0, failure,
+                                       node.kind.name.lower(), log])
+            return
+        extra = {} if log is None else {"log": log}
+        self.emit("platform-failed",
+                  step=node.kind.name.lower(), failure=failure,
+                  **_told(self.platform_db, node.platform, remedy), **extra)
+
+    def provision_note(self, node, report, detail, platform=None):
+        """RETURN: None. A case (or a deploy) the platform could not
+        provide for, counted under its platform and report; a TEST
+        alone counts as a skipped case. 'node' None: a case refused
+        before the plan, its platform named by 'platform'."""
+        name  = platform if platform is not None \
+                else getattr(node, "platform", None) or "local"
+        entry = self.provision_db.setdefault(name, {}) \
+                                 .setdefault(_provision_key(report, detail),
+                                             [0, detail])
+        if entry[1] is None: entry[1] = detail
+        if node is None or node.kind is E_TaskKind.TEST: entry[0] += 1
+
+    def aborted(self, node):
+        """RETURN: None. 'node' ended FAILED and the run is to end at
+        its first failure: said once, where it happens; what runs is
+        told to stop, what waits is withdrawn -- but a platform's
+        SHUTDOWN, which still tidies up."""
+        if not self.owner.abort_on_fail_f or self.abort_db["by"] is not None:
+            return
+        self.abort_db["by"] = node.name()
+        running_n = self.live.abort(
+            keep=lambda target: target.kind is E_TaskKind.SHUTDOWN)
+        self.emit("warning",
+                  text="NOTE: '--abort-on-first-fail': '%s' in '%s' failed "
+                       "-- the run ends here; %s."
+                       % (node.name(), node.directory,
+                          "nothing else was running" if running_n == 0
+                          else "trying to stop %i running task(s) and "
+                               "their processes" % running_n))
+
+    def skipped_f(self, node, cause=None):
+        """RETURN: bool, True where the task 'node' is to end
+        skipped, unbooked -- its platform broken, or the step that
+        left it unsupported a broken platform's -- counted then
+        (a TEST alone counts)."""
+        name = next((n for n in node.unit_tuple if n in self.broken_db),
+                    node.platform)
+        if name not in self.broken_db and isinstance(cause, str):
+            name = self.platform_db.get(self.plan.node(cause).platform) \
+                   and self.plan.node(cause).platform
+        gone = self.broken_db.get(name)
+        if gone is None: return False
+        if node.kind is E_TaskKind.TEST: gone[1] += 1
+        return True
+
+    def probed(self, node, field_db):
+        """
+        RETURN: dict, what the directory is to hear of the task 'node' that
+                ended: 'field_db' as it came -- or, where a TEST ended bad
+                and a tool that it took from a launched tool does not answer
+                there, its record saying so: 'tool-not-provided', the
+                platform's failure and not the test's.
+
+        THE ERROR CHECKER (spec/63 D-61): nothing is asked of a launched
+        tool before a case of it ends red. Then the holder is asked, and the
+        tools that this case took from it. A case that did not run -- its
+        record says that the platform did not provide for it -- asks
+        nothing.
+        """
+        record = field_db.get("record")
+        if node.kind is not E_TaskKind.TEST \
+           or field_db.get("state") is not E_TaskState.ENDED_BAD \
+           or getattr(record, "report", None) in PROVISION_SET:
+            return field_db
+        entry     = self.unit_db[node.directory].entry
+        needed_db = needed_db_of(entry, node.file, node.choice)
+        for name in node.unit_tuple:
+            self.probed_unit(name, needed_db.get(name, ()))
+        text = lacking_text(entry, node.file, node.choice)
+        if text is None: return field_db
+        if record is None: record = CRecord(name=node.name(), good_f=False)
+        return dict(field_db, record=replace(record,
+                                             report="tool-not-provided",
+                                             detail=text))
+
+    def probed_unit(self, name, needed=()):
+        """RETURN: None. The launched tool 'name' is asked whether it
+        stands still, and for the tools 'needed' that a failed case took
+        from it; where it does not stand, what waits for it is withdrawn."""
+        platform = self.platform_db.get(name)
+        if platform is None or name in self.broken_db \
+           or platform.stage is not E_PlatformStage.ACTIVE: return
+        alive = platform.functional(needed=needed)
+        if alive.good_f: return
+        self.broken_db[name] = [alive.remedy, 0, alive.failure.value,
+                                "active", None]
+        launch = CTask.step(E_TaskKind.LAUNCH, name, 1).key()
+        self.live.withdraw_supported(
+            launch, keep=lambda target: target.kind is E_TaskKind.SHUTDOWN)
+
+    def dispatcher_of(self, node):
+        """RETURN: the dispatcher that runs the task 'node'; None, where
+        its directory is broken or its door did not open."""
+        if node.kind in PLATFORM_STEP_KIND_SET: return self.step_dispatcher
+        unit = self.unit_db[node.directory]
+        if unit.broken_f: return None
+        if not unit.begun_f and not self.begun(unit): return None
+        return unit.dispatcher_of(node)
+
+    def notify(self, kind, node, **field_db):
+        """RETURN: None. What the workflow scheduler says of the task
+        'node' ('started', 'ended', 'withdrawn', ...) has reached who
+        reports it: the platforms' steps, or the work of its directory."""
+        if node.kind in PLATFORM_STEP_KIND_SET:
+            self.step_notify(kind, node, **field_db)
+            return
+        unit = self.unit_db[node.directory]
+        #  A TASK ENDED BEFORE ITS DIRECTORY'S FIRST TASK STARTED: left
+        #  unsupported by a platform's step, which serves the tree
+        #  (spec/50 section 4). The directory begins now, to say it.
+        #  MEASURED (2026-12-08): 'emit' was None, the run raised, the
+        #  face waited for ever.
+        if self._unbegun_withdrawn_f(kind, unit):
+            #  THE RUN ENDED BEFORE THIS DIRECTORY BEGAN: it does not
+            #  begin now to say nothing -- its cases are counted.
+            if node.kind is E_TaskKind.TEST: self.abort_db["skip_n"] += 1
+            unit.open_n -= 1
+            if unit.open_n == 0: unit.done = CDirDone(True, 0)
+            return
+        #  '.done': the door never opened.
+        if unit.done is not None \
+           or not unit.begun_f and not self.begun(unit): return
+        self._lent(unit)
+        if kind == "withdrawn" and node.kind is E_TaskKind.TEST:
+            self.skipped_f(node)                 # counted where withdrawn
+            self.abort_db["skip_n"] += unit.abort_f
+        #  THE PLATFORM IS ASKED BEFORE THE CASE IS SAID OR BOOKED
+        #  (intend/56 o-1, ruled 2026-12-16 (b2); run O-69): the case
+        #  that shows the loss is the platform's too. MEASURED before:
+        #  asked after, that case stood red in the book.
+        if kind == "ended": field_db = self.probed(node, field_db)
+        if unit.notify(kind, node, **field_db): self.aborted(node)
+        if unit.open_n == 0: self.ended_list.append(unit)
+
+    def _unbegun_withdrawn_f(self, kind, unit):
+        """RETURN: bool, True where the run was ended at its first failure
+        and a task is withdrawn from the directory 'unit' that never
+        began."""
+        return self.abort_db["by"] is not None and kind == "withdrawn" \
+               and not unit.begun_f and unit.done is None
+
+    def _lent(self, unit):
+        """RETURN: None. The work of a directory, 'unit', holds what it
+        asks of the run while it reports a task."""
+        unit.skip_f         = self.skipped_f
+        unit.cause_kind_of  = lambda cause: self.plan.node(cause).kind
+        unit.node_of        = self.plan.node
+        unit.provision_note = self.provision_note
+        unit.lenient_set    = self.owner.lenient_set
+        unit.abort_f        = self.abort_db["by"] is not None
+
+    def broke(self, node, error):
+        """RETURN: None. That the task 'node' raised 'error' is said: of
+        a platform's step as a fault, else by its directory."""
+        if node.kind in PLATFORM_STEP_KIND_SET:
+            self.emit("fault", directory=".",
+                      text="platform '%s': %s raised: %s"
+                           % (node.platform, node.name(), error))
+            return
+        self.unit_db[node.directory].broke(error)
+
+    async def settle(self):
+        """RETURN: None. Every directory whose last task ended has said
+        its end."""
+        while self.ended_list:
+            unit = self.ended_list.pop(0)
+            if unit.done is None: await unit.end()
+
+    def _ended(self, host_done_list):
+        """RETURN: None. What the run says at its end: the directories that
+        are gone, the platforms' NOTEs, and 'tree-done' with its counts.
+        'host_done_list': per other host (good, fail n, skip n)."""
+        tree_plan = self.tree_plan
+        done_list = [self.unit_db[entry.directory].done
+                     for entry in tree_plan]
         assert all(done is not None for done in done_list), \
                "directories without an end: %s" \
                % [entry.directory for entry in tree_plan
-                  if unit_db[entry.directory].done is None]
-
-        #  A DIRECTORY THE ROSTER RECORDS AND THE DISK DOES NOT HOLD
-        #  FAILS (CR-2, ruled 2026-11-20): one case, terminal, after the
-        #  directories that ran -- a run must not stay green while tests
-        #  disappear.
-        for directory in tree_plan.gone_tuple:
-            emit("dir-begun", directory=directory, task_n=1)
-            emit("run-ended", directory=directory, task=GONE_NODE_NAME,
-                 task_kind="TEST", good=False, verdict="directory-gone")
-            emit("dir-done", directory=directory, good=False,
-                 fail_db={GONE_NODE_NAME: "directory-gone"})
+                  if self.unit_db[entry.directory].done is None]
+        self._gone_said()
         good_f = not tree_plan.fault_tuple and not tree_plan.gone_tuple \
                  and all(done.good_f for done in done_list) \
                  and all(good for good, _, _ in host_done_list)
         fail_n = sum(done.fail_n for done in done_list) \
                  + len(tree_plan.gone_tuple) \
                  + sum(fail for _, fail, _ in host_done_list)
-        #  'meta_n' AND 'skip_n' ARE OPTIONAL AND ABSENT WHEN ZERO: a receiver that
-        #  does not know the field never meets it unless the run had
-        #  something to say.
-        for name, (remedy, skip_n, failure, step, log) in broken_db.items():
+        self._platform_notes_said()
+        self.emit("tree-done", good=good_f, fail_n=fail_n,
+                  **self._count_db(host_done_list))
+
+    def _gone_said(self):
+        """RETURN: None. Every directory that the roster records and the
+        disk does not hold is said: begun, one case failed, done."""
+        #  A DIRECTORY THE ROSTER RECORDS AND THE DISK DOES NOT HOLD
+        #  FAILS (CR-2, ruled 2026-11-20): one case, terminal, after the
+        #  directories that ran -- a run must not stay green while tests
+        #  disappear.
+        for directory in self.tree_plan.gone_tuple:
+            self.emit("dir-begun", directory=directory, task_n=1)
+            self.emit("run-ended", directory=directory, task=GONE_NODE_NAME,
+                      task_kind="TEST", good=False, verdict="directory-gone")
+            self.emit("dir-done", directory=directory, good=False,
+                      fail_db={GONE_NODE_NAME: "directory-gone"})
+
+    def _platform_notes_said(self):
+        """RETURN: None. One 'platform-failed' per platform that broke, with
+        the count of its cases, and per kind of what a toolbox could not
+        provide."""
+        for name, (remedy, skip_n, failure, step, log) \
+                in self.broken_db.items():
             extra = {} if log is None else {"log": log}
-            emit("platform-failed", step=step, failure=failure,
-                 **_told(platform_db, name,
-                         "%s; %i case(s) skipped, not booked"
-                         % (remedy, skip_n)), **extra)
-        for name, report_db in provision_db.items():
+            self.emit("platform-failed", step=step, failure=failure,
+                      **_told(self.platform_db, name,
+                              "%s; %i case(s) skipped, not booked"
+                              % (remedy, skip_n)), **extra)
+        for name, report_db in self.provision_db.items():
             for (report, _), (skip_n, detail) in report_db.items():
                 failure, what = PROVISION_SET[report]
-                emit("platform-failed", step="provide", failure=failure,
-                     **_told(platform_db, name,
-                             _provision_text(name, what, detail, skip_n)))
-        provision_n = sum(entry[0] for report_db in provision_db.values()
+                self.emit("platform-failed", step="provide", failure=failure,
+                          **_told(self.platform_db, name,
+                                  _provision_text(name, what, detail,
+                                                  skip_n)))
+
+    def _count_db(self, host_done_list):
+        """RETURN: dict, the counts of 'tree-done' beside 'fail_n'."""
+        tree_plan = self.tree_plan
+        provision_n = sum(entry[0] for report_db in self.provision_db.values()
                           for entry in report_db.values())
-        unrun_n = sum(unit.unrun_n for unit in unit_db.values())
+        unrun_n = sum(unit.unrun_n for unit in self.unit_db.values())
         #  WHAT THE WISH DID NOT WANT is counted where the whole tree is
         #  known: the daemon of another host has a part of it.
         wish_n = tree_plan.wish_skipped_n \
                  if bubble.PROBE_HERE == LOCAL_PLATFORM else 0
         skip_n = wish_n + unrun_n + provision_n \
                  + sum(skip for _, _, skip in host_done_list) \
-                 + sum(gone[1] for gone in broken_db.values()) \
-                 + abort_db["skip_n"]
+                 + sum(gone[1] for gone in self.broken_db.values()) \
+                 + self.abort_db["skip_n"]
+        #  'meta_n' AND 'skip_n' ARE OPTIONAL AND ABSENT WHEN ZERO: a receiver that
+        #  does not know the field never meets it unless the run had
+        #  something to say.
         extra = {}
-        if abort_db["by"] is not None:
-            extra["aborted_n"] = abort_db["skip_n"]
+        if self.abort_db["by"] is not None:
+            extra["aborted_n"] = self.abort_db["skip_n"]
         if unrun_n:                  extra["unrun_n"] = unrun_n
         if tree_plan.meta_hidden_n:  extra["meta_n"] = tree_plan.meta_hidden_n
         if skip_n:                   extra["skip_n"] = skip_n
         if tree_plan.not_run_n:      extra["not_run_n"] = tree_plan.not_run_n
-        emit("tree-done", good=good_f, fail_n=fail_n, **extra)
-        queue.put_nowait(None)
+        return extra
+
+
+def _step_said(record):
+    """RETURN: (str, str, str or None), what the record of a platform's step
+    says of it: its failure, the remedy, its log -- 'FAILED' and 'no reason
+    given', where there is no record or it does not say."""
+    failure = (record.report if record else None) or "FAILED"
+    remedy  = (record.detail if record else None) or "no reason given"
+    return failure, remedy, record.log if record else None
 
 
 def _announced(tree_plan, emit):

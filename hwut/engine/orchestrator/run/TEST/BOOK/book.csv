@@ -1,4 +1,4 @@
-# vut-register 5 generation:178 apps:20 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=11,9=17,11=5,13=12,14=8,15=3,16=1,17=11,18=5,19=2
+# vut-register 5 generation:180 apps:20 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=11,9=17,11=5,13=12,14=8,15=3,16=1,17=12,18=5,19=2
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -64,15 +64,16 @@ test-host_record.py;line;;19;0
 ;refused;;19;1
 test-launched-tool.py;build;;17;0
 ;by-hand;;17;10
-;elsewhere;;17;2
 ;failing;;17;6
 ;gone;;17;1
 ;held;;17;4
 ;here;;17;3
 ;noted;;17;8
 ;play;;17;7
+;red;;17;11
 ;silent;;17;5
 ;slow;;17;9
+;wrong-probe;;17;2
 test-orchestrator.py;broken;;2;0
 ;empty;;2;1
 ;frame;;2;2

@@ -19,9 +19,12 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
     launched_tool.py LaunchedTool: a tool of 'tools.conf' with scripts, with
                     'jobs' or with a '$( )' as probe -- a container that
                     holds others, a board -- for one run: its own probe,
-                    its scripts, then the probes of the held tools the run
-                    asks for ('lacking_db'); 'run_word()', what '%{run}'
-                    stands for
+                    its scripts. WHAT IT HOLDS IS ASKED WHERE A CASE ENDS RED
+                    ('functional'; spec/63 D-61), never at the launch; what
+                    does not answer then stands in 'lacking_db'. 'asked()'
+                    for who wants to know before ('hwut.play',
+                    'hwut.tools.probe'); 'run_word()', what '%{run}' stands
+                    for
     daemon_cache.py where a packed daemon comes from: the cache
                     <cache>/<version>/<system>/, PyPI's 'hwut-daemon'
     daemon_talk.py  DaemonTalk: the wire to a host's daemon, whatever
@@ -69,9 +72,19 @@ step's name says, its exit and last line the remedy.
     tool        check     its own 'probe', on its host
                 setup, launch, shutdown, teardown
                           the scripts of its entry in 'HWUT_ROOT/tools.conf',
-                          here, in the project's root; after the launch the
-                          probes of the held tools that the run asks for; the
-                          output of a failed one in 'TMP/platform-<name>.log'
+                          here, in the project's root; the output of a
+                          failed one in 'TMP/platform-<name>.log'
+                functional
+                          asked where a case that took a tool from it ended
+                          red, before the case is booked: its own probe, where
+                          that is a '$( )'; then the probes of the held tools
+                          that this case took. One that is silent while
+                          another held tool of the run answers: THE TOOL
+                          LACKS -- the case is the platform's, skipped, not
+                          booked, and so is every later case of that tool,
+                          without running. None answers: THE HOLDER IS GONE,
+                          NOT FUNCTIONAL. All answer: the failure is the
+                          test's
     host        check     it can be reached, as its kind reaches it (ssh: it
                           answers with hwut's key, its host key known)
                 setup     the packed daemon, sent where its sha256 differs, and

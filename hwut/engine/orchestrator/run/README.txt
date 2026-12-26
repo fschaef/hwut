@@ -52,6 +52,26 @@ of 'worker_max_n' jobs ('None' is no bound); frame scripts, builds, session
 launches and tests each take one job. 'tree-done' follows; one 'None'
 closes the queue.
 
+ONE RUN IS A CTreeRun: what the run knows while it goes -- the work of its
+directories, its platforms and those that broke, what could not be provided
+for, the task that ended it at its first failure -- and what it says at its
+end. The scheduler makes one per 'run' and keeps no state of a run itself.
+The workflow scheduler calls its 'dispatcher_of', 'notify', 'broke' and
+'settle'; a directory's work calls back 'skipped_f' and 'provision_note'.
+
+    CTreeRun(owner, tree_plan, queue)
+        .run()                announced, planned, run, 'tree-done', None
+        .notify(kind, node, ...)   a platform's step: 'step_notify'; else
+                              the directory's work hears it
+        .probed(node, fields) THE ERROR CHECKER (spec/63 D-61): a case that
+                              ended red asks the launched tools it used --
+                              the holder, and the tools it took from it. A
+                              tool that lacks makes the case the platform's:
+                              'tool-not-provided', skipped, not booked. A
+                              holder that is gone is NOT FUNCTIONAL: what
+                              waits for it is withdrawn. Nothing is asked of
+                              a launched tool before that.
+
 A DIRECTORY IS A UNIT OF TEST DESIGN. Each is a CDirectoryWork -- what is
 the directory's: its report, its dispatcher, its lock, 'dir-begun' and
 'dir-done':

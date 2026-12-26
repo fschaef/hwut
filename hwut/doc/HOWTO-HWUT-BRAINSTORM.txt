@@ -1168,3 +1168,15 @@ directory of the tree.
   AND A FILE THAT IS WRITTEN TO BE READ BACK IS SHOWN READ BACK. The page cuts,
 reads each share as a wishlist and cuts again: the share holds its cases and
 no other. A page that only printed the file would have recorded the './'.
+
+A STAND-IN THAT WRITES DOWN EVERY CALL IT GETS SHOWS WHAT THE FACE DOES NOT.
+Measured 2026-12-26 (spec/63 D-61, no probe at the launch): the rig of
+'test-launched-tool.py' logs each call to 'rig.log', and the page prints it.
+The choice 'silent' says THE SAME, LINE FOR LINE, before and after --
+'no-tool [SKIP]', the NOTE, exit 4 --; the log alone shows that the case now
+runs first and the tools are asked afterwards. A page that printed only what
+the run says would have passed a change of when hwut asks whom, either way.
+  AND WHAT IS ASKED BEFORE A RUN IS PAID BY EVERY RUN: 21 probes of a container
+at each launch, 12.3 s with a podman that takes 0.44 s per call. Asked where a
+case ends red, a green run pays nothing, and the answer comes where it is
+needed: is the failure the test's, the tool's, or the holder's.

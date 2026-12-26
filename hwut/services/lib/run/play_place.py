@@ -79,8 +79,14 @@ class CPlayPlaces:
                         place for place in place_list if place.reason is None):
             started = unit.provided(self.write)
             if started.good_f: started = unit.launch()
-            if started.good_f: self._unit_db[unit.name] = unit
-            else:              self._down_db[unit.name] = (unit, started)
+            if started.good_f:
+                #  A PLAY ASKS BEFORE IT PLAYS: a few cases, a few calls,
+                #  and "lacks the tool" beats an output that nobody can
+                #  read. A run asks where a case ends red (spec/63 D-61).
+                unit.asked()
+                self._unit_db[unit.name] = unit
+            else:
+                self._down_db[unit.name] = (unit, started)
 
     def outside_wish_text(self, test, choice):
         """RETURN: str, why the case is outside the wish; None, where it is

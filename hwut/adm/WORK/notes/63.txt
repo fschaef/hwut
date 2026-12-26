@@ -771,3 +771,45 @@ pages     new 'services/lib/support/TEST/test-demo-slow.sh' (held, alike);
           steady 6 of 6 quiet, 8 of 8 under 4 busy loops on 2 cores.
 NOT MEASURED  Windows: the branch of 'protocol.cpp' is written, not run.
 LEFT      a pype that runs and stalls for 2 s of the 3 s.
+
+==============================================================================
+S-3c0, S-3c  '_run' AT 12 AND BELOW; NO PROBE AT THE LAUNCH, THE ERROR CHECKER
+       ASKS  (2026-12-26; spec/63 D-61, E-40 to E-46)
+==============================================================================
+on main dd7ecfe6 with the bundles of S-5b1/S-5b2 and of D-62 applied.
+Requirement HWUT-2501 'engine.orchestrator.run.asked_where_red', given by
+'hwurq.sync' on that tree; HWUT-2357 'silent_is_no_source' retired by
+'hwurq.retire'; HWUT-2352 'tool_launched_once' reworded.
+
+S-3c0     RULED 16:38: "(c) then check only related tests and continue".
+          'CTreeScheduler._run' (C901: 54) is 'CTreeRun' in 'orchestrate.py':
+          closures -> methods, shared names -> attributes, the end of the run
+          in four methods. Nothing above 12 in it. 179 related cases green,
+          no GOOD moved, before S-3c began.
+S-3c was  'LaunchedTool.launch' asked every held tool that the run needs,
+          before the first case; a silent one was no source, its cases went
+          to the next source (E-6) or were skipped before they ran.
+    now   nothing is asked at the launch. 'CTreeRun.probed', where a TEST
+          ended bad: 'LaunchedTool.functional(needed=<the tools the case took
+          from it>)'. The tool lacks (another held tool answers): the record
+          of the case is 'tool-not-provided' -- skipped, not booked, the NOTE
+          --, and 'lacking_db' keeps every later case of that tool from
+          running. No held tool answers: NOT FUNCTIONAL. All answer: the
+          test's failure, booked.
+          'CCasePlaces.place' asks once: no second source. 'lacking_text',
+          'needed_db_of' in 'case_place.py'; 'toolbox_lacking' of the
+          dispatcher is one call of the first.
+          'hwut.play' and 'hwut.tools.probe' ask before, by
+          'LaunchedTool.asked()' (E-45, to strike).
+MEASURED  'test-launched-tool.py', the rig's log:
+          held    was  probe; setup; launch; gcc --version; ghdl --version;
+                       gcc x.c; ghdl -r x; shutdown
+                  now  probe; setup; launch; gcc x.c; ghdl -r x; shutdown
+          silent  now  ...; gcc x.c; ghdl -r x; probe; ghdl --version;
+                       gcc --version; shutdown -- and the run's own lines
+                       as before: 'no-tool [SKIP]', the NOTE, exit 4
+          red     ...; gcc x.c; probe; gcc --version; ...: FAIL, exit 1
+          gone    probe; gcc --version; ghdl --version: NOT FUNCTIONAL
+NOT DONE  'silent_set' in 'plan/place.py' and 'plan/toolbox.py' has no caller
+          left that fills it. Where the run needs ONE tool of a holder and it
+          is silent, a holder that died reads as "lacks the tool".

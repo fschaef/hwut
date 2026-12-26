@@ -2,9 +2,12 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 28  (2026-12-26; read against dd7ecfe6). BUILT: S-0a to S-1g, S-3b,
+VERSION: 29  (2026-12-26; read against dd7ecfe6). BUILT: S-0a to S-1g, S-3b,
          S-4a, S-5a, S-5b0, all in main; S-5b1, S-5b2.
-         The demonstration 'protocol slow' (D-62).
+         The demonstration 'protocol slow' (D-62). S-3c0, S-3c (D-61).
+         Version 29: S-3c0 and S-3c as they are built: 'orchestrate._run' is
+         the class CTreeRun, nothing above 12 in it; no probe at the launch,
+         the error checker asks where a case ends red. E-40 to E-46.
          Version 28: D-62 as it is built: the service of 'slow' begins
          when its reader is up, in 17 languages. E-36 to E-39.
          Version 27: S-5b1 and S-5b2 as they are built ("go", 15:34): the
@@ -1532,8 +1535,8 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
 ______________________________________________________________________________
 
 OPEN: o-20, below. Two decisions that came out of the last open items, TO
-STRIKE: D-61, D-62 (built). [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle
-of S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
+STRIKE: D-61 (built), D-62 (built). [D-63] D-62 IS A BUNDLE OF ITS OWN, on
+the bundle of S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
 
   [D-61] NO PROBE AT THE LAUNCH; THE PROBE IS THE ERROR CHECKER'S   (was o-15)
     Frank-Rene, 2026-12-26, 12:45: "do not probe at all before launch, let the
@@ -1578,6 +1581,67 @@ of S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
       check only related tests and continue": S-3c0, '_run' at 12 or below,
       nothing outside moves; the related pages after each step, the census at
       the cut. Then S-3c.
+    BUILT 2026-12-26, both in one bundle. Where the text above left it open:
+  E-40  S-3c0: 'CTreeScheduler._run' (C901: 54) IS THE CLASS 'CTreeRun', in
+        'orchestrate.py': its eleven closures are methods, what they shared
+        are attributes, its last hundred lines are '_ended', '_gone_said',
+        '_platform_notes_said', '_count_db'. No method above 12 (ruff C901).
+        'begin' (19) and 'notify' (26) of CDirectoryWork are not touched and
+        stand as they stood. NOTHING OUTSIDE MOVED: the related pages --
+        'engine/orchestrator/run/TEST', 'engine/platforms/TEST' and eleven
+        pages of 'services/TEST' on platforms, 179 cases -- green, no GOOD
+        moved, before a line of S-3c was written.
+  E-41  WHO IS ASKED, AND WHEN: 'CTreeRun.probed', where a TEST ended bad and
+        before its directory hears of it. A case that did not run -- its
+        record says that the platform did not provide for it -- asks nothing.
+        'LaunchedTool.functional(needed=...)' asks the holder's own probe,
+        where that is a '$( )', then the held tools that THIS case, or its
+        build, took from it.
+  E-42  THE TOOL, OR THE HOLDER? (not in D-61.) hwut-dev's own probe is
+        'podman', a name: it says nothing of a container that died. So where
+        a tool of the case does not answer, the other held tools of the run
+        are asked until one answers:
+            one answers     the holder stands, THE TOOL LACKS: the case is
+                            'tool-not-provided' -- skipped, not booked, the
+                            NOTE "'rig' lacks the tool 'ghdl' (<probe>)",
+                            exit 4. What was silent on the way is noted too.
+            none answers    THE HOLDER IS GONE: NOT FUNCTIONAL, "no tool that
+                            it holds answers any more (gcc, ghdl)"; what
+                            waits for it is withdrawn.
+            there is no     the run needs one tool of it, no more: it cannot
+            other           be told apart, and is said as the tool lacking.
+        Cost: at most the tools of the run, once, and only after a red case.
+  E-43  THE REST OF THAT TOOL'S CASES need nothing new: what does not answer
+        stands in 'lacking_db' from then on, and 'run_test' skips a case
+        whose tool stands there before it runs, as it did.
+  E-44  E-6 IS OUT WHOLE ('CCasePlaces.place' asks once and keeps the
+        answer; a handler's place alike). The requirement
+        'engine.orchestrator.run.silent_is_no_source' (HWUT-2357) is retired
+        by 'hwurq.retire', with the reason.
+        NOT DONE: 'silent_set', the parameter of 'place_of',
+        'handler_place_of' and 'toolbox.source_list_of', has no caller left
+        that fills it. It goes with the next cut that touches 'plan/place.py'.
+  E-45  'hwut.play' AND 'hwut.tools.probe' ASK BEFORE, as they did
+        ('LaunchedTool.asked'): a few cases, a few calls, and "lacks the
+        tool" beats an output that nobody can read. TO STRIKE. What it costs,
+        measured ('test-launched-tool.py wrong-probe'): a PROBE that is wrong
+        while the tool is there -- the run is green and says nothing, the
+        play says ERROR.
+  E-46  THE PAGE 'engine/orchestrator/run/TEST/test-launched-tool.py':
+            held, noted, build    the rig's log lost the probes at the
+                                  launch; nothing else moved
+            silent                the case RUNS, ends red, is skipped: what
+                                  the run says is the same, line for line
+            red (new)             a case that fails by itself: its tool is
+                                  asked, answers -- FAIL, booked, exit 1
+            gone                  the NOTE: "no tool that it holds answers
+                                  any more (gcc, ghdl)" for "its tool 'gcc'
+                                  does not answer any more"
+            wrong-probe           was 'elsewhere' (E-6), renamed by
+                                  'hwut.rename': see E-45
+  ID    HWUT-2501 'engine.orchestrator.run.asked_where_red', given by
+        'hwurq.sync' on dd7ecfe6 with the bundles of S-5b1/S-5b2 and of D-62
+        applied; 'tool_launched_once' (HWUT-2352) says no probe at the launch.
 
   [D-62] THE DEMONSTRATION 'protocol.sh slow' IS REPAIRED         (was o-14)
     Frank-Rene, 12:45: "if the pype-script author fails to produce
@@ -1630,8 +1694,8 @@ of S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
         container: 51 ok, no GOOD moved. The page under 4 busy loops on 2
         cores: 8 of 8 alike.
   WHAT IS LEFT OF THE CLOCK: a pype that RUNS and stalls for 2 s of the 3 s.
-  ID    HWUT-2500 'services.lib.support.demo_service_waits_for_reader', given by
-        'hwurq.sync' on dd7ecfe6.
+  ID    HWUT-2500 'services.lib.support.demo_service_waits_for_reader', given
+        by 'hwurq.sync' on dd7ecfe6 with the bundle of S-5b1/S-5b2 applied.
 
   o-20  A CASE OF TWO TOOLBOXES, AND A HOST THAT IS NOT THE FIRST OF BOTH LISTS
     THE CASE (measured, the project of 'test-shares.py' with one test more):

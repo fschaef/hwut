@@ -49,7 +49,7 @@ from .tool_word                     import CToolWords
 from ..scheduler.scheduler          import (CDoorDispatcher, CRecord,
                                             I_Dispatcher)
 from ..plan.form                    import E_TaskKind
-from ..plan.place                   import place_after
+from .case_place                    import lacking_text
 from ..scheduler.disk_guard         import HOST_DISK_GUARD
 from ...operations.configuration    import caps_of
 from ...bookkeeper.api import ObservationDb, ObservationFault
@@ -467,20 +467,10 @@ class TestRunDispatcher(CDoorDispatcher):
         return "%s,%s" % (place.name, place.host)
 
     def toolbox_lacking(self, file, choice):
-        """
-        RETURN: str, "'hwut-dev' lacks the tool 'iverilog' (podman exec ...
-                which iverilog)" where a tool that the case 'file' 'choice',
-                or its build, takes from a launched tool does not answer in
-                it;
-                None, else.
-        """
-        place_of = getattr(self.entry, "place_of", None)
-        if place_of is None: return None
-        unit_iterable = (self.entry.unit_db or {}).values()
-        place = place_after(place_of(file, choice), unit_iterable)
-        if place.text is not None: return place.text
-        #  WHAT ITS BUILD NEEDS is the application's.
-        return place_after(place_of(file, None), unit_iterable).text
+        """RETURN: str, what 'case_place.lacking_text' says of the case 'file'
+        'choice' of this directory: a tool that a launched tool lacks; None,
+        else."""
+        return lacking_text(self.entry, file, choice)
 
     async def run_test(self, node):
         """

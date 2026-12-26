@@ -1,15 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:    "A tool with scripts: launched once per run, probed as it is defined"
+#     title:    "A tool with scripts: launched once per run; what it holds is asked where a case ends red"
 #     choices {
-#         held     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
+#         held     { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.run.asked_where_red"] }
 #         here     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
-#         silent   { requirements: ["engine.orchestrator.run.tool_launched_once"] }
-#         elsewhere { requirements: ["engine.orchestrator.run.silent_is_no_source"] }
+#         silent   { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.run.asked_where_red"] }
+#         red      { requirements: ["engine.orchestrator.run.asked_where_red"] }
+#         wrong-probe { requirements: ["engine.orchestrator.run.asked_where_red"] }
 #         failing  { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #         noted    { requirements: ["engine.orchestrator.run.setup_note"] }
-#         gone     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
+#         gone     { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.run.asked_where_red"] }
 #         build    { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.plan.one_cast"] }
 #         play     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #         slow     { requirements: ["engine.orchestrator.run.setup_note"] }
@@ -22,7 +23,8 @@ ______________________________________________________________________________
 
 PURPOSE: From 'HWUT_ROOT/tools.conf' to the end of the run: a tool that is
          launched, and what it holds (spec/63 sections 4 to 6; intend/63 H-15,
-         H-30, H-41, H-42).
+         H-30, H-41, H-42; D-61: NO PROBE AT THE LAUNCH, the probe is the
+         error checker's -- ruled 2026-12-26, 12:45).
 
 'rig' is a script, 'rig.sh', that plays a container: 'launch' makes a mark in
 the name of the run, 'exec' runs a program of 'rig/' only while the mark
@@ -36,22 +38,36 @@ with '%{run}' shown as '<run>'.
 CHOICES:
 
 held      two directories take their tools from the rig, one needs none: one
-          launch, one shutdown; asked are the tools that the run needs, no
-          other; 'hwut.plan' draws the steps.
+          launch, one shutdown; every case is green, so NOTHING IS ASKED of
+          what the rig holds; 'hwut.plan' draws the steps.
+          MEASURED before (dd7ecfe6): 'gcc --version' and 'ghdl --version'
+          asked at the launch, before the first case.
 here      a tool of this host with scripts: launched and shut down around the
           cases that need it; nothing is held, so nothing is probed in it.
-silent    ghdl's probe does not answer in the rig: its case is skipped, not
-          booked, the NOTE, exit 4; gcc's case runs.
-elsewhere the same, and this host has a 'ghdl' too: what does not answer is no
-          source, the case takes this host's and is ok; exit 0. The play
-          says so (H-42).
+silent    the rig holds no ghdl: its case RUNS and ends red; then the rig is
+          asked -- its own probe, ghdl (no answer), and one tool more, gcc
+          (it answers: the rig stands, the tool lacks). The case is skipped,
+          not booked, the NOTE, exit 4; gcc's case is ok.
+          MEASURED before: asked at the launch, the case did not run; what
+          the run says is the same, line for line.
+red       gcc's case fails by itself: the rig is asked, gcc answers -- THE
+          FAILURE IS THE TEST'S: FAIL, booked, exit 1. Nothing more is asked.
+wrong-probe
+          ghdl's PROBE is wrong in the rig, the tool is there, and this host
+          has a 'ghdl' too: the run asks nothing, the case runs in the rig and
+          is ok, exit 0 -- what no case misses is not said. The play asks
+          before it plays: ERROR. (Was 'elsewhere', intend/63 H-42: "what
+          does not answer is no source", the case went to this host's ghdl.
+          D-61 takes that back: no case is sent on to another source.)
 failing   'setup' ends with 3, then 'launch', then the rig's own probe: each
           time both cases are skipped, the reason in the NOTE, exit 4; the
           directory's handler that needs the rig does not run either.
 noted     'setup' ends well and says 'NOTE: ...': the cases run, the note
           stands after RESULTS, exit 0; the play says it too.
-gone      the rig is lost while its first case runs: the case ends red, the
-          probe is asked again, what waits is skipped (run O-69).
+gone      the rig is lost while its first case runs: the case ends red; the
+          rig is asked, NO TOOL THAT IT HOLDS ANSWERS -- gcc, then ghdl --:
+          it is the holder that is gone, NOT FUNCTIONAL; what waits is
+          skipped (run O-69).
 build     a case that is built takes 'make' from the rig by its call; its
           handler and the case call the rig too. Both tools come from one
           cast though 'make' stands on this host. 'make' is called where the
@@ -216,7 +232,14 @@ def held(root):
     face(root, "run", *_RUN)
 
 
-def elsewhere(_root):
+def red(root):
+    """RETURN: None. See the head of this file."""
+    two(root)
+    _written(root, "gcc/TEST/GOOD/test-g.sh.txt", "another\n<hwut-end>\n")
+    face(root, "run", *_RUN)
+
+
+def wrong_probe(_root):
     """RETURN: None. See the head of this file."""
     root = tree('linux: ["rig"], local: ["ghdl"]')
     _written(root, "HWUT_ROOT/tools.conf",
@@ -337,7 +360,7 @@ if __name__ == "__main__":
     ROOT = tree()
     try:
         {"held": held, "here": here, "silent": silent,
-         "elsewhere": elsewhere, "failing": failing, "noted": noted,
+         "red": red, "wrong-probe": wrong_probe, "failing": failing, "noted": noted,
          "gone": gone, "build": build, "play": play,
          "slow": slow, "by-hand": by_hand}[sys.argv[1]](ROOT)
     finally:

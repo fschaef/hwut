@@ -2,7 +2,7 @@ $ hwut.run --deterministic --toolbox linux --exclude-toolbox local   [exit 4]
     END   test-d.sh .................................................... [OK]
     END   test-b.sh .................................................. [SKIP]
     RESULTS: 1 ok, 0 fail, 2 skip
-    NOTE: toolbox 'linux' NOT FUNCTIONAL (active): 'cage' -- its tool 'iverilog' does not answer any more; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
+    NOTE: toolbox 'linux' NOT FUNCTIONAL (active): 'cage' -- no tool that it holds answers any more (ghdl, iverilog); 2 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
     NOTE: verdicts for revision=fixture
 the books' rows:
     both/TEST          ['test-d.sh']

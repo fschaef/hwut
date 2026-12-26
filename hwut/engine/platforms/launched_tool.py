@@ -9,13 +9,19 @@ PURPOSE: A TOOL THAT IS MADE READY FOR A RUN AND ENDED AFTER IT (spec/63
 
     check       its own probe                       NOT AVAILABLE
     setup       its 'setup'                         NOT PROVIDED
-    launch      its 'launch', then the probe of     NOT LAUNCHABLE
-                every held tool that the run needs;
-                what does not answer is in
-                'lacking_db' (intend/63 H-42)
-    functional  its own probe again, where that is  NOT FUNCTIONAL
-                a '$( )' (H-14); the probe of a
-                held tool again
+    launch      its 'launch'; NOTHING IS ASKED OF   NOT LAUNCHABLE
+                WHAT IT HOLDS (spec/63 D-61)
+    functional  asked where a case that uses it     NOT FUNCTIONAL
+                ended red: its own probe again,
+                where that is a '$( )' (H-14); then
+                the probes of the held tools that
+                the case took from it. What does
+                not answer is in 'lacking_db'; where
+                no held tool of the run answers,
+                it is the holder that is gone
+    asked       the probes of held tools, for who
+                wants to know before a case runs
+                ('hwut.play', 'hwut.tools.probe')
     shutdown, teardown                              NOT TERMINABLE,
                                                     NOT REMOVABLE
 
@@ -95,15 +101,19 @@ class LaunchedTool(Platform):
         self._write = write
         return CStepResult.passed()
 
-    def launch(self, instance=1):
-        """RETURN: CStepResult, as 'Platform.launch'; where it runs, every
-        tool of 'asked_tuple' has been probed in it."""
-        result = Platform.launch(self, instance)
-        if result.good_f:
-            self.lacking_db = {name: (self.tool.held(name).probe_call.raw,)
-                               for name in self.asked_tuple
-                               if not self.answers_f(name)}
-        return result
+    def asked(self, name_iterable=None):
+        """
+        RETURN: tuple of str, the held tools of 'name_iterable' -- of
+                'asked_tuple', those that the run needs, where none is given
+                -- that do not answer; each stands in 'lacking_db' with its
+                probe. One that is known not to answer is not asked again.
+        """
+        name_tuple = self.asked_tuple if name_iterable is None \
+                     else tuple(name_iterable)
+        for name in name_tuple:
+            if name not in self.lacking_db and not self.answers_f(name):
+                self.lacking_db[name] = (self.tool.held(name).probe_call.raw,)
+        return tuple(name for name in name_tuple if name in self.lacking_db)
 
     def answers_f(self, name):
         """RETURN: bool, True where the probe of the held tool 'name' answers
@@ -112,11 +122,17 @@ class LaunchedTool(Platform):
         if held is None or held.probe_call is None: return True
         return self._script_ran(held.probe_call.raw, 120)[0] == 0
 
-    def functional(self, instance=1):
+    def functional(self, instance=1, needed=()):
         """
-        RETURN: CStepResult, passed where its own probe, being a '$( )',
-                answers still, and one held tool that answered at the launch;
+        RETURN: CStepResult, passed where it stands still: its own probe,
+                being a '$( )', answers, and so does a tool that it holds;
                 failed NOT_FUNCTIONAL, else.
+
+        'needed': the held tools that the task which failed took from it.
+        Each is asked. ONE THAT DOES NOT ANSWER IS THE TOOL'S FAULT, NOT THE
+        HOLDER'S, AS LONG AS ANOTHER HELD TOOL OF THE RUN ANSWERS: it is
+        noted in 'lacking_db', and this passes. Where none answers, the
+        holder is gone.
 
         A probe of names is not asked again: a program does not leave PATH.
         """
@@ -128,12 +144,24 @@ class LaunchedTool(Platform):
                     E_PlatformFailure.NOT_FUNCTIONAL,
                     "its probe '%s' exited %i: %s"
                     % (line, code, _last(output)))
-        name = next((n for n in self.asked_tuple if n not in self.lacking_db),
-                    None)
-        if name is None or self.answers_f(name): return CStepResult.passed()
+        known_set  = set(self.lacking_db)
+        needed_set = set(needed)
+        if not set(self.asked(needed)) - known_set: return CStepResult.passed()
+        #  IS IT THE TOOL, OR THE HOLDER? The other held tools of the run
+        #  are asked until one answers.
+        other_tuple = tuple(name for name in self.asked_tuple
+                            if name not in needed_set
+                            and name not in known_set)
+        if not other_tuple or any(not self.asked((name,))
+                                  for name in other_tuple):
+            return CStepResult.passed()
+        silent_tuple = tuple(name for name in self.lacking_db
+                             if name not in known_set)
+        for name in silent_tuple: del self.lacking_db[name]
         return CStepResult.failed(
             E_PlatformFailure.NOT_FUNCTIONAL,
-            "its tool '%s' does not answer any more" % name)
+            "no tool that it holds answers any more (%s)"
+            % ", ".join(silent_tuple))
 
     def _script_ran(self, line, timeout):
         """RETURN: (int, str), the exit status of 'line' on the host and what

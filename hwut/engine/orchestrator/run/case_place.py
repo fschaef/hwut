@@ -29,7 +29,7 @@ from ..plan.bubble               import (CONFIGURATION_OPENER,
 from ..plan.determine            import OUTSIDE_WISH
 from ..plan                      import bubble
 from ..plan.place                import (CNoPlaceText, E_NoPlace,
-                                         handler_place_of,
+                                         handler_place_of, place_after,
                                          place_of, with_units_of)
 from ..plan.toolbox              import source_list_of
 from ...                         import platforms
@@ -59,40 +59,25 @@ class CCasePlaces:
                                        # its tools are taken from
         self.host_tie_db  = {}         # the directory of such a case, below
                                        # 'root' -> its 'dependency'
-        self._place_db    = {}         # (directory, test, choice, what is
-                                       # silent) -> CPlace
+        self._place_db    = {}         # (directory, test, choice) -> CPlace
         self._unit_list   = []         # what was made to be launched
-
-    def _silent_set(self):
-        """RETURN: frozenset of (tool, source), what did not answer in a tool
-        that was launched for these places; empty before the launch."""
-        return frozenset((tool, unit.name) for unit in self._unit_list
-                         for tool in getattr(unit, "lacking_db", None) or ())
 
     def place(self, directory, app_set, test, choice):
         """
         RETURN: CPlace of the case 'test' 'choice' of the absolute
-                'directory'; choice None: of the application itself. Asked
-                again once its tools are launched: WHAT DOES NOT ANSWER IS NO
-                SOURCE (intend/63 H-42), the case goes to the next one that
-                has the tool, where nothing more must be launched for it; its
-                place of before, else -- 'place_after' says what is missing.
-        """
-        def found(silent_set):
-            """RETURN: CPlace, where 'silent_set' is no source."""
-            key = (directory, test, choice, silent_set)
-            if key not in self._place_db:
-                self._place_db[key] = place_of(
-                    owner_of(self.decision_db, directory), app_set, test,
-                    choice, silent_set)
-            return self._place_db[key]
+                'directory'; choice None: of the application itself.
 
-        before, silent_set = found(frozenset()), self._silent_set()
-        if not silent_set: return before
-        after = found(silent_set)
-        return after if after.reason is None and after.host == before.host \
-                        and set(after.unit_tuple) <= set(before.unit_tuple) \
-               else before
+        IT DOES NOT MOVE ONCE THE RUN GOES (spec/63 D-61): a tool that a
+        launched tool turns out not to hold is not taken from the next
+        source -- 'place_after' says what is missing, and the case is
+        skipped with the NOTE. A 'tools.conf' that promises what its holder
+        lacks is a fault to be read, not to be run around.
+        """
+        key = (directory, test, choice)
+        if key not in self._place_db:
+            self._place_db[key] = place_of(
+                owner_of(self.decision_db, directory), app_set, test, choice)
+        return self._place_db[key]
 
     def of_directory(self, directory, app_set):
         """RETURN: callable, 'place_of(test, choice)' -> CPlace of a case of
@@ -113,8 +98,7 @@ class CCasePlaces:
         return lambda role: handler_place_of(
                                 owner, app_set.directory_spec, role,
                                 [self.place(directory, app_set, test, choice)
-                                 for test, choice in case_list],
-                                self._silent_set())
+                                 for test, choice in case_list])
 
     def outside_wish_text(self, directory, app_set, test, choice):
         """RETURN: str, why the case 'test' 'choice' of the absolute
@@ -193,6 +177,37 @@ class CCasePlaces:
             for name in asked_db)
         self._unit_list += unit_tuple
         return unit_tuple
+
+
+def lacking_text(entry, file, choice):
+    """
+    RETURN: str, "'hwut-dev' lacks the tool 'iverilog' (podman exec ... which
+            iverilog)" where a tool that the case 'file' 'choice' of the
+            directory 'entry' (a CTreePlanEntry), or its build, takes from a
+            launched tool is known not to answer in it;
+            None, else.
+    """
+    place_of = getattr(entry, "place_of", None)
+    if place_of is None: return None
+    unit_iterable = (entry.unit_db or {}).values()
+    place = place_after(place_of(file, choice), unit_iterable)
+    if place.text is not None: return place.text
+    #  WHAT ITS BUILD NEEDS is the application's.
+    return place_after(place_of(file, None), unit_iterable).text
+
+
+def needed_db_of(entry, file, choice):
+    """RETURN: dict, launched tool -> tuple of the tools that the case 'file'
+    'choice' of the directory 'entry', or its build, takes from it; empty
+    where the directory states no places."""
+    place_of = getattr(entry, "place_of", None)
+    if place_of is None: return {}
+    needed_db = {}
+    for place in (place_of(file, choice), place_of(file, None)):
+        for tool, source in place.source_tuple:
+            if source is not None and tool not in needed_db.get(source, ()):
+                needed_db[source] = needed_db.get(source, ()) + (tool,)
+    return needed_db
 
 
 def unit_of(name, tool_db, asked_iterable, root, toolbox=None):

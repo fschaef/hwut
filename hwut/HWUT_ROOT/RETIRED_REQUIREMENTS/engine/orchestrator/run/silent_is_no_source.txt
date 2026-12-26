@@ -1,2 +1,4 @@
 What does not answer in a launched tool is no source: a case that needs it takes it from the next one that has it, where nothing more must be launched for it -- its calls, its handlers and what the play shows name that one; where none has it, the case is skipped.
 intend/63 H-42, H-38; spec/63 section 5.
+
+retired: spec/63 D-61 (ruled 2026-12-26, 12:45): no probe at the launch; a case is not sent on to another source where a launched tool lacks its tool -- it is skipped with the NOTE ('engine.orchestrator.run.asked_where_red').

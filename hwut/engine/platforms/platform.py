@@ -143,12 +143,15 @@ class Platform:
         """
         return None
 
-    def functional(self, instance=1):
+    def functional(self, instance=1, needed=()):
         """
         RETURN: CStepResult, passed where instance 'instance' still does
                 its work; failed NOT_FUNCTIONAL, else -- 'remedy' what is
                 gone. Asked where a task of the platform failed (spec/50
                 section 6; ruled 2026-12-08 (b)); changes no stage.
+
+        'needed': the names of what the task took from it, where it holds
+        things of its own (a tool that holds tools, spec/63 D-61).
         """
         return CStepResult.passed()
 

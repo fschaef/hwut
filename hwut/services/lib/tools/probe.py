@@ -48,6 +48,9 @@ def _held_ready_f(root, box, tool, asked_tuple, write):
     unit = LaunchedTool(tool, root, asked_tuple=asked_tuple, toolbox=box)
     started = unit.provided(lambda line: write("    " + line))
     if started.good_f: started = unit.launch()
+    #  THE LAUNCH ASKS NOTHING OF WHAT THE TOOL HOLDS (spec/63 D-61); this
+    #  face is there to ask.
+    if started.good_f: unit.asked()
     if not _said(write, tool.name, () if started.good_f
                                    else (started.remedy,)):
         for name in asked_tuple:
