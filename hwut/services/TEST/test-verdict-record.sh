@@ -316,6 +316,12 @@ EOF
     show $V
     echo "## hwut.gate"
     (cd .. && face $GATE)
+    echo "## the case fails too: two lines block, ONE case failed (E-268)"
+    sed -i 's/echo "ok"/echo "no"/' test-w.sh
+    $RUN > /dev/null 2>&1
+    (cd .. && face $GATE)
+    echo "## hwut.sanitize.propose: the file's row is no orphaned choice"
+    $ROOT/hwut/bin/hwut.sanitize.propose 2>&1 | grep -c "result.json"
     echo "## the verdict file gone"
     rm $V
     face $REPORT

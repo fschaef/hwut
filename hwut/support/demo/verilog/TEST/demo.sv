@@ -249,13 +249,22 @@ module demo;
         return {"{", text.toupper(), "}"};
     endfunction
 
+    function automatic longint heap_address();
+        // RETURN: an address of the Lisp heap, 'h10_0000_0000 ..
+        //         'h10_FFFF_FFFF, drawn in two halves of 16 bits: the stream
+        //         gives no range of more than 2147483646 values (T-28).
+        longint high = draw.stream.next_int(0, 'hFFFF);
+        longint low  = draw.stream.next_int(0, 'hFFFF);
+        return 64'h10_0000_0000 + (high << 16) + low;
+    endfunction
+
     task automatic lisp();
         // RETURN: nothing; a Lisp session at its prompt: two objects, each
         //         printed with its address '{...}', drawn anew per run, and
         //         each used again.
-        longint cache  = draw.stream.next_int(64'h10_0000_0000, 64'h10_FFFF_FFFF);
-        longint thread = draw.stream.next_int(64'h10_0000_0000, 64'h10_FFFF_FFFF);
-        while (thread == cache) thread = draw.stream.next_int(64'h10_0000_0000, 64'h10_FFFF_FFFF);
+        longint cache  = heap_address();
+        longint thread = heap_address();
+        while (thread == cache) thread = heap_address();
         $display("* (defvar *cache* (make-hash-table))");
         $display("#<HASH-TABLE :TEST EQL :COUNT 0 %s>", address(cache));
         $display("* (defvar *worker* (make-thread (lambda () (loop (sleep 1))) :name \"worker\"))");

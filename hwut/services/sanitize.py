@@ -107,7 +107,7 @@ from ..engine.bookkeeper.api import (Bookkeeper, STORE_DIRECTORY_NAME, standing_
                                                              GOOD_OWNED_FILE_TUPLE,
                                                              TestIdFault,
                                                              key_parts_of,
-                                                             nominal_stands_f)
+                                                             nominal_stands_f, file_row_split)
 from ..engine.operations.run.multi_execute import SESSION_DIRECTORY_NAME
 from   ._exit import E_ExitCode
 from ..engine.orchestrator.exploration.selection import naming_of
@@ -637,8 +637,12 @@ def orphan_issue_list(directory, app_set):
     bookkeeper = Bookkeeper(directory)
     #  THROUGH THE DOOR: what is recorded is 'tests()' and 'choices()';
     #  the book's own shape stays behind it.
+    #  A ROW OF AN EXTRA OUTPUT FILE ('a//r.json') IS NO CHOICE: it is a
+    #  subject of its choice, and stands or goes with it (services E-268).
     for test in bookkeeper.tests():
         for choice in bookkeeper.choices(test):
+            if choice is not None and file_row_split(choice) is not None:
+                continue
             case_set.add((test, choice))
 
     shared_set = naming_of(app_set).same_nominal_set

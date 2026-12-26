@@ -35,6 +35,7 @@ DESCRIPTION
 ______________________________________________________________________________
 """
 import json
+import os
 from   pathlib     import Path
 from .configuration import StoreConfig   # noqa: F401
 from .bookkeeper    import STORE_DIRECTORY_NAME   # noqa: F401
@@ -139,6 +140,15 @@ class Store:
         """
         path = self.candidate_path(test, choice, subject)
         path.parent.mkdir(parents=True, exist_ok=True)
+        #  THE RAW STREAM AND THE CADENCE OF THE CANDIDATE BEFORE GO WITH
+        #  IT (B-45): they are sidecars of ONE recording. The recording
+        #  that writes this candidate writes its own after it, where it
+        #  has them; one that has none must not leave the former ones to
+        #  be read beside the new text.
+        for stale in (self.raw_path(test, choice, subject),
+                      self.timing_path(test, choice, subject)):
+            try:                      os.remove(stale)
+            except FileNotFoundError: pass
         #  A FILE SUBJECT'S BYTES ARE STORED AS THEY CAME (run O-61):
         #  what is not UTF-8 travels as escaped surrogates and lands
         #  as the very bytes.

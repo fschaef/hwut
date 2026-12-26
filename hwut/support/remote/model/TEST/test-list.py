@@ -57,6 +57,11 @@ def tree(root, attached_f=True):
         with open(path, "w") as fh: fh.write(JTAGCONFIG)
         os.chmod(path, 0o755)
     os.environ["PATH"] = tool + ":/usr/bin:/bin"
+    #  'pyvisa' ABSENT, WHATEVER THE MACHINE HAS INSTALLED: an entry None
+    #  makes the import raise ImportError. Without it the page listed the
+    #  serial ports of the machine it ran on (measured 2026-12-26: 32 lines
+    #  'ASRL/dev/ttyS<n>::INSTR' and a warning on stderr).
+    sys.modules["pyvisa"] = None
     return serial, net
 
 

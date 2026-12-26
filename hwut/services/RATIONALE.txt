@@ -9801,3 +9801,21 @@ COST      What a face printed before it read the book stands above the
           A census ends at the first such directory.
 GRAVEYARD A catch per face. A report page that lists the directory as
           broken and goes on (ruled out: no work on trash).
+
+E-268  AN EXTRA OUTPUT FILE IS A SUBJECT OF ITS CASE, NO CASE   (2026-12-26)
+PROBLEM   The book answers a row per extra file among a test's choices
+          ('a//result.json', run O-64). MEASURED 2026-12-25:
+          - 'hwut.gate': "cases: 1, failed: 2" where a case and its file
+            fail;
+          - 'hwut.sanitize.propose': 'forget <test> a//result.json' for a
+            healthy test -- the row taken for a choice no longer offered.
+DECISION  A CASE is a test and a choice. The gate's 'failed' and
+          'untested' count cases: failed where any subject of the case
+          failed, untested where none failed and any is untested. Every
+          blocking LINE is still listed, the file's too. The same in
+          '--format json' ('fail_n', 'untested_n').
+          'hwut.sanitize' passes the rows of files by when it looks for
+          orphaned choices: a file stands or goes with its choice.
+COST      'failed' is no longer the number of FAIL lines above it.
+GRAVEYARD Counting the files among the cases (a test with three files
+          would be four cases for the gate and one for 'hwut.run').

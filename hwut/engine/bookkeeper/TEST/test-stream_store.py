@@ -8,6 +8,7 @@
 #         lock_live     { requirements: ["engine.bookkeeper.lock_live_holder"] }
 #         nominal_kinds { requirements: ["engine.bookkeeper.nominal_kinds"] }
 #         promotion     { requirements: ["engine.bookkeeper.promotion"] }
+#         sidecars      { requirements: ["engine.bookkeeper.record_naming"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true
@@ -103,6 +104,35 @@ def test_keys():
          "'GOOD/' and 'OUT/', one name, two grounds"),
     ])
     _verdict(ok, "one key per (test, choice, subject); two spaces.")
+
+
+def test_sidecars():
+    """The raw stream and the cadence are sidecars of ONE recording (B-45):
+    a new candidate takes the former ones away; the recording writes its
+    own after it, where it has them."""
+    store, _ = _store()
+    key      = ("parse", "basic", "stdout")
+    store.write_candidate(*key, "one\ntwo\n")
+    store.write_raw(*key, "one\ntwo\n")
+    store.write_timing(*key, [0.0, 1.0])
+    with_n   = (store.raw_path(*key).exists(), store.timing(*key))
+    store.write_candidate(*key, "one\nTWO\n")
+    after    = (store.raw_path(*key).exists(), store.timing(*key))
+    store.write_timing(*key, [0.0, 0.0])
+    again    = store.timing(*key)
+
+    print("INSPECT: a recording with raw and cadence = %r" % (with_n,))
+    print("         a recording without, after it    = %r" % (after,))
+    print("         its own cadence written after    = %r" % (again,))
+    ok = _check([
+        (with_n == (True, (0.0, 1.0)),
+         "a recording's raw stream and cadence stand beside its candidate"),
+        (after == (False, None),
+         "the next candidate takes the former sidecars away"),
+        (again == (0.0, 0.0),
+         "what is written after the candidate is that recording's"),
+    ])
+    _verdict(ok, "no sidecar outlives its recording.")
 
 
 def test_promotion():
@@ -240,6 +270,7 @@ if __name__ == "__main__":
         choice_map = {
             "keys":              test_keys,
             "promotion":         test_promotion,
+            "sidecars":          test_sidecars,
             "lock_live":         test_lock_live_holder,
             "lock_dead":         test_lock_dead_holder,
             "nominal_kinds":     test_nominal_kinds,

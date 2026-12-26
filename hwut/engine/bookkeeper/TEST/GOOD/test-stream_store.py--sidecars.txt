@@ -1,0 +1,8 @@
+INSPECT: a recording with raw and cadence = (True, (0.0, 1.0))
+         a recording without, after it    = (False, None)
+         its own cadence written after    = (0.0, 0.0)
+  OK  : a recording's raw stream and cadence stand beside its candidate
+  OK  : the next candidate takes the former sidecars away
+  OK  : what is written after the candidate is that recording's
+SUCCESS: no sidecar outlives its recording.
+<hwut-end>

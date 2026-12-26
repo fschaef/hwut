@@ -84,6 +84,26 @@ class CAnswer:
         """RETURN: int, the blocking items of 'kind'."""
         return sum(1 for item in self.blocking_list if item["kind"] == kind)
 
+    def case_count(self, kind):
+        """
+        RETURN: int, the CASES of 'kind' (FAIL or UNTESTED) among the
+                blocking items. A case is a test and a choice; its extra
+                output files ('a//r.json') are subjects of it and no cases
+                of their own. A case of which any subject failed is FAILED;
+                one of which none failed and any is untested is UNTESTED.
+
+        So 'failed' and 'untested' never exceed 'cases' (services E-268).
+        """
+        kind_db = {}
+        for item in self.blocking_list:
+            if item["kind"] not in (FAIL, UNTESTED): continue
+            choice = item["choice"]
+            if choice is not None and "//" in choice:
+                choice = choice.partition("//")[0] or None
+            key = (item["directory"], item["file"], choice)
+            if kind_db.get(key) != FAIL: kind_db[key] = item["kind"]
+        return sum(1 for each in kind_db.values() if each == kind)
+
     def exit_code(self):
         """
         RETURN: E_ExitCode, OK where nothing blocks; FAULT where a record,
@@ -181,8 +201,8 @@ def _text_line_list(answer):
                                 ("  %s" % item["reason"])
                                 if item.get("reason") else ""))
     count = "cases: %i, failed: %i, untested: %i, records not genuine: " \
-            "%i%s" % (answer.case_n, answer.count(FAIL),
-                      answer.count(UNTESTED), answer.count(RECORD),
+            "%i%s" % (answer.case_n, answer.case_count(FAIL),
+                      answer.case_count(UNTESTED), answer.count(RECORD),
                       ", files not the revision" if answer.count(CHANGES)
                       else "")
     line_list.append("%s: revision=%s -- %s"
@@ -198,8 +218,8 @@ def _document(answer):
         "go":         not answer.blocking_list,
         "exit":       int(answer.exit_code()),
         "case_n":     answer.case_n,
-        "fail_n":     answer.count(FAIL),
-        "untested_n": answer.count(UNTESTED),
+        "fail_n":     answer.case_count(FAIL),
+        "untested_n": answer.case_count(UNTESTED),
         "record_n":   answer.count(RECORD),
         "blocking":   answer.blocking_list})
 

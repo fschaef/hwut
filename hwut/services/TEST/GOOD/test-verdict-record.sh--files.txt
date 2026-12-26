@@ -46,7 +46,14 @@ STATUS: 0
 STATUS: 1
     fail      TEST/test-w.sh x  not-equivalent-diverged
     fail      TEST/test-w.sh x//result.json  not-equivalent-with-nominal
-    NO-GO: revision=r1 -- cases: 1, failed: 2, untested: 0, records not genuine: 0
+    NO-GO: revision=r1 -- cases: 1, failed: 1, untested: 0, records not genuine: 0
+## the case fails too: two lines block, ONE case failed (E-268)
+STATUS: 1
+    fail      TEST/test-w.sh x  not-equivalent-diverged
+    fail      TEST/test-w.sh x//result.json  not-equivalent-with-nominal
+    NO-GO: revision=r1 -- cases: 1, failed: 1, untested: 0, records not genuine: 0
+## hwut.sanitize.propose: the file's row is no orphaned choice
+0
 ## the verdict file gone
 STATUS: 0
     ==============================================================================

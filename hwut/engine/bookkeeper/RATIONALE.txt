@@ -1252,3 +1252,17 @@ GRAVEYARD Reading both sides and writing the union (a merge resolved
           without its author). Knowing git's marks (a solution for one
           revision system). Saying it and going on (work on trash). A
           count of cells per row (see NOT SEEN).
+
+B-45  NO SIDECAR OUTLIVES ITS RECORDING                         (2026-12-26)
+PROBLEM   The raw stream ('.raw') and the cadence ('.times') stand beside a
+          candidate. A run without '--timing' wrote the candidate and left
+          the '.times' of the run before. MEASURED 2026-12-25:
+          'hwut.report.details' paired the old deltas with the new lines
+          ('1.004441:TWO' for a run that slept 0), and a build "cut after
+          19 s" was read for an hour that had run 60.
+DECISION  'Store.write_candidate' removes the raw stream and the cadence
+          of the key before it writes. The recording writes its own after
+          the candidate, where it has them ('subject_provision').
+COST      None seen: one writer, one order.
+GRAVEYARD 'hwut.report.details' comparing file times (the reader mending
+          what the writer left; a copy of the tree loses the times).
