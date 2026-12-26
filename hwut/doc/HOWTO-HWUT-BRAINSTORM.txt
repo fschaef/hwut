@@ -1102,3 +1102,24 @@ on the line (2026-12-25: 'tools.conf:2:161' here, ':160' in the census).
 A SCRATCH DIRECTORY MAY LIE IN A REPOSITORY. 'git rev-parse HEAD' in a copy
 without '.git' answered with the revision of hwut's own tree, because the page
 was played below it: GIT_CEILING_DIRECTORIES (2026-12-25).
+
+A MOCK UNDER A REAL PROGRAM'S NAME NEVER STANDS FOR ITS ABSENCE ELSEWHERE.
+Measured 2026-12-25: 'test-ssh-host.py place' laid a mock 'ghdl' on the far
+host's PATH and took it that THIS host has none. Recorded where no 'ghdl' is
+installed, it was red on the first machine that has one: hwut found the real
+program, ran the case with it, and the case failed. A page that needs a program
+to be MISSING names one that no machine has ('hwut-far'). A mock PLAYS a
+program, and its answer is the fixture's; a wrapper that passes on to the real
+one brings the machine into the nominal (ruled 2026-12-25: mocks stay,
+wrappers go).
+
+A PAGE THAT STARTS hwut INSIDE HOLDS ONE JOB: IT SAYS '--jobs=1'. Measured
+2026-12-25: 'test-support.py' called 'hwut --plain' -- as many jobs as the
+machine has cores -- for each of fifteen languages that a census starts
+together: N x N processes. Eight demonstrations at once on two cores: with
+'--jobs=8' and '--jobs=2' 8 of 8 red (a build of 10 s cut at its 60 s), with
+'--jobs=1' 8 of 8 green. The failures moved from language to language, each
+steady alone: the species of 2.6, one level down.
+  AND A WALL CLOCK STOPS WHAT NEVER ENDS; IT MEASURES NO SPEED (ruled
+2026-12-25). State it wide (600 s in the demonstrations, services E-266); a
+call that spins is cut by 'cpu_sec'.

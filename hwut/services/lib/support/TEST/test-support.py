@@ -116,9 +116,13 @@ def unset_line(name):
 
 def results(test_dir, prologue=""):
     """
-    RETURN: str, the RESULTS line of 'hwut --plain' in 'test_dir', its
-            times cut off -- run by bash after 'prologue', with hwut's
+    RETURN: str, the RESULTS line of 'hwut --plain --jobs=1' in 'test_dir',
+            its times cut off -- run by bash after 'prologue', with hwut's
             'bin/' first on PATH.
+
+    ONE JOB, for this page holds one in the run that started it. MEASURED
+    2026-12-25: without the word each language took every core for itself;
+    eight at once on two cores, and 'garage.exe', 10 s alone, was cut at 60 s.
     """
     if WINDOWS_F:
         #  POWERSHELL, as a Windows user runs the lines (N-18); 'hwut' is
@@ -127,14 +131,15 @@ def results(test_dir, prologue=""):
         script = ("%s\nSet-Location '%s'\n"
                   "$env:PYTHONPATH = '%s' + $(if ($env:PYTHONPATH) "
                   "{ ';' + $env:PYTHONPATH })\n"
-                  "& '%s' -m hwut.services._launch hwut --plain 2>&1"
+                  "& '%s' -m hwut.services._launch hwut --plain "
+                  "--jobs=1 2>&1"
                   % (prologue, test_dir, os.path.dirname(HWUT),
                      sys.executable))
         argv = [shutil.which("pwsh") or "powershell", "-NoProfile",
                 "-Command", script]
         env  = dict(os.environ)
     else:
-        script = "%s\ncd '%s' && hwut --plain 2>&1" % (prologue, test_dir)
+        script = "%s\ncd '%s' && hwut --plain --jobs=1 2>&1" % (prologue, test_dir)
         argv = ["bash", "-c", script]
         env  = dict(os.environ,
                     PATH=BIN + os.pathsep + os.environ.get("PATH", ""))

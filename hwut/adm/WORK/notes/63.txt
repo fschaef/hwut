@@ -577,3 +577,23 @@ GRAVEYARD
           needs of it is one table.
           The far side told the list of its cases: two lists to keep equal;
           told what 'local' lacks it chooses the same ones.
+
+==============================================================================
+'test-ssh-host.py place' ON A MACHINE WITH ghdl  (2026-12-25)
+==============================================================================
+root      the page laid a program 'ghdl' on the host's PATH and took it that
+          THIS host has none. With Debian's 'ghdl' installed: red, as on
+          Frank-Rene's machine.
+now       the tool is 'far', its program 'hwut-far'.
+MEASURED  14 of 14 with a real 'ghdl' and without. Two GOODs move, by the name
+          of the tool and its program alone: 'place' (2 lines), 'probe' (1).
+
+==============================================================================
+'test-support.py': THE INNER hwut HOLDS ONE JOB  (2026-12-25; spec/63 D-47)
+==============================================================================
+root      the page called 'hwut --plain': as many jobs as cores, for each of
+          fifteen languages that a census starts together.
+MEASURED  eight demonstrations of C++ at once on two cores, in the container:
+          '--jobs=8' and '--jobs=2' 8 of 8 red, 'garage.exe' cut at 60 s;
+          '--jobs=1' 8 of 8 green. No GOOD moves.
+          The limit itself goes to 600 s by services E-266, not here.

@@ -2,8 +2,8 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 14  (2026-12-25; read against 3e7a8442). BUILT: S-0a to S-1g, S-3b,
-         S-4a.
+VERSION: 17  (2026-12-25; read against 09ae686d). BUILT: S-0a to S-1g, S-3b,
+         S-4a, all in main.
          Version 10: sections 13 (S-3b) and 14 (S-4), before they are
          built; D-17 to D-35; S-2 moves behind S-4.
          Version 11: the review of 2026-12-25: D-18 measured, D-29 in
@@ -12,6 +12,14 @@ VERSION: 14  (2026-12-25; read against 3e7a8442). BUILT: S-0a to S-1g, S-3b,
          Version 12: 'check_revision', an order to the daemon (D-32).
          Version 13: section 13 as it is built; o-14, o-15.
          Version 14: section 14 as S-4a built it.
+         Version 15: section 15, the kinds of a host (S-5a to S-5c); section
+         16, the stand-in programs; section 17, the root of 'test-support.py'
+         under load. D-37 to D-47, o-16 to o-18. NOTHING OF THEM IS BUILT.
+         Version 16: Frank-Rene, 22:50: mocks may stay, wrappers go (section 16
+         anew; D-39, D-46 out); the hosts pass the global verdict file (D-45
+         anew, o-18 closed); D-47 ruled, to be built with 'place'.
+         Version 17: the hosts hand over their WORKING files, the gate alone
+         writes the global one (D-45 anew, o-18 open again); D-47 built.
          Version 6: section 12, how S-1c was built where the text left it
          open; E-1 wants a word.
          Version 5: section 11 reviewed (H-43); H-41 (handlers take tools),
@@ -390,8 +398,9 @@ ______________________________________________________________________________
   S-3b  the board as a tool                                 (section 13)
   S-4   the hosts file                                      (section 14)
   S-2   OS.WINDOWS .. OS.QNX as tools nobody defines
-  S-5   'place_of' answers a HOST too: the first free one, in list order;
-        'jobs' of host and tool; build and deploy per host
+  S-5   the kinds of a host, the census over GitHub        (section 15)
+        S-5d: 'place_of' answers a HOST too: the first free one, in list
+        order; 'jobs' of host and tool; build and deploy per host
   S-6   fallback for what is not the test's fault; withdrawal; the NOTE
   S-7   the proof: with and without a hosts file, equal books
 
@@ -618,7 +627,8 @@ FINDINGS OF S-1g, IN THIS CUT
      same page and the same pype in 16 languages. The service answers after
      3 s; its reader, 'hwut.pype', calls a request late that it has seen open
      for over 1 s. Where the reader starts 2 s late, it sees less than that:
-     'answered' in place of 'answered, late (over 1 s)', one case red. Shown
+     'answered' in place of 'answered, late (over 1 s)', one case red. (NOT THE
+     ROOT of the red censuses: section 17.) Shown
      by holding the start of 'hwut.pype' back by 0, 1, 1.5, 2, 2.5 s: right up
      to 1.5 s, wrong from 2 s on. NOT SHOWN: that it is this case on
      Frank-Rene's machine; the '##' line says it the next time. [o-14]
@@ -906,6 +916,216 @@ THE TWO CUTS OF S-4
          'revision_system { }') and the two keys of D-36 in its table: both the
          coordinator's files, not touched from here.
 
+(what is open: at the end of the file)
+
+______________________________________________________________________________
+
+15 THE KINDS OF A HOST               (S-5a, S-5b; intend/78; H-44 to H-46)
+   PROPOSED 2026-12-25. NOTHING IS BUILT.
+
+    hosts { r1       { kind: "github.action" }
+            pc-lab3  { root: "/srv/work/shop" } }         # no kind: ssh
+
+WHAT A KIND ANSWERS -- the base class, 'engine/platforms/wire.py':
+
+    class Wire                             ssh                github.action
+    -------------------------------------  -----------------  ----------------
+    live_f         a run can talk with it  True               False
+    fault_of_reach()                       login, key         nothing to ask
+    fault_of_hwut()  hwut stands there     daemon sent, by    the job checks
+                                           its sha256         out hwut
+    sent(file, to), removed(dir)           scp                --
+    daemon_argv(words)                     ssh ...            --
+    ordered(order)                         on the wire        '<host>.txt'
+    results()                              as they come       the verdict file
+
+  [D-37] IT IS TODAY'S 'Ssh' GROWN, not a class beside it: 'Host' walks the
+    steps and holds a link ('self.link'); the link is what differs. 'Host',
+    'DaemonTalk' and the daemon do not change.
+  [D-38] 'SshHost' OF 'host_wire.py' GOES. MEASURED on 2cdd8654: no module of
+    hwut makes one, only 'test-hosts.py' does. The daemon there asks for its
+    tools by 'LocalHost'. So 'HostWire' and 'LocalHost' are one class again.
+  (D-39, a kind 'process' for the tests, is out: a mock of 'ssh' may stay,
+    section 16.)
+
+aws.node NEEDS NO CLASS. It is 'ssh' with a step that runs HERE before the
+  first login and one after the last. [D-40] Two keys of any host, 'begin' and
+  'end', a '$( )' each; the last line that 'begin' writes is the address:
+
+    node1 { begin: "$( sh aws-up.sh node1 )", end: "$( sh aws-down.sh node1 )" }
+
+  hwut learns no word of a cloud. Built when somebody needs it.
+github.runner IS github.action WITH ANOTHER 'runs-on' (read as a runner of
+  one's own, registered with GitHub; o-17). [D-41] A key 'runner' of the kind:
+  '"ubuntu-24.04"' where not stated, '"self-hosted"' else.
+
+WHAT A KIND WITHOUT A WIRE CANNOT DO
+    a heartbeat; another host where one fails (S-6); 'check_revision' (the
+    checkout of the job is the revision, and the verdict line says it); OUT
+    brought home; a run from a desk:
+      REFUSED: host 'r1' (github.action) has no wire => hwut.plan <file>
+               --shares=<directory>
+
+THE CUT OF THE WORK, BEFORE THE RUN      [D-42] 'hwut.plan' does it: it takes a
+  hosts file as 'hwut.run' does, and
+
+    hwut.plan ci-hosts.conf --shares=shares
+
+  writes 'shares/<host>.txt', a wishlist in the form of 'hwut.report.list'
+  ('./<path>/<test> <choice>'; that round trip exists), and
+  'shares/matrix.json': [{"host": "r2", "toolboxes": "linux", "runner": ...}].
+  It starts nothing. A case without a place stands in 'shares/none.txt' and on
+  stderr, exit 4.
+
+  WHERE a case goes: its toolbox as in every run (section 14), then a host of
+  that toolbox's list. AMONG SEVERAL [D-43]:
+    the unit       a test application with its choices, and with it every
+                   application that 'dependency' ties to it: one build, one
+                   order
+    the rule       the unit with the most cases first, to the host with the
+                   fewest; equal: by path, by the order of the list
+    MEASURED, 2cdd8654: 1769 cases for 'local', 1410 for 'linux', 75
+    directories. BY DIRECTORY is the wrong unit: 'services/TEST' alone is 934 s
+    of the 1467 s that the cases without a container take on two cores, 64 %.
+      hosts for 'local'     longest share by directory    by application
+      2                     934 s                         733 s
+      4                     934 s                         367 s
+    (cut by duration; by counts, on a fresh runner, it is less even.) 'linux'
+    on three hosts by count: 480, 465, 465 cases.
+    NO DURATIONS on a fresh runner: 'TMP/hwut-traces.csv' is not tracked.
+
+THE FACE ON THE HOST'S SIDE              [D-44]
+
+    hwut.run.remote-agent <host> <toolbox>[,<toolbox>] --wishlist <file>
+
+  = 'hwut.run --toolbox <toolbox> --wishlist <file>', and the verdict line names
+  '<toolbox>,<host>'. WORTH KNOWING: that is all. The rest is done by faces that
+  stand; the name of the host in 'env' is what they lack.
+    ONE PROGRAM, TWO WAYS IN: the daemon and the face call 'run.main' with the
+    same three facts (who I am, what I provide, what is wanted). The daemon
+    sends its records home, the face books them where it runs.
+    The kind is no word of the command (o-b): the order is whole without it.
+    A toolbox that is not named is not set up: 'r1 local' pulls no image.
+    REFUSED, exit 2: a toolbox that 'setup.conf' does not define; no wishlist; a
+    line that names no case. SKIPPED, exit 4: a tool that does not answer.
+
+WHAT THE GATE NEEDS
+  - THE HOSTS HAND OVER 'TEST/BOOK/hwut-verdicts.csv' OF EVERY DIRECTORY THEY
+    RAN, as it stands, under its path from the root (the check of a line holds
+    the directory). THE FILE FOR THE WHOLE ROOT is the gate's, on GO: a folded
+    table, intend/75 R-12, step 2, the coordinator's. Nothing here writes or
+    reads it. ('claude/NOTE-to-63-format-of-the-verdict-file-for-the-whole-
+    root-2026-12-25.md'; strikes D-45 of versions 15 and 16.)
+  - [D-45] TWO HOSTS MAY HAND OVER A FILE OF THE SAME PATH, and "every file laid
+    at its place" then loses the first. MEASURED on 09ae686d, one directory, a
+    case each on two hosts:
+        the second file laid over the first    NO-GO, untested: 1, exit 4
+        the lines of both in one file          GO, exit 0
+    It fails to the safe side, but it never says GO: 'services/lib/support/TEST'
+    has 5 cases for 'local' and 15 for 'linux', and with D-43 every directory
+    may be divided. So the files are joined LINE BY LINE, one head line. o-18
+  - One revision: every job checks out '$GITHUB_SHA'. One hwut: it is the same
+    checkout. 'env' differs, and may.
+  - A HOST THAT NEVER CAME BACK leaves its cases without a line: UNTESTED, NO-GO,
+    exit 4. The gate says so today; it needs no word of hosts.
+
+THE CUTS
+  S-5a  'Wire', 'kind'; 'Ssh' under it; 'SshHost' out, and with it the 'ssh' of
+        'test-hosts.py'. Outside: the key 'kind'. Mergeable alone. Needs:
+        intend/79 N-1.
+  S-5b  '--shares', 'hwut.run.remote-agent', 'github.action'. Needs: S-5a.
+  S-5c  the workflow of the census; its first run, a finding in itself. Needs:
+        S-5b, o-18.
+  S-5d  the first free host in list order, with a wire: S-5 as it stood.
+IDS     from HWUT-2416
+
+______________________________________________________________________________
+
+16 MOCKS MAY STAY, WRAPPERS GO                      (H-47; intend/78 K-5, o-8)
+
+  RULED (Frank-Rene, 2026-12-25, 22:50): "stand-in-programs as mocks are fine,
+  but not as wrappers or so." It narrows H-47 and the reading of intend/78.
+
+    MOCK       a program that PLAYS another one: its answer is the fixture's
+    WRAPPER    a program of a real one's name that PASSES ON to the real one
+
+  WRAPPERS THAT STAND, MEASURED on 2cdd8654 -- 'exec <the real one> "$@"':
+
+    page (all services/TEST)             of                in its place [D-48]
+    -----------------------------------  ----------------  -------------------
+    test-book-defects-4.sh help-coverage python3, sh,      the real python by
+    test-book-defects-5.sh numeral       dirname, readlink its path:
+                                         (env, bash)       PATH=<empty>
+                                                           /.../python3 -m
+                                                           hwut.services._launch
+                                                           <face>
+    test-urgency.sh no-python            dirname,          links to the real
+                                         readlink,         ones: the launcher in
+                                         basename, sed,    'sh' is the subject
+                                         uname             and needs them
+    The wrappers came by E-197: a LINK to a python of a venv runs the bare one.
+    By its own path it does not; and 'no-python' links no python. TRIED:
+    'help-coverage' says the same three lines this way. The other two: not yet.
+
+  MOCKS, THEY STAY: ssh and scp (test-ssh-host.py), podman (test-bubble.py,
+    test-plan.py, test-platform-console.py), gcov and witness (test-cov_run.py),
+    jtagconfig (support/remote/model/TEST/test-list.py). The 'podman' that "is
+    this machine" starts the fixture's own programs, no real 'podman': a mock.
+  [D-49] A MOCK UNDER THE NAME OF A REAL PROGRAM NEVER STANDS FOR ITS ABSENCE
+    ELSEWHERE. That was the fault of 'place': 'ghdl' mocked on the host, and
+    taken for missing here. A page that needs a program to be MISSING names one
+    that no machine has.
+  (D-46, a page with a real sshd in the container, is out of the order. It would
+    prove what no mock can: that ssh takes these words.)
+
+______________________________________________________________________________
+
+17 'test-support.py' UNDER LOAD, THE ROOT            (replaces finding 1 of 13)
+   MEASURED 2026-12-25 on 2cdd8654 in the container 'de8e906c...', two cores.
+
+THE CAP        'app_defaults { caps { toolbox { local { timeout_sec: 60 } } } }' of
+  the demonstration's own 'hwut.conf'; it is written for the runs, and a BUILD
+  without 'build { caps }' takes the caps of its application. 'garage.exe' is
+  the longest build: 9.8 s alone.
+THE JOBS       'results()' of the page calls 'hwut --plain'. Without '--jobs' that
+  is as many as the machine has cores -- N -- and the census runs N cases
+  itself: up to N x N processes. Fifteen languages start first, together.
+SHOWN          eight demonstrations of C++ at once:
+                 inner '--jobs=8'   8 of 8 red   19 ok, 11 fail    84 s
+                 inner '--jobs=2'   8 of 8 red   23 ok,  5 fail   127 s
+                 inner '--jobs=1'   8 of 8 green 27 ok           108 s
+                 one alone, '--jobs=1'           27 ok            26 s
+               '23 ok, 5 fail', 'garage.exe', 'wall-clock-exceeded': what the
+               census of the addendum had, line by line.
+[D-47] RULED AND BUILT, 2026-12-25 (22:50, "build (a)"). THE PAGE CALLS 'hwut --plain --jobs=1'. A case of the outer run holds one
+  job; what it starts takes one. Then there are never more at work than the outer
+  run allows, on any machine: the root, and no limit is touched. The page takes
+  longer (26 s for 9 s here, twice per language); that the census does not is
+  expected, not measured.
+  BESIDE IT, ruled at 22:42 with the coordinator: every 'timeout_sec' of the
+  demonstrations is 600 (services E-266), for a wall clock stops what never
+  ends. That alone ends the red cases; D-47 takes the load away that also moves
+  the clock of o-14.
+  STRUCK: 'jobs' of a tool (it bounds the pages and leaves N processes each); no
+  wall clock for a build (a build that hangs would hang the census); a longer
+  limit.
+  NOT SHOWN: that it was the cause for 'go', 'haskell', 'powershell' as well;
+  their reasons are gone. The cap and the call are the same in every language.
+  30 more pages call 'hwut.run' and name no '--jobs' anywhere; not looked at one
+  by one. The same rule for them: a finding, not a cut.
+
+THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken on
+  purpose, and with none:
+                          green            'garage.exe' does not build
+    hwut.report.list      27 cases
+    hwut.run              27 ok            23 ok, 5 fail    4 cases, the build
+    hwut.report           28 ok            24 ok, 4 fail    'shop.cpp
+                                                            report//stock.csv',
+                                                            a file of a case
+  The run counts a broken build beside the cases that it takes down; the report
+  counts a further output file as a case. A reader of RESULTS cannot tell. o-16
+______________________________________________________________________________
+
 OPEN
   (o-12 closed 2026-12-25 by (a): scripts of the host, in the hosts file; the
    code by the revision adapter, acting there.)
@@ -925,3 +1145,12 @@ OPEN
        (b) setup: "bring-up.sh"                        a text that is no '$( )'
                                                        is a file to send
        (c) setup: """#! /bin/sh ... """                the script itself
+  o-16 WHAT RESULTS COUNTS (section 17): (a) cases, and nothing else, in every
+       face: 27 of 27; a broken build is named by its own line, as today; (b) as
+       today.
+  o-17 'github.runner': a runner of one's own, registered with GitHub? Then it is
+       a key 'runner' of github.action (D-41), no kind.
+  o-18 (to the coordinator) WHO JOINS THE LINES (D-45): (a) the gate takes the
+       files of the hosts, 'hwut.gate --from <directory>...'; it reads the
+       working files anyway; (b) a script beside 'release-records.sh', which
+       only this repository has. Recommended: (a).

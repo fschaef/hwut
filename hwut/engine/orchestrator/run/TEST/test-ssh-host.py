@@ -28,7 +28,8 @@
 #
 # THE HOST IS A STAND-IN (no ssh server here): 'ssh' runs the command on
 # this machine, in a home of its own, PATH led by the host's tools
-# ('ghdl'); 'scp' copies into that home and logs it. The packed daemon in
+# ('hwut-far', a name no machine has: a real program of that name would
+# be found on THIS host too); 'scp' copies into that home and logs it. The packed daemon in
 # the cache is a stand-in too: it answers '--sha256' with its own hash and
 # otherwise runs hwut's daemon module. ('hwut.daemon.build' makes the real
 # one with PyInstaller -- proved by hand, plan/50 PF-6c.) SO THE CALLS ARE
@@ -37,7 +38,7 @@
 # CHOICES: ssh, resend, absent, nodaemon, foreign, silent, hostile, probe,
 #          steps, failing, revision, place, excluded, words;
 #
-# ssh       a/ needs nothing and runs here, b/ needs 'ghdl' and runs on the
+# ssh       a/ needs nothing and runs here, b/ needs 'far' and runs on the
 #           host, in 'root' there: both END [OK], b booked here as
 #           'lab,pc-lab3'; its OUT stands THERE; exit 0. 'jobs' of the host is
 #           what the far run is told; '--jobs' is this host's alone.
@@ -179,9 +180,9 @@ for line in sys.stdin:
         print(json.dumps(dict({"kind": "platform.ready", "jobs": 1},
                               **identity())), flush=True)
 """
-#  THE TOOLS: what each prints. 'ghdl' stands on the host alone, 'here' on
+#  THE TOOLS: what each prints. 'far' stands on the host alone, 'here' on
 #  this one alone.
-TOOLS = '''ghdl { doc: "GHDL.", probe: "ghdl" }
+TOOLS = '''far  { doc: "Stands on the host.", probe: "hwut-far" }
 here { doc: "Stands on this host.", probe: "hwut-here" }
 both { doc: "Promised twice.", probe: "hwut-both" }
 '''
@@ -209,7 +210,7 @@ def program(directory, name, text):
 class World:
     """This host with a project, and the stand-in 'pc-lab3'."""
 
-    def __init__(self, daemon=None, toolboxes='lab: ["ghdl"]', tools=TOOLS,
+    def __init__(self, daemon=None, toolboxes='lab: ["far"]', tools=TOOLS,
                  git_f=False):
         """RETURN: None. A project of the toolboxes 'toolboxes' and the tools
         'tools'; 'daemon' the text of the packed daemon, hwut's own where
@@ -224,8 +225,8 @@ class World:
         self.work  = os.path.join(self.home, "work")
         for name, text in (("ssh", SSH), ("scp", SCP)):
             program_on_path.python_program(self.bin, name, text)
-        program(os.path.join(self.bin, "hosttools"), "ghdl",
-                'echo "ghdl in $(basename "$(dirname "$PWD")")"\n')
+        program(os.path.join(self.bin, "hosttools"), "hwut-far",
+                'echo "far in $(basename "$(dirname "$PWD")")"\n')
         program(os.path.join(self.bin, "hosttools"), "hwut-both",
                 'echo "both, there"\n')
         program(self.bin, "hwut-here", "echo here\n")
@@ -251,7 +252,7 @@ class World:
         if git_f: self._repository()
 
     def _project(self, toolboxes, tools):
-        """RETURN: None. a/ needs nothing, b/ the tool 'ghdl'."""
+        """RETURN: None. a/ needs nothing, b/ the tool 'far'."""
         os.makedirs(os.path.join(self.root, "HWUT_ROOT"))
         self.setup = "hwut {\n    toolboxes { %s }\n}\n" % toolboxes
         with fixture_root.opened(os.path.join(self.root, "HWUT_ROOT",
@@ -261,7 +262,7 @@ class World:
                   "w") as fh:
             fh.write(tools)
         self.test("a", "test-a.sh")
-        self.test("b", "test-b.sh", '"ghdl"', "ghdl", "ghdl in b\n")
+        self.test("b", "test-b.sh", '"far"', "hwut-far", "far in b\n")
 
     def test(self, where, name, tools="", call="", said=""):
         """RETURN: None. The test 'name' of the directory 'where' that needs
@@ -457,8 +458,8 @@ def test_hostile():
 
 def test_probe():
     """RETURN: None. See the head of this file."""
-    world = World(tools=TOOLS.replace('probe: "ghdl"',
-                                      'probe: ["ghdl", "hwut-ghdl-lib"]'))
+    world = World(tools=TOOLS.replace('probe: "hwut-far"',
+                                      'probe: ["hwut-far", "hwut-far-lib"]'))
     simple(world)
     world.close()
 
@@ -544,8 +545,8 @@ def test_revision():
 
 def test_place():
     """RETURN: None. See the head of this file."""
-    world = World(toolboxes='local: ["here", "both"], lab: ["ghdl", "both"]')
-    world.test("c", "test-c.sh", '"ghdl", "here"', "ghdl")
+    world = World(toolboxes='local: ["here", "both"], lab: ["far", "both"]')
+    world.test("c", "test-c.sh", '"far", "here"', "hwut-far")
     world.test("d", "test-d.sh", '"both"', "hwut-both", "both, there\n")
     world.there()
     world.run(world.hosts(), title="'lab' on pc-lab3, 'local' here")
@@ -580,7 +581,7 @@ def test_words():
     with fixture_root.opened(os.path.join(world.root, "HWUT_ROOT",
                                           "setup.conf")) as fh:
         fh.write('hwut {\n    platform: [ { name: "lab", kind: "ssh", host: '
-                 '"ci@pc-lab3", root: "work", tools: ["ghdl"] } ]\n}\n')
+                 '"ci@pc-lab3", root: "work", tools: ["far"] } ]\n}\n')
     world.run()
     world.close()
 

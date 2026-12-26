@@ -484,6 +484,26 @@ A TOOL AND ITS CALL (2026-12-23, in the session of S-1)
        stays until S-4). With H-38, H-40 to H-42 nothing of that section
        is open.
 
+HOSTS THAT ARE NOT REACHED BY ssh (2026-12-25; the text of record is
+intend/78, K-1 to K-5; the proposal is spec/63, sections 15 and 16)
+
+  H-44 A HOST HAS A KIND, the key is 'kind': "ein host koennte vom kind
+       'github.action' sein und hwut weiss wie er damit umgeht"; "kind klingt
+       besser". A host without it is reached by ssh. AMENDS H-19 (no key for
+       the way "until another way is needed").
+  H-45 A FACE ON THE HOST'S SIDE: "hwut.run.remote_agent <your-name>
+       <your-toolbox-to-provide> --wishlisht <file> oder so aehnlich". Its name,
+       what it provides, its share of the wish are the whole order.
+  H-46 ONE BASE CLASS, THE KINDS IMPLEMENT IT: "dass es eine basis klasse fuer
+       remote agents gibt, die grundsaetzliche funktionen definiert, ssh,
+       github.action, github.runner, aws, etc, das entsprechend implementieren".
+       And all of it "aus einem guss": hwut cuts the work by the tools a case
+       needs; a host that provides no container pulls none.
+  H-47 NO STAND-IN PROGRAMS: "das mit den stellverstretern ist auch ein
+       implizitaets-scheiss, dass muss alles weg."
+       NARROWED the same evening, 22:50: "stand-in-programs as mocks are fine,
+       but not as wrappers or so." spec/63 section 16 has the pages.
+
 ------------------------------------------------------------------------------
 4  THE FILES
 ------------------------------------------------------------------------------
@@ -637,7 +657,9 @@ WHAT THE READER SEES (r):
        'SshHost.found()' answers None and 'ToolInstance.probe()' takes None
        for found -- a tool missing on an ssh host passes its probe.
   S-4  the hosts file: read, refused when incomplete; 'local' reserved
-  S-5  candidates and the late binding: one platform on several hosts;
+  S-5  (2026-12-25: first the kinds of a host, S-5a to S-5c, spec/63 section 15;
+       what follows is S-5d)
+       candidates and the late binding: one platform on several hosts;
        build/deploy per host; the 'jobs' of host and tool
   S-6  fallback for the failures that are not the test's; the NOTE;
        withdrawal (O-69)
