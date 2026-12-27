@@ -201,6 +201,28 @@ o-8  STRUCK 2026-12-26, THE PREMISE WAS WRONG. It said that
      tree of one text (257, 501, 772 lines). 11, 9 and 31 lines of the
      first stand in the second. Nothing goes.
 
-o-9  THE EXAMPLE OF README SECTION 0 SHOWS NO TABLE. Adding one moves the
-     GOOD of 'hwucon/TEST/test-readme-example.py'.
+o-9  THE EXAMPLE OF README SECTION 0 SHOWS NO TABLE. RULED 2026-12-27: it
+     gets one ("(a) of course"). BUILT the same day: four lines 'port
+     [ name, baud ] { ... }'; the GOOD of 'test-readme-example.py glance'
+     grew by them and by one line 'port' in each of the five readings,
+     nothing else moved, no fault in any reading.
+
+o-10 HWUCON LEAVES THE TEST WRITING SUPPORT. RULED 2026-12-27: "we should
+     probably take the hwucon parser completely out of the test writing
+     support. it becomes its own independent application--an advice but
+     nothing mandatory. the advantage of hwucon over json, ini or the
+     command line is minimal or for the tester even non-existent." And:
+     "hwut still uses hwucon extensively. Only, it is to become
+     independent." It replaces one sentence of o-3: hwut takes NONE of the
+     sixteen ports for its test authors. WHEN: with stage 3, in one move
+     ("(a) But let's prepare the isolation as clean as possible").
+     MEASURED 2026-12-27 on d82eab1e: hwucon's own Python takes nothing
+     from hwut; hwut reaches the parser by the one door
+     'auxiliary/hwucon_facade.py' (27 modules) and takes twelve names
+     through it; no other utility of the test writing support needs a
+     port. What still ties: those twelve names against H-40's one;
+     'hwut.hwucon' as hwucon's name for itself; 'adm/hwucon_convert.py'
+     beside the door; 'pytext' in thirteen ports; the VHDL binding inside
+     'vhdl/hwut_vhpi.c'. PROPOSED, not ruled: P-1 the contract, P-2 the
+     stragglers, P-3 the ports stand alone.
 ------------------------------------------------------------------------------

@@ -42,6 +42,11 @@ that a reader who meets HWUCON here sees the whole before the parts.
     }
     tool.timeout_sec: 30         # a path: a further member         H-9
 
+    port [ name, baud ] {        # a folded table: keys once        H-85
+        console: [ "ttyS0", 115200 ]
+        debug:   [ "ttyS1", 9600   ]
+    }
+
     note: """
         A text of several lines stands
         between three double quotes.
@@ -56,8 +61,10 @@ from it; what the caller named decides what 'tool' holds:
     read for OS.MACOS     tool { exe: "rig",     shell: "csh" ... }
 
 and everywhere title "probe", retries 3, log_dir "/opt/rig/log",
-adr_hsync 1073741840, flags ["-Wall", "-O2", "-c"], timeout_sec 30.
-(Measured on the reference, 2026-12-21: no fault in any reading.)
+adr_hsync 1073741840, flags ["-Wall", "-O2", "-c"], timeout_sec 30, and
+port { console { name: "ttyS0", baud: 115200 }, debug { name: "ttyS1",
+baud: 9600 } } -- the table read as if each row were written out.
+(Measured on the reference, 2026-12-27: no fault in any reading.)
 
 WHERE THE RULES STAND. Sections 1 to 12 are the language itself; 15 is the
 way to other formats and back, 16 and 17 variants and relations:

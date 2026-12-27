@@ -28,6 +28,11 @@
     }
     tool.timeout_sec: 30         # a path: a further member         H-9
 
+    port [ name, baud ] {        # a folded table: keys once        H-85
+        console: [ "ttyS0", 115200 ]
+        debug:   [ "ttyS1", 9600   ]
+    }
+
     note: """
         A text of several lines stands
         between three double quotes.
@@ -44,6 +49,7 @@
     base               ['-Wall', '-O2']
     flags              ['-Wall', '-O2', '-c']
     tool               {'exe': 'rig', 'shell': 'sh', 'timeout_sec': 30}
+    port               {'console': {'name': 'ttyS0', 'baud': 115200}, 'debug': {'name': 'ttyS1', 'baud': 9600}}
     note               'A text of several lines stands\nbetween three double quotes.'
     triggered: none
     faults: 0
@@ -59,6 +65,7 @@
     base               ['-Wall', '-O2']
     flags              ['-Wall', '-O2', '-c']
     tool               {'exe': 'rig', 'shell': 'sh', 'timeout_sec': 30}
+    port               {'console': {'name': 'ttyS0', 'baud': 115200}, 'debug': {'name': 'ttyS1', 'baud': 9600}}
     note               'A text of several lines stands\nbetween three double quotes.'
     triggered: none
     faults: 0
@@ -74,6 +81,7 @@
     base               ['-Wall', '-O2']
     flags              ['-Wall', '-O2', '-c']
     tool               {'exe': 'rig.exe', 'shell': 'sh', 'timeout_sec': 30}
+    port               {'console': {'name': 'ttyS0', 'baud': 115200}, 'debug': {'name': 'ttyS1', 'baud': 9600}}
     note               'A text of several lines stands\nbetween three double quotes.'
     triggered: OS.WINDOWS
     faults: 0
@@ -89,6 +97,7 @@
     base               ['-Wall', '-O2']
     flags              ['-Wall', '-O2', '-c']
     tool               {'exe': 'rig', 'shell': 'csh', 'timeout_sec': 30}
+    port               {'console': {'name': 'ttyS0', 'baud': 115200}, 'debug': {'name': 'ttyS1', 'baud': 9600}}
     note               'A text of several lines stands\nbetween three double quotes.'
     triggered: OS.MACOS
     faults: 0
@@ -104,6 +113,7 @@
     base               ['-Wall', '-O2']
     flags              ['-Wall', '-O2', '-c']
     tool               {'exe': 'rig', 'shell': 'csh', 'timeout_sec': 30}
+    port               {'console': {'name': 'ttyS0', 'baud': 115200}, 'debug': {'name': 'ttyS1', 'baud': 9600}}
     note               'A text of several lines stands\nbetween three double quotes.'
     triggered: OS.BSD
     faults: 0
