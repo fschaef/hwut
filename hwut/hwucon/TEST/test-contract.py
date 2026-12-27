@@ -106,7 +106,10 @@ def port_file_db(port):
     parser_list, stem_set = [], set()
     top = os.path.join(PORTS, port)
     for directory, name_list, file_list in os.walk(top):
-        name_list[:] = sorted(n for n in name_list if n != "TEST")
+        #  What a run leaves is no file of the port: Python's cache holds
+        #  'hwucon.cpython-*.pyc' once the port was imported.
+        name_list[:] = sorted(n for n in name_list
+                              if n not in ("TEST", "__pycache__"))
         for name in sorted(file_list) + name_list:
             stem = name.split(".")[0]
             if "hwucon" in name.lower():
