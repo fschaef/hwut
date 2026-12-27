@@ -48,6 +48,7 @@ rig    {
     probe:    "podman"
     setup:    "$( podman build -t rig . )"
     launch:   "$( podman run -d --name rig-%{run} -v %{root}:%{root} rig )"
+    alive:    "$( podman exec rig-%{run} true )"
     shutdown: "$( podman rm -f rig-%{run} )"
     tools {
         erlang { probe: $"$( {in} which escript )", call: $"{in} escript" }
@@ -72,6 +73,15 @@ _FAULT_TUPLE = (
      'a { doc: "x", probe: "a", call: "a %{choice}" }'),
     ("a variable that holds elsewhere: a launch has no directory",
      'a { doc: "x", probe: "a", launch: "$( a %{directory} )" }'),
+    ("a tool that holds others and is launched, and no 'alive'",
+     'a { doc: "x", probe: "a", launch: "$( a up )", '
+     'tools { b { probe: "$( a has b )" } } }'),
+    ("'alive' of a tool that is not launched",
+     'a { doc: "x", probe: "a", alive: "$( a stands )" }'),
+    ("'alive' that is no call",
+     'a { doc: "x", probe: "a", launch: "$( a up )", alive: "a stands" }'),
+    ("a launched tool that holds nothing: no 'alive' is owed",
+     'a { doc: "x", probe: "a", launch: "$( a up )" }'),
     ("a probe of two words", 'a { doc: "x", probe: "iverilog vvp" }'),
     ("a probe with a comma", 'a { doc: "x", probe: "pwsh,powershell" }'),
     ("an empty probe",       'a { doc: "x", probe: [] }'),

@@ -180,8 +180,8 @@ case "$1" in
         tools() {       # <line>... -- 'HWUT_ROOT/tools.conf'
             printf '%s\n' "$@" > HWUT_ROOT/tools.conf
         }
-        cage='cage  { doc: "holds", probe: "sh", launch: "$( true )", tools { saw { probe: "$( true )", call: "sh" } } }'
-        crate='crate { doc: "holds too", probe: "sh", launch: "$( true )", tools { saw { probe: "$( true )", call: "sh" } } }'
+        cage='cage  { doc: "holds", probe: "sh", launch: "$( true )", alive: "$( true )", tools { saw { probe: "$( true )", call: "sh" } } }'
+        crate='crate { doc: "holds too", probe: "sh", launch: "$( true )", alive: "$( true )", tools { saw { probe: "$( true )", call: "sh" } } }'
         saw='saw   { doc: "on the host", probe: "sh", call: "sh" }'
         app a/TEST/test-x.sh 'title: "X", tools: ["saw"], execute: "$( %{call.saw} test-x.sh )"'
         echo "--- two holders of one toolbox hold 'saw'"

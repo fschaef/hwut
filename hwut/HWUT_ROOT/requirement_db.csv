@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2510
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2511
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2478,3 +2478,4 @@ HWUT-2506 ; services.run.reports_refused
 HWUT-2507 ; adm.census_hosts_stand
 HWUT-2508 ; engine.orchestrator.plan.one_toolbox_per_case
 HWUT-2509 ; engine.orchestrator.plan.one_way_to_a_tool
+HWUT-2510 ; engine.orchestrator.run.way_asked_from_the_top

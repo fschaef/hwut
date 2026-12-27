@@ -1157,7 +1157,9 @@ ______________________________________________________________________________
 'HWUT_ROOT/tools.conf' defines what a test may ask for: per tool its 'doc',
 its 'probe' (how one sees that it is there), its 'call', its 'jobs' (how
 many cases use it at a time; a deploy has it alone to its last test), the
-scripts that make it ready once per run, and the tools it holds -- a container
+scripts that make it ready once per run, its 'alive' (how one sees, after
+its 'launch', that it still stands: owed by every tool that holds tools and
+is launched; intend/80 F-4), and the tools it holds -- a container
 is a tool that holds tools, a board one with a "$( )" as probe and 'jobs: 1'. The head of the module gives the form. The variables of
 hwut in it stay as written (CText).
 

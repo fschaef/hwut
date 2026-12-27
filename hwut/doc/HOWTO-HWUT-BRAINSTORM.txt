@@ -1176,6 +1176,15 @@ The choice 'silent' says THE SAME, LINE FOR LINE, before and after --
 'no-tool [SKIP]', the NOTE, exit 4 --; the log alone shows that the case now
 runs first and the tools are asked afterwards. A page that printed only what
 the run says would have passed a change of when hwut asks whom, either way.
+  AND A STAND-IN ANSWERS IN ITS OWN WORDS WHERE THE SUBJECT ASKS IT SOMETHING
+NEW. Measured 2026-12-27 (spec/63 D-67, the key 'alive'): the podman
+stand-in of 'test-bubble.py' reads 'exec -w <dir> <container> <program>'.
+Asked 'exec <container> true' it raised, and the NOTE of the run carried
+"its alive ... exited 1: TypeError: expected str, bytes or os.PathLike
+object, not NoneType" -- A RED EXIT, AS THE PAGE EXPECTED, FOR THE WRONG
+REASON. Where the subject gets a new call, read what each stand-in says to
+it before reading the diff of the nominal; the last line of a traceback in
+a nominal is a stand-in speaking.
   AND WHAT IS ASKED BEFORE A RUN IS PAID BY EVERY RUN: 21 probes of a container
 at each launch, 12.3 s with a podman that takes 0.44 s per call. Asked where a
 case ends red, a green run pays nothing, and the answer comes where it is

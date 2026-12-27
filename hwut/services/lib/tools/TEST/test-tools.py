@@ -65,6 +65,7 @@ awk  { doc:   \"\"\"Cuts lines
 cage { doc:      "It holds tools."
        probe:    "sh"
        launch:   "$( sh -c 'echo up >> up.txt; test ! -f broken' )"
+       alive:    "$( test -f up.txt )"
        shutdown: "$( sh -c 'echo down >> up.txt' )"
        tools { awk  { probe: "$( test -f up.txt )", call: "cage awk" }
                saw  { probe: "$( test -f up.txt )", call: "cage saw"

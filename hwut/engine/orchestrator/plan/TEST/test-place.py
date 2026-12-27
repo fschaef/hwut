@@ -92,6 +92,7 @@ gcc  { probe: "gcc", call: "gcc", doc: "d" }
 vvp  { probe: "vvp", call: "vvp", doc: "d" }
 de10 { probe: "jtag", launch: "$( power on )", doc: "d" }
 rig  { probe: "podman", launch: "$( podman run )", doc: "d"
+       alive: "$( podman exec rig true )"
        tools { gcc  { probe: "$( in rig which gcc )",  call: "in rig gcc" }
                ghdl { probe: "$( in rig which ghdl )", call: "in rig ghdl" }
                make { probe: "$( in rig which make )", call: "in rig make" }

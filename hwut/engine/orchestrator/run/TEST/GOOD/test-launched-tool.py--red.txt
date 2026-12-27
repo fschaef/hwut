@@ -3,6 +3,6 @@ $ hwut.run --plain --jobs=1 --deterministic   [exit 1]
     END   test-n.sh .................................................... [OK]
     END   test-v.sh .................................................... [OK]
     RESULTS: 2 ok, 1 fail, <t>
-    the rig was told: probe; setup; launch <run>; exec <run> <root>/gcc/TEST gcc x.c; probe; exec <run> <root> gcc --version; exec <run> <root>/vhd/TEST ghdl -r x; shutdown <run>
+    the rig was told: probe; setup; launch <run>; exec <run> <root>/gcc/TEST gcc x.c; alive <run>; exec <run> <root> gcc --version; exec <run> <root>/vhd/TEST ghdl -r x; shutdown <run>
     standing after it: nothing
 <hwut-end>

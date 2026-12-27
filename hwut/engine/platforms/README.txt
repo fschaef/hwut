@@ -88,16 +88,18 @@ step's name says, its exit and last line the remedy.
                           here, in the project's root; the output of a
                           failed one in 'TMP/platform-<name>.log'
                 functional
-                          asked where a case that took a tool from it ended
-                          red, before the case is booked: its own probe, where
-                          that is a '$( )'; then the probes of the held tools
-                          that this case took. One that is silent while
-                          another held tool of the run answers: THE TOOL
-                          LACKS -- the case is the platform's, skipped, not
-                          booked, and so is every later case of that tool,
-                          without running. None answers: THE HOLDER IS GONE,
-                          NOT FUNCTIONAL. All answer: the failure is the
-                          test's
+                          THE WAY OF A CASE, ASKED FROM THE TOP (intend/80
+                          F-4) where a case that took a tool from it -- or
+                          the build of that case -- ended red, before
+                          anything is booked. First the tool itself: its
+                          'alive' (where it states none, its own probe, being
+                          a '$( )'). It does not answer: IT IS THE ROOT, NOT
+                          FUNCTIONAL. Then the probes of the held tools that
+                          this case took, and of no other. One is silent: THE
+                          ROOT IS THAT TOOL -- the case is the platform's,
+                          skipped, not booked, and so is every later case
+                          and build of that tool, without running. All
+                          answer: the failure is the test's
     host        check     it can be reached, as its kind reaches it (ssh: it
                           answers with hwut's key, its host key known)
                 setup     the packed daemon, sent where its sha256 differs, and

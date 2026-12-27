@@ -2,11 +2,13 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 34  (2026-12-27; read against 8cf5ac59). BUILT: S-0a to S-1g, S-3b,
+VERSION: 35  (2026-12-27; read against 8cf5ac59). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), all in main; E-58 (E-53 mended); S-5c; D-64 (F-3 of
          intend/80: one toolbox serves a case); D-66 (F-5: one way to a
-         tool).
+         tool); D-67 (F-4: the way asked from the top).
+         Version 35: D-67 as it is built; E-42 is taken back by it. E-65 and
+         E-67 STAND (Frank-Rene, 12:19). E-71 to E-78.
          Version 34: D-66 as it is built. E-69, E-70.
          Version 33: D-64 as it is built. Sections 3 and 14 amended where it
          takes them back. E-63 to E-68.
@@ -1762,7 +1764,7 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN: NOTHING. [D-64] and [D-66] are built (at the end).
+OPEN: NOTHING. [D-64], [D-66] and [D-67] are built (at the end).
 D-61 and D-62 are built. [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle of
 S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
 RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
@@ -1771,6 +1773,7 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
        on the modes of failure, with the essay 'claude/ESSAY-to-dev-team-
        modes-of-failure-2026-12-26.md' as its base. NOTHING FURTHER IS BUILT
        ON IT until that intend is ruled. It stands in main as it was built.
+       TAKEN BACK 2026-12-27 by intend/80 F-4: [D-67], at the end.
   E-45 ('hwut.play' and 'hwut.tools.probe' ask before, a run does not):
        STANDS.
 
@@ -1833,7 +1836,9 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
         'LaunchedTool.functional(needed=...)' asks the holder's own probe,
         where that is a '$( )', then the held tools that THIS case, or its
         build, took from it.
-  E-42  THE TOOL, OR THE HOLDER? (not in D-61.) hwut-dev's own probe is
+  E-42  (TAKEN BACK by [D-67]: the holder says by its 'alive' that it
+        stands; no other tool is asked.)
+        THE TOOL, OR THE HOLDER? (not in D-61.) hwut-dev's own probe is
         'podman', a name: it says nothing of a container that died. So where
         a tool of the case does not answer, the other held tools of the run
         are asked until one answers:
@@ -2066,6 +2071,118 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
       then at most one holder. A deeper chain has no file to stand in.
     ID    HWUT-2509 'engine.orchestrator.plan.one_way_to_a_tool', given by
           'hwurq.sync' on 8cf5ac59 with E-58, S-5c and D-64.
+
+  [D-67] THE WAY OF A RED CASE IS ASKED FROM THE TOP: BUILT 2026-12-27
+    (intend/80 F-4, o-2 as corrected, o-10 closed (a)). Frank-Rene, 07:23:
+    "imagine toolbox tbx { tool x { tool y { tool z }}}. ... if z fails. one
+    might start with probing tbx, then x, then y, then z, the first that
+    fails is determined as root cause. then all tests that build upon it are
+    noted as 'victim of dysfunctional tools'." 07:24, (a): a holder that
+    states 'launch' states how one sees that it stands. 12:19: "The key is
+    `alive`, and F-4 asks the way where a build ends red too."
+    TAKES BACK E-42 (the other held tools of the run were asked, to tell a
+    tool that lacks from a holder that is gone).
+
+    THE KEY     alive: "$( ... )"     in 'HWUT_ROOT/tools.conf', beside 'probe'
+        probe   can it be had? Asked BEFORE the launch, and by
+                'hwut.tools.probe' and 'hwut.play' (E-45 stands).
+        alive   does it stand? Asked AFTER the launch, and only where a case
+                that takes a tool through it ended red. Exit 0: it stands.
+        REFUSED at the start, by every face that reads 'tools.conf':
+          tool 'x' holds tools and states 'launch' and no 'alive': how does
+              one see that it stands, after its launch? => alive: "$( ... )"
+          tool 'x' states 'alive' and no 'launch': nothing of it is launched
+              that could stand
+        hwut's own:   hwut-dev { alive: "$( podman exec hwut-dev-%{run} true )" }
+
+    THE WALK    where a TEST or a BUILD ended red, before anything is booked
+                ('CTreeRun.probed', 'LaunchedTool.functional'):
+        1  the launched tool of the case: its 'alive'
+             silent  => THE ROOT IS THE HOLDER. NOT FUNCTIONAL; every case
+                        that takes a tool through it is skipped WITHOUT
+                        BEING RUN, not booked, one NOTE, exit 4:
+                          NOTE: toolbox 'linux' NOT FUNCTIONAL (active):
+                                'rig' -- its alive '<call>' exited 1: <its
+                                last line>; 2 case(s) skipped, not booked;
+                                take it out: '--exclude-toolbox linux'.
+        2  each tool that THIS case took from it: its probe
+             silent  => THE ROOT IS THAT TOOL. The case is skipped, not
+                        booked; every later case and BUILD that needs it is
+                        skipped without being run; one NOTE, exit 4:
+                          NOTE: toolbox 'linux' NOT PROVIDED (provide):
+                                'rig' -- a tool that is not to be had ('rig'
+                                lacks the tool 'ghdl' (<probe>)); 1 case(s)
+                                skipped, not booked.
+        3  every one answers => THE FAILURE IS THE TEST'S: FAIL (a build:
+                        'no-build'), booked, exit 1. Nothing more is asked.
+        A toolbox is no step of its own: it is a name for tools on a host;
+        the host is asked by its 'check' before the run. A held tool holds
+        nothing (D-7), so the way is: launched tool, tool.
+
+    MEASURED BEFORE, in the development container on main 8cf5ac59
+      ('claude/NOTE-to-dev-team-o5-measured-in-the-container-2026-12-27.md'):
+      a build that fails for a tool the case DECLARES and the container
+      lacks read 'no-build [FAIL]', its case 'unsupported', counted as the
+      test's failure, exit 1; nobody was asked; the next build of that tool
+      ran and failed the same way.
+    MEASURED NOW, same container, same fixture:
+        build[make declared.c]  .. no-tool [SKIP]
+        build[make declared2.c] .. no-tool [SKIP]     (not run)
+        build[make undeclared.c] . no-build [FAIL]    (make: Error 127)
+        NOTE: toolbox 'linux' NOT PROVIDED (provide): 'hwut-dev' -- a tool
+              that is not to be had ('hwut-dev' lacks the tool 'phantomcc'
+              (podman exec -i -w %{directory} hwut-dev-%{run} which
+              phantomcc)); 2 case(s) skipped, not booked.       exit 4
+      The container KILLED from outside under the first of three builds:
+        build[make k1.c] ......... [SKIP]
+        NOTE: toolbox 'linux' NOT FUNCTIONAL (active): 'hwut-dev' -- its
+              alive 'podman exec hwut-dev-%{run} true' exited 255: Error: no
+              container with ID ... found in database: no such container;
+              3 case(s) skipped, not booked; take it out:
+              '--exclude-toolbox linux'.                         exit 4
+      hwut's own tree with 'alive' in 'tools.conf': 'hwut.plan' refuses
+      nothing (3452 tasks).
+
+    DECIDED BEYOND THE RULINGS, TO STRIKE:
+    E-71  A LAUNCHED TOOL THAT HOLDS NOTHING OWES NO 'alive'. Nobody takes a
+          tool through it, so no way leads over it. Where it states one, it
+          is asked. The ruling says "a holder".
+    E-72  'alive' IS A '$( )' AS A PROBE IS: run on the host of the scripts,
+          in the root, with '%{root}' and '%{run}'; bound 120 s; exit 0 says
+          "it stands". Its last line of output stands in the NOTE.
+    E-73  A HOLDER WITHOUT 'launch' HAS NO 'alive': it is asked by its own
+          probe where that is a '$( )', as before (E-41).
+    E-74  A BUILD IS ASKED BY THE WAY OF THE FIRST CASE THAT IT SUPPORTS: the
+          tools are the application's, declared once for its build and its
+          cases. A choice that declares a tool of its own beyond them is not
+          asked for a red build.
+    E-75  THE LINE OF SUCH A BUILD IS CLOSED 'no-tool [SKIP]', not 'no-build
+          [FAIL]'. ITS CASES HAVE NO LINE OF THEIR OWN: the NOTE counts them
+          ("2 case(s) skipped"), RESULTS says "2 skip". The NOTE counts
+          cases, never builds.
+    E-76  A VICTIM BUILD IS NOT RUN ('dispatcher.run_build'): a build whose
+          application has a tool that its holder is known to lack ends
+          'tool-not-provided' without a call. Before, each one ran and
+          failed for itself.
+    E-77  WHAT GOES WITH E-42: the sentence "no tool that it holds answers
+          any more (gcc, ghdl)". A holder whose 'alive' answers and whose
+          tools of the case are silent is said as THE TOOLS LACKING, one
+          NOTE per tool -- no longer concluded to be gone. MOVED BY IT:
+          'test-launched-tool.py gone' (the rig's 'alive' now says "the rig
+          is gone"), 'test-bubble.py gone'.
+    E-78  'CDirectoryWork.notify' WAS ABOVE 12 (ruling of 2026-12-26, 16:38):
+          split into '_started', '_withdrawn', '_platforms_f',
+          '_not_executed_f', '_ended_said' first; the directories 'run',
+          'display', 'coverage' and the run pages of 'services' stood
+          unmoved; then F-4.
+    NOT BUILT, NOT MEASURED: the walk on a host reached by ssh or by
+      'hwut.run.remote_agent' (the same 'CTreeRun' runs there; no page).
+      A NOTE that says "victim of dysfunctional tools" in these words: the
+      NOTE names the root and counts the victims.
+    ID    HWUT-2510 'engine.orchestrator.run.way_asked_from_the_top', given
+          by 'hwurq.sync' on 8cf5ac59 with E-58, S-5c, D-64 and D-66.
+          'engine.orchestrator.run.asked_where_red' reworded: the order of
+          asking is the new requirement's.
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

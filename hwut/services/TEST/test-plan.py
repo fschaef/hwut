@@ -220,6 +220,7 @@ TOOLS = """cage { doc: "A container."
        given { in: "podman exec -i -w %{directory} hwut-cage-%{run}" }
        probe:    "podman"
        launch:   "$( podman run -d --name hwut-cage-%{run} cage )"
+       alive:    "$( podman exec hwut-cage-%{run} true )"
        shutdown: "$( podman rm -f hwut-cage-%{run} )"
        tools { ghdl { probe: $"$( {in} ghdl --version )", call: $"{in} ghdl" } } }
 """

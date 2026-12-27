@@ -204,8 +204,9 @@ class CDirectoryWork:
         #  program not to be called, no room on the disk. The case is
         #  skipped, unbooked; 'provision_note(node, report, detail)' --
         #  set by the tree scheduler -- counts it for the platform's NOTE.
-        #  A deploy the platform could not provide for leaves its cases
-        #  so too ('unreached_db': its name -> its report).
+        #  A build or a deploy the platform could not provide for leaves
+        #  its cases so too ('unreached_db': its name -> its report and
+        #  the detail of it).
         self.provision_note = lambda node, report, detail, platform=None: \
                               None
         self.node_of        = lambda cause: None
@@ -403,58 +404,97 @@ class CDirectoryWork:
 
         and the directory's own count of what is still open.
         """
-        emit       = self.emit
-        directory  = self.entry.directory
-        if kind == "started":
-            if node.kind is E_TaskKind.FRAME: return
-            self.begun_set.add(node.name())
-            emit("run-begun", directory=directory,
-                 task=node.name(), task_kind=node.kind.name)
-            return
+        if kind == "started": return self._started(node)
         self.open_n -= 1
-        if kind == "withdrawn":
-            #  A TASK STOPPED WHERE THE RUN ENDED AT ITS FIRST FAILURE
-            #  (run O-70): its START is closed 'END ... [SKIP]' (O-44).
-            if self.abort_f and node.kind is not E_TaskKind.FRAME \
-               and node.name() in self.begun_set:
-                emit("run-ended", directory=directory,
-                     task=node.name(), task_kind=node.kind.name,
-                     good=False, verdict="skipped", skipped=True)
+        if kind == "withdrawn": return self._withdrawn(node)
+        if self._platforms_f(node, state, cause, record): return
+        if self._not_executed_f(node, state, cause):      return
+        if node.kind is E_TaskKind.FRAME:
+            return _frame_told(node, state, record, self.entry.directory,
+                               self.emit)
+        if state in FAILURE_SET: self.state_db[node.name()] = state
+        if node.kind is E_TaskKind.TEST and not self._booked_f(record):
             return
+        return self._ended_said(node, state, cause, record)
+
+    def _started(self, node):
+        """RETURN: None. That the task 'node' started is said: 'run-begun';
+        a FRAME task says nothing."""
+        emit, directory = self.emit, self.entry.directory
+        if node.kind is E_TaskKind.FRAME: return
+        self.begun_set.add(node.name())
+        emit("run-begun", directory=directory,
+             task=node.name(), task_kind=node.kind.name)
+        return
+
+    def _withdrawn(self, node):
+        """RETURN: None. The task 'node' was withdrawn: nothing is said of
+        it -- but where the run ended at its first failure and the task had
+        begun, its START is closed."""
+        emit, directory = self.emit, self.entry.directory
+        #  A TASK STOPPED WHERE THE RUN ENDED AT ITS FIRST FAILURE
+        #  (run O-70): its START is closed 'END ... [SKIP]' (O-44).
+        if self.abort_f and node.kind is not E_TaskKind.FRAME \
+           and node.name() in self.begun_set:
+            emit("run-ended", directory=directory,
+                 task=node.name(), task_kind=node.kind.name,
+                 good=False, verdict="skipped", skipped=True)
+        return
+
+    def _platforms_f(self, node, state, cause, record):
+        """RETURN: bool, True where what ended the task 'node' is a
+        platform's and not the task's: its platform is no longer functional,
+        it ended with a provision error, or what it waited for was not
+        reached. It is said as that -- no verdict, no booking --, and
+        nothing more is to be said of it. False, else."""
         #  A CASE OF A PLATFORM NO LONGER FUNCTIONAL (spec/50 section 6;
         #  ruled 2026-12-08: "skipped, no entry in the book"): no
         #  verdict, no booking, no line -- the platform's NOTE counts it.
         if node.kind is not E_TaskKind.FRAME and self.skip_f(node, cause):
             #  A CASE THAT RAN, its platform gone since: its START is
-            #  closed 'END ... [SKIP]' (O-44).
-            if node.kind is E_TaskKind.TEST \
+            #  closed 'END ... [SKIP]' (O-44). So is that of a build.
+            if node.kind in (E_TaskKind.TEST, E_TaskKind.BUILD) \
                and state in (E_TaskState.ENDED_BAD, E_TaskState.ENDED_GOOD):
                 self.emit("run-ended", directory=self.entry.directory,
                           task=node.name(), task_kind=node.kind.name,
                           good=False, verdict="skipped", report=None,
                           skipped=True)
-            return
+            return True
         #  A PROVISION ERROR IS THE PLATFORM'S (O-43): no verdict, no
         #  booking, no line.
         report_said = None if record is None else record.report
         if state is E_TaskState.ENDED_BAD and report_said in PROVISION_SET \
-           and node.kind in (E_TaskKind.TEST, E_TaskKind.DEPLOY):
-            if node.kind is E_TaskKind.DEPLOY:
-                self.unreached_db[node.name()] = report_said
-            self.provision_note(node, report_said, record.detail)
+           and node.kind in PROVIDED_KIND_TUPLE:
+            #  WHAT WAITS FOR A BUILD OR A DEPLOY THAT WAS NOT PROVIDED FOR
+            #  is not provided for either, and counts under the same cause.
+            if node.kind is not E_TaskKind.TEST:
+                self.unreached_db[node.name()] = (report_said, record.detail)
+            #  A BUILD is of no toolbox by itself: its cases are counted,
+            #  each under its own.
+            if node.kind is not E_TaskKind.BUILD:
+                self.provision_note(node, report_said, record.detail)
             #  ITS START IS CLOSED: 'END ... <its word> [SKIP]' (O-44).
             self.emit("run-ended", directory=self.entry.directory,
                       task=node.name(), task_kind=node.kind.name,
                       good=False, verdict="skipped", report=report_said,
                       skipped=True)
-            return
+            return True
         if cause is not None and state is E_TaskState.UNSUPPORTED \
-           and node.kind is E_TaskKind.TEST:
+           and node.kind in (E_TaskKind.TEST, E_TaskKind.DEPLOY):
             breaker = self.node_of(cause)
             if breaker is not None and breaker.name() in self.unreached_db:
-                self.provision_note(node,
-                                    self.unreached_db[breaker.name()], None)
-                return
+                reached = self.unreached_db[breaker.name()]
+                if node.kind is E_TaskKind.DEPLOY:
+                    self.unreached_db[node.name()] = reached
+                self.provision_note(node, *reached)
+                return True
+        return False
+
+    def _not_executed_f(self, node, state, cause):
+        """RETURN: bool, True where the task 'node' was not executed for a
+        build or a deploy that failed, and the wish is lenient with that
+        stage: neither is said, the case alone counted. False, else -- a
+        test that was not built is noted in the book as that."""
         if node.kind in (E_TaskKind.TEST, E_TaskKind.DEPLOY) \
            and cause is not None and state is E_TaskState.UNSUPPORTED:
             breaker = self.cause_kind_of(cause)
@@ -464,16 +504,19 @@ class CDirectoryWork:
                 #  fed -- neither said; the case alone counted.
                 if stage in self.lenient_set:
                     if node.kind is E_TaskKind.TEST: self.unrun_n += 1
-                    return
+                    return True
                 if node.kind is E_TaskKind.TEST \
                    and self.bookkeeper is not None:
                     self.bookkeeper.note_unbuilt(node.file, node.choice,
                                                  "%s-failed" % stage)
-        if node.kind is E_TaskKind.FRAME:
-            return _frame_told(node, state, record, directory, emit)
-        if state in FAILURE_SET: self.state_db[node.name()] = state
-        if node.kind is E_TaskKind.TEST and not self._booked_f(record):
-            return
+        return False
+
+    def _ended_said(self, node, state, cause, record):
+        """RETURN: bool | None, True where the task 'node' is said FAILED;
+        None, else. Its 'run-ended' went out: verdict and cause named,
+        report, detail and label read off its CRecord; one 'file-ended' per
+        further file of it."""
+        emit, directory = self.emit, self.entry.directory
         #  THE CAUSE: a task of this directory (law x), or a platform's
         #  step, which serves the tree and is named alone (spec/50 s.4).
         extra = {} if cause is None \
@@ -909,8 +952,11 @@ class CTreeRun:
         """RETURN: bool, True where the task 'node' is to end
         skipped, unbooked -- its platform broken, or the step that
         left it unsupported a broken platform's -- counted then
-        (a TEST alone counts)."""
-        name = next((n for n in node.unit_tuple if n in self.broken_db),
+        (a TEST alone counts). A BUILD is bound to what its cases are
+        bound to."""
+        bound = node if node.kind is not E_TaskKind.BUILD \
+                else self._case_of(node) or node
+        name = next((n for n in bound.unit_tuple if n in self.broken_db),
                     node.platform)
         if name not in self.broken_db and isinstance(cause, str):
             name = self.platform_db.get(self.plan.node(cause).platform) \
@@ -923,32 +969,53 @@ class CTreeRun:
     def probed(self, node, field_db):
         """
         RETURN: dict, what the directory is to hear of the task 'node' that
-                ended: 'field_db' as it came -- or, where a TEST ended bad
-                and a tool that it took from a launched tool does not answer
-                there, its record saying so: 'tool-not-provided', the
-                platform's failure and not the test's.
+                ended: 'field_db' as it came -- or, where a TEST or a BUILD
+                ended bad and a tool that it took from a launched tool does
+                not answer there, its record saying so: 'tool-not-provided',
+                the platform's failure and not the test's.
 
         THE ERROR CHECKER (spec/63 D-61): nothing is asked of a launched
-        tool before a case of it ends red. Then the holder is asked, and the
-        tools that this case took from it. A case that did not run -- its
-        record says that the platform did not provide for it -- asks
-        nothing.
+        tool before a case of it ends red. THEN ITS WAY IS ASKED FROM THE
+        TOP (intend/80 F-4): the tool that was launched, then the tools
+        that this case took from it -- and no other. The first that does
+        not answer is the root. A BUILD THAT ENDS RED IS ASKED AS A TEST IS
+        (ruled 2026-12-27, 12:19; measured before: a build that failed for
+        a declared tool which its holder lacked was the test's failure). A
+        case that did not run -- its record says that the platform did not
+        provide for it -- asks nothing.
         """
         record = field_db.get("record")
-        if node.kind is not E_TaskKind.TEST \
-           or field_db.get("state") is not E_TaskState.ENDED_BAD \
+        if field_db.get("state") is not E_TaskState.ENDED_BAD \
            or getattr(record, "report", None) in PROVISION_SET:
             return field_db
+        case = self._case_of(node)
+        if case is None: return field_db
         entry     = self.unit_db[node.directory].entry
-        needed_db = needed_db_of(entry, node.file, node.choice)
-        for name in node.unit_tuple:
+        needed_db = needed_db_of(entry, case.file, case.choice)
+        for name in case.unit_tuple:
             self.probed_unit(name, needed_db.get(name, ()))
-        text = lacking_text(entry, node.file, node.choice)
+        text = lacking_text(entry, case.file, case.choice)
         if text is None: return field_db
         if record is None: record = CRecord(name=node.name(), good_f=False)
         return dict(field_db, record=replace(record,
                                              report="tool-not-provided",
                                              detail=text))
+
+    def _case_of(self, node):
+        """RETURN: CTask, the TEST by whose way the task 'node' is asked
+        where it ended red: 'node' itself; for a BUILD the first case that
+        it supports -- its tools are the application's, and what its build
+        needs is among them; None for every other task, and for a build
+        that supports no case."""
+        if node.kind is E_TaskKind.TEST: return node
+        if node.kind is not E_TaskKind.BUILD: return None
+        key_list = list(self.plan.supports_db.get(node.key(), ()))
+        while key_list:
+            target = self.plan.node(key_list.pop(0))
+            if target is None: continue
+            if target.kind is E_TaskKind.TEST: return target
+            key_list += self.plan.supports_db.get(target.key(), ())
+        return None
 
     def probed_unit(self, name, needed=()):
         """RETURN: None. The launched tool 'name' is asked whether it
@@ -1798,6 +1865,10 @@ def _provided(tree_plan, places):
                        unit_db=unit_db)
                for entry, of_case, of_handler in entry_list))
 
+
+#  THE KINDS OF TASK THAT A PLATFORM PROVIDES FOR: one that ends with a
+#  provision error is the platform's, skipped and not booked.
+PROVIDED_KIND_TUPLE = (E_TaskKind.TEST, E_TaskKind.DEPLOY, E_TaskKind.BUILD)
 
 HANDLER_ROLE_TUPLE = directory_script.FRAME_ROLE_TUPLE \
                      + directory_script.HELPER_ROLE_TUPLE

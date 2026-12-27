@@ -63,8 +63,9 @@ The workflow scheduler calls its 'dispatcher_of', 'notify', 'broke' and
         .run()                announced, planned, run, 'tree-done', None
         .notify(kind, node, ...)   a platform's step: 'step_notify'; else
                               the directory's work hears it
-        .probed(node, fields) THE ERROR CHECKER (spec/63 D-61): a case that
-                              ended red asks the launched tools it used --
+        .probed(node, fields) THE ERROR CHECKER (spec/63 D-61; intend/80
+                              F-4): a case that ended red -- a test, or its
+                              build -- asks its way from the top:
                               the holder, and the tools it took from it. A
                               tool that lacks makes the case the platform's:
                               'tool-not-provided', skipped, not booked. A

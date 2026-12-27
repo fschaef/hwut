@@ -12,6 +12,7 @@
 #         noted    { requirements: ["engine.orchestrator.run.setup_note"] }
 #         gone     { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.run.asked_where_red"] }
 #         build    { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.plan.one_cast"] }
+#         build-red { requirements: ["engine.orchestrator.run.way_asked_from_the_top"] }
 #         play     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #         slow     { requirements: ["engine.orchestrator.run.setup_note"] }
 #         by-hand  { requirements: ["engine.orchestrator.run.tool_launched_once"] }
@@ -44,14 +45,16 @@ held      two directories take their tools from the rig, one needs none: one
           asked at the launch, before the first case.
 here      a tool of this host with scripts: launched and shut down around the
           cases that need it; nothing is held, so nothing is probed in it.
-silent    the rig holds no ghdl: its case RUNS and ends red; then the rig is
-          asked -- its own probe, ghdl (no answer), and one tool more, gcc
-          (it answers: the rig stands, the tool lacks). The case is skipped,
-          not booked, the NOTE, exit 4; gcc's case is ok.
-          MEASURED before: asked at the launch, the case did not run; what
-          the run says is the same, line for line.
-red       gcc's case fails by itself: the rig is asked, gcc answers -- THE
-          FAILURE IS THE TEST'S: FAIL, booked, exit 1. Nothing more is asked.
+silent    the rig holds no ghdl: its case RUNS and ends red; then ITS WAY IS
+          ASKED FROM THE TOP (intend/80 F-4) -- the rig's 'alive' (it
+          stands), then ghdl (no answer): the root is the tool. The case is
+          skipped, not booked, the NOTE, exit 4; gcc's case is ok. NO OTHER
+          TOOL IS ASKED. MEASURED before F-4 (spec/63 E-42): the rig's own
+          probe, ghdl, "and one tool more, gcc (it answers: the rig stands,
+          the tool lacks)".
+red       gcc's case fails by itself: the rig's 'alive' answers, gcc answers
+          -- THE FAILURE IS THE TEST'S: FAIL, booked, exit 1. Nothing more is
+          asked.
 wrong-probe
           ghdl's PROBE is wrong in the rig, the tool is there, and this host
           has a 'ghdl' too: the run asks nothing, the case runs in the rig and
@@ -64,10 +67,25 @@ failing   'setup' ends with 3, then 'launch', then the rig's own probe: each
           directory's handler that needs the rig does not run either.
 noted     'setup' ends well and says 'NOTE: ...': the cases run, the note
           stands after RESULTS, exit 0; the play says it too.
-gone      the rig is lost while its first case runs: the case ends red; the
-          rig is asked, NO TOOL THAT IT HOLDS ANSWERS -- gcc, then ghdl --:
-          it is the holder that is gone, NOT FUNCTIONAL; what waits is
-          skipped (run O-69).
+gone      the rig is lost while its first case runs: the case ends red; its
+          way is asked from the top, and THE RIG'S 'alive' DOES NOT ANSWER:
+          the root is the holder, NOT FUNCTIONAL, named with what its 'alive'
+          said; what waits is skipped unrun (run O-69). No tool is asked.
+          MEASURED before F-4: gcc was asked, then ghdl -- "no tool that it
+          holds answers any more (gcc, ghdl)".
+build-red A BUILD THAT ENDS RED IS ASKED AS A CASE IS (intend/80 F-4, o-5;
+          ruled 2026-12-27, 12:19). The rig's make fails. 'dec/TEST': two
+          tests DECLARE ghdl, and the rig holds none -- the way of the first
+          build is asked: the rig's 'alive' (it stands), make (it answers),
+          ghdl (no answer): the root is the tool. That build is closed
+          '[SKIP]', its case skipped; THE SECOND BUILD IS NOT RUN, its case
+          skipped; one NOTE counts both, nothing is booked. 'und/TEST': a
+          test declares make alone, the same make fails: every tool on its
+          way answers -- THE FAILURE IS THE TEST'S, build and case '[FAIL]'.
+          Exit 4. MEASURED before, in the development container on main
+          8cf5ac59: both read 'no-build [FAIL]', counted as failures of the
+          test, exit 1; nobody was asked, and the second build ran and
+          failed as the first.
 build     a case that is built takes 'make' from the rig by its call; its
           handler and the case call the rig too. Both tools come from one
           cast though 'make' stands on this host. 'make' is called where the
@@ -107,6 +125,8 @@ case $word in
     launch)   test ! -e no-launch || { echo "no room" >&2; exit 5; }
               : > "up-$run" ;;
     shutdown) rm "up-$run" ;;
+    alive)    test -e "up-$run" && test -d rig \
+                  || { echo "the rig is gone" >&2; exit 1; } ;;
     exec)     test -e "up-$run" || { echo "no rig $run" >&2; exit 125; }
               where=$3; program=$4; shift 4
               test -e "rig/$program" || exit 127
@@ -125,6 +145,7 @@ rig    { doc:      "Holds three."
          probe:    "$( sh %{root}/rig.sh probe )"
          setup:    "$( sh %{root}/rig.sh setup )"
          launch:   "$( sh %{root}/rig.sh launch %{run} )"
+         alive:    "$( sh %{root}/rig.sh alive %{run} )"
          shutdown: "$( sh %{root}/rig.sh shutdown %{run} )"
          tools { gcc  { probe: $"$( {in} gcc --version )",  call: $"{in} gcc" }
                  ghdl { probe: $"$( {in} ghdl --version )", call: $"{in} ghdl" }
@@ -300,6 +321,19 @@ def gone(root):
     face(root, "run", *_RUN)
 
 
+def build_red(root):
+    """RETURN: None. See the head of this file."""
+    os.remove(os.path.join(root, "rig", "ghdl"))
+    _written(root, "rig/make", 'test "$1" = --version && exit 0\n'
+                               'echo "make: cannot make $*" >&2\nexit 2\n')
+    head = 'build { framework: "make", target: "%.exe" }, ' \
+           'execute: "$( %{call.make} ./%.exe )"'
+    for name in ("test-d.sh", "test-e.sh"):
+        _test(root, "dec", name, 'tools: ["make", "ghdl"], ' + head, "here")
+    _test(root, "und", "test-u.sh", 'tools: ["make"], ' + head, "here")
+    face(root, "run", *_RUN)
+
+
 def build(_root):
     """RETURN: None. See the head of this file."""
     root = tree('local: ["make"], linux: ["rig"]')
@@ -361,7 +395,8 @@ if __name__ == "__main__":
     try:
         {"held": held, "here": here, "silent": silent,
          "red": red, "wrong-probe": wrong_probe, "failing": failing, "noted": noted,
-         "gone": gone, "build": build, "play": play,
+         "gone": gone, "build": build, "build-red": build_red,
+         "play": play,
          "slow": slow, "by-hand": by_hand}[sys.argv[1]](ROOT)
     finally:
         remove_tree(ROOT, ignore_errors=True)

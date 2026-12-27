@@ -12,6 +12,7 @@ PURPOSE: 'HWUT_ROOT/tools.conf' READ -- what a tool is, how one sees that it
              given { in: "podman exec -i -w %{directory} rig-%{run}" }
              probe:    "podman"
              launch:   "$( podman run ... )"
+             alive:    "$( podman exec rig-%{run} true )"
              shutdown: "$( podman rm -f rig-%{run} )"
              tools { erlang { probe: $"$( {in} which escript erlc )"
                               call:  $"{in} escript" } } }
@@ -24,11 +25,20 @@ PURPOSE: 'HWUT_ROOT/tools.conf' READ -- what a tool is, how one sees that it
                                               time; without it no bound (H-28)
     setup, launch                             a "$( )": once per run, before
     shutdown, teardown                        the first case, after the last
+    alive     a "$( )"                        does it STAND, after its launch?
     tools     { <name> { probe, doc, call } } what the tool holds
+
+'probe' AND 'alive' (intend/80 F-4, ruled 2026-12-27): 'probe' says whether
+the tool CAN BE HAD and is asked before its launch; a probe of names -- the
+word 'podman' -- still answers when what was launched is gone. 'alive' says
+whether it STANDS and is asked after its launch, where a case that takes a
+tool through it ends red. A TOOL THAT HOLDS OTHERS AND STATES 'launch' STATES
+'alive'; without a 'launch' there is nothing to ask it of.
 
 A name in a probe is a PROGRAM, found as a call of it would be found, or
 'library:<x>', a shared library. A held tool holds nothing (spec D-7); one
-name may stand at the top level and in a holder: two ways to one tool (D-8).
+name may stand at the top level and in a holder (D-8) -- in ONE TOOLBOX a
+tool has one way of access all the same ('plan/bubble.py', intend/80 F-5).
 
 The variables of hwut in 'call', a probe's "$( )" and the scripts are kept as
 written ('CText'); they are put in where they are used.
@@ -49,8 +59,9 @@ TOOLS_CONF_NAME  = TOOLS_FILE_NAME
 
 #  THE SCRIPTS A TOOL MAY STATE, in the order they are taken.
 SCRIPT_KEY_TUPLE = ("setup", "launch", "shutdown", "teardown")
+ALIVE_KEY        = "alive"
 KEY_TUPLE        = ("probe", "doc", "call", "jobs") + SCRIPT_KEY_TUPLE \
-                   + ("tools",)
+                   + (ALIVE_KEY, "tools")
 HELD_KEY_TUPLE   = ("probe", "doc", "call")
 
 #  A TOOL'S NAME stands in '%{call.<name>}' and in lists: one bare word.
@@ -77,6 +88,9 @@ class CTool:
     held_tuple:    tuple        = ()     # of CTool, what it holds
     jobs:          int | None   = None   # how many cases use it at the same
                                          # time; None: no bound
+    alive:         CText | None = None   # the line inside the '$( )' that
+                                         # says whether it stands, after its
+                                         # launch; None: it states none
 
     def script(self, key):
         """RETURN: CText, the line of the script 'key' ('launch');
@@ -196,6 +210,7 @@ class Reader:
                 self.fault(E_FaultKind.VOCABULARY, entry.key_position,
                            "%s states no '%s': %s" % (said, key,
                                                       _WHY_DB[key]))
+        if not holder: self._alive_checked(entry, said, found)
         if len(self.fault_list) != before: return None
         program_tuple, probe_call = found["probe"]
         return CTool(name          = entry.key,
@@ -207,7 +222,23 @@ class Reader:
                                            for key in SCRIPT_KEY_TUPLE
                                            if key in found),
                      held_tuple    = found.get("tools", ()),
-                     jobs          = found.get("jobs"))
+                     jobs          = found.get("jobs"),
+                     alive         = found.get(ALIVE_KEY))
+
+    def _alive_checked(self, entry, said, found):
+        """RETURN: None. A fault where the tool of 'entry', 'found' its keys
+        as read, holds tools and states 'launch' and no 'alive'; and where it
+        states 'alive' and no 'launch'."""
+        if "launch" in found and found.get("tools") \
+           and ALIVE_KEY not in found:
+            self.fault(E_FaultKind.VOCABULARY, entry.key_position,
+                       "%s holds tools and states 'launch' and no 'alive': "
+                       "how does one see that it stands, after its launch? "
+                       "=> alive: \"$( ... )\"" % said)
+        if ALIVE_KEY in found and "launch" not in found:
+            self.fault(E_FaultKind.VOCABULARY, entry.key_position,
+                       "%s states 'alive' and no 'launch': nothing of it is "
+                       "launched that could stand" % said)
 
     def _refused_key(self, inner, said, key_tuple, holder):
         """RETURN: None. The fault of a key no tool states there."""
@@ -318,7 +349,8 @@ class Reader:
         return ()
 
 
-_KEY_READER_DB = dict({key: Reader._line for key in SCRIPT_KEY_TUPLE},
+_KEY_READER_DB = dict({key: Reader._line
+                       for key in SCRIPT_KEY_TUPLE + (ALIVE_KEY,)},
                       probe=Reader._probe, doc=Reader._text,
                       call=Reader._call, jobs=Reader._jobs,
                       tools=Reader._tools)

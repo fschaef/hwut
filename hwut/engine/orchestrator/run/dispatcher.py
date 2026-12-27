@@ -241,6 +241,7 @@ class TestRunDispatcher(CDoorDispatcher):
                            for app in entry.app_set}
         #  BUILD action name -> the configuration whose build it is.
         self.build_db   = {}
+        self.build_file_db = {}       # build action -> the application's file
         for app in entry.app_set:
             build = None
             for parameters in app.choice_db.values():
@@ -251,6 +252,7 @@ class TestRunDispatcher(CDoorDispatcher):
             if build is None: continue
             action = "%s %s" % (build.framework.raw, app.source_file)
             self.build_db[action] = self.config_db[app.source_file]
+            self.build_file_db[action] = app.source_file
         self.session_db = {}
         self.report_db  = {}
         self.detail_db = {}
@@ -382,6 +384,13 @@ class TestRunDispatcher(CDoorDispatcher):
         configuration = self.build_db.get(node.action)
         if configuration is None:
             self.report_db[node.name()] = "build-tool-not-found"
+            return False
+        #  A TOOL OF THE APPLICATION THAT ITS HOLDER IS KNOWN TO LACK
+        #  (intend/80 F-4): the build is a victim of that, and is not run.
+        lacking = self.toolbox_lacking(self.build_file_db[node.action], None)
+        if lacking:
+            self.report_db[node.name()] = "tool-not-provided"
+            self.detail_db[node.name()] = lacking
             return False
         outcome = await build(configuration)
         if not outcome.succeeded:

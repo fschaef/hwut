@@ -964,3 +964,46 @@ MEASURED  before: no face said a word of a toolbox with one tool in two
           'hwut.tools.dependencies' refuse at the start; 'hwut.tools.list'
           and 'hwut.tools.probe' as for an undefined name: not.
 pages     NEW 'test-toolbox-case.sh ways'. No nominal moved.
+
+==============================================================================
+D-67 (intend/80 F-4)  THE WAY OF A RED CASE IS ASKED FROM THE TOP
+      (2026-12-27; spec/63 D-67, E-71 to E-78; takes back E-42)
+==============================================================================
+on main 8cf5ac59 with E-58, S-5c, D-64 and D-66 beneath it. Requirement
+HWUT-2510 'engine.orchestrator.run.way_asked_from_the_top';
+'asked_where_red' reworded.
+moved     'exploration/tools_conf.py': the key 'alive' ('CTool.alive'); a
+            tool that holds tools and states 'launch' without it is refused,
+            and so is 'alive' without 'launch'. 'variables.py': its names.
+          'platforms/launched_tool.py': 'functional' asks 'alive' (else the
+            tool's own '$( )' probe), then the tools of the case; no other.
+          'run/orchestrate.py': 'CTreeRun.probed' for a BUILD too, through
+            '_case_of'; 'CDirectoryWork.notify' split to 12 first (E-78);
+            a build that is the platform's is closed '[SKIP]'.
+          'run/dispatcher.py': a victim build is not run (E-76).
+          'HWUT_ROOT/tools.conf': hwut-dev states 'alive'.
+MEASURED  in the development container: a declared build tool that lacks --
+          'no-tool [SKIP]', one NOTE, exit 4 (was 'no-build [FAIL]', exit
+          1); the container killed under a build -- NOT FUNCTIONAL, "its
+          alive ... exited 255: ... no such container", 3 cases skipped.
+pages     NEW   'test-launched-tool.py build-red'; four fault lines in
+                'test-tools_conf.py faults'.
+          MOVED 'test-launched-tool.py gone'   the rig's 'alive' is asked
+                   and says "the rig is gone"; gcc and ghdl are not asked
+                'test-launched-tool.py silent' 'alive', then ghdl; gcc, "one
+                   tool more", is not asked any more. What the run says is
+                   the same, line for line
+                'test-launched-tool.py red'    'alive' for 'probe' in the
+                   log of the rig; the run's lines are the same
+                'test-bubble.py gone'          the NOTE: "its alive ...
+                   exited 1" for "no tool that it holds answers any more"
+                'test-tools_conf.py faults'    the list of keys names
+                   'alive'; four new lines
+                'test-tools.py refused'        the fixture has one line
+                   more: 'tools.conf:16' for ':15'
+          FIXTURES that hold a launched holder state 'alive' now:
+                'test-place.py', 'test-bubble.py', 'test-launched-tool.py',
+                'test-tools.py', 'test-tools_conf.py', 'test-plan.py',
+                'test-platform-console.py', 'test-toolbox-case.sh'.
+NOT DONE  no page for the walk on a host reached by ssh or by
+          'hwut.run.remote_agent'.

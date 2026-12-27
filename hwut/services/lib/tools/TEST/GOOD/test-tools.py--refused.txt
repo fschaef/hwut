@@ -6,8 +6,8 @@ $ hwut.tools.dependencies --run   [exit 2]
     usage: hwut.tools.dependencies [<tool>...] [--runs] [--help]
   up.txt: none
 $ hwut.tools.probe    [exit 1]
-    ERROR HWUT_ROOT/tools.conf:15:1: VOCABULARY: tool 'bare' states no 'probe': how does one see that it is there?
-    ERROR HWUT_ROOT/tools.conf:15:1: VOCABULARY: tool 'bare' states no 'doc': what is it?
+    ERROR HWUT_ROOT/tools.conf:16:1: VOCABULARY: tool 'bare' states no 'probe': how does one see that it is there?
+    ERROR HWUT_ROOT/tools.conf:16:1: VOCABULARY: tool 'bare' states no 'doc': what is it?
   up.txt: none
 $ hwut.tools.list    [exit 2]
     REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '<root>' -- the tree has no boundary (the climb ends at the transient ground 'TMP/', E-24)

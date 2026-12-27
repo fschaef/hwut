@@ -11,14 +11,18 @@ PURPOSE: A TOOL THAT IS MADE READY FOR A RUN AND ENDED AFTER IT (spec/63
     setup       its 'setup'                         NOT PROVIDED
     launch      its 'launch'; NOTHING IS ASKED OF   NOT LAUNCHABLE
                 WHAT IT HOLDS (spec/63 D-61)
-    functional  asked where a case that uses it     NOT FUNCTIONAL
-                ended red: its own probe again,
-                where that is a '$( )' (H-14); then
-                the probes of the held tools that
-                the case took from it. What does
-                not answer is in 'lacking_db'; where
-                no held tool of the run answers,
-                it is the holder that is gone
+    functional  THE WAY OF A CASE THAT ENDED RED,    NOT FUNCTIONAL
+                ASKED FROM THE TOP (intend/80 F-4):
+                first the tool itself -- its 'alive',
+                where it states one; else its own
+                probe again, where that is a '$( )'
+                (H-14). It does not answer: it is
+                the root, NOT FUNCTIONAL. It
+                answers: the probes of the held
+                tools that the case took from it,
+                and those alone; what does not
+                answer is in 'lacking_db', and the
+                root is that tool, not the holder
     asked       the probes of held tools, for who
                 wants to know before a case runs
                 ('hwut.play', 'hwut.tools.probe')
@@ -124,44 +128,30 @@ class LaunchedTool(Platform):
 
     def functional(self, instance=1, needed=()):
         """
-        RETURN: CStepResult, passed where it stands still: its own probe,
-                being a '$( )', answers, and so does a tool that it holds;
-                failed NOT_FUNCTIONAL, else.
+        RETURN: CStepResult, passed where it stands still: its 'alive'
+                answers -- where it states none: its own probe, being a
+                '$( )'; failed NOT_FUNCTIONAL, else: it is the root.
 
         'needed': the held tools that the task which failed took from it.
-        Each is asked. ONE THAT DOES NOT ANSWER IS THE TOOL'S FAULT, NOT THE
-        HOLDER'S, AS LONG AS ANOTHER HELD TOOL OF THE RUN ANSWERS: it is
-        noted in 'lacking_db', and this passes. Where none answers, the
-        holder is gone.
+        Each is asked, where the tool itself stands. One that does not
+        answer is noted in 'lacking_db' and this passes: THE ROOT IS THE
+        HELD TOOL, NOT ITS HOLDER. NO OTHER TOOL IS ASKED (intend/80 F-4,
+        ruled 2026-12-27; it was: the other held tools of the run, to tell
+        a tool that lacks from a holder that is gone -- spec/63 E-42).
 
         A probe of names is not asked again: a program does not leave PATH.
         """
-        if self.tool.probe_call is not None:
-            line = self.tool.probe_call.raw
-            code, output = self._script_ran(line, 120)
+        key, call = ("alive", self.tool.alive) if self.tool.alive is not None \
+                    else ("probe", self.tool.probe_call)
+        if call is not None:
+            code, output = self._script_ran(call.raw, 120)
             if code != 0:
                 return CStepResult.failed(
                     E_PlatformFailure.NOT_FUNCTIONAL,
-                    "its probe '%s' exited %i: %s"
-                    % (line, code, _last(output)))
-        known_set  = set(self.lacking_db)
-        needed_set = set(needed)
-        if not set(self.asked(needed)) - known_set: return CStepResult.passed()
-        #  IS IT THE TOOL, OR THE HOLDER? The other held tools of the run
-        #  are asked until one answers.
-        other_tuple = tuple(name for name in self.asked_tuple
-                            if name not in needed_set
-                            and name not in known_set)
-        if not other_tuple or any(not self.asked((name,))
-                                  for name in other_tuple):
-            return CStepResult.passed()
-        silent_tuple = tuple(name for name in self.lacking_db
-                             if name not in known_set)
-        for name in silent_tuple: del self.lacking_db[name]
-        return CStepResult.failed(
-            E_PlatformFailure.NOT_FUNCTIONAL,
-            "no tool that it holds answers any more (%s)"
-            % ", ".join(silent_tuple))
+                    "its %s '%s' exited %i: %s"
+                    % (key, call.raw, code, _last(output)))
+        self.asked(needed)
+        return CStepResult.passed()
 
     def _script_ran(self, line, timeout):
         """RETURN: (int, str), the exit status of 'line' on the host and what

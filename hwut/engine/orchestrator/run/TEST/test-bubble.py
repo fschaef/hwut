@@ -184,6 +184,7 @@ cage     { doc: "The container."
            probe:    "podman"
            setup:    "$( podman build -t cage . )"
            launch:   "$( podman run -d --name hwut-linux-%{run} cage )"
+           alive:    "$( podman exec hwut-linux-%{run} true )"
            shutdown: "$( podman rm -f hwut-linux-%{run} )"
            tools { iverilog { probe: $"$( {in} iverilog --version )"
                               call:  $"{in} iverilog" }
@@ -583,6 +584,8 @@ if argv[0] == "exec":
         if argv[i] == "-w": cwd = argv[i + 1]; i += 2; continue
         i += 1
     command = argv[i + 1:]
+    if command == ["true"]:                 # 'alive': does it stand?
+        sys.exit(1 if os.path.exists(dead) else 0)
     if command[-1] == "--version":          # a probe
         sys.exit(1 if os.path.exists(dead)
                  or not os.path.exists(os.path.join(here, "tools", command[0]))

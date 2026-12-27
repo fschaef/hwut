@@ -12,7 +12,7 @@
     tools read: none
 ## a key no tool has
     | a { doc: "x", probe: "a", image: "i" }
-    tools.conf:1:27: VOCABULARY: tool 'a': unknown key 'image' -- probe, doc, call, jobs, setup, launch, shutdown, teardown, tools
+    tools.conf:1:27: VOCABULARY: tool 'a': unknown key 'image' -- probe, doc, call, jobs, setup, launch, shutdown, teardown, alive, tools
     tools read: none
 ## 'jobs' of none
     | a { doc: "x", probe: "a", jobs: 0 }
@@ -46,6 +46,21 @@
     | a { doc: "x", probe: "a", launch: "$( a %{directory} )" }
     tools.conf:1:27: TYPE: tool 'a': '%{directory}' is no variable of 'launch' => %{root}, %{run}
     tools read: none
+## a tool that holds others and is launched, and no 'alive'
+    | a { doc: "x", probe: "a", launch: "$( a up )", tools { b { probe: "$( a has b )" } } }
+    tools.conf:1:1: VOCABULARY: tool 'a' holds tools and states 'launch' and no 'alive': how does one see that it stands, after its launch? => alive: "$( ... )"
+    tools read: none
+## 'alive' of a tool that is not launched
+    | a { doc: "x", probe: "a", alive: "$( a stands )" }
+    tools.conf:1:1: VOCABULARY: tool 'a' states 'alive' and no 'launch': nothing of it is launched that could stand
+    tools read: none
+## 'alive' that is no call
+    | a { doc: "x", probe: "a", launch: "$( a up )", alive: "a stands" }
+    tools.conf:1:48: TYPE: tool 'a': 'alive' is a call -- write "$( a stands )"
+    tools read: none
+## a launched tool that holds nothing: no 'alive' is owed
+    | a { doc: "x", probe: "a", launch: "$( a up )" }
+    tools read: a
 ## a probe of two words
     | a { doc: "x", probe: "iverilog vvp" }
     tools.conf:1:15: TYPE: tool 'a': 'probe' is a program's name, a list of names, or one "$( )"

@@ -32,6 +32,7 @@ NAME_DB = {
     "probe":          ("root", "directory", "run"),
     "setup":          ("root", "run"),   "launch":   ("root", "run"),
     "shutdown":       ("root", "run"),   "teardown": ("root", "run"),
+    "alive":          ("root", "run"),
 }
 
 
