@@ -2,7 +2,9 @@
 #  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
 services/TEST/
 test-book-defects-5.sh
-test-face-records.py
-test-platform-console.py
-test-preferences.py
+test-exit.sh
+test-plan.py
+test-pype.sh
+test-report-features.py
 test-run-disk.sh
+test-sanitize-books.py

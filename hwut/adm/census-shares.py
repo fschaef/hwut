@@ -12,8 +12,8 @@ PURPOSE: THE CENSUS IN SHARES, UNTIL hwut SPREADS IT ITSELF (intend/63 S-5b).
 
          started in the tree's root 'hwut/'.
 
-         'share-00' is the one for the machine at hand; the others are run by
-         '.github/workflows/census.yml', one job each.
+         '.github/workflows/census.yml' runs every one of them, one job
+         each. 'share-00' may be given more or less by '--local-weight'.
 
 USAGE:   adm/census-shares.py <n> [--local-weight=<f>]
 
@@ -26,7 +26,8 @@ HOW:     a directory weighs what its cases last took on THIS machine
          ('TMP/hwut-traces.csv', the newest duration of each case); one
          without a trace weighs the mean of the others. The heaviest
          directory goes to the share that is lightest for its weight, and so
-         on down. A directory that alone is heavier than a share is CUT BY
+         on down. Every case weighs PER_CASE_S more than its trace says:
+         what it costs beside its own run. A directory that alone is heavier than a share is CUT BY
          PAGES into shares of its own: a wishlist's directory line and its
          page lines narrow each other, so such a piece stands alone.
 
@@ -43,6 +44,7 @@ ROOT       = os.path.dirname(HERE)
 ROSTER     = os.path.join(ROOT, "HWUT_ROOT", "directories.txt")
 SHARE_DIR  = os.path.join(HERE, "census")
 TRACE_NAME = "hwut-traces.csv"
+PER_CASE_S = 0.25
 
 
 def roster_list():
@@ -76,9 +78,11 @@ def page_seconds_db(directory):
             day = row.get("day") or ""
             if key not in newest_db or day >= newest_db[key][0]:
                 newest_db[key] = (day, ms)
+    #  WHAT A CASE COSTS BESIDE ITS OWN RUN, on a runner: measured
+    #  2026-12-26, a share of 1287 light cases weighed 130 s and ran 342 s.
     result = {}
     for (page, _, _), (_, ms) in newest_db.items():
-        result[page] = result.get(page, 0.0) + ms / 1000.0
+        result[page] = result.get(page, 0.0) + ms / 1000.0 + PER_CASE_S
     return result
 
 

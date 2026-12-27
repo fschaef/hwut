@@ -1,9 +1,12 @@
 #  Written by 'adm/census-shares.py 19'; share 9 of 20. Not edited by hand.
 #  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
-adm/packaging/TEST/
 bin/TEST/
+engine/bookkeeper/test_run_info/TEST/
 engine/compare/region/potpourri/TEST/
+engine/configuration/TEST/
 engine/platforms/TEST/
-engine/protocol/TEST/
-support/demo/node/TEST/
-support/demo/python/TEST/
+services/lib/labels/TEST/
+support/demo/go/TEST/
+support/test_writing/guile/TEST/
+support/test_writing/java/TEST/
+support/test_writing/python/TEST/

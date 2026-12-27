@@ -1,12 +1,12 @@
 #  Written by 'adm/census-shares.py 19'; share 18 of 20. Not edited by hand.
 #  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
 services/TEST/
-test-accept-door.py
+test-book-defects-7.sh
 test-book-defects.sh
-test-exit.sh
-test-path-region.sh
-test-roster.sh
-test-run-uncapped.sh
-test-sanitize-relations.py
-test-script-helpers.sh
-test-tell.sh
+test-deploy.sh
+test-enter.sh
+test-play.py
+test-revision-system.py
+test-sanitize-caps.py
+test-sanitize.sh
+test-toolbox-case.sh
