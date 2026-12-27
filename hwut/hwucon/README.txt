@@ -523,7 +523,7 @@ H-37 '!{ ... }' COMPUTES AN INTEGER (ruled 2026-12-21: braces, not
      that closes no name, ON THIS LINE OR A LATER ONE ("klar ueber mehrere
      zeilen"); a line end inside is a blank. A '"' opens a key only inside
      a name's braces. The former spelling '!"..."' is a fault that names
-     this one; 'convert.py' rewrites it. A '{' that never closes, and an
+     this one. A '{' that never closes, and an
      expression the text ends in, are faults.
      shown by: derived
 
@@ -739,7 +739,7 @@ H-52 NOTHING GENERIC FOR THIS EXISTS YET: no schema text, no checker in
 ______________________________________________________________________________
 
 THE RECORD, no rule of its own (section 0): what a text written before
-this date needs, and the tool that rewrites it.
+this date needs.
 
 Ruled by Frank-Rene on 2026-12-19 and built (intend/61 o-10):
 
@@ -753,24 +753,12 @@ Ruled by Frank-Rene on 2026-12-19 and built (intend/61 o-10):
     a name in braces is written as its key is written      H-22
     'a: 1//c' is 1 and a comment                           H-13
 
-A TEXT WRITTEN BEFORE is rewritten by
-
-    python3 hwut/hwucon/convert.py [--check] <file or directory> ...
-
-It takes '.conf' files. (hwut's own helper, which also found the '@hwut'
-header of a test, went when hwut's tree held no text of the old spelling
-any more: measured 2026-12-27.) IT DOES NOT KNOW A VARIANT SECTION: it
-reads '@OS.WINDOWS { }' as a bare key with a forbidden character and puts
-it into quotes. Run it on texts written before 2026-12-19 alone.
-
-It rewrites '=' to ':', parts entries and items by ',', writes 'null',
-'true' and 'false', and puts a bare key with a dot or a forbidden
-character into quotes. It writes a file only where the rewrite reads back
-to the SAME TREE and to no new fault; else it leaves the file alone and
-names it. Measured on hwut's own tree: 580 files rewritten, one left alone
-(no HWUCON); the texts that hwut's modules write and the examples in its
-documents were brought along by the same rules. Comments and layout stay; values aligned under each other
-stay aligned.
+A TEXT WRITTEN BEFORE was rewritten by a converter, 'convert.py': 580
+files of hwut's own tree on 2026-12-19. It went on 2026-12-27: no text of
+the old spelling was left, and it did not know the variant sections that
+came after it ('@OS.WINDOWS { }' it would have put into quotes). A text
+of the old spelling is rewritten by hand, by the list above; the parser
+names each place.
 
 
 14 RULINGS, AND WHAT IS STILL OPEN
@@ -1001,11 +989,9 @@ same values come back, in TOML's order ('round'). JSON, TOML and XML carry
 no comments here: 'to' cooks them away, and the readers of JSON and TOML
 at hand give none.
 
-'convert.py' (section 13) is not 'hwucon.from.hocon': it rewrites, in
-place and with every column kept, texts of hwut's EARLIER SPELLING --
-which took 'yes' for true and two entries on a line without ',' --
-inside hwut's own files and headers. 'hwucon.from.hocon' reads HOCON as
-HOCON defines it, where 'yes' is a string.
+'hwucon.from.hocon' reads HOCON as HOCON defines it, where 'yes' is a
+string. It is no reader of hwut's EARLIER SPELLING (section 13), which
+took 'yes' for true and two entries on a line without ','.
 
 NOT DONE HERE, because it lies outside this directory: the faces are not
 on hwut's PATH ('hwut/bin'), not in the package ('adm/packaging/build.py'

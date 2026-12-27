@@ -16,6 +16,5 @@
     doc/HOWTO-COMPLETION.txt   True
     hwucon/README.txt          True
     hwucon/grammar.txt         True
-    hwucon/convert.py          True
     bin/ holds a shim:  False
 <hwut-end>

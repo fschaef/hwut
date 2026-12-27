@@ -248,16 +248,16 @@ o-11 'hwucon/convert.py' DOES NOT KNOW VARIANTS. Measured 2026-12-27: with
      read for OS.WINDOWS, 'skip' is 2; after the converter it is 1, and a
      key '"@OS.WINDOWS"' stands in 'x'. Its own check (same tree) does not
      see it: it reads without a variant. The README says so now.
-     (a) it goes, with its line in 'adm/packaging' (the coordinator's)
-     (b) it learns to leave a key that starts with '@'
-     (c) it stays as it is, with the README's warning
-     NOT RULED.
+     RULED 2026-12-27, 17:02: "remove it for good". BUILT: 'convert.py' is
+     gone, with its lines in 'adm/packaging/build.py' and its test, and
+     its mentions in README and grammar. 'support/remote/iverilog/TEST/
+     sim.conf' ('launch = vvp ...') stays as it is: it is no HWUCON, the
+     remote hub reads 'key = value' itself ('hwut_remote/entry.py').
 ------------------------------------------------------------------------------
 o-12 TWO PORTS REST ON MORE THAN THE TEXT MODULE. Measured 2026-12-27:
      Fortran's parser uses 'hwut_text' (247 lines: the type 'string' its
      interface speaks, 'str', 'join', 'split_lines' ...); VHDL's uses
      'hwut_vhpi' (the result buffer and the handle table of the glue).
      Neither is Python's text; both are the port's foundation.
-     (a) at the split each file is copied into HWUCON's tree as it stands
-     (b) the parser gets a type and a glue of its own before the split
-     NOT RULED; nothing to do before stage 3.
+     RULED 2026-12-27, 16:58: "of course they are needed" -- both go along
+     with HWUCON at the split, as they stand. Nothing to do before stage 3.

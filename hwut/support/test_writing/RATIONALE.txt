@@ -986,3 +986,19 @@ GRAVEYARD A text module of HWUCON's own beside each parser: a second file
           per port for some sixty lines. Leaving 'PyRepr' on 'Value' by
           moving the 'impl' into hwut's module: hwut's support would then
           name HWUCON's type.
+
+T-45  THE CONVERTER OF THE OLD SPELLING WENT (2026-12-27)
+PROBLEM   'hwucon/convert.py' rewrote texts written before 2026-12-19 into
+          the language as it stands. MEASURED 2026-12-27: no such text is
+          left in hwut's tree, and the language was never released in the
+          old spelling. The converter did not know variants, which came
+          after it: 'x { skip: 1  @OS.WINDOWS { skip: 2 } }', read for
+          OS.WINDOWS, gives 'skip' 2 before it and 1 after it.
+DECISION  Ruled 2026-12-27: "remove it for good". The file, its place in
+          the package's file list and its mentions went; the README keeps
+          the record of what the old spelling was (section 13).
+          Fortran's 'hwut_text' and VHDL's 'hwut_vhpi' (T-44, COST) are
+          ruled the same day: needed, they go along with HWUCON.
+COST      A text of the old spelling is rewritten by hand.
+GRAVEYARD Teaching it to leave a key that starts with '@': a tool kept
+          alive for no user.

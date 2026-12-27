@@ -1,7 +1,6 @@
-## modules of 'hwucon': 8
+## modules of 'hwucon': 7
     __init__.py    nothing
     cli.py         nothing
-    convert.py     nothing
     from_.py       nothing
     hocon.py       nothing
     parser.py      nothing

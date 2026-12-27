@@ -150,8 +150,7 @@ def test_faces():
         for relative in ("adm/version.py", "adm/requirement-list.txt",
                          "bin/.hwut.conf", "services/_launch_db.py",
                          "services/shell/hwut.bash", "doc/HOWTO-COMPLETION.txt",
-                         "hwucon/README.txt", "hwucon/grammar.txt",
-                         "hwucon/convert.py"):
+                         "hwucon/README.txt", "hwucon/grammar.txt"):
             print("    %-26s %s" % (relative, os.path.isfile(
                                          os.path.join(package, relative))))
         print("    bin/ holds a shim:  %s" % any(
