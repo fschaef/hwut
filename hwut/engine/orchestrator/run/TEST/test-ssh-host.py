@@ -81,9 +81,12 @@
 #           a file changed there: nothing runs there, the NOTE names both.
 #           Local changes here: the host is not asked at all.
 # place     TOOLS, THEN TOOLBOX, THEN HOST (D-29): 'lab' on one host and
-#           'local' here -- a case that needs a tool of each has no host. A
-#           tool that this host promises and lacks is taken from 'lab': BOTH
-#           SIDES choose alike. 'local' sent: the case without tools goes too.
+#           'local' here. A case that needs a tool of each is served by no
+#           toolbox: REFUSED, a fault of the configuration, whatever the
+#           hosts (intend/80 F-3, ruled 2026-12-26; before, it was skipped:
+#           "no host has both"). Without that case: a tool that this host
+#           promises and lacks is taken from 'lab': BOTH SIDES choose alike.
+#           'local' sent: the case without tools goes too.
 # excluded  '--exclude-host pc-lab3', then 'local': the cases of the other
 #           alone, exit 0; a name the file does not hold: a NOTE.
 # words     two hosts files; a file with faults; one that does not read; the
@@ -586,8 +589,14 @@ def test_revision():
 
 def test_place():
     """RETURN: None. See the head of this file."""
-    world = World(toolboxes='local: ["here", "both"], lab: ["far", "both"]')
+    box = 'local: ["here", "both"], lab: ["far", "both"]'
+    world = World(toolboxes=box)
     world.test("c", "test-c.sh", '"far", "here"', "hwut-far")
+    world.there()
+    world.run(world.hosts(),
+              title="a case that needs a tool of 'lab' and one of 'local'")
+    world.close()
+    world = World(toolboxes=box)
     world.test("d", "test-d.sh", '"both"', "hwut-both", "both, there\n")
     world.there()
     world.run(world.hosts(), title="'lab' on pc-lab3, 'local' here")

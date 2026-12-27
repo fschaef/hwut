@@ -8,6 +8,13 @@ PURPOSE: WHERE A CASE RUNS, OR WHY NOWHERE (spec/63 sections 3, 5): the one
     place_after(place, unit_iterable, started)  what only the start tells:
                                                 it did not start, or a held
                                                 tool does not answer in it
+    configuration_f(place)                      nowhere, by a fault of the
+                                                configuration: refused
+
+ONE TOOLBOX SERVES A CASE (intend/80 F-3; ruled 2026-12-26). The tools of a
+case are taken from the sources of one toolbox ('toolbox.box_of'). Tools that
+no single toolbox promises together (NO_ONE_TOOLBOX), and a tool that no
+toolbox promises at all (NOT_PROMISED), are faults of the configuration.
 
 A tool that is reached THROUGH ANOTHER -- held by a container -- is of use to
 a case only where the case calls it: in 'execute' or in the interpreter of its
@@ -20,7 +27,8 @@ from enum        import Enum
 
 from .           import bubble
 from .bubble     import case_required_tuple, undefined_tuple
-from .toolbox    import host_of, source_list_of, taken_from
+from .toolbox    import (box_of, host_of, lack_tuple_of, source_list_of,
+                         taken_from)
 from .wish       import LOCAL_PLATFORM
 from ..exploration.tools_conf import HERE, TOOLS_CONF_NAME, tool_db_of
 from ....auxiliary.hwucon_facade import CText
@@ -31,7 +39,7 @@ class E_NoPlace(Enum):
     NOT_DEFINED    = "tools.conf does not know the tool"
     NOT_PROMISED   = "no toolbox promises the tool"
     PROMISE_BROKEN = "promised, and its probe does not answer"
-    NO_COMMON_HOST = "its toolboxes are on different hosts"
+    NO_ONE_TOOLBOX = "no toolbox promises all its tools"
     PROVIDER_DOWN  = "the tool that holds it did not start"
     CALL_NOT_USED  = "there only through its call"
 
@@ -40,10 +48,11 @@ class E_NoPlace(Enum):
 class CPlace:
     """Where a case runs. 'reason' decides: None, it runs; else it runs
     nowhere."""
-    name:         str                     # the toolbox that serves the most
-                                          # of its tools -- that promises the
-                                          # first, where none does; 'local'
-                                          # where it needs none
+    name:         str                     # the ONE toolbox that serves it
+                                          # ('toolbox.box_of') -- that
+                                          # promises its first tool, where
+                                          # none serves it; 'local' where it
+                                          # needs none
     source_tuple: tuple = ()              # of (tool, the name of its source:
                                           # HERE, or the tool that holds it;
                                           # None: nobody), each tool the case
@@ -55,9 +64,6 @@ class CPlace:
     nobody_f:     bool = False            # no toolbox at all promises a tool
                                           # of it
     host:         str  = LOCAL_PLATFORM   # where it runs
-    toolbox_tuple: tuple = ()             # the toolboxes that its tools are
-                                          # taken from, each once; none: it
-                                          # needs no tool, 'name' is its box
 
     def source_name_tuple(self):
         """RETURN: tuple of str, the names of the sources, each once."""
@@ -143,32 +149,29 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
         return CPlace(LOCAL_PLATFORM, host=host_of(defined, LOCAL_PLATFORM))
     absent_db = dict(decision.absent_tuple)
     lack_db   = bubble.absent_db_of(decision.absent_tuple)
-    found = taken_from(needed, source_list_of(defined, specified, lack_db,
-                                              silent_set))
+    #  ONE TOOLBOX SERVES A CASE (intend/80 F-3): its sources alone are
+    #  asked. Where no toolbox promises all the tools, nobody serves any.
+    source_list = source_list_of(defined, specified, lack_db, silent_set)
+    box   = box_of(needed, defined, source_list)
+    found = taken_from(needed, [source for source in source_list
+                                if source.toolbox == box])
     host  = next((source.host for _, source in found if source is not None),
                  LOCAL_PLATFORM)
     if host == bubble.PROBE_HERE != LOCAL_PLATFORM \
-       and _no_place(decision, found, absent_db)[0] is None:
+       and _no_place(decision, found, absent_db, box)[0] is None:
         #  THE HOST IS CHOSEN as the other side chose it; what it lacks is
         #  this side's to say.
         found = taken_from(needed, [
                     source for source in source_list_of(
                         defined, specified, {host: frozenset(absent_db)},
-                        silent_set) if source.host == host])
+                        silent_set)
+                    if source.host == host and source.toolbox == box])
     tool_db = tool_db_of(decision.root)[0]
-    first   = next((source for _, source in found if source is not None),
-                   None)
-    count_db = {}
-    for _, source in found:
-        if source is not None:
-            count_db[source.toolbox] = count_db.get(source.toolbox, 0) + 1
-    place = CPlace(_promising(decision, needed[0]) if first is None
-                   else max(count_db, key=count_db.get),
+    place = CPlace(_promising(decision, needed[0]) if box is None else box,
                    tuple((tool, None if source is None else source.name)
                          for tool, source in found),
-                   unit_tuple=_unit_tuple(found, tool_db), host=host,
-                   toolbox_tuple=tuple(count_db))
-    reason, text = _no_place(decision, found, absent_db)
+                   unit_tuple=_unit_tuple(found, tool_db), host=host)
+    reason, text = _no_place(decision, found, absent_db, box)
     if reason is None:
         reason, text = _call_not_used(place, tool_db, app_set, test, choice)
     return replace(place, reason=reason, text=text,
@@ -206,11 +209,12 @@ def _unit_f(tool):
            or tool.probe_call is not None
 
 
-def _no_place(decision, found, absent_db):
+def _no_place(decision, found, absent_db, box=None):
     """RETURN: (E_NoPlace, str), why the first tool of 'found' without a
-    source has none; (None, None), where each has one."""
+    source has none; (None, None), where each has one. 'box' is the toolbox
+    that serves the case, where the caller knows it."""
     missing = [tool for tool, source in found if source is None]
-    if not missing: return _no_common_host(found)
+    if not missing: return None, None
     undefined = undefined_tuple(decision.root, missing)
     if undefined:
         return (E_NoPlace.NOT_DEFINED,
@@ -218,15 +222,21 @@ def _no_place(decision, found, absent_db):
                 % (_quoted(undefined), TOOLS_CONF_NAME))
     unknown = _unpromised(decision, found)
     if unknown:
+        one_f = len(unknown) == 1
         return (E_NoPlace.NOT_PROMISED,
-                "no toolbox promises %s => name %s in 'toolboxes { }' of "
-                "'%s'" % (_quoted(unknown),
-                          "it" if len(unknown) == 1 else "them",
-                          bubble.ROOT_CONF_NAME))
-    out = [tool for tool in missing if tool not in absent_db]
+                "needs the tool%s %s; no toolbox promises %s => name %s in "
+                "'toolboxes { }' of '%s'"
+                % ("" if one_f else "s", _quoted(unknown),
+                   "it" if one_f else "them", "it" if one_f else "them",
+                   bubble.ROOT_CONF_NAME))
+    needed = [tool for tool, _ in found]
+    if box_of(needed, decision.defined_tuple, ()) is None:
+        return E_NoPlace.NO_ONE_TOOLBOX, _no_one_toolbox_text(decision, needed)
+    out = _out_list(decision, missing, absent_db)
     if out:
         name, spec = next(pair for pair in decision.defined_tuple
-                          if out[0] in pair[1].get("tools", ()))
+                          if pair[0] == box or box is None
+                          and set(needed) <= set(pair[1].get("tools", ())))
         return (E_NoPlace.NOT_PROMISED,
                 "toolbox %s does not provide tool %s; '%s' promises it, and "
                 "is %s"
@@ -244,15 +254,40 @@ def _no_place(decision, found, absent_db):
                ", ".join(lacking), TOOLS_CONF_NAME))
 
 
-def _no_common_host(found):
-    """RETURN: (E_NoPlace, str), the toolboxes that serve the pairs (tool,
-    CSource) 'found' are on more hosts than one; (None, None), else."""
-    host_db = {source.toolbox: source.host for _, source in found}
-    if len(set(host_db.values())) < 2: return None, None
-    return (E_NoPlace.NO_COMMON_HOST,
-            "toolbox %s; no host has %s"
-            % (", ".join("'%s' is on '%s'" % pair for pair in host_db.items()),
-               "both" if len(host_db) == 2 else "them all"))
+def _out_list(decision, missing, absent_db):
+    """RETURN: list of str, the tools 'missing' that are out of reach and not
+    for a probe that is silent ('absent_db'): first those that no toolbox
+    taken promises -- the toolbox that serves the case is not taken, or on
+    another host --, then the others."""
+    taken = {tool for name, spec in decision.defined_tuple
+             if name in decision.specified_set
+             for tool in spec.get("tools", ())}
+    out = [tool for tool in missing if tool not in absent_db]
+    return [tool for tool in out if tool not in taken] \
+           + [tool for tool in out if tool in taken]
+
+
+def _no_one_toolbox_text(decision, needed):
+    """RETURN: str, that no toolbox promises all of the tools 'needed' of a
+    case: every toolbox that promises one of them, with what it lacks, and
+    the remedy."""
+    return "needs the tools %s; no toolbox promises %s: %s => one toolbox " \
+           "for all tools of a case, in 'toolboxes { }' of '%s'" \
+           % (_quoted(needed), "both" if len(needed) == 2 else "them all",
+              ", ".join("'%s' lacks %s" % (name, _quoted(lack_tuple))
+                        for name, lack_tuple
+                        in lack_tuple_of(needed, decision.defined_tuple)),
+              bubble.ROOT_CONF_NAME)
+
+
+def configuration_f(place):
+    """RETURN: bool, True where the CPlace 'place' has no place by a fault of
+    the configuration: a tool of it that no toolbox promises at all, or tools
+    that no single toolbox promises together (ruled 2026-12-26, 22:22: "a
+    tool that no one holds is a failed dependency"). Refused before anything
+    runs; nothing is attributed to a test run."""
+    return place.reason is E_NoPlace.NO_ONE_TOOLBOX \
+           or (place.reason is E_NoPlace.NOT_PROMISED and place.nobody_f)
 
 
 def _quoted(name_iterable):

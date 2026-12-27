@@ -67,7 +67,11 @@ The faces:
                  promise them (intend/63 H-39). 'list': who promises a
                  tool, where, and its call; it starts nothing.
                  'dependencies': which test runs need which tool and who
-                 states the need; '--runs' the other way round. 'probe':
+                 states the need; '--runs' the other way round; under NO
+                 PLACE the runs that no toolbox can serve -- a tool promised
+                 by nobody, tools promised by no toolbox together. Those
+                 REFUSE 'hwut.run', 'hwut.plan' and 'hwut.play' (intend/80
+                 F-3); this face starts nothing and lists them. 'probe':
                  what answers now; a tool that holds others is launched
                  for it, and shut down. Names of tools narrow each.
 

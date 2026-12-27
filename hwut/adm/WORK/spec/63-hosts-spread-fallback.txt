@@ -2,15 +2,25 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 30  (2026-12-26; read against d82eab1e). BUILT: S-0a to S-1g, S-3b,
-         S-3c0, S-3c (D-61), S-4a, S-5a to S-5b2, the demonstration 'protocol
-         slow' (D-62), all in main; S-5b3.
+VERSION: 34  (2026-12-27; read against 8cf5ac59). BUILT: S-0a to S-1g, S-3b,
+         S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
+         slow' (D-62), all in main; E-58 (E-53 mended); S-5c; D-64 (F-3 of
+         intend/80: one toolbox serves a case); D-66 (F-5: one way to a
+         tool).
+         Version 34: D-66 as it is built. E-69, E-70.
+         Version 33: D-64 as it is built. Sections 3 and 14 amended where it
+         takes them back. E-63 to E-68.
+         Version 32: S-5c as it is built -- the workflow, its hosts file, a
+         rehearsal of the three steps on hwut's own tree. E-59 to E-62.
+         Version 31: the word of 2026-12-27, 08:24, on E-47 to E-57 and D-64
+         (E-49, E-51, E-52, E-57 stand; E-53 does not stand as it was; D-64
+         is to be built, as F-3 of intend/80). E-58: what is booked is
+         shown.
          Version 30: the rulings of 2026-12-26, 21:00 (o-20: one toolbox
          serves a case; E-42 not ruled as built, nothing further on it; E-45
          stands). S-5b3 as it is built ("go", 22:03): the kind
          'github.action', 'hwut.run --reports', a case that several hosts
-         report. E-47 to E-57; [D-64], the wording of the refusal of o-20,
-         PROPOSED.
+         report. E-47 to E-57; [D-64], the wording of the refusal of o-20.
          Version 29: S-3c0 and S-3c as they are built: 'orchestrate._run' is
          the class CTreeRun, nothing above 12 in it; no probe at the launch,
          the error checker asks where a case ends red. E-40 to E-46.
@@ -230,7 +240,14 @@ case asks it -- 'hwut.run' and 'hwut.play'; no other starts one:
     --------------------  ------------------------------  -------  --------
     NOT_DEFINED           tools.conf does not know the    REFUSED  REFUSED
                           name                            exit 2
-    NOT_PROMISED          no toolbox holds the tools      SKIP     ERROR
+    NOT_PROMISED          no toolbox holds the tools      REFUSED  REFUSED
+                          (nobody promises one: a fault   exit 2
+                          of the configuration, D-64,
+                          E-65; it was SKIP, ERROR)
+                          the toolbox that promises is    SKIP     ERROR
+                          not taken, or elsewhere
+    NO_ONE_TOOLBOX        each tool is promised, by no    REFUSED  REFUSED
+                          toolbox all together (D-64)     exit 2
     PROMISE_BROKEN        promised, its probe is silent   SKIP     ERROR
     PROVIDER_DOWN         'setup' or 'launch' failed      SKIP     ERROR
     CALL_NOT_USED         there only through its call,    SKIP     ERROR
@@ -327,7 +344,13 @@ WHAT A CASE NEEDS   the union of 'tools:' of its language, the directories
           here, as today.
 
 FROM WHERE, as much as possible out of one cast (H-38):
-    the sources, in order: the toolboxes as they are written; in each,
+    FIRST THE ONE TOOLBOX THAT SERVES THE CASE (D-64, 2026-12-27: of those
+    that promise all its tools, in the order they are written, the first
+    whose sources have them all; else the first that is taken). The rule
+    below is asked of ITS sources alone; it was asked of the sources of all
+    toolboxes. The example "de10, ghdl, make" holds where host and container
+    are of one toolbox.
+    the sources, in order: in the toolbox,
     first the host itself with the tools named there, then the holders in
     the order of the list. A source has a tool if it promises it and the
     probe answers.
@@ -774,20 +797,21 @@ REFUSED, before anything runs, each with its place in the file:
     toolbox 'lab' names no host
     '%{revison}' is no variable of 'setup' => %{revision}, %{root}, %{run}
 
-WHERE A CASE GOES -- TOOLS, THEN TOOLBOX, THEN HOST            (D-29, amended)
+WHERE A CASE GOES -- TOOLS, THEN TOOLBOX, THEN HOST   (D-29; amended by D-64)
 
-    the tools it needs  ->  the toolboxes that serve them  ->  a host that is
-    (H-23)                  (H-38: one that has all, else       in the list of
-                             as few as it takes)               every one of them
+    the tools it needs  ->  THE ONE toolbox that serves   ->  a host in its
+    (H-23)                  them all (D-64; in it, H-38:      list
+                             as few sources as it takes)
 
   ("tools -> platform selection, then by platform -> select host", 2026-12-25)
   A toolbox the file names is on the host it names; every other on 'local'
   (H-20). 'local' in a list is this host.
-  ONE CASE, ONE HOST: where the toolboxes chosen share no host, the next choice
-  of toolboxes is asked; where none does:
-
-    toolbox 'here' is on 'local', 'lab' on 'pc-lab3'; no host has both
-        => skipped, exit 4
+  ONE CASE, ONE TOOLBOX, so ONE HOST (ruled 2026-12-26, 21:00; D-64). A case
+  whose tools no single toolbox promises is REFUSED, a fault of the
+  configuration, whatever the hosts. IT WAS (D-29 as it stood): its tools
+  taken from several toolboxes, "the one that has the most serves those, the
+  rest comes from the others"; where those shared no host, "toolbox 'here' is
+  on 'local', 'lab' on 'pc-lab3'; no host has both => skipped, exit 4".
 
   BOTH SIDES CHOOSE ALIKE: the daemon is told which toolbox is on which host
   and which tools 'local' lacks, and runs what falls to it. What it lacks
@@ -967,8 +991,8 @@ THE TWO CUTS OF S-4
 ______________________________________________________________________________
 
 15 THE KINDS OF A HOST               (S-5a, S-5b; intend/78; H-44 to H-46)
-   S-5a AND S-5b0 TO S-5b3 ARE BUILT (2026-12-26). S-5c, S-5d: PROPOSED;
-   nothing of them is built before Frank-Rene's "go".
+   S-5a AND S-5b0 TO S-5b3 ARE BUILT (2026-12-26), S-5c 2026-12-27. S-5d:
+   PROPOSED; nothing of it is built before Frank-Rene's "go".
 
     hosts { r1       { kind: "github.action" }
             pc-lab3  { root: "/srv/work/shop" } }         # no kind: ssh
@@ -1322,8 +1346,9 @@ THE CUTS
   S-5b3  BUILT 2026-12-26. 'github.action' and 'hwut.run --reports';
          'live_f' in 'Link' (E-47). Outside: the kind, the option. Needs:
          S-5b2.
-  S-5c   the workflow of the census; its first run, a finding in itself. Needs:
-         S-5b3. THE GATE AS IT STANDS: nothing of intend/75 step 2 is needed.
+  S-5c   BUILT 2026-12-27, NOT RUN ON GitHub. The workflow of the census;
+         its first run, a finding in itself. Needs: S-5b3. THE GATE AS IT
+         STANDS: nothing of intend/75 step 2 is needed.
   S-5d   the first free host in list order, with a wire: S-5 as it stood.
 IDS     HWUT-2416 'engine.orchestrator.exploration.host_kind', HWUT-2417
         'engine.platforms.host_kinds_one_base'
@@ -1495,8 +1520,9 @@ HOW S-5b3 WAS BUILT, WHERE THE TEXT ABOVE LEFT IT OPEN  (Claude)
         as it ran and a report has it red, the book says false, and the run
         says "NOTE: 'test-g.sh' in 'four/TEST' was ok as this run ran it
         and failed on host 'r1': booked as failed." and ends with exit 1.
-        RESULTS counts that case as ok all the same: the NOTE is what says
-        it.
+        RESULTS counted that case as ok all the same. DOES NOT STAND AS IT
+        WAS (Frank-Rene, 2026-12-27, 08:24: "That is the fault E-57 mended,
+        once more, and it runs against intend/76"): see E-58.
   E-54  THE NUMBER IN A HOST'S NOTE, "n case(s) skipped, not booked", counts
         the cases of its share that NO host reported. MEASURED: r1 never
         reports, r2 reports the share of r1 too -- "0 case(s) skipped", all
@@ -1517,6 +1543,31 @@ HOW S-5b3 WAS BUILT, WHERE THE TEXT ABOVE LEFT IT OPEN  (Claude)
         such a record is not taken ('report._ended_tuple'): the case counts
         among the "skipped, not booked" of its host. A whole report is
         taken as it stands. A wire did not change.
+  E-58  WHAT IS BOOKED IS SHOWN (2026-12-27; mends E-53). RESULTS counts,
+        per case, the last 'run-ended' that the run showed
+        ('display/plain.py verdict_db'). So the mend is an event, no
+        counter: at the end of the run, a case that the run ran itself --
+        or was to run -- whose booked record is a report's and says what
+        the run did not show is SHOWN AGAIN, by the events of that report
+        ('CReportFold.again_tuple', 'CTreeRun._reports_booked'):
+          green here, red in a report   START, END ... [FAIL] once more,
+                                and the NOTE, now "... booked as failed,
+                                and shown again as that host has it."
+          no record of the run's own (skipped here), a report has it
+                                shown as the report has it, no NOTE
+        MEASURED, 'test-reports.py own': before "RESULTS: 10 ok, 0 fail",
+        exit 1, the book false; now "RESULTS: 9 ok, 1 fail", exit 1,
+        "shown four/TEST test-g.sh: ok, then test-failed".
+        The second line of the table is asked of the fold alone
+        ('test-report_fold.py shown'); NOT MEASURED in a run.
+        NOT TOUCHED, AND OF THE SAME KIND -- in main since S-3b, for a host
+        with a wire as well: the table DIRECTORIES tags a directory by its
+        own end on this host. MEASURED: "one/TEST [OK] 3/4" where r1
+        reported one of its four cases red; RESULTS said "9 ok, 1 fail".
+        The count is right, the tag is not. It is 'engine/display', not
+        this cut: [D-65] the tag of a directory is '[OK]' only where every
+        case counted for it is ok -- TO STRIKE, or to hand to whom the
+        display belongs.
   MEASURED, on the project of 'services/TEST/test-reports.py' (lab on r1, r2;
         rig on r3, r4; ten cases, one of them this host's):
           all report            10 shown, 10 booked, 'env' lab,r1 / lab,r2 /
@@ -1539,7 +1590,7 @@ HOW S-5b3 WAS BUILT, WHERE THE TEXT ABOVE LEFT IT OPEN  (Claude)
         r2 is louder than 'not-equivalent-with-nominal' at r1; a further
         file red at r2 alone is red, with r2's findings.
   NOT DONE: the workflow (S-5c). 'jobs' of a runner: the workflow says it to
-        the agent. RESULTS in the case of E-53.
+        the agent.
   NOT MEASURED: a runner of a CI; a report that another machine wrote --
         every report of the pages is written on this one.
 IDS     HWUT-2502 'engine.orchestrator.exploration.host_answers_by_report',
@@ -1547,6 +1598,75 @@ IDS     HWUT-2502 'engine.orchestrator.exploration.host_answers_by_report',
         HWUT-2504 'services.run.report_not_taken', HWUT-2505
         'services.run.reports_collected', HWUT-2506
         'services.run.reports_refused': given by 'hwurq.sync' on 84885a9c.
+
+HOW S-5c WAS BUILT  (Claude, 2026-12-27; "go" 08:24)
+
+  new   '.github/workflows/census-hosts.yml'   the three jobs of the table
+                                               above ("THE CENSUS ON A CI,
+                                               WHOLE")
+        'adm/census-hosts.conf'                nineteen hosts of the kind
+                                               'github.action', all in the
+                                               list of the toolbox 'linux'
+        'adm/TEST/test-census-hosts.py'        what the workflow stands on,
+                                               asked of the tree
+  E-59  BESIDE 'census.yml', NOT IN ITS PLACE. That file is the coordinating
+        session's and answers today; this one has not run on GitHub. It is
+        started by hand or by a push to 'census-hosts/<anything>'. Which of
+        the two stays is a word after its first run.
+  E-60  A HOST'S JOB IS GREEN WHERE ITS REPORT IS WHOLE (its last line is
+        'plan.done'); the agent's exit is kept and not obeyed. Whether a
+        case is red is said once, by 'collect'. THE JOB 'collect' ENDS AS
+        'hwut.gate' ENDS: GO or NO-GO, the run's own exit beside it in the
+        summary.
+  E-61  WHAT IS CARRIED BETWEEN THE JOBS STANDS OUTSIDE THE TREE
+        ('$RUNNER_TEMP/shares', '.../reports'): a file in the tree makes
+        the revision '<commit>+changes', and the run that collects books no
+        report on that (D-54). MEASURED here: after the cut, the agent and
+        the run that collects, 'git status' of the tree says nothing.
+  E-62  THE JOB THAT COLLECTS INSTALLS 'iverilog' AND 'make' beside what
+        'census.yml' installs: it runs the cases of the toolbox 'local',
+        which promises them ('HWUT_ROOT/setup.conf'), and a host that runs
+        a toolbox provides its tools. 'census.yml' does not install
+        'iverilog'; the coordinating session names it among what the
+        runner lacks (2026-12-26, 22:03).
+  MEASURED -- A REHEARSAL OF THE THREE STEPS ON hwut's OWN TREE, here (two
+        cores, the development container), revision 277a03d5 (main 8cf5ac59
+        with E-58), in a fresh clone:
+          hwut.plan adm/census-hosts.conf --shares=<dir>      12 s
+              19 shares of 74 or 75 cases, all 'linux'; 1813 cases in no
+              share: this host runs them. Cut again in another clone: the
+              same files, byte for byte.
+          hwut.run.remote_agent r01 linux ...                 7 min 43 s
+              75 cases, one red ('test-support.py verilog', a standing
+              one); the report whole, 'plan.done' with exit 1
+          hwut.run.remote_agent r02 linux ...                 38 s
+              75 cases, all green
+          hwut.run adm/census-hosts.conf --reports=<dir>      13 min 25 s
+              "RESULTS: 1961 ok, 2 fail, 1260 skip"; exit 4. 1961 = the
+              1812 of this host and 149 reported; the 2 = 'test-complete.py
+              powershell' (no pwsh here) and r01's Verilog case. Seventeen
+              times "NOTE: host 'r03' NOT AVAILABLE (check): no report
+              '.../r03.report'; 75 case(s) skipped, not booked; ...": the
+              seventeen shares that were not run here.
+          hwut.gate                                           14 s
+              "NO-GO: ... cases: 3223, failed: 2, untested: 1260, records
+              not genuine: 0"; exit 1
+  WHAT THE REHEARSAL SHOWS BEFORE THE FIRST RUN ON GitHub
+      - THE CUT IS BY NUMBER, NOT BY TIME. Two shares of 75 cases: 7 min 43
+        s and 38 s. The census ends when its slowest share ends. The cut
+        cannot read the times of a machine ('TMP/hwut-traces.csv' is this
+        machine's, and the run that collects cuts again elsewhere and must
+        find the same shares). 'census.yml' weighs by those times, by hand.
+        NOT MENDED HERE; a finding for S-5d or its own intend.
+      - 1813 OF 3223 CASES ARE IN NO SHARE: they need no toolbox, or
+        'local', and the job that collects runs them alone -- 13 minutes
+        here. Only the cases of a toolbox with hosts are spread.
+  NOT MEASURED: the workflow on GitHub -- its syntax as GitHub reads it,
+        the artifacts between the jobs, 'runs-on' out of 'matrix.json', the
+        seventeen other shares. Its first run is Frank-Rene's to start:
+        "git push origin HEAD:census-hosts/try".
+IDS     HWUT-2507 'adm.census_hosts_stand': given by 'hwurq.sync' on 8cf5ac59
+        with E-58.
 
 ______________________________________________________________________________
 
@@ -1642,7 +1762,7 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN: NOTHING. TO STRIKE: [D-64], the wording of a refusal, at the end.
+OPEN: NOTHING. [D-64] and [D-66] are built (at the end).
 D-61 and D-62 are built. [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle of
 S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
 RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
@@ -1822,25 +1942,130 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     MEASURED on 84885a9c, hwut's own tree, 3209 cases: 1410 take their tools
       from 'linux' alone, 36 from 'local' alone, 1763 need none. None takes
       tools from two toolboxes: the ruling costs hwut's own census nothing.
-    [D-64] THE WORDING OF THE REFUSAL, PROPOSED. Not built: it takes back the
-      third rule of section 14 ("where no toolbox has all tools of a case,
-      the one that has the most serves those, the rest comes from the
-      others"), and that waits for a word.
-        REFUSED: 'five/TEST/test-i.sh' needs 'far', 'deep'; no toolbox has
-                 both: 'lab' lacks 'deep', 'rig' lacks 'far' => one toolbox
-                 for all tools of a case: 'toolboxes { }' of
-                 'HWUT_ROOT/setup.conf'.
-      - ONE LINE PER CASE; the first three, then "(+n more)".
-      - BEFORE ANYTHING RUNS, exit 2, nothing booked: by 'hwut.run',
-        'hwut.plan' and 'hwut.play' alike. It is the configuration's, and
-        attributed to no test.
-      - Every toolbox that holds one of the tools is named with what it
-        lacks; one that holds none of them is not named.
-      - WHAT GOES WITH IT: 'NO_COMMON_HOST' (a case of two toolboxes on two
-        hosts) cannot be any more; the cut asks one list per case.
-      - NOT TOUCHED, and of the same class by the essay: a tool that NO
-        toolbox promises is said per case today ("NOTE: no toolbox promises
-        'lost'; 1 case(s) skipped, not booked", exit 4, the rest runs).
+    [D-64] ONE TOOLBOX SERVES A CASE: BUILT 2026-12-27 ("D-64 ... matches the
+      ruling of 2026-12-26, 22:22. Build it as F-3", the word of 08:24;
+      intend/80 F-3). It takes back the rule of section 5 where that reached
+      across toolboxes, and D-29 of section 14 where toolboxes shared no
+      host. As it says a refusal:
+        REFUSED: CONFIGURATION: two/TEST/test-i.sh needs the tools 'far',
+                 'deep'; no toolbox promises both: 'lab' lacks 'deep', 'rig'
+                 lacks 'far' => one toolbox for all tools of a case, in
+                 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+      - BEFORE ANYTHING RUNS, exit 2, nothing booked, attributed to no test.
+      - Every toolbox that promises one of the tools is named with what it
+        lacks; one that promises none of them is not named.
+    MEASURED BEFORE, on main 8cf5ac59, a project of two toolboxes ('lab':
+      far; 'rig': deep), both on this host:
+                               hwut.run        hwut.plan        hwut.play
+        tools of two toolboxes [OK], it ran    "on lab", 0      plays: "far
+                                                                from this
+                                                                host, deep
+                                                                from this
+                                                                host"
+        a tool that no toolbox skipped, NOTE,  a line           ERROR,
+        promises               exit 4          "REFUSED: ..."   exit 2
+                                               and exit 0
+        a tool that tools.conf REFUSED,        REFUSED,         REFUSED,
+        does not define        exit 2          exit 2           exit 2
+    NOW the first two rows read as the third: REFUSED, exit 2, by all three.
+    E-63  THE WORDS FOLLOW THE LINE THAT STANDS for a tool nobody defines
+          ("REFUSED: CONFIGURATION: <test> needs the tool 'ghost'; ...") and
+          not the proposal to the letter: the opener 'CONFIGURATION:', the
+          path without quotes, "promises" for "has". ONE LINE PER TEST, not
+          per case: the choices of a test that share the need are one line,
+          as for every configuration line of the tree. The first three are
+          named; the third ends "; and 2 more => every one in
+          'hwut.tools.dependencies'" -- the form of the caps (run O-58).
+    E-64  WHICH TOOLBOX, WHERE SEVERAL PROMISE ALL THE TOOLS: in the order of
+          the definitions the first whose sources HAVE them all; else the
+          first that is taken; else the first ('toolbox.box_of'). A TOOL THAT
+          THE SERVING TOOLBOX PROMISES AND LACKS IS NOT TAKEN FROM ANOTHER
+          TOOLBOX: the case has no place (PROMISE_BROKEN: skipped, NOTE, exit
+          4). MEASURED, 'test-place.py one': "gcc, de10" is served by 'lab',
+          which promises both -- before, gcc came from 'local' and de10 from
+          'lab'. "gcc, make" with gcc's probe silent here is served by the
+          rig of 'linux', as before: that toolbox has both.
+    E-65  A TOOL THAT NO TOOLBOX PROMISES AT ALL IS REFUSED TOO (the
+          coordinating session's reading of "a tool that no one holds is a
+          failed dependency", built; TO STRIKE if it is an over-reading):
+            REFUSED: CONFIGURATION: three/TEST/test-h.sh needs the tool
+                     'lost'; no toolbox promises it => name it in 'toolboxes
+                     { }' of 'HWUT_ROOT/setup.conf'
+          So it was before S-1c (platforms P-2, P-5, ruled 2026-12-01); the
+          row NOT_PROMISED of section 3 had made it a skip. The NOTE of book
+          D-116 ("no toolbox promises 'lost'; 1 case(s) skipped, not booked")
+          is said by no run any more. NOT A FAULT, as before: a tool whose
+          toolbox is not taken ('--exclude-toolbox') or is on another host.
+          A tool that 'tools.conf' does not define: refused before, and now.
+    E-66  'hwut.play' REFUSES THE CASE IT IS ASKED FOR, with the same words
+          ("REFUSED: test-i.sh -- needs the tools ..."; it said ERROR for a
+          tool that nobody promises). THE PLAY OF ANOTHER CASE OF THE SAME
+          ROOT PLAYS: a play is asked for one case and reads its directory.
+          MEASURED: 'test-y.sh' beside the refused 'test-x.sh' is recorded.
+    E-67  'hwut.tools.dependencies' IS NOT REFUSED. It starts nothing, and it
+          is the face that lists the runs without a place: refused by what
+          it is there to show, it would leave a reader with three lines and
+          a count. It lists both kinds under NO PLACE:
+            a/TEST/test-x.sh: no toolbox promises 'shell', 'lonely' together
+          How: 'case_place.PLACE_FAULT_REFUSES_F', False while that face
+          plans. MEASURED: with the refusal in every face, the two nominals
+          of 'test-tools.py' ('needs', 'runs') were one REFUSED line each.
+    E-68  WHAT WENT: 'CPlace.toolbox_tuple' and the count per toolbox;
+          'E_NoPlace.NO_COMMON_HOST' ('NO_ONE_TOOLBOX' in its place: the
+          toolboxes of one case cannot be on two hosts any more); the third
+          rule of section 5 as it reached across toolboxes ("the rest
+          from elsewhere"). 'toolbox.taken_from' did not change: 'place_of'
+          hands it the sources of one toolbox. The requirement 'one_host'
+          (D-29) says what is left of it.
+    MEASURED on hwut's own tree with it: 'hwut.plan' plans 3448 tasks in 75
+      directories and refuses nothing (this machine).
+    THE COST, as intend/80 o-3 names it: one such case stops the run of its
+      root. '--exclude <test>' and '--exclude-dir' lead past it, as past
+      every configuration fault of a case (MEASURED, 'test-platform-rulings
+      .py header').
+    NOT TOUCHED: the decision of a DIRECTORY ('bubble.required_platform_of',
+      '_first_source') still names the toolbox of its first tool. A directory
+      whose own tools no toolbox promises together is refused by its cases,
+      one line per test.
+    ID    HWUT-2508 'engine.orchestrator.plan.one_toolbox_per_case', given by
+          'hwurq.sync' on 8cf5ac59 with E-58 and S-5c.
+
+  [D-66] A TOOL HAS ONE WAY OF ACCESS: BUILT 2026-12-27 (intend/80 F-5, o-8;
+    ruled 2026-12-26, 22:22: "The toolbox verifier: a tool must have a unique
+    way of access, it cannot be that two holders down the tree provide the
+    same tool. otherwise, we get into trouble.").
+    MEASURED BEFORE, on main 8cf5ac59 (and with D-64): a toolbox 'box' with
+      two holders that each hold 'saw'; and 'box' naming 'saw' for the host
+      beside a holder of 'saw'. NO FACE SAID A WORD. 'hwut.run' and
+      'hwut.play' gave a case the 'saw' of whichever source stood first;
+      'hwut.tools.list' showed both ("box (in cage): sh", "box (in crate):
+      sh").
+    WHICH FACE IS "THE TOOLBOX VERIFIER": none of its own. What verifies the
+      toolboxes is the check at the start of every face that plans a run
+      ('bubble.decision_tuple'; MEASURED: a toolbox that names a tool which
+      'tools.conf' does not define is refused there by 'hwut.run',
+      'hwut.plan', 'hwut.play', 'hwut.tools.dependencies'; 'hwut.tools.list'
+      and 'hwut.tools.probe' do not pass it and list such a name without a
+      word). The new line stands beside that one:
+        REFUSED: toolbox 'box': 'cage' and 'crate' hold 'saw'; a tool has one
+                 way of access => 'saw' in one of them alone, or in two
+                 toolboxes
+        REFUSED: toolbox 'box' names 'saw', and its 'cage' holds it too; a
+                 tool has one way of access => ...
+    E-69  THE HOST OF A TOOLBOX IS A WAY TOO: a tool named in the list of a
+          toolbox (the host has it) and held by a tool of the same toolbox
+          has two ways. The ruling speaks of "two holders"; in
+          "tbx { x { y { z } } }" the toolbox itself is the first.
+    E-70  'hwut.tools.list' AND 'hwut.tools.probe' ARE NOT REFUSED, as they
+          are not for an undefined name: they read 'tools.conf' and
+          'toolboxes { }' and no tree. The list shows both ways; it says
+          nothing more. TO STRIKE, or to widen: the check for all faces.
+    NO NOMINAL MOVED: no fixture of the tree, and not hwut's own toolboxes,
+      has a tool twice in one toolbox ('hwut.plan' plans 3450 tasks).
+    A HELD TOOL HOLDS NOTHING (spec D-7): the way to a tool is toolbox,
+      then at most one holder. A deeper chain has no file to stand in.
+    ID    HWUT-2509 'engine.orchestrator.plan.one_way_to_a_tool', given by
+          'hwurq.sync' on 8cf5ac59 with E-58, S-5c and D-64.
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

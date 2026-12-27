@@ -13,7 +13,7 @@ $ hwut.run.remote_agent r1 lab --reports=reports   [exit 2]
     REFUSED: '--wishlist' is not stated
     usage: hwut.run.remote_agent <host> <toolbox>[,<toolbox>]... --wishlist <file> --reports=<directory> [--jobs=<n>] | --help
 $ hwut.run.remote_agent r1 labb --wishlist shares/r1.txt --reports=reports   [exit 2]
-    REFUSED: toolbox 'labb' is not defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf': lab, rig
+    REFUSED: toolbox 'labb' is not defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf': lab, rig, local
 $ hwut.run.remote_agent r1 lab --wishlist none.txt --reports=reports   [exit 2]
     REFUSED: the wishlist 'none.txt' cannot be read -- [Errno 2] No such file or directory: 'none.txt'
 $ hwut.run.remote_agent r1 lab --wishlist empty.txt --reports=reports   [exit 2]

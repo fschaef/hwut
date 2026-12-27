@@ -69,7 +69,11 @@ foreign   r1 never reports, r2 reports the share of r1 too: a case that is
           of r1 counts no case as skipped.
 own       r1 reports a case that this host runs itself: one line, 'env'
           names both. Then the same with that case red at r1 and green here:
-          the book says false, and the run says so.
+          the book says false; the run shows the case again, as r1 has it,
+          says so, and RESULTS counts it as failed -- WHAT IS BOOKED IS
+          SHOWN (spec/63 E-58; measured before: "10 ok, 0 fail" over that
+          false line). A case shown more than once stands on one line, in
+          the order in which it was shown.
 refused   '--reports' without a hosts file; a hosts file without a host that
           answers by a report; what is no directory; a report of no host of
           the file; hosts that answer by a report and no '--reports'.
@@ -175,17 +179,18 @@ def collected(root, *word_tuple, book_f=True):
         line = line.replace("this is %s" % identity()["version"],
                             "this is <this hwut>")
         print("    %s" % re.sub(r", [\d.]+ \[sec\].*$", "", line))
-    case_list = []
+    case_db = {}
     if os.path.exists(events):
         #  '<seconds>:run-ended:<directory>,<task>,<kind>,<good>,<verdict>,..'
         for line in open(events):
             word_list = line.rstrip("\n").split(":", 2)
             if len(word_list) == 3 and word_list[1] == "run-ended":
                 field_list = word_list[2].split(",")
-                case_list.append("%s %s: %s" % (field_list[0], field_list[1],
-                                                field_list[4]))
+                case_db.setdefault("%s %s" % (field_list[0], field_list[1]),
+                                   []).append(field_list[4])
         os.remove(events)
-    for line in sorted(case_list): print("    shown   %s" % line)
+    for case, verdict_list in sorted(case_db.items()):
+        print("    shown   %s: %s" % (case, ", then ".join(verdict_list)))
     if book_f: book_shown(root)
 
 

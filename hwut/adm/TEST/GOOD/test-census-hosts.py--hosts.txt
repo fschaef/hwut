@@ -1,0 +1,6 @@
+  it reads as a hosts file of this root                          yes
+  it holds hosts                                                 yes
+  every host answers by a report                                 yes
+  every host stands in a list                                    yes
+  the toolboxes that it gives to hosts: linux
+<hwut-end>

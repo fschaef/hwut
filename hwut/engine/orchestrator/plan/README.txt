@@ -284,19 +284,33 @@ ______________________________________________________________________________
     handler_place_of(decision, spec, role, ...) the same of a handler
     place_after(place, unit_iterable, started)  once its tools are launched
         -> CPlace(name, source_tuple, reason, text, unit_tuple, host)
+    configuration_f(place)                      nowhere, by a fault of the
+                                                configuration
 
 Every face that starts a case asks these, 'hwut.run' and 'hwut.play'.
-'source_tuple' names, per tool the case needs, who serves it: this host or the
-tool that holds it, out of as few places as possible ('toolbox.taken_from',
-H-38); 'unit_tuple' what must be launched for it; 'name' the toolbox its caps
-and its NOTE are counted under. 'reason' None: the case runs. Else it runs
-nowhere, 'reason' is an E_NoPlace and 'text' says it to a reader: the run skips
-the case, the play answers ERROR.
+'name' is the ONE toolbox that serves the case ('toolbox.box_of'): its caps and
+its NOTE are counted under it. 'source_tuple' names, per tool the case needs,
+who serves it: this host or the tool that holds it, out of as few sources of
+that toolbox as possible ('toolbox.taken_from', H-38); 'unit_tuple' what must
+be launched for it. 'reason' None: the case runs. Else it runs nowhere,
+'reason' is an E_NoPlace and 'text' says it to a reader: the run skips the
+case, the play answers ERROR -- or, where 'configuration_f' says so, both
+REFUSE.
 
-ONE CASE, ONE HOST. Every toolbox is on a host: 'local', unless a hosts file
-sends it ('exploration/hosts_conf.py'). The sources of a case are all on the
-same: 'host' of its place. Where the toolboxes that have its tools share none,
-the reason is NO_COMMON_HOST.
+ONE TOOLBOX SERVES A CASE (intend/80 F-3; ruled 2026-12-26). Of the toolboxes
+that promise every tool of the case, in the order of the definitions: the
+first whose sources have them all; else the first that is taken; else the
+first. A tool that it promises and lacks is not taken from another toolbox.
+    NO_ONE_TOOLBOX   each tool is promised, by no toolbox all together
+    NOT_PROMISED     a tool that no toolbox promises at all (or one whose
+                     toolbox is not taken, or is elsewhere: no fault)
+The first, and the second where nobody promises, are FAULTS OF THE
+CONFIGURATION ('configuration_f'): the gate of the run ('run/case_place.py')
+turns them into a refusal of the tree, before anything runs.
+
+ONE CASE, ONE HOST follows. Every toolbox is on a host: 'local', unless a
+hosts file sends it ('exploration/hosts_conf.py'); the sources of a case are
+those of one toolbox, so on one host: 'host' of its place.
 
 The decision of the DIRECTORY comes first and is 'bubble.py''s
 ('governing_decision', 'decider').
@@ -310,7 +324,7 @@ ______________________________________________________________________________
 
 THE CUT OF A RUN AMONG THE HOSTS OF A TOOLBOX (spec/63 D-43), where a hosts
 file gives a toolbox a LIST of hosts. 'box_db' says per case of another host
-the toolboxes its tools are taken from ('CPlace.toolbox_tuple'), 'tie_db' per
+the toolbox that serves it (one, since intend/80 F-3), 'tie_db' per
 directory what 'dependency' ties; both are filled by the gate of the run
 ('run/case_place.py'), so 'hwut.plan' and 'hwut.run' cut the same.
 

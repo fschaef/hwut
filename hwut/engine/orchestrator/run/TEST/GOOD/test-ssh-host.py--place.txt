@@ -1,16 +1,17 @@
+--- a case that needs a tool of 'lab' and one of 'local'
+$ hwut.run hosts.conf   [exit 2]
+    REFUSED: CONFIGURATION: c/TEST/test-c.sh needs the tools 'far', 'here'; no toolbox promises both: 'local' lacks 'far', 'lab' lacks 'here' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
 --- 'lab' on pc-lab3, 'local' here
-$ hwut.run hosts.conf   [exit 4]
+$ hwut.run hosts.conf   [exit 0]
     END   test-a.sh .................................................... [OK]
     END   test-b.sh .................................................... [OK]
     END   test-d.sh .................................................... [OK]
-    RESULTS: 3 ok, 0 fail, 1 skip, <t>
-    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (toolbox 'lab' is on 'pc-lab3', 'local' is on 'local'; no host has both); 1 case(s) skipped, not booked.
+    RESULTS: 3 ok, 0 fail, <t>
 --- 'local' on pc-lab3, 'lab' here
 $ hwut.run hosts.conf   [exit 4]
     END   test-a.sh .................................................... [OK]
     END   test-d.sh .................................................... [OK]
-    RESULTS: 2 ok, 0 fail, 2 skip, <t>
+    RESULTS: 2 ok, 0 fail, 1 skip, <t>
     NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (toolbox lab does not provide tool far (not on PATH: hwut-far; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked.
-    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox lab does not provide tool far (not on PATH: hwut-far; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked.
 SUCCESS: a host's part runs there and is booked here.
 <hwut-end>

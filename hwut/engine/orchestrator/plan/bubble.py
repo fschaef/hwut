@@ -51,7 +51,8 @@ stays promised; the cases needing it are skipped, never booked,
 REFUSED AT THE START (PlatformRefused): 'toolboxes' in any hwut.conf
 below the root (o-53), and -- where 'HWUT_ROOT/tools.conf' stands beside the
 root (o-52) -- a tool announced or required anywhere that it does not
-explain.
+explain; a toolbox that has one tool in two of its sources: A TOOL HAS ONE
+WAY OF ACCESS (intend/80 F-5, '_two_ways_tuple').
 
 A 'HWUT_ROOT/setup.conf' BELOW THE ROOT is another project, never walked from
 above (R-3). A directory is named by its path from the top, '.' for the
@@ -65,7 +66,7 @@ from dataclasses import dataclass
 from ..exploration.task_list     import SelectionError
 from ..exploration.tree_explorer import (ROOT_CONF_NAME, ascended_spec,
                                          root_conf_directory)
-from ..exploration.tools_conf    import TOOLS_CONF_NAME, tool_db_of
+from ..exploration.tools_conf    import HERE, TOOLS_CONF_NAME, tool_db_of
 from .toolbox                    import (absent_tuple_of, defined_of,
                                          source_list_of, taken_from)
 from .wish                       import LOCAL_PLATFORM
@@ -484,6 +485,39 @@ def _unexplained_tuple(outermost, defined, read_list):
                   % (name, tool, TOOLS_CONF_NAME)
                   for _path, name, required in read_list for tool in required
                   if tool not in explained]
+    return tuple(line_list) + _two_ways_tuple(defined)
+
+
+def _two_ways_tuple(defined):
+    """
+    RETURN: tuple of str, one refusal line per tool that a toolbox of
+            'defined' has in more than one of its sources -- named there for
+            the host itself and held by a tool of it, or held by two.
+
+    A TOOL HAS ONE WAY OF ACCESS (ruled 2026-12-26, 22:22: "it cannot be that
+    two holders down the tree provide the same tool"; intend/80 F-5). Which of
+    two a case would get is decided by the order of a list, and a failure of
+    the tool would have two roots. Two toolboxes may each have the tool: a
+    case is served by one of them.
+    """
+    line_list = []
+    for name, spec in defined:
+        way_db = {}
+        for source, tool_tuple in spec.get("source_tuple", ()):
+            for tool in dict.fromkeys(tool_tuple):
+                way_db.setdefault(tool, []).append(source)
+        for tool, source_list in way_db.items():
+            if len(source_list) < 2: continue
+            holder_list = ["'%s'" % source for source in source_list
+                           if source != HERE]
+            holders     = " and ".join(holder_list)
+            said = "toolbox '%s': %s hold '%s'" % (name, holders, tool) \
+                   if source_list[0] != HERE else \
+                   "toolbox '%s' names '%s', and its %s hold%s it too" \
+                   % (name, tool, holders, "s" * (len(holder_list) == 1))
+            line_list.append(
+                "%s; a tool has one way of access => '%s' in one of them "
+                "alone, or in two toolboxes" % (said, tool))
     return tuple(line_list)
 
 

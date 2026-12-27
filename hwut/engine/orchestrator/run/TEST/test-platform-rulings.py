@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "A tool nobody defines refuses the run; one no toolbox holds skips its cases"
+#     title:      "A tool nobody defines refuses the run, and so does one no toolbox promises"
 #     choices {
 #         directory { requirements: ["engine.orchestrator.run.bubble_refused"] }
 #         header    { requirements: ["engine.orchestrator.run.bubble_refused"] }
@@ -25,21 +25,22 @@
 #
 # Every run is '--exclude-toolbox linux': S = {local}.
 #
-# MEASURED BEFORE S-1c (P-2, P-5): xyz/ REFUSED the run before it began,
-# 'no platform offers it'. Now a tool that no toolbox promises skips what
-# needs it, as one that does not answer (spec/63 section 3, NOT_PROMISED);
-# one that nobody DEFINES still refuses the run.
+# A TOOL THAT NO TOOLBOX PROMISES REFUSES THE RUN, as one that nobody defines
+# (ruled 2026-12-26, 22:22: "a tool that no one holds is a failed
+# dependency"; intend/80 F-3). So it was before S-1c (P-2, P-5: 'no platform
+# offers it'); between S-1c and F-3 it skipped what needs it, exit 4, "NOTE:
+# no toolbox promises 'xyz'; 1 case(s) skipped, not booked" (spec/63 section
+# 3 as it stood).
 #
 # CHOICES: directory, header, tools, requires, play;
 #
-# directory  xyz/ needs xyz, held by no defined toolbox: its case is
-#            skipped, unbooked, exit 4 (INCOMPLETE), the NOTE names the
-#            tool -- xyz/inner/ inherits it; '--exclude-dir xyz' runs the
-#            rest, exit 0; linux/, whose toolbox is not taken, is silent
-#            (P-6).
+# directory  xyz/ needs xyz, promised by no defined toolbox: REFUSED, exit
+#            2, the case and the tool named -- xyz/inner/ inherits it;
+#            nothing is written; '--exclude-dir xyz' runs the rest, exit 0;
+#            linux/, whose toolbox is not taken, is silent (P-6).
 # header     two test applications' headers each need a tool no toolbox
-#            holds: their cases skipped, one NOTE per tool; '--exclude
-#            <test>' runs the rest.
+#            promises: REFUSED, one line per case; '--exclude <test>' runs
+#            the rest.
 # tools      'HWUT_ROOT/tools.conf' defines iverilog, ghdl, xyz; a header
 #            needing vcs: REFUSED, nobody defines it (P-8).
 # requires   '--tools=iverilog' selects the runs that need it --
@@ -47,7 +48,7 @@
 #            toolbox taken holds: REFUSED; '--tools' bare and
 #            '--tools=a,,b' refused as words; '--requires' refused, its
 #            successor named.
-# play       'hwut.play' in xyz/inner/TEST: ERROR, the same words.
+# play       'hwut.play' in xyz/inner/TEST: REFUSED, the same words.
 import os
 import re
 import subprocess

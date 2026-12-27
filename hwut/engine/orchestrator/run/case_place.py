@@ -29,6 +29,7 @@ from ..plan.bubble               import (CONFIGURATION_OPENER,
 from ..plan.determine            import OUTSIDE_WISH
 from ..plan                      import bubble
 from ..plan.place                import (CNoPlaceText, E_NoPlace,
+                                         configuration_f,
                                          handler_place_of, place_after,
                                          place_of, with_units_of)
 from ..plan.toolbox              import source_list_of
@@ -40,6 +41,40 @@ from ...                         import platforms
 #  (test below the root, choice) where a list was handed over by hand
 #  ('hwut.run.remote_agent': a share may be the wrong one).
 NOT_HERE_SINK = None
+
+#  WHETHER A CASE THAT NO TOOLBOX CAN SERVE REFUSES THE TREE (intend/80 F-3):
+#  True for every face that plans or starts a run. False for a face that
+#  starts nothing and is there to SHOW such cases ('hwut.tools.dependencies'):
+#  to it they are cases without a place, as every other.
+PLACE_FAULT_REFUSES_F = True
+#  HOW MANY OF THEM A REFUSAL NAMES, line by line; the others are counted.
+PLACE_FAULT_SHOWN_N   = 3
+
+
+class CPlaceFault(str):
+    """A line of a refusal: a case that no toolbox can serve."""
+
+
+def place_faults_grouped(reason_list):
+    """
+    RETURN: list of str, 'reason_list' with the cases that no toolbox can
+            serve (CPlaceFault) said by the first three of them; the third
+            says how many more there are and where all are listed --
+
+                CONFIGURATION: c/TEST/test-c.sh needs the tool 'lost'; no
+                toolbox promises it => ...; and 4 more => every one in
+                'hwut.tools.dependencies'
+
+            Every other reason as it stands, in its place.
+    """
+    fault_list = [r for r in reason_list if isinstance(r, CPlaceFault)]
+    if len(fault_list) <= PLACE_FAULT_SHOWN_N: return reason_list
+    last = fault_list[PLACE_FAULT_SHOWN_N - 1]
+    text = "%s; and %i more => every one in 'hwut.tools.dependencies'" \
+           % (last, len(fault_list) - PLACE_FAULT_SHOWN_N)
+    gone = {id(r) for r in fault_list[PLACE_FAULT_SHOWN_N:]}
+    return [text if r is last else r for r in reason_list
+            if id(r) not in gone]
 
 
 class CCasePlaces:
@@ -128,8 +163,7 @@ class CCasePlaces:
                     self.host_part_db.setdefault(
                         place.host, set()).add((name, choice))
                     #  WHAT A CUT AMONG SEVERAL HOSTS ASKS ('plan/share.py').
-                    self.host_box_db[(name, choice)] = \
-                        place.toolbox_tuple or (place.name,)
+                    self.host_box_db[(name, choice)] = (place.name,)
                     self.host_tie_db[os.path.dirname(name)] = getattr(
                         app_set.directory_spec, "dependency", None) or {}
                     return OUTSIDE_WISH
@@ -144,6 +178,12 @@ class CCasePlaces:
                        % (CONFIGURATION_OPENER, shown_path(name),
                           ", ".join("'%s'" % t for t in undefined),
                           TOOLS_CONF_NAME)
+            #  A TOOL THAT NO TOOLBOX PROMISES, TOOLS THAT NO SINGLE TOOLBOX
+            #  PROMISES TOGETHER (intend/80 F-3): the configuration's.
+            if PLACE_FAULT_REFUSES_F and configuration_f(place):
+                return CPlaceFault("%s %s %s" % (CONFIGURATION_OPENER,
+                                                 shown_path(name),
+                                                 place.text))
             if self.outside_wish_text(directory, app_set, test, choice):
                 return OUTSIDE_WISH
             return caps_toolbox_refusal(app_set.app_db.get(test), name,

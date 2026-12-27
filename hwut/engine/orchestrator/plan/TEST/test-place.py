@@ -8,6 +8,7 @@
 #         call    { requirements: ["engine.orchestrator.plan.call_not_used"] }
 #         handler { requirements: ["engine.orchestrator.plan.one_cast"] }
 #         after   { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
+#         one     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #     }
 # }
 #
@@ -22,6 +23,9 @@ The toolboxes of every choice but 'cast', 'rig' a tool that holds others:
     local  gcc, vvp                    this host
     linux  rig { gcc, ghdl, make }     through 'rig'
     lab    gcc, de10                   this host; 'de10' has a 'launch'
+
+In 'after', 'vvp' stands in 'linux' beside the rig and not in 'local': one
+toolbox, two sources.
 
 CHOICES:
 
@@ -42,6 +46,16 @@ handler    a handler takes its tools from where the cases of its directory
 after      'place_after': what is launched stands and all answer; a held tool
            is silent, one the case takes from there, one it takes elsewhere;
            it did not start.
+one        ONE TOOLBOX SERVES A CASE (intend/80 F-3; ruled 2026-12-26: "a
+           test case must be ... servable by a single toolbox"): the toolbox
+           that promises all its tools, though another has the first of them;
+           of two that promise all, the first that has them; one that
+           promises all and lacks one -- the tool is not taken from
+           elsewhere; tools that no toolbox promises together, of two and of
+           three toolboxes; a tool that nobody promises among them. And
+           which of these is a fault of the configuration, refused before
+           anything runs. MEASURED before: "gcc, de10" took gcc from 'local'
+           and de10 from 'lab'; "vvp, ghdl" ran with tools of two toolboxes.
 
 Each place is printed with its tools, one by one, and who serves it, and with
 what must be launched for it.
@@ -63,6 +77,7 @@ from hwut.engine.orchestrator.plan.place import (handler_place_of,
                                                  place_after, place_of)
 from hwut.engine.orchestrator.plan.toolbox import (CSource, defined_of,
                                                    taken_from)
+from hwut.engine.orchestrator.plan.place import configuration_f
 from hwut.engine.platforms.platform      import (CStepResult,
                                                  E_PlatformFailure)
 from hwut.support.test_writing.python    import fixture_root
@@ -81,6 +96,10 @@ rig  { probe: "podman", launch: "$( podman run )", doc: "d"
                ghdl { probe: "$( in rig which ghdl )", call: "in rig ghdl" }
                make { probe: "$( in rig which make )", call: "in rig make" }
                lib  { probe: "$( in rig which lib )" } } }
+"""
+_SETUP_AFTER = """hwut {
+    toolboxes { local: ["gcc"], linux: ["rig", "vvp"], lab: ["gcc", "de10"] }
+}
 """
 _ALL_TUPLE = ("local", "linux", "lab")
 
@@ -231,17 +250,40 @@ def after(root):
            place_after(place, (SimpleNamespace(name="de10"),)))
 
 
+def one(root):
+    """RETURN: None. See the head of this file."""
+    for title, decision, own in (
+        ("gcc, de10: 'lab' promises both; 'local' has gcc before it",
+         _decision(root, ()), ("gcc", "de10")),
+        ("gcc, make: gcc's probe is silent here; the rig of 'linux' has both",
+         _decision(root, (), absent=[("gcc", ("gcc",))]), ("gcc", "make")),
+        ("gcc, vvp: 'local' alone promises both, and vvp's probe is silent",
+         _decision(root, (), absent=[("vvp", ("vvp",))]), ("gcc", "vvp")),
+        ("gcc, de10: 'lab' is not taken",
+         _decision(root, (), ("local", "linux")), ("gcc", "de10")),
+        ("vvp, ghdl: each is promised, by no toolbox both",
+         _decision(root, ()), ("vvp", "ghdl")),
+        ("the directory: vvp; the header: ghdl, de10 -- three toolboxes",
+         _decision(root, ["vvp"]), ("ghdl", "de10")),
+        ("vvp, ghdl, swipl: one of them promised by nobody",
+         _decision(root, ()), ("vvp", "ghdl", "swipl"))):
+        place = place_of(decision, _app_set(own, build=BUILD), "test-a.x")
+        _print(title, place)
+        print("    a fault of the configuration: %s"
+              % ("yes" if configuration_f(place) else "no"))
+
+
 def main():
     """RETURN: None. The choice, in a tree of its own."""
     root = tempfile.mkdtemp(prefix="hwut_place_")
     try:
         os.makedirs(os.path.join(root, "HWUT_ROOT"))
         fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"),
-                           _SETUP)
+                           _SETUP_AFTER if sys.argv[1] == "after" else _SETUP)
         with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
             fh.write(_TOOLS)
         {"before": before, "cast": cast, "call": call, "handler": handler,
-         "after": after}[sys.argv[1]](root)
+         "after": after, "one": one}[sys.argv[1]](root)
     finally:
         remove_tree(root, ignore_errors=True)
 

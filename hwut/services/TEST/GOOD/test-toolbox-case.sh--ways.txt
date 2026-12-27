@@ -1,0 +1,32 @@
+--- two holders of one toolbox hold 'saw'
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 2
+    REFUSED: toolbox 'box': 'cage' and 'crate' hold 'saw'; a tool has one way of access => 'saw' in one of them alone, or in two toolboxes
+$ hwut.plan 
+    EXIT: 2
+    REFUSED: toolbox 'box': 'cage' and 'crate' hold 'saw'; a tool has one way of access => 'saw' in one of them alone, or in two toolboxes
+$ hwut.dependencies 
+    EXIT: 2
+    REFUSED: toolbox 'box': 'cage' and 'crate' hold 'saw'; a tool has one way of access => 'saw' in one of them alone, or in two toolboxes
+$ hwut.play test-x.sh
+    EXIT: 2
+    REFUSED: toolbox 'box': 'cage' and 'crate' hold 'saw'; a tool has one way of access => 'saw' in one of them alone, or in two toolboxes
+$ hwut.list
+    EXIT: 0
+        box
+            in cage: saw
+            in crate: saw
+                       box (in cage): sh
+                       box (in crate): sh
+--- the toolbox names 'saw' for its host, and its holder has it too
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 2
+    REFUSED: toolbox 'box' names 'saw', and its 'cage' holds it too; a tool has one way of access => 'saw' in one of them alone, or in two toolboxes
+--- one holder in 'box', the other in 'bay'
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    END   test-x.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail
+    '--- test-x.sh  on cage
+<hwut-end>

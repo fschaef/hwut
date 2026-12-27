@@ -25,7 +25,7 @@ $ ci.conf --shares=shares   [exit 4]
      }
     ]
 --- shares/none.txt
-    # no toolbox promises 'lost' => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    # toolbox local does not provide tool lost (not on PATH: hwut-lost; HWUT_ROOT/tools.conf probe)
     four/TEST/test-h.sh
 --- shares/r1.txt
     one/TEST/test-a.sh x

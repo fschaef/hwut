@@ -16,12 +16,18 @@ names, or one tool that holds others. The sources stand in the order of the
 toolboxes; in each, first the host, then the holders as they are listed.
 
 EVERY TOOLBOX IS ON ONE HOST: 'local', unless a hosts file sends it
-('exploration/hosts_conf.py'). ONE CASE, ONE HOST (spec/63 D-29): all its
-sources are on the same.
+('exploration/hosts_conf.py').
+
+ONE TOOLBOX SERVES A CASE (ruled 2026-12-26, 21:00: "a test case must be,
+obviously be servable by a single toolbox"; intend/80 F-3). All its tools are
+taken from the sources of one toolbox -- so from one host. A case whose tools
+no single toolbox promises is a fault of the configuration ('lack_tuple_of').
 
     defined_of(root, hosts)       the toolboxes, each with its host
     host_of(defined, name)        the host that a toolbox is on
     source_list_of(defined, ...)  the sources of the toolboxes taken
+    box_of(tools, defined, ...)   the one toolbox that serves a case
+    lack_tuple_of(tools, defined) where none does: what each toolbox lacks
     taken_from(tools, sources)    which source serves which tool (H-38)
     absent_tuple_of(defined, ..)  the tools promised on this host whose probe
                                   does not answer
@@ -115,11 +121,51 @@ def source_list_of(defined, taken_set, absent_db=None,
             for source, tool_tuple in spec["source_tuple"]]
 
 
+def box_of(tool_iterable, defined, source_list):
+    """
+    RETURN: str, the name of the ONE toolbox that serves a case which needs
+            the tools 'tool_iterable': of the entries of 'defined' that
+            promise them all, in their order, the first whose sources of
+            'source_list' -- those of the toolboxes taken -- have them all;
+            where none has, the first of them that is taken; where none is
+            taken, the first;
+            None, where no toolbox promises them all.
+    """
+    tool_set  = set(tool_iterable)
+    name_list = [name for name, spec in defined
+                 if tool_set <= set(spec.get("tools", ()))]
+    taken_db  = {}
+    for source in source_list:
+        taken_db.setdefault(source.toolbox, set()).update(source.tool_set)
+    for good_f in (lambda name: tool_set <= taken_db.get(name, set()),
+                   lambda name: name in taken_db,
+                   lambda name: True):
+        name = next((name for name in name_list if good_f(name)), None)
+        if name is not None: return name
+    return None
+
+
+def lack_tuple_of(tool_iterable, defined):
+    """
+    RETURN: tuple of (str, tuple of str), per toolbox of 'defined' that
+            promises one of the tools 'tool_iterable' at least, in the order
+            of the definitions: its name, and the tools of them that it does
+            not promise. What a refusal says where no toolbox serves a case.
+    """
+    tool_tuple = tuple(dict.fromkeys(tool_iterable))
+    return tuple((name, tuple(tool for tool in tool_tuple
+                              if tool not in spec.get("tools", ())))
+                 for name, spec in defined
+                 if set(tool_tuple) & set(spec.get("tools", ())))
+
+
 def taken_from(tool_iterable, source_list):
     """
     RETURN: list of (str, CSource), every tool of 'tool_iterable' once, in
             its order, and the source that serves it; None: none has it. All
             on ONE HOST, where one has them all; on several, where none has.
+            For a case, 'source_list' is of ONE toolbox: the one that serves
+            it ('box_of').
 
     AS MUCH AS POSSIBLE OUT OF ONE CAST (H-38): the first source that has all
     of them; else, of the first host that has them all, the source that has

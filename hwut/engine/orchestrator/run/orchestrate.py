@@ -53,6 +53,7 @@ from ..plan.toolbox                import defined_of
 from ..exploration.tree_explorer   import root_conf_directory
 from ..plan.place                  import CNoPlaceText
 from .case_place                   import (CCasePlaces, lacking_text,
+                                           place_faults_grouped,
                                            needed_db_of)
 from .host_part                    import (CHostPart, host_part_tuple,
                                            record_booked)
@@ -790,14 +791,20 @@ class CTreeRun:
         if fold is None: return
         for record, host_tuple in fold.folded_tuple():
             record_booked(self.tree_plan, record, self.emit, host_tuple[0])
-        #  SHOWN GREEN AS IT RAN HERE, RED IN A REPORT: false beats true,
-        #  and the run does not end green over a red line of its book.
-        for directory, task, host in fold.surprise_tuple():
+        #  WHAT IS BOOKED IS SHOWN (spec/63 E-58): a case of this run whose
+        #  booked record is a report's, with a verdict that the run did not
+        #  show, is shown again as the report has it. RESULTS counts the
+        #  last word on a case, and so does the run's end.
+        for again in fold.again_tuple():
+            for said in again.event_tuple: self.queue.put_nowait(said)
+            if again.good_f: continue
             self.surprise_n += 1
+            if not again.ran_f: continue
             self.emit("warning",
                       text="NOTE: '%s' in '%s' was ok as this run ran it and "
-                           "failed on host '%s': booked as failed."
-                           % (task, directory, host))
+                           "failed on host '%s': booked as failed, and shown "
+                           "again as that host has it."
+                           % (again.task, again.directory, again.host))
 
     def _planned(self):
         """RETURN: None. The run plan stands, the work of every directory
@@ -1640,9 +1647,9 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
                                case_place         = places.of_directory)
     #  A CASE'S CONFIGURATION ERROR, as a directory's: refused before the
     #  run (P-2, P-5, P-8), attributed to no test run (P-4).
-    configuration_list = caps_grouped(list(dict.fromkeys(
+    configuration_list = place_faults_grouped(caps_grouped(list(dict.fromkeys(
         reason for entry in tree_plan for _name, reason in entry.refused_tuple
-        if configuration_refusal_f(reason))))
+        if configuration_refusal_f(reason)))))
     if configuration_list:
         raise PlatformRefused(("\n" + " " * 9).join(configuration_list))
     #  THE PLATFORMS THE RUN'S APPLICATIONS RUN ON (plan/50 PF-C, PF-3):

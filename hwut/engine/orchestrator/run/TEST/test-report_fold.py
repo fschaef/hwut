@@ -35,8 +35,10 @@ files     A FURTHER FILE OF THE CASE: red where one host has it red, with
           that host's findings of it.
 shown     WHAT THE RUN SHOWS of a case that several report: the events of
           the host whose record is booked; of a case that the run runs
-          itself: none of a report. And the case that the run saw green and
-          a report has red.
+          itself: none of a report. And the cases that are shown again, as
+          a report has them (spec/63 E-58): one that the run saw green and
+          a report has red, and one that the run was to run and has no
+          record of.
 ______________________________________________________________________________
 """
 import sys
@@ -155,9 +157,12 @@ def test_shown():
         print("    the run shows the events of '%s' out of the report of: %s"
               % (test, ", ".join(host for host in ("r1", "r2", "r3")
                                  if fold.shown_f(host, event)) or "no host"))
-        for directory, task, host in fold.surprise_tuple():
-            print("    green as it ran, red at '%s': %s %s"
-                  % (host, directory, task))
+        for again in fold.again_tuple():
+            print("    shown again, as '%s' has it (%s; %s): %s %s, %i event(s)"
+                  % (again.host, "ok" if again.good_f else "failed",
+                     "green as the run ran it" if again.ran_f
+                     else "no record of the run's own", again.directory,
+                     again.task, len(again.event_tuple)))
 
     shown(folded("all true", ("r2", record("r2")), ("r1", record("r1"))))
     shown(folded("red at r2",
@@ -173,6 +178,10 @@ def test_shown():
     shown(folded("this host runs it too, red; red at r1",
                  ("r1", record("r1", comparison=NEQ)),
                  ("local", record("local", comparison=NEQ)), own=own))
+    shown(folded("this host was to run it and has no record; green at r1",
+                 ("r1", record("r1")), own=own))
+    shown(folded("this host was to run it and has no record; red at r1",
+                 ("r1", record("r1", comparison=NEQ)), own=own))
 
 
 {"verdict": test_verdict, "loudest": test_loudest, "files": test_files,

@@ -248,8 +248,10 @@ ONCE, when the run has ended ('CTreeRun._reports_booked'): false beats true,
 the booked record is the loudest reason, 'env' names every pair
 '<toolbox>,<host>' joined by '+'. A record of this host or of a wire for
 such a case is not booked alone: it goes into the fold. The run shows one
-host's events of a case; where it ran a case green itself and a report has
-it red, it says so, and the book says red (TEST: 'test-report_fold.py',
+host's events of a case. WHAT IS BOOKED IS SHOWN: where the run ran a case
+green itself and a report has it red, the book says red, and the run shows
+the case again at its end, as that report has it, and says so; RESULTS
+counts the last word on a case (TEST: 'test-report_fold.py',
 'services/TEST/test-reports.py').
 
 A RECORD IS DATA -- 'host_record.py'. A host says of a case what the book is

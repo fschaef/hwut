@@ -31,7 +31,7 @@ THE PROJECT   the toolbox 'lab' serves the tool 'far', 'rig' the tool 'deep';
     three/TEST   test-e.sh         far
                  test-f.sh         deep
     four/TEST    test-g.sh         --      needs no tool: this host
-                 test-h.sh         lost    a tool that no toolbox holds
+                 test-h.sh         lost    a tool that this host lacks
 
          'hwut.run.remote_agent <host> <toolboxes> --wishlist <share>
          --reports=<directory>' (D-44, R-2): the host runs its share and

@@ -10,6 +10,8 @@
 #         play      { requirements: ["services.platform.words_taken"] }
 #         nobody    { requirements: ["services.platform.words_taken"] }
 #         way       { requirements: ["services.platform.words_taken"] }
+#         apart     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
+#         ways      { requirements: ["engine.orchestrator.plan.one_way_to_a_tool"] }
 #     }
 # }
 #
@@ -31,15 +33,39 @@
 #            MEASURED before: '--toolbox box' ran 'b' alone, exit 0.
 # choice     one of two choices states it.
 # play       'hwut.play' under the same words: one case, and '--all'.
-# nobody     a tool that no toolbox promises (book D-116): the NOTE names no
-#            toolbox and no word of the command line; 'hwut.play' says the
-#            same. MEASURED before: the NOTE blamed a toolbox that has nothing
-#            to do with it, and advised to take it out. A tool that 'tools.conf'
-#            does not define: refused, by both, with the same words.
+# nobody     a tool that no toolbox promises: REFUSED, a fault of the
+#            configuration, whatever the words of the command line;
+#            'hwut.play' refuses with the same words (ruled 2026-12-26, 22:22:
+#            "a tool that no one holds is a failed dependency"; intend/80
+#            F-3). MEASURED before: its case was skipped with a NOTE, exit 4
+#            (book D-116 had made that NOTE name no toolbox). A tool that
+#            'tools.conf' does not define: refused, by both, with the same
+#            words, as before.
 # way        a tool promised on this host whose probe does not answer: the
 #            NOTE advises nothing. MEASURED before: "take it out:
 #            '--exclude-toolbox local'", which is refused where 'local' stands alone,
 #            and leaves out every case that needs no tool.
+# apart      ONE TOOLBOX SERVES A CASE (intend/80 F-3; ruled 2026-12-26,
+#            21:00). Two toolboxes, 'box' with 'shell' and 'bay' with
+#            'lonely'; 'test-x.sh' needs both: REFUSED by 'hwut.run',
+#            'hwut.plan' and 'hwut.play', exit 2, each toolbox named with
+#            what it lacks -- the play of 'test-y.sh' beside it plays.
+#            'hwut.tools.dependencies' is not refused: it lists the run under
+#            NO PLACE. MEASURED before: 'test-x.sh' ran, 'shell' taken from
+#            'box' and 'lonely' from 'bay'. Then five such tests: the first
+#            three are named, the others counted. Then 'bay' promises both:
+#            the case runs, served by 'bay'.
+# ways       A TOOL HAS ONE WAY OF ACCESS (intend/80 F-5; ruled 2026-12-26,
+#            22:22: "it cannot be that two holders down the tree provide the
+#            same tool"). 'cage' and 'crate' each hold 'saw'. Both in the
+#            toolbox 'box': REFUSED at the start by 'hwut.run', 'hwut.plan',
+#            'hwut.play' and 'hwut.tools.dependencies', the toolbox, the tool
+#            and both holders named; 'hwut.tools.list', which reads no tree,
+#            shows both ways. 'saw' named in 'box' for the host and held by
+#            its 'cage': the same. MEASURED before: no face said a word; a
+#            case got the 'saw' of whichever stood first. One holder in
+#            'box', the other in 'bay': no fault -- one toolbox serves a
+#            case, and that is the first that promises its tools.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 export PYTHONPATH=$(cd "$HERE/../../.." && pwd)
@@ -77,7 +103,7 @@ face() {                # <module> <args...> -- status, the lines that matter
     echo "\$ hwut.${module##*.} $*"
     python3 -m "hwut.services.$module" "$@" > "$WORK/out.txt" 2>&1
     echo "    EXIT: $?"
-    grep -E "^(NOTE|REFUSED|ERROR|RESULTS|RECORDED|nothing played| +=> )|\[(OK|FAIL|SKIP)\]" "$WORK/out.txt" \
+    grep -E "^(NOTE|REFUSED|ERROR|RESULTS|RECORDED|nothing played| +=> | +CONFIGURATION:|NO PLACE| +[a-z]/TEST/[^ ]+: no toolbox)|\[(OK|FAIL|SKIP)\]|  on [a-z]+\$" "$WORK/out.txt" \
         | grep -v -e "^NOTE  REGISTERED" -e "^NOTE: verdicts for" \
         | sed -e 's/, [0-9.]* \[sec\].*//' -e 's/(digest: [^)]*)/(digest)/' \
               -e 's/ *||[0-9]*$//' -e "s#$WORK#<root>#g" \
@@ -128,6 +154,53 @@ case "$1" in
         app test-x.sh 'title: "X", tools: ["nosuch"]'
         face run --plain --deterministic --jobs=1
         face lib.run.play test-x.sh
+        ;;
+    apart)
+        root 'box: [ "shell" ], bay: [ "lonely" ]'
+        app a/TEST/test-x.sh 'title: "X", tools: ["shell", "lonely"]'
+        app a/TEST/test-y.sh 'title: "Y"'
+        face run --plain --deterministic --jobs=1
+        face plan
+        face lib.tools.dependencies
+        (cd a/TEST; face lib.run.play test-x.sh; face lib.run.play test-y.sh)
+        for name in 1 2 3 4; do
+            app a/TEST/test-x$name.sh 'title: "X", tools: ["lonely", "shell"]'
+        done
+        face run --plain --deterministic --jobs=1
+        root 'box: [ "shell" ], bay: [ "shell", "lonely" ]'
+        face run --plain --deterministic --jobs=1
+        #  THE ORDER OF A PLAN IS THE TRACES' (the run before it left some):
+        #  counted, not listed.
+        face plan | grep -v -e "---"
+        echo "    served by: $(python3 -m hwut.services.plan \
+                               | grep -o ' on [a-z]*$' | sort | uniq -c \
+                               | sed 's/^ *//')"
+        ;;
+    ways)
+        tools() {       # <line>... -- 'HWUT_ROOT/tools.conf'
+            printf '%s\n' "$@" > HWUT_ROOT/tools.conf
+        }
+        cage='cage  { doc: "holds", probe: "sh", launch: "$( true )", tools { saw { probe: "$( true )", call: "sh" } } }'
+        crate='crate { doc: "holds too", probe: "sh", launch: "$( true )", tools { saw { probe: "$( true )", call: "sh" } } }'
+        saw='saw   { doc: "on the host", probe: "sh", call: "sh" }'
+        app a/TEST/test-x.sh 'title: "X", tools: ["saw"], execute: "$( %{call.saw} test-x.sh )"'
+        echo "--- two holders of one toolbox hold 'saw'"
+        root 'box: [ "cage", "crate" ]'; tools "$cage" "$crate"
+        face run --plain --deterministic --jobs=1
+        face plan
+        face lib.tools.dependencies
+        (cd a/TEST; face lib.run.play test-x.sh)
+        echo "\$ hwut.list"
+        python3 -m hwut.services.lib.tools.list > "$WORK/out.txt" 2>&1
+        echo "    EXIT: $?"
+        grep -e "^    box" -e "in c" "$WORK/out.txt" | sed 's/^/    /'
+        echo "--- the toolbox names 'saw' for its host, and its holder has it too"
+        root 'box: [ "saw", "cage" ]'; tools "$saw" "$cage"
+        face run --plain --deterministic --jobs=1
+        echo "--- one holder in 'box', the other in 'bay'"
+        root 'box: [ "cage" ], bay: [ "crate" ]'; tools "$cage" "$crate"
+        face run --plain --deterministic --jobs=1
+        python3 -m hwut.services.plan | grep "test-x.sh" | sed 's/^ */    /'
         ;;
     way)
         root 'local: [ "shell", "absent" ]'

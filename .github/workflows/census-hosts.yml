@@ -1,0 +1,170 @@
+name: census-hosts
+#  THE CENSUS, SPREAD BY hwut ITSELF (intend/63 S-5c; spec/63 section 15).
+#
+#      plan      hwut.plan <hosts file> --shares=<directory>
+#                    cuts the run among the hosts of 'hwut/adm/census-hosts.conf'
+#                    and starts nothing; 'matrix.json' is the matrix below
+#      host      hwut.run.remote_agent <host> <toolboxes> --wishlist <its share>
+#                    one job per host; it REPORTS and books nothing
+#      collect   hwut.run <hosts file> --reports=<directory>
+#                    reads the reports, runs what no host has, and BOOKS;
+#                    then 'hwut.gate': GO or NO-GO is this job's verdict
+#
+#  ONE REVISION, ONE hwut: every job checks out the same commit; the head of
+#  each report says both, and the run that collects refuses a report of
+#  another.
+#
+#  WHAT IS CARRIED BETWEEN THE JOBS stands OUTSIDE THE TREE ('$RUNNER_TEMP'):
+#  a file written into the tree makes the revision '<commit>+changes', and
+#  the run that collects books no report on that.
+#
+#  A HOST'S JOB IS GREEN WHERE ITS REPORT IS WHOLE; whether a case is red is
+#  said once, by 'collect'.
+#
+#  BESIDE 'census.yml', the census in wishlists cut by hand, until this one
+#  has answered on GitHub what that one answers.
+#
+#  Started by hand, or by a push to a branch 'census-hosts/<anything>':
+#      git push origin HEAD:census-hosts/try
+on:
+  push:
+    branches: ["census-hosts/**"]
+  workflow_dispatch:
+concurrency:
+  group: census-hosts-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  HOSTS: adm/census-hosts.conf
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.cut.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python3 -m pip install -r hwut/adm/requirements.lock
+      - id: cut
+        name: cut the run among the hosts
+        working-directory: hwut
+        run: |
+          bin/hwut.plan "$HOSTS" --shares="$RUNNER_TEMP/shares" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "matrix=$(python3 -c 'import json, sys; print(json.dumps(json.load(open(sys.argv[1]))))' "$RUNNER_TEMP/shares/matrix.json")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shares
+          path: ${{ runner.temp }}/shares/
+
+  host:
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.matrix) }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python3 -m pip install -r hwut/adm/requirements.lock
+      - name: the development container's image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          hwut/bin/hwut.dev.podman.pull
+      - uses: actions/download-artifact@v4
+        with:
+          name: shares
+          path: ${{ runner.temp }}/shares
+      - name: run the share and report
+        working-directory: hwut
+        #  The agent's exit is kept, not obeyed: 1 says that a case of the
+        #  share is red, and the report is wanted then above all.
+        run: |
+          mkdir -p "$RUNNER_TEMP/reports" "$RUNNER_TEMP/said"
+          set +e
+          bin/hwut.run.remote_agent ${{ matrix.host }} ${{ matrix.toolboxes }} --wishlist "$RUNNER_TEMP/shares/${{ matrix.host }}.txt" --reports="$RUNNER_TEMP/reports" > "$RUNNER_TEMP/said/${{ matrix.host }}.txt" 2>&1
+          echo "exit=$?" >> "$RUNNER_TEMP/said/${{ matrix.host }}.txt"
+          set -e
+          {
+            echo "### ${{ matrix.host }}: ${{ matrix.toolboxes }}, ${{ matrix.cases }} case(s)"
+            echo '```'
+            tail -4 "$RUNNER_TEMP/said/${{ matrix.host }}.txt"
+            echo "-- git status -s:"; git status -s
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ matrix.host }}
+          path: |
+            ${{ runner.temp }}/reports/
+            ${{ runner.temp }}/said/
+      - name: is the report whole?
+        run: tail -1 "$RUNNER_TEMP/reports/${{ matrix.host }}.report" | grep -q '"plan.done"'
+
+  collect:
+    needs: [plan, host]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python3 -m pip install -r hwut/adm/requirements.lock
+      - name: what the cases of this host need
+        #  The cases that no host has run here: those without a toolbox, and
+        #  those of the toolbox 'local' ('iverilog', 'libvterm', 'make').
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends zsh libvterm0 iverilog make latexmk texlive-latex-base texlive-latex-recommended
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          path: ${{ runner.temp }}/got
+      - name: the reports, in one directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/reports" "$RUNNER_TEMP/census"
+          cp "$RUNNER_TEMP"/got/report-*/reports/*.report "$RUNNER_TEMP/reports/" || true
+          ls -l "$RUNNER_TEMP/reports"
+      - name: collect, run the rest, book
+        working-directory: hwut
+        #  The run's exit is kept, not obeyed: the gate judges.
+        run: |
+          OUT="$RUNNER_TEMP/census"
+          set +e
+          bin/hwut.run "$HOSTS" --reports="$RUNNER_TEMP/reports" --no-colour --plain > "$OUT/census.txt" 2>&1
+          echo "exit=$?" > "$OUT/exit.txt"
+          bin/hwut.report.list --fail > "$OUT/fail.txt" 2>&1
+          bin/hwut.gate > "$OUT/gate.txt" 2>&1
+          echo "gate=$?" >> "$OUT/exit.txt"
+          set -e
+          grep "^RESULTS" "$OUT/census.txt" | tail -1 > "$OUT/results.txt" || true
+          grep "^NOTE: " "$OUT/census.txt" > "$OUT/notes.txt" || true
+          git status -s > "$OUT/status.txt"
+          {
+            echo "## census of ${GITHUB_SHA::8}, spread by hwut"
+            echo '```'
+            cat "$OUT/results.txt" "$OUT/exit.txt"
+            echo; echo "red cases:";                    cat "$OUT/fail.txt"
+            echo; echo "hosts and toolboxes that did not answer, and other notes:"; cat "$OUT/notes.txt"
+            echo; echo "the gate:";                     tail -5 "$OUT/gate.txt"
+            echo; echo "-- git status -s:";             cat "$OUT/status.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: census
+          path: ${{ runner.temp }}/census/
+      - name: GO?
+        run: |
+          cat "$RUNNER_TEMP/census/results.txt"; tail -3 "$RUNNER_TEMP/census/gate.txt"
+          grep -qx "gate=0" "$RUNNER_TEMP/census/exit.txt"

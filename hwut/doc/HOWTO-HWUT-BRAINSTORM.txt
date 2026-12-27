@@ -1207,3 +1207,55 @@ before: the LAST LINE of the usage as it stood, in every GOOD
 'services/TEST/spread.py' holds the project that two pages build. The run
 closed with one wallflower more; 'hwut.config.ignore spread.py --dont-ask'
 in that directory is the answer, and it writes 'hwut.conf'.
+
+A COUNT IS MENDED WHERE IT IS READ FROM. 2026-12-27 (spec/63 E-58): a run
+booked a case false and said "10 ok, 0 fail". The first mend, a day before,
+had added one to the number of failures that the run hands to its exit --
+the exit was 1, RESULTS still said ok. RESULTS does not read that number: it
+counts, per case, the last 'run-ended' that was shown. The mend that holds is
+an event -- the case shown again, as it is booked. BEFORE A COUNTER IS
+TOUCHED: which line of the output reads it, and what else reads that line.
+  A PAGE THAT SORTS WHAT IT SHOWS LOSES THE ORDER THAT THE MEND IS ABOUT.
+'test-reports.py' sorts its "shown" lines (the reports are read side by
+side). "ok" and "test-failed" of one case on two sorted lines say nothing of
+which came last; the page now writes one line per case, "ok, then
+test-failed".
+
+A FILE THAT RUNS ELSEWHERE IS ASKED HERE WHAT IT STANDS ON. A workflow of a
+CI runs on the CI alone; no case of the tree runs it. What it CALLS is in the
+tree: faces, their options, a hosts file. 'adm/TEST/test-census-hosts.py
+workflow' reads every "bin/hwut.<face> ... --<option>" out of the workflow
+and asks 'bin/' and the face's own '--help' (2026-12-27, spec/63 S-5c). A
+face or an option renamed here is a red case here, not a red job there a week
+later.
+  A NOMINAL SAYS NO NUMBER THAT IS A LINE OF CONFIGURATION. The hosts file of
+the census holds nineteen hosts; one more runner is one more line of it. The
+page says "it holds hosts: yes", and which toolboxes it gives away -- not how
+many hosts.
+  A REHEARSAL BEFORE THE FIRST RUN ELSEWHERE. The three steps of the spread
+census were run here on hwut's own tree with two shares of nineteen. It
+showed what no small project showed: two shares of 75 cases took 7 min 43 s
+and 38 s -- the cut counts cases, not their time.
+
+A RULING THAT REFUSES A CONFIGURATION REFUSES THE FIXTURES THAT HAD IT.
+2026-12-27 (spec/63 D-64, one toolbox serves a case; a tool that nobody
+promises is refused). Four fixtures held such a case ON THE SIDE -- to show
+something else:
+    'test-place.py after'      'place_after', on a case of two toolboxes
+    'test-ssh-host.py place'   two hosts, on a case of two toolboxes
+    'spread.py'                a case without a place, by a tool that no
+                               toolbox promised
+    'test-tools.py'            the face that lists such cases
+Each was red or one REFUSED line after the change, and none for what it is
+there to show. THE REPAIR IS IN THE FIXTURE, NOT IN THE NOMINAL: give the
+case another reason of the kind the page needs ('vvp' into the toolbox of the
+rig; 'lost' promised by this host and lacking). 'test-place.py after' then
+compared equal to its old nominal, byte for byte -- the proof that the page
+still shows what it showed.
+  THE FACE THAT LISTS A FAULT MUST NOT BE REFUSED BY IT. With the refusal in
+every face, 'hwut.tools.dependencies' answered one REFUSED line where it
+lists the runs without a place.
+  THE ORDER OF 'hwut.plan' IS THE TRACES'. A page that ran a tree and then
+planned it listed five tests in the order of the durations of that run:
+green alone, red in the directory's pass (another order, another last line
+"'---"). The page counts now ("served by: 5 on bay").

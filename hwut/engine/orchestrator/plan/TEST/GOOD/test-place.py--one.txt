@@ -1,0 +1,41 @@
+## gcc, de10: 'lab' promises both; 'local' has gcc before it
+    runs:    toolbox lab
+    tools:   gcc from local, de10 from local
+    launch:  de10
+    a fault of the configuration: no
+## gcc, make: gcc's probe is silent here; the rig of 'linux' has both
+    runs:    toolbox linux
+    tools:   gcc from rig, make from rig
+    launch:  rig
+    a fault of the configuration: no
+## gcc, vvp: 'local' alone promises both, and vvp's probe is silent
+    runs:    nowhere
+    tools:   gcc from local, vvp from nobody
+    reason:  PROMISE_BROKEN
+    toolbox local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/tools.conf probe)
+    a fault of the configuration: no
+## gcc, de10: 'lab' is not taken
+    runs:    nowhere
+    tools:   gcc from nobody, de10 from nobody
+    reason:  NOT_PROMISED
+    toolbox local does not provide tool de10; 'lab' promises it, and is not taken
+    a fault of the configuration: no
+## vvp, ghdl: each is promised, by no toolbox both
+    runs:    nowhere
+    tools:   vvp from nobody, ghdl from nobody
+    reason:  NO_ONE_TOOLBOX
+    needs the tools 'vvp', 'ghdl'; no toolbox promises both: 'local' lacks 'ghdl', 'linux' lacks 'vvp' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    a fault of the configuration: yes
+## the directory: vvp; the header: ghdl, de10 -- three toolboxes
+    runs:    nowhere
+    tools:   vvp from nobody, ghdl from nobody, de10 from nobody
+    reason:  NO_ONE_TOOLBOX
+    needs the tools 'vvp', 'ghdl', 'de10'; no toolbox promises them all: 'local' lacks 'ghdl', 'de10', 'linux' lacks 'vvp', 'de10', 'lab' lacks 'vvp', 'ghdl' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    a fault of the configuration: yes
+## vvp, ghdl, swipl: one of them promised by nobody
+    runs:    nowhere
+    tools:   vvp from nobody, ghdl from nobody, swipl from nobody
+    reason:  NOT_PROMISED
+    needs the tool 'swipl'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    a fault of the configuration: yes
+<hwut-end>

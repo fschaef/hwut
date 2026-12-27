@@ -5,12 +5,15 @@ PURPOSE: THE PROJECT OF THE PAGES ON A RUN THAT IS SPREAD OVER HOSTS
          ('test-shares.py', 'test-reports.py'; spec/63 section 15), and how
          they call the faces in it.
 
-    toolboxes   lab (tool 'far') on r1, r2; rig (tool 'deep') on r3, r4
+    toolboxes   lab (tool 'far') on r1, r2; rig (tool 'deep') on r3, r4;
+                local (tool 'lost'), this host
     one/TEST    test-a.sh x, y, z; test-b.sh after it ('dependency')   far
     two/TEST    test-c.sh p, q; test-d.sh                              far
     three/TEST  test-e.sh  far;   test-f.sh  deep
     four/TEST   test-g.sh  no tool: this host's;   test-h.sh  'lost', a tool
-                that no toolbox holds
+                that this host promises and lacks: a case without a place.
+                (Until intend/80 F-3 no toolbox promised 'lost'; that is a
+                fault of the configuration now, and refuses the tree.)
 
     project(hosts, test_tuple)   the root of a new one
     said(root, face, *words)     a face called in it, what it wrote printed
@@ -30,10 +33,11 @@ import config
 from hwut.engine.orchestrator.run     import host_record
 from hwut.support.test_writing.python import fixture_root
 
-SETUP = 'hwut {\n    toolboxes { lab: [ "far" ], rig: [ "deep" ] }\n}\n'
+SETUP = 'hwut {\n    toolboxes { lab: [ "far" ], rig: [ "deep" ], ' \
+        'local: [ "lost" ] }\n}\n'
 TOOLS = '''far  { doc: "Stands on the hosts of 'lab'.", probe: "hwut-far" }
 deep { doc: "Stands on the hosts of 'rig'.", probe: "hwut-deep" }
-lost { doc: "No toolbox holds it.", probe: "hwut-lost" }
+lost { doc: "This host promises it and lacks it.", probe: "hwut-lost" }
 '''
 HOSTS = '''hosts {
     r1 { }

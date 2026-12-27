@@ -38,7 +38,7 @@
     runs:    nowhere
     tools:   swipl from nobody
     reason:  NOT_PROMISED
-    no toolbox promises 'swipl' => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    needs the tool 'swipl'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
 ## the header: nosuch, defined by nobody
     runs:    nowhere
     tools:   nosuch from nobody

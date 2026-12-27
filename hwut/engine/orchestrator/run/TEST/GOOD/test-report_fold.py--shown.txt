@@ -18,9 +18,19 @@
     test-a.sh    false not-equivalent-with-nominal  env lab,r1+lab,local       said by r1, local
         stdout     RED
     the run shows the events of 'test-a.sh' out of the report of: no host
-    green as it ran, red at 'r1': one/TEST test-a.sh
+    shown again, as 'r1' has it (failed; green as the run ran it): one/TEST test-a.sh, 1 event(s)
 --- this host runs it too, red; red at r1
     test-a.sh    false not-equivalent-with-nominal  env lab,r1+lab,local       said by r1, local
         stdout     RED
     the run shows the events of 'test-a.sh' out of the report of: no host
+--- this host was to run it and has no record; green at r1
+    test-a.sh    true  ok                           env lab,r1                 said by r1
+        stdout     ok
+    the run shows the events of 'test-a.sh' out of the report of: no host
+    shown again, as 'r1' has it (ok; no record of the run's own): one/TEST test-a.sh, 1 event(s)
+--- this host was to run it and has no record; red at r1
+    test-a.sh    false not-equivalent-with-nominal  env lab,r1                 said by r1
+        stdout     RED
+    the run shows the events of 'test-a.sh' out of the report of: no host
+    shown again, as 'r1' has it (failed; no record of the run's own): one/TEST test-a.sh, 1 event(s)
 <hwut-end>

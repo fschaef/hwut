@@ -1,0 +1,132 @@
+#! /usr/bin/env python3
+#
+# @hwut {
+#     title:   "The census that hwut spreads itself: its hosts file, its workflow (spec/63 S-5c)"
+#     choices {
+#         hosts    { requirements: ["adm.census_hosts_stand"] }
+#         workflow { requirements: ["adm.census_hosts_stand"] }
+#     }
+# }
+#
+"""SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
+______________________________________________________________________________
+
+PURPOSE: WHAT '.github/workflows/census-hosts.yml' STANDS ON, ASKED OF THE
+         TREE. The workflow runs on GitHub alone; what it calls is here, and
+         a face or an option that is renamed here would break it there
+         without a red case.
+
+CHOICES: hosts, workflow;
+
+hosts     'adm/census-hosts.conf', read by hwut's own reader for this root:
+          it reads; every host answers by a report -- nothing of it is
+          started from the job that collects; every toolbox it lists is a
+          toolbox of this root; no host stands in no list. How many hosts
+          it holds is not said: more or fewer runners is a line of that
+          file and no change of a nominal.
+workflow  every face that the workflow calls stands in 'bin/'; every option
+          that it passes to a face stands in the help of that face; the
+          hosts file that it names is the one of 'hosts'; its three jobs
+          are 'plan', 'host' and 'collect', each needing the one before.
+______________________________________________________________________________
+"""
+import os
+import re
+import subprocess
+import sys
+
+HERE     = os.path.dirname(os.path.abspath(__file__))
+HWUT     = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.dirname(HWUT))
+from hwut.engine.orchestrator.exploration.hosts_conf import HostsRefused  # noqa E402
+from hwut.engine.platforms                           import live_f        # noqa E402
+from hwut.services.lib                               import hosts_word    # noqa E402
+
+HOSTS    = os.path.join(HWUT, "adm", "census-hosts.conf")
+WORKFLOW = os.path.join(os.path.dirname(HWUT), ".github", "workflows",
+                        "census-hosts.yml")
+
+
+def said(sentence, good_f):
+    """RETURN: None. 'sentence', and whether it holds."""
+    print("  %-62s %s" % (sentence, "yes" if good_f else "NO"))
+
+
+def test_hosts():
+    """RETURN: None. See the head of this file."""
+    try:
+        hosts = hosts_word.read(HOSTS, HWUT)
+    except HostsRefused as refused:
+        print("REFUSED: %s" % refused)
+        return
+    toolbox_db = dict(hosts.toolbox_tuple)
+    listed_set = {name for name_tuple in toolbox_db.values()
+                  for name in name_tuple}
+    said("it reads as a hosts file of this root", True)
+    said("it holds hosts", bool(hosts.host_tuple))
+    said("every host answers by a report",
+         all(not live_f(host.kind) for host in hosts.host_tuple))
+    said("every host stands in a list",
+         all(host.name in listed_set for host in hosts.host_tuple))
+    print("  the toolboxes that it gives to hosts: %s"
+          % ", ".join(sorted(toolbox_db)))
+
+
+def command_list():
+    """RETURN: list of (str, list of str), per call of a face in a 'run' of
+    the workflow: the face ('hwut.plan') and the options passed to it."""
+    found = []
+    for line in open(WORKFLOW, encoding="utf-8"):
+        if line.lstrip().startswith("#"): continue
+        for match in re.finditer(r"bin/(hwut[.\w]*)([^|>;\n]*)", line):
+            found.append((match.group(1),
+                          re.findall(r"(?<![\w-])--[a-z][a-z-]*",
+                                     match.group(2))))
+    return found
+
+
+def help_of(face):
+    """RETURN: str, what 'bin/<face> --help' says; None where no such face
+    stands."""
+    path = os.path.join(HWUT, "bin", face)
+    if not os.path.isfile(path): return None
+    done = subprocess.run([path, "--help"], capture_output=True, text=True,
+                          timeout=600,   # a wall clock stops what never ends
+                          env=dict(os.environ,
+                                   PYTHONPATH=os.path.dirname(HWUT)))
+    return done.stdout + done.stderr
+
+
+def test_workflow():
+    """RETURN: None. See the head of this file."""
+    text = open(WORKFLOW, encoding="utf-8").read()
+    option_db = {}
+    for face, option_list in command_list():
+        option_db.setdefault(face, set()).update(option_list)
+    for face in sorted(option_db):
+        help_text = help_of(face)
+        if help_text is None:
+            print("  %-28s NO SUCH FACE in 'bin/'" % face)
+            continue
+        missing = sorted(option for option in option_db[face]
+                         if option not in help_text)
+        print("  %-28s %s" % (face, "stands%s" % (
+              "; its help does not know: %s" % ", ".join(missing)
+              if missing else "".join(", with %s" % option
+                                      for option in sorted(option_db[face])))))
+    named = re.search(r"^\s*HOSTS:\s*(\S+)\s*$", text, re.MULTILINE)
+    said("the hosts file that it names stands",
+         named is not None
+         and os.path.samefile(os.path.join(HWUT, named.group(1)), HOSTS))
+    text     = text[text.index("\njobs:\n"):]
+    job_list = re.findall(r"^  (\w[\w-]*):\s*$", text, re.MULTILINE)
+    needs_db = dict(re.findall(r"^  (\w[\w-]*):\s*\n\s+needs:\s*(.+)$", text,
+                               re.MULTILINE))
+    print("  its jobs: %s" % ", ".join(
+          "%s%s" % (job, " (needs %s)" % needs_db[job] if job in needs_db
+                    else "") for job in job_list))
+
+
+if __name__ == "__main__":
+    {"hosts": test_hosts, "workflow": test_workflow}[sys.argv[1]]()
+    print("<hwut-end>")

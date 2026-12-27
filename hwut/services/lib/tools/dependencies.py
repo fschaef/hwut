@@ -16,7 +16,7 @@ from   .list    import name_tuple_of, promise_list
 from ....auxiliary.shown_path import shown_path
 from ....engine.orchestrator.exploration.task_list import SelectionError
 from ....engine.orchestrator.exploration.tools_conf import tool_db_of
-from ....engine.orchestrator.plan.toolbox import defined_of
+from ....engine.orchestrator.plan.toolbox import box_of, defined_of
 from ....engine.orchestrator.plan.wish import parse_wish
 
 USAGE = "usage: hwut.tools.dependencies [<tool>...] [--runs] [--help]"
@@ -33,8 +33,10 @@ HELP = """hwut.tools.dependencies -- which test runs need which tool
     one of its choices, or by a handler. A run needs the tools of all of them.
 
     After the tools: those that NOBODY NEEDS below here, and the test runs that
-    find NO PLACE, for no toolbox promises a tool they need. A test run is a
-    test with one of its choices."""
+    find NO PLACE: no toolbox promises a tool they need, or no toolbox promises
+    their tools together -- ONE TOOLBOX SERVES A TEST RUN. Such a run refuses
+    'hwut.run', 'hwut.plan' and 'hwut.play'; here it is listed. A test run is
+    a test with one of its choices."""
 
 #  ONE NEED: the tool, who states it, where that stands; 'run' the test run
 #  that has it, None for a handler.
@@ -119,9 +121,40 @@ def _write_rest(need_list, known_tuple, defined, write):
     write("NOBODY NEEDS: %s" % (", ".join(idle) or "none"))
     lost = {need.run: need.tool for need in need_list
             if need.run is not None and not promise_list(defined, need.tool)}
-    write("NO PLACE: %s" % ("none" if not lost else "%i run(s)" % len(lost)))
+    #  ONE TOOLBOX SERVES A RUN (intend/80 F-3): tools that are each
+    #  promised, and by no toolbox together.
+    run_db = {}
+    for need in need_list:
+        if need.run is not None and need.run not in lost:
+            run_db.setdefault(need.run, []).append(need.tool)
+    apart = {run: tool_list for run, tool_list in run_db.items()
+             if box_of(tool_list, defined, ()) is None}
+    write("NO PLACE: %s" % ("none" if not lost and not apart
+                            else "%i run(s)" % (len(lost) + len(apart))))
     for run, tool in lost.items():
         write("    %s: no toolbox promises '%s'" % (run, tool))
+    for run, tool_list in apart.items():
+        write("    %s: no toolbox promises %s together"
+              % (run, ", ".join("'%s'" % tool for tool in tool_list)))
+
+
+def _tree_plan():
+    """
+    RETURN: CTreePlan of the tree below here, every test run in it.
+
+    A RUN THAT NO TOOLBOX CAN SERVE DOES NOT REFUSE THIS FACE, as it refuses
+    'hwut.run', 'hwut.plan' and 'hwut.play' (intend/80 F-3): it starts
+    nothing, and it is where such runs are listed, under NO PLACE.
+    Raises SelectionError as 'orchestrate'.
+    """
+    from ....engine.orchestrator.run             import case_place
+    from ....engine.orchestrator.run.orchestrate import orchestrate
+    before = case_place.PLACE_FAULT_REFUSES_F
+    case_place.PLACE_FAULT_REFUSES_F = False
+    try:
+        return orchestrate(".", parse_wish([])[0])
+    finally:
+        case_place.PLACE_FAULT_REFUSES_F = before
 
 
 def main(argv=None, write=None):
@@ -130,14 +163,13 @@ def main(argv=None, write=None):
             of the line is not taken or the configuration refuses the tree;
             FAULT where 'tools.conf' does not read, or a file below here.
     """
-    from ....engine.orchestrator.run.orchestrate import orchestrate
     if write is None: write = print
     code, root, name_list, given = read(
         sys.argv[1:] if argv is None else argv, "hwut.tools.dependencies",
         USAGE, HELP, write, frozenset(("--runs",)))
     if code is not None: return code
     try:
-        tree_plan = orchestrate(".", parse_wish([])[0])
+        tree_plan = _tree_plan()
     except SelectionError as error:
         write("REFUSED: %s" % shown_path(str(error)))
         return E_ExitCode.REFUSED

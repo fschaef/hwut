@@ -1,6 +1,6 @@
 $ (xyz/inner/TEST) hwut.play --exclude-toolbox linux test-x.sh   [exit 2]
     NOTE  --exclude-toolbox linux: no test below needs it -- nothing is taken out
-    ERROR: test-x.sh -- no toolbox promises 'xyz'
+    REFUSED: test-x.sh -- needs the tool 'xyz'; no toolbox promises it
            => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
 SUCCESS: said, the tool named; outside the wish silent.
 <hwut-end>

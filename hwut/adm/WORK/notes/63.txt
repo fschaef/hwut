@@ -870,3 +870,97 @@ pages     new 'services/TEST/test-reports.py' (9 choices; steady 3 of 3),
 NOT DONE  the workflow (S-5c). RESULTS counts a case as ok that the run saw
           green and books red after a report (the NOTE says it, exit 1).
 NOT MEASURED  a runner of a CI; a report written on another machine.
+
+==============================================================================
+E-58  WHAT IS BOOKED IS SHOWN  (2026-12-27; mends E-53 of S-5b3)
+==============================================================================
+built on main 03fa431b, cut on 8cf5ac59 (one commit of intend/67 more,
+three files of 'hwucon'). Word of 08:24: E-53 does not stand as it was -- a case
+green here and red in a report was booked false, exit 1, and RESULTS counted
+it as ok.
+moved     'report_fold.py': the fold keeps what each report says of how a
+          case went ('shown_f' is where it hears it); 'again_tuple()' for
+          'surprise_tuple()'. 'orchestrate.py _reports_booked': the events
+          of the report go into the stream once more; the NOTE says so.
+          No counter was changed: RESULTS reads the last 'run-ended' of a
+          case.
+pages     'test-reports.py own' moved in three lines (RESULTS, the NOTE,
+          "shown ... ok, then test-failed"); the page writes a case that is
+          shown more than once on one line, in order. 'test-report_fold.py
+          shown': one line reworded, two cases more.
+NOT DONE  the tag of a directory in the table DIRECTORIES ([D-65] of the
+          spec).
+
+==============================================================================
+S-5c  THE WORKFLOW OF THE CENSUS THAT hwut SPREADS ITSELF  (2026-12-27; spec/63
+      section 15, E-59 to E-62)
+==============================================================================
+on main 8cf5ac59 with E-58 beneath it. Requirement HWUT-2507
+'adm.census_hosts_stand', given by 'hwurq.sync' there.
+new       '.github/workflows/census-hosts.yml' (plan, host, collect);
+          'adm/census-hosts.conf' (19 hosts 'github.action', toolbox
+          'linux'); 'adm/TEST/test-census-hosts.py' ('hosts', 'workflow').
+          Nothing of hwut's code moved.
+MEASURED  the rehearsal of the spec, "HOW S-5c WAS BUILT": the three steps on
+          hwut's own tree with two of nineteen shares, and the gate.
+NOT RUN   on GitHub. 'census.yml' stands beside it untouched.
+
+==============================================================================
+D-64 (intend/80 F-3)  ONE TOOLBOX SERVES A CASE  (2026-12-27; spec/63 o-20,
+      D-64, E-63 to E-68)
+==============================================================================
+on main 8cf5ac59 with E-58 and S-5c beneath it. Requirement HWUT-2508
+'engine.orchestrator.plan.one_toolbox_per_case', given by 'hwurq.sync' there.
+moved     'plan/toolbox.py': 'box_of', 'lack_tuple_of'. 'plan/place.py':
+          'place_of' takes the sources of the one toolbox; 'NO_ONE_TOOLBOX'
+          for 'NO_COMMON_HOST'; 'configuration_f'; 'CPlace.toolbox_tuple'
+          and the count per toolbox are gone; the text of a tool that nobody
+          promises begins "needs the tool ...". 'run/case_place.py': the
+          gate turns such a place into a line of the refusal ('CPlaceFault',
+          'place_faults_grouped', 'PLACE_FAULT_REFUSES_F').
+          'orchestrate.py': one call around the list of the refusal.
+          'services/lib/run/play_place.py': REFUSED for these.
+          'services/lib/tools/dependencies.py': not refused; NO PLACE lists
+          the runs whose tools no toolbox promises together.
+MEASURED  before, on main: the table of the spec under D-64. After: REFUSED,
+          exit 2, by 'hwut.run', 'hwut.plan', 'hwut.play'. hwut's own tree:
+          'hwut.plan' refuses nothing.
+pages     NEW  'test-place.py one' (the rule of 'box_of', case by case);
+               'test-toolbox-case.sh apart' (the three faces, the face that
+               lists, five tests of which three are named, the repair).
+          MOVED, each by what the ruling moved:
+            'test-place.py before', 'handler'      the words of a tool that
+               nobody promises ("needs the tool 'swipl'; no toolbox promises
+               it")
+            'test-platform-rulings.py directory', 'header', 'play'
+               a tool that no toolbox promises: REFUSED where it was skipped
+               (exit 2 for 4); the play says REFUSED for ERROR
+            'test-ssh-host.py place'               the case of two toolboxes
+               on two hosts is the refusal; the rest of the page runs
+               without it
+            'test-toolbox-case.sh nobody'          as 'test-platform-rulings'
+            'test-shares.py cut', 'agent-refused'  the project of the spread
+               pages ('spread.py') promised 'lost' in no toolbox: now 'local'
+               promises it and this host lacks it -- a case without a place
+               that is no fault of the configuration. One line each: the
+               reason in 'none.txt'; "lab, rig, local" for "lab, rig".
+          NOT MOVED 'test-place.py after': its case took 'ghdl' from the rig
+               of 'linux' and 'vvp' from 'local'. It has a setup of its own
+               now, 'vvp' in 'linux' beside the rig: one toolbox, two
+               sources. The nominal is the same, byte for byte.
+NOT DONE  the decision of a directory still names the toolbox of its first
+          tool (spec, "NOT TOUCHED").
+
+==============================================================================
+D-66 (intend/80 F-5)  A TOOL HAS ONE WAY OF ACCESS  (2026-12-27; spec/63 D-66,
+      E-69, E-70)
+==============================================================================
+on main 8cf5ac59 with E-58, S-5c and D-64 beneath it. Requirement HWUT-2509
+'engine.orchestrator.plan.one_way_to_a_tool'.
+moved     'plan/bubble.py': '_two_ways_tuple', its lines among those that
+          refuse at the start ('_unexplained_tuple').
+MEASURED  before: no face said a word of a toolbox with one tool in two
+          sources. Now 'hwut.run', 'hwut.plan', 'hwut.play',
+          'hwut.tools.dependencies' refuse at the start; 'hwut.tools.list'
+          and 'hwut.tools.probe' as for an undefined name: not.
+pages     NEW 'test-toolbox-case.sh ways'. No nominal moved.

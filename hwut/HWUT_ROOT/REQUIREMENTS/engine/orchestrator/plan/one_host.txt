@@ -1,2 +1,2 @@
-A case runs on one host: its tools choose the toolboxes, these the host. Where the toolboxes that serve it share no host, the next choice is asked; where none does, the case is skipped, naming where each is. The daemon of another host chooses as this host did, with what this one lacks.
-Ruled 2026-12-25; spec/63 D-29, D-30.
+A case runs on one host: its tools choose the toolbox that serves it, and that toolbox is on one host. The daemon of another host chooses as this host did, with what this one lacks.
+Ruled 2026-12-25; spec/63 D-29, D-30. Since intend/80 F-3 (ruled 2026-12-26) one toolbox serves a case; toolboxes of one case that share no host cannot be any more.

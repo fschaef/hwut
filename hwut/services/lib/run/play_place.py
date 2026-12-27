@@ -22,6 +22,7 @@ from hwut.auxiliary.shown_path import shown_path
 from ....engine.operations.run.core                 import application_argv
 from ....engine.orchestrator.exploration.tools_conf import HERE
 from ....engine.orchestrator.plan.place             import (CPlace, E_NoPlace,
+                                                           configuration_f,
                                                            place_after)
 from ....engine.orchestrator.run                    import directory_script
 from ....engine.orchestrator.run.case_place         import CCasePlaces
@@ -115,6 +116,7 @@ class CPlayPlaces:
             head, _, remedy = after.text.partition(" => ")
             return ["%s: %s -- %s"
                     % ("REFUSED" if after.reason is E_NoPlace.NOT_DEFINED
+                                    or configuration_f(after)
                        else "ERROR", name, head)] \
                    + (["       => %s" % remedy] if remedy else [])
         return []
