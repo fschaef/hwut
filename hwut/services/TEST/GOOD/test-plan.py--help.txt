@@ -35,7 +35,9 @@ $ hwut.plan --help
                                 <host>.txt     its cases, a wishlist: paths from
                                                the directory of this call, where
                                                the host runs them too
-                                matrix.json    [{"host", "toolboxes", "cases"}]
+                                matrix.json    [{"host", "toolboxes", "cases"}],
+                                               and "runner" for a host that is
+                                               a job of a workflow
                                 none.txt       the cases without a place, each
                                                under its reason
                             Nothing is started and nothing is drawn.

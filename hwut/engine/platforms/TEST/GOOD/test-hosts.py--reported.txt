@@ -1,0 +1,30 @@
+  whole
+      every step passed; heard 5 line(s); 2 record(s) to book
+  no file
+      check: NOT AVAILABLE, no report '<dir>/r1.report'; heard 0 line(s); 0 record(s) to book
+  an empty file
+      check: NOT AVAILABLE, its report '<dir>/r1.report' is empty; heard 0 line(s); 0 record(s) to book
+  no JSON in its second line
+      check: NOT AVAILABLE, its report '<dir>/r1.report' is no report: line 2 is no JSON object; heard 0 line(s); 0 record(s) to book
+  no head
+      check: NOT AVAILABLE, its report '<dir>/r1.report' does not begin with a 'report.head' line; heard 0 line(s); 0 record(s) to book
+  the head of another host
+      check: NOT AVAILABLE, the report '<dir>/r1.report' is of host 'r9'; heard 0 line(s); 0 record(s) to book
+  of another version
+      setup: NOT PROVIDED, its report is of hwut 1.9.9, this is <this hwut>; heard 0 line(s); 0 record(s) to book
+  of another 'compare'
+      setup: NOT PROVIDED, its report is of a hwut that compares in another way ('compare' 000000000000, here <this compare>); heard 0 line(s); 0 record(s) to book
+  records of another form
+      setup: NOT PROVIDED, its report holds records of form 1, this hwut reads form 2; heard 0 line(s); 0 record(s) to book
+  of another revision
+      setup: NOT PROVIDED, its report is of revision Q, the run is of R; heard 0 line(s); 0 record(s) to book
+  of this revision, with changes there
+      setup: NOT PROVIDED, its report is of revision R+changes, the run is of R; heard 0 line(s); 0 record(s) to book
+  local changes here
+      setup: NOT PROVIDED, local changes here are the revision of no report => commit; heard 0 line(s); 0 record(s) to book
+  cut behind its first case
+      active: NOT FUNCTIONAL, its report ends without 'plan.done'; heard 3 line(s); 1 record(s) to book
+  cut behind the record of its second case, before that ended
+      active: NOT FUNCTIONAL, its report ends without 'plan.done'; heard 3 line(s); 1 record(s) to book
+SUCCESS: the steps of a host, asked of its report.
+<hwut-end>

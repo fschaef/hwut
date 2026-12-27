@@ -6,9 +6,23 @@ PURPOSE: THE PART OF ANOTHER HOST (spec/63 section 14; spec/50 section 9): the
          steps ('platforms/host.py'); its daemon runs the part; every case
          event comes back into this run's stream as it happens, every record
          is booked here.
+         A HOST THAT ANSWERS BY A REPORT (spec/63 section 15, D-55) is walked
+         through the same steps, asked of its report
+         ('platforms/reported_host.py'): nothing of it is started.
 
     host_part_tuple(places, wish)       the parts of a run, before it starts
     CHostPart(part, ...).run(argv)      one of them, carried out
+    record_booked(tree_plan, ...)       a record of another host, in the book
+
+WHO GETS WHICH CASES: of a toolbox with a wire, the first host of its list has
+them all (D-31, until S-5d). Hosts that answer by a report have the shares of
+the cut ('plan/share.py'): what 'hwut.plan --shares' wrote for them is what
+this run expects of them. One of them without a case and without a report is
+no part.
+
+WHERE THE RUN READS REPORTS, A CASE THAT SEVERAL SAY SOMETHING OF IS BOOKED
+ONCE, at the end of the run, as their fold ('report_fold.py'): a part books
+only the cases that it alone speaks of.
 ______________________________________________________________________________
 """
 import asyncio
@@ -16,6 +30,7 @@ import os
 
 from ...                import platforms
 from ....auxiliary      import revision
+from ..plan.share       import share_tuple_of
 from ..plan.wish        import LOCAL_PLATFORM
 
 #  WHAT THE RUN OF ANOTHER HOST SENDS ON INTO THIS ONE'S STREAM: the cases
@@ -23,6 +38,8 @@ from ..plan.wish        import LOCAL_PLATFORM
 HOST_FORWARD_KIND_SET = frozenset(("run-begun", "run-ended", "file-ended",
                                    "frame",
                                    "fault", "refused", "platform-failed"))
+#  THOSE OF THEM THAT ARE OF ONE CASE.
+CASE_KIND_SET         = frozenset(("run-begun", "run-ended", "file-ended"))
 
 
 def host_part_tuple(places, wish):
@@ -33,20 +50,41 @@ def host_part_tuple(places, wish):
             daemon must know to choose the same cases: which toolbox is on
             which host, and what 'local' lacks.
     """
-    if not places.host_part_db: return ()
     hosts = wish.hosts
+    if hosts is None or not (places.host_part_db or hosts.reports): return ()
     order = {"toolbox_host": {name: hosts.host_of(name) for name in
                               dict.fromkeys([box for box, _ in places.defined]
                                             + [LOCAL_PLATFORM])},
              "local_absent": sorted({tool for decision
                                      in places.decision_db.values()
                                      for tool, _ in decision.absent_tuple})}
-    asked = revision_asked(places.outermost)
-    return tuple(
+    asked     = revision_asked(places.outermost)
+    directory = os.path.dirname(os.path.abspath(hosts.file))
+    wired = tuple(
         (name, platforms.Host(hosts.host(name), places.outermost, asked,
-                              os.path.dirname(os.path.abspath(hosts.file))),
+                              directory),
          tuple(sorted(case_set, key=str)), order)
-        for name, case_set in sorted(places.host_part_db.items()))
+        for name, case_set in sorted(places.host_part_db.items())
+        if hosts.live_f(name))
+    return wired + _reported_part_tuple(places, hosts, asked, order)
+
+
+def _reported_part_tuple(places, hosts, asked, order):
+    """RETURN: tuple, as 'host_part_tuple' answers it: the parts of the hosts
+    that answer by a report -- each with its share of the cut; one without
+    a case, where its report stands all the same."""
+    if hosts.reports is None: return ()
+    share_db = {share.host: share.case_tuple for share
+                in share_tuple_of(places.host_box_db, places.host_tie_db,
+                                  hosts)}
+    part_list = []
+    for name in hosts.reported_tuple():
+        host = platforms.ReportedHost(hosts.host(name), places.outermost,
+                                      asked, hosts.reports)
+        case_tuple = tuple(sorted(share_db.get(name, ()), key=str))
+        if case_tuple or os.path.isfile(host.path):
+            part_list.append((name, host, case_tuple, order))
+    return tuple(part_list)
 
 
 def revision_asked(root):
@@ -77,6 +115,12 @@ class CHostPart:
         self._good_f      = True
         self._fail_n      = 0
         self._skip_n      = 0
+        #  WHERE THE HOST ANSWERS BY A REPORT: the fold says which of its
+        #  cases this run shows; the failed ones it does not show are not
+        #  counted twice.
+        self._fold        = tree_plan.report_fold \
+                            if hasattr(self.host, "record_tuple") else None
+        self._hidden_fail_n = 0
 
     async def run(self, argv):
         """
@@ -94,7 +138,7 @@ class CHostPart:
             finally:
                 await self._stepped("shutdown", skipped_f=False)
                 await self._stepped("teardown", skipped_f=False)
-                for message in self._record_list: self._booked(message)
+                for message in self._record_list: self._kept(message)
         else:
             await self._stepped("teardown", skipped_f=False)
         await asyncio.sleep(0)                 # the last forwards land
@@ -122,7 +166,7 @@ class CHostPart:
         result = await self._loop.run_in_executor(
                      None, function or getattr(self.host, step), *word_tuple)
         if result.good_f: return True
-        left_n = len(self.case_tuple) - len(self._record_list)
+        left_n = self._left_n()
         if skipped_f: self._skip_n += left_n
         self._emit("platform-failed", name=self.name, step=step, host=True,
                    failure=result.failure.value,
@@ -130,6 +174,17 @@ class CHostPart:
                                   "; %i case(s) skipped, not booked" % left_n
                                   if skipped_f else ""))
         return False
+
+    def _left_n(self):
+        """RETURN: int, the cases of the part that nothing was said of: by
+        the host, or -- where the run reads reports -- by any host."""
+        if self._fold is None:
+            return len(self.case_tuple) - len(self._record_list)
+        return sum(1 for test, choice in self.case_tuple
+                   if not self._fold.held_f(
+                              {"directory": os.path.dirname(test),
+                               "test":      os.path.basename(test),
+                               "choice":    choice}))
 
     def _heard(self, message):
         """RETURN: None. A message of the daemon, in its part."""
@@ -140,37 +195,68 @@ class CHostPart:
         if message.get("kind") != "run.event": return
         event = dict(message.get("event") or {})
         if event.get("kind") == "tree-done":
-            self._fail_n += int(event.get("fail_n") or 0)
+            self._fail_n += int(event.get("fail_n") or 0) \
+                            - self._hidden_fail_n
             self._skip_n += int(event.get("skip_n") or 0)
             self._good_f &= bool(event.get("good"))
-        elif event.get("kind") in HOST_FORWARD_KIND_SET:
+        elif event.get("kind") not in HOST_FORWARD_KIND_SET:
+            return
+        elif self._shown_f(event):
             self._loop.call_soon_threadsafe(self._put, event)
 
-    def _booked(self, message):
-        """RETURN: None. The record 'message' is in the book of its directory,
-        with the very code that books one of this host."""
-        from .dispatcher  import _booking, bookkeeper_of
-        from .host_record import outcome_of
-        try:
-            outcome = outcome_of(message)
-        except Exception as error:                      # noqa: BLE001
-            #  DATA COMING BACK IS UNTRUSTED (U-32): what is no record is
-            #  the host's failure. Nothing of it is loaded or run.
-            self._emit("platform-failed", name=self.name, step="active",
-                       host=True, failure="NOT FUNCTIONAL",
-                       text="its record of '%s' may not be read (%s); not "
-                            "booked" % (message.get("test"), error))
-            return
-        entry = next((entry for entry in self._tree_plan
-                      if entry.directory == message.get("directory")), None)
-        if entry is None: return
-        path = os.path.normpath(os.path.join(self._tree_plan.root,
-                                             entry.directory))
-        try:
-            _booking(bookkeeper_of(path, entry), outcome, message.get("test"),
-                     message.get("choice"))
-        except Exception as error:                      # noqa: BLE001
-            self._emit("fault", directory=entry.directory,
-                       text="the record of '%s' from host '%s' was not "
-                            "booked: %s" % (message.get("test"), self.name,
-                                            error))
+    def _shown_f(self, event):
+        """RETURN: bool, True where the event 'event' of the host's run is
+        handed on. Of a case that several hosts report, the run shows the
+        events of one ('report_fold.py'); a failed case of this host that it
+        does not show is counted here, and by who shows it or by the fold at
+        the end of the run -- not twice."""
+        if self._fold is None or event.get("kind") not in CASE_KIND_SET \
+           or self._fold.shown_f(self.name, event): return True
+        if event.get("kind") == "run-ended" and event.get("good") is False:
+            self._hidden_fail_n += 1
+        return False
+
+    def _kept(self, message):
+        """RETURN: None. The record 'message' is booked -- or it is the
+        fold's, where the run reads reports and another host said something
+        of its case: the run books that case once, at its end."""
+        fold = self._tree_plan.report_fold
+        if fold is not None and fold.held_f(message) \
+           and fold.heard(self.name, message): return
+        record_booked(self._tree_plan, message, self._emit, self.name)
+
+
+def record_booked(tree_plan, message, emit, host):
+    """RETURN: None. The record 'message' of the host 'host' is in the book
+    of its directory, with the very code that books one of this host; what
+    is no record, or of no directory of the run 'tree_plan', is said by
+    'emit' as the host's failure."""
+    from .dispatcher  import _booking, bookkeeper_of
+    from .host_record import outcome_of
+    try:
+        outcome = outcome_of(message)
+    except Exception as error:                          # noqa: BLE001
+        #  DATA COMING BACK IS UNTRUSTED (U-32): what is no record is
+        #  the host's failure. Nothing of it is loaded or run.
+        emit("platform-failed", name=host, step="active",
+             host=True, failure="NOT FUNCTIONAL",
+             text="its record of '%s' may not be read (%s); not "
+                  "booked" % (message.get("test"), error))
+        return
+    entry = next((entry for entry in tree_plan
+                  if entry.directory == message.get("directory")), None)
+    if entry is None:
+        emit("platform-failed", name=host, step="active",
+             host=True, failure="NOT FUNCTIONAL",
+             text="its record of '%s' is of '%s', no directory of this run; "
+                  "not booked => run where its share was cut"
+                  % (message.get("test"), message.get("directory")))
+        return
+    path = os.path.normpath(os.path.join(tree_plan.root, entry.directory))
+    try:
+        _booking(bookkeeper_of(path, entry), outcome, message.get("test"),
+                 message.get("choice"))
+    except Exception as error:                          # noqa: BLE001
+        emit("fault", directory=entry.directory,
+             text="the record of '%s' from host '%s' was not "
+                  "booked: %s" % (message.get("test"), host, error))

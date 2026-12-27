@@ -74,6 +74,7 @@ from .lib.cmdline import (face_parser, usage_of,
 from .lib.face import Refused, Fault, answered
 from ..engine.orchestrator.plan.wish import Wish
 from ..engine.orchestrator.plan.form import E_LinkKind, E_Provenance
+from ..engine.platforms import KIND_DEFAULT, RUNNER_DEFAULT, kind_key_db
 from   dataclasses import dataclass, field, replace
 
 
@@ -119,7 +120,9 @@ HELP = """hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
                             <host>.txt     its cases, a wishlist: paths from
                                            the directory of this call, where
                                            the host runs them too
-                            matrix.json    [{"host", "toolboxes", "cases"}]
+                            matrix.json    [{"host", "toolboxes", "cases"}],
+                                           and "runner" for a host that is
+                                           a job of a workflow
                             none.txt       the cases without a place, each
                                            under its reason
                         Nothing is started and nothing is drawn.
@@ -230,11 +233,13 @@ class Shares:
     toolboxes it has to provide and its cases -- each (test, choice), from
     the directory asked about --; 'no_place_tuple', the cases without a
     place, each as a line of a wishlist and why; 'local_n', the cases that
-    this host runs itself."""
+    this host runs itself; 'runner_db', per host that is a job of a workflow
+    what its 'runs-on' gets (D-41)."""
     directory:      str
     share_tuple:    tuple = ()
     no_place_tuple: tuple = ()
     local_n:        int   = 0
+    runner_db:      dict  = field(default_factory=dict)
     fault_tuple:    tuple = ()
     warning_tuple:  tuple = ()
 
@@ -400,6 +405,10 @@ def do_shares(request):
             if isinstance(reason, CNoPlaceText)),
         local_n        = sum(1 for entry in tree_plan for node in entry.plan
                              if node.kind is E_TaskKind.TEST),
+        runner_db      = {host.name: host.runner or RUNNER_DEFAULT
+                          for host in wish.hosts.host_tuple
+                          if "runner" in kind_key_db()[host.kind
+                                                       or KIND_DEFAULT]},
         fault_tuple    = tuple(str(f) for f in tree_plan.fault_tuple)
                          + tuple(str(f) for entry in tree_plan
                                  for f in entry.fault_tuple),
@@ -463,8 +472,10 @@ def shares_written(shares, write):
                          "".join("%s\n" % case_line(case)
                                  for case in case_tuple)))))
     written("matrix.json", json.dumps(
-        [{"host": host, "toolboxes": ",".join(toolbox_tuple),
-          "cases": len(case_tuple)}
+        [dict({"host": host, "toolboxes": ",".join(toolbox_tuple),
+               "cases": len(case_tuple)},
+              **({"runner": shares.runner_db[host]}
+                 if host in shares.runner_db else {}))
          for host, toolbox_tuple, case_tuple in served_list], indent=1) + "\n")
     if shares.local_n:
         write("    %-12s %i case(s), in no share: this host runs them"

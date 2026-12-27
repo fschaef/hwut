@@ -1,4 +1,4 @@
-# vut-register 5 generation:180 apps:20 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=11,9=17,11=5,13=12,14=8,15=3,16=1,17=12,18=5,19=2
+# vut-register 5 generation:185 apps:21 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=11,9=17,11=5,13=12,14=8,15=3,16=1,17=12,18=5,19=2,20=4
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -92,6 +92,10 @@ test-receiver.py;dispatch;;3;0
 ;emitter;;3;1
 ;format;;3;2
 ;misfit;;3;3
+test-report_fold.py;files;;20;2
+;loudest;;20;1
+;shown;;20;3
+;verdict;;20;0
 test-run-raises.py;raises;;16;0
 test-ssh-host.py;absent;;9;5
 ;excluded;;9;13

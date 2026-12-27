@@ -1,0 +1,40 @@
+$ ci.conf --shares=shares   [exit 0]
+    SHARES: 9 case(s) for 3 host(s) => shares
+        r1           4 case(s), lab  => shares/r1.txt
+        r2           4 case(s), lab  => shares/r2.txt
+        r3           1 case(s), rig  => shares/r3.txt
+        r4           no case
+        local        1 case(s), in no share: this host runs them
+    matrix  {"cases": 4, "host": "r1", "runner": "ubuntu-24.04", "toolboxes": "lab"}
+    matrix  {"cases": 4, "host": "r2", "runner": "ubuntu-22.04", "toolboxes": "lab"}
+    matrix  {"cases": 1, "host": "r3", "runner": "ubuntu-24.04", "toolboxes": "rig"}
+$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r1', 4 case(s) => reports/r1.report
+$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r2', 4 case(s) => reports/r2.report
+$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r3', 1 case(s) => reports/r3.report
+directories 'BOOK' before the run that books: 0
+$ hwut.run ci.conf --reports=reports   [exit 0]
+    RESULTS: 10 ok, 0 fail
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-e.sh: ok
+    shown   three/TEST test-f.sh: ok
+    shown   two/TEST test-c.sh p: ok
+    shown   two/TEST test-c.sh q: ok
+    shown   two/TEST test-d.sh: ok
+    booked  four/TEST   test-g.sh     true   local,local            ok
+    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
+    booked  one/TEST    test-b.sh     true   lab,r1                 ok
+    booked  three/TEST  test-e.sh     true   lab,r2                 ok
+    booked  three/TEST  test-f.sh     true   rig,r3                 ok
+    booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
+    booked  two/TEST    test-d.sh     true   lab,r2                 ok
+<hwut-end>

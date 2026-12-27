@@ -54,7 +54,10 @@ from ..exploration.tree_explorer   import root_conf_directory
 from ..plan.place                  import CNoPlaceText
 from .case_place                   import (CCasePlaces, lacking_text,
                                            needed_db_of)
-from .host_part                    import CHostPart, host_part_tuple
+from .host_part                    import (CHostPart, host_part_tuple,
+                                           record_booked)
+from .host_record                  import record_of
+from .report_fold                  import report_fold_of
 from ..plan.share                  import share_tuple_of
 from ...platforms                  import E_PlatformStage
 from ..plan.form                   import (CTask,
@@ -190,6 +193,9 @@ class CDirectoryWork:
         self.lenient_set   = frozenset()
         #  set by the tree scheduler: the run ended at its first failure
         self.abort_f       = False
+        #  set by the tree scheduler: what the reports of other hosts say,
+        #  by case (a CReportFold); None: the run reads no reports
+        self.fold          = None
         self.begun_set     = set()        # tasks whose START was said
         self.unrun_n       = 0
         #  WHAT THE PLATFORM COULD NOT PROVIDE (ruled 2026-12-08; run
@@ -505,6 +511,14 @@ class CDirectoryWork:
                  file=file, comparator=comparator, good=file_good_f)
         return not good_f or None
 
+    def _folded_f(self, record):
+        """RETURN: bool, True where the report of another host speaks of the
+        case of 'record' too: this host's record is with theirs now, and
+        is not booked alone."""
+        message = record_of(self.entry.directory, record)
+        return self.fold.held_f(message) \
+               and self.fold.heard(LOCAL_PLATFORM, message)
+
     def _booked_f(self, record):
         """
         RETURN: bool, True where the test run of 'record' stands in the
@@ -524,6 +538,9 @@ class CDirectoryWork:
         if RECORD_SINK is not None:
             RECORD_SINK(self.entry.directory, record)
             return True
+        #  A CASE THAT A REPORT SPEAKS OF TOO is booked once, at the end of
+        #  the run, as the fold of all that was said of it (spec/63 R-3).
+        if self.fold is not None and self._folded_f(record): return True
         try:
             notice = record.booking(self.bookkeeper)
             if notice is not None:
@@ -720,6 +737,8 @@ class CTreeRun:
         #  ruled 2026-12-16; run O-70): the task that failed, and the
         #  cases stopped or never started since.
         self.abort_db     = {"by": None, "skip_n": 0}
+        #  cases that this run ran green and a report has red: booked red
+        self.surprise_n   = 0
 
     def emit(self, kind, **field_db):
         """RETURN: None. The event 'kind' with its fields, at the owner's
@@ -757,8 +776,28 @@ class CTreeRun:
                                            _limit_db(tree_plan), self.plan))
         await self.live.run(self.plan)
         await self.settle()
-        self._ended(list(await asyncio.gather(*host_task_list)))
+        host_done_list = list(await asyncio.gather(*host_task_list))
+        self._reports_booked()
+        self._ended(host_done_list)
         self.queue.put_nowait(None)
+
+    def _reports_booked(self):
+        """RETURN: None. Where the run reads the reports of its hosts: every
+        case that a report speaks of is in the book, ONCE, as the fold of
+        what every host said of it -- this host and a host with a wire among
+        them ('report_fold.py'; spec/63 R-3, D-57, D-60)."""
+        fold = self.tree_plan.report_fold
+        if fold is None: return
+        for record, host_tuple in fold.folded_tuple():
+            record_booked(self.tree_plan, record, self.emit, host_tuple[0])
+        #  SHOWN GREEN AS IT RAN HERE, RED IN A REPORT: false beats true,
+        #  and the run does not end green over a red line of its book.
+        for directory, task, host in fold.surprise_tuple():
+            self.surprise_n += 1
+            self.emit("warning",
+                      text="NOTE: '%s' in '%s' was ok as this run ran it and "
+                           "failed on host '%s': booked as failed."
+                           % (task, directory, host))
 
     def _planned(self):
         """RETURN: None. The run plan stands, the work of every directory
@@ -979,6 +1018,7 @@ class CTreeRun:
         unit.provision_note = self.provision_note
         unit.lenient_set    = self.owner.lenient_set
         unit.abort_f        = self.abort_db["by"] is not None
+        unit.fold           = self.tree_plan.report_fold
 
     def broke(self, node, error):
         """RETURN: None. That the task 'node' raised 'error' is said: of
@@ -1014,7 +1054,8 @@ class CTreeRun:
                  and all(good for good, _, _ in host_done_list)
         fail_n = sum(done.fail_n for done in done_list) \
                  + len(tree_plan.gone_tuple) \
-                 + sum(fail for _, fail, _ in host_done_list)
+                 + sum(fail for _, fail, _ in host_done_list) \
+                 + self.surprise_n
         self._platform_notes_said()
         self.emit("tree-done", good=good_f, fail_n=fail_n,
                   **self._count_db(host_done_list))
@@ -1634,16 +1675,22 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
             said_list.append(decision)
     #  A REMOTE HOST IS CHECKED IN ITS PART (ruled 2026-12-11, run O-59):
     #  one not available is skipped, the NOTE, exit 4 -- as any platform.
+    part_tuple = host_part_tuple(places, wish)
     return replace(tree_plan,
                    warning_tuple = tree_plan.warning_tuple + note_tuple,
                    not_run_tuple = tuple(said_list),
                    not_run_n     = not_run_n,
                    gone_tuple    = roster_gone_tuple(root, wish),
-                   host_part_tuple = host_part_tuple(places, wish),
+                   host_part_tuple = part_tuple,
                    share_tuple     = () if wish.hosts is None
                                      else share_tuple_of(places.host_box_db,
                                                          places.host_tie_db,
-                                                         wish.hosts))
+                                                         wish.hosts),
+                   report_fold     = report_fold_of(
+                       part_tuple, wish.hosts,
+                       ((entry.directory, node.name())
+                        for entry in tree_plan for node in entry.plan
+                        if node.kind is E_TaskKind.TEST)))
 
 
 

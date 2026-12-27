@@ -813,3 +813,60 @@ MEASURED  'test-launched-tool.py', the rig's log:
 NOT DONE  'silent_set' in 'plan/place.py' and 'plan/toolbox.py' has no caller
           left that fills it. Where the run needs ONE tool of a holder and it
           is silent, a holder that died reads as "lacks the tool".
+
+==============================================================================
+S-5b3  THE KIND 'github.action'; 'hwut.run --reports'; A CASE THAT SEVERAL
+       HOSTS REPORT  (2026-12-26; spec/63 section 15, D-41, D-55, D-57, D-60,
+       R-3, E-47 to E-57)
+==============================================================================
+built on main 84885a9c; requirements HWUT-2502 to HWUT-2506, given by
+'hwurq.sync' on that main; the head line of the register is hwurq's. CUT ON
+main d82eab1e: one commit more (intend/80 F-1, five files of
+'engine/display'), none of them a file of this cut.
+RULED 21:00 before it: o-20 (one toolbox serves a case; [D-64] proposes the
+refusal, not built); E-42 not ruled as built, nothing further on it; E-45
+stands.
+
+new       'engine/platforms/report.py' (the report as a file; ReportLink),
+          'github_action.py' (the kind), 'reported_host.py' (the steps of a
+          host, asked of its report); 'engine/orchestrator/run/
+          report_fold.py' (what several hosts say of one case).
+moved     'Link.live_f'; 'LINK_DB' holds the kind; 'platforms.live_f(kind)'.
+          'hosts_conf': 'runner'; a report kind takes no common key; a list
+          holds one sort of host; 'CHosts.reports', 'reported_tuple()',
+          'live_f(name)'. 'hosts_word.with_reports' (the refusals);
+          'far_argv' leaves '--reports' here. 'services/run.py': the option,
+          read in '_place_said' -- '_main' (31) not touched.
+          'host_part.py': report hosts are parts with their shares;
+          'record_booked' (was 'CHostPart._booked') says a record of no
+          directory of the run; '_kept', '_shown_f', '_left_n'.
+          'orchestrate.py': 'CTreeRun._reports_booked'; the fold lent to a
+          directory's work ('_folded_f' in '_booked_f'); 'tree.py':
+          'report_fold'. 'services/plan.py': 'runner' in 'matrix.json'.
+          'remote_agent.py' writes with the words of 'report.py'.
+          'services/TEST/spread.py': the project of 'test-shares.py', moved
+          out so that 'test-reports.py' builds on it; the eight GOODs of
+          'test-shares.py' did not move.
+MEASURED  see spec E-53, E-54, E-57 and the table under E-57. Before E-53: a
+          case red at r1 and green at r2 was shown twice and RESULTS said "9
+          ok, 0 fail" over a false line in the book. Before E-57: the same
+          sentence over a report cut behind a red record.
+pages     new 'services/TEST/test-reports.py' (9 choices; steady 3 of 3),
+          'engine/orchestrator/run/TEST/test-report_fold.py' (4),
+          'test-hosts_conf.py report', 'test-hosts.py reported'.
+          Moved, each by a word of this cut: 'test-hosts_conf.py faults'
+          ("'kind' is one of: ssh, github.action", twice), 'test-hosts.py
+          kinds' (the line of the new kind) and 'imports' (three modules
+          more), 'test-cmdline.py faces' (42 options of 'hwut.services.run'
+          for 41). Four that quote the usage of 'hwut.run', by its new last
+          word "[--reports=<path>]": 'engine/display/TEST test-run.sh
+          refused' and 'short-form' (there two lines of seconds went with
+          the recording; the page's tolerance covers them), 'services/TEST
+          test-enter.sh refused', 'test-verdict-record.sh revision'. And
+          'test-plan.py help' (the help of '--shares' names "runner").
+          THE FIRST CENSUS NAMED THESE FIVE, not the search before it.
+          'services/TEST/hwut.conf': 'spread.py' is ignored
+          ('hwut.config.ignore'): it is a helper, no test.
+NOT DONE  the workflow (S-5c). RESULTS counts a case as ok that the run saw
+          green and books red after a report (the NOTE says it, exit 1).
+NOT MEASURED  a runner of a CI; a report written on another machine.

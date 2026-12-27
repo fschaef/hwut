@@ -5,6 +5,7 @@
 #     choices {
 #         reads   { requirements: ["engine.orchestrator.exploration.hosts_conf", "engine.orchestrator.exploration.host_kind"] }
 #         faults  { requirements: ["engine.orchestrator.exploration.hosts_conf", "engine.orchestrator.exploration.host_kind"] }
+#         report  { requirements: ["engine.orchestrator.exploration.host_answers_by_report"] }
 #         told    { requirements: ["engine.orchestrator.exploration.hosts_conf"] }
 #     }
 # }
@@ -14,12 +15,18 @@ ______________________________________________________________________________
 
 PURPOSE: 'exploration/hosts_conf.py' (spec/63 section 14, D-25 to D-31).
 
-CHOICES: reads, faults, told;
+CHOICES: reads, faults, report, told;
 
 reads     every key of a host, its 'kind' too; one that states none; a step of one call and of
           a list; a file to be sent; the host of a toolbox: the first of its
           list, 'local' where the file does not name it, 'local' sent.
 faults    everything that is refused, each with its place.
+report    THE KIND 'github.action', A HOST THAT ANSWERS BY A REPORT (spec/63
+          section 15, D-41, D-55): its key 'runner'; which hosts of a file
+          answer so; a list of them is used whole, no host of it "not used
+          yet". Refused: a key of a host that is started from here ('root',
+          'jobs', a step); 'runner' on a host with a wire; a list that names
+          both sorts, 'local' among them.
 told      which word of a command line is a hosts file: by what it holds, or
           by '.conf' where it does not read; a 'hwut.conf', a test, a
           directory are none.
@@ -118,6 +125,48 @@ def reads():
     print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))
 
 
+_REPORT_TEXT = """hosts {
+    r1 { kind: "github.action" }
+    r2 { kind: "github.action", runner: "macos-14" }
+    pc { }
+}
+toolboxes { linux: [ "r1", "r2" ], lab: [ "pc" ] }
+"""
+_REPORT_FAULT_TUPLE = (
+    ("where the project stands there",
+     'hosts { r1 { kind: "github.action", root: "/srv/work" } }'),
+    ("how many jobs",   'hosts { r1 { kind: "github.action", jobs: 4 } }'),
+    ("a step",
+     'hosts { r1 { kind: "github.action", setup: "$( git pull )" } }'),
+    ("'runner' on a host with a wire", 'hosts { pc { runner: "x" } }'),
+    ("a runner that is no text",
+     'hosts { r1 { kind: "github.action", runner: 24 } }'),
+    ("a list of both sorts",
+     'hosts { r1 { kind: "github.action" }, pc { } }, '
+     'toolboxes { lab: [ "r1", "pc" ] }'),
+    ("this host in a list of hosts that answer by a report",
+     'hosts { r1 { kind: "github.action" } }, '
+     'toolboxes { lab: [ "local", "r1" ] }'),
+)
+
+
+def report():
+    """RETURN: None. See the head of this file."""
+    hosts, fault_list = _read(_REPORT_TEXT)
+    for host in hosts.host_tuple:
+        print("%-3s kind=%s runner=%s; a wire leads there: %s"
+              % (host.name, host.kind, host.runner, hosts.live_f(host.name)))
+    print("a wire leads to 'local': %s" % hosts.live_f("local"))
+    print("they answer by a report: %s" % ", ".join(hosts.reported_tuple()))
+    print("NOTEs of hosts not used yet: %s"
+          % ("; ".join(hosts.note_tuple()) or "none"))
+    print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))
+    for title, text in _REPORT_FAULT_TUPLE:
+        print("## %s" % title)
+        print("    | %s" % text)
+        for fault in _read(text)[1]: print("    %s" % fault)
+
+
 def faults():
     """RETURN: None. See the head of this file."""
     for title, text in _FAULT_TUPLE:
@@ -145,5 +194,6 @@ def told():
 
 
 if __name__ == "__main__":
-    {"reads": reads, "faults": faults, "told": told}[sys.argv[1]]()
+    {"reads": reads, "faults": faults, "report": report,
+     "told": told}[sys.argv[1]]()
     print("<hwut-end>")

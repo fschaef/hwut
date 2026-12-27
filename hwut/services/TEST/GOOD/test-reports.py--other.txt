@@ -1,0 +1,141 @@
+$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r1', 4 case(s) => reports/r1.report
+$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r2', 4 case(s) => reports/r2.report
+$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r3', 1 case(s) => reports/r3.report
+--- the report of r3: of another hwut
+$ hwut.run ci.conf --reports=reports   [exit 4]
+    RESULTS: 9 ok, 0 fail, 1 skip
+    NOTE: host 'r3' NOT PROVIDED (setup): its report is of hwut 1.9.9, this is <this hwut>; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-e.sh: ok
+    shown   two/TEST test-c.sh p: ok
+    shown   two/TEST test-c.sh q: ok
+    shown   two/TEST test-d.sh: ok
+    booked  four/TEST   test-g.sh     true   local,local            ok
+    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
+    booked  one/TEST    test-b.sh     true   lab,r1                 ok
+    booked  three/TEST  test-e.sh     true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
+    booked  two/TEST    test-d.sh     true   lab,r2                 ok
+$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r1', 4 case(s) => reports/r1.report
+$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r2', 4 case(s) => reports/r2.report
+$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r3', 1 case(s) => reports/r3.report
+--- the report of r3: of another revision
+$ hwut.run ci.conf --reports=reports   [exit 4]
+    RESULTS: 9 ok, 0 fail, 1 skip
+    NOTE: host 'r3' NOT PROVIDED (setup): its report is of revision elsewhere, the run is of fixture; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-e.sh: ok
+    shown   two/TEST test-c.sh p: ok
+    shown   two/TEST test-c.sh q: ok
+    shown   two/TEST test-d.sh: ok
+    booked  four/TEST   test-g.sh     true   local,local            ok
+    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
+    booked  one/TEST    test-b.sh     true   lab,r1                 ok
+    booked  three/TEST  test-e.sh     true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
+    booked  two/TEST    test-d.sh     true   lab,r2                 ok
+$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r1', 4 case(s) => reports/r1.report
+$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r2', 4 case(s) => reports/r2.report
+$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r3', 1 case(s) => reports/r3.report
+--- the report of r3: of another host
+$ hwut.run ci.conf --reports=reports   [exit 4]
+    RESULTS: 9 ok, 0 fail, 1 skip
+    NOTE: host 'r3' NOT AVAILABLE (check): the report 'reports/r3.report' is of host 'r9'; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-e.sh: ok
+    shown   two/TEST test-c.sh p: ok
+    shown   two/TEST test-c.sh q: ok
+    shown   two/TEST test-d.sh: ok
+    booked  four/TEST   test-g.sh     true   local,local            ok
+    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
+    booked  one/TEST    test-b.sh     true   lab,r1                 ok
+    booked  three/TEST  test-e.sh     true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
+    booked  two/TEST    test-d.sh     true   lab,r2                 ok
+$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r1', 4 case(s) => reports/r1.report
+$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r2', 4 case(s) => reports/r2.report
+$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r3', 1 case(s) => reports/r3.report
+--- the report of r3: of records in a form that this hwut does not read
+$ hwut.run ci.conf --reports=reports   [exit 4]
+    RESULTS: 9 ok, 0 fail, 1 skip
+    NOTE: host 'r3' NOT PROVIDED (setup): its report holds records of form 1, this hwut reads form 2; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-e.sh: ok
+    shown   two/TEST test-c.sh p: ok
+    shown   two/TEST test-c.sh q: ok
+    shown   two/TEST test-d.sh: ok
+    booked  four/TEST   test-g.sh     true   local,local            ok
+    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
+    booked  one/TEST    test-b.sh     true   lab,r1                 ok
+    booked  three/TEST  test-e.sh     true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
+    booked  two/TEST    test-d.sh     true   lab,r2                 ok
+$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r1', 4 case(s) => reports/r1.report
+$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r2', 4 case(s) => reports/r2.report
+$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r3', 1 case(s) => reports/r3.report
+--- the report of r3: no report
+$ hwut.run ci.conf --reports=reports   [exit 4]
+    RESULTS: 9 ok, 0 fail, 1 skip
+    NOTE: host 'r3' NOT AVAILABLE (check): its report 'reports/r3.report' is no report: line 1 is no JSON object; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-e.sh: ok
+    shown   two/TEST test-c.sh p: ok
+    shown   two/TEST test-c.sh q: ok
+    shown   two/TEST test-d.sh: ok
+    booked  four/TEST   test-g.sh     true   local,local            ok
+    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
+    booked  one/TEST    test-b.sh     true   lab,r1                 ok
+    booked  three/TEST  test-e.sh     true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
+    booked  two/TEST    test-d.sh     true   lab,r2                 ok
+<hwut-end>

@@ -1,0 +1,23 @@
+--- one host
+    test-a.sh    true  ok                           env lab,r2                 said by r2
+        stdout     ok
+--- three, all true
+    test-a.sh    true  ok                           env lab,r1+lab,r2+lab,r3   said by r1, r2, r3
+        stdout     ok
+--- red at r3
+    test-a.sh    false not-equivalent-with-nominal  env lab,r3+lab,r1+lab,r2   said by r3, r1, r2
+        stdout     RED
+--- red at r2
+    test-a.sh    false not-equivalent-with-nominal  env lab,r2+lab,r1+lab,r3   said by r2, r1, r3
+        stdout     RED
+--- r2 twice, red then green: its second record stands
+    test-a.sh    true  ok                           env lab,r1+lab,r2          said by r1, r2
+        stdout     ok
+--- this host, which the hosts file does not name, comes last
+    test-a.sh    true  ok                           env lab,r2+lab,local       said by r2, local
+        stdout     ok
+    not taken: what 'r2' said
+--- what is no record
+    test-a.sh    true  ok                           env lab,r1                 said by r1
+        stdout     ok
+<hwut-end>

@@ -42,6 +42,9 @@ PURPOSE: THE 'hwut.run' COMMAND LINE -- the tree run made visible. It
     --abort-on-first-fail       the first '[FAIL]' ends the run: what
                                 runs is stopped, what waits is not
                                 started, neither booked; exit 1
+    --reports=<directory>       with a hosts file: where its hosts that
+                                answer by a report left theirs. They
+                                are read and booked here
     -v --verbose                every event as it arrives
     --plain                     the default rendering, statable
     --quiet                     the closing blocks alone
@@ -143,6 +146,7 @@ PARSER.add_argument("--strategy", default=None, metavar="name")
 PARSER.add_argument("--deterministic", action="store_true")
 PARSER.add_argument("--lenient", default=None, metavar="stage[,stage]")
 PARSER.add_argument("--abort-on-first-fail", action="store_true")
+PARSER.add_argument("--reports", default=None, metavar="directory")
 PARSER.add_argument("--directory", default=None)
 #  TAKEN, NOT ADVERTISED: what the usage line never named.
 PARSER.add_argument("--force-run", action="store_true", help=argparse.SUPPRESS)
@@ -154,7 +158,8 @@ PARSER.add_argument("--events", default=None, metavar="file",
 #  '--format text|json' (intend/55 o-2): read before the parser, named
 #  in the usage.
 PARSER.add_argument("--format", default="text", metavar="text|json")
-ARG_DB = {"--directory": True, "--format": ("text", "json")}
+ARG_DB = {"--directory": True, "--reports": True,
+          "--format": ("text", "json")}
 USAGE  = usage_of(PARSER, ARG_DB)
 
 HELP = """hwut.run -- the tree run, rendered live
@@ -169,6 +174,18 @@ HELP = """hwut.run -- the tree run, rendered live
                         host that it names, all others here; the book is
                         written here. A host holds the revision of this run,
                         or nothing runs there
+    hwut.run <hosts file> --reports=<directory> ...
+                        A HOST THAT ANSWERS BY A REPORT (kind 'github.action')
+                        is not started from here. Its share of the run was
+                        cut by 'hwut.plan <hosts file> --shares=<directory>',
+                        it ran it by 'hwut.run.remote_agent' and left
+                        '<directory>/<host>.report'. This run reads every
+                        report and BOOKS what the hosts say; what is this
+                        host's, it runs. A report of another hwut or another
+                        revision is not taken; a host that left none is said,
+                        its cases skipped, exit 4. A case that several hosts
+                        report is one line: false beats true, and 'env'
+                        names them all
 
 """ + WISH_HELP + """
 
@@ -615,9 +632,11 @@ def _place_said(arguments, write):
             _abort(write, "the directory '%s' does not exist"
                           % shown_path(directory))
             return None
+        hosts = HOSTS_HANDED if hosts_file is None \
+                else hosts_word.read(hosts_file, directory)
         return CPlaceSaid(directory, word_list, hosts_file,
-                          HOSTS_HANDED if hosts_file is None
-                          else hosts_word.read(hosts_file, directory))
+                          hosts_word.with_reports(hosts, hosts_file,
+                                                  arguments.reports))
     except (HostsRefused, RootConfMissing) as refusal:
         write("REFUSED: %s" % refusal)
         return None

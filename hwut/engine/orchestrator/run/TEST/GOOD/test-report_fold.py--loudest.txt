@@ -1,0 +1,11 @@
+--- r1 'not-equivalent-with-nominal', r2 'build-failed'
+    test-a.sh    false build-failed                 env lab,r2+lab,r1          said by r2, r1
+--- r1 'not-equivalent-with-nominal', r2 'unexpected-stderr'
+    test-a.sh    false unexpected-stderr            env lab,r2+lab,r1          said by r2, r1
+--- r1 'not-equivalent-grew', r2 'not-equivalent-with-nominal': the second is the louder
+    test-a.sh    false not-equivalent-with-nominal  env lab,r2+lab,r1          said by r2, r1
+        stdout     RED
+--- the same reason at r1 and r3: the first host
+    test-a.sh    false not-equivalent-with-nominal  env lab,r1+lab,r3          said by r1, r3
+        stdout     RED; line 1 differs
+<hwut-end>

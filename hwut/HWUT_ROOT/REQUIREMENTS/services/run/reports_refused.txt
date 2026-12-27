@@ -1,0 +1,2 @@
+'hwut.run' refuses with exit 2, before anything is read or run: '--reports' without a hosts file; a hosts file in which no host answers by a report; a directory that is none; a '<name>.report' in it for which the hosts file has no host that answers by a report; and a hosts file with hosts that answer by a report where '--reports' does not say where their reports stand. '--reports' is not handed to the daemon of a host with a wire.
+spec/63 section 15, D-55; intend/76 (a doubt is not passed over).

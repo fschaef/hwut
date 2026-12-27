@@ -1,0 +1,9 @@
+--- 'stdout' red at r1; 'log.txt' red at r2 alone
+    test-a.sh    false not-equivalent-with-nominal  env lab,r1+lab,r2          said by r1, r2
+        log.txt    RED; r2: line 9
+        stdout     RED; r1: line 3
+--- all green at r1; 'log.txt' red at r2: r2 is the record
+    test-a.sh    false not-equivalent-with-nominal  env lab,r2+lab,r1          said by r2, r1
+        log.txt    RED; r2: line 9
+        stdout     ok
+<hwut-end>

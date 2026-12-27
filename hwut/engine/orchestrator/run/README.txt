@@ -234,6 +234,24 @@ through its steps ('platforms/host.py'), beside the plan of this host; the
 daemon there runs the part as a run of its own, its events come into this
 queue, its records are booked here once the part has ended.
 
+A HOST THAT ANSWERS BY A REPORT ('hwut.run <hosts file> --reports=<dir>';
+spec/63 D-55) is a part as well, walked through the same steps
+('platforms/reported_host.py') -- asked of its report, nothing started. Its
+cases are its SHARE of the cut ('plan/share.py'), what 'hwut.plan --shares'
+wrote for it. Of a toolbox with a wire the first host of its list has all
+the cases, as before.
+
+WHAT SEVERAL HOSTS SAY OF ONE CASE -- 'report_fold.py' (R-3, D-57, D-60).
+The reports are read before the run starts ('report_fold_of'), so that the
+fold is in hand for whoever books. A case that a report speaks of is booked
+ONCE, when the run has ended ('CTreeRun._reports_booked'): false beats true,
+the booked record is the loudest reason, 'env' names every pair
+'<toolbox>,<host>' joined by '+'. A record of this host or of a wire for
+such a case is not booked alone: it goes into the fold. The run shows one
+host's events of a case; where it ran a case green itself and a report has
+it red, it says so, and the book says red (TEST: 'test-report_fold.py',
+'services/TEST/test-reports.py').
+
 A RECORD IS DATA -- 'host_record.py'. A host says of a case what the book is
 owed, key by key ('record_of'): the two reports, the subjects, the findings
 with their remarks, the cost of its process. No object travels. Here

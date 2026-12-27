@@ -135,6 +135,9 @@ class CTreePlan:
     #  spec/63 D-43): a CShare per host -- what 'hwut.plan --shares' writes.
     #  A run with a wire does not read it: it takes the first host (D-31).
     share_tuple:     tuple = ()
+    #  WHAT THE REPORTS OF THE HOSTS SAY, BY CASE ('run/report_fold.py'), read
+    #  before the run starts; None: the run reads no reports.
+    report_fold:     object = None
 
     def __iter__(self):
         """YIELD: [0] CTreePlanEntry  one directory's entry, walk

@@ -48,6 +48,7 @@ import os
 import sys
 
 from ..._exit import E_ExitCode
+from ....engine.platforms import report
 
 NAME  = "hwut.run.remote_agent"
 USAGE = ("usage: %s <host> <toolbox>[,<toolbox>]... --wishlist <file> "
@@ -70,7 +71,7 @@ class CAsked:
 
     def report_path(self):
         """RETURN: str, where the report of this host stands."""
-        return os.path.join(self.reports, "%s.report" % self.host)
+        return report.path_of(self.reports, self.host)
 
 
 def asked_of(argv):
@@ -139,7 +140,7 @@ def head_of(asked, root):
     """
     from ....auxiliary                 import revision
     from ....engine.platforms.identity import RECORD_FORM, identity
-    return dict({"kind":      "report.head",
+    return dict({"kind":      report.HEAD_KIND,
                  "host":      asked.host,
                  "toolboxes": list(asked.toolbox_tuple),
                  "revision":  revision.obtain(root).name(),
@@ -228,7 +229,7 @@ def _reported(asked, head, order, write):
             code = plan_run(order, asked.host, send)
         finally:
             case_place.NOT_HERE_SINK = None
-        send({"kind": "plan.done", "exit": code})
+        send({"kind": report.DONE_KIND, "exit": code})
     path = asked.report_path().replace(os.sep, "/")
     if code in (E_ExitCode.REFUSED, E_ExitCode.EMPTY):
         os.remove(asked.report_path())

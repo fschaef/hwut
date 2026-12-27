@@ -6,6 +6,7 @@
 #         local     { requirements: ["engine.platforms.host_local"] }
 #         ssh       { requirements: ["engine.platforms.host_ssh"] }
 #         kinds     { requirements: ["engine.platforms.host_kinds_one_base"] }
+#         reported  { requirements: ["services.run.report_not_taken"] }
 #         probe     { requirements: ["engine.platforms.tool_probe"] }
 #         imports   { requirements: ["engine.platforms.imports_no_face"] }
 #         stages    { requirements: ["engine.platforms.steps_from_their_stage"] }
@@ -24,7 +25,7 @@ PURPOSE: THE HOST (intend/63 section 5; spec/63 section 15): how a command
          the machine's own are never seen. THAT A REAL HOST ANSWERS, THIS PAGE
          DOES NOT PROVE: only what is asked of 'ssh' and 'scp'.
 
-CHOICES: local, ssh, kinds, probe, no-shell, stages, imports;
+CHOICES: local, ssh, kinds, reported, probe, no-shell, stages, imports;
 
 local      'local' (H-16): a command line started here, in its root, its
            exit status and output; shell syntax refused, a program not
@@ -38,6 +39,15 @@ kinds      ONE BASE CLASS (intend/78 K-3): every kind of 'LINK_DB' is a
            planted kind that leaves functions out is named with them. A host
            that states no kind is reached by ssh. No key of a kind is a key
            of every host.
+reported   A HOST THAT ANSWERS BY A REPORT (spec/63 D-55;
+           'reported_host.py'): its steps, asked of '<directory>/r1.report'
+           -- a report that is whole; none; an empty file; what is no JSON;
+           the head of another host; another version, another 'compare',
+           records of another form; another revision; local changes here; a
+           report that was cut -- behind a case, and between the record of
+           a case and the line that says it ended: A CASE IS REPORTED WHERE
+           ITS END STANDS. Each time the step that failed and why, what was
+           heard of it, and how many records are to be booked.
 probe      what the probe of a tool misses here: names of programs, a
            library, a '$( )'.
 no-shell   a line is started with no shell between (intend/65): a quoted
@@ -453,6 +463,80 @@ def foreign_import_list(path, package):
     return found
 
 
+def test_reported():
+    """RETURN: None. See the head of this file."""
+    from hwut.engine.platforms          import ReportedHost
+    from hwut.engine.platforms.identity import RECORD_FORM, identity
+    directory = tempfile.mkdtemp(prefix="hwut_reported_")
+    spec      = hosts_conf.CHost("r1", "github.action")
+    path      = os.path.join(directory, "r1.report")
+    head = dict({"kind": "report.head", "host": "r1", "toolboxes": ["lab"],
+                 "revision": "R", "record": RECORD_FORM}, **identity())
+    def ended(test):
+        """RETURN: dict, the line that says: the case 'test' ended."""
+        return {"kind": "run.event",
+                "event": {"kind": "run-ended", "directory": "one/TEST",
+                          "task": test}}
+    body = [{"kind": "run.event", "event": {"kind": "tree-begun"}},
+            {"kind": "platform.record", "directory": "one/TEST",
+             "test": "test-a.sh", "choice": None}, ended("test-a.sh"),
+            {"kind": "platform.record", "directory": "one/TEST",
+             "test": "test-b.sh", "choice": None}, ended("test-b.sh")]
+    done = [{"kind": "plan.done", "exit": 0}]
+
+    def masked(text):
+        """RETURN: str, 'text' without what differs from day to day."""
+        for word, name in ((directory, "<dir>"),
+                           (identity()["version"], "<this hwut>"),
+                           (identity()["compare"][:12], "<this compare>")):
+            text = text.replace(word, name)
+        return text
+
+    def walked(title, line_list, asked=CRevisionAsked("R")):
+        """RETURN: None. The report of the lines 'line_list' (None: no
+        file) asked for a run whose revision is 'asked'."""
+        if os.path.exists(path): os.remove(path)
+        if line_list is not None:
+            with open(path, "w") as handle:
+                for line in line_list:
+                    handle.write(line if isinstance(line, str)
+                                 else json.dumps(line) + "\n")
+        host, heard = ReportedHost(spec, ".", asked, directory), []
+        for step in ("check", "setup", "launch", "active"):
+            result = host.run_part({}, ".", heard.append) \
+                     if step == "active" else getattr(host, step)()
+            if not result.good_f: break
+        fresh = ReportedHost(spec, ".", asked, directory)
+        print("  %s\n      %s; heard %i line(s); %i record(s) to book"
+              % (title,
+                 "every step passed" if result.good_f
+                 else "%s: %s, %s" % (step, result.failure.value,
+                                      masked(result.remedy)),
+                 len(heard), len(fresh.record_tuple())))
+
+    walked("whole", [head] + body + done)
+    walked("no file", None)
+    walked("an empty file", [])
+    walked("no JSON in its second line", [head, "this is no line\n"] + done)
+    walked("no head", body + done)
+    walked("the head of another host", [dict(head, host="r9")] + body + done)
+    walked("of another version",
+           [dict(head, version="1.9.9")] + body + done)
+    walked("of another 'compare'",
+           [dict(head, compare="0" * 64)] + body + done)
+    walked("records of another form", [dict(head, record=1)] + body + done)
+    walked("of another revision", [dict(head, revision="Q")] + body + done)
+    walked("of this revision, with changes there",
+           [dict(head, revision="R+changes")] + body + done)
+    walked("local changes here", [head] + body + done,
+           CRevisionAsked("R", changed_f=True))
+    walked("cut behind its first case", [head] + body[:3])
+    walked("cut behind the record of its second case, before that ended",
+           [head] + body[:4])
+    remove_tree(directory)
+    verdict(True, "the steps of a host, asked of its report.")
+
+
 def test_imports():
     """RETURN: None. Every module of engine/platforms read for imports
     of a face -- beyond the engine, the foundation ('auxiliary', 'adm')
@@ -492,6 +576,7 @@ if __name__ == "__main__":
             "local":    test_local,
             "ssh":      test_ssh,
             "kinds":    test_kinds,
+            "reported": test_reported,
             "probe":    test_probe,
             "no-shell": test_no_shell,
             "stages":   test_stages,

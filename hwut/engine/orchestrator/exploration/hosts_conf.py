@@ -10,6 +10,8 @@ PURPOSE: THE HOSTS FILE (intend/63 H-3, H-11 to H-13; spec/63 section 14):
                                        'engine/platforms' ('link.py')
                          user  "..."   port <n>   key "..."      the login of
                                        the kind 'ssh': the keys are the kind's
+                         runner "..."  of the kind 'github.action': what the
+                                       workflow's 'runs-on' gets
                          root  "..."   where the project stands there; none
                                        stated: the path it has here
                          jobs  <n>     cases at the same time there; none
@@ -18,7 +20,12 @@ PURPOSE: THE HOSTS FILE (intend/63 H-3, H-11 to H-13; spec/63 section 14):
                                        and its way back: "$( ... )" or a list
                                        of them, run there, in 'root', no shell
                                        in between } }
-    toolboxes { <toolbox>: [ "<host>", ... ] }   in the order of preference
+                         A KIND THAT ANSWERS BY A REPORT ('github.action')
+                         takes its own keys and 'kind', no other: nothing
+                         of it is started from here.
+    toolboxes { <toolbox>: [ "<host>", ... ] }   in the order of preference;
+                         hosts with a wire, or hosts that answer by a
+                         report: one list does not hold both
 
 THE NAME OF A HOST is what ssh is given. 'local' is this host: it is not
 defined, it may stand in a list. A toolbox that the file does not name is on
@@ -39,7 +46,7 @@ from ....auxiliary               import command
 from ....auxiliary.hwucon_facade import (ListNode, ObjectNode, read_file,
                                          read_text)
 from ....auxiliary.shown_path    import shown_path
-from ...platforms                import KIND_DEFAULT, kind_key_db
+from ...platforms                import KIND_DEFAULT, kind_key_db, live_f
 from .                           import variables
 from .fault                      import E_FaultKind
 from .tools_conf                 import SCRIPT_KEY_TUPLE, Reader
@@ -57,7 +64,8 @@ def key_tuple_of(kind):
     """RETURN: tuple of str, the keys that a host of the kind 'kind' may
     state, in the order a remedy names them: 'kind', those of the kind alone,
     those of every host."""
-    return (KIND_KEY,) + kind_key_db()[kind] + COMMON_TUPLE
+    return (KIND_KEY,) + kind_key_db()[kind] \
+           + (COMMON_TUPLE if live_f(kind) else ())
 SCRIPT_MARK  = "script."
 
 
@@ -69,6 +77,7 @@ class CHost:
     user:      str | None = None
     port:      int | None = None
     key:       str | None = None
+    runner:    str | None = None
     root:      str | None = None
     jobs:      int | None = None
     script_db: tuple      = ()        # of (step, tuple of CText)
@@ -93,6 +102,10 @@ class CHosts:
     file:          str
     host_tuple:    tuple = ()         # of CHost
     toolbox_tuple: tuple = ()         # of (toolbox, tuple of host names)
+    reports:       str | None = None  # where the hosts that answer by a
+                                      # report left theirs, for the run that
+                                      # reads them ('--reports'); None: this
+                                      # run reads none
 
     def host(self, name):
         """RETURN: CHost, the one of that name; None, else."""
@@ -103,14 +116,27 @@ class CHosts:
         the first of its list; 'local', where the file does not name it."""
         return dict(self.toolbox_tuple).get(toolbox, (LOCAL,))[0]
 
+    def reported_tuple(self):
+        """RETURN: tuple of str, the hosts that answer by a report, in the
+        order of the file."""
+        return tuple(host.name for host in self.host_tuple
+                     if not live_f(host.kind))
+
+    def live_f(self, name):
+        """RETURN: bool, True where a wire leads to the host 'name', or it is
+        this host; False where it answers by a report."""
+        host = self.host(name)
+        return host is None or live_f(host.kind)
+
     def note_tuple(self):
         """RETURN: tuple of str, a NOTE per toolbox of which hosts are not
-        used yet (D-31)."""
+        used yet (D-31): those with a wire behind the first. Hosts that
+        answer by a report are all used."""
         return tuple("NOTE  toolbox '%s' on '%s'; %s not used yet (intend/63 "
                      "S-5)" % (box, name_tuple[0], ", ".join(
                                    "'%s'" % n for n in name_tuple[1:]))
                      for box, name_tuple in self.toolbox_tuple
-                     if len(name_tuple) > 1)
+                     if len(name_tuple) > 1 and self.live_f(name_tuple[0]))
 
 
 class HostsRefused(Exception):
@@ -202,8 +228,23 @@ class _HostsReader(Reader):
         toolboxes = document.get("toolboxes")
         if toolboxes is not None and isinstance(toolboxes.node, ObjectNode):
             for each in toolboxes.node.entry_list: self._toolbox(each, found)
-        return CHosts(self.file, tuple(found.host_list),
-                      tuple(found.toolbox_list))
+        hosts = CHosts(self.file, tuple(found.host_list),
+                       tuple(found.toolbox_list))
+        self._lists_checked(hosts, toolboxes)
+        return hosts
+
+    def _lists_checked(self, hosts, toolboxes):
+        """RETURN: None. A list of 'hosts' (a CHosts) that names hosts with a
+        wire beside hosts that answer by a report is a fault, said at
+        'toolboxes'."""
+        for box, name_tuple in hosts.toolbox_tuple:
+            wired  = [name for name in name_tuple if hosts.live_f(name)]
+            silent = [name for name in name_tuple if not hosts.live_f(name)]
+            if not wired or not silent: continue
+            self.fault(E_FaultKind.VOCABULARY, toolboxes.key_position,
+                       "toolbox '%s': '%s' answers by a report, '%s' is "
+                       "reached from here; a list holds hosts of one sort"
+                       % (box, silent[0], wired[0]))
 
     def _host(self, entry, found):
         """RETURN: None. The host of 'entry' is among 'found'."""
@@ -318,5 +359,6 @@ class _HostsReader(Reader):
 
 _HOST_READER_DB = dict({key: _HostsReader._script for key in SCRIPT_KEY_TUPLE},
                        user=_HostsReader._text, key=_HostsReader._text,
+                       runner=_HostsReader._text,
                        root=_HostsReader._text, jobs=_HostsReader._jobs,
                        port=_HostsReader._port)

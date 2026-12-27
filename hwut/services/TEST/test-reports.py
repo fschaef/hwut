@@ -1,0 +1,354 @@
+#! /usr/bin/env python3
+#
+# @hwut {
+#     title:    "hwut.run <hosts file> --reports: the hosts report, one run books"
+#     choices {
+#         collected { requirements: ["services.run.reports_collected", "engine.orchestrator.exploration.host_answers_by_report"] }
+#         red       { requirements: ["services.run.reports_collected"] }
+#         missing   { requirements: ["services.run.report_not_taken"] }
+#         other     { requirements: ["services.run.report_not_taken"] }
+#         cut       { requirements: ["services.run.report_not_taken"] }
+#         twice     { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
+#         foreign   { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
+#         own       { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
+#         refused   { requirements: ["services.run.reports_refused"] }
+#     }
+# }
+#
+"""SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
+______________________________________________________________________________
+
+PURPOSE: THE RUN THAT BOOKS WHAT ITS HOSTS REPORTED (spec/63 section 15,
+         S-5b3; D-55, D-57, D-60, R-3). "the runners only report, they do
+         not write verdicts" (ruled 2026-12-26, 07:54).
+
+The project of 'spread.py', its four hosts of the kind 'github.action', and
+without the test of the tool that no toolbox holds:
+
+    lab on r1, r2    one/TEST a x, y, z + b;   two/TEST c p, q + d;
+                     three/TEST e
+    rig on r3, r4    three/TEST f
+    this host        four/TEST g
+
+A choice cuts the shares ('hwut.plan --shares'), lets hosts report
+('hwut.run.remote_agent'), and then calls
+
+    hwut.run ci.conf --reports=reports
+
+What is printed of it: its exit, RESULTS, its NOTEs, the cases that it showed
+(from its events, in order of their names: the reports are read side by side),
+and every line of every 'BOOK/hwut-verdicts.csv' -- test, choice, verdict,
+'env', report.
+
+CHOICES: collected, red, missing, other, cut, twice, foreign, own, refused;
+
+collected r1, r2, r3 report their shares; r4 has no case. Every case is
+          shown once and booked HERE: 'env' says the toolbox and the host
+          that ran it. No 'BOOK/' stood before. 'matrix.json' names the
+          runner of each host.
+red       one case of r1 is red in its report: FAIL here, 'false' in the
+          book, exit 1.
+missing   r3 never reported: its NOTE, its case skipped and not booked, exit
+          4; the others are booked.
+other     the report of r3 is of another hwut; of another revision; of
+          another host; no report at all: each time its NOTE, and nothing of
+          it is booked.
+cut       the report of r1 ends behind its second case, without
+          'plan.done': NOT FUNCTIONAL, the cases that ended in it are booked,
+          the rest skipped. Then it ends behind the record of a red case,
+          before the line that says the case ended: A CASE IS REPORTED WHERE
+          ITS END STANDS -- that case is skipped, nothing false is booked
+          that the run did not show.
+twice     A CASE REPORTED MORE THAN ONCE: r2 reports the share of r1 beside
+          its own. All true: true, 'env' names both, in the order of the
+          hosts file. One of them red at r1: false, r1 first. Red at r2 and
+          green at r1: false, r2 first. The run shows each case once, as it
+          is booked.
+foreign   r1 never reports, r2 reports the share of r1 too: a case that is
+          reported by a host whose part it is not, once, is booked. The NOTE
+          of r1 counts no case as skipped.
+own       r1 reports a case that this host runs itself: one line, 'env'
+          names both. Then the same with that case red at r1 and green here:
+          the book says false, and the run says so.
+refused   '--reports' without a hosts file; a hosts file without a host that
+          answers by a report; what is no directory; a report of no host of
+          the file; hosts that answer by a report and no '--reports'.
+          And what the daemon of a host with a wire is told of a command
+          line: not '--reports', which stands here.
+______________________________________________________________________________
+"""
+import csv
+import json
+import os
+import re
+import subprocess
+import sys
+
+import config
+
+from hwut.auxiliary.remove_tree         import remove_tree
+from hwut.engine.platforms.identity     import identity
+from hwut.services.lib                  import hosts_word
+from hwut.services.plan                 import main as plan_main
+
+from spread import TEST_TUPLE, agent, project, said
+
+HOSTS = '''hosts {
+    r1 { kind: "github.action" }
+    r2 { kind: "github.action", runner: "ubuntu-22.04" }
+    r3 { kind: "github.action" }
+    r4 { kind: "github.action" }
+}
+toolboxes { lab: [ "r1", "r2" ], rig: [ "r3", "r4" ] }
+'''
+TESTS = tuple(test for test in TEST_TUPLE if test[3] != "lost")
+GOOD_B = "one/TEST/GOOD/test-b.sh.txt"
+GOOD_G = "four/TEST/GOOD/test-g.sh.txt"
+
+
+def cut():
+    """RETURN: str, the root of a new project with its shares cut; what the
+    cut said is not printed."""
+    root = project(HOSTS, TESTS)
+    before = os.getcwd()
+    os.chdir(root)
+    try:
+        plan_main(["ci.conf", "--shares=shares"], write=lambda line: None)
+    finally:
+        os.chdir(before)
+    return root
+
+
+def reported(root, host, toolboxes, wishlist=None, red=None):
+    """RETURN: None. The host 'host' with 'toolboxes' reported its share --
+    or what 'wishlist' names, one after another: a share ('.txt') or a case
+    --; 'red': a GOOD file that differs while it runs, so that its case is
+    red in the report."""
+    name_list = wishlist or ["shares/%s.txt" % host]
+    with open(os.path.join(root, "wish-%s.txt" % host), "w") as handle:
+        for name in name_list:
+            handle.write(open(os.path.join(root, name)).read()
+                         if name.endswith(".txt") else name + "\n")
+    if red: written(root, red, "another\n<hwut-end>\n")
+    try:
+        agent(root, host, toolboxes, "--wishlist", "wish-%s.txt" % host,
+              "--reports=reports", "--jobs=1", tool_tuple=("far", "deep"))
+    finally:
+        if red: written(root, red, "<hwut-end>\n")
+
+
+def written(root, name, text):
+    """RETURN: None. The file 'name' of 'root' holds 'text'."""
+    with open(os.path.join(root, name), "w") as handle: handle.write(text)
+
+
+def doctored(root, host, head_db=None, line_n=None, text=None):
+    """RETURN: None. The report of 'host' with its head changed by 'head_db',
+    cut to its first 'line_n' lines, or holding 'text' and no more."""
+    path = os.path.join(root, "reports", "%s.report" % host)
+    line_list = open(path).read().splitlines()
+    if head_db is not None:
+        line_list[0] = json.dumps(dict(json.loads(line_list[0]), **head_db))
+    if line_n is not None: line_list = line_list[:line_n]
+    written(root, path, text if text is not None
+                        else "\n".join(line_list) + "\n")
+
+
+def collected(root, *word_tuple, book_f=True):
+    """RETURN: None. 'hwut.run ci.conf --reports=reports' with 'word_tuple'
+    in 'root': what the head of this file says is printed of it."""
+    word_list = list(word_tuple or ("ci.conf", "--reports=reports"))
+    events    = os.path.join(root, "events.jsonl")
+    done = subprocess.run(
+        [os.path.join(config.HWUT_DIRECTORY, "bin", "hwut.run"), *word_list,
+         "--plain", "--jobs=1", "--events", events],
+        cwd=root, capture_output=True, text=True,
+        timeout=600,    # a wall clock stops what never ends: wide
+        env=dict(os.environ,
+                 PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY)))
+    print("$ hwut.run %s   [exit %i]" % (" ".join(word_list), done.returncode))
+    said_list = [line for line in (done.stdout + done.stderr).splitlines()
+                 if re.match(r"(RESULTS:|NOTE: |REFUSED)", line)
+                 and "verdicts for" not in line]
+    for line in sorted(said_list, key=lambda line: (line[:4] == "NOTE", line)):
+        #  NO FACT OF THE DAY IN A GOOD: seconds; the version of this hwut.
+        line = line.replace("this is %s" % identity()["version"],
+                            "this is <this hwut>")
+        print("    %s" % re.sub(r", [\d.]+ \[sec\].*$", "", line))
+    case_list = []
+    if os.path.exists(events):
+        #  '<seconds>:run-ended:<directory>,<task>,<kind>,<good>,<verdict>,..'
+        for line in open(events):
+            word_list = line.rstrip("\n").split(":", 2)
+            if len(word_list) == 3 and word_list[1] == "run-ended":
+                field_list = word_list[2].split(",")
+                case_list.append("%s %s: %s" % (field_list[0], field_list[1],
+                                                field_list[4]))
+        os.remove(events)
+    for line in sorted(case_list): print("    shown   %s" % line)
+    if book_f: book_shown(root)
+
+
+def book_shown(root):
+    """RETURN: None. Every verdict line of the tree at 'root'."""
+    found_f = False
+    for directory, _, name_list in sorted(os.walk(root)):
+        if "hwut-verdicts.csv" not in name_list \
+           or os.path.basename(directory) != "BOOK": continue
+        with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
+            for row in csv.DictReader(handle, delimiter=";"):
+                found_f = True
+                print("    booked  %-11s %-10s %-2s %-6s %-22s %s"
+                      % (os.path.relpath(os.path.dirname(directory), root),
+                         row["test"], row["choice"], row["verdict"],
+                         row["env"], row["report"]))
+    if not found_f: print("    booked  nothing")
+
+
+def all_reported(root, **word_db):
+    """RETURN: None. r1, r2 and r3 reported their shares; 'word_db' what
+    'reported' is told beyond that for r1."""
+    reported(root, "r1", "lab", **word_db)
+    reported(root, "r2", "lab")
+    reported(root, "r3", "rig")
+
+
+def test_collected():
+    """RETURN: None. See the head of this file."""
+    root = project(HOSTS, TESTS)
+    said(root, plan_main, "ci.conf", "--shares=shares")
+    with open(os.path.join(root, "shares", "matrix.json")) as handle:
+        for entry in json.load(handle):
+            print("    matrix  %s" % json.dumps(entry, sort_keys=True))
+    all_reported(root)
+    print("directories 'BOOK' before the run that books: %i"
+          % sum(1 for _, dir_list, _ in os.walk(root) if "BOOK" in dir_list))
+    collected(root)
+    remove_tree(root)
+
+
+def test_red():
+    """RETURN: None. See the head of this file."""
+    root = cut()
+    all_reported(root, red=GOOD_B)
+    collected(root)
+    remove_tree(root)
+
+
+def test_missing():
+    """RETURN: None. See the head of this file."""
+    root = cut()
+    reported(root, "r1", "lab")
+    reported(root, "r2", "lab")
+    collected(root)
+    remove_tree(root)
+
+
+def test_other():
+    """RETURN: None. See the head of this file."""
+    for title, change_db in (
+            ("of another hwut",     {"head_db": {"version": "1.9.9"}}),
+            ("of another revision", {"head_db": {"revision": "elsewhere"}}),
+            ("of another host",     {"head_db": {"host": "r9"}}),
+            ("of records in a form that this hwut does not read",
+                                    {"head_db": {"record": 1}}),
+            ("no report",           {"text": "this is no report\n"})):
+        root = cut()
+        all_reported(root)
+        doctored(root, "r3", **change_db)
+        print("--- the report of r3: %s" % title)
+        collected(root)
+        remove_tree(root)
+
+
+def test_cut():
+    """RETURN: None. See the head of this file."""
+    def line_of(root, kind, nth):
+        """RETURN: int, the number of the line of the report of r1 in 'root'
+        that is the 'nth' of 'kind': a record, or the end of a case."""
+        found_n = 0
+        path    = os.path.join(root, "reports", "r1.report")
+        for number, line in enumerate(open(path), 1):
+            message = json.loads(line)
+            found_n += kind in (message.get("kind"),
+                                (message.get("event") or {}).get("kind"))
+            if found_n == nth: return number
+
+    print("--- the report of r1 ends behind its second case")
+    root = cut()
+    all_reported(root)
+    doctored(root, "r1", line_n=line_of(root, "run-ended", 2))
+    collected(root)
+    remove_tree(root)
+    print("--- its fourth case is red; the report ends behind the record of "
+          "that case, before the line that says it ended")
+    root = cut()
+    all_reported(root, red=GOOD_B)
+    doctored(root, "r1", line_n=line_of(root, "platform.record", 4))
+    collected(root)
+    remove_tree(root)
+
+
+def test_twice():
+    """RETURN: None. See the head of this file."""
+    both = ["shares/r2.txt", "shares/r1.txt"]
+    for title, red_db in (("all true", {}),
+                          ("red at r1, green at r2", {"r1": GOOD_B}),
+                          ("green at r1, red at r2", {"r2": GOOD_B})):
+        root = cut()
+        reported(root, "r1", "lab", red=red_db.get("r1"))
+        reported(root, "r2", "lab", wishlist=both, red=red_db.get("r2"))
+        reported(root, "r3", "rig")
+        print("--- r2 reports the share of r1 too: %s" % title)
+        collected(root)
+        remove_tree(root)
+
+
+def test_foreign():
+    """RETURN: None. See the head of this file."""
+    root = cut()
+    reported(root, "r2", "lab", wishlist=["shares/r2.txt", "shares/r1.txt"])
+    reported(root, "r3", "rig")
+    collected(root)
+    remove_tree(root)
+
+
+def test_own():
+    """RETURN: None. See the head of this file."""
+    for title, red in (("green at r1, green here", None),
+                       ("red at r1, green here",   GOOD_G)):
+        root = cut()
+        reported(root, "r1", "lab,local",
+                 wishlist=["shares/r1.txt", "four/TEST/test-g.sh"], red=red)
+        reported(root, "r2", "lab")
+        reported(root, "r3", "rig")
+        print("--- r1 reports a case of this host too: %s" % title)
+        collected(root)
+        remove_tree(root)
+
+
+def test_refused():
+    """RETURN: None. See the head of this file."""
+    root = cut()
+    all_reported(root)
+    plain = 'hosts {\n    pc { }\n}\ntoolboxes { lab: [ "pc" ] }\n'
+    written(root, "wire.conf", plain)
+    collected(root, "--reports=reports", book_f=False)
+    collected(root, "wire.conf", "--reports=reports", book_f=False)
+    collected(root, "ci.conf", "--reports=nowhere", book_f=False)
+    written(root, "reports/r9.report", "")
+    collected(root, "ci.conf", "--reports=reports", book_f=False)
+    collected(root, "ci.conf")
+    remove_tree(root)
+    word_list = ["ci.conf", "--reports=reports", "--reports", "elsewhere",
+                 "--jobs=2", "--fail"]
+    print("of '%s' the daemon of a host with a wire is told: %s"
+          % (" ".join(word_list),
+             " ".join(hosts_word.far_argv(word_list, "ci.conf"))))
+
+
+{"collected": test_collected, "red": test_red, "missing": test_missing,
+ "other": test_other, "cut": test_cut, "twice": test_twice,
+ "foreign": test_foreign, "own": test_own,
+ "refused": test_refused}[sys.argv[1]]()
+print("<hwut-end>")

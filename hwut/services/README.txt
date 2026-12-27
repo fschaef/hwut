@@ -91,7 +91,8 @@ The faces:
                  S-5b1) it WRITES THE CUT of the run among the hosts
                  and starts nothing: '<host>.txt', a wishlist of the
                  host's cases with paths from the directory of the
-                 call; 'matrix.json', [{"host", "toolboxes", "cases"}],
+                 call; 'matrix.json', [{"host", "toolboxes", "cases"}]
+                 -- and "runner", for a host of the kind 'github.action' --
                  for a workflow's matrix; 'none.txt', the cases without
                  a place under their reasons. The rule is
                  'engine/orchestrator/plan/share.py''s. Exit 4 where a
@@ -111,7 +112,7 @@ The faces:
                  2 where nothing was run, and no report is left. A
                  report that stands is never written over. The run
                  that books reads the reports ('hwut.run <hosts file>
-                 --reports=<dir>', S-5b3, not built yet).
+                 --reports=<dir>').
 
     hwut.run     (run.py)
                  what the framework RUNS: the live tree run. Explores
@@ -123,6 +124,16 @@ The faces:
                  decision ('--colour', '--no-colour') govern the
                  rendering. '--no-store' suppresses recording; '--jobs'
                  bounds parallel work per directory.
+                 WITH A HOSTS FILE AND '--reports=<directory>' (spec/63
+                 D-55) it is the run THAT BOOKS WHAT ITS HOSTS
+                 REPORTED: a host of the kind 'github.action' is not
+                 started; its '<directory>/<host>.report' is asked what
+                 the host would have been asked, and its records are
+                 booked here, 'env' '<toolbox>,<host>'. Refused before
+                 anything is read ('lib/hosts_word.py with_reports'):
+                 no hosts file, no host that answers by a report, no
+                 directory, a report of no host of the file -- and such
+                 hosts without '--reports'.
 
     hwut.accept  (accept.py, accept_first.py, accept_adapt.py,
                   _accept_common.py)

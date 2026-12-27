@@ -1,12 +1,15 @@
   read: engine/platforms/__init__.py
   read: engine/platforms/daemon_cache.py
   read: engine/platforms/daemon_talk.py
+  read: engine/platforms/github_action.py
   read: engine/platforms/host.py
   read: engine/platforms/identity.py
   read: engine/platforms/launched_tool.py
   read: engine/platforms/link.py
   read: engine/platforms/local_host.py
   read: engine/platforms/platform.py
+  read: engine/platforms/report.py
+  read: engine/platforms/reported_host.py
   read: engine/platforms/ssh.py
   planted, named: planted.py:2: hwut.services.lib
   planted, named: planted.py:3: hwut.services

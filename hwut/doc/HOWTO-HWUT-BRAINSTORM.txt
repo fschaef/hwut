@@ -1180,3 +1180,30 @@ the run says would have passed a change of when hwut asks whom, either way.
 at each launch, 12.3 s with a podman that takes 0.44 s per call. Asked where a
 case ends red, a green run pays nothing, and the answer comes where it is
 needed: is the failure the test's, the tool's, or the holder's.
+
+WHAT IS READ SIDE BY SIDE IS SAID IN NO ORDER -- AND THE PLAIN FLOW CANNOT BE
+SORTED. Measured 2026-12-26 ('services/TEST/test-reports.py', spec/63
+S-5b3): a run that reads the reports of three hosts hands their cases on as
+each part reads them. The 'END' lines of '--plain' elide a test name that
+repeats ("END   :   y"), so a sorted flow says nothing. The page takes the
+cases from '--events <file>' -- one line per case, whole -- and sorts those;
+of the flow it keeps RESULTS and the NOTEs.
+  AND THE VERSION OF hwut IS A FACT OF THE DAY: "its report is of hwut 1.9.9,
+this is 2.0.0a3" stood in the first recording. The page puts '<this hwut>'
+for what 'identity()' answers.
+  A PAGE THAT ASKS THE STRUCTURE IS A REVIEW THAT RUNS. 'test-hosts.py kinds'
+asks that every kind of host answers all six questions of 'Link'. The new
+kind was written beside the base and answered none: the page was red before
+any reader saw the code, and the kind now answers the six from its report --
+as the spec's own table had said.
+  A NEW OPTION MOVES EVERY GOOD THAT QUOTES THE USAGE. '--reports' put one
+word at the end of the usage of 'hwut.run'. The page of the faces
+('test-cmdline.py faces') was re-recorded; four GOODs in two directories
+that show a refusal WITH the usage beneath it were not, nor the help page of
+'hwut.plan'. The first census named all five. The search that finds them
+before: the LAST LINE of the usage as it stood, in every GOOD
+("git grep -l -e '\[--abort-on-first-fail\]$' -- '*GOOD/*'").
+  A HELPER BESIDE THE PAGES IS A WALLFLOWER until it is declared:
+'services/TEST/spread.py' holds the project that two pages build. The run
+closed with one wallflower more; 'hwut.config.ignore spread.py --dont-ask'
+in that directory is the answer, and it writes 'hwut.conf'.

@@ -2,9 +2,15 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 29  (2026-12-26; read against dd7ecfe6). BUILT: S-0a to S-1g, S-3b,
-         S-4a, S-5a, S-5b0, all in main; S-5b1, S-5b2.
-         The demonstration 'protocol slow' (D-62). S-3c0, S-3c (D-61).
+VERSION: 30  (2026-12-26; read against d82eab1e). BUILT: S-0a to S-1g, S-3b,
+         S-3c0, S-3c (D-61), S-4a, S-5a to S-5b2, the demonstration 'protocol
+         slow' (D-62), all in main; S-5b3.
+         Version 30: the rulings of 2026-12-26, 21:00 (o-20: one toolbox
+         serves a case; E-42 not ruled as built, nothing further on it; E-45
+         stands). S-5b3 as it is built ("go", 22:03): the kind
+         'github.action', 'hwut.run --reports', a case that several hosts
+         report. E-47 to E-57; [D-64], the wording of the refusal of o-20,
+         PROPOSED.
          Version 29: S-3c0 and S-3c as they are built: 'orchestrate._run' is
          the class CTreeRun, nothing above 12 in it; no probe at the launch,
          the error checker asks where a case ends red. E-40 to E-46.
@@ -961,8 +967,8 @@ THE TWO CUTS OF S-4
 ______________________________________________________________________________
 
 15 THE KINDS OF A HOST               (S-5a, S-5b; intend/78; H-44 to H-46)
-   S-5a IS BUILT (2026-12-26). S-5b to S-5d: PROPOSED. Nothing of them is
-   built, and nothing is before Frank-Rene's "go".
+   S-5a AND S-5b0 TO S-5b3 ARE BUILT (2026-12-26). S-5c, S-5d: PROPOSED;
+   nothing of them is built before Frank-Rene's "go".
 
     hosts { r1       { kind: "github.action" }
             pc-lab3  { root: "/srv/work/shop" } }         # no kind: ssh
@@ -1313,8 +1319,9 @@ THE CUTS
   S-5b2  BUILT 2026-12-26. 'hwut.run.remote_agent': the report as a file.
          Outside: the face. Mergeable alone: nothing reads a report yet
          (S-5b3). Needs: S-5b0.
-  S-5b3  'github.action' and 'hwut.run --reports'; 'report()', 'ordered()',
-         'live_f' in 'Link'. Outside: the kind, the option. Needs: S-5b2.
+  S-5b3  BUILT 2026-12-26. 'github.action' and 'hwut.run --reports';
+         'live_f' in 'Link' (E-47). Outside: the kind, the option. Needs:
+         S-5b2.
   S-5c   the workflow of the census; its first run, a finding in itself. Needs:
          S-5b3. THE GATE AS IT STANDS: nothing of intend/75 step 2 is needed.
   S-5d   the first free host in list order, with a wire: S-5 as it stood.
@@ -1440,6 +1447,107 @@ IDS     HWUT-2497 'services.plan.shares_written', HWUT-2496
         'services.run.remote_agent_reports', HWUT-2498
         'services.run.remote_agent_refused': given by 'hwurq.sync' on dd7ecfe6.
 
+HOW S-5b3 WAS BUILT, WHERE THE TEXT ABOVE LEFT IT OPEN  (Claude)
+
+  E-47  'Link' ASKS SIX THINGS, AS BEFORE; 'ordered()' and 'report()' of the
+        table above are no functions of it. On a wire they are what
+        'DaemonTalk.run_part' does, and that does not change (D-37). Without
+        a wire the order is the share, a file that 'hwut.plan --shares'
+        wrote, and the report is read. ONE WORD TELLS THE TWO SORTS APART,
+        'live_f'. 'ReportLink' ('platforms/report.py') answers the six from
+        the report, as the table says; 'GithubAction' is it with its word
+        and its key 'runner'.
+  E-48  TWO WALK A HOST: 'Host' one with a wire, 'ReportedHost' one that
+        answers by a report -- the same steps, the same names of failure;
+        'CHostPart' asks either and does not know which. 'Host',
+        'DaemonTalk' and the daemon did not change.
+  E-49  A KIND THAT ANSWERS BY A REPORT TAKES 'kind' AND ITS OWN KEYS, no
+        'root', 'jobs' or step: nothing of it is started from here, and a
+        key that does nothing is refused. A LIST OF ONE TOOLBOX HOLDS ONE
+        SORT OF HOST: a host that answers by a report beside one that is
+        reached from here -- 'local' among them -- is refused, in the hosts
+        file. Not in D-41 or D-55; without it one case would have two
+        possible ways home.
+  E-50  WHO HAS WHICH CASES: hosts that answer by a report have THE SHARES OF
+        THE CUT, each its own -- what 'hwut.plan --shares' wrote is what
+        this run expects. Of a toolbox with a wire the first host has all,
+        as before (D-31). A host without a case and without a report is no
+        part of the run; one without a case whose report stands is read.
+  E-51  '--reports' IS CARRIED BY THE HOSTS FILE AS IT IS READ
+        ('CHosts.reports'), not by the wish: 'services/run.py _main' (C901:
+        31) is not touched. The refusals are 'hosts_word.with_reports'. ONE
+        MORE THAN D-55 NAMED: hosts that answer by a report, and no
+        '--reports' -- "REFUSED: 'r1', 'r2' of 'ci.conf' answer by a report
+        => --reports=<directory>, ...". The daemon of a host with a wire is
+        not told '--reports'.
+  E-52  A CASE THAT A REPORT SPEAKS OF IS BOOKED ONCE, WHEN THE RUN HAS ENDED
+        ('CTreeRun._reports_booked'), as the fold of all that was said of
+        it. A record of this host or of a wire for such a case is not
+        booked alone: it goes into the fold. Why at the end: a line booked
+        twice in one run with two verdicts reads as an unreliable case.
+        'report_fold.py' holds the rule and nothing else.
+  E-53  WHAT THE RUN SHOWS (not in D-55 to D-60). MEASURED before: a case
+        that r1 reported red and r2 green was shown twice, the second time
+        as "SKIP ... [OK]", and RESULTS said "9 ok, 0 fail" over a book
+        that said false. Now the run shows ONE host's events of a case:
+        those of the record that is booked. A case that the run runs itself
+        is shown as it runs; no report's events of it. Where it was green
+        as it ran and a report has it red, the book says false, and the run
+        says "NOTE: 'test-g.sh' in 'four/TEST' was ok as this run ran it
+        and failed on host 'r1': booked as failed." and ends with exit 1.
+        RESULTS counts that case as ok all the same: the NOTE is what says
+        it.
+  E-54  THE NUMBER IN A HOST'S NOTE, "n case(s) skipped, not booked", counts
+        the cases of its share that NO host reported. MEASURED: r1 never
+        reports, r2 reports the share of r1 too -- "0 case(s) skipped", all
+        four booked from r2 (D-57), exit 4 all the same: a runner did not
+        report.
+  E-55  A RECORD OF A DIRECTORY THAT THE RUN DOES NOT HOLD IS SAID: "its
+        record of 'x' is of 'one/TEST', no directory of this run; not
+        booked => run where its share was cut". Before, such a record was
+        dropped without a word ('CHostPart._booked').
+  E-56  THE WORDS OF A REPORT STAND IN ONE PLACE, 'platforms/report.py'
+        (the suffix, 'report.head', 'plan.done', the keys of the head);
+        'hwut.run.remote_agent' writes with them.
+  E-57  IN A REPORT THAT WAS CUT, A CASE IS REPORTED WHERE ITS END STANDS
+        (not in D-59: "what it holds whole is booked"). A run writes of a
+        case that it began, its record, that it ended. MEASURED before: a
+        report cut behind the record of a red case -- the line was booked
+        false, the run showed no failure, RESULTS said "9 ok, 0 fail". Now
+        such a record is not taken ('report._ended_tuple'): the case counts
+        among the "skipped, not booked" of its host. A whole report is
+        taken as it stands. A wire did not change.
+  MEASURED, on the project of 'services/TEST/test-reports.py' (lab on r1, r2;
+        rig on r3, r4; ten cases, one of them this host's):
+          all report            10 shown, 10 booked, 'env' lab,r1 / lab,r2 /
+                                rig,r3 / local,local; exit 0; no 'BOOK/'
+                                before the run that books
+          one red at r1         FAIL here, 'false', exit 1
+          r3 never reported     NOT AVAILABLE, 1 skipped, 9 booked, exit 4
+          another hwut, another revision, records of another form
+                                NOT PROVIDED, nothing of it booked
+          of another host; no report at all      NOT AVAILABLE
+          cut behind its 2nd case        NOT FUNCTIONAL, 2 booked, 2
+                                skipped; 8 shown, 8 booked
+          cut behind a red record, before its end     that case skipped;
+                                9 shown, 9 booked, none false
+          r2 reports r1's share too: all true     'lab,r1+lab,r2'
+              red at r1, green at r2              false, 'lab,r1+lab,r2'
+              green at r1, red at r2              false, 'lab,r2+lab,r1'
+          r1 reports this host's case too         'local,r1+local,local'
+        The fold asked directly ('test-report_fold.py'): 'build-failed' at
+        r2 is louder than 'not-equivalent-with-nominal' at r1; a further
+        file red at r2 alone is red, with r2's findings.
+  NOT DONE: the workflow (S-5c). 'jobs' of a runner: the workflow says it to
+        the agent. RESULTS in the case of E-53.
+  NOT MEASURED: a runner of a CI; a report that another machine wrote --
+        every report of the pages is written on this one.
+IDS     HWUT-2502 'engine.orchestrator.exploration.host_answers_by_report',
+        HWUT-2503 'engine.orchestrator.run.reported_more_than_once',
+        HWUT-2504 'services.run.report_not_taken', HWUT-2505
+        'services.run.reports_collected', HWUT-2506
+        'services.run.reports_refused': given by 'hwurq.sync' on 84885a9c.
+
 ______________________________________________________________________________
 
 16 MOCKS MAY STAY, WRAPPERS GO                      (H-47; intend/78 K-5, o-8)
@@ -1534,9 +1642,17 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN: o-20, below. Two decisions that came out of the last open items, TO
-STRIKE: D-61 (built), D-62 (built). [D-63] D-62 IS A BUNDLE OF ITS OWN, on
-the bundle of S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
+OPEN: NOTHING. TO STRIKE: [D-64], the wording of a refusal, at the end.
+D-61 and D-62 are built. [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle of
+S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
+RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
+  E-42 (the other tools of the run are asked, to tell a tool that lacks from
+       a holder that is gone) IS NOT RULED AS BUILT. It goes into an intend
+       on the modes of failure, with the essay 'claude/ESSAY-to-dev-team-
+       modes-of-failure-2026-12-26.md' as its base. NOTHING FURTHER IS BUILT
+       ON IT until that intend is ruled. It stands in main as it was built.
+  E-45 ('hwut.play' and 'hwut.tools.probe' ask before, a run does not):
+       STANDS.
 
   [D-61] NO PROBE AT THE LAUNCH; THE PROBE IS THE ERROR CHECKER'S   (was o-15)
     Frank-Rene, 2026-12-26, 12:45: "do not probe at all before launch, let the
@@ -1697,26 +1813,34 @@ the bundle of S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
   ID    HWUT-2500 'services.lib.support.demo_service_waits_for_reader', given
         by 'hwurq.sync' on dd7ecfe6 with the bundle of S-5b1/S-5b2 applied.
 
-  o-20  A CASE OF TWO TOOLBOXES, AND A HOST THAT IS NOT THE FIRST OF BOTH LISTS
-    THE CASE (measured, the project of 'test-shares.py' with one test more):
-        toolboxes { lab: [ "r1", "r3" ], rig: [ "r3", "r4" ] }
-        five/TEST/test-i.sh needs 'far' (of lab) and 'deep' (of rig)
-      r3 stands in both lists. 'hwut.plan --shares' says:
-        none.txt:  # toolbox 'lab' is on 'r1', 'rig' is on 'r3'; no host has both
-                   five/TEST/test-i.sh
-      With 'lab: [ "r3", "r1" ]' the case goes to r3.
-    WHY: where a case runs (section 14) asks THE FIRST host of each list
-      (D-31: the others are "not used yet"), and says NO_COMMON_HOST before
-      the cut is asked. The cut itself would place it: 'test-share.py hosts'
-      sends such a case to the host that both lists name.
-    ASKED OF Frank-Rene:
-      (a) the place of a case takes THE FIRST HOST THAT EVERY LIST NAMES, in
-          the order of the first list; a wire run sends the case there too.
-          Buys: the reason is true, the case runs. Costs: section 14 moves,
-          for runs with a wire as well; it is half of S-5d.     <- recommended
-      (b) it stays, until S-5d; the reason says what is ("no host is the
-          first of both lists => put 'r3' first"). Buys: nothing moves but a
-          text. Costs: a hosts file must be ordered by hand.
+  o-20  RULED 2026-12-26, 21:00 (Frank-Rene): NEITHER (a) NOR (b). "A case
+    must be servable by ONE toolbox. A case that needs tools of two is a
+    fault of the configuration and is said as that."
+    (It was: a case that needs a tool of 'lab' and one of 'rig', where 'lab'
+    is on r1, r3 and 'rig' on r3, r4 -- to which host does it go? There is no
+    such case.)
+    MEASURED on 84885a9c, hwut's own tree, 3209 cases: 1410 take their tools
+      from 'linux' alone, 36 from 'local' alone, 1763 need none. None takes
+      tools from two toolboxes: the ruling costs hwut's own census nothing.
+    [D-64] THE WORDING OF THE REFUSAL, PROPOSED. Not built: it takes back the
+      third rule of section 14 ("where no toolbox has all tools of a case,
+      the one that has the most serves those, the rest comes from the
+      others"), and that waits for a word.
+        REFUSED: 'five/TEST/test-i.sh' needs 'far', 'deep'; no toolbox has
+                 both: 'lab' lacks 'deep', 'rig' lacks 'far' => one toolbox
+                 for all tools of a case: 'toolboxes { }' of
+                 'HWUT_ROOT/setup.conf'.
+      - ONE LINE PER CASE; the first three, then "(+n more)".
+      - BEFORE ANYTHING RUNS, exit 2, nothing booked: by 'hwut.run',
+        'hwut.plan' and 'hwut.play' alike. It is the configuration's, and
+        attributed to no test.
+      - Every toolbox that holds one of the tools is named with what it
+        lacks; one that holds none of them is not named.
+      - WHAT GOES WITH IT: 'NO_COMMON_HOST' (a case of two toolboxes on two
+        hosts) cannot be any more; the cut asks one list per case.
+      - NOT TOUCHED, and of the same class by the essay: a tool that NO
+        toolbox promises is said per case today ("NOTE: no toolbox promises
+        'lost'; 1 case(s) skipped, not booked", exit 4, the rest runs).
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

@@ -18,16 +18,24 @@ PURPOSE: THE KIND OF A HOST (intend/78 K-1, K-3; spec/63 section 15): how hwut
         sent(), removed()    a file brought there; a directory taken away
         daemon_argv()    how the daemon there is started from here
 
-    ssh.py   Ssh         a machine that runs already: 'ssh' and 'scp'
+        live_f           True: a wire leads there, the host is started and
+                         walked through its steps from here ('host.py').
+                         False: it answers by a REPORT, a file; nothing of
+                         it is started, and the methods above are not asked
+
+    ssh.py            Ssh            a machine that runs already: 'ssh', 'scp'
+    github_action.py  GithubAction   a job of a workflow: it answers by a
+                                     report
 
 EVERY 'fault_of_...' ANSWERS None WHERE ALL IS WELL, and else one line: what
 is missing, for the NOTE of the run.
 
-A KIND WITHOUT A WIRE (a job of a CI) is not walked through its steps from a
-desk: its share travels there as a file, and what it has to say comes back as
-one, its REPORT. NO HOST WRITES A VERDICT, of whatever kind: the run that
-hands out the cases books what is reported (ruled 2026-12-26). That half comes
-with spec/63 S-5b; nothing here knows of it yet.
+A KIND WITHOUT A WIRE is not walked through its steps from a desk: its share
+travels there as a file ('hwut.plan --shares'), and what it has to say comes
+back as one, its REPORT ('report.py'). The run that books asks the report
+what it would have asked the host ('reported_host.py'). NO HOST WRITES A
+VERDICT, of whatever kind: the run that hands out the cases books what is
+reported (ruled 2026-12-26).
 ______________________________________________________________________________
 """
 
@@ -37,6 +45,7 @@ class Link:
     where the project stands there."""
     KIND      = None
     KEY_TUPLE = ()
+    live_f    = True
 
     def __init__(self, host, root):
         self.name = host.name
