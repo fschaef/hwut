@@ -33,6 +33,11 @@
 #                  of the namespace ('min > 5') is REFUSED where the
 #                  header is read; it used to be filed under no
 #                  variable and never checked.
+#                  REFUSED BY NAME, NO FAILURE (intend/80 o-9, ruled 2026-12-27; spec/63 D-68):
+#                  '[REFUSED]', the closing REFUSED block, '0 ok, 0 fail,
+#                  1 refused'. MEASURED before (main 1fe08ac7): 'spec
+#                  [FAIL]', "@hwut header does not parse" under HINTS,
+#                  '0 ok, 1 fail'.
 # table-sep        'sep=' of a table is the GOOD file's: an output that
 #                  opens '##! table' with no 'sep', or another one, is
 #                  split by the nominal's.

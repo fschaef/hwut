@@ -91,7 +91,11 @@
 #           alone, exit 0; a name the file does not hold: a NOTE.
 # words     two hosts files; a file with faults; one that does not read; the
 #           file among other words; two hosts for one toolbox: the first, and
-#           the NOTE (D-31); 'platform:' of before, refused.
+#           the NOTE (D-31); 'platform:' of before, refused -- REFUSED
+#           BEFORE ANYTHING RUNS, exit 2, as every 'setup.conf' that does
+#           not read (intend/80 o-9, ruled 2026-12-27; spec/63 D-68).
+#           MEASURED before (main 1fe08ac7): an ERROR line, every case
+#           'spec [FAIL]', '0 ok, 2 fail', exit 1.
 import json
 import os
 import re

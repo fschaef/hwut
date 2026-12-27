@@ -1007,3 +1007,55 @@ pages     NEW   'test-launched-tool.py build-red'; four fault lines in
                 'test-platform-console.py', 'test-toolbox-case.sh'.
 NOT DONE  no page for the walk on a host reached by ssh or by
           'hwut.run.remote_agent'.
+
+==============================================================================
+D-68 (intend/80 F-2)  THE TOKENS MOVED
+      (2026-12-27; spec/63 D-68, E-79 to E-90, o-21)
+==============================================================================
+on main 547d0957 (D-67 is in it). Requirements HWUT-2511
+'services.run.configuration_unread_refused', HWUT-2512
+'services.run.header_unread_is_configuration'; 'provision_unbooked'
+reworded.
+moved     'run/orchestrate.py': 'PROVISION_SET' holds 'test-app-disk-low';
+            'conf_unread_tuple' and its refusal in 'orchestrate()';
+            'CONFIGURATION_SET'; 'unstood_tuple(.., missing_f)';
+            'CDirectoryWork.begin' split to 12 first (E-89), a broken header
+            said 'refused'; '_aborted_by' and the early beginning under
+            '--abort-on-first-fail'.
+          'services/run.py': 'Tally.configuration_n'; 'exit_code_of' ends
+            2 before 4 before 1.
+          'display/failure.py': the three tokens classed; "bench" -> host.
+pages     NEW   'services/TEST/test-configuration-errors.sh' conf,
+                root-conf, header-known, header-new, header-abort;
+                'run/TEST/test-provision-unbooked.py disk-low'.
+          MOVED, the ruling's own (31):
+            a configuration that does not read is REFUSED, exit 2 --
+              run:          test-ssh-host.py words; test-board.py entry
+              exploration:  test-skip-system.sh no-base, plain;
+                            test-start-stated.sh apps-plain
+              services:     test-book-defects-4.sh bubble-fault; -5.sh
+                            conf-unread; -6.sh dir-walked; test-face-
+                            words.sh tiers; test-run-disk.sh local; test-
+                            run-uncapped.sh struck; test-script-helpers.sh
+                            misplaced, string; test-untested.sh apps-
+                            survive, conf-broken, conf-broken-empty, mixed;
+                            test-verify.sh struck
+            a header that does not read is refused by name, exit 2 --
+              run:          test-caps-platform.py general, nested
+              exploration:  test-start-stated.sh header-executable, none
+              services:     test-book-defects.sh constraint-name; -5.sh
+                            header-once; -7.sh module-inherited; -8.sh
+                            blank-name, eq-pattern, exit-status; test-
+                            header-words.sh constraint_refused; test-
+                            report.sh run_agrees
+            the table --
+              display:      test-failure.py classes
+          THE FILTER OF 18 OF THEM (8 pages) WAS WIDENED FIRST: it knew
+          ERROR, SKIP, END, RESULTS; 9 showed of the new saying nothing but
+          an exit.
+          'test-book-defects-5.sh header-once' also had one line's blanks
+          refreshed ("1 1 [FAIL]" for "1           1    [FAIL]"): equal
+          under hwut's tolerance before and now, no move.
+NOT DONE  'hwut.report', 'hwut.report.list', 'hwut.play', 'hwut.accept',
+          'hwut.plan' beside a broken header: as before (spec/63 D-68).
+          o-21: item 7 of the go waits for where the table stands.

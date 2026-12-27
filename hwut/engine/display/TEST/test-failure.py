@@ -28,12 +28,17 @@ THE FAILURE TABLE (display D-34), 'engine/display/failure.py'.
                'E_Failure' has its brief line and its Failure; the
                table is frozen.
     classes    WHOSE FAILURE IT IS (D-49, intend/80): every token has one
-               class -- the test's, the bench's ('provision'), the
+               class -- the test's, the host's ('provision'), the
                configuration's --, shown whole. The tokens of the class
                'provision' are exactly the ones the run never books
-               ('PROVISION_SET' of 'orchestrator/run/orchestrate.py'): two
-               places, held to one another here until the run reads the
-               table.
+               ('PROVISION_SET' of 'orchestrator/run/orchestrate.py'), those
+               of the class 'configuration' the ones it refuses
+               ('CONFIGURATION_SET'): two places, held to one another here
+               until the run reads the table.
+               MOVED 2026-12-27 (intend/80 F-2, spec/63 D-68): 'test-app-
+               disk-low' is the host's (o-6); 'conf-broken' and
+               'spec-broken' are the configuration's (o-9). Before: test
+               60, provision 3, configuration 0.
 ______________________________________________________________________________
 """
 import sys
@@ -130,7 +135,8 @@ def test_total():
 
 
 def test_classes():
-    from hwut.engine.orchestrator.run.orchestrate import PROVISION_SET
+    from hwut.engine.orchestrator.run.orchestrate import (PROVISION_SET,
+                                                          CONFIGURATION_SET)
     for failure_class in E_FailureClass:
         token_list = sorted(token_set_of(failure_class))
         print("%s: %i" % (failure_class.value, len(token_list)))
@@ -144,6 +150,8 @@ def test_classes():
          "every failure has exactly one class"),
         (token_set_of(E_FailureClass.PROVISION) == set(PROVISION_SET),
          "the class 'provision' is what the run never books"),
+        (token_set_of(E_FailureClass.CONFIGURATION) == set(CONFIGURATION_SET),
+         "the class 'configuration' is what the run refuses"),
         (class_of("ok") is None and class_of(None) is None,
          "no failure, no class"),
         (class_of("a-token-of-tomorrow") is E_FailureClass.TEST,

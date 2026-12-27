@@ -14,10 +14,8 @@ $ hwut.run hosts.conf   [exit 0]
     END   test-b.sh .................................................... [OK]
     RESULTS: 2 ok, 0 fail, <t>
     NOTE  toolbox 'lab' on 'pc-lab3'; 'local' not used yet (intend/63 S-5)
-$ hwut.run    [exit 1]
-    SKIP  test-a.sh ............................................. spec [FAIL]
-    SKIP  test-b.sh ............................................. spec [FAIL]
-    RESULTS: 0 ok, 2 fail, <t>
-    ERROR HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'lab': a host stands in the hosts file now => hosts { pc-lab3 { user: "ci", root: "work" } }, toolboxes { <name>: [ "pc-lab3" ] }; hwut.run <file>
+$ hwut.run    [exit 2]
+    REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'lab': a host stands in the hosts file now => hosts { pc-lab3 { user: "ci", root: "work" } }, toolboxes { <name>: [ "pc-lab3" ] }; hwut.run <file>
+             => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
 SUCCESS: a host's part runs there and is booked here.
 <hwut-end>

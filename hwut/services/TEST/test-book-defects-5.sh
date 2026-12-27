@@ -29,6 +29,17 @@
 #                 header; mended, it is green against its old GOOD.
 #                 MEASURED before: 'spec [FAIL]' and 'no-app [FAIL]' ("in
 #                 book, no such test"), RESULTS '1 fail' beside two lines.
+#                 TAKEN BACK FOR THE RUN (intend/80 o-9, ruled 2026-12-27,
+#                 08:00: "a spec broken means, that a test app is ... not
+#                 existing." "if test existed before => all test runs
+#                 missing error"; spec/63 D-68): the header is an error of
+#                 the configuration -- the test refused by name, no
+#                 failure --, and what the book holds of it is MISSING,
+#                 'no-app [FAIL]'; '1 fail, 1 refused'. 'hwut.report' and
+#                 'hwut.report.list' say 'spec [FAIL]' as D-63 had it: not
+#                 built for them. MEASURED before (main 1fe08ac7): the
+#                 run said 'spec [FAIL]', "@hwut header does not parse",
+#                 '0 ok, 1 fail'.
 # pipe-quiet      D-64: 'hwut.pype ... | head -1' ends quietly, exit 141,
 #                 for a script, a system, and '--draw --svg'. MEASURED
 #                 before: 'pype: [Errno 32] Broken pipe', exit 1.
@@ -102,6 +113,13 @@
 #                 refuse, exit 1. MEASURED before: 'caps' at the root of
 #                 'HWUT_ROOT/setup.conf' -- play recorded under the default cap
 #                 and said nothing, accept blessed, the run said '1 ok'.
+#                 THE RUN REFUSES NOW, BEFORE ANYTHING RUNS, exit 2 (intend/80
+#                 o-9, ruled 2026-12-27, "a"; spec/63 D-68): each fault
+#                 with its file, no case counted, the sibling directory
+#                 not run either. 'hwut.report.list', 'hwut.play' and
+#                 'hwut.accept' say what they said. MEASURED before (main
+#                 1fe08ac7): the ERROR line, 'spec [FAIL]' for each case
+#                 under the file, the sibling's cases '[OK]', exit 1.
 # unit-algebra    ND12, E-191 (ruled 2026-10-25, (a)): a unit-less number in
 #                 a law fails where it meets a quantity ('t > 0' over
 #                 -5 degC: "write its unit"); an absolute temperature in
@@ -181,7 +199,7 @@ case "$1" in
         "$BIN/hwut.accept" --whole > /dev/null 2>&1
         sed -i 's/choices: \["x"\]/choices: ["x"/' test-h.sh
         echo "== the header no longer parses"
-        "$BIN/hwut.run" --plain 2>&1 | grep -E "FAIL\]|header|BOOK|no such|^RESULTS" | shown
+        "$BIN/hwut.run" --plain 2>&1 | grep -E "FAIL\]|REFUSED\]|header|BOOK|no such|^RESULTS" | shown
         echo "== hwut.report --fail"
         "$BIN/hwut.report" --fail 2>&1 | grep -E "FAIL\]|no such|^RESULTS"
         echo "== hwut.report.list --fail"
@@ -370,7 +388,7 @@ PY
             #  subject (O-30). MEASURED 2026-12-07: without it the END
             #  line read 'x' in one pass and 'y' in the next.
             "$BIN/hwut.run" --plain --deterministic > o.txt 2>&1; echo "exit $?"
-            grep -E "^ERROR|FAIL\]|^END|configuration does not read|^RESULTS" o.txt \
+            grep -E "^ERROR|^REFUSED|^ {9}(CONFIGURATION:|=> )|FAIL\]|^END|configuration does not read|^RESULTS" o.txt \
                 | grep -v "^ *[|+']" | shown
             echo "== hwut.report.list --fail"; "$BIN/hwut.report.list" --fail
             echo "== hwut.play a/TEST"

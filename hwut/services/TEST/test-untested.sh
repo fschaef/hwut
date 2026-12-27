@@ -25,6 +25,15 @@
 #                   no HINT, a test stands.
 # mixed             three directories -- broken, empty, good: a HINT each
 #                   for the first two; RESULTS '1 ok, 0 fail'; exit 1.
+#
+# A 'hwut.conf' THAT DOES NOT READ IS REFUSED BEFORE ANYTHING RUNS, exit 2
+# (intend/80 o-9, ruled 2026-12-27, "a"; spec/63 D-68): 'conf-broken',
+# 'conf-broken-empty', 'apps-survive' and 'mixed' end there -- no HINT, no
+# case counted, the good directory of 'mixed' not run. MEASURED before
+# (main 1fe08ac7): the HINT "hwut.conf does not read (E-190) => <fault>",
+# the directory '[FAIL] 0/0'; 'apps-survive': "its configuration does not
+# read", '0 ok, 1 fail'; 'mixed': the good directory ran, '1 ok, 0 fail';
+# exit 1 each.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -49,7 +58,7 @@ broken_conf() {         # <dir>: a conf that does not read
     printf 'hwut {\n    caps { timeout_sek: 1 }\n}\n' > "$1/hwut.conf"
 }
 in_test() {             # <dir>: run there, the tail and the status
-    (cd "$1" && $RUN 2>&1 | shown | sed -n '/^=====/,$p'
+    (cd "$1" && $RUN 2>&1 | shown | sed -n '/^=====\|^REFUSED/,$p'
      echo "STATUS: ${PIPESTATUS[0]}")
 }
 

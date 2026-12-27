@@ -51,6 +51,7 @@ from ..plan.bubble                 import (NOT_RUN, RUN, case_candidate_set,
                                            decision_tuple)
 from ..plan.toolbox                import defined_of
 from ..exploration.tree_explorer   import root_conf_directory
+from ..exploration.explorer        import conf_fault_f
 from ..plan.place                  import CNoPlaceText
 from .case_place                   import (CCasePlaces, lacking_text,
                                            place_faults_grouped,
@@ -115,7 +116,28 @@ PROVISION_SET = {
     #  skipped" -- on every platform alike (run O-55).
     "tool-not-provided":     ("NOT PROVIDED",
                               "a tool that is not to be had"),
+    #  ruled 2026-12-27, 07:30 (intend/80 o-6): the free space fell below
+    #  the floor WHILE the case ran -- "the reason may be anything ... a
+    #  failure of the host to fulfill its responsibility to provide the
+    #  toolbox". A case that exceeds its OWN cap stays the test's
+    #  ('test-app-disk-exceeded').
+    "test-app-disk-low":     ("NOT PROVIDED",
+                              "the disk fell below its floor under a case"),
 }
+
+
+#  WHAT IS AN ERROR OF THE CONFIGURATION, never a failure of a test and
+#  never booked (intend/80 o-9, ruled 2026-12-27): the run ends 2.
+#      conf-broken   a 'hwut.conf' or 'HWUT_ROOT/setup.conf' does not read:
+#                    REFUSED before anything runs ('conf_unread_tuple')
+#      spec-broken   a test's own header does not parse: that test is
+#                    refused by name, the run goes on
+#  'engine/display/failure.py' holds the same two as its class
+#  'configuration'; 'test-failure.py classes' holds the one to the other
+#  (this module may not import 'display': 'adm/LAYERING.txt').
+CONF_BROKEN       = "conf-broken"
+SPEC_BROKEN       = "spec-broken"
+CONFIGURATION_SET = frozenset((CONF_BROKEN, SPEC_BROKEN))
 
 
 #  WHERE A RECORD GOES INSTEAD OF THE BOOK: None books here; a remote
@@ -194,6 +216,7 @@ class CDirectoryWork:
         self.lenient_set   = frozenset()
         #  set by the tree scheduler: the run ended at its first failure
         self.abort_f       = False
+        self.configuration_tuple = ()   # tests whose header does not parse
         #  set by the tree scheduler: what the reports of other hosts say,
         #  by case (a CReportFold); None: the run reads no reports
         self.fold          = None
@@ -242,6 +265,17 @@ class CDirectoryWork:
         """
         self.emit    = emit
         self.begun_f = True
+        unstood = self._entry_said(emit)
+        self.before_tuple = self._before_of(unstood)
+        self._refused_said(emit)
+        self._terminal_said(emit)
+        self._dispatcher_made(emit)
+
+    def _entry_said(self, emit):
+        """RETURN: tuple, the directory's unstood cases that the run counts
+        ('selected_unstood'). The directory's faults, the book's orphans
+        that the run did not select, what is not run on this system and
+        the reports of its determination went out by 'emit'."""
         entry     = self.entry
         directory = entry.directory
         #  A SPECIFICATION THAT DOES NOT PARSE IS A FAILING TEST, not
@@ -277,6 +311,22 @@ class CDirectoryWork:
             #  selection is not empty, but fail is true").
             if str(report) == EMPTY_SELECTION_STR and unstood: continue
             emit("report", directory=directory, text=str(report))
+        return unstood
+
+    def _before_of(self, unstood):
+        """RETURN: tuple, what of the directory is terminal before anything
+        runs: [0] 'unstood', [1] the cases without a GOOD file, [2] name ->
+        reason of those under a cap nobody can watch here, [3] those whose
+        GOOD is unaccepted, [4] name -> reason of those whose toolbox lacks
+        a tool.
+
+        A TEST WHOSE HEADER DOES NOT PARSE IS NO CASE (intend/80 o-9, ruled
+        2026-12-27): it is taken out of 'unstood' into
+        'self.configuration_tuple' -- refused, not failed."""
+        entry = self.entry
+        self.configuration_tuple = tuple(
+            name for name, verdict in unstood if verdict == SPEC_BROKEN)
+        unstood = tuple(pair for pair in unstood if pair[1] != SPEC_BROKEN)
         #  NOT RUN, AND SAID SO (E-41): exploration's refusals, one
         #  event each, collected by the display into the closing REFUSED
         #  block. None is a node of the plan and none is counted.
@@ -294,10 +344,27 @@ class CDirectoryWork:
         #  skipped, never booked, the NOTE naming the reason.
         absent_db = {name: reason for name, reason in entry.refused_tuple
                      if isinstance(reason, CNoPlaceText)}
+        return (unstood, no_good_tuple, uncapped_db, unaccepted_tuple,
+                absent_db)
+
+    def _refused_said(self, emit):
+        """RETURN: None. What is not run and not counted went out by 'emit':
+        exploration's refusals, the silent candidates, a directory without
+        a test; then 'dir-begun' with the count of its tasks."""
+        entry     = self.entry
+        directory = entry.directory
+        unstood, no_good_tuple, uncapped_db, unaccepted_tuple, absent_db \
+            = self.before_tuple
         for name, reason in entry.refused_tuple:
             if name in no_good_tuple or name in unaccepted_tuple \
                or name in uncapped_db or name in absent_db: continue
             emit("refused", directory=directory, task=name, text=reason)
+        #  AN ERROR OF THE CONFIGURATION, NOT A FAILURE OF A TEST: refused
+        #  by name, the ERROR above says file and line, the run goes on
+        #  and ends 2 ('services/run.py exit_code_of').
+        for name in self.configuration_tuple:
+            emit("refused", directory=directory, task=name,
+                 text=SPEC_UNREAD_REASON)
         #  SILENT, NOT REFUSED (X-SILENT): a candidate carrying no
         #  'hwut { }' and named under no 'apps'. Ordinary -- a helper,
         #  a log -- so it is no fault and no refusal; the display says
@@ -314,6 +381,14 @@ class CDirectoryWork:
              task_n=len(entry.plan) + len(unstood) + len(no_good_tuple)
                     + len(unaccepted_tuple) + len(uncapped_db)
                     + len(absent_db))
+
+    def _terminal_said(self, emit):
+        """RETURN: None. A 'run-ended' went out by 'emit' for every case of
+        the directory that is terminal before anything runs."""
+        entry     = self.entry
+        directory = entry.directory
+        unstood, no_good_tuple, uncapped_db, unaccepted_tuple, absent_db \
+            = self.before_tuple
         #  THE BOOK DOCUMENTS WHAT TESTS EXIST, and a test it records
         #  that no longer stands is a FAILING TEST, not a silence: the
         #  documentation and the tree disagree, and only a person can
@@ -351,8 +426,13 @@ class CDirectoryWork:
                  task_kind=node.kind.name, good=False,
                  verdict="misdep")
 
-        self.before_tuple = (unstood, no_good_tuple, uncapped_db,
-                             unaccepted_tuple, absent_db)
+    def _dispatcher_made(self, emit):
+        """RETURN: None. The dispatcher of the directory stands, its
+        bookkeeper's lock held.
+
+        Raises what the dispatcher's construction raises (a held lock)."""
+        entry     = self.entry
+        directory = entry.directory
         path  = os.path.normpath(os.path.join(self.root, directory))
         maker = getattr(self.dispatcher_factory, "bookkeeper_of", None)
         if maker is None:
@@ -781,6 +861,8 @@ class CTreeRun:
         #  ruled 2026-12-16; run O-70): the task that failed, and the
         #  cases stopped or never started since.
         self.abort_db     = {"by": None, "skip_n": 0}
+        #  a broken header met before the scheduler stood ('_aborted_by')
+        self.abort_pending = None
         #  cases that this run ran green and a report has red: booked red
         self.surprise_n   = 0
 
@@ -806,10 +888,18 @@ class CTreeRun:
         #  A DIRECTORY WITH NOTHING TO RUN (every case refused, [MISDEP],
         #  an empty selection) reports before the first task starts, in
         #  the tree's order (spec/49 C-12).
+        #  UNDER '--abort-on-first-fail' A DIRECTORY THAT HOLDS A TEST WHOSE
+        #  HEADER DOES NOT PARSE BEGINS HERE TOO: the error is known before
+        #  anything runs, and the run ends on it before anything does
+        #  (intend/80 o-9, ruled 2026-12-27, 08:04; '_aborted_by').
         for entry in tree_plan:
             unit = self.unit_db[entry.directory]
-            if unit.runnable_f(): continue
-            if self.begun(unit): await unit.end()
+            runnable_f = unit.runnable_f()
+            if runnable_f and not (owner.abort_on_fail_f
+                                   and broken_app_tuple(entry.app_set,
+                                                        entry.fault_tuple)):
+                continue
+            if self.begun(unit) and not runnable_f: await unit.end()
 
         self.live = CWorkflowScheduler(self.dispatcher_of,
                                        budget   = CBudget(owner.worker_max_n),
@@ -818,6 +908,8 @@ class CTreeRun:
                                        broke    = self.broke,
                                        tool_jobs = tool_jobs_of(
                                            _limit_db(tree_plan), self.plan))
+        if self.abort_pending is not None:
+            self._aborted_by(*self.abort_pending)
         await self.live.run(self.plan)
         await self.settle()
         host_done_list = list(await asyncio.gather(*host_task_list))
@@ -882,6 +974,10 @@ class CTreeRun:
         unit.provision_note = self.provision_note
         try:
             unit.begin(self.emit)
+            #  UNDER '--abort-on-first-fail' A BROKEN HEADER ENDS THE RUN
+            #  WHERE IT IS MET (intend/80 o-9, ruled 2026-12-27, 08:04).
+            for name in unit.configuration_tuple[:1]:
+                self._aborted_by(name, unit.directory, "does not read")
             return True
         except Exception as error:                  # noqa: BLE001
             #  A HELD LOCK, A RAISING FACTORY: the directory is
@@ -935,15 +1031,26 @@ class CTreeRun:
         its first failure: said once, where it happens; what runs is
         told to stop, what waits is withdrawn -- but a platform's
         SHUTDOWN, which still tidies up."""
+        self._aborted_by(node.name(), node.directory, "failed")
+
+    def _aborted_by(self, name, directory, what):
+        """RETURN: None. As 'aborted', for what is called 'name' in
+        'directory' and of which 'what' is said. Before the scheduler
+        stands it is kept in 'self.abort_pending' and said when it does
+        ('run')."""
         if not self.owner.abort_on_fail_f or self.abort_db["by"] is not None:
             return
-        self.abort_db["by"] = node.name()
+        if self.live is None:
+            if self.abort_pending is None:
+                self.abort_pending = (name, directory, what)
+            return
+        self.abort_db["by"] = name
         running_n = self.live.abort(
             keep=lambda target: target.kind is E_TaskKind.SHUTDOWN)
         self.emit("warning",
-                  text="NOTE: '--abort-on-first-fail': '%s' in '%s' failed "
+                  text="NOTE: '--abort-on-first-fail': '%s' in '%s' %s "
                        "-- the run ends here; %s."
-                       % (node.name(), node.directory,
+                       % (name, directory, what,
                           "nothing else was running" if running_n == 0
                           else "trying to stop %i running task(s) and "
                                "their processes" % running_n))
@@ -1412,7 +1519,8 @@ def unaccepted_tuple_of(refused_tuple):
                  if reason == UNACCEPTED_REASON)
 
 
-def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
+def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=(),
+                  missing_f=False):
     """
     RETURN: tuple[(str, str)], one (case name, verdict) for every case a
             directory FAILS BEFORE ANYTHING RUNS -- where a configuration
@@ -1421,6 +1529,13 @@ def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
             could not read ('spec-broken'); then, where the configuration
             reads, the book's tests and choices the directory no longer
             declares ('test-vanished', 'test-choice-vanished').
+
+    'missing_f' True: A TEST WHOSE HEADER DOES NOT PARSE DOES NOT EXIST
+    (intend/80 o-9, ruled 2026-12-27, 08:00: "if test existed before =>
+    all test runs missing error"), so what the book holds of it is said
+    vanished beside its 'spec-broken'. The RUN asks so. False: as D-63
+    had it, one line for one file -- 'hwut.report' and 'hwut.report.list'
+    still ask so (spec/63 D-68, not built for them).
 
     ONE LAW, TWO READERS (services E-128): 'hwut.run' counts these as
     failing cases, and 'hwut.report' reports what the run counts. Neither
@@ -1441,16 +1556,17 @@ def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
         #  fails by name. The book is not judged against a declaration
         #  read under a configuration that does not read.
         later = tuple((name if choice is None else "%s %s" % (name, choice),
-                       "conf-broken")
+                       CONF_BROKEN)
                       for name, app in sorted(app_set.app_db.items())
                       for choice in app.choice_db)
     else:
         later = tuple(pair for pair in vanished_tuple(directory, app_set)
-                      if pair[0].partition(" ")[0] not in broken_set)
+                      if missing_f
+                      or pair[0].partition(" ")[0] not in broken_set)
     #  ONE ORDER ON EVERY PAGE (2026-10-19, "order must be the same"):
     #  by test, then choice -- the order the report and HINTS stand in.
     return tuple(sorted(
-        tuple((name, "spec-broken") for name in broken_tuple) + later,
+        tuple((name, SPEC_BROKEN) for name in broken_tuple) + later,
         key=lambda pair: tuple(pair[0].partition(" ")[::2])))
 
 
@@ -1483,7 +1599,7 @@ def selected_unstood(root, entry):
     unstood = unstood_tuple(os.path.normpath(os.path.join(root,
                                                           entry.directory)),
                             entry.app_set, entry.fault_tuple,
-                            entry.conf_fault_tuple)
+                            entry.conf_fault_tuple, missing_f=True)
     declared = {app.source_file for app in entry.app_set} \
                if entry.app_set is not None else set()
     selected = {node.file for node in entry.plan
@@ -1712,6 +1828,14 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
                                label_view         = label_view,
                                case_gate          = places.gate,
                                case_place         = places.of_directory)
+    #  A CONFIGURATION THAT DOES NOT READ IS REFUSED BEFORE ANYTHING RUNS
+    #  (intend/80 o-9, ruled 2026-12-27, "a"): 'hwut.conf' and
+    #  'HWUT_ROOT/setup.conf' govern MANY cases; none of them is counted
+    #  as failing (services E-190 did), none is run, nothing beside them
+    #  either -- "we should not work on trash".
+    unread_tuple = conf_unread_tuple(tree_plan)
+    if unread_tuple:
+        raise PlatformRefused(("\n" + " " * 9).join(unread_tuple))
     #  A CASE'S CONFIGURATION ERROR, as a directory's: refused before the
     #  run (P-2, P-5, P-8), attributed to no test run (P-4).
     configuration_list = place_faults_grouped(caps_grouped(list(dict.fromkeys(
@@ -1766,6 +1890,49 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
                         for entry in tree_plan for node in entry.plan
                         if node.kind is E_TaskKind.TEST)))
 
+
+
+#  WHY A TEST WHOSE HEADER DOES NOT PARSE IS REFUSED: the heading of its
+#  entry in the closing REFUSED block; the remedy on the line below.
+SPEC_UNREAD_REASON = "%s '@hwut' header does not read -- no test " \
+                     "application => set it right ('hwut.config.show " \
+                     "<file>' reads it back)" % CONFIGURATION_OPENER
+
+
+#  WHAT STANDS UNDER THE FAULTS OF A CONFIGURATION THAT DOES NOT READ.
+CONF_UNREAD_REMEDY = "=> a configuration that does not read governs " \
+                     "nothing: set it right ('hwut.config.show' reads it " \
+                     "back), then call again"
+
+
+def conf_unread_tuple(tree_plan):
+    """
+    RETURN: tuple of str, the refusal of a run whose configuration does not
+            read: one line per fault of a 'hwut.conf' or
+            'HWUT_ROOT/setup.conf' that the walk of 'tree_plan' read --
+            one that governs a directory of it, and one that the descent
+            passed on its way (a directory the wish left out) -- the file
+            as from where the run is called, line, column, what is wrong;
+            each fault once, in the order of the walk -- and the remedy
+            as the last line.
+            Empty, where every configuration reads.
+    """
+    line_db = {}
+    for fault in tree_plan.fault_tuple:
+        if conf_fault_f(fault):
+            line_db.setdefault("%s %s" % (CONFIGURATION_OPENER, fault))
+    for entry in tree_plan:
+        own_set = {id(fault) for fault in entry.fault_tuple}
+        for fault in entry.conf_fault_tuple:
+            #  ITS OWN 'hwut.conf' IS NAMED FROM ITS DIRECTORY, one above
+            #  it from the root: both are said from the root.
+            if id(fault) in own_set:
+                fault = replace(fault, file=os.path.normpath(
+                    os.path.join(entry.directory, fault.file))
+                    .replace(os.sep, "/"))
+            line_db.setdefault("%s %s" % (CONFIGURATION_OPENER, fault))
+    if not line_db: return ()
+    return tuple(line_db) + (CONF_UNREAD_REMEDY,)
 
 
 #  CAPS FOR A TOOLBOX NOBODY DEFINES, as the case gate words it.

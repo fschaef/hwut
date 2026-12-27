@@ -1,0 +1,12 @@
+$ hwut.run
+REFUSED: CONFIGURATION: a/TEST/hwut.conf:3:1: SYNTAX: unterminated object: '}' missing
+         CONFIGURATION: a/TEST/hwut.conf:2:5: VOCABULARY: unknown key 'nonsense_key'
+         => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
+[exit 2]
+$ hwut.plan
+REFUSED: CONFIGURATION: a/TEST/hwut.conf:3:1: SYNTAX: unterminated object: '}' missing
+         CONFIGURATION: a/TEST/hwut.conf:2:5: VOCABULARY: unknown key 'nonsense_key'
+         => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
+[exit 2]
+b/TEST: its verdict line is the one of before
+<hwut-end>

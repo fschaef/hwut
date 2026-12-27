@@ -8,6 +8,7 @@
 #         interpreter { requirements: ["engine.orchestrator.run.provision_unbooked"] }
 #         noxbit      { requirements: ["engine.orchestrator.run.failures_as_verdicts"] }
 #         disk        { requirements: ["engine.orchestrator.run.provision_unbooked"] }
+#         disk-low    { requirements: ["engine.orchestrator.run.provision_unbooked"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
@@ -31,7 +32,7 @@
 # not reachable", exit 4; 'exit: 77' in a choice was refused "77 is
 # reserved".
 #
-# CHOICES: device, meant, interpreter, noxbit, disk;
+# CHOICES: device, meant, interpreter, noxbit, disk, disk-low;
 #
 # device       test-dev.sh, green and booked; then it writes to stderr
 #              and exits 77 on 'local': behaviour -- red, booked false,
@@ -48,6 +49,19 @@
 #              room -- the platform's (ruled 2026-12-09): no line, no row
 #              written, the NOTE 'no room on the disk', exit 4. MEASURED
 #              before (bundle 28): 'disk-short' red, unbooked, exit 1.
+# disk-low     THE FLOOR FALLS UNDER A RUNNING CASE (intend/80 o-6, ruled
+#              2026-12-27: "when a disk freespace is below limit, the
+#              reason may be anything ... a failure of the host to fulfill
+#              its responsibility to provide the toolbox"). test-fill.sh,
+#              green and booked; then the floor stands 200 MB below what
+#              is free, and while the case runs 400 MB are written BESIDE
+#              its directory -- nothing of it is the case's own, its cap
+#              'disk_mb' is not met. The supervisor ends the case: the
+#              HOST's -- 'no-disk [SKIP]', the row of before stays as it
+#              was, the NOTE, exit 4. MEASURED before (main 1fe08ac7):
+#              'no-disk [FAIL]', booked 'false test-app-disk-low'.
+#              THE MARGINS ARE THE PAGE'S: 200 MB to each side of the
+#              floor, against what else writes on the disk meanwhile.
 import os
 import re
 import subprocess
@@ -96,6 +110,7 @@ def run(root):
            or line.startswith("NOTE: "):
             line = re.sub(r", [0-9.]+ \[sec\].*$", "", line)
             line = re.sub(r"free \d+ MB", "free <n> MB", line)
+            line = re.sub(r"floor \d+ MB", "floor <n> MB", line)
             line = re.sub(r"\s+\|\|\d+$", "", root_masked(line, root, "<root>"))
             print("    %s" % line.rstrip())
 
@@ -174,6 +189,39 @@ def test_disk(root):
     return True
 
 
+def test_disk_low(root):
+    """RETURN: bool. The disk falls below its floor under a running case:
+    the host's -- skipped, the row of before stays."""
+    import shutil
+    directory = os.path.join(root, "TEST")
+    for name in ("test-ok.sh", os.path.join("GOOD", "test-ok.sh.txt")):
+        os.remove(os.path.join(directory, name))
+    path = os.path.join(directory, "test-fill.sh")
+    with open(path, "w") as fh:
+        fh.write('#! /bin/sh\n'
+                 '# @hwut { title: "test-fill.sh"\n'
+                 '#         caps { toolbox { local { disk_mb: 50, '
+                 'file_size_mb: 512 } } } }\n'
+                 'if [ -f ../fill.go ]; then\n'
+                 '    head -c 419430400 /dev/zero > ../elsewhere.bin\n'
+                 '    sleep 20\n'
+                 'fi\n'
+                 'echo x\necho "<hwut-end>"\n')
+    os.chmod(path, 0o755)
+    with open(os.path.join(directory, "GOOD", "test-fill.sh.txt"), "w") as fh:
+        fh.write("x\n<hwut-end>\n")
+    run(root)
+    book(root)
+    free_mb = int(shutil.disk_usage(directory).free / (1024 * 1024))
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT",
+                                          "setup.conf")) as fh:
+        fh.write("hwut {\n    free_disk_min_mb: %i\n}\n" % (free_mb - 200))
+    with open(os.path.join(root, "fill.go"), "w"): pass
+    run(root)
+    book(root)
+    return True
+
+
 ROOT = {"disk":        tree("hwut {\n    free_disk_min_mb: 999999999\n}\n"),
         #  A LANGUAGE WHOSE INTERPRETER THIS MACHINE LACKS (R-110: the
         #  configuration names it).
@@ -187,7 +235,8 @@ ROOT = {"disk":        tree("hwut {\n    free_disk_min_mb: 999999999\n}\n"),
 try:
     ok_f = {"device": test_device, "meant": test_meant,
             "interpreter": test_interpreter,
-            "noxbit": test_noxbit, "disk": test_disk}[sys.argv[1]](ROOT)
+            "noxbit": test_noxbit, "disk": test_disk,
+            "disk-low": test_disk_low}[sys.argv[1]](ROOT)
 finally:
     remove_tree(ROOT, ignore_errors=True)
 print("SUCCESS: the platform's failures leave the book alone; the test's "

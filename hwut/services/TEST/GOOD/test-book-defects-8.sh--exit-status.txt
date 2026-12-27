@@ -6,6 +6,7 @@ END   :          c ................................................. [OK]
 RESULTS: 2 ok, 1 fail, <t> [sec], <t> [sec] total
 $ hwut.play test-e.sh a --plain [exit 0]
 NOT RECORDED: exit 1 where 0 is meant; a status the test means is stated: 'exit: 1', or 'exit: "any"'
-$ hwut.run --plain test-f.sh [exit 1]
+$ hwut.run --plain test-f.sh [exit 2]
 ERROR test-f.sh:2:29: TYPE: 'exit' is a status 0..255, or "any"
+DONE  test-f.sh ............................................... [REFUSED]
 <hwut-end>

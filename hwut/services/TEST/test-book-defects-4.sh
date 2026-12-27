@@ -324,6 +324,10 @@ PYEOF2
             ran above
             mkdir -p "$W/HWUT_ROOT"
             python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf" < HWUT_ROOT/setup.conf
+            #  THE OUTER ROOT'S OWN FILE DOES NOT READ: refused before
+            #  anything runs, exit 2 (intend/80 o-9, ruled 2026-12-27;
+            #  spec/63 D-68). MEASURED before (main 1fe08ac7): the ERROR
+            #  line, '[FAIL] 0/2', '0 ok, 2 fail'.
             sed -i 's/^hwut {/hwut {\n    no_such_key: 1/' HWUT_ROOT/setup.conf
             ran inside
             ran above ;;

@@ -127,11 +127,11 @@ class E_FailureClass(Enum):
     the outcome say something about the software at this revision?".
 
         TEST           yes: a verdict. Booked '[FAIL]'; the run ends 1.
-        PROVISION      no: the bench did not provide -- toolbox, host or
-                       tool. The case is skipped, NOT booked, one NOTE
-                       says who owes what; the run ends 4.
-        CONFIGURATION  no: the files contradict each other or themselves.
-                       REFUSED before anything runs; the run ends 2.
+        PROVISION      no: the host did not provide -- its toolbox, a
+                       tool, room on its disk. The case is skipped, NOT
+                       booked, one NOTE says who owes what; the run ends 4.
+        CONFIGURATION  no: the files contradict each other or themselves,
+                       or do not read. REFUSED; the run ends 2.
 
     A category ('E_FailureCategory') says WHERE the fault lies, for a
     reader; the class says WHO ANSWERS for it, for the book.
@@ -148,13 +148,22 @@ class E_FailureClass(Enum):
 #      interpreter-not-found   ruled 2026-12-08 (run O-43)
 #      disk-short              ruled 2026-12-09
 #      tool-not-provided       ruled 2026-12-10 (run O-55)
-#
-#  NO TOKEN IS OF THE CLASS 'CONFIGURATION' today: what is refused before
-#  a run never becomes a case's report.
+#      test-app-disk-low       ruled 2026-12-27 (intend/80 o-6): the floor
+#                              fell under a running case, "the reason may
+#                              be anything"
+#      conf-broken             ruled 2026-12-27 (intend/80 o-9, "a"): a
+#                              'hwut.conf' or 'setup.conf' that does not
+#                              read is refused before anything runs
+#      spec-broken             ruled 2026-12-27 (intend/80 o-9): "a test app
+#                              ... never accomplished, never built, not
+#                              existing" -- an error of the configuration
 _NOT_THE_TESTS_DB = {
     E_Failure.INTERPRETER_NOT_FOUND: E_FailureClass.PROVISION,
     E_Failure.DISK_SHORT:            E_FailureClass.PROVISION,
     E_Failure.TOOL_NOT_PROVIDED:     E_FailureClass.PROVISION,
+    E_Failure.TEST_APP_DISK_LOW:     E_FailureClass.PROVISION,
+    E_Failure.CONF_BROKEN:           E_FailureClass.CONFIGURATION,
+    E_Failure.SPEC_BROKEN:           E_FailureClass.CONFIGURATION,
 }
 
 

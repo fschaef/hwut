@@ -36,6 +36,13 @@
 #                 so 'b/hwut.conf' is named and the run ends 1 whatever
 #                 the wish -- where the wish asks for 'b/TEST' the conf
 #                 fails its cases besides (E-190).
+#                 THE RUN IS REFUSED NOW, exit 2, WHATEVER THE WISH
+#                 (intend/80 o-9, ruled 2026-12-27, "a"; spec/63 D-68,
+#                 E-82): a configuration file that the run read and that
+#                 does not read is refused before anything runs.
+#                 MEASURED before (main 1fe08ac7): the ERROR line; the
+#                 whole tree: 'spec [FAIL]' for the case of 'b/', '1 ok,
+#                 1 fail'; '--dir a/TEST': '1 ok, 0 fail'; exit 1 each.
 # silent-events   A SILENT RUN'S STDOUT CARRIES EVENTS AND NOTHING ELSE
 #                 (display D-5): the feature hint is written under
 #                 '--plain' and not under '--silent'. MEASURED before:
@@ -106,12 +113,12 @@ case "$1" in
             local title=$1; shift
             echo "== hwut.run $title"
             "$BIN/hwut.run" --plain "$@" 2>&1 \
-                | grep -E "^ERROR|FAIL\]|^NOTE|^RESULTS|no directory ran" \
+                | grep -E "^ERROR|^REFUSED|^ {9}(CONFIGURATION:|=> )|FAIL\]|^NOTE|^RESULTS|no directory ran" \
                 | shown | sed -E 's/, <t> \[sec\].*//; s/^/    /'
             "$BIN/hwut.run" --silent "$@" > /dev/null 2>&1
             echo "    exit $?"
         }
-        said "(the whole tree): 'b/' is read, and fails its case"
+        said "(the whole tree): 'b/' is read, and the run is refused"
         said "--dir a/TEST: nothing of 'b/' is explored" --dir a/TEST
         said "--dir nowhere/TEST: nothing is explored" --dir nowhere/TEST
         rm "$WORK/b/hwut.conf"

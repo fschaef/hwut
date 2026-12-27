@@ -1,11 +1,15 @@
-test: 60
-provision: 3
+test: 57
+provision: 4
     disk-short                 environment
     interpreter-not-found      build
+    test-app-disk-low          environment
     tool-not-provided          environment
-configuration: 0
+configuration: 2
+    conf-broken                build
+    spec-broken                build
   OK  : every failure has exactly one class
   OK  : the class 'provision' is what the run never books
+  OK  : the class 'configuration' is what the run refuses
   OK  : no failure, no class
   OK  : a token nobody classed is the test's: booked, never dropped
 SUCCESS: one table says whose failure it is.

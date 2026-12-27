@@ -39,6 +39,11 @@
 # other   the header names 'board' only, which nobody defines: REFUSED, a
 #         configuration error, by its place.
 # nested  'toolbox' inside a toolbox's block: refused, by position.
+#         A HEADER THAT DOES NOT READ IS AN ERROR OF THE CONFIGURATION
+#         (intend/80 o-9, ruled 2026-12-27; spec/63 D-68), here and in
+#         'general': the test is refused by name, '[REFUSED]', no failure
+#         is counted, exit 2. MEASURED before (main 1fe08ac7): 'spec
+#         [FAIL]', "@hwut header does not parse", '0 ok, 1 fail', exit 1.
 # show    'hwut.config.show' writes the region under 'caps'.
 # none    (PF-5b) the root: general timeout 1 s, 'toolbox.local' 'none'
 #         -- NO LIMIT for local: the 2 s test runs to its end, ok;
@@ -123,7 +128,8 @@ def face(root, name, *argument_list):
         line = re.sub(r"ran \d+\.\d+ s", "ran <t> s", line)
         line = re.sub(r"\s+\|\|\d+$", "", line)
         if name == "run" and not re.match(
-                r"(START|END |SKIP |RESULTS:|ERROR|REFUSED| {8}\S)", line):
+                r"(START|END |SKIP |DONE |RESULTS:|ERROR|REFUSED|"
+                r"CONFIGURATION:|=> | {8}\S)", line):
             continue
         if name == "play" and not (line.startswith("===")
                                    or "timeout_sec" in line

@@ -105,6 +105,7 @@ from   hwut.engine.orchestrator.exploration.tree_explorer \
 from   hwut.auxiliary import revision
 from .lib.labels import view_at
 from .lib.labels._file import LabelFileError
+from ..engine.orchestrator.plan.bubble import configuration_refusal_f
 from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP,
                                                              PLATFORM_HELP,
                                                              PLATFORM_USAGE_TOKEN_TUPLE,
@@ -339,6 +340,10 @@ class Tally:
     #  never EMPTY -- 'nothing answered the wish' and 'what answered it
     #  may not run' are different news.
     refused_n:   int = 0
+    #  OF THOSE, AN ERROR OF THE CONFIGURATION (intend/80 o-9, ruled
+    #  2026-12-27): a test whose header does not parse. The run went on
+    #  and ends REFUSED all the same.
+    configuration_n: int = 0
     #  A PLATFORM FAILED AND ITS CASES WERE SKIPPED (spec/50 D-9): the run
     #  is INCOMPLETE whatever else passed.
     incomplete_f: bool = False
@@ -539,6 +544,9 @@ def do(request: Request, sink=None, flow=None, write=None):
                  good_f      = summary.good_f,
                  empty_f     = not summary.verdict_db,
                  refused_n   = len(summary.refused_db),
+                 configuration_n = sum(
+                     1 for text in summary.refused_db.values()
+                     if configuration_refusal_f(text)),
                  incomplete_f = any(
                      (item.get("kind") == "platform-failed"
                       and item.get("step") != "shutdown"
@@ -551,6 +559,11 @@ def do(request: Request, sink=None, flow=None, write=None):
 def exit_code_of(tally):
     """RETURN: E_ExitCode, what a run that came to 'tally' exits with
                (E-1) -- the one place the rule stands."""
+    #  THE CONFIGURATION'S EXIT BEFORE ALL (intend/80 o-9, ruled
+    #  2026-12-27, 08:04: "the run goes on and ends with the
+    #  configuration's exit"): what the files say wrong is to be set right
+    #  before anything of the run is read.
+    if tally.configuration_n: return E_ExitCode.REFUSED
     #  INCOMPLETE FIRST (F-5): cases a failed platform left unrun outweigh
     #  every verdict of those that ran.
     if tally.incomplete_f: return E_ExitCode.INCOMPLETE

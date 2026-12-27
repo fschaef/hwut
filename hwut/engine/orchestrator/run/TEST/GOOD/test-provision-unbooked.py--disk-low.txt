@@ -1,0 +1,14 @@
+$ hwut.run   [exit 0]
+    START test-fill.sh
+    END   test-fill.sh ................................................. [OK]
+    RESULTS: 1 ok, 0 fail
+    NOTE: verdicts for revision=fixture
+    book: test-fill.sh true ok
+$ hwut.run   [exit 1]
+    START test-fill.sh
+    END   test-fill.sh ........................................ stderr [FAIL]
+    RESULTS: 0 ok, 1 fail
+    NOTE: verdicts for revision=fixture
+    book: test-fill.sh false unexpected-stderr
+SUCCESS: the platform's failures leave the book alone; the test's are booked.
+<hwut-end>

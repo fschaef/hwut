@@ -30,6 +30,11 @@
 #   unknown-file    a file the directory does not hold        -> refused
 #   plain           cases in 'skip' outside '@OS.<SYSTEM>'     -> fault
 #   no-base         the section, no 'skip: []' to adapt        -> fault
+#                   A 'hwut.conf' THAT DOES NOT READ IS REFUSED BEFORE
+#                   ANYTHING RUNS (intend/80 o-9, ruled 2026-12-27;
+#                   spec/63 D-68), in 'plain' and here. MEASURED before
+#                   (main 1fe08ac7): the fault as an ERROR line, every
+#                   case under it 'spec [FAIL]', '0 ok, 4 fail'.
 #   other-system    the section of a system this is not       -> all run
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -62,7 +67,7 @@ conf() {                # variant, the section's skip list
 
 run() {
     $RUN --plain --jobs=1 --deterministic "$@" 2>&1 \
-      | grep -E "^(ERROR|REFUSED|NOTE  |END |SKIP |RESULTS)" \
+      | grep -E "^(ERROR|REFUSED|NOTE  |END |SKIP |RESULTS| {9}(CONFIGURATION:|=> ))" \
       | grep -v "^NOTE  REGISTERED" \
       | sed -E 's/, [0-9.]+ \[sec\].*$//; s/ +\|\|[0-9]+$//'
 }

@@ -1,4 +1,7 @@
 ERROR test-h.zz:2:11: VOCABULARY: 'executable' is said in 'hwut.conf' under 'apps': a file carrying 'hwut { }' is text, read by its language's interpreter -- state 'language', or name the extension in 'language-setup'
-SKIP  test-h.zz ............................................. spec [FAIL]
-RESULTS: 0 ok, 1 fail
+DONE  test-h.zz ............................................... [REFUSED]
+REFUSED -- not run
+CONFIGURATION: '@hwut' header does not read -- no test application
+=> set it right ('hwut.config.show <file>' reads it back)
+RESULTS: 0 ok, 0 fail, 1 refused
 <hwut-end>

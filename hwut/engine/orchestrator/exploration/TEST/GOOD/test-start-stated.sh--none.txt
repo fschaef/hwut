@@ -1,4 +1,7 @@
 ERROR test-n.zz:2:10: TYPE: no interpreter for 'test-n.zz': state 'language' in its header, name its extension in 'language-setup', or state 'execute'
-SKIP  test-n.zz ............................................. spec [FAIL]
-RESULTS: 0 ok, 1 fail
+DONE  test-n.zz ............................................... [REFUSED]
+REFUSED -- not run
+CONFIGURATION: '@hwut' header does not read -- no test application
+=> set it right ('hwut.config.show <file>' reads it back)
+RESULTS: 0 ok, 0 fail, 1 refused
 <hwut-end>

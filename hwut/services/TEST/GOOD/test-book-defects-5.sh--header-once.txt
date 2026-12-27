@@ -1,11 +1,14 @@
 == the header no longer parses
-SKIP  test-h.sh ............................................. spec [FAIL]
+DONE  test-h.sh ............................................... [REFUSED]
+SKIP  test-h.sh ........................................... no-app [FAIL]
    TEST . . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/1
-        test-h.sh   @hwut header does not parse
-RESULTS: 0 ok, 1 fail, <t> [sec], <t> [sec] total
+BOOK -- book and tree disagree
+        test-h.sh   in book, no such test
+CONFIGURATION: '@hwut' header does not read -- no test application
+RESULTS: 0 ok, 1 fail, 1 refused, <t> [sec], <t> [sec] total
 == hwut.report --fail
         test-h.sh .............................................. spec [FAIL]
-         1 1    [FAIL]   TEST
+         1           1    [FAIL]   TEST
 RESULTS: 0 ok, 1 fail
 == hwut.report.list --fail
 ./test-h.sh

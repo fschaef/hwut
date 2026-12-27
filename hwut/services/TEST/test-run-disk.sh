@@ -25,8 +25,11 @@
 #         much), so the margin outlasts what else writes meanwhile.
 #         MEASURED 2026-10-19 before the guard: 'a had ended: no'.
 # local   the floor in a test directory's own 'hwut.conf': a fault, it
-#         is the root's alone -- and the file does not read, so every case
-#         it governs fails by name (services E-190).
+#         is the root's alone -- and the file does not read: REFUSED
+#         before anything runs, exit 2 (intend/80 o-9, ruled 2026-12-27; spec/63 D-68).
+#         MEASURED before (main 1fe08ac7): the ERROR line, every case it
+#         governs 'spec [FAIL]', "its configuration does not read", '0 ok,
+#         2 fail', exit 1 (services E-190).
 #
 # THE FREE SPACE IS THE MACHINE'S FACT: shown as '<n>'.
 # ---------------------------------------------------------------------------

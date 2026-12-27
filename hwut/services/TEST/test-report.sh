@@ -65,6 +65,13 @@
 #              failing cases and the report's, side by side, and equal;
 #              then the page, each failure but the plain difference
 #              carrying its reason word before '[FAIL]' (display D-31).
+#              SINCE 2026-12-27 (intend/80 o-9; spec/63 D-68) THE RUN
+#              REFUSES A HEADER THAT DOES NOT READ, by name, and counts no
+#              failure for it; 'hwut.report' still says it 'spec [FAIL]'
+#              (not built for the report). So: what the run fails and what
+#              it refuses, together, are what the report fails.
+#              MEASURED before (main 1fe08ac7): 'test-broken.sh' among
+#              the run's failures, RUN STATUS 1.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -324,9 +331,13 @@ run_agrees)
         | sed -E 's/^.{6}//; s/ *\.{3,}.*//; s/  +/ /g' | sort > run-fail.txt
     grep '^not ok' report.txt | sed -E 's/^not ok [0-9]+ - tree\/suite\/TEST: //' \
         | sort > report-fail.txt
+    grep -E '^DONE  ' run.txt | grep '\[REFUSED\]' \
+        | sed -E 's/^.{6}//; s/ *\.{3,}.*//; s/  +/ /g' | sort > run-refused.txt
     echo "RUN FAILS {";    sed 's/^/    /' run-fail.txt;    echo "}"
+    echo "RUN REFUSES {";  sed 's/^/    /' run-refused.txt; echo "}"
     echo "REPORT FAILS {"; sed 's/^/    /' report-fail.txt; echo "}"
-    echo "the same: $(cmp -s run-fail.txt report-fail.txt && echo yes || echo NO)"
+    sort run-fail.txt run-refused.txt > run-both.txt
+    echo "the run's failures and refusals are the report's failures: $(cmp -s run-both.txt report-fail.txt && echo yes || echo NO)"
     #  THE REASON WORD BEFORE '[FAIL]' (display D-31): each kind but
     #  the plain difference carries its word.
     echo "PAGE {"

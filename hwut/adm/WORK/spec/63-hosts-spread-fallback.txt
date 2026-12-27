@@ -2,11 +2,14 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 35  (2026-12-27; read against 8cf5ac59). BUILT: S-0a to S-1g, S-3b,
+VERSION: 36  (2026-12-27; read against 547d0957). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
-         slow' (D-62), all in main; E-58 (E-53 mended); S-5c; D-64 (F-3 of
-         intend/80: one toolbox serves a case); D-66 (F-5: one way to a
-         tool); D-67 (F-4: the way asked from the top).
+         slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
+         toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
+         the way asked from the top), all in main; D-68 (F-2: the tokens
+         moved).
+         Version 36: D-68 as it is built. E-79 to E-90. ONE FORK for item 7
+         of the go, at the end of D-68.
          Version 35: D-67 as it is built; E-42 is taken back by it. E-65 and
          E-67 STAND (Frank-Rene, 12:19). E-71 to E-78.
          Version 34: D-66 as it is built. E-69, E-70.
@@ -1764,7 +1767,8 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN: NOTHING. [D-64], [D-66] and [D-67] are built (at the end).
+OPEN: o-21, where the table of the failure classes stands (at the end of
+      [D-68]). [D-64], [D-66], [D-67] and [D-68] are built (at the end).
 D-61 and D-62 are built. [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle of
 S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
 RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
@@ -2183,6 +2187,158 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
           by 'hwurq.sync' on 8cf5ac59 with E-58, S-5c, D-64 and D-66.
           'engine.orchestrator.run.asked_where_red' reworded: the order of
           asking is the new requirement's.
+
+  [D-68] THE TOKENS MOVED: BUILT 2026-12-27 (intend/80 F-2; o-6, o-9).
+    Built and measured on main 1fe08ac7 with D-67 on it; cut on main
+    547d0957, which holds D-67 (2bcdd713).
+
+    WHAT MOVED, each MEASURED BEFORE on main 1fe08ac7:
+
+    test-app-disk-low   the free space falls below 'free_disk_min_mb' WHILE
+                        a case runs (o-6, 07:30: "the reason may be
+                        anything ... a failure of the host to fulfill its
+                        responsibility to provide the toolbox")
+        before   'no-disk [FAIL]', booked 'false test-app-disk-low', exit 1
+        now      'no-disk [SKIP]', NOT BOOKED (a row of before stays), exit 4
+                 NOTE: toolbox 'local' NOT PROVIDED (provide): the disk fell
+                       below its floor under a case (floor <n> MB free); 1
+                       case(s) skipped, not booked.
+        'test-app-disk-exceeded' stays the test's: it met its OWN cap.
+
+    conf-broken         a 'hwut.conf' or 'HWUT_ROOT/setup.conf' that does
+                        not read (o-9, 07:35, "a")
+        before   'hwut.run': the faults as ERROR lines, 'spec [FAIL]' for
+                 every case under the file, the rest of the tree ran,
+                 exit 1. 'hwut.plan': the faults, the rest planned, exit 0.
+        now      'hwut.run' and 'hwut.plan', before anything runs, exit 2:
+                 REFUSED: CONFIGURATION: a/TEST/hwut.conf:3:1: SYNTAX:
+                          unterminated object: '}' missing
+                          CONFIGURATION: a/TEST/hwut.conf:2:5: VOCABULARY:
+                          unknown key 'nonsense_key'
+                          => a configuration that does not read governs
+                             nothing: set it right ('hwut.config.show'
+                             reads it back), then call again
+                 No case is counted, none is run, nothing beside it
+                 either, nothing is booked.
+
+    spec-broken         a test whose '@hwut' header does not read (o-9,
+                        08:00: "a spec broken means, that a test app is
+                        never accomplished, never built, not existing."
+                        "error of configuration. if test existed before =>
+                        all test runs missing error. if not only
+                        configuration error"; 08:04: the run goes on)
+        before   ERROR <file>:<line>, 'SKIP <file> .. spec [FAIL]', "@hwut
+                 header does not parse" under HINTS, counted, exit 1; the
+                 book's rows of it NOT said vanished (display D-63 /
+                 services E-181); '--abort-on-first-fail' did not see it.
+        now      ERROR <file>:<line>          as before
+                 DONE  <file> ...... [REFUSED]   no failure counted
+                 SKIP  <file> .. no-app [FAIL]   where the book knows the
+                                                 test: "in book, no such
+                                                 test" (D-63 taken back)
+                 the rest runs and is booked
+                 REFUSED -- not run
+                 CONFIGURATION: '@hwut' header does not read -- no test
+                                application
+                 => set it right ('hwut.config.show <file>' reads it back)
+                 RESULTS: 2 ok, 1 fail, 1 refused            exit 2
+                 Under '--abort-on-first-fail': no case starts, exit 2.
+
+    THE TABLE ('engine/display/failure.py', cut here as the go allows):
+        provision       4   + test-app-disk-low
+        configuration   2   conf-broken, spec-broken   (were 'test')
+        test           57
+    "bench" is struck there: host.
+
+    DECIDED BEYOND THE RULINGS, TO STRIKE:
+    E-79  THE DISK'S NOTE reads "the disk fell below its floor under a
+          case (<the supervisor's detail>)"; the case's line is 'no-disk
+          [SKIP]', as 'disk-short' has it.
+    E-80  THE REFUSAL OF A CONFIGURATION THAT DOES NOT READ: one line per
+          fault, each fault once, opened 'CONFIGURATION:' as every refusal
+          of this class; the remedy as the last line.
+    E-81  THE FILE IS NAMED AS FROM WHERE hwut IS CALLED: a directory's own
+          'hwut.conf' with its directory before it.
+    E-82  WHATEVER THE WISH. A configuration file that the descent READ on
+          its way and that governs no directory of the wish refuses the
+          run too ('--dir a/TEST' beside a broken 'b/hwut.conf'). Before:
+          its ERROR line, the wish ran, exit 1.
+    E-83  WHAT "DOES NOT READ" IS: 'explorer.conf_fault_f' as it stands -- a
+          syntax, a key unknown, refused or struck, a value of the wrong
+          shape; an 'apps' entry without an interpreter among them. NOT a
+          conflict with the directory (a 'dependency' that names a test
+          which is not there): case by case, as before.
+    E-84  A BROKEN HEADER IS SAID BY THE EVENT 'refused', which stood: the
+          line 'DONE <file> [REFUSED]', the closing block 'REFUSED -- not
+          run', 'n refused' in RESULTS. No new kind, no new field.
+    E-85  MISSING IS SAID AS THE BOOK SAYS A TEST THAT IS GONE: one line per
+          TEST, 'no-app [FAIL]', "in book, no such test", counted. NOT ONE
+          LINE PER TEST RUN, as "all test runs missing" may be read.
+    E-86  THE EXIT: 2 BEFORE 4 BEFORE 1 ('services/run.py exit_code_of'). A
+          configuration error outranks an incomplete run and a failure.
+          The face knows it by the refusal's opener ('configuration_
+          refusal_f'); 'protocol/summary.py fold' (23) is not touched.
+    E-87  UNDER '--abort-on-first-fail' THE RUN ENDS BEFORE A CASE STARTS:
+          the directory that holds the broken header begins before the
+          first task (it began with its first task), and the scheduler
+          withdraws what waits. "It ends there" is read as "at the start":
+          the error is known before anything runs.
+          NOTE: '--abort-on-first-fail': 'test-a1.sh' in 'a/TEST' does not
+                read -- the run ends here; nothing else was running.
+    E-88  'DIRECTORIES' SAYS SUCH A DIRECTORY '[FAIL] 3/3' beside '4 ok, 0
+          fail': a fault stands in it. The display's rule of before, not
+          touched.
+    E-89  'CDirectoryWork.begin' WAS 19 (ruling of 2026-12-26, 16:38): split
+          first into '_entry_said', '_before_of', '_refused_said',
+          '_terminal_said', '_dispatcher_made'; 'run' 121, 'display' 31 and
+          the run pages of 'services' 171 stood unmoved; then F-2.
+    E-90  THE RUN DOES NOT READ THE TABLE: 'CONFIGURATION_SET' stands in
+          'orchestrate.py' beside 'PROVISION_SET', and 'test-failure.py
+          classes' holds each to the table. See o-21.
+
+    NOT BUILT -- each said as before, measured:
+      'hwut.report', 'hwut.report.list'   a row 'spec [FAIL]', counted, for
+          every case under a configuration that does not read and for a
+          broken header. The report streams a directory at a time (E-102)
+          and knows no refused row in its four formats. SO "ONE LAW, TWO
+          READERS" (services E-128) DOES NOT HOLD FOR THESE TWO TOKENS:
+          'test-report.sh run_agrees' says the relation as it is -- what
+          the run fails and what it refuses, together, are what the report
+          fails.
+      'hwut.play'    FAULT lines, "nothing played", exit 1.
+      'hwut.accept'  REFUSED, "nothing is accepted under it", exit 1.
+      'hwut.plan' beside a broken HEADER: the fault, the rest planned,
+          exit 0 ('services/plan.py do' is 21; not touched).
+      'HWUT_ROOT/setup.conf' with a SYNTAX fault under 'hwut.run': refused
+          by the reading of the revision, as before -- "does not parse",
+          the fault said three times ('auxiliary/revision.py', intend/74's).
+    NOT MEASURED: the three tokens on a host reached by ssh or by
+      'hwut.run.remote_agent'; Frank-Rene's machine; GitHub.
+
+    o-21  WHERE THE TABLE OF THE CLASSES STANDS. Item 7 of the go ("the keys
+          of PROVISION_SET come from token_set_of(E_FailureClass.PROVISION)
+          in engine/display/failure.py") cannot be built as written:
+          'adm/LAYERING.txt' permits no edge 'engine/orchestrator ->
+          engine/display', and 'engine/orchestrator/run/README.txt' holds
+          it as a law ("no import of 'display'").
+            (a) the three names and the table move to 'engine/protocol',
+                which both may import; 'display/failure.py' takes them
+                from there                                  <- recommended
+                costs: one module more in 'protocol'; the table leaves the
+                coordinating session's file
+            (b) a rule 'engine/orchestrator -> engine/display' in
+                'adm/LAYERING.txt'
+                costs: the law of the run's README falls; display and run
+                import each other's side
+            (c) as it is: two sets, held to the table by a page
+                costs: a token classed in one place alone is found by the
+                page, not by the run
+
+    IDS   HWUT-2511 'services.run.configuration_unread_refused',
+          HWUT-2512 'services.run.header_unread_is_configuration', given by
+          'hwurq.sync' on 1fe08ac7 with D-67 (the counter of 547d0957 is
+          the same: 2510). 'engine.orchestrator.run.
+          provision_unbooked' reworded (the disk under a case).
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

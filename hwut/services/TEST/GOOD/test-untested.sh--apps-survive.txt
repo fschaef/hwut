@@ -1,17 +1,4 @@
-==============================================================================
-DIRECTORIES                                             0 ok, 1 fail, <t>
-------------------------------------------------------------------------------
-   TEST . . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/1
-==============================================================================
-HINTS
-------------------------------------------------------------------------------
-BUILD -- build or launch error
-    TEST
-        test-x.sh  a   its configuration does not read
-HINT: use 'hwut.help' for explanation of subtle issues.
-==============================================================================
-RESULTS: 0 ok, 1 fail, <t> [sec], <t> [sec] total
-|                                    fail                                    |
-NOTE: verdicts for revision=fixture
-STATUS: 1
+REFUSED: CONFIGURATION: hwut.conf:3:5: VOCABULARY: 'caps' at the root of hwut.conf: the root carries directory keys only; a test parameter belongs in 'app_defaults' (every application of the directory) or an 'apps' entry
+         => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
+STATUS: 2
 <hwut-end>

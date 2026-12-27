@@ -1,22 +1,21 @@
 DIR  a/TEST                                                                   
 ERROR test-c.py:5:47: REFUSED: constraint 'min > 5': 'min' is a function of the constraint namespace -- a variable cannot carry that name
-SKIP  test-c.py ............................................. spec [FAIL]  ||0
+DONE  test-c.py ............................................... [REFUSED]  ||0
 
 ==============================================================================
-DIRECTORIES                                             0 ok, 1 fail
+DIRECTORIES                                             0 ok, 0 fail
 ------------------------------------------------------------------------------
-   a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/1
+   a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/0
 
 ==============================================================================
-HINTS
+REFUSED -- not run
 ------------------------------------------------------------------------------
-BUILD -- build or launch error
+CONFIGURATION: '@hwut' header does not read -- no test application
+=> set it right ('hwut.config.show <file>' reads it back)
     a/TEST
-        test-c.py   @hwut header does not parse
+        test-c.py
 
 HINT: use 'hwut.help' for explanation of subtle issues.
 ==============================================================================
 
-|                                    fail                                    |
-NOTE: verdicts for revision=fixture
 <hwut-end>

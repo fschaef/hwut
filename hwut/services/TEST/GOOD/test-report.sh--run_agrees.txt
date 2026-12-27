@@ -1,12 +1,14 @@
-RUN STATUS: 1
+RUN STATUS: 2
 REPORT STATUS: 0
 RUN FAILS {
-    test-broken.sh
     test-ch.sh two
     test-dep.sh
     test-diff.sh
     test-gone.sh
     test-new.sh
+}
+RUN REFUSES {
+    test-broken.sh
 }
 REPORT FAILS {
     test-broken.sh
@@ -16,7 +18,7 @@ REPORT FAILS {
     test-gone.sh
     test-new.sh
 }
-the same: yes
+the run's failures and refusals are the report's failures: yes
 PAGE {
             test-broken.sh ................................. spec [FAIL]
                        two ............................ no-choice [FAIL]

@@ -30,6 +30,13 @@
 #   apps-executable    'apps' entry, 'executable: true'       -> runs
 #   apps-plain         'apps' entry, no language, no mark     -> refused
 #   execute            '.zz' with 'execute'                   -> runs
+#
+# WHAT IS REFUSED IS AN ERROR OF THE CONFIGURATION (intend/80 o-9, ruled
+# 2026-12-27; spec/63 D-68), no failure of a test: a header ('none',
+# 'header-executable') is refused by name, '[REFUSED]', '0 fail, 1
+# refused'; a 'hwut.conf' ('apps-plain') refuses the run before anything
+# runs. MEASURED before (main 1fe08ac7): 'spec [FAIL]', '0 ok, 1 fail';
+# for 'apps-plain' the ERROR line and '0 ok, 0 fail'.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../../.." && pwd)
@@ -59,7 +66,7 @@ bare() {                # name: a file without a header
 
 run() {
     $RUN --plain --jobs=1 --deterministic 2>&1 \
-      | grep -E "^(ERROR|END |SKIP |RESULTS)" \
+      | grep -E "^(ERROR|END |SKIP |DONE |RESULTS|REFUSED|CONFIGURATION:|=> | {9}(CONFIGURATION:|=> ))" \
       | sed -E 's/, [0-9.]+ \[sec\].*$//; s/ +\|\|[0-9]+$//'
 }
 

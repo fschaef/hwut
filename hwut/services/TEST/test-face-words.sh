@@ -54,6 +54,9 @@
 #                   D-4); VERBOSE, PLAIN, QUIET, SILENT each a subset of
 #                   the one above, two together refused; SILENT is
 #                   silent on stdout and says a fault on stderr (D-5).
+#                   The fault is a 'hwut.conf' that does not read: REFUSED
+#                   before anything runs (intend/80 o-9, ruled 2026-12-27; spec/63 D-68) -- its first line. MEASURED
+#                   before (main 1fe08ac7): "ERROR hwut.conf:2:5: ...".
 # strategy          '--strategy=' at one job, three directories with a
 #                   measured case each (spec/49, run O-35; 2026-12-07):
 #                   'big-chunk-first' ('b', and the default) starts the
@@ -231,7 +234,7 @@ case "$1" in
         echo "== a fault under '--silent'"
         printf 'hwut {\n    oops: 1\n}\n' > hwut.conf
         face hwut.run $R --silent < /dev/null > ../out.txt 2> ../err.txt
-        echo "stdout $(grep -c . ../out.txt) line(s); stderr: $(cut -c1-60 ../err.txt)" ;;
+        echo "stdout $(grep -c . ../out.txt) line(s); stderr: $(head -1 ../err.txt | cut -c1-60)" ;;
     strategy)
         cd ..
         rm -rf TEST

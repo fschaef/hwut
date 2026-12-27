@@ -1,14 +1,4 @@
-STATUS: 1
-    DIR  TEST                                                                     
-    
-    ==============================================================================
-    DIRECTORIES                                             0 ok, 0 fail, hh:mm:ss
-    ------------------------------------------------------------------------------
-       TEST . . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
-    
-    ==============================================================================
-    
-    RESULTS: 0 ok, 0 fail, <s> [sec], <s> [sec] total
-    stderr: ERROR HWUT_ROOT/setup.conf:7:5: VOCABULARY: 'sign' is struck (intend/58, 2026-12-17): hwut signs no record, a checksum 'sign=' ends its first line => delete the entry; sign the records outside hwut where a signature is needed
-    stderr: HINT  TEST: hwut.conf does not read (E-190) => HWUT_ROOT/setup.conf:7:5: VOCABULARY: 'sign' is struck (intend/58, 2026-12-17): hwut signs no record, a checksum 'sign=' ends its first line => delete the entry; sign the records outside hwut where a signature is needed
+STATUS: 2
+    stderr: REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:7:5: VOCABULARY: 'sign' is struck (intend/58, 2026-12-17): hwut signs no record, a checksum 'sign=' ends its first line => delete the entry; sign the records outside hwut where a signature is needed
+    stderr:          => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
 <hwut-end>

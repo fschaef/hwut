@@ -1,3 +1,3 @@
-ERROR hwut.conf:1:25: TYPE: no interpreter for 'test-p': state 'language', name its extension in 'language-setup', state 'execute', or mark it 'executable: true' under 'apps'
-RESULTS: 0 ok, 0 fail
+REFUSED: CONFIGURATION: hwut.conf:1:25: TYPE: no interpreter for 'test-p': state 'language', name its extension in 'language-setup', state 'execute', or mark it 'executable: true' under 'apps'
+         => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
 <hwut-end>

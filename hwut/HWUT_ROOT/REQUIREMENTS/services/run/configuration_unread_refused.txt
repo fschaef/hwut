@@ -1,0 +1,2 @@
+A 'hwut.conf' or 'HWUT_ROOT/setup.conf' that the run read and that does not read is refused before anything runs, whatever the wish: 'hwut.run' and 'hwut.plan' say REFUSED with every fault once -- the file as from where hwut is called, line, column, what is wrong -- and exit 2. No case under it is counted as failing, none is run, nothing beside it either, nothing is booked.
+intend/80 o-9 (Frank-Rene, 2026-12-27, 07:35: "a"); spec/63 D-68. Takes back services E-190 for the run ("every case it governs fails by name").

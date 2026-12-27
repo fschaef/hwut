@@ -35,6 +35,10 @@
 #               '--ignore'; the root file does not read, so every case
 #               fails by name (E-190). MEASURED before (c062cd47): it
 #               lifted the refusal for the whole tree.
+#               REFUSED BEFORE ANYTHING RUNS, exit 2
+#               (intend/80 o-9, ruled 2026-12-27; spec/63 D-68). MEASURED
+#               before (main 1fe08ac7): the ERROR line, 'spec [FAIL]' for
+#               each of the three cases, exit 1.
 # misspelt      '--ignore=netwerk': refused by name, the caps listed.
 # doors         the face that runs WITHOUT a plan, 'hwut.play', refuses
 #               the same case by the same reason ('--ignore=network'

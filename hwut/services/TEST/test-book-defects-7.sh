@@ -37,6 +37,11 @@
 #                 page's header: the run judges with it; a law calling a
 #                 name neither holds is refused, 'spec [FAIL]', at the
 #                 place of the list of laws.
+#                 SINCE 2026-12-27 (intend/80 o-9, ruled 2026-12-27; spec/63 D-68):
+#                 an error of the configuration -- the test refused by
+#                 name, and what the book holds of it missing: '0 ok, 1
+#                 fail, 1 refused'. MEASURED before (main 1fe08ac7): '0
+#                 ok, 1 fail'.
 # maths-units     D-92: the maths keep the unit -- 'hypot', 'sqrt', 'pow',
 #                 'floor', 'ceil', 'trunc', 'fabs', 'fmod', 'copysign' --
 #                 or compare in one ('isclose', 'atan2'), or take an angle

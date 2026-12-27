@@ -8,5 +8,5 @@
 bare is '--plain'
 REFUSED: '--plain' beside '--quiet' can want nothing
 == a fault under '--silent'
-stdout 0 line(s); stderr: ERROR hwut.conf:2:5: VOCABULARY: unknown key 'oops'
+stdout 0 line(s); stderr: REFUSED: CONFIGURATION: hwut.conf:2:5: VOCABULARY: unknown k
 <hwut-end>

@@ -40,7 +40,10 @@
 #                     once holding, once broken.
 # constraint_refused  a name the namespace does not hold: a FAULT with
 #                     file, line and column, from 'hwut.run' and from
-#                     'hwut.play' -- no traceback.
+#                     'hwut.play' -- no traceback. The run ends 2: a
+#                     header that does not read is an error of the
+#                     configuration (intend/80 o-9, ruled 2026-12-27; spec/63 D-68).
+#                     MEASURED before (main 1fe08ac7): exit 1.
 # execute             'execute' is started as stated (exploration R-68,
 #                     R-112): '%' the source file's stem, '%%' one '%',
 #                     nothing appended; '$file' is refused.
@@ -167,7 +170,7 @@ case "$1" in
              '#     title: "typo"\n#     tolerance { constraints: ["globb(name, \\"x\\")"] }\n' \
              'echo "file ((name: x))"'
         echo "== hwut.run"
-        $RUN 2>&1 | shown | grep "ERROR\|Traceback" | cut -c1-74
+        $RUN 2>&1 | shown | grep "ERROR\|Traceback\|REFUSED\]" | cut -c1-74
         echo "STATUS: ${PIPESTATUS[0]}"
         echo "== hwut.play test-typo.sh"
         $PLAY test-typo.sh 2>&1 | shown | grep "FAULT\|Traceback\|nothing played" | cut -c1-74

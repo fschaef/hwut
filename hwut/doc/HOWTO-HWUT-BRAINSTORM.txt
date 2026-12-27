@@ -1185,6 +1185,19 @@ object, not NoneType" -- A RED EXIT, AS THE PAGE EXPECTED, FOR THE WRONG
 REASON. Where the subject gets a new call, read what each stand-in says to
 it before reading the diff of the nominal; the last line of a traceback in
 a nominal is a stand-in speaking.
+  AND A PAGE'S FILTER KNOWS YESTERDAY'S WORDS. Measured 2026-12-27 (spec/63
+D-68: a configuration that does not read is REFUSED, a broken header
+'[REFUSED]'): of 31 nominals that the ruling moved, 9 MOVED IN NOTHING BUT
+AN EXIT LINE -- their 'grep' let through ERROR, SKIP, END, RESULTS, and the
+run now said REFUSED and DONE. Blessed so, each would have held "exit 2"
+and not one word of why. A NOMINAL THAT MOVES ONLY IN ITS EXIT IS A PAGE
+THAT DOES NOT SHOW WHAT MOVED: read the raw output of the face, widen the
+filter, then bless.
+  AND A '--whole' REFRESHES BLANKS THAT THE TOLERANCE HID: in the same cut one
+line of 'test-book-defects-5.sh header-once' read "1 1    [FAIL]" in GOOD and
+"1           1    [FAIL]" in the output, on the tree of before as on the
+new one -- equal under 'whitespace=tolerant' all along. Such a line in a
+diff is no move; say so, and do not look for its cause in the change.
   AND WHAT IS ASKED BEFORE A RUN IS PAID BY EVERY RUN: 21 probes of a container
 at each launch, 12.3 s with a podman that takes 0.44 s per call. Asked where a
 case ends red, a green run pays nothing, and the answer comes where it is

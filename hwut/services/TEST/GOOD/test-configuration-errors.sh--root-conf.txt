@@ -1,0 +1,5 @@
+$ hwut.plan
+REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:3:1: SYNTAX: unterminated object: '}' missing
+         => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
+[exit 2]
+<hwut-end>

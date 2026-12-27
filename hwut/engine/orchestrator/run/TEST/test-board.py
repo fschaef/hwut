@@ -37,6 +37,10 @@
 #          the NOTE naming the probe, exit 4; the local case runs.
 # entry    the old form, 'platform: [ { kind: "board" } ]', refused, naming
 #          what to write; so are 'at_once' and a 'jobs' that is no number.
+#          REFUSED BEFORE ANYTHING RUNS, exit 2, as every 'setup.conf'
+#          that does not read (intend/80 o-9, ruled 2026-12-27; spec/63
+#          D-68). MEASURED before (main 1fe08ac7): an ERROR line, every
+#          case 'spec [FAIL]', '0 ok, 2 fail', exit 1.
 # one-job  d1, d2, d3 on the board, a/ local, '--jobs=4': every case ok;
 #          the board's sessions -- three flashes, three tests -- never
 #          overlap. The instrument checked first: two sessions started

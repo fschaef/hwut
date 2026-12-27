@@ -33,7 +33,10 @@
 #           hold a line of R alone; none: exit 3
 # wishlist  the directories of a wishlist's targets are verified
 # struck    a root stating 'sign { }': refused at the door, the entry
-#           named and the remedy (intend/58)
+#           named and the remedy (intend/58). 'hwut.run': REFUSED before
+#           anything runs, exit 2 (intend/80 o-9, ruled 2026-12-27; spec/63 D-68).
+#           MEASURED before (main 1fe08ac7): the ERROR line and a HINT
+#           "hwut.conf does not read (E-190)", '0 ok, 0 fail', exit 1.
 # rerun     A RUN OVER A CHANGED LINE (intend/58 o-4): the line of
 #           choice y edited, then a run of choice x alone. An error on
 #           the console; y is untested -- the file holds x's fresh line

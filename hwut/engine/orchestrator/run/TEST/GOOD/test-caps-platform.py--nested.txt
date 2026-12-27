@@ -1,7 +1,10 @@
-$ hwut.run --plain --jobs=1 --deterministic   [exit 1]
-    SKIP  test-slow.sh .......................................... spec [FAIL]
-            test-slow.sh   @hwut header does not parse
-    RESULTS: 0 ok, 1 fail, <t>
+$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
+    DONE  test-slow.sh ............................................ [REFUSED]
+    CONFIGURATION: '@hwut' header does not read -- no test application
+    => set it right ('hwut.config.show <file>' reads it back)
+            test-slow.sh
+    RESULTS: 0 ok, 0 fail, 1 refused, <t>
     ERROR test-slow.sh:4:30: VOCABULARY: 'toolbox' stands in 'caps' alone, not in a toolbox's block
+    REFUSED -- not run
 SUCCESS: the caps of a case are its toolbox's block over the general part.
 <hwut-end>

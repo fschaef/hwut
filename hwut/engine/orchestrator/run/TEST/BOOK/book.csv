@@ -1,4 +1,4 @@
-# vut-register 5 generation:186 apps:21 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=11,9=17,11=5,13=12,14=8,15=3,16=1,17=13,18=5,19=2,20=4
+# vut-register 5 generation:187 apps:21 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=11,9=17,11=6,13=12,14=8,15=3,16=1,17=13,18=5,19=2,20=4
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -86,6 +86,7 @@ test-platform-rulings.py;directory;;6;0
 ;tools;;6;4
 test-provision-unbooked.py;device;;11;0
 ;disk;;11;4
+;disk-low;;11;5
 ;interpreter;;11;2
 ;meant;;11;3
 ;noxbit;;11;1

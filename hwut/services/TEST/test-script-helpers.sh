@@ -46,6 +46,11 @@
 #            (cbf42dcf) a handler without '$( )' ran nothing, said.
 # misplaced  a helper named at a tree level, above the test directory: a
 #            fault, a local matter.
+#
+# A 'hwut.conf' THAT DOES NOT READ IS REFUSED BEFORE ANYTHING RUNS, exit 2
+# (intend/80 o-9, ruled 2026-12-27; spec/63 D-68), in 'string' and in
+# 'misplaced'. MEASURED before (main 1fe08ac7): the ERROR lines, 'spec
+# [FAIL]' for every case under the file, exit 1.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)

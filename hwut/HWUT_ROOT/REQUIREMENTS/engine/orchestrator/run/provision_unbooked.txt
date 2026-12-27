@@ -1,2 +1,2 @@
-A case this host cannot provide for -- an interpreter or program it does not hold, no room on the disk -- is skipped and leaves no row in the book; one NOTE per toolbox and cause, exit 4.
-RATIONALE O-43, O-44; O-69 (no exit status says it).
+A case this host cannot provide for -- an interpreter or program it does not hold, no room on the disk, a disk that falls below its floor while the case runs -- is skipped and leaves no row in the book; one NOTE per toolbox and cause, exit 4. A case that exceeds its own cap 'disk_mb' is the test's.
+RATIONALE O-43, O-44; O-69 (no exit status says it). intend/80 o-6 (2026-12-27): 'test-app-disk-low' is the host's.

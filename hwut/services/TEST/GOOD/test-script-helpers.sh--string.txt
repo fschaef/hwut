@@ -1,33 +1,7 @@
 --- off the scheme: a fault of the directory, nothing runs
-DIR  sub/TEST                                                                 
-ERROR hwut.conf:2:21: TYPE: 'on_entry' is a call: write "$( echo entry >> log.txt )" (intend/65)
-ERROR hwut.conf:3:21: TYPE: 'on_before_test': $ echo x | cat a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
-SKIP  test-a.sh  x .......................................... spec [FAIL]  ||0
-      :          y .......................................... spec [FAIL]  ||0
-
-==============================================================================
-DIRECTORIES                                             0 ok, 2 fail, <t>
-------------------------------------------------------------------------------
-   sub/TEST . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/2
-
-==============================================================================
-HINTS
-------------------------------------------------------------------------------
-BUILD -- build or launch error
-    sub/TEST
-        test-a.sh  x   its configuration does not read
-        :          y   :
-
-HINT: use 'hwut.help' for explanation of subtle issues.
-
-NOTE: 2 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
-      list:   hwut.sanitize.propose --wallflowers -o <file>
-      ignore: hwut.sanitize.apply <file>
-==============================================================================
-
-RESULTS: 0 ok, 2 fail, <t> [sec], <t> [sec] total
-|                                    fail                                    |
-NOTE: verdicts for revision=fixture
+REFUSED: CONFIGURATION: sub/TEST/hwut.conf:2:21: TYPE: 'on_entry' is a call: write "$( echo entry >> log.txt )" (intend/65)
+         CONFIGURATION: sub/TEST/hwut.conf:3:21: TYPE: 'on_before_test': $ echo x | cat a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
+         => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
 no handler ran
 --- a name stated nowhere: refused when it runs; the tests run
 DIR  sub/TEST                                                                 

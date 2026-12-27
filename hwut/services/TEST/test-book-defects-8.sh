@@ -29,6 +29,11 @@
 #                 refused where the header is read, with its position --
 #                 play and run alike. MEASURED before: a traceback in
 #                 'hwut.play --all'; the other choice never recorded.
+#                 A HEADER THAT DOES NOT READ IS AN ERROR OF THE
+#                 CONFIGURATION (intend/80 o-9, ruled 2026-12-27; spec/63
+#                 D-68), here, in 'blank-name' and in 'exit-status': the
+#                 run refuses the test by name, '[REFUSED]', and ends 2.
+#                 MEASURED before (main 1fe08ac7): 'spec [FAIL]', exit 1.
 # output-missing  B-35: a file of 'output' the test did not write is
 #                 named. MEASURED before: "the run did not complete".
 # signal          B-24: a death by signal is named, in the call's line
@@ -161,7 +166,7 @@ case "$1" in
         page test-p.sh 'title: "p", choices { a { tolerance { eq_pattern: ["("] } }, b { } }' \
              'a) echo a;; b) echo b;;'
         said hwut.play --all test-p.sh --plain | grep -E "^\\\$|FAULT|NOT PLAYED|Trace"
-        said hwut.run --plain | grep -E "^\\\$|ERROR" ;;
+        said hwut.run --plain | grep -E "^\\\$|ERROR|REFUSED\]" ;;
     output-missing)
         page test-o.sh 'title: "o", output: ["stdout", "missing.log"]' '*) echo o;;'
         said hwut.play test-o.sh --plain | grep -E "^\\\$|RECORDED" ;;
@@ -251,7 +256,7 @@ EOT
         printf '#! /bin/sh\n# @hwut { title: "b" }\necho b\necho "<hwut-end>"\n' \
                > "test-a b.sh"
         chmod +x "test-a b.sh"
-        said hwut.run --plain | grep -E "^\\\$|ERROR|SKIP" ;;
+        said hwut.run --plain | grep -E "^\\\$|ERROR|SKIP|REFUSED\]" ;;
     control-shown)
         page test-c.sh 'title: "c"' '*) cat ctl.txt;;'
         printf 'title\033]0;X\007 red \033[31mR\033[0m bell\a\ttab\n' > ctl.txt
@@ -289,7 +294,7 @@ c) echo c; echo "<hwut-end>"; exit 5;;'
         said hwut.run --plain --jobs=1 --deterministic | grep -E "^\\\$|END|exit|RESULTS"
         said hwut.play test-e.sh a --plain | grep -E "^\\\$|RECORDED"
         page test-f.sh 'title: "f", exit: 256' '*) echo f;;'
-        said hwut.run --plain test-f.sh | grep -E "^\\\$|ERROR" ;;
+        said hwut.run --plain test-f.sh | grep -E "^\\\$|ERROR|REFUSED\]" ;;
     exact-text)
         page test-x.sh 'title: "x"' '*) cat data;;'
         printf 'zip ((=01234)) id 100\n' > data

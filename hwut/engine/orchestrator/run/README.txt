@@ -17,6 +17,23 @@ CTreeScheduler running as an asyncio task. Determination happens before the
 first event: a refused wish raises at the call. The queue carries the
 events of 'vocabulary.py'; one 'None' after 'tree-done' closes it.
 
+WHOSE FAILURE IT IS (intend/80; the table: 'display/failure.py', which this
+component may not import -- 'test-failure.py classes' holds the two sets
+below to it):
+
+    the configuration's   'CONFIGURATION_SET'. A 'hwut.conf' or
+                          'HWUT_ROOT/setup.conf' that the walk read and that
+                          does not read: 'orchestrate()' raises, every
+                          fault with its file, before anything runs
+                          ('conf_unread_tuple'). A test whose own header
+                          does not read: no case -- the event 'refused' by
+                          name, what the book holds of it said vanished,
+                          the run goes on; the face ends 2.
+    the host's            'PROVISION_SET': an interpreter, a tool, room on
+                          the disk before a case and under it. Skipped,
+                          never booked, one NOTE per toolbox and cause.
+    the test's            every other report: FAIL, booked.
+
 
 1  THE VOCABULARY  (vocabulary.py)
 ______________________________________________________________________________

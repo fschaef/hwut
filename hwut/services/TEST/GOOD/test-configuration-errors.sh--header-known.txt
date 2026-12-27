@@ -1,0 +1,41 @@
+$ hwut.run
+DIR  a/TEST                                                                   
+ERROR test-a1.sh:2:44: SYNTAX: unterminated list: ']' missing before '}'
+DONE  test-a1.sh .............................................. [REFUSED]
+SKIP  test-a1.sh .......................................... no-app [FAIL]
+START test-a2.sh
+END   test-a2.sh ................................................... [OK]
+DIR  b/TEST                                                                   
+START test-b1.sh
+END   test-b1.sh ................................................... [OK]
+
+==============================================================================
+DIRECTORIES                                             2 ok, 1 fail, <t>
+------------------------------------------------------------------------------
+   +--- a/TEST . . . . . . . . . . . . . . . . . . . . . .     [FAIL]      1/2
+   '--- b/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
+
+==============================================================================
+HINTS
+------------------------------------------------------------------------------
+BOOK -- book and tree disagree
+    a/TEST
+        test-a1.sh   in book, no such test
+
+HINT: use 'hwut.help' for explanation of subtle issues.
+
+==============================================================================
+REFUSED -- not run
+------------------------------------------------------------------------------
+CONFIGURATION: '@hwut' header does not read -- no test application
+=> set it right ('hwut.config.show <file>' reads it back)
+    a/TEST
+        test-a1.sh
+
+HINT: use 'hwut.help' for explanation of subtle issues.
+==============================================================================
+
+RESULTS: 2 ok, 1 fail, 1 refused, <t> [sec], <t> [sec] total
+|                        ok                        |          fail           |
+[exit 2]
+<hwut-end>

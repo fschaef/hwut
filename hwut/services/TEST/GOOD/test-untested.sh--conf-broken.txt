@@ -1,12 +1,4 @@
-==============================================================================
-DIRECTORIES                                             0 ok, 0 fail, <t>
-------------------------------------------------------------------------------
-   TEST . . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/0
-HINT  TEST: hwut.conf does not read (E-190) => hwut.conf:2:5: VOCABULARY: 'caps' at the root of hwut.conf: the root carries directory keys only; a test parameter belongs in 'app_defaults' (every application of the directory) or an 'apps' entry
-NOTE: 1 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
-      list:   hwut.sanitize.propose --wallflowers -o <file>
-      ignore: hwut.sanitize.apply <file>
-==============================================================================
-RESULTS: 0 ok, 0 fail, <t> [sec], <t> [sec] total
-STATUS: 1
+REFUSED: CONFIGURATION: hwut.conf:2:5: VOCABULARY: 'caps' at the root of hwut.conf: the root carries directory keys only; a test parameter belongs in 'app_defaults' (every application of the directory) or an 'apps' entry
+         => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
+STATUS: 2
 <hwut-end>
