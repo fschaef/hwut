@@ -10,6 +10,9 @@ configuration: 2
   OK  : every failure has exactly one class
   OK  : the class 'provision' is what the run never books
   OK  : the class 'configuration' is what the run refuses
+  OK  : the table names no token that is no failure
+  OK  : the run has its words for every token of the class 'provision', and for no other
+  OK  : the run knows what to do with every token of the class 'configuration'
   OK  : no failure, no class
   OK  : a token nobody classed is the test's: booked, never dropped
 SUCCESS: one table says whose failure it is.

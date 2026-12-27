@@ -1,0 +1,2 @@
+Every report token has exactly one class -- the test's, the host's ('provision'), the configuration's -- in one table, 'engine/protocol/failure_class.py'; a token that the table does not name is the test's. The run makes from that table what it never books and what it refuses and keeps no list of its own; the display says the class from the same table.
+intend/80 D-1, D-2; spec/63 D-69 (Frank-Rene, 2026-12-27, 21:39: "(a) is the standard solution for these cases.").

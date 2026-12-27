@@ -8,7 +8,10 @@ The modules:
                 token becomes English, and the ONE colour decision
     failure.py  the failures: one entry per reason a case fails --
                 category, the word before '[FAIL]', phrase, and the
-                explanation 'hwut.help' gives (D-34)
+                explanation 'hwut.help' gives (D-34). WHOSE failure a
+                token is (the test's, the host's, the configuration's)
+                stands in 'protocol/failure_class.py', which the run
+                reads too; this module names it
     vocabulary.py
                 what a flow SAYS: the badges, the counting words, the
                 reasons (D-40). 'RUN_VOCABULARY' is the test run's

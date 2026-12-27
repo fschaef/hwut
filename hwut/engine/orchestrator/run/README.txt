@@ -17,9 +17,9 @@ CTreeScheduler running as an asyncio task. Determination happens before the
 first event: a refused wish raises at the call. The queue carries the
 events of 'vocabulary.py'; one 'None' after 'tree-done' closes it.
 
-WHOSE FAILURE IT IS (intend/80; the table: 'display/failure.py', which this
-component may not import -- 'test-failure.py classes' holds the two sets
-below to it):
+WHOSE FAILURE IT IS (intend/80; the table: 'protocol/failure_class.py',
+which the display reads too -- the two sets below are made from it, spec/63
+D-69):
 
     the configuration's   'CONFIGURATION_SET'. A 'hwut.conf' or
                           'HWUT_ROOT/setup.conf' that the walk read and that

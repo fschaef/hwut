@@ -2,12 +2,13 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 36  (2026-12-27; read against 547d0957). BUILT: S-0a to S-1g, S-3b,
+VERSION: 37  (2026-12-27; read against 7ea780f2). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
-         the way asked from the top), all in main; D-68 (F-2: the tokens
-         moved).
+         the way asked from the top), D-68 (F-2: the tokens moved), all in
+         main; D-69 (the run reads the table).
+         Version 37: o-21 RULED (a); D-69 as it is built. E-91 to E-94.
          Version 36: D-68 as it is built. E-79 to E-90. ONE FORK for item 7
          of the go, at the end of D-68.
          Version 35: D-67 as it is built; E-42 is taken back by it. E-65 and
@@ -1767,8 +1768,8 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN: o-21, where the table of the failure classes stands (at the end of
-      [D-68]). [D-64], [D-66], [D-67] and [D-68] are built (at the end).
+OPEN: NOTHING. [D-64], [D-66], [D-67], [D-68] and [D-69] are built (at the
+      end).
 D-61 and D-62 are built. [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle of
 S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
 RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
@@ -2315,7 +2316,9 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     NOT MEASURED: the three tokens on a host reached by ssh or by
       'hwut.run.remote_agent'; Frank-Rene's machine; GitHub.
 
-    o-21  WHERE THE TABLE OF THE CLASSES STANDS. Item 7 of the go ("the keys
+    o-21  (closed 2026-12-27, 21:39: "(a) is the standard solution for these
+          cases." Built as [D-69].)
+          WHERE THE TABLE OF THE CLASSES STANDS. Item 7 of the go ("the keys
           of PROVISION_SET come from token_set_of(E_FailureClass.PROVISION)
           in engine/display/failure.py") cannot be built as written:
           'adm/LAYERING.txt' permits no edge 'engine/orchestrator ->
@@ -2339,6 +2342,48 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
           'hwurq.sync' on 1fe08ac7 with D-67 (the counter of 547d0957 is
           the same: 2510). 'engine.orchestrator.run.
           provision_unbooked' reworded (the disk under a case).
+
+  [D-69] THE RUN READS THE TABLE: BUILT 2026-12-27 (item 7 of the go of
+    08:25; intend/80 D-2; o-21 ruled (a)). Built on main 547d0957 with
+    D-68 on it; cut on main 7ea780f2, which holds D-68. NOTHING THAT A
+    USER SEES MOVES.
+
+        before                                now
+        display/failure.py                    protocol/failure_class.py
+          E_FailureClass                        E_FailureClass
+          _NOT_THE_TESTS_DB (the table)         NOT_THE_TESTS_DB (the table)
+          class_of, token_set_of                class_of, token_set_of
+        run/orchestrate.py                         ^                ^
+          PROVISION_SET      (a copy)              |                |
+          CONFIGURATION_SET  (a copy)         display/failure.py  run/orchestrate.py
+        a page held the copies to the table     names them, as      PROVISION_SET and
+                                                 before              CONFIGURATION_SET
+                                                                     are MADE from it
+
+    'adm/LAYERING.txt' is not touched: 'engine/display -> engine/protocol'
+    and 'engine/orchestrator -> engine/protocol' stood.
+
+    DECIDED BEYOND THE RULING, TO STRIKE:
+    E-91  THE TABLE IS KEYED BY THE TOKEN, a string: 'E_Failure' stays in
+          'display' with the words of every failure. So a token misspelt in
+          the table is no error where it stands; 'test-failure.py classes'
+          holds "the table names no token that is no failure".
+    E-92  'protocol.token_set_of' ANSWERS FOR 'provision' AND
+          'configuration' AND RAISES FOR 'test': the test's are "every
+          other token", and only 'display/failure.py' holds them all; its
+          'token_set_of' answers for the three, as before.
+    E-93  THE RUN KEEPS THE WORDS OF ITS NOTE, PER TOKEN
+          ('_PROVISION_WORDS_DB'), not which tokens they are. A token that
+          the table calls 'provision' and that has no words there is
+          skipped, not booked and noted all the same: "what its host did
+          not provide ('<token>')". THE CLASS DECIDES WHAT IS DONE. The
+          page holds the words to the class, both ways.
+    E-94  'display/failure.py' STILL NAMES 'E_FailureClass' and 'class_of':
+          nobody who imported them from there is touched.
+    MEASURED: 'test-failure.py classes' -- three lines more, nothing else;
+      no other nominal moved (the censuses, in the delivery).
+    ID    HWUT-2513 'engine.protocol.failure_classes', given by 'hwurq.sync'
+          on 547d0957 with D-68 (the counter of 7ea780f2 is the same: 2512).
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

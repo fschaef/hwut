@@ -6,7 +6,8 @@
 #         brief   { requirements: ["engine.display.failure_table"] }
 #         explain { requirements: ["engine.display.failure_table"] }
 #         total   { requirements: ["engine.display.failure_table"] }
-#         classes { requirements: ["engine.display.failure_table"] }
+#         classes { requirements: ["engine.display.failure_table",
+#                                  "engine.protocol.failure_classes"] }
 #     }
 #     interactive: true
 # }
@@ -33,8 +34,15 @@ THE FAILURE TABLE (display D-34), 'engine/display/failure.py'.
                'provision' are exactly the ones the run never books
                ('PROVISION_SET' of 'orchestrator/run/orchestrate.py'), those
                of the class 'configuration' the ones it refuses
-               ('CONFIGURATION_SET'): two places, held to one another here
-               until the run reads the table.
+               ('CONFIGURATION_SET').
+               THE RUN READS THE TABLE since 2026-12-27 (spec/63 D-69): it
+               stands in 'engine/protocol/failure_class.py', where the run
+               and the display may both import it, and the run's two sets
+               are made from it. What a page still has to hold: the table
+               names tokens only; the run has the words of its NOTE for
+               every token of 'provision', and knows what to do with each
+               of 'configuration'. Before: two lists, one in 'display', one
+               in the run, held to one another here.
                MOVED 2026-12-27 (intend/80 F-2, spec/63 D-68): 'test-app-
                disk-low' is the host's (o-6); 'conf-broken' and
                'spec-broken' are the configuration's (o-9). Before: test
@@ -135,8 +143,10 @@ def test_total():
 
 
 def test_classes():
-    from hwut.engine.orchestrator.run.orchestrate import (PROVISION_SET,
-                                                          CONFIGURATION_SET)
+    from hwut.engine.orchestrator.run                import orchestrate
+    from hwut.engine.orchestrator.run.orchestrate    import (PROVISION_SET,
+                                                             CONFIGURATION_SET)
+    from hwut.engine.protocol                         import failure_class as table
     for failure_class in E_FailureClass:
         token_list = sorted(token_set_of(failure_class))
         print("%s: %i" % (failure_class.value, len(token_list)))
@@ -152,6 +162,15 @@ def test_classes():
          "the class 'provision' is what the run never books"),
         (token_set_of(E_FailureClass.CONFIGURATION) == set(CONFIGURATION_SET),
          "the class 'configuration' is what the run refuses"),
+        (set(table.NOT_THE_TESTS_DB) <= {f.value for f in E_Failure},
+         "the table names no token that is no failure"),
+        (set(orchestrate._PROVISION_WORDS_DB) == set(PROVISION_SET),
+         "the run has its words for every token of the class 'provision', "
+         "and for no other"),
+        ({orchestrate.CONF_BROKEN, orchestrate.SPEC_BROKEN}
+         == set(CONFIGURATION_SET),
+         "the run knows what to do with every token of the class "
+         "'configuration'"),
         (class_of("ok") is None and class_of(None) is None,
          "no failure, no class"),
         (class_of("a-token-of-tomorrow") is E_FailureClass.TEST,

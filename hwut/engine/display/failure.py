@@ -23,6 +23,9 @@ from enum        import Enum
 from types       import MappingProxyType
 from typing      import Optional
 
+from ..protocol.failure_class import (E_FailureClass,   # noqa: F401
+                                      class_of)
+
 
 class E_Failure(Enum):
     """One member per reason a case fails; the value is the wire token
@@ -122,70 +125,19 @@ class E_FailureCategory(Enum):
     ENVIRONMENT = "environment"
 
 
-class E_FailureClass(Enum):
-    """WHOSE FAILURE IT IS (display D-49, intend/80): the answer to "does
-    the outcome say something about the software at this revision?".
-
-        TEST           yes: a verdict. Booked '[FAIL]'; the run ends 1.
-        PROVISION      no: the host did not provide -- its toolbox, a
-                       tool, room on its disk. The case is skipped, NOT
-                       booked, one NOTE says who owes what; the run ends 4.
-        CONFIGURATION  no: the files contradict each other or themselves,
-                       or do not read. REFUSED; the run ends 2.
-
-    A category ('E_FailureCategory') says WHERE the fault lies, for a
-    reader; the class says WHO ANSWERS for it, for the book.
-    """
-    TEST          = "test"
-    PROVISION     = "provision"
-    CONFIGURATION = "configuration"
-
-
-#  THE TOKENS THAT ARE NOT THE TEST'S, AS MAIN TREATS THEM (D-49). Every
-#  token that does not stand here is the test's: an error of a case is a
-#  failure of the test (ruled 2026-10-23) unless a ruling says otherwise.
-#
-#      interpreter-not-found   ruled 2026-12-08 (run O-43)
-#      disk-short              ruled 2026-12-09
-#      tool-not-provided       ruled 2026-12-10 (run O-55)
-#      test-app-disk-low       ruled 2026-12-27 (intend/80 o-6): the floor
-#                              fell under a running case, "the reason may
-#                              be anything"
-#      conf-broken             ruled 2026-12-27 (intend/80 o-9, "a"): a
-#                              'hwut.conf' or 'setup.conf' that does not
-#                              read is refused before anything runs
-#      spec-broken             ruled 2026-12-27 (intend/80 o-9): "a test app
-#                              ... never accomplished, never built, not
-#                              existing" -- an error of the configuration
-_NOT_THE_TESTS_DB = {
-    E_Failure.INTERPRETER_NOT_FOUND: E_FailureClass.PROVISION,
-    E_Failure.DISK_SHORT:            E_FailureClass.PROVISION,
-    E_Failure.TOOL_NOT_PROVIDED:     E_FailureClass.PROVISION,
-    E_Failure.TEST_APP_DISK_LOW:     E_FailureClass.PROVISION,
-    E_Failure.CONF_BROKEN:           E_FailureClass.CONFIGURATION,
-    E_Failure.SPEC_BROKEN:           E_FailureClass.CONFIGURATION,
-}
-
-
-def class_of(token):
-    """
-    RETURN: E_FailureClass, whose failure the wire token 'token' names:
-            PROVISION or CONFIGURATION where '_NOT_THE_TESTS_DB' says so;
-            TEST for every other token of 'E_Failure' -- and for a token
-            the table does not carry: what nobody classed is booked, never
-            dropped.
-            None, where the token names no failure ('ok', empty, None).
-    """
-    if not token or token == "ok": return None
-    try:               failure_id = E_Failure(token)
-    except ValueError: return E_FailureClass.TEST
-    return _NOT_THE_TESTS_DB.get(failure_id, E_FailureClass.TEST)
+#  WHOSE FAILURE IT IS (display D-49, intend/80): 'E_FailureClass', the
+#  table of the tokens that are not the test's and 'class_of' stand in
+#  'engine/protocol/failure_class.py' (spec/63 D-69, ruled 2026-12-27):
+#  the run reads them too, and the run may not import this component.
+#  They are imported above and named here for whoever asks this module,
+#  as before.
 
 
 def token_set_of(failure_class):
     """
     RETURN: frozenset[str], the wire tokens of 'E_Failure' whose class is
-            'failure_class'.
+            'failure_class' -- for TEST: every one that the table of
+            'protocol/failure_class.py' does not name.
     """
     return frozenset(failure_id.value for failure_id in E_Failure
                      if class_of(failure_id.value) is failure_class)

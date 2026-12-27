@@ -84,6 +84,7 @@ from ..scheduler.workflow          import CWorkflowScheduler
 from .strategy                     import E_RunStrategy
 from ...bookkeeper.traces import duration_db_of
 from ...protocol.vocabulary        import event
+from ...protocol.failure_class     import E_FailureClass, token_set_of
 
 
 #  E_TaskState x kind -> the verdict word (O-3). ENDED_BAD names the
@@ -105,7 +106,9 @@ def _verdict(state, task_kind):
 
 #  WHAT THE PLATFORM COULD NOT PROVIDE (ruled 2026-12-08; run O-43): the
 #  report -> the platform failure's name and what it says. Never booked.
-PROVISION_SET = {
+#  THE WORDS ONLY: which reports these are, the table of the classes says
+#  ('protocol/failure_class.py'; 'PROVISION_SET' below).
+_PROVISION_WORDS_DB = {
     "interpreter-not-found": ("NOT PROVIDED",
                               "an interpreter or program not to be called"),
     #  ruled 2026-12-09: "disk-short, c'est clairement une erreur de
@@ -125,6 +128,17 @@ PROVISION_SET = {
                               "the disk fell below its floor under a case"),
 }
 
+#  THE RUN READS THE TABLE (intend/80 D-2; spec/63 D-69): what is the
+#  host's is what the table calls 'provision', no list of this module. A
+#  token that the table names and that has no words above is skipped, not
+#  booked and noted all the same, in general words: THE CLASS DECIDES WHAT
+#  IS DONE, the words only how it reads.
+PROVISION_SET = {
+    token: _PROVISION_WORDS_DB.get(
+        token, ("NOT PROVIDED", "what its host did not provide ('%s')" % token))
+    for token in sorted(token_set_of(E_FailureClass.PROVISION))
+}
+
 
 #  WHAT IS AN ERROR OF THE CONFIGURATION, never a failure of a test and
 #  never booked (intend/80 o-9, ruled 2026-12-27): the run ends 2.
@@ -132,12 +146,12 @@ PROVISION_SET = {
 #                    REFUSED before anything runs ('conf_unread_tuple')
 #      spec-broken   a test's own header does not parse: that test is
 #                    refused by name, the run goes on
-#  'engine/display/failure.py' holds the same two as its class
-#  'configuration'; 'test-failure.py classes' holds the one to the other
-#  (this module may not import 'display': 'adm/LAYERING.txt').
+#  WHICH TOKENS THESE ARE, the table of the classes says
+#  ('protocol/failure_class.py', spec/63 D-69); the two names are for what
+#  this module does with each.
 CONF_BROKEN       = "conf-broken"
 SPEC_BROKEN       = "spec-broken"
-CONFIGURATION_SET = frozenset((CONF_BROKEN, SPEC_BROKEN))
+CONFIGURATION_SET = token_set_of(E_FailureClass.CONFIGURATION)
 
 
 #  WHERE A RECORD GOES INSTEAD OF THE BOOK: None books here; a remote

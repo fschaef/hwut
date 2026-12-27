@@ -1059,3 +1059,27 @@ pages     NEW   'services/TEST/test-configuration-errors.sh' conf,
 NOT DONE  'hwut.report', 'hwut.report.list', 'hwut.play', 'hwut.accept',
           'hwut.plan' beside a broken header: as before (spec/63 D-68).
           o-21: item 7 of the go waits for where the table stands.
+
+==============================================================================
+D-69 (item 7 of the go of 2026-12-27; intend/80 D-2)  THE RUN READS THE TABLE
+      (2026-12-27; spec/63 D-69, E-91 to E-94; o-21 ruled (a))
+==============================================================================
+on main 7ea780f2 (D-68 is in it). Requirement HWUT-2513
+'engine.protocol.failure_classes'. Nothing that a user sees moves.
+moved     NEW 'engine/protocol/failure_class.py': 'E_FailureClass', the
+            table 'NOT_THE_TESTS_DB' (token -> class), 'class_of',
+            'token_set_of'.
+          'display/failure.py': imports and names them; its own
+            'token_set_of' stays (it knows every token).
+          'run/orchestrate.py': 'PROVISION_SET' and 'CONFIGURATION_SET'
+            are made from the table; '_PROVISION_WORDS_DB' holds the words
+            of the NOTE.
+pages     MOVED 'display/TEST/test-failure.py classes': three lines more
+                (the table names failures only; the run's words and the
+                class 'provision' agree; the run knows each token of
+                'configuration').
+LEARNT    AN ORDER THAT NAMES AN IMPORT IS READ AGAINST 'adm/LAYERING.txt'
+          BEFORE IT IS CUT. Item 7 said "the run reads display/failure.py";
+          the file of the layers has no such edge and the run's README
+          forbids it. Found while building F-2, one cut early; asked as
+          o-21, ruled in one line.
