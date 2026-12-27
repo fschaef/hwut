@@ -1196,3 +1196,21 @@ COST      Two places say the same until the run reads the table: the page
           works in it).
 NOT YET   The run deriving what it books from 'class_of'; the tokens that
           the rulings may move (intend/80 o-5, o-6).
+
+
+D-50  A DIRECTORY IS '[OK]' ONLY WHERE EVERY CASE COUNTED FOR IT IS OK
+                                                                 (2026-12-27)
+PROBLEM   The roll-call tagged a directory by its end alone ('dir-done',
+          told once, by this host). A case of it that a far host reported
+          red is shown again after that end (spec/63 E-58): the count
+          moved, the tag did not. MEASURED: "one/TEST [OK] 3/4" under
+          "RESULTS: 3 ok, 1 fail" -- in main since the first far host
+          (S-3b), found by agent 63.
+DECISION  Ruled 2026-12-27: all green is required for green. The tag is
+          '[OK]' where the directory ended well AND every case counted
+          for it is ok ('_directory_good_f'); the count beside it was
+          right and stays. The page 'test-plain.py far-red' shows it.
+          MEASURED: no other GOOD of the tree holds '[OK]' beside an
+          incomplete count; no nominal moved.
+COST      None measured. The VERBOSE line 'ROLL' is written at the
+          directory's end and says what stood then.

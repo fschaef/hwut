@@ -1276,6 +1276,21 @@ class CPlainFlow(CRunReportReceiver):
         return (sum(1 for verdict in node_db.values() if verdict == "ok"),
                 len(node_db))
 
+    def _directory_good_f(self, directory):
+        """
+        RETURN: bool, True where the directory is good in the roll-call:
+                it ended well as a whole AND every case counted for it
+                ended 'ok'.
+                False, else -- also where its end was never told.
+
+        A DIRECTORY IS '[OK]' ONLY WHERE EVERY CASE COUNTED FOR IT IS OK
+        (D-50). Its end is told once, by this host; a case of it may be
+        shown again afterwards, red, as a far host reported it (spec/63
+        E-58). The tag follows the count it stands beside.
+        """
+        ok_n, total_n = self._count(directory)
+        return bool(self.dir_good_db.get(directory)) and ok_n == total_n
+
     def _failure_key_list(self, directory):
         """
         RETURN: list, the (directory, node) keys of the directory's
@@ -1475,7 +1490,7 @@ class CPlainFlow(CRunReportReceiver):
                         "%s%s" % (tree_ink, self.ink.directory(label + "/")),
                         not_run))
                 if directory is not None:
-                    good   = self.dir_good_db.get(directory)
+                    good   = self._directory_good_f(directory)
                     tag    = self.vocabulary.directory_tag(
                                  good, *self._count(directory))
                     counts = "%d/%d" % self._count(directory)
@@ -1501,7 +1516,7 @@ class CPlainFlow(CRunReportReceiver):
             return
         if len(path_list) == 1:
             directory = path_list[0]
-            good      = self.dir_good_db.get(directory)
+            good      = self._directory_good_f(directory)
             tag       = self.vocabulary.directory_tag(
                             good, *self._count(directory))
             counts    = "%d/%d" % self._count(directory)

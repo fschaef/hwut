@@ -6,6 +6,7 @@
 #         allgreen { requirements: ["engine.display.flow_line", "engine.display.directories_roll_call"] }
 #         badge    { requirements: ["engine.display.parallel_badge", "engine.display.two_modes"] }
 #         empty    { requirements: ["engine.display.empty_selection_noted"] }
+#         far-red  { requirements: ["engine.display.directories_roll_call"] }
 #         fault    { requirements: ["engine.display.faults_shown"] }
 #         frames   { requirements: ["engine.display.tiers"] }
 #         mixed    { requirements: ["engine.display.flow_line", "engine.display.flow_elision", "engine.display.two_modes", "engine.display.reason_word", "engine.display.directories_roll_call", "engine.display.hints_by_category"] }
@@ -26,7 +27,7 @@ PURPOSE: THE TIER-1 RENDERER over SCRIPTED event streams -- lists of
          column is byte-exact and no wall clock enters a GOOD.
 
 CHOICES: allgreen, mixed, words, fault, empty, unknown, tiers, width,
-         frames;
+         frames, far-red;
 
 DESCRIPTION:
 
@@ -45,6 +46,13 @@ words     every report word the operations know, one failing line
 
 fault     faults at the tree and in a directory: never swallowed, in
           the flow and counted.
+
+far-red   a directory that ended well on this host, and one of its four
+          cases shown again, red, as a far host reported it (spec/63
+          E-58): the roll-call tags the directory '[FAIL] 3/4'. A
+          DIRECTORY IS '[OK]' ONLY WHERE EVERY CASE COUNTED FOR IT IS OK
+          (D-50). MEASURED before: '[OK] 3/4' under 'RESULTS: 3 ok, 1
+          fail'.
 
 empty     a wish that selects nothing: the note, a directory of zero
           nodes, the roll-call of zeros.
@@ -265,6 +273,32 @@ def test_fault():
     show(stream)
 
 
+def test_far_red():
+    """RETURN: None. Four cases end ok and the directory ends well; then
+    one of them is shown again, failed, as a far host reported it."""
+    d = "one/TEST"
+    name_list = ["test-a.sh", "test-b.sh", "test-c.sh", "test-d.sh"]
+    stream = [event("tree-begun", when(0), directory_list=[d]),
+              event("dir-begun",  when(0), directory=d, task_n=4)]
+    for i, name in enumerate(name_list):
+        stream += [event("run-begun", when(i), directory=d, task=name,
+                         task_kind="TEST"),
+                   event("run-ended", when(i + 1), directory=d, task=name,
+                         task_kind="TEST", good=True, verdict="ok")]
+    stream += [
+        event("dir-done",  when(5), directory=d, good=True, fail_db={}),
+        event("run-begun", when(6), directory=d, task="test-c.sh",
+              task_kind="TEST"),
+        event("run-ended", when(6), directory=d, task="test-c.sh",
+              task_kind="TEST", good=False, verdict="test-failed",
+              report="not-equivalent-with-nominal"),
+        event("tree-done", when(6), good=False, fail_n=1),
+        None,
+    ]
+    banner("a case of a directory that ended well, shown again red")
+    show(stream)
+
+
 def test_empty():
     """RETURN: None. A wish that selects nothing."""
     d = "suite/TEST"
@@ -448,6 +482,7 @@ if __name__ == "__main__":
         "words":    test_words,
         "fault":    test_fault,
         "empty":    test_empty,
+        "far-red":  test_far_red,
         "unknown":  test_unknown,
         "tiers":    test_tiers,
         "badge":    test_badge,

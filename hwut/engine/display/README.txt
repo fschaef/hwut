@@ -60,6 +60,8 @@ After the flow, in order: DIRECTORIES (the roll-call of every
 directory, ok/fail counts, elapsed time), FAULTS (QUIET only), and
 FAILURES (the not-ok nodes, phrase and cause). Nothing in the SILENT
 tier.
+A directory is tagged '[OK]' only where it ended well and every case
+counted for it is ok; else '[FAIL]', the count beside it.
 
 THE TIERS ('display/plain.py', 'E_Tier')
     VERBOSE   every event, the swallowed ones included (frames,

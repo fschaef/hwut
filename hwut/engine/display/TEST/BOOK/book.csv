@@ -1,4 +1,4 @@
-# vut-register 5 generation:38 apps:3 marks:0=10,1=17,2=4
+# vut-register 5 generation:39 apps:3 marks:0=11,1=17,2=4
 test;choice;stain;test_id;choice_id
 test-failure.py;brief;;2;0
 ;classes;;2;3
@@ -7,6 +7,7 @@ test-failure.py;brief;;2;0
 test-plain.py;allgreen;;0;0
 ;badge;;0;1
 ;empty;;0;2
+;far-red;;0;10
 ;fault;;0;3
 ;frames;;0;9
 ;mixed;;0;4
