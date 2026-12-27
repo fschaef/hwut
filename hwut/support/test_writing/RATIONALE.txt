@@ -929,3 +929,60 @@ COST      A requirement report no longer quotes a port's function name.
 GRAVEYARD One requirement per port and page as files of their own: 96 files
           for what seven say. Leaving it at one per port: the page's name
           says the subject, but the requirement tree does not.
+
+T-43  HWUCON STATES ITS CONTRACT; ITS VHDL GLUE IS ITS OWN FILE; THE MIGRATION'S HELPER WENT (2026-12-27)
+PROBLEM   HWUCON is to become an application of its own (intend/67 o-10);
+          until then the cut is prepared. Measured on 8cf5ac59: hwut's door
+          imported the module 'hwucon/parser.py', not the package, so that
+          nothing said which names another project may rest on;
+          'hwucon/convert.py' named itself 'hwut.hwucon'; the helper
+          'adm/hwucon_convert.py' went around the door; and the VHDL
+          binding of the parser stood inside 'vhdl/hwut_vhpi.c', the glue
+          of hwut's own modules.
+DECISION  Ruled 2026-12-27 (P-1, P-2). 'hwucon/__init__.py' lists the
+          contract, fifteen names; the door imports the package alone.
+          'hwucon/TEST/test-contract.py' records the names;
+          'auxiliary/TEST/test-hwucon_facade.py bottleneck' lists what the
+          door takes (twelve) and that each is in the contract.
+          The helper went. MEASURED before: over hwut's tree it names ten
+          files to rewrite, and each rewrite is a variant section
+          ('@OS.WINDOWS { }') put into quotes, 26 in all -- today's
+          language, which the converter of 2026-12-19 does not know. No
+          text of the old spelling is left for it.
+          'vhdl/hwucon_vhpi.c' holds the binding, as SystemVerilog has
+          'hwucon_dpi.c'; 'vhdl/hwut_vhpi.h' gives it the plumbing (a text
+          in, the result out, the handle table). 'hwut_vhpi.c' names
+          HWUCON no more. The names VHDL binds did not change.
+COST      One more C file and one header in the VHDL port's build; the
+          demo's Makefile names it too.
+GRAVEYARD Leading the helper through the door: a door for a tool with no
+          work left. Renaming the plumbing throughout 'hwut_vhpi.c': some
+          sixty lines moved for five functions; five forwarding lines do it.
+
+T-44  A PORT'S PARSER CARRIES THE TEXT FUNCTIONS IT NEEDS (2026-12-27)
+PROBLEM   Measured on 8cf5ac59: the parser of twelve ports named hwut's
+          text module of its language ('hwut_pytext', 'pytext', 'PyText');
+          C++ took it through C's. A parser that leaves hwut's tree
+          (intend/67 o-10) would have taken that module along, or broken.
+DECISION  Ruled 2026-12-27 (P-3). Each parser holds what it used, private:
+          how Python writes a float and a str (C, Node, Rust, Haskell,
+          Fortran, bash, PowerShell), the count of characters (Erlang),
+          Python's white space (Go). Java named 'PyText' and used nothing
+          of it. SystemVerilog and VHDL let the C port print: their faces
+          call 'HwuconNode_value_repr'; VHDL's package takes its lines as
+          a plain 'string' and splits the glue's answers itself.
+          In Rust 'py_repr' is a method of 'Value', no longer the trait
+          'PyRepr' of hwut's module; the seven pages lost that import.
+          MEASURED: 30 of 30 choices of each of the thirteen ports equal
+          the reference's GOOD, byte for byte; no GOOD moved.
+          'hwucon/TEST/test-contract.py ports' records what each parser
+          still names of hwut's support: fifteen of seventeen nothing.
+COST      Python's float and str stand twice in seven languages. They are
+          short and ruled by Python, not by hwut: a change is unlikely.
+          TWO PORTS ARE NOT ALONE: Fortran's parser rests on 'hwut_text'
+          (the string type its interface speaks), VHDL's on 'hwut_vhpi'
+          (the glue's plumbing, T-43). intend/67 o-12.
+GRAVEYARD A text module of HWUCON's own beside each parser: a second file
+          per port for some sixty lines. Leaving 'PyRepr' on 'Value' by
+          moving the 'impl' into hwut's module: hwut's support would then
+          name HWUCON's type.

@@ -40,12 +40,12 @@
 // _____________________________________________________________________________
 package hwucon;
 
-    import hwut_pytext::*;
-
     typedef enum { SCALAR, LIST, OBJECT } node_kind_t;
     typedef enum { NULL_, BOOL, INT, FLOAT, STR, NOT_A_TOKEN } value_kind_t;
 
     import "DPI-C" function void    hwut_sv_hwucon_lines_clear();
+    import "DPI-C" function string  hwut_sv_hwucon_float_repr(real x);
+    import "DPI-C" function string  hwut_sv_hwucon_str_repr(string text);
     import "DPI-C" function void    hwut_sv_hwucon_lines_add(string text, int line, int column_offset);
     import "DPI-C" function chandle hwut_sv_hwucon_parse(string file);
     import "DPI-C" function void    hwut_sv_hwucon_parse_free(chandle parse);
@@ -160,10 +160,10 @@ package hwucon;
             //         '42', '-3.14', "'text'".
             case (value_kind)
                 NULL_:   return "None";
-                BOOL:    return bool_repr(b);
+                BOOL:    return b ? "True" : "False";
                 INT:     return $sformatf("%0d", i);
-                FLOAT:   return float_repr(f);
-                STR:     return str_repr(s);
+                FLOAT:   return hwut_sv_hwucon_float_repr(f);
+                STR:     return hwut_sv_hwucon_str_repr(s);
                 default: return "<object object>";
             endcase
         endfunction

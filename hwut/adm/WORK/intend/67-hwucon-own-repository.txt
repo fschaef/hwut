@@ -223,6 +223,41 @@ o-10 HWUCON LEAVES THE TEST WRITING SUPPORT. RULED 2026-12-27: "we should
      port. What still ties: those twelve names against H-40's one;
      'hwut.hwucon' as hwucon's name for itself; 'adm/hwucon_convert.py'
      beside the door; 'pytext' in thirteen ports; the VHDL binding inside
-     'vhdl/hwut_vhpi.c'. PROPOSED, not ruled: P-1 the contract, P-2 the
-     stragglers, P-3 the ports stand alone.
+     'vhdl/hwut_vhpi.c'. RULED 2026-12-27, 10:05: "Yes, P-1, then P-2, then P-3".
+     P-1 THE CONTRACT, BUILT 2026-12-27. 'hwucon/__init__.py' lists what a
+         program may take: fifteen names (the twelve hwut takes, and
+         'SourceLine', 'Entry', 'as_unsigned64' of the README's section
+         12). hwut's door imports the package, no module inside it.
+         'hwucon/TEST/test-contract.py' records the names and that the
+         package imports nothing from outside itself; 'bottleneck' of
+         'auxiliary/TEST/test-hwucon_facade.py' holds hwut to the list.
+         Its GOOD moved as meant: the door imports 'hwucon', not
+         'hwucon.parser'. 'convert.py' names its parser relatively.
+     P-2 THE STRAGGLERS, BUILT 2026-12-27. 'adm/hwucon_convert.py' went:
+         no old text is left (it names ten files, each for a variant
+         section it would put into quotes). The parser's VHDL binding is
+         'vhdl/hwucon_vhpi.c' with 'vhdl/hwut_vhpi.h'; 66 of 66 choices of
+         the VHDL port equal their GOOD, the demo builds.
+     P-3 THE PORTS STAND ALONE, BUILT 2026-12-27. No parser names hwut's
+         text module any more (twelve did; C++ through C's). 30 of 30
+         choices of each of the thirteen ports equal the reference's GOOD;
+         no GOOD moved. 'hwucon/TEST/test-contract.py ports' holds it.
+         RATIONALE T-44 of 'support/test_writing'.
+o-11 'hwucon/convert.py' DOES NOT KNOW VARIANTS. Measured 2026-12-27: with
+     'variants [ @OS [ ... ] ]' and 'x { skip: 1  @OS.WINDOWS { skip: 2 } }'
+     read for OS.WINDOWS, 'skip' is 2; after the converter it is 1, and a
+     key '"@OS.WINDOWS"' stands in 'x'. Its own check (same tree) does not
+     see it: it reads without a variant. The README says so now.
+     (a) it goes, with its line in 'adm/packaging' (the coordinator's)
+     (b) it learns to leave a key that starts with '@'
+     (c) it stays as it is, with the README's warning
+     NOT RULED.
 ------------------------------------------------------------------------------
+o-12 TWO PORTS REST ON MORE THAN THE TEXT MODULE. Measured 2026-12-27:
+     Fortran's parser uses 'hwut_text' (247 lines: the type 'string' its
+     interface speaks, 'str', 'join', 'split_lines' ...); VHDL's uses
+     'hwut_vhpi' (the result buffer and the handle table of the glue).
+     Neither is Python's text; both are the port's foundation.
+     (a) at the split each file is copied into HWUCON's tree as it stands
+     (b) the parser gets a type and a glue of its own before the split
+     NOT RULED; nothing to do before stage 3.

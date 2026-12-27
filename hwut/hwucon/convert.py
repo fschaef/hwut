@@ -22,8 +22,8 @@ PURPOSE: Rewrite HWUCON texts written before the rulings of 2026-12-19
 
 A '.conf' file is read whole. Any other file is passed over, unless the
 caller of 'main' hands in 'embedded_lines', which finds the HWUCON lines
-inside a file of another language: 'hwut/adm/hwucon_convert.py' does so for
-the '@hwut' headers of tests. A file is written only where the rewrite reads back to the
+inside a file of another language: hwut's own helper did so for the '@hwut'
+headers of tests, until hwut's tree held no old text any more. A file is written only where the rewrite reads back to the
 SAME TREE as the original did -- every key, every value, every list item --
 and to no fault the original did not have. Else it is left alone and named.
 '--check' writes nothing and names what would change.
@@ -39,7 +39,7 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.normpath(os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "..")))
 
-from hwut.hwucon import parser as hwucon
+from . import parser as hwucon
 
 _OLD_TOKEN_RE = re.compile(r'[^\s{}\[\]=,:"#]*')
 _KEY_STOP_SET = frozenset('$"{}[]:=,+#`^?!@*&\\')

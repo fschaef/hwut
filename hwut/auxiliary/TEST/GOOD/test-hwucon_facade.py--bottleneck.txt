@@ -1,10 +1,20 @@
 ## modules read: many
-## who imports 'hwucon.convert'
-    adm/hwucon_convert.py
-## who imports 'hwucon.parser'
-    adm/hwucon_convert.py
+## who imports 'hwucon'
     auxiliary/hwucon_facade.py
 ## who imports 'auxiliary/hwucon_head'
     auxiliary/hwucon_facade.py
 ## how a text becomes lines is not handed on: True
+## the door takes 12 names of the package
+    ListNode       in the contract: True
+    ObjectNode     in the contract: True
+    Position       in the contract: True
+    ScalarNode     in the contract: True
+    givens         in the contract: True
+    key_place      in the contract: True
+    key_text       in the contract: True
+    parse          in the contract: True
+    path_written   in the contract: True
+    read_text      in the contract: True
+    source_lines   in the contract: True
+    symbol_table   in the contract: True
 <hwut-end>

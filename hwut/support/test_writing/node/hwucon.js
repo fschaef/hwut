@@ -38,8 +38,62 @@
 //_____________________________________________________________________________
 'use strict';
 
-const path = require('path');
-const { floatRepr, strRepr } = require(path.join(__dirname, 'pytext.js'));
+//  TEXT AS PYTHON PRINTS IT, what 'valueRepr' needs of it: the parser stands
+//  alone and requires no other module.
+//  WHAT PYTHON'S 'str.isprintable' REFUSES: categories Other and Separator.
+const NOT_PRINTABLE_RE = /^[\p{C}\p{Z}]$/u;
+
+/* RETURN: string, 'x' as Python's 'repr(float)' writes it -- the shortest
+ *         decimal that reads back to the same double (JS's own shortest
+ *         digits), fixed notation where the decimal point falls in (-4, 16],
+ *         exponential with a signed two-digit exponent else; 'nan', 'inf',
+ *         '-inf', '-0.0' as Python writes them. */
+function floatRepr(x) {
+    if (Number.isNaN(x))     return 'nan';
+    if (x === Infinity)      return 'inf';
+    if (x === -Infinity)     return '-inf';
+    if (x === 0)             return Object.is(x, -0) ? '-0.0' : '0.0';
+    const m = /^(-?)(\d)(?:\.(\d+))?e([-+]\d+)$/.exec(x.toExponential());
+    const sign   = m[1];
+    let   digits = (m[2] + (m[3] || '')).replace(/0+$/, '') || '0';
+    const point  = parseInt(m[4], 10) + 1;     // value = 0.<digits> * 10^point
+    if (point > -4 && point <= 16) {
+        const n = digits.length;
+        if (point <= 0) return sign + '0.' + '0'.repeat(-point) + digits;
+        if (point >= n) return sign + digits + '0'.repeat(point - n) + '.0';
+        return sign + digits.slice(0, point) + '.' + digits.slice(point);
+    }
+    const mantissa = digits.length > 1 ? digits[0] + '.' + digits.slice(1) : digits;
+    const e        = point - 1;
+    return sign + mantissa + 'e' + (e < 0 ? '-' : '+') + String(Math.abs(e)).padStart(2, '0');
+}
+
+/* RETURN: string, 's' in the quotes Python's repr chooses -- single, or
+ *         double where it holds a single quote and no double one -- the
+ *         backslash, that quote and what does not print escaped: '\n', '\t',
+ *         '\r', and '\xNN', '\uNNNN', '\UNNNNNNNN' for what Python's
+ *         'str.isprintable' refuses (Unicode's categories Other and
+ *         Separator, the blank excepted; by node's Unicode tables, which may
+ *         be a version apart from Python's for characters assigned lately). */
+function strRepr(s) {
+    s = String(s);
+    const quote = (s.includes("'") && !s.includes('"')) ? '"' : "'";
+    let out = '';
+    for (const c of s) {
+        const n = c.codePointAt(0);
+        if      (c === '\\')  out += '\\\\';
+        else if (c === quote) out += '\\' + quote;
+        else if (c === '\n')  out += '\\n';
+        else if (c === '\t')  out += '\\t';
+        else if (c === '\r')  out += '\\r';
+        else if (c !== ' ' && NOT_PRINTABLE_RE.test(c))
+            out += n < 0x100   ? '\\x' + n.toString(16).padStart(2, '0')
+                 : n < 0x10000 ? '\\u' + n.toString(16).padStart(4, '0')
+                 :               '\\U' + n.toString(16).padStart(8, '0');
+        else out += c;
+    }
+    return quote + out + quote;
+}
 
 const E_ParseFault = Object.freeze({ SYNTAX: 'SYNTAX', REFUSED: 'REFUSED' });
 

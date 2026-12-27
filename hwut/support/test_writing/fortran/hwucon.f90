@@ -50,7 +50,7 @@
 module hwucon
     use, intrinsic :: iso_fortran_env, only: int64, real64
     use hwut_text
-    use hwut_pytext, only: float_repr, str_repr, bool_text
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_nan, ieee_is_finite
     implicit none
     private
 
@@ -388,12 +388,132 @@ contains
         class(HwuconNode), intent(in) :: self
         character(:), allocatable    :: text
         select case( self%value_kind )
-        case( VALUE_BOOL );  text = bool_text(self%b)
+        case( VALUE_BOOL );  text = trim(merge("True ", "False", self%b))
         case( VALUE_INT );   text = str(self%i)
         case( VALUE_FLOAT ); text = float_repr(self%f)
         case( VALUE_STR );   text = str_repr(self%s)
         case default;        text = "None"
         end select
+    end function
+
+    ! TEXT AS PYTHON PRINTS IT, what 'node_value_repr' needs of it: the parser
+    ! takes hwut's 'hwut_text' (the string type) and nothing else of it.
+
+    function float_repr(x) result(text)
+        ! RETURN: 'x' as Python's 'repr(float)' writes it -- the shortest
+        !         decimal that reads back to the same double, fixed notation
+        !         where the decimal point falls in (-4, 16], exponential
+        !         else; 'nan', 'inf', '-inf', '0.0', '-0.0' as Python.
+        real(real64), intent(in)  :: x
+        character(:), allocatable :: text
+        character(48)             :: buffer, fmt
+        character(:), allocatable :: digits, sign
+        real(real64)              :: back
+        integer                   :: precision, exponent, point, k, n
+
+        if( ieee_is_nan(x) ) then
+            text = "nan"; return
+        else if( .not. ieee_is_finite(x) ) then
+            text = merge("-inf", " inf", x < 0); text = trim(adjustl(text)); return
+        else if( x == 0.0_real64 ) then
+            text = merge("-0.0", " 0.0", sign_bit_f(x)); text = trim(adjustl(text)); return
+        end if
+
+        do precision = 0, 16
+            write(fmt, '(a, i0, a)') "(es40.", precision, "e4)"
+            write(buffer, fmt) x
+            read(buffer, *) back
+            if( back == x ) exit
+        end do
+        ! buffer: [-]d.[ddd]E[+-]xxxx
+        buffer = adjustl(buffer)
+        sign   = merge("-", " ", buffer(1:1) == "-")
+        sign   = trim(sign)
+        k      = len(sign) + 1
+        digits = ""
+        do while( buffer(k:k) /= "E" )
+            if( buffer(k:k) /= "." ) digits = digits // buffer(k:k)
+            k = k + 1
+        end do
+        read(buffer(k + 1:), *) exponent
+        n = len(digits)
+        do while( n > 1 .and. digits(n:n) == "0" )
+            n = n - 1
+        end do
+        digits = digits(1:n)
+        point  = exponent + 1                   ! value = 0.<digits> * 10^point
+
+        if( point > -4 .and. point <= 16 ) then
+            if( point <= 0 ) then
+                text = sign // "0." // repeat("0", -point) // digits
+            else if( point >= n ) then
+                text = sign // digits // repeat("0", point - n) // ".0"
+            else
+                text = sign // digits(1:point) // "." // digits(point + 1:)
+            end if
+        else
+            exponent = point - 1
+            text = sign // digits(1:1)
+            if( n > 1 ) text = text // "." // digits(2:)
+            text = text // "e" // merge("-", "+", exponent < 0)
+            if( abs(exponent) < 10 ) text = text // "0"
+            text = text // str(abs(exponent))
+        end if
+    end function
+
+    pure logical function sign_bit_f(x)
+        ! RETURN: .true. where the sign bit of 'x' is set -- '-0.0' among
+        !         them, which '<' cannot tell from '0.0'; .false. else.
+        real(real64), intent(in) :: x
+        sign_bit_f = sign(1.0_real64, x) < 0
+    end function
+
+    function str_repr(s) result(text)
+        ! RETURN: 's' in the quotes Python's repr chooses -- single, or
+        !         double where it holds a single quote and no double one --
+        !         the backslash, that quote and what does not print escaped;
+        !         UTF-8 as it stands.
+        character(*), intent(in)  :: s
+        character(:), allocatable :: text
+        character                 :: quote
+        character(4)              :: hex
+        integer                   :: i, c
+
+        quote = "'"
+        if( index(s, "'") > 0 .and. index(s, '"') == 0 ) quote = '"'
+        text = ""
+        text = text // quote
+        do i = 1, len(s)
+            c = iachar(s(i:i))
+            if( s(i:i) == "\" ) then
+                text = text // "\\"
+            else if( s(i:i) == quote ) then
+                text = text // "\" // quote
+            else if( c == 10 ) then
+                text = text // "\n"
+            else if( c == 9 ) then
+                text = text // "\t"
+            else if( c == 13 ) then
+                text = text // "\r"
+            else if( c < 32 .or. c == 127 ) then
+                write(hex, '(a, z2.2)') "\x", c
+                text = text // to_lower(hex)
+            else
+                text = text // s(i:i)
+            end if
+        end do
+        text = text // quote
+    end function
+
+    pure function to_lower(text) result(lowered)
+        ! RETURN: 'text' with every ASCII capital letter made small.
+        character(*), intent(in)   :: text
+        character(len(text))       :: lowered
+        integer                    :: i
+        lowered = text
+        do i = 1, len(text)
+            if( text(i:i) >= "A" .and. text(i:i) <= "Z" ) lowered(i:i) = achar(iachar(text(i:i)) + 32)
+        end do
     end function
 
     function node_type_name(self) result(text)

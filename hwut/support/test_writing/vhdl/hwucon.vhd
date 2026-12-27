@@ -15,7 +15,7 @@
 --     for i in faults'range loop print(faults(i).text.all); end loop;
 --     free(document); free(faults);
 --
--- THE LINES are a str_list ('hwut_pytext'): every line ENDED by LF, line i
+-- THE LINES are one string: every line ENDED by LF, line i
 -- (from 0) numbered i + 1 + line_offset, every one 'column_offset' columns in
 -- -- Python's list of SourceLine, the offsets applied uniformly.
 --
@@ -44,7 +44,6 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 use std.textio.all;
 use work.hwut_vhpi.all;
-use work.hwut_pytext.all;
 
 package hwucon is
     type HwuconPosition is record
@@ -89,7 +88,7 @@ package hwucon is
     type HwuconFaultVector is array (natural range <>) of HwuconFault;
     type HwuconFaultVectorAccess is access HwuconFaultVector;
 
-    procedure parse(lines : str_list; file_name : string;
+    procedure parse(lines : string; file_name : string;
                     variable document : out HwuconNodeAccess;
                     variable faults   : out HwuconFaultVectorAccess;
                     line_offset   : integer := 0;
@@ -102,7 +101,7 @@ package hwucon is
     type HwuconTableVector is array (natural range <>) of HwuconTable;
     constant NO_TABLES : HwuconTableVector(1 to 0) := (others => NO_TABLE);
 
-    procedure parse_for(lines : str_list; file_name : string; variant_set : string; given : HwuconTableVector;
+    procedure parse_for(lines : string; file_name : string; variant_set : string; given : HwuconTableVector;
                         variable document  : out HwuconNodeAccess;
                         variable faults    : out HwuconFaultVectorAccess;
                         variable triggered : inout line;
@@ -233,6 +232,28 @@ package body hwucon is
         return "";
     end function;
 
+    -- A LIST IN ONE STRING, every item ended by LF: what the glue hands back.
+    -- The package takes hwut's glue ('hwut_vhpi') and nothing else of it.
+    function normal(text : string) return string is
+        -- RETURN: string, 'text' indexed from 1.
+        constant result : string(1 to text'length) := text;
+    begin return result; end function;
+
+    function item(list : string; i : natural) return string is
+        -- RETURN: string, item 'i' (from 0) of 'list', without its LF,
+        --         indexed from 1; "" where 'list' has no such item.
+        variable k       : natural  := 0;
+        variable begin_i : positive := list'left;
+    begin
+        for j in list'range loop
+            if list(j) = LF then
+                if k = i then return normal(list(begin_i to j - 1)); end if;
+                k := k + 1; begin_i := j + 1;
+            end if;
+        end loop;
+        return "";
+    end function;
+
     procedure node_of(h : integer; variable node : out HwuconNodeAccess) is
         -- RETURN: nothing; 'node' is a new VHDL tree of the C node 'h' and
         --         everything below it.
@@ -273,7 +294,7 @@ package body hwucon is
         node := n;
     end procedure;
 
-    procedure parse_lines(lines : str_list; file_name : string;
+    procedure parse_lines(lines : string; file_name : string;
                           line_offset : integer; column_offset : integer;
                           variable h        : out integer;
                           variable document : out HwuconNodeAccess;
@@ -309,7 +330,7 @@ package body hwucon is
         faults := f;
     end procedure;
 
-    procedure parse(lines : str_list; file_name : string;
+    procedure parse(lines : string; file_name : string;
                     variable document : out HwuconNodeAccess;
                     variable faults   : out HwuconFaultVectorAccess;
                     line_offset   : integer := 0;
@@ -324,7 +345,7 @@ package body hwucon is
         if h >= 0 then hwut_vhpi_hwucon_free(h); end if;
     end procedure;
 
-    procedure parse_for(lines : str_list; file_name : string; variant_set : string; given : HwuconTableVector;
+    procedure parse_for(lines : string; file_name : string; variant_set : string; given : HwuconTableVector;
                         variable document  : out HwuconNodeAccess;
                         variable faults    : out HwuconFaultVectorAccess;
                         variable triggered : inout line;

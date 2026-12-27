@@ -1,0 +1,18 @@
+## the contract of 'hwucon': 15 names
+    parse          function(line_list, file, variant_set=None, seen=None, given=None, triggered=None)
+    source_lines   function(text, line_offset=0, column_offset=0)
+    read_text      function(path)
+    SourceLine     class
+    ObjectNode     class
+    Entry          class
+    ScalarNode     class
+    ListNode       class
+    Position       class
+    key_text       function(key)
+    key_place      function(entry)
+    path_written   function(entry)
+    givens         function(document)
+    symbol_table   function(value_db, position=None)
+    as_unsigned64  function(value)
+## each name stands once: True
+<hwut-end>

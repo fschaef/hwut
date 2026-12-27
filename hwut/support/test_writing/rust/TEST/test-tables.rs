@@ -18,7 +18,6 @@
 //          GOOD files by '.link'.
 //______________________________________________________________________________
 use hwut::hwucon::{parse, parse_for, Node, Reading, SourceLine};
-use hwut::hwut_pytext::PyRepr;
 use hwut::hwut_runner::HwutRunner;
 
 fn banner(label: &str) { println!("\n--- {} ---", label); }

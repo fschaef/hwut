@@ -40,7 +40,6 @@ use std::fmt;
 use std::rc::Rc;
 use std::sync::OnceLock;
 
-use crate::hwut_pytext::{float_repr, str_repr, PyRepr};
 
 /// What kind a fault is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,12 +126,81 @@ impl Value {
     }
 }
 
-impl PyRepr for Value {
+//  TEXT AS PYTHON PRINTS IT, what 'Value::py_repr' needs of it: the parser
+//  stands alone and takes nothing of hwut's support.
+/// RETURN: String, 'x' as Python's 'repr(float)' writes it -- the shortest
+///         decimal that reads back to the same double, fixed notation where
+///         the decimal point falls in (-4, 16], exponential else ('1e-05',
+///         '1e+16'); 'nan', 'inf', '-inf', '-0.0' as Python names them.
+fn float_repr(x: f64) -> String {
+    if x.is_nan() { return "nan".to_string(); }
+    if x.is_infinite() { return if x < 0.0 { "-inf" } else { "inf" }.to_string(); }
+    if x == 0.0 { return if x.is_sign_negative() { "-0.0" } else { "0.0" }.to_string(); }
+    //  THE SHORTEST CORRECTLY ROUNDED DIGITS THAT READ BACK -- Python's
+    //  choice. '{:e}' alone is shortest too, but breaks an exact tie upward
+    //  (160141142283143.125 -> '...13'), where Python rounds to even.
+    let text = (0..17).map(|p| format!("{:.*e}", p, x))
+                      .find(|t| t.parse::<f64>() == Ok(x)).unwrap_or_else(|| format!("{:e}", x));
+    let (mantissa, exponent) = text.split_once('e').unwrap();
+    let exponent: i32 = exponent.parse().unwrap();
+    let (sign, mantissa) = match mantissa.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None       => ("", mantissa),
+    };
+    let mut digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    while digits.len() > 1 && digits.ends_with('0') { digits.pop(); }
+    let n     = digits.len() as i32;
+    let point = exponent + 1;                    // value = 0.<digits> * 10^point
+    let body = if point > -4 && point <= 16 {
+        if point <= 0 {
+            format!("0.{}{}", "0".repeat((-point) as usize), digits)
+        } else if point >= n {
+            format!("{}{}.0", digits, "0".repeat((point - n) as usize))
+        } else {
+            format!("{}.{}", &digits[..point as usize], &digits[point as usize..])
+        }
+    } else {
+        let e    = point - 1;
+        let sign = if e < 0 { '-' } else { '+' };
+        if n > 1 { format!("{}.{}e{}{:02}", &digits[..1], &digits[1..], sign, e.abs()) }
+        else     { format!("{}e{}{:02}", digits, sign, e.abs()) }
+    };
+    format!("{}{}", sign, body)
+}
+
+/// RETURN: String, 'text' in the quotes Python's repr chooses -- single, or
+///         double where it holds a single quote and no double one -- with the
+///         backslash, that quote and what does not print escaped; UTF-8
+///         from 0x80 on as it stands.
+fn str_repr(text: &str) -> String {
+    let data     = text.as_bytes();
+    let single_f = data.contains(&b'\'');
+    let double_f = data.contains(&b'"');
+    let quote    = if single_f && !double_f { b'"' } else { b'\'' };
+    let mut out: Vec<u8> = Vec::with_capacity(data.len() + 3);
+    out.push(quote);
+    for &c in data {
+        match c {
+            b'\\'                => out.extend_from_slice(b"\\\\"),
+            _ if c == quote      => { out.push(b'\\'); out.push(quote); }
+            b'\n'                => out.extend_from_slice(b"\\n"),
+            b'\t'                => out.extend_from_slice(b"\\t"),
+            b'\r'                => out.extend_from_slice(b"\\r"),
+            _ if c < 0x20 || c == 0x7f
+                                 => out.extend_from_slice(format!("\\x{:02x}", c).as_bytes()),
+            _                    => out.push(c),
+        }
+    }
+    out.push(quote);
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+impl Value {
     /// RETURN: String, the value as Python's 'repr()' writes it.
-    fn py_repr(&self) -> String {
+    pub fn py_repr(&self) -> String {
         match self {
             Value::Null      => "None".to_string(),
-            Value::Bool(b)   => b.py_repr(),
+            Value::Bool(b)   => if *b { "True" } else { "False" }.to_string(),
             Value::Int(n)    => n.to_string(),
             Value::Float(x)  => float_repr(*x),
             Value::Str(s)    => str_repr(s),

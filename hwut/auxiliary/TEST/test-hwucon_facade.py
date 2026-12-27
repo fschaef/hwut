@@ -234,6 +234,28 @@ def bottleneck():
     print("## how a text becomes lines is not handed on: %s"
           % (not any(hasattr(facade, name) for name in
                      ("parse", "source_lines", "decoded", "SourceLine"))))
+    taken_list = _taken_name_list()
+    import hwut.hwucon as contract
+    print("## the door takes %d names of the package" % len(taken_list))
+    for name in taken_list:
+        print("    %-14s in the contract: %s"
+              % (name, name in contract.__all__))
+
+
+def _taken_name_list():
+    """RETURN: list[str], the names the door takes from the package 'hwucon',
+    sorted: every '<alias>.<name>' in its source, '<alias>' being what the
+    door imports the package as."""
+    with open(facade.__file__, encoding="utf-8") as fh:
+        tree = ast.parse(fh.read())
+    alias_set = {alias.asname or alias.name
+                 for node in ast.walk(tree)
+                 if isinstance(node, ast.ImportFrom)
+                 for alias in node.names if alias.name == "hwucon"}
+    return sorted({node.attr for node in ast.walk(tree)
+                   if isinstance(node, ast.Attribute)
+                      and isinstance(node.value, ast.Name)
+                      and node.value.id in alias_set})
 
 
 def _head_import_f(tree):

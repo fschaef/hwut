@@ -79,9 +79,6 @@ way to other formats and back, 16 and 17 variants and relations:
     8  expressions -- a relation      relation and the variant relation
     9  what is refused by name       18  folded tables
 
-ONE FORM IS NOT IN IT YET: the folded table (section 18), which the reference
-alone reads so far. It comes in when every parser does.
-
 Sections 13 and 14 are the RECORD -- what changed on 2026-12-19, and every
 ruling behind the rules. They carry no rule of their own; a reader who
 wants the language may pass them by.
@@ -693,7 +690,7 @@ USING IT. One call reads a text; the caller then walks the tree. In the
 reference (Python); every other implementation offers the same under its
 own names:
 
-    from hwut.hwucon.parser import parse, SourceLine, as_unsigned64
+    from hwut.hwucon import parse, SourceLine, as_unsigned64
 
     line_list:            [SourceLine(text, line, 0)
                             for line, text in enumerate(lines, start=1)]
@@ -758,11 +755,13 @@ Ruled by Frank-Rene on 2026-12-19 and built (intend/61 o-10):
 
 A TEXT WRITTEN BEFORE is rewritten by
 
-    python3 hwut/adm/hwucon_convert.py [--check] <file or directory> ...
+    python3 hwut/hwucon/convert.py [--check] <file or directory> ...
 
-('hwut/hwucon/convert.py', alone, takes '.conf' files only: finding an
-'@hwut' header in a source file is hwut's.) Both stand in hwut's source
-tree; an installed hwut holds 'convert.py' alone.
+It takes '.conf' files. (hwut's own helper, which also found the '@hwut'
+header of a test, went when hwut's tree held no text of the old spelling
+any more: measured 2026-12-27.) IT DOES NOT KNOW A VARIANT SECTION: it
+reads '@OS.WINDOWS { }' as a bare key with a forbidden character and puts
+it into quotes. Run it on texts written before 2026-12-19 alone.
 
 It rewrites '=' to ':', parts entries and items by ',', writes 'null',
 'true' and 'false', and puts a bare key with a dot or a forbidden

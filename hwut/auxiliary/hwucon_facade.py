@@ -3,7 +3,9 @@ ______________________________________________________________________________
 
 PURPOSE: THE ONE DOOR BETWEEN HWUCON AND HWUT (spec/63 section 2; intend/63
          H-36, H-40). Whatever hwut takes out of a configuration comes
-         through here; no other module of hwut imports 'hwucon.parser'
+         through here; no other module of hwut imports of 'hwucon', and
+         this one takes from the package alone, the names of its contract
+         ('hwucon/__init__.py'), never from a module inside it
          ('adm/LAYERING.txt'; TEST: choice 'bottleneck').
 
     HWUCON  -->  hwucon_facade  -->  everything else in hwut
@@ -57,18 +59,18 @@ import re
 from dataclasses import dataclass, replace
 
 from .         import hwucon_head as _head
-from ..hwucon  import parser as _parser
+from ..        import hwucon as _hwucon
 
 #  THE TREE a reading gives, and what is asked of it: handed on as it is.
-ObjectNode   = _parser.ObjectNode
-ScalarNode   = _parser.ScalarNode
-ListNode     = _parser.ListNode
-Position     = _parser.Position
-givens       = _parser.givens
-symbol_table = _parser.symbol_table
-key_text     = _parser.key_text
-key_place    = _parser.key_place
-path_written = _parser.path_written
+ObjectNode   = _hwucon.ObjectNode
+ScalarNode   = _hwucon.ScalarNode
+ListNode     = _hwucon.ListNode
+Position     = _hwucon.Position
+givens       = _hwucon.givens
+symbol_table = _hwucon.symbol_table
+key_text     = _hwucon.key_text
+key_place    = _hwucon.key_place
+path_written = _hwucon.path_written
 
 #  THE HEAD OF A SOURCE FILE.
 extract_hwucon_code = _head.extract_hwucon_code
@@ -85,7 +87,7 @@ def read_text(text, file, **reading):
     ValueError where 'reading' names a variant that nobody declares, or two
     of one namespace.
     """
-    return _parser.parse(_parser.source_lines(text), file, **reading)
+    return _hwucon.parse(_hwucon.source_lines(text), file, **reading)
 
 
 def read_file(path, file=None, **reading):
@@ -98,7 +100,7 @@ def read_file(path, file=None, **reading):
     the file cannot be read, UnicodeDecodeError where it holds no text;
     ValueError as 'read_text'.
     """
-    return read_text(_parser.read_text(path), path if file is None else file,
+    return read_text(_hwucon.read_text(path), path if file is None else file,
                      **reading)
 
 

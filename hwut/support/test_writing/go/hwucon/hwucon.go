@@ -33,7 +33,7 @@
 //	                    every integer is 64-bit signed (intend/61) --
 //	                    float64 or string
 //	a column            counts CHARACTERS (runes), as Python's str does
-//	Python's '\s'       is Unicode's white space: 'pytext.IsSpace'
+//	Python's '\s'       is Unicode's white space: 'isSpace'
 //
 // _____________________________________________________________________________
 package hwucon
@@ -48,7 +48,6 @@ import (
 	"strings"
 	"unicode"
 
-	"hwut/support/test_writing/go/pytext"
 )
 
 // EParseFault is the kind of a fault.
@@ -278,8 +277,15 @@ func (self *cursor) peekText() string {
 	if c == endRune {
 		return ""
 	}
-	return pytext.Strip(string(c))
+	return strings.TrimFunc(string(c), isSpace)
 }
+
+// isSpace
+//
+// RETURN: bool, true where 'r' is white space as Python's 'str.isspace' and
+// the regular expression '\s' see it -- Go's 'unicode.IsSpace' and the
+// separators 0x1c..0x1f. (The parser takes nothing of hwut's support.)
+func isSpace(r rune) bool { return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x1f) }
 
 // skip
 //

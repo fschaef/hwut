@@ -245,3 +245,29 @@ hwut_sv_hwucon_entry(void* node, int i, int* line, int* column, void** value)
     *value  = entry->node;
     return entry->key;
 }
+
+/* A SCALAR AS PYTHON'S '%r' PRINTS IT, for 'ScalarNode.value_repr' of
+ * 'hwucon.sv', which holds its value in SystemVerilog: the C port prints
+ * it, so that this face takes nothing of hwut's support.                   */
+const char*
+hwut_sv_hwucon_float_repr(double x)
+/* RETURN: Python's 'repr(x)' -- the shortest text that reads back as 'x'. */
+{
+    static char buffer[64];
+    HwuconNode   node;
+    memset(&node, 0, sizeof(node));
+    node.kind = HWUCON_SCALAR; node.value_kind = HWUCON_FLOAT; node.value.f = x;
+    return HwuconNode_value_repr(&node, buffer, sizeof(buffer));
+}
+
+const char*
+hwut_sv_hwucon_str_repr(const char* text)
+/* RETURN: Python's 'repr(text)' of the str whose UTF-8 bytes 'text' holds;
+ *         cut at 64 KiB.                                                   */
+{
+    static char buffer[1 << 16];
+    HwuconNode   node;
+    memset(&node, 0, sizeof(node));
+    node.kind = HWUCON_SCALAR; node.value_kind = HWUCON_STR; node.value.s = (char*)(text ? text : "");
+    return HwuconNode_value_repr(&node, buffer, sizeof(buffer));
+}

@@ -41,8 +41,130 @@
 # 'parse' and 'cleandoc' are '[Hwucon]::Parse' and '[Hwucon]::Cleandoc',
 # 'ObjectNode.get' and '.keys' are 'Get' and 'Keys'.
 #_____________________________________________________________________________
-using module ./hwut_pytext.psm1
 Set-StrictMode -Version 3.0
+
+<#
+TEXT AS PYTHON PRINTS IT, what 'ScalarNode.Repr' needs of it: the parser
+stands alone and uses no other module.
+#>
+class HwuconText {
+    static hidden [System.Globalization.CultureInfo] $Invariant = [System.Globalization.CultureInfo]::InvariantCulture
+
+    <#
+    RETURN: string, 'x' as Python's 'repr(float)' writes it -- the shortest
+            decimal reading back to the same double, fixed notation where the
+            decimal point falls in (-4, 16], exponential with a signed
+            two-digit-at-least exponent else; 'nan', 'inf', '-inf', '-0.0' as
+            Python writes them.
+    #>
+    static [string] FloatRepr([double]$x) {
+        if ([double]::IsNaN($x))              { return 'nan' }
+        if ([double]::IsPositiveInfinity($x)) { return 'inf' }
+        if ([double]::IsNegativeInfinity($x)) { return '-inf' }
+        if ($x -eq 0.0) { if ([double]::IsNegative($x)) { return '-0.0' } else { return '0.0' } }
+        $text = $x.ToString('R', [HwuconText]::Invariant)
+        $m    = [regex]::Match($text, '^(-?)(\d+)(?:\.(\d+))?(?:E([-+]\d+))?$')
+        $sign = $m.Groups[1].Value
+        $int  = $m.Groups[2].Value
+        $frac = $m.Groups[3].Value
+        $exp  = if ($m.Groups[4].Success) { [int]$m.Groups[4].Value } else { 0 }
+        #  value = 0.<digits> * 10^point
+        $digits = $int + $frac
+        $point  = $int.Length + $exp
+        $lead   = $digits.Length - $digits.TrimStart('0').Length
+        $digits = $digits.Substring($lead).TrimEnd('0')
+        $point -= $lead
+        if ($digits.Length -eq 0) { $digits = '0' }
+        if ($point -gt -4 -and $point -le 16) {
+            $n = $digits.Length
+            if ($point -le 0)  { return $sign + '0.' + ('0' * (-$point)) + $digits }
+            if ($point -ge $n) { return $sign + $digits + ('0' * ($point - $n)) + '.0' }
+            return $sign + $digits.Substring(0, $point) + '.' + $digits.Substring($point)
+        }
+        $mantissa = if ($digits.Length -gt 1) { $digits.Substring(0, 1) + '.' + $digits.Substring(1) } else { $digits }
+        $e        = $point - 1
+        $esign    = if ($e -lt 0) { '-' } else { '+' }
+        return $sign + $mantissa + 'e' + $esign + ([Math]::Abs($e)).ToString('00')
+    }
+
+    <#
+    RETURN: bool, $true where the code point 'n' is one Python's
+            'str.isprintable' refuses -- Unicode categories Other (Cc, Cf,
+            Cs, Co, Cn) and Separator (Zs, Zl, Zp), the blank excepted --
+            by .NET's Unicode tables; $false else.
+    #>
+    static hidden [bool] NotPrintable([int]$n) {
+        if ($n -eq 0x20) { return $false }
+        if ($n -ge 0xD800 -and $n -le 0xDFFF) { return $true }
+        $category = [System.Globalization.CharUnicodeInfo]::GetUnicodeCategory($n)
+        switch ($category) {
+            'Control'            { return $true }
+            'Format'             { return $true }
+            'Surrogate'          { return $true }
+            'PrivateUse'         { return $true }
+            'OtherNotAssigned'   { return $true }
+            'SpaceSeparator'     { return $true }
+            'LineSeparator'      { return $true }
+            'ParagraphSeparator' { return $true }
+        }
+        return $false
+    }
+
+    <#
+    RETURN: string, the code points 'cp' in the quotes Python's repr chooses
+            -- single, or double where they hold a single quote and no
+            double one -- the backslash, that quote and what does not print
+            escaped: '\n', '\t', '\r', and '\xNN', '\uNNNN', '\UNNNNNNNN'
+            for what 'NotPrintable' names.
+    #>
+    static hidden [string] Quoted([int[]]$cp) {
+        $hasSingle = $cp -contains 0x27
+        $hasDouble = $cp -contains 0x22
+        $quote = if ($hasSingle -and -not $hasDouble) { 0x22 } else { 0x27 }
+        $sb = [System.Text.StringBuilder]::new()
+        [void]$sb.Append([char]$quote)
+        foreach ($n in $cp) {
+            if     ($n -eq 0x5C)   { [void]$sb.Append('\\') }
+            elseif ($n -eq $quote) { [void]$sb.Append('\').Append([char]$quote) }
+            elseif ($n -eq 0x0A)   { [void]$sb.Append('\n') }
+            elseif ($n -eq 0x09)   { [void]$sb.Append('\t') }
+            elseif ($n -eq 0x0D)   { [void]$sb.Append('\r') }
+            elseif ([HwuconText]::NotPrintable($n)) {
+                if     ($n -lt 0x100)   { [void]$sb.Append('\x').Append($n.ToString('x2')) }
+                elseif ($n -lt 0x10000) { [void]$sb.Append('\u').Append($n.ToString('x4')) }
+                else                    { [void]$sb.Append('\U').Append($n.ToString('x8')) }
+            }
+            else { [void]$sb.Append([char]::ConvertFromUtf32($n)) }
+        }
+        [void]$sb.Append([char]$quote)
+        return $sb.ToString()
+    }
+
+    <#
+    RETURN: int[], the code points of 's' -- a surrogate pair is one code
+            point, a lone surrogate stands as itself (Python's 'surrogateescape'
+            view of it).
+    #>
+    static hidden [int[]] CodePoints([string]$s) {
+        $list = [System.Collections.Generic.List[int]]::new()
+        for ($i = 0; $i -lt $s.Length; $i++) {
+            if ([char]::IsHighSurrogate($s[$i]) -and $i + 1 -lt $s.Length -and [char]::IsLowSurrogate($s[$i + 1])) {
+                $list.Add([char]::ConvertToUtf32($s[$i], $s[$i + 1])); $i++
+            } else {
+                $list.Add([int]$s[$i])
+            }
+        }
+        return $list.ToArray()
+    }
+
+    <#
+    RETURN: string, 's' as Python's 'repr(str)' writes it; "''" for $null.
+    #>
+    static [string] StrRepr([string]$s) {
+        if ($null -eq $s) { $s = '' }
+        return [HwuconText]::Quoted([HwuconText]::CodePoints($s))
+    }
+}
 
 enum E_ParseFault { SYNTAX; REFUSED }
 
@@ -115,9 +237,9 @@ class ScalarNode {
     [string] Repr() {
         switch ($this.py_type) {
             'NoneType' { return 'None' }
-            'bool'     { return [PyText]::BoolText($this.value) }
-            'str'      { return [PyText]::StrRepr($this.value) }
-            'float'    { return [PyText]::FloatRepr($this.value) }
+            'bool'     { if ($this.value) { return 'True' } else { return 'False' } }
+            'str'      { return [HwuconText]::StrRepr($this.value) }
+            'float'    { return [HwuconText]::FloatRepr($this.value) }
         }
         return $this.value.ToString()
     }

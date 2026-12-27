@@ -8,7 +8,6 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "hwucon.h"
-#include "hwut_pytext.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -152,16 +151,108 @@ HwuconNode_type_name(const HwuconNode* self)
     }
 }
 
+/* TEXT AS PYTHON PRINTS IT, what 'HwuconNode_value_repr' needs of it: the
+ * parser stands alone and takes nothing of hwut's support.                 */
+static char*
+_text_float_repr(char* buffer, size_t size, double x)
+/* RETURN: buffer, 'x' as Python's 'repr(float)' writes it -- the shortest
+ *         decimal that reads back to the same double, fixed notation where
+ *         the decimal point falls in (-4, 16], exponential else.          */
+{
+    char   text[40], digits[40];
+    int    precision, exponent, point, n, i;
+    char*  p;
+    const char* sign;
+
+    if( isnan(x) )         { snprintf(buffer, size, "nan");  return buffer; }
+    if( isinf(x) )         { snprintf(buffer, size, x < 0 ? "-inf" : "inf"); return buffer; }
+    if( x == 0.0 )         { snprintf(buffer, size, signbit(x) ? "-0.0" : "0.0"); return buffer; }
+
+    for(precision = 0; precision <= 16; ++precision) {
+        snprintf(text, sizeof(text), "%.*e", precision, x);
+        if( strtod(text, NULL) == x ) break;
+    }
+    /* text: [-]d[.ddd]e[+-]xx */
+    sign = text[0] == '-' ? "-" : "";
+    p    = text + (text[0] == '-');
+    n    = 0;
+    for(; *p && *p != 'e'; ++p) if( *p != '.' ) digits[n++] = *p;
+    digits[n] = '\0';
+    exponent = atoi(p + 1);
+    while( n > 1 && digits[n - 1] == '0' ) digits[--n] = '\0';
+    point = exponent + 1;                     /* value = 0.<digits> * 10^point */
+
+    if( point > -4 && point <= 16 ) {
+        char out[64]; int k = 0;
+        if( point <= 0 ) {
+            k += sprintf(out + k, "0.");
+            for(i = 0; i < -point; ++i) out[k++] = '0';
+            k += sprintf(out + k, "%s", digits);
+        } else if( point >= n ) {
+            k += sprintf(out + k, "%s", digits);
+            for(i = 0; i < point - n; ++i) out[k++] = '0';
+            k += sprintf(out + k, ".0");
+        } else {
+            memcpy(out, digits, (size_t)point); k = point;
+            out[k++] = '.';
+            k += sprintf(out + k, "%s", digits + point);
+        }
+        out[k] = '\0';
+        snprintf(buffer, size, "%s%s", sign, out);
+    } else {
+        int e = point - 1;
+        if( n > 1 ) snprintf(buffer, size, "%s%c.%se%c%02d", sign, digits[0], digits + 1,
+                             e < 0 ? '-' : '+', abs(e));
+        else        snprintf(buffer, size, "%s%ce%c%02d", sign, digits[0],
+                             e < 0 ? '-' : '+', abs(e));
+    }
+    return buffer;
+}
+
+static char*
+_text_str_repr(char* buffer, size_t size, const char* s)
+/* RETURN: buffer, 's' in the quotes Python's repr chooses -- single, or double
+ *         where it holds a single quote and no double one -- the backslash,
+ *         that quote and what does not print escaped; UTF-8 as it stands.  */
+{
+    size_t i, k = 0, length = strlen(s);
+    int    single_f = memchr(s, '\'', length) != NULL;
+    int    double_f = memchr(s, '"',  length) != NULL;
+    char   quote    = (single_f && ! double_f) ? '"' : '\'';
+    char   piece[8];
+
+    if( size == 0 ) return buffer;
+#   define PUT(text) do { const char* q_ = (text);                        \
+                          while( *q_ && k + 1 < size ) buffer[k++] = *q_++; } while(0)
+    piece[0] = quote; piece[1] = '\0'; PUT(piece);
+    for(i = 0; i < length; ++i) {
+        unsigned char c = (unsigned char)s[i];
+        if     ( c == '\\' )  PUT("\\\\");
+        else if( c == (unsigned char)quote ) { piece[0] = '\\'; piece[1] = quote; piece[2] = '\0'; PUT(piece); }
+        else if( c == '\n' )  PUT("\\n");
+        else if( c == '\t' )  PUT("\\t");
+        else if( c == '\r' )  PUT("\\r");
+        else if( c < 0x20 || c == 0x7f ) {
+            snprintf(piece, sizeof(piece), "\\x%02x", c); PUT(piece);
+        }
+        else { piece[0] = (char)c; piece[1] = '\0'; PUT(piece); }
+    }
+    piece[0] = quote; piece[1] = '\0'; PUT(piece);
+#   undef PUT
+    buffer[k] = '\0';
+    return buffer;
+}
+
 char*
 HwuconNode_value_repr(const HwuconNode* self, char* buffer, size_t size)
 /* RETURN: buffer, the scalar's value as Python's '%r' prints it.           */
 {
     switch( self->value_kind ) {
     case HWUCON_NULL:  snprintf(buffer, size, "None"); break;
-    case HWUCON_BOOL:  snprintf(buffer, size, "%s", pytext_bool(self->value.b)); break;
+    case HWUCON_BOOL:  snprintf(buffer, size, "%s", self->value.b ? "True" : "False"); break;
     case HWUCON_INT:  snprintf(buffer, size, "%lld", self->value.i); break;
-    case HWUCON_FLOAT: pytext_float_repr(buffer, size, self->value.f); break;
-    case HWUCON_STR:  pytext_str_repr(buffer, size, self->value.s); break;
+    case HWUCON_FLOAT: _text_float_repr(buffer, size, self->value.f); break;
+    case HWUCON_STR:  _text_str_repr(buffer, size, self->value.s); break;
     default:          snprintf(buffer, size, "<object object>"); break;
     }
     return buffer;

@@ -27,14 +27,13 @@
  * '${...}' and '+=' are refused by name.
  *
  * A SCALAR'S VALUE is what Python's would be: String, Boolean, Long (every
- * integer is 64-bit signed, intend/61), Double, or null. 'PyText.repr' and
- * 'PyText.typeName' print it as Python prints it. A column counts CHARACTERS
+ * integer is 64-bit signed, intend/61), Double, or null; the parser prints none
+ * (a test prints it, with hwut's support). A column counts CHARACTERS
  * (code points), as Python's does.
  * _____________________________________________________________________________
  */
 package hwucon;
 
-import hwut.PyText;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;

@@ -33,8 +33,8 @@ PACKAGE    = $(SUPPORT)/hwut_vhpi.vhd $(SUPPORT)/hwut_pytext.vhd $(SUPPORT)/hwut
              $(SUPPORT)/space_iterator.vhd $(SUPPORT)/hwut_fsm.vhd $(SUPPORT)/hwucon.vhd \
              $(SUPPORT)/hwut_vterm.vhd demo_vhpi.vhd
 GLUE       = $(SUPPORT)/hwut_vhpi.c $(C_SUPPORT)/hwut_pytext.c $(C_SUPPORT)/hwut_fsm.c \
-             $(C_SUPPORT)/hwucon.c $(C_SUPPORT)/hwut_vterm.c demo_vhpi.c
-HEADER     = $(wildcard $(C_SUPPORT)/*.h)
+             $(SUPPORT)/hwucon_vhpi.c $(C_SUPPORT)/hwucon.c $(C_SUPPORT)/hwut_vterm.c demo_vhpi.c
+HEADER     = $(wildcard $(C_SUPPORT)/*.h) $(SUPPORT)/hwut_vhpi.h
 
 # The shop and its fixture keep their stock in SQLite.
 shop.exe fixture.exe: SQL_VHD = demo_sql.vhd

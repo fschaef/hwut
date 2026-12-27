@@ -1,0 +1,11 @@
+## modules of 'hwucon': 8
+    __init__.py    nothing
+    cli.py         nothing
+    convert.py     nothing
+    from_.py       nothing
+    hocon.py       nothing
+    parser.py      nothing
+    plain.py       nothing
+    to.py          nothing
+## the package takes nothing from outside itself: True
+<hwut-end>

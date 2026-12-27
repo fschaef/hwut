@@ -21,7 +21,6 @@
 //______________________________________________________________________________
 
 use hwut::hwucon::{parse, Node, SourceLine};
-use hwut::hwut_pytext::PyRepr;
 use hwut::hwut_runner::HwutRunner;
 
 fn banner(label: &str) { println!("\n--- {} ---", label); }

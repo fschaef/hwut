@@ -43,7 +43,84 @@
 #______________________________________________________________________________
 [[ -n ${_HWUT_HWUCON_SH:-} ]] && return 0
 _HWUT_HWUCON_SH=1
-source "${BASH_SOURCE[0]%/*}/hwut_pytext.sh"
+
+#  TEXT AS PYTHON PRINTS IT, what 'hwucon_value_repr' needs of it: the parser
+#  stands alone and sources no other file. A float is carried as its text
+#  and written by 'awk' (POSIX; the platform's libm).
+_HWUCON_TEXT_AWK='
+function float_repr(x,    p, text, sign, digits, e, point, n, mantissa) {
+    #  RETURN: the shortest decimal that reads back to "x", fixed notation
+    #          where the decimal point falls in (-4, 16], exponential else.
+    if (x != x)                 return "nan"
+    if (x == 2^1024)            return "inf"
+    if (x == -(2^1024))         return "-inf"
+    if (x == 0)                 return (sprintf("%g", x) ~ /^-/) ? "-0.0" : "0.0"
+    for (p = 0; p <= 16; ++p) {
+        text = sprintf("%." p "e", x)
+        if (text + 0 == x) break
+    }
+    sign = ""
+    if (substr(text, 1, 1) == "-") { sign = "-"; text = substr(text, 2) }
+    e      = substr(text, index(text, "e") + 1) + 0
+    digits = substr(text, 1, index(text, "e") - 1)
+    sub(/\./, "", digits)
+    sub(/0+$/, "", digits)
+    if (digits == "") digits = "0"
+    point = e + 1
+    n     = length(digits)
+    if (point > -4 && point <= 16) {
+        if (point <= 0) return sign "0." zeros(-point) digits
+        if (point >= n) return sign digits zeros(point - n) ".0"
+        return sign substr(digits, 1, point) "." substr(digits, point + 1)
+    }
+    mantissa = (n > 1) ? substr(digits, 1, 1) "." substr(digits, 2) : digits
+    return sprintf("%s%se%s%02d", sign, mantissa, (e < 0) ? "-" : "+", (e < 0) ? -e : e)
+}
+function zeros(n,    s) { s = ""; while (n-- > 0) s = s "0"; return s }
+'
+
+_hwucon_float_repr() {
+    #  RETURN: 0, REPLY = the float the text '$1' spells (a decimal, or an
+    #             awk expression such as '1/3') as Python's 'repr' writes it.
+    #  A DECIMAL TEXT IS HANDED AS DATA, not as program: mawk refuses a
+    #  literal such as '1e-999' in its source ('decimal underflow') and reads
+    #  it as 0 at run time. MEASURED (2026-12-18): 'a = 1e-999' printed
+    #  nothing. An expression such as '1/3' still stands in the program.
+    if [[ $1 =~ ^[-+]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?$ ]]; then
+        REPLY=$(awk -v x="$1" "$_HWUCON_TEXT_AWK"' BEGIN { print float_repr(x + 0) }')
+    else
+        REPLY=$(awk "$_HWUCON_TEXT_AWK"' BEGIN { print float_repr(('"$1"') + 0) }')
+    fi
+}
+
+_hwucon_str_repr() {
+    #  RETURN: 0, REPLY = '$1' in the quotes Python's repr chooses -- single,
+    #             or double where it holds a single quote and no double one
+    #             -- the backslash, that quote and what does not print
+    #             escaped; non-ASCII characters as they stand.
+    local LC_ALL=C
+    local s=$1 quote="'" out="" c i n code
+    [[ $s == *"'"* && $s != *'"'* ]] && quote='"'
+    #  THE COMMON CASE AT ONCE: nothing in it to escape.
+    if [[ $s != *[\\$quote$'\x01'-$'\x1f'$'\x7f'-$'\xff']* ]]; then
+        REPLY=$quote$s$quote; return 0
+    fi
+    n=${#s}
+    for (( i = 0; i < n; ++i )); do
+        c=${s:i:1}
+        case $c in
+            \\)           out+='\\' ;;
+            "$quote")     out+="\\$quote" ;;
+            $'\n')        out+='\n' ;;
+            $'\t')        out+='\t' ;;
+            $'\r')        out+='\r' ;;
+            [$'\x01'-$'\x1f'$'\x7f'])
+                printf -v code '\\x%02x' "'$c"; out+=$code ;;
+            *)            out+=$c ;;
+        esac
+    done
+    REPLY=$quote$out$quote
+}
 
 #  A TOKEN -- a bare value -- runs to the first character that
 #  binds, opens, closes or separates; a blank ends it too (R-49).
@@ -544,8 +621,8 @@ hwucon_value_repr() {
     #             shortest form, True, False, None.
     local -n _hk=$1_kind _hv=$1_value
     case ${_hk[$2]} in
-        str)      pytext_str_repr "${_hv[$2]}" ;;
-        float)    pytext_float_repr "${_hv[$2]}" ;;
+        str)      _hwucon_str_repr "${_hv[$2]}" ;;
+        float)    _hwucon_float_repr "${_hv[$2]}" ;;
         NoneType) REPLY=None ;;
         *)        REPLY=${_hv[$2]} ;;
     esac

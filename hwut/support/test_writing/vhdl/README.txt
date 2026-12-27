@@ -24,6 +24,8 @@ VHDL-2008 packages and protected types:
                                                         read by a test (libvterm)
     hwut_pytext.vhd            --                       text as Python prints it
     hwut_vhpi.vhd, hwut_vhpi.c --                       the VHPIDIRECT glue
+    hwucon_vhpi.c, hwut_vhpi.h --                       HWUCON's own glue, and
+                                                        the plumbing it takes
     hwut_launch.sh             --                       runs a test's design
 
 WHAT VHDL DOES ITSELF (VHDL RATIONALE VH-1): the runner and its interactive
@@ -31,7 +33,7 @@ protocol (stdin by textio), the random stream, the space iterator, the
 timeline and its tasks. WHAT IT CANNOT -- fork and file descriptors, libm's
 cos, Python's repr of a float, str and bytes, the parsing of model text and
 HWUCON, libvterm and the pseudo-terminal -- it calls by VHPIDIRECT in
-'hwut_vhpi.c', which wraps the C modules of '../c': one implementation, as
+'hwut_vhpi.c' (HWUCON: 'hwucon_vhpi.c'), which wrap the C modules of '../c': one implementation, as
 '../cpp' is (C++ CPP-1).
 
 A VHDL test starts:

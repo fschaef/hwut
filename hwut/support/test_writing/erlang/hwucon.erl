@@ -318,20 +318,25 @@ unquoted_end(Text, K, Depth) ->
         _ -> unquoted_end(Text, K + 1, Depth)
     end.
 
+%% RETURN: integer >= 0, the number of CHARACTERS of the UTF-8 'Text' -- what
+%%         Python's 'len(str)' counts, not the bytes. (The parser takes
+%%         nothing of hwut's support.)
+char_n(Text) when is_binary(Text) -> length(unicode:characters_to_list(Text)).
+
 %% RETURN: {Line, Column}, file-relative, of the character at the cursor --
 %%         past the last line's end where no line remains; {1, 1} for no
 %%         text at all.
 position(#cursor{n = 0}) -> {1, 1};
 position(#cursor{il = I, n = N, lines = Lines}) when I > N ->
     #source_line{line = Line, column_offset = Offset, text = Text} = element(N, Lines),
-    {Line, Offset + pytext:char_n(Text) + 1};
+    {Line, Offset + char_n(Text) + 1};
 position(#cursor{il = I, ic = Ic, lines = Lines, text = Text, ascii_f = AsciiF}) ->
     #source_line{line = Line, column_offset = Offset} = element(I, Lines),
     Column = case AsciiF of
                  true  -> Ic;
                  false -> K = min(Ic, byte_size(Text)),
                           <<Prefix:K/binary, _/binary>> = Text,
-                          pytext:char_n(Prefix) + (Ic - K)
+                          char_n(Prefix) + (Ic - K)
              end,
     {Line, Offset + Column + 1}.
 
@@ -1902,7 +1907,7 @@ what_it_is(Text) ->
 place_at(Il, I, #cursor{lines = Lines}) ->
     #source_line{line = Line, column_offset = Offset, text = Text} = element(Il, Lines),
     K = min(I, byte_size(Text)),
-    {Line, Offset + pytext:char_n(binary:part(Text, 0, K)) + 1}.
+    {Line, Offset + char_n(binary:part(Text, 0, K)) + 1}.
 
 %% ----------------------------------------- '$"..."' and '!{ ... }' (intend/61)
 %% RETURN: Node, the value of the key the path 'Path' names, stated ABOVE
