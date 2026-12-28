@@ -138,6 +138,9 @@ class CTreePlan:
     #  WHAT THE REPORTS OF THE HOSTS SAY, BY CASE ('run/report_fold.py'), read
     #  before the run starts; None: the run reads no reports.
     report_fold:     object = None
+    #  THE HOST WHOSE TREE PLAN THIS IS: 'local', the orchestrator's own;
+    #  the name of another host, where its daemon made it for its part.
+    here:            str    = "local"
 
     def __iter__(self):
         """YIELD: [0] CTreePlanEntry  one directory's entry, walk

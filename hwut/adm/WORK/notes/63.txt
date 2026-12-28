@@ -1144,3 +1144,31 @@ LEARNT    "EQUAL AFTER A ROUND TRIP" IS PROVED ON THE TREE OF THE DAY AND
           made by the constructors and written again, must be what was
           read. That one comparison found "a step with a directory", which
           no table of types names.
+
+==============================================================================
+D-73, D-74 (H-2 of intend/82, measured; H-2a)  THE HOST THAT DECIDES IS AN
+      ARGUMENT  (2026-12-28; spec/63 D-73, D-74, E-104 to E-106)
+==============================================================================
+on main dbec2757, on D-70 to D-72. Nothing that a user sees moves; no
+requirement of its own (it is how H-2 is built, proved by the pages of the
+daemon and the agent, and by 'test-place.py here').
+moved     'plan/bubble.py': 'PROBE_HERE' gone; 'CBubbleDecision.here';
+            'decision_tuple', 'decider', 'absent_db_of' take 'here'.
+          'plan/place.py': reads 'decision.here'.
+          'plan/tree.py': 'CTreePlan.here'.
+          'run/case_place.py': 'CCasePlaces(.., here)'.
+          'run/orchestrate.py': 'orchestrate(.., here)',
+            'orchestrator(.., here)'; the run's end reads 'tree_plan.here'.
+          'services/run.py': 'main(.., here)', 'Request.here'; '_main' cut
+            from 31 to 9 (E-105).
+          'services/lib/run/daemon.py': hands 'here' to 'main'.
+          'services/lib/run/play_place.py': hands on 'decision.here'.
+LEARNT    A MODULE VARIABLE THAT SAYS "WHO AM I" IS FOUND BY ASKING WHAT
+          THE SAME PROCESS COULD NOT DO: place one case as two hosts would,
+          side by side. With 'PROBE_HERE' that took flipping a global
+          between two calls; the page 'test-place.py here' does it in two
+          lines.
+          MEASURE WHAT AN ORDER LEFT UNMEASURED BEFORE CUTTING, AND SAY THE
+          SIZE. The order took H-2 for one cut; the measurement (the near
+          plan holds no far case; a frame is a node per host) made it
+          four.

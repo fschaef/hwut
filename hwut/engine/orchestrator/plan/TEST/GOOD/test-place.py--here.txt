@@ -1,0 +1,18 @@
+## a case needing de10, decided on 'local'
+    runs:    toolbox lab
+    tools:   de10 from local
+    host:    r1
+## a case needing de10, decided on 'r1'
+    runs:    toolbox lab
+    tools:   de10 from local
+    launch:  de10
+    host:    r1
+## a case needing vvp, decided on 'local'
+    runs:    toolbox local
+    tools:   vvp from local
+    host:    local
+## a case needing vvp, decided on 'r1'
+    runs:    toolbox local
+    tools:   vvp from local
+    host:    local
+<hwut-end>

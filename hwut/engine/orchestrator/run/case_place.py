@@ -80,10 +80,13 @@ def place_faults_grouped(reason_list):
 class CCasePlaces:
     """Where the cases of a run below 'root' run. 'outermost' is the
     project's root, 'defined' and 'specified' its toolboxes and those taken,
-    'decision_db' the directories entered. This host is 'bubble.PROBE_HERE'."""
+    'decision_db' the directories entered, 'here' the host that decides:
+    'local', or in the daemon of another host that host's name."""
 
-    def __init__(self, root, outermost, defined, specified, decision_db):
+    def __init__(self, root, outermost, defined, specified, decision_db,
+                 here=bubble.LOCAL_PLATFORM):
         self.root         = os.path.abspath(root)
+        self.here         = here
         self.outermost    = outermost
         self.defined      = tuple(defined)
         self.specified    = specified
@@ -158,8 +161,8 @@ class CCasePlaces:
             #  other case is the near side's -- also one that has no place,
             #  unless it is this host that lacks the tool.
             name = os.path.relpath(os.path.join(directory, test), self.root)
-            if bubble.PROBE_HERE == bubble.LOCAL_PLATFORM:
-                if place.host != bubble.PROBE_HERE and place.reason is None:
+            if self.here == bubble.LOCAL_PLATFORM:
+                if place.host != self.here and place.reason is None:
                     self.host_part_db.setdefault(
                         place.host, set()).add((name, choice))
                     #  WHAT A CUT AMONG SEVERAL HOSTS ASKS ('plan/share.py').
@@ -167,7 +170,7 @@ class CCasePlaces:
                     self.host_tie_db[os.path.dirname(name)] = getattr(
                         app_set.directory_spec, "dependency", None) or {}
                     return OUTSIDE_WISH
-            elif place.host != bubble.PROBE_HERE \
+            elif place.host != self.here \
                  or place.reason not in (None, E_NoPlace.PROMISE_BROKEN):
                 if NOT_HERE_SINK is not None: NOT_HERE_SINK(name, choice)
                 return OUTSIDE_WISH

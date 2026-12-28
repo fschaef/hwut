@@ -95,6 +95,10 @@ class CBubbleDecision:
     defined_tuple:  tuple = ()   # D: (name, entry) as decided over
     specified_set:  frozenset = frozenset()     # S
     root:           str = ""     # the project's, where the tools are defined
+    #  THE HOST THAT DECIDED (D-12, spec/50 s.9): 'local'; where the daemon
+    #  of another host decides, that host's name -- its tools are probed
+    #  there, where they run.
+    here:           str = LOCAL_PLATFORM
 
 
 class PlatformRefused(SelectionError):
@@ -102,12 +106,12 @@ class PlatformRefused(SelectionError):
     below the root, or a tool 'HWUT_ROOT/tools.conf' does not define."""
 
 
-def decision_tuple(top, wish):
+def decision_tuple(top, wish, here=LOCAL_PLATFORM):
     """
     RETURN: tuple of CBubbleDecision, one: the ROOT's own -- the nearest
             'HWUT_ROOT/setup.conf' at or above 'top', the project (intend/45
             R-1, R-2). Every directory below it is decided by the walk
-            ('decider', R-4).
+            ('decider', R-4). 'here' is the host that decides.
 
     Raises PlatformRefused where a hwut.conf below the root says
     'toolboxes' (o-53) or a tool announced or required anywhere in the
@@ -120,7 +124,7 @@ def decision_tuple(top, wish):
     #  project of its own, never walked from here (R-3).
     outermost = root_conf_directory(top)
     defined   = defined_of(outermost, wish.hosts)
-    absent    = absent_tuple_of(defined, outermost, PROBE_HERE)
+    absent    = absent_tuple_of(defined, outermost, here)
     specified, shown = _specified(wish, defined)
     #  THE PLATFORM WORDS LEAVE NOTHING (ruled 2026-11-26): every defined
     #  platform excluded is no run.
@@ -158,7 +162,7 @@ def decision_tuple(top, wish):
     #  walk ('decider', intend/45 R-4).
     path, name, required = read_list[0]
     return (_decided(path, name, required, defined, specified, shown,
-                     outermost, absent),)
+                     outermost, absent, here),)
 
 
 def _conf_spec_tuple(outermost):
@@ -182,11 +186,12 @@ def _conf_spec_tuple(outermost):
     return tuple(found)
 
 
-def decider(top, wish):
+def decider(top, wish, here=LOCAL_PLATFORM):
     """
     RETURN: function 'decide(directory, required)', the CBubbleDecision of
             the ABSOLUTE 'directory' requiring the tools 'required' (what
-            it inherits and states, o-57) under 'wish' (intend/45 R-4):
+            it inherits and states, o-57) under 'wish', decided on the host
+            'here' (intend/45 R-4):
             RUN where the first defined platform announcing all of it,
             among those specified, is 'local' or passes its check; NOT_RUN
             'reachable' where it does not; NOT_RUN 'available' where none
@@ -197,14 +202,14 @@ def decider(top, wish):
     top       = os.path.abspath(top)
     outermost = root_conf_directory(top)
     defined   = defined_of(outermost, wish.hosts)
-    absent    = absent_tuple_of(defined, outermost, PROBE_HERE)
+    absent    = absent_tuple_of(defined, outermost, here)
     specified, shown = _specified(wish, defined)
 
     def decide(directory, required):
         """RETURN: CBubbleDecision of 'directory' requiring 'required'."""
         return _decided(directory, _name_of(directory, top),
                         tuple(dict.fromkeys(required or ())), defined,
-                        specified, shown, outermost, absent)
+                        specified, shown, outermost, absent, here)
     return decide
 
 
@@ -402,7 +407,7 @@ def case_candidate_set(directory_required, app_set, defined):
 
 
 def _decided(path, name, required, defined, specified, shown, outermost,
-             absent=()):
+             absent=(), here=LOCAL_PLATFORM):
     """
     RETURN: CBubbleDecision of one directory: RUN where the toolboxes taken
             promise what it needs, 'platform' the one that serves most of it
@@ -417,7 +422,8 @@ def _decided(path, name, required, defined, specified, shown, outermost,
                   feasible_tuple=tuple(c for c in candidates
                                        if c in specified),
                   absent_tuple=absent, defined_tuple=tuple(defined),
-                  specified_set=frozenset(specified), root=outermost)
+                  specified_set=frozenset(specified), root=outermost,
+                  here=here)
     if tool_outside_wish(required, defined, specified) is not None:
         return CBubbleDecision(
             state=NOT_RUN, reason="available",
@@ -451,22 +457,19 @@ def defined_tool_set(outermost):
         held.name for tool in tool_db.values() for held in tool.held_tuple)
 
 
-#  THE HOST THIS PROCESS STANDS ON (D-12, spec/50 s.9): 'local'; in the daemon
-#  of another host, that host's name -- its tools are probed there, where they
-#  run.
-PROBE_HERE   = LOCAL_PLATFORM
 #  WHAT THE HOST 'local' LACKS, as it said when it handed this process its
 #  part: the daemon of another host chooses the host of a case as it was chosen
 #  there.
 LOCAL_ABSENT = frozenset()
 
 
-def absent_db_of(absent_tuple):
+def absent_db_of(absent_tuple, here=LOCAL_PLATFORM):
     """RETURN: dict, host -> frozenset of the tools that it lacks, as far as
     BOTH sides of a wire know: those of 'local', which are 'absent_tuple' of
-    (tool, what its probe misses) on that host itself."""
+    (tool, what its probe misses) where 'here', the host that asks, is
+    'local' itself."""
     return {LOCAL_PLATFORM: frozenset(tool for tool, _ in absent_tuple)
-                            if PROBE_HERE == LOCAL_PLATFORM else LOCAL_ABSENT}
+                            if here == LOCAL_PLATFORM else LOCAL_ABSENT}
 
 
 def _unexplained_tuple(outermost, defined, read_list):

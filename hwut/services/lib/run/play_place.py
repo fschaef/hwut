@@ -45,7 +45,8 @@ class CPlayPlaces:
         if decision is not None:
             self._places = CCasePlaces(
                 self.directory, decision.root, decision.defined_tuple,
-                decision.specified_set, {self.directory: decision})
+                decision.specified_set, {self.directory: decision},
+                decision.here)
         self.words = CToolWords(self.directory, self.place,
                                 self._place_of_handler)
 

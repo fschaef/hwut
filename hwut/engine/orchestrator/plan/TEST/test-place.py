@@ -9,6 +9,7 @@
 #         handler { requirements: ["engine.orchestrator.plan.one_cast"] }
 #         after   { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
 #         one     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
+#         here    { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
 #     }
 # }
 #
@@ -56,6 +57,15 @@ one        ONE TOOLBOX SERVES A CASE (intend/80 F-3; ruled 2026-12-26: "a
            which of these is a fault of the configuration, refused before
            anything runs. MEASURED before: "gcc, de10" took gcc from 'local'
            and de10 from 'lab'; "vvp, ghdl" ran with tools of two toolboxes.
+here       THE HOST THAT DECIDES IS SAID BY WHO ASKS (spec/63 D-74; intend/82
+           H-2): a hosts file puts the toolbox 'lab' on the host r1. One
+           case, placed as 'local' decides it and as r1 does, side by side in
+           one process: the toolbox and the host are the same; what must be
+           launched for it is launched where it runs -- nothing on 'local',
+           'de10' on r1. And a case of 'local', seen from both.
+           MEASURED before (main dbec2757): who decides was the module
+           variable 'bubble.PROBE_HERE'; two hosts in one process took
+           setting it between two calls.
 
 Each place is printed with its tools, one by one, and who serves it, and with
 what must be launched for it.
@@ -72,6 +82,7 @@ from hwut.auxiliary.hwucon_facade       import CText
 from hwut.auxiliary.remove_tree         import remove_tree
 from hwut.engine.orchestrator.exploration.configuration_tree import (
     CHandler, DirectorySpec, LanguageSetup)
+from hwut.engine.orchestrator.exploration.hosts_conf import CHost, CHosts
 from hwut.engine.orchestrator.plan       import bubble
 from hwut.engine.orchestrator.plan.place import (handler_place_of,
                                                  place_after, place_of)
@@ -274,6 +285,21 @@ def one(root):
               % ("yes" if configuration_f(place) else "no"))
 
 
+def here(root):
+    """RETURN: None. See the head of this file."""
+    hosts   = CHosts("x.conf", (CHost("r1"),), (("lab", ("r1",)),))
+    defined = defined_of(root, hosts)
+    for own in (("de10",), ("vvp",)):
+        for who in ("local", "r1"):
+            decision = bubble._decided("/p/d", "d", (), defined,
+                                       set(_ALL_TUPLE), ", ".join(_ALL_TUPLE),
+                                       root, (), who)
+            place = place_of(decision, _app_set(own), "test-a.x")
+            _print("a case needing %s, decided on '%s'"
+                   % (", ".join(own), who), place)
+            print("    host:    %s" % place.host)
+
+
 def main():
     """RETURN: None. The choice, in a tree of its own."""
     root = tempfile.mkdtemp(prefix="hwut_place_")
@@ -284,7 +310,7 @@ def main():
         with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
             fh.write(_TOOLS)
         {"before": before, "cast": cast, "call": call, "handler": handler,
-         "after": after, "one": one}[sys.argv[1]](root)
+         "after": after, "one": one, "here": here}[sys.argv[1]](root)
     finally:
         remove_tree(root, ignore_errors=True)
 

@@ -111,8 +111,8 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
     if decision is None or not needed: return CPlace(LOCAL_PLATFORM)
     used_list   = [name for place in case_place_iterable
                    for name in place.source_name_tuple()]
-    #  A HANDLER RUNS WHERE ITS CASES RUN: on this host.
-    here        = bubble.PROBE_HERE
+    #  A HANDLER RUNS WHERE ITS CASES RUN: on the host that decides.
+    here        = decision.here
     source_list = [source for source in source_list_of(
                        decision.defined_tuple, decision.specified_set,
                        {here: frozenset(dict(decision.absent_tuple))},
@@ -126,7 +126,8 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
                   tuple((tool, None if source is None else source.name)
                         for tool, source in found),
                   reason, text,
-                  _unit_tuple(found, tool_db_of(decision.root)[0]), host=here)
+                  _unit_tuple(found, tool_db_of(decision.root)[0], here),
+                  host=here)
 
 
 def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
@@ -148,7 +149,7 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
     if not needed:
         return CPlace(LOCAL_PLATFORM, host=host_of(defined, LOCAL_PLATFORM))
     absent_db = dict(decision.absent_tuple)
-    lack_db   = bubble.absent_db_of(decision.absent_tuple)
+    lack_db   = bubble.absent_db_of(decision.absent_tuple, decision.here)
     #  ONE TOOLBOX SERVES A CASE (intend/80 F-3): its sources alone are
     #  asked. Where no toolbox promises all the tools, nobody serves any.
     source_list = source_list_of(defined, specified, lack_db, silent_set)
@@ -157,7 +158,7 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
                                 if source.toolbox == box])
     host  = next((source.host for _, source in found if source is not None),
                  LOCAL_PLATFORM)
-    if host == bubble.PROBE_HERE != LOCAL_PLATFORM \
+    if host == decision.here != LOCAL_PLATFORM \
        and _no_place(decision, found, absent_db, box)[0] is None:
         #  THE HOST IS CHOSEN as the other side chose it; what it lacks is
         #  this side's to say.
@@ -170,7 +171,8 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
     place = CPlace(_promising(decision, needed[0]) if box is None else box,
                    tuple((tool, None if source is None else source.name)
                          for tool, source in found),
-                   unit_tuple=_unit_tuple(found, tool_db), host=host)
+                   unit_tuple=_unit_tuple(found, tool_db, decision.here),
+                   host=host)
     reason, text = _no_place(decision, found, absent_db, box)
     if reason is None:
         reason, text = _call_not_used(place, tool_db, app_set, test, choice)
@@ -187,14 +189,14 @@ def _unpromised(decision, found):
             if source is None and tool not in promised]
 
 
-def _unit_tuple(found, tool_db):
-    """RETURN: tuple of str, the names of the tools to be launched for the
-    pairs (tool, CSource) 'found': who holds others, and a tool of the host
-    that '_unit_f' names."""
+def _unit_tuple(found, tool_db, here):
+    """RETURN: tuple of str, the names of the tools to be launched on the
+    host 'here' for the pairs (tool, CSource) 'found': who holds others, and
+    a tool of the host that '_unit_f' names."""
     name_list = []
     for name, source in found:
         if source is None: continue
-        if source.host != bubble.PROBE_HERE: continue    # started over there
+        if source.host != here: continue                 # started over there
         unit = name if source.name == HERE else source.name
         if unit in tool_db:
             if _unit_f(tool_db[unit]): name_list.append(unit)

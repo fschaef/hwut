@@ -1,4 +1,4 @@
-# vut-register 5 generation:72 apps:11 marks:0=8,1=6,2=3,3=2,4=9,5=5,6=6,7=4,8=6,9=3,10=3
+# vut-register 5 generation:73 apps:11 marks:0=8,1=6,2=3,3=2,4=9,5=5,6=6,7=4,8=7,9=3,10=3
 test;choice;stain;test_id;choice_id
 test-confinement.py;gate;;5;1
 ;reason;;5;2
@@ -23,6 +23,7 @@ test-place.py;after;;8;0
 ;call;;8;4
 ;cast;;8;3
 ;handler;;8;2
+;here;;8;6
 ;one;;8;5
 test-plan_data.py;form;;10;0
 ;own;;10;1

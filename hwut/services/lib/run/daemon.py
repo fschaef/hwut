@@ -31,7 +31,8 @@ THE PART IT IS HANDED: the near run's own command line ('argv'), which
 toolbox is on which host ('toolbox_host'), and what the near host lacks
 ('local_absent'). With these it chooses the host of every case as the near
 side did, runs those of '--self', and leaves every other outside its wish
-('bubble.PROBE_HERE'). It plans, schedules on the host's jobs, builds,
+(the argument 'here' of 'run.main'). It plans, schedules on the host's jobs,
+builds,
 runs, canonicalises and compares itself (U-59), and WRITES NO BOOK: each
 record goes home (orchestrate.RECORD_SINK; U-37).
 
@@ -170,7 +171,6 @@ def plan_run(order, self_name, send=send):
     from ....engine.orchestrator.plan import bubble
     from ....engine.orchestrator.run  import orchestrate
     from ...                          import run as run_face
-    bubble.PROBE_HERE       = self_name         # ITS TOOLS PROBED HERE (D-12)
     bubble.LOCAL_ABSENT     = frozenset(order.get("local_absent") or ())
     run_face.HOSTS_HANDED   = _hosts_handed(order)
     orchestrate.RECORD_SINK = lambda directory, record: \
@@ -181,12 +181,12 @@ def plan_run(order, self_name, send=send):
                    write       = lambda line: None,
                    write_error = lambda line: None,
                    event_sink  = lambda event: send({"kind":  "run.event",
-                                                     "event": event}))
+                                                     "event": event}),
+                   here        = self_name)    # ITS TOOLS PROBED HERE (D-12)
     finally:
         orchestrate.RECORD_SINK = None
         run_face.HOSTS_HANDED   = None
         bubble.LOCAL_ABSENT     = frozenset()
-        bubble.PROBE_HERE       = bubble.LOCAL_PLATFORM
     return int(code)
 
 

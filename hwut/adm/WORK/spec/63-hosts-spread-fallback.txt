@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 40  (2026-12-27; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
+VERSION: 41  (2026-12-28; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,8 @@ VERSION: 40  (2026-12-27; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 41: H-2 measured ([D-73]); H-2a as it is built ([D-74]).
+         E-104 to E-106.
          Version 40: D-72 as it is built. E-100 to E-103.
          Version 39: D-71 as it is built. E-97 to E-99. OPEN: o-22, o-23.
          Version 38: D-70 as it is built. E-95, E-96. THE ORDER FROM HERE:
@@ -2616,6 +2618,80 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     REACHES: 'engine/orchestrator' (plan, run), 'engine/protocol'.
     ID    HWUT-2516 'engine.orchestrator.plan.plan_as_data', given by
           'hwurq.sync' on dbec2757 with [D-70], [D-71].
+
+  [D-73] H-2 MEASURED BEFORE IT IS CUT (2026-12-27, 23:59; the order: "NOT
+    MEASURED: whether the near plan holds the nodes of the far cases today,
+    or whether '_inside_wish' has taken them out before 'run_plan_of'.
+    Measure it first in H-2; it decides how large H-2 is."). The whole:
+    'claude/NOTE-to-dev-team-h2-measured-before-it-is-cut-2026-12-27.md'.
+    On the project of 'services/TEST/spread.py' ('lab' on r1, 'rig' on r3):
+
+    M-1  THE NEAR PLAN DOES NOT HOLD THE FAR CASES: 1 node here, 9 pairs
+         (test, choice) in 'tree_plan.host_part_tuple'. Who takes them out
+         is the CASE GATE ('CCasePlaces.gate' -> 'admit', 'OUTSIDE_WISH'),
+         inside 'determine_tree'; '_inside_wish' only keeps the entry.
+    M-2  ONE PLAN CANNOT HOLD THEM: 'three/TEST' has a case on r1 and one
+         on r3; its frame stands in both far plans, and must. One plan, one
+         key (directory, name): '(three/TEST, on_entry)' twice breaks the
+         first construction law.
+    M-3  FOUND, NOT MENDED: 'test-f.sh' (r3) after 'test-e.sh' (r1) in one
+         directory -- r3 plans 'test-e.sh' too (the closure of 'dependency'
+         pulls it in behind the gate); the near side expects of r3 one case.
+    M-4  THE SWITCHES: 'PROBE_HERE' 15 lines, 'LOCAL_ABSENT' 4,
+         'HOSTS_HANDED' 4, 'NOT_HERE_SINK' 4, 'RECORD_SINK' 6; no page.
+    M-5  'argv' CARRIED MORE THAN THE SELECTION: '--variant', '--lenient',
+         '--abort-on-first-fail', '--force-run', '--despite-stain',
+         '--no-store', '--jobs' -- each a key of the order, once 'argv'
+         does not travel.
+
+    DECIDED, TO STRIKE:
+    E-104 ONE PLAN PER HOST, each made by 'run_plan_of' over the cases of
+          that host; 'local' is one. A node's key stays (directory, name).
+          Frank-Rene, 2026-12-27, 09:28: "each instance of a proxy/remote
+          host gets its plans, its JSON stuff, its event orange line."
+          Not taken: one plan whose nodes carry a host, the key (host,
+          directory, name) -- every reader of a key moves.
+    THE CUT OF H-2, IN FOUR (each green on the one before):
+      H-2a  'PROBE_HERE' is an argument. Invisible.            [D-74]
+      H-2b  one determination holds every case that has a place on any
+            host; a tree plan per host; 'CTreeRun' takes a plan. Invisible.
+      H-2c  the order 'plan.run' carries the plan and the options of M-5;
+            the far side builds its entries for those nodes and operates;
+            'LOCAL_ABSENT', 'HOSTS_HANDED', 'NOT_HERE_SINK' go; THE PAGE OF
+            D-4. Visible: the talk, the far side's refusals.
+      H-2d  'hwut.plan --shares' writes plans, 'hwut.run.remote_agent'
+            takes one; 'adm/census-shares.py', the workflow. Visible.
+
+  [D-74] THE HOST THAT DECIDES IS AN ARGUMENT: BUILT 2026-12-28 (H-2a). On
+    main dbec2757, on [D-70] to [D-72]. NOTHING THAT A USER SEES MOVES.
+
+    'bubble.PROBE_HERE' IS GONE. Who decides is said by the caller:
+      'orchestrate(root, wish, .., here)'      -> 'decision_tuple', 'decider',
+                                                  'CCasePlaces'
+      'CBubbleDecision.here'                   what 'place_of',
+                                               'handler_place_of' read
+      'CTreePlan.here'                         what the run's end reads (the
+                                               cases the wish did not want
+                                               are counted where the whole
+                                               tree is known)
+      'services/run.py main(.., here)'         what the daemon of a host says
+                                               ('daemon.plan_run'); no word
+                                               of a command line reaches it
+    Each defaults to 'local'.
+
+    DECIDED, TO STRIKE:
+    E-105 'services/run.py _main' WAS 31 AND IS 9 (the ruling of 2026-12-26,
+          16:38: no function touched above 12). Cut into '_parsed',
+          '_execution_said', '_lenient_said', '_jobs_said', '_request_said',
+          '_run_said', '_said_after', each a block of the old function as
+          it stood, in its order: a command line with two things wrong is
+          refused for the same one as before.
+    E-106 'here' THROUGH THE FACE IS SCAFFOLDING: H-2c hands the far side a
+          plan, the daemon no longer calls 'run.main', and the argument of
+          'main' goes again. 'Request.here' and the engine's stay.
+    STILL THERE, GOING WITH H-2c: 'bubble.LOCAL_ABSENT', 'run.HOSTS_HANDED',
+      'case_place.NOT_HERE_SINK'; with H-4: 'orchestrate.RECORD_SINK'.
+    REACHES: 'engine/orchestrator', 'engine/platforms', 'services'.
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

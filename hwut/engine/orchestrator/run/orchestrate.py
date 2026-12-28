@@ -42,7 +42,6 @@ from .                       import directory_script
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
                                            test_directory_name_tuple)
-from ..plan                        import bubble
 from ..plan.bubble                 import (NOT_RUN, RUN, case_candidate_set,
                                            owner_of,
                                            CONFIGURATION_OPENER,
@@ -1297,7 +1296,7 @@ class CTreeRun:
         #  WHAT THE WISH DID NOT WANT is counted where the whole tree is
         #  known: the daemon of another host has a part of it.
         wish_n = tree_plan.wish_skipped_n \
-                 if bubble.PROBE_HERE == LOCAL_PLATFORM else 0
+                 if tree_plan.here == LOCAL_PLATFORM else 0
         skip_n = wish_n + unrun_n + provision_n \
                  + sum(skip for _, _, skip in host_done_list) \
                  + sum(gone[1] for gone in self.broken_db.values()) \
@@ -1622,7 +1621,7 @@ def selected_unstood(root, entry):
            tuple(p for p in unstood if aside_f(p))
 
 
-def _walked(root, wish):
+def _walked(root, wish, here=LOCAL_PLATFORM):
     """
     RETURN: tuple, what the walk below 'root' decided for 'wish' --
               [0] the explored tree
@@ -1633,7 +1632,7 @@ def _walked(root, wish):
                   be taken from: of its cases, where it is entered; for the
                   NOTE of a toolbox that nothing needs
     """
-    decide       = decider(root, wish)
+    decide       = decider(root, wish, here)
     decision_db  = {}                  # path -> the decision RUN
     not_run_list = []
     candidate_list = []
@@ -1771,11 +1770,14 @@ def missing_toolbox_tuple(root, wish, label_view=None):
     return tuple(found_list)
 
 
-def orchestrate(root, wish, build_interview=None, label_view=None):
+def orchestrate(root, wish, build_interview=None, label_view=None,
+                here=LOCAL_PLATFORM):
     """
     RETURN: CTreePlan, what 'wish' comes to on the tree below 'root':
             explored under the configuration tree, determined per
-            directory (P-17).
+            directory (P-17). 'here' is the host that it is decided on:
+            'local'; in the daemon of another host that host's name -- its
+            tools are probed there (D-12).
 
     The Bookkeeper of each directory is made HERE and handed down,
     and only where the wish asks the base. THE LABEL VIEW IS NOT: the
@@ -1792,11 +1794,11 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     among the plan's warnings.
     """
     #  THE REFUSALS FIRST (o-52, o-53): raised before anything is walked.
-    decision_tuple(root, wish)
+    decision_tuple(root, wish, here)
     #  EACH DIRECTORY DECIDED ON ITS OWN (intend/45 R-4): the walk asks the
     #  gate at every level; what runs is entered, what no platform takes
     #  is not run, and said once, at its outermost directory.
-    walked = _walked(root, wish)
+    walked = _walked(root, wish, here)
     tree, decision_db, not_run_list, candidate_list = walked
     owned = _owned_function(root, wish, label_view, walked)
     #  A PLATFORM MISSING STOPS THE RUN BEFORE IT BEGINS (ruled
@@ -1825,7 +1827,8 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     if wish.asks_base_f():
         def factory(directory):
             return Bookkeeper(os.path.normpath(os.path.join(root, directory)))
-    places = CCasePlaces(root, outermost, defined, specified, decision_db)
+    places = CCasePlaces(root, outermost, defined, specified, decision_db,
+                         here)
     tree_plan = determine_tree(tree, wish,
                                bookkeeper_factory = factory,
                                build_interview    = build_interview,
@@ -1879,6 +1882,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     #  one not available is skipped, the NOTE, exit 4 -- as any platform.
     part_tuple = host_part_tuple(places, wish)
     return replace(tree_plan,
+                   here          = here,
                    warning_tuple = tree_plan.warning_tuple + note_tuple,
                    not_run_tuple = tuple(said_list),
                    not_run_n     = not_run_n,
@@ -2141,11 +2145,12 @@ def roster_gone_tuple(root, wish):
 def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
                  clock=None, strategy=None, label_view=None,
                  lenient_set=frozenset(), argv=None,
-                 abort_on_fail_f=False):
+                 abort_on_fail_f=False, here=LOCAL_PLATFORM):
     """
     RETURN: asyncio.Queue, the report stream of the run -- the events
             of 'vocabulary.py', then one 'None'. The run stands as an
-            asyncio task; the caller reads the queue.
+            asyncio task; the caller reads the queue. 'here' as in
+            'orchestrate'.
 
     Requires a running event loop; determination happens before the
     first event is emitted, so a refused wish raises HERE, at the
@@ -2157,7 +2162,7 @@ def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
     road for it: a callback that a caller forgot to hand in once lost
     every warning 'hwut.run' had (O-26).
     """
-    tree_plan = orchestrate(root, wish, label_view=label_view)
+    tree_plan = orchestrate(root, wish, label_view=label_view, here=here)
     queue     = asyncio.Queue()
     asyncio.ensure_future(
         CTreeScheduler(dispatcher_factory, worker_max_n,

@@ -325,6 +325,9 @@ class Request:
     #  THE COMMAND LINE for the daemon of another host, which runs its part
     #  by it (spec/50 s.9): as given, without what holds here alone.
     argv:      tuple     = ()
+    #  THE HOST THAT RUNS: 'local'; the name of another host, where its
+    #  daemon runs its part (D-12) -- its tools are probed there.
+    here:      str       = "local"
 
 
 @dataclass(frozen=True)
@@ -468,7 +471,8 @@ async def _drive(root, request: Request, flow, event_sink=None,
                          label_view      = label_view,
                          lenient_set     = frozenset(exec_conf.lenient_tuple),
                          abort_on_fail_f = exec_conf.abort_on_fail_f,
-                         argv            = request.argv)
+                         argv            = request.argv,
+                         here            = request.here)
     event_list = []
     #  THE WAKE: a run that merely takes long emits no event, so a
     #  flow holding its START line back would never release it. The
@@ -580,7 +584,7 @@ def exit_code_of(tally):
 
 
 def main(argv=None, write=None, write_error=None, event_sink=None,
-         despite_stain_f=False, force_run_f=False):
+         despite_stain_f=False, force_run_f=False, here="local"):
     """
     RETURN: E_ExitCode, the exit status of the run (E-1): OK where
             every test stood and no fault was met, FAULT where one
@@ -602,6 +606,9 @@ def main(argv=None, write=None, write_error=None, event_sink=None,
     rendering. THE STREAM IS THE RUN'S TRUTH (O-4) and whoever wants
     the whole folds it; this is the seam a FACE ABOVE THIS ONE folds
     at -- 'hwut.run.stability' does. None: nobody is listening.
+
+    'here' is the host that runs: 'local', or the name that the daemon of
+    another host was started with. No command line reaches it.
     """
     captured_f = write is not None
     if write is None:
@@ -617,7 +624,7 @@ def main(argv=None, write=None, write_error=None, event_sink=None,
             print(line, file=sys.stderr)
     try:
         return _main(argv, write, write_error, captured_f, event_sink,
-                     despite_stain_f, force_run_f)
+                     despite_stain_f, force_run_f, here)
     except BrokenPipeError:
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         return E_ExitCode.SIGPIPE
@@ -656,7 +663,7 @@ def _place_said(arguments, write):
 
 
 def _main(argv, write, write_error, captured_f, event_sink=None,
-          despite_stain_f=False, force_run_f=False):
+          despite_stain_f=False, force_run_f=False, here="local"):
     """
     RETURN: E_ExitCode -- 'main' without the pipe guard.
     """
@@ -680,6 +687,38 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
         collector = RunCollector(event_sink)
         event_sink = collector
 
+    parsed = _parsed(argv, write)
+    if not isinstance(parsed, tuple): return parsed
+    wish, rendering_wish, arguments = parsed
+    asked = _request_said(arguments, wish, argv, write, despite_stain_f,
+                          force_run_f, here)
+    if not isinstance(asked, tuple): return asked
+    request, place = asked
+    ran = _run_said(request, rendering_wish, arguments, write, write_error,
+                    captured_f, event_sink, started_at)
+    if not isinstance(ran, tuple): return ran
+    tally, tier = ran
+    directory = place.directory
+    if tier is not E_Tier.SILENT:
+        _said_after(tally, directory, wish, place.word_list, arguments, write)
+
+    if collector is not None:
+        revision_name = None
+        if not tally.empty_f and arguments.no_store is not True:
+            try:               revision_name = revision.read_name()
+            except Exception:  revision_name = None   # noqa: BLE001
+        write(dumped(collector.document(exit_code_of(tally),
+                                        revision_name, directory)))
+    return exit_code_of(tally)
+
+
+def _parsed(argv, write):
+    """
+    RETURN: (Wish, the rendering wish, the parsed arguments) of the command
+            line 'argv';
+            E_ExitCode, where it ends here: REFUSED, once 'write' was told
+            why, or OK after a completion.
+    """
     try:
         wish, rest_list = parse_wish(argv, platform_f=True)
     except WishError as error:
@@ -691,43 +730,91 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
         return _abort(write, str(error))
 
     arguments, completion_f = parse_or_refuse(PARSER, rest_list, write, ARG_DB)
-    if completion_f:      
+    if completion_f:
         return E_ExitCode.OK
     if arguments is None:
         write(USAGE)
         return E_ExitCode.REFUSED
+    return wish, rendering_wish, arguments
 
-    # Execution bounds and constraints
-    #  '--deterministic' IS '--strategy=linear' (U-78); '--dbd', a third
-    #  spelling, is gone (ruled 2026-12-10, plan/49 P-1). '--deterministic'
-    #  beside '--strategy=' is refused: the one says 'I choose', the
-    #  other 'choose nothing that the tree does not state'.
+
+def _lenient_said(arguments, write):
+    """
+    RETURN: tuple of str, the stages that '--lenient=' names; none, where
+            it does not stand;
+            E_ExitCode.REFUSED, once 'write' was told what it takes.
+
+    '--lenient=build,deploy' (spec/50 D-9; ruled 2026-12-08 (a)): a
+    platform's failure skips by default; these two stages may.
+    """
+    if arguments.lenient is None: return ()
+    lenient_tuple = tuple(word.strip()
+                          for word in arguments.lenient.split(","))
+    alien = [word for word in lenient_tuple
+             if word not in ("build", "deploy")]
+    if alien or not lenient_tuple:
+        return _abort(write, "'--lenient=' takes 'build', 'deploy' or "
+                      "'build,deploy', not '%s'" % arguments.lenient)
+    return lenient_tuple
+
+
+def _jobs_said(arguments, write):
+    """
+    RETURN: int, the jobs of the run: what '--jobs' says, the cores of this
+            machine where it does not stand;
+            E_ExitCode.REFUSED, once 'write' was told what it takes.
+    """
+    if arguments.jobs is None: return os.cpu_count() or 1
+    if not arguments.jobs.isdigit() or int(arguments.jobs) < 1:
+        return _abort(write, "'--jobs' takes a positive integer, not '%s'" % arguments.jobs)
+    return int(arguments.jobs)
+
+
+def _execution_said(arguments, write, despite_stain_f, force_run_f):
+    """
+    RETURN: Execution, what governs the run as 'arguments' say it;
+            E_ExitCode.REFUSED, once 'write' was told which word is refused.
+
+    '--deterministic' IS '--strategy=linear' (U-78); '--dbd', a third
+    spelling, is gone (ruled 2026-12-10, plan/49 P-1). '--deterministic'
+    beside '--strategy=' is refused: the one says 'I choose', the other
+    'choose nothing that the tree does not state'.
+    """
     strategy = DEFAULT_STRATEGY
     if arguments.deterministic and arguments.strategy is not None:
         return _abort(write, "'--deterministic' and '--strategy=' cannot "
                       "both stand: the first IS '--strategy=%s'"
                       % DETERMINISTIC_SPEC)
     if arguments.deterministic: arguments.strategy = DETERMINISTIC_SPEC
-    #  '--lenient=build,deploy' (spec/50 D-9; ruled 2026-12-08 (a)): a
-    #  platform's failure skips by default; these two stages may.
-    lenient_tuple = ()
-    if arguments.lenient is not None:
-        lenient_tuple = tuple(word.strip()
-                              for word in arguments.lenient.split(","))
-        alien = [word for word in lenient_tuple
-                 if word not in ("build", "deploy")]
-        if alien or not lenient_tuple:
-            return _abort(write, "'--lenient=' takes 'build', 'deploy' or "
-                          "'build,deploy', not '%s'" % arguments.lenient)
+    lenient_tuple = _lenient_said(arguments, write)
+    if isinstance(lenient_tuple, E_ExitCode): return lenient_tuple
     if arguments.strategy is not None:
         strategy, refusal = words_of(arguments.strategy)
         if refusal is not None: return _abort(write, refusal)
+    worker_max_n = _jobs_said(arguments, write)
+    if isinstance(worker_max_n, E_ExitCode): return worker_max_n
+    return Execution(
+        record          = False if arguments.no_store else None,
+        worker_max_n    = worker_max_n,
+        strategy        = strategy,
+        timing_f        = arguments.timing,
+        despite_stain_f = despite_stain_f,
+        force_run_f     = force_run_f or arguments.force_run,
+        lenient_tuple   = lenient_tuple,
+        abort_on_fail_f = arguments.abort_on_first_fail)
 
-    worker_max_n = os.cpu_count() or 1
-    if arguments.jobs is not None:
-        if not arguments.jobs.isdigit() or int(arguments.jobs) < 1:
-            return _abort(write, "'--jobs' takes a positive integer, not '%s'" % arguments.jobs)
-        worker_max_n = int(arguments.jobs)
+
+def _request_said(arguments, wish, argv, write, despite_stain_f, force_run_f,
+                  here):
+    """
+    RETURN: (Request, CPlaceSaid), what is asked of the run and where it
+            walks, as 'arguments', 'wish' and the command line 'argv' say;
+            E_ExitCode.REFUSED, once 'write' was told why. 'here' as in
+            'main'.
+    """
+    execution = _execution_said(arguments, write, despite_stain_f,
+                                force_run_f)
+    if isinstance(execution, E_ExitCode): return execution
 
     place = _place_said(arguments, write)
     if place is None: return E_ExitCode.REFUSED
@@ -739,24 +826,25 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
     except VariantRefused as refusal:
         return _abort(write, str(refusal))
 
-    request = Request(
+    return Request(
         directory = place.directory,
         wish      = replace(with_targets(wish, place.word_list),
                             hosts=place.hosts),
-        execution = Execution(
-            record          = False if arguments.no_store else None,
-            worker_max_n    = worker_max_n,
-            strategy        = strategy,
-            timing_f        = arguments.timing,
-            despite_stain_f = despite_stain_f,
-            force_run_f     = force_run_f or arguments.force_run,
-            lenient_tuple   = lenient_tuple,
-            abort_on_fail_f = arguments.abort_on_first_fail
-        ),
-        argv      = hosts_word.far_argv(argv, place.hosts_file)
-    )
+        execution = execution,
+        argv      = hosts_word.far_argv(argv, place.hosts_file),
+        here      = here
+    ), place
 
-    directory, word_list = place.directory, place.word_list
+
+def _run_said(request, rendering_wish, arguments, write, write_error,
+              captured_f, event_sink, started_at):
+    """
+    RETURN: (the tally of the run, E_Tier of what it showed), 'request'
+            run and shown as it went;
+            the exit status of a face's error, where one ended it: said
+            by 'write'. No tuple.
+    """
+    directory = request.directory
     #  The face knows its own sink; display knows what a terminal is
     #  worth. Tier, ink and width are decided there, once.
     from hwut.auxiliary.terminal import is_terminal, ansi_enabled
@@ -781,7 +869,13 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
             write(error.said)
             return error.code
         flow.tail()
+    return tally, flow.tier
 
+
+def _said_after(tally, directory, wish, word_list, arguments, write):
+    """RETURN: None. What a run that is not silent says after RESULTS: the
+    hint of a label, the links that name no requirement, a variant that
+    applied nowhere, where the verdicts went."""
     #  A SILENT RUN'S STDOUT CARRIES EVENTS AND NOTHING ELSE (D-5,
     #  2026-11-04): a HINT is no fault, and under '--silent' it is not
     #  written at all. MEASURED before: the far 'hwut.run --silent
@@ -789,27 +883,17 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
     #  onto the event channel, and the near run read it as 'platform
     #  said: 2 requirement(s) not registered' -- a fault of the platform's
     #  (engine/platforms RATIONALE PL-3).
-    if flow.tier is not E_Tier.SILENT:
-        if tally.empty_f:
-            hint = _label_hint(directory, wish, word_list)
-            if hint is not None: write(hint)
-        for line in _link_error_line_list(directory):
+    if tally.empty_f:
+        hint = _label_hint(directory, wish, word_list)
+        if hint is not None: write(hint)
+    for line in _link_error_line_list(directory):
+        write(line)
+    note = variants_idle_note()
+    if note is not None: write(note)
+    #  WHERE THE VERDICTS WENT (intend/53 V-6): after the RESULTS.
+    if not tally.empty_f and arguments.no_store is not True:
+        for line in revision.note_line_list():
             write(line)
-        note = variants_idle_note()
-        if note is not None: write(note)
-        #  WHERE THE VERDICTS WENT (intend/53 V-6): after the RESULTS.
-        if not tally.empty_f and arguments.no_store is not True:
-            for line in revision.note_line_list():
-                write(line)
-
-    if collector is not None:
-        revision_name = None
-        if not tally.empty_f and arguments.no_store is not True:
-            try:               revision_name = revision.read_name()
-            except Exception:  revision_name = None   # noqa: BLE001
-        write(dumped(collector.document(exit_code_of(tally),
-                                        revision_name, directory)))
-    return exit_code_of(tally)
 
 
 def _link_error_line_list(directory):
