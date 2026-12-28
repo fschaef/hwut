@@ -151,14 +151,10 @@ def _revision_there(order):
 
 def _hosts_handed(order):
     """RETURN: CHosts, what 'plan.run' says of the hosts: which toolbox is on
-    which."""
-    from ....engine.orchestrator.exploration.hosts_conf import (CHost, CHosts,
-                                                                LOCAL)
-    host_db = order.get("toolbox_host") or {}
-    return CHosts("(handed)",
-                  tuple(CHost(name) for name in dict.fromkeys(host_db.values())
-                        if name != LOCAL),
-                  tuple((box, (host,)) for box, host in host_db.items()))
+    which, and what the near host lacks."""
+    from ....engine.orchestrator.exploration.hosts_conf import handed
+    return handed(order.get("toolbox_host") or {},
+                  order.get("local_absent") or ())
 
 
 def plan_run(order, self_name, send=send):
@@ -168,10 +164,8 @@ def plan_run(order, self_name, send=send):
     messages books (U-37; spec/63 section 15)."""
     argv, directory = order.get("argv", []), order.get("directory")
     if directory: os.chdir(_place(directory))
-    from ....engine.orchestrator.plan import bubble
     from ....engine.orchestrator.run  import orchestrate
     from ...                          import run as run_face
-    bubble.LOCAL_ABSENT     = frozenset(order.get("local_absent") or ())
     run_face.HOSTS_HANDED   = _hosts_handed(order)
     orchestrate.RECORD_SINK = lambda directory, record: \
                               send(record_of(directory, record))
@@ -186,7 +180,6 @@ def plan_run(order, self_name, send=send):
     finally:
         orchestrate.RECORD_SINK = None
         run_face.HOSTS_HANDED   = None
-        bubble.LOCAL_ABSENT     = frozenset()
     return int(code)
 
 

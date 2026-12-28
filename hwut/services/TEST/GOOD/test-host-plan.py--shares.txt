@@ -1,0 +1,29 @@
+--- made here for the share of r1: 9 node(s), 17 link(s)
+     0 CHECK    -           check[far]     far    -
+     1 PHONY    -           start-tests    -      -
+     2 SETUP    -           setup[far]     far    -
+     3 LAUNCH   -           launch[far 1]  far    -
+     4 SHUTDOWN -           shutdown[far 1] far    -
+     5 TEST     one/TEST    test-a.sh x    far    far
+     6 TEST     one/TEST    test-a.sh y    far    far
+     7 TEST     one/TEST    test-a.sh z    far    far
+     8 TEST     one/TEST    test-b.sh      far    far
+    link: test-a.sh x -> test-b.sh
+    link: test-a.sh y -> test-b.sh
+    link: test-a.sh z -> test-b.sh
+--- made here for the share of r2: 13 node(s), 29 link(s)
+     0 CHECK    -           check[far]     far    -
+     1 PHONY    -           start-tests    -      -
+     2 SETUP    -           setup[far]     far    -
+     3 LAUNCH   -           launch[far 1]  far    -
+     4 SHUTDOWN -           shutdown[far 1] far    -
+     5 FRAME    three/TEST  on_entry       -      -
+     6 TEST     three/TEST  test-e.sh      far    far
+     7 FRAME    three/TEST  on_exit        -      -
+     8 FRAME    two/TEST    on_entry       -      -
+     9 TEST     two/TEST    test-c.sh p    far    far
+    10 TEST     two/TEST    test-c.sh q    far    far
+    11 TEST     two/TEST    test-d.sh      far    far
+    12 FRAME    two/TEST    on_exit        -      -
+--- the cases of 'lab': 8, each in the plan of one host: yes
+<hwut-end>

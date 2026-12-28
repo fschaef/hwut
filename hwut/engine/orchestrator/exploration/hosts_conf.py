@@ -106,6 +106,10 @@ class CHosts:
                                       # report left theirs, for the run that
                                       # reads them ('--reports'); None: this
                                       # run reads none
+    #  WHAT THE HOST 'local' LACKS, as it said when it handed another host
+    #  its part ('handed'): that host chooses the toolbox of a case as it was
+    #  chosen there. Empty in a hosts file that was read.
+    local_absent:  tuple = ()
 
     def host(self, name):
         """RETURN: CHost, the one of that name; None, else."""
@@ -137,6 +141,22 @@ class CHosts:
                                    "'%s'" % n for n in name_tuple[1:]))
                      for box, name_tuple in self.toolbox_tuple
                      if len(name_tuple) > 1 and self.live_f(name_tuple[0]))
+
+
+def handed(toolbox_host_db, local_absent=()):
+    """
+    RETURN: CHosts, the hosts as another host is HANDED them with its part
+            (spec/50 s.9): 'toolbox_host_db' says which toolbox is on which
+            host, 'local_absent' the tools that the host 'local' lacks. No
+            file stands behind it.
+    """
+    return CHosts("(handed)",
+                  tuple(CHost(name)
+                        for name in dict.fromkeys(toolbox_host_db.values())
+                        if name != LOCAL),
+                  tuple((box, (host,))
+                        for box, host in toolbox_host_db.items()),
+                  local_absent=tuple(local_absent))
 
 
 class HostsRefused(Exception):

@@ -1172,3 +1172,30 @@ LEARNT    A MODULE VARIABLE THAT SAYS "WHO AM I" IS FOUND BY ASKING WHAT
           SIZE. The order took H-2 for one cut; the measurement (the near
           plan holds no far case; a frame is a node per host) made it
           four.
+
+==============================================================================
+D-75 (H-2b of intend/82)  THE PLAN OF ANOTHER HOST IS MADE HERE
+      (2026-12-28; spec/63 D-75, E-107 to E-110; E-104 ruled)
+==============================================================================
+on main dbec2757, on D-70 to D-74. Requirement HWUT-2517
+'engine.orchestrator.run.host_plan_made_here'. Nothing that a user sees
+moves; nobody sends the plan yet.
+moved     'run/orchestrate.py': '_determined' (the middle of 'orchestrate');
+            'host_tree_plan_of'; 'CTreeScheduler.plan_of'; 'CTreeRun' takes
+            the plan ('_planned' is '_stood').
+          'run/case_place.py': 'CCasePlaces.part_gate'.
+          'plan/tree.py': 'CTreePlan.host_plan_of'.
+          'plan/bubble.py': 'LOCAL_ABSENT' gone; 'CBubbleDecision
+            .local_absent'; 'decider(.., absent)'; 'absent_db_of(decision)'.
+          'plan/place.py': asks 'absent_db_of(decision)'.
+          'exploration/hosts_conf.py': 'CHosts.local_absent', 'handed'.
+          'services/lib/run/daemon.py': '_hosts_handed' calls 'handed'.
+pages     NEW 'services/TEST/test-host-plan.py equal, shares'.
+LEARNT    "THE SAME AS WHAT THE OTHER SIDE DOES TODAY" IS A PAGE BEFORE IT
+          IS A CHANGE. The plan made here was held against the plan made
+          there before anything sends it; H-2c then moves the sending, and
+          a difference that shows up is the sending's.
+          A SWITCH OFTEN IS A FIELD THAT AN OBJECT ALREADY ON THE ROAD
+          LACKS. 'LOCAL_ABSENT' told the far side what 'local' lacks; the
+          far side was already handed the hosts ('CHosts'), and what
+          'local' lacks is a fact about the hosts.

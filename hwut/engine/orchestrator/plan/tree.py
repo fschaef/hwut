@@ -141,6 +141,13 @@ class CTreePlan:
     #  THE HOST WHOSE TREE PLAN THIS IS: 'local', the orchestrator's own;
     #  the name of another host, where its daemon made it for its part.
     here:            str    = "local"
+    #  THE TREE PLAN OF ANOTHER HOST'S PART, MADE HERE (intend/82 H-2; one
+    #  plan per host): 'host_plan_of(name)' -> CTreePlan of the host 'name'
+    #  of 'host_part_tuple', as that host decides it;
+    #  'host_plan_of(name, case_tuple)' of those cases, a share of the cut.
+    #  Made when it is asked. None: no hosts file, or the plan of another
+    #  host itself.
+    host_plan_of:    object = None
 
     def __iter__(self):
         """YIELD: [0] CTreePlanEntry  one directory's entry, walk

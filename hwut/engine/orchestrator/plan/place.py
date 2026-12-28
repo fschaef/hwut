@@ -149,7 +149,7 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
     if not needed:
         return CPlace(LOCAL_PLATFORM, host=host_of(defined, LOCAL_PLATFORM))
     absent_db = dict(decision.absent_tuple)
-    lack_db   = bubble.absent_db_of(decision.absent_tuple, decision.here)
+    lack_db   = bubble.absent_db_of(decision)
     #  ONE TOOLBOX SERVES A CASE (intend/80 F-3): its sources alone are
     #  asked. Where no toolbox promises all the tools, nobody serves any.
     source_list = source_list_of(defined, specified, lack_db, silent_set)

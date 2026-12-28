@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 41  (2026-12-28; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
+VERSION: 42  (2026-12-28; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,8 @@ VERSION: 41  (2026-12-28; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 42: H-2b as it is built ([D-75]); E-104 ruled; o-22 ruled
+         (a), to be built after H-2b. E-107 to E-110.
          Version 41: H-2 measured ([D-73]); H-2a as it is built ([D-74]).
          E-104 to E-106.
          Version 40: D-72 as it is built. E-100 to E-103.
@@ -1777,8 +1779,11 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN: o-22 and o-23 (at the end, under [D-71]): what the reports say of a
-      header and of a configuration that does not read. NEITHER IS BUILT.
+OPEN: o-23 (at the end, under [D-71]): what the reports say of a
+      configuration that does not read. NOT RULED, NOT BUILT.
+      o-22 IS RULED (2026-12-28, 07:20, Frank-Rene): "(a), the reports say
+      what the run says. Build it as a cut of its own on your stack, after
+      H-2b." NOT BUILT YET.
       [D-64], [D-66] to [D-72] are built (at the end).
 D-61 and D-62 are built. [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle of
 S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
@@ -2645,7 +2650,9 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
          does not travel.
 
     DECIDED, TO STRIKE:
-    E-104 ONE PLAN PER HOST, each made by 'run_plan_of' over the cases of
+    E-104 (RULED 2026-12-28, 07:20: "E-104 stands: one plan per host,
+          'local' is one.")
+          ONE PLAN PER HOST, each made by 'run_plan_of' over the cases of
           that host; 'local' is one. A node's key stays (directory, name).
           Frank-Rene, 2026-12-27, 09:28: "each instance of a proxy/remote
           host gets its plans, its JSON stuff, its event orange line."
@@ -2692,6 +2699,66 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     STILL THERE, GOING WITH H-2c: 'bubble.LOCAL_ABSENT', 'run.HOSTS_HANDED',
       'case_place.NOT_HERE_SINK'; with H-4: 'orchestrate.RECORD_SINK'.
     REACHES: 'engine/orchestrator', 'engine/platforms', 'services'.
+
+  [D-75] THE PLAN OF ANOTHER HOST IS MADE HERE: BUILT 2026-12-28 (H-2b). On
+    main dbec2757, on [D-70] to [D-74]. NOTHING THAT A USER SEES MOVES;
+    nobody sends the plan yet (H-2c).
+
+    'CTreePlan.host_plan_of(name)'               the CTreePlan of the part of
+    'CTreePlan.host_plan_of(name, case_tuple)'   the host 'name', made here;
+                                                 of a share of the cut
+    'CTreeScheduler.plan_of(tree_plan)'          THE ONE PLACE WHERE A RUN'S
+                                                 PLAN IS MADE
+    'CTreeRun(owner, tree_plan, queue, plan)'    is handed the plan
+    'orchestrate._determined'                    the middle of 'orchestrate',
+                                                 one function for every host
+    'bubble.LOCAL_ABSENT' IS GONE: what 'local' lacks is said with the hosts
+    that another host is handed ('hosts_conf.handed', 'CHosts.local_absent')
+    and held by the decision ('CBubbleDecision.local_absent').
+
+    HOW THE PLAN OF A HOST IS MADE HERE ('host_tree_plan_of'):
+      the hosts       the toolboxes that the hosts file gives it are on it;
+                      every other where the file has it
+      who decides     the host: a tool of it is launched for its cases
+      nothing probed  'decider(.., absent=())'
+      the gate        no case but those of its part
+      the tree        the explored tree of the run, and its directories as
+                      'local' decided them: nothing is walked again
+
+    MEASURED (the project of 'spread.py', 'far' with a 'launch', a frame in
+    'two/TEST' and 'three/TEST'; 'lab' on r1, 'rig' on r3):
+                   made here            made there, from the wish
+      local        1 node
+      r1           17 nodes, 43 links   the same nodes, links, exclusion sets
+      r3           3 nodes, 3 links     the same
+    The frame of 'three/TEST' stands in the plans of r1 and of r3; the steps
+    of 'far' in the plan of r1 alone.
+
+    DECIDED, TO STRIKE:
+    E-107 'local' IS DETERMINED AS BEFORE; another host costs one more
+          determination over the same explored tree. Not taken: one
+          determination that holds every case, cut afterwards -- what is
+          launched for a node ('unit_tuple') is the deciding host's, so the
+          cut would have to place every node again.
+    E-108 NOTHING IS PROBED FOR ANOTHER HOST. A tool that it promises and
+          lacks is, in the plan made here, a case to run; the plan that the
+          host makes today says its reason at once. What it lacks is its
+          own to say, where it runs: H-2c.
+    E-109 A PLAN IS MADE BEFORE THE RUN IS ANNOUNCED ('_run'), not after.
+          Where 'run_plan_of' raises -- a defect of hwut -- "hwut's run
+          broke off" comes before 'tree-begun'. No page moved.
+    E-110 THE PART OF A HOST THAT ANSWERS BY A REPORT IS ITS SHARE:
+          'host_plan_of(name, case_tuple)' takes the cases, and the gate of
+          a part lets no other in ('CCasePlaces.part_gate'). For a host with
+          a wire it lets in what its own gate lets in.
+    FOUND, NOT MENDED: M-3 holds for the plan made here as for the one made
+      there -- a 'dependency' across two hosts pulls the foreign case into
+      both; equal, and wrong alike.
+    STILL THERE: 'run.HOSTS_HANDED', 'case_place.NOT_HERE_SINK' (H-2c);
+      'orchestrate.RECORD_SINK' (H-4).
+    REACHES: 'engine/orchestrator', 'engine/platforms', 'services'.
+    ID    HWUT-2517 'engine.orchestrator.run.host_plan_made_here', given by
+          'hwurq.sync' on dbec2757 with [D-70] to [D-74].
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

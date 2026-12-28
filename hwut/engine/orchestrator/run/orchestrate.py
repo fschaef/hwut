@@ -50,6 +50,7 @@ from ..plan.bubble                 import (NOT_RUN, RUN, case_candidate_set,
                                            decision_tuple)
 from ..plan.toolbox                import defined_of
 from ..exploration.tree_explorer   import root_conf_directory
+from ..exploration.hosts_conf      import handed
 from ..exploration.explorer        import conf_fault_f
 from ..plan.place                  import CNoPlaceText
 from .case_place                   import (CCasePlaces, lacking_text,
@@ -836,11 +837,28 @@ class CTreeScheduler:
     async def _run(self, tree_plan, queue):
         """RETURN: None. 'run' without its last word on the platforms."""
         self.queue = queue
-        await CTreeRun(self, tree_plan, queue).run()
+        await CTreeRun(self, tree_plan, queue,
+                       self.plan_of(tree_plan)).run()
+
+    def plan_of(self, tree_plan):
+        """
+        RETURN: CTestPlan, the run plan of 'tree_plan' under the strategy of
+                this run, ranked by the durations that this machine measured.
+
+        THE ONE PLACE WHERE A RUN'S PLAN IS MADE (intend/82 H-2): of the
+        tree plan of 'local', and of the tree plan of the part of another
+        host ('CTreePlan.host_plan_of'). Who operates a plan is handed it.
+        """
+        root = tree_plan.root
+        return run_plan_of(
+                   tree_plan, self.strategy,
+                   lambda directory: duration_db_of(os.path.normpath(
+                                         os.path.join(root, directory))))
 
 
 class CTreeRun:
-    """ONE RUN OF A TREE PLAN, by the CTreeScheduler 'owner': what the run
+    """ONE RUN OF A TREE PLAN AND OF ITS RUN PLAN 'plan' -- handed in, not
+    made here (intend/82 H-2) --, by the CTreeScheduler 'owner': what the run
     knows while it goes -- the work of its directories, its platforms and
     those that broke, what could not be provided for, the task that ended
     it -- and what it says at its end. Its report stream goes into 'queue'.
@@ -851,11 +869,11 @@ class CTreeRun:
     (CDirectoryWork) calls back 'skipped_f' and 'provision_note'.
     """
 
-    def __init__(self, owner, tree_plan, queue):
+    def __init__(self, owner, tree_plan, queue, plan):
         self.owner     = owner
         self.tree_plan = tree_plan
         self.queue     = queue
-        self.plan            = None  # the run plan
+        self.plan            = plan  # the run plan, as it is handed
         self.unit_db         = {}    # directory -> CDirectoryWork
         self.ended_list      = []    # units whose last task ended
         self.platform_db     = {}    # name -> Platform
@@ -897,7 +915,7 @@ class CTreeRun:
                               CHostPart(part, tree_plan, self.emit,
                                         self.queue.put_nowait).run(owner.argv))
                           for part in tree_plan.host_part_tuple]
-        self._planned()
+        self._stood()
         #  A DIRECTORY WITH NOTHING TO RUN (every case refused, [MISDEP],
         #  an empty selection) reports before the first task starts, in
         #  the tree's order (spec/49 C-12).
@@ -954,15 +972,11 @@ class CTreeRun:
                            "again as that host has it."
                            % (again.task, again.directory, again.host))
 
-    def _planned(self):
-        """RETURN: None. The run plan stands, the work of every directory
-        with its tasks, and the platforms with the dispatcher of their
-        steps."""
+    def _stood(self):
+        """RETURN: None. For the run plan that was handed in stand the work
+        of every directory with its tasks, and the platforms with the
+        dispatcher of their steps."""
         tree_plan, root = self.tree_plan, self.tree_plan.root
-        self.plan = run_plan_of(
-                        tree_plan, self.owner.strategy,
-                        lambda directory: duration_db_of(os.path.normpath(
-                                              os.path.join(root, directory))))
         node_db = {}
         for node in self.plan:
             node_db.setdefault(node.directory, []).append(node)
@@ -1621,6 +1635,102 @@ def selected_unstood(root, entry):
            tuple(p for p in unstood if aside_f(p))
 
 
+def _determined(tree, root, wish, decision_db, here, label_view,
+                build_interview, toolbox_tuple, case_set=None):
+    """
+    RETURN: (CTreePlan, CCasePlaces), the explored 'tree' below 'root'
+            determined for 'wish' on the host 'here', its directories decided
+            as 'decision_db' says: every case with its place, the tools to be
+            launched for them named; and the places of its cases.
+
+    'toolbox_tuple' is (the project's root, the toolboxes defined, those
+    taken). 'case_set', where given, is the PART of the host 'here', of (test
+    below 'root', choice): no other case is in.
+
+    ONE FUNCTION FOR EVERY HOST (intend/82 H-2): the tree plan of 'local' and
+    the one made here for the part of another host are determined by it.
+
+    Raises PlatformRefused where a configuration does not read or a case
+    cannot be placed by the configuration's fault.
+    """
+    factory = None
+    if wish.asks_base_f():
+        def factory(directory):
+            return Bookkeeper(os.path.normpath(os.path.join(root, directory)))
+    outermost, defined, specified = toolbox_tuple
+    places = CCasePlaces(root, outermost, defined, specified, decision_db,
+                         here)
+    gate   = places.gate if case_set is None else places.part_gate(case_set)
+    tree_plan = determine_tree(tree, wish,
+                               bookkeeper_factory = factory,
+                               build_interview    = build_interview,
+                               label_view         = label_view,
+                               case_gate          = gate,
+                               case_place         = places.of_directory)
+    #  A CONFIGURATION THAT DOES NOT READ IS REFUSED BEFORE ANYTHING RUNS
+    #  (intend/80 o-9, ruled 2026-12-27, "a"): 'hwut.conf' and
+    #  'HWUT_ROOT/setup.conf' govern MANY cases; none of them is counted
+    #  as failing (services E-190 did), none is run, nothing beside them
+    #  either -- "we should not work on trash".
+    unread_tuple = conf_unread_tuple(tree_plan)
+    if unread_tuple:
+        raise PlatformRefused(("\n" + " " * 9).join(unread_tuple))
+    #  A CASE'S CONFIGURATION ERROR, as a directory's: refused before the
+    #  run (P-2, P-5, P-8), attributed to no test run (P-4).
+    configuration_list = place_faults_grouped(caps_grouped(list(dict.fromkeys(
+        reason for entry in tree_plan for _name, reason in entry.refused_tuple
+        if configuration_refusal_f(reason)))))
+    if configuration_list:
+        raise PlatformRefused(("\n" + " " * 9).join(configuration_list))
+    #  THE PLATFORMS THE RUN'S APPLICATIONS RUN ON (plan/50 PF-C, PF-3):
+    #  each checked by its CHECK task in the run -- one not available is
+    #  skipped, exit 4 (run O-59; it stopped the run before, U-50, D-6);
+    #  its setup, launch and shutdown are tasks of the run plan too
+    #  ('run_plan.platform_step_of').
+    tree_plan = _provided(_inside_wish(tree_plan, wish, places), places)
+    _refused_one_deploy(tree_plan)
+    return tree_plan, places
+
+
+def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
+                      label_view=None, build_interview=None):
+    """
+    RETURN: CTreePlan, the tree plan of the PART of the host 'name' -- its
+            cases 'case_tuple', of (test below 'root', choice) -- MADE HERE,
+            as that host decides it (intend/82 H-2; spec/63 E-104: one plan
+            per host).
+
+    'tree' is the explored tree of the run and 'decision_db' its directories
+    as 'local' decided them ('_walked'): nothing is walked again. What differs
+    from the determination of 'local':
+
+        the hosts       the toolboxes that the hosts file gives 'name' are on
+                        it; every other where the file has it; what 'local'
+                        lacks is said with them ('hosts_conf.handed')
+        who decides     'name': a tool of it is launched for its cases
+        nothing probed  what 'name' lacks is its own to say, where it runs
+        the gate        no case but those of its part
+
+    Raises PlatformRefused as '_determined' does.
+    """
+    host_db = {box: name if name in host_tuple else host_tuple[0]
+               for box, host_tuple in wish.hosts.toolbox_tuple}
+    host_db.setdefault(LOCAL_PLATFORM, LOCAL_PLATFORM)
+    lacking = sorted({tool for decision in decision_db.values()
+                      for tool, _ in decision.absent_tuple})
+    far_wish  = replace(wish, hosts=handed(host_db, lacking))
+    decide    = decider(root, far_wish, name, absent=())
+    far_db    = {path: decide(path, tuple(decision.platform_tuple or ()))
+                 for path, decision in decision_db.items()}
+    outermost = root_conf_directory(root)
+    defined   = defined_of(outermost, far_wish.hosts)
+    specified, _shown = _specified(far_wish, defined)
+    tree_plan, _places = _determined(
+        tree, root, far_wish, far_db, name, label_view, build_interview,
+        (outermost, defined, specified), frozenset(case_tuple))
+    return replace(tree_plan, here=name)
+
+
 def _walked(root, wish, here=LOCAL_PLATFORM):
     """
     RETURN: tuple, what the walk below 'root' decided for 'wish' --
@@ -1823,40 +1933,9 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
             "%s '--tools=%s': no toolbox the run takes promises %s"
             % (CONFIGURATION_OPENER, ",".join(wish.required_tool_tuple),
                ", ".join("'%s'" % t for t in asked)))
-    factory = None
-    if wish.asks_base_f():
-        def factory(directory):
-            return Bookkeeper(os.path.normpath(os.path.join(root, directory)))
-    places = CCasePlaces(root, outermost, defined, specified, decision_db,
-                         here)
-    tree_plan = determine_tree(tree, wish,
-                               bookkeeper_factory = factory,
-                               build_interview    = build_interview,
-                               label_view         = label_view,
-                               case_gate          = places.gate,
-                               case_place         = places.of_directory)
-    #  A CONFIGURATION THAT DOES NOT READ IS REFUSED BEFORE ANYTHING RUNS
-    #  (intend/80 o-9, ruled 2026-12-27, "a"): 'hwut.conf' and
-    #  'HWUT_ROOT/setup.conf' govern MANY cases; none of them is counted
-    #  as failing (services E-190 did), none is run, nothing beside them
-    #  either -- "we should not work on trash".
-    unread_tuple = conf_unread_tuple(tree_plan)
-    if unread_tuple:
-        raise PlatformRefused(("\n" + " " * 9).join(unread_tuple))
-    #  A CASE'S CONFIGURATION ERROR, as a directory's: refused before the
-    #  run (P-2, P-5, P-8), attributed to no test run (P-4).
-    configuration_list = place_faults_grouped(caps_grouped(list(dict.fromkeys(
-        reason for entry in tree_plan for _name, reason in entry.refused_tuple
-        if configuration_refusal_f(reason)))))
-    if configuration_list:
-        raise PlatformRefused(("\n" + " " * 9).join(configuration_list))
-    #  THE PLATFORMS THE RUN'S APPLICATIONS RUN ON (plan/50 PF-C, PF-3):
-    #  each checked by its CHECK task in the run -- one not available is
-    #  skipped, exit 4 (run O-59; it stopped the run before, U-50, D-6);
-    #  its setup, launch and shutdown are tasks of the run plan too
-    #  ('run_plan.platform_step_of').
-    tree_plan = _provided(_inside_wish(tree_plan, wish, places), places)
-    _refused_one_deploy(tree_plan)
+    tree_plan, places = _determined(tree, root, wish, decision_db, here,
+                                    label_view, build_interview,
+                                    (outermost, defined, specified))
     #  A '-p' NO DIRECTORY REQUIRES (spec/42 section 2): one NOTE each,
     #  asked of every directory decided.
     note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
@@ -1881,8 +1960,21 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
     #  A REMOTE HOST IS CHECKED IN ITS PART (ruled 2026-12-11, run O-59):
     #  one not available is skipped, the NOTE, exit 4 -- as any platform.
     part_tuple = host_part_tuple(places, wish)
+
+    def host_plan_of(name, case_tuple=None):
+        """RETURN: CTreePlan of the part of the host 'name', made here: of
+        the cases 'case_tuple', of (test below 'root', choice) -- a share of
+        the cut --; of its part of this run, where none are given."""
+        if case_tuple is None:
+            case_tuple = next(part[2] for part in part_tuple
+                              if part[0] == name)
+        return host_tree_plan_of(root, wish, name, case_tuple, tree,
+                                 decision_db, label_view, build_interview)
+
     return replace(tree_plan,
                    here          = here,
+                   host_plan_of  = None if wish.hosts is None
+                                   or here != LOCAL_PLATFORM else host_plan_of,
                    warning_tuple = tree_plan.warning_tuple + note_tuple,
                    not_run_tuple = tuple(said_list),
                    not_run_n     = not_run_n,
