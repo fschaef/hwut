@@ -513,7 +513,7 @@ def handed_request_of(order, here):
 
 
 async def _drive(root, request: Request, flow, event_sink=None,
-                 label_view=None, write=None, plan=None):
+                 label_view=None, write=None, plan=None, record_sink=None):
     """
     RETURN: list[dict], the whole report stream, rendered LIVE through
             'flow' as each event arrived; the closing 'None' consumed,
@@ -536,7 +536,8 @@ async def _drive(root, request: Request, flow, event_sink=None,
                          abort_on_fail_f = exec_conf.abort_on_fail_f,
                          far_db          = far_db_of(request),
                          here            = request.here,
-                         plan            = plan)
+                         plan            = plan,
+                         record_sink     = record_sink)
     event_list = []
     #  THE WAKE: a run that merely takes long emits no event, so a
     #  flow holding its START line back would never release it. The
@@ -560,13 +561,18 @@ async def _drive(root, request: Request, flow, event_sink=None,
         flow.dispatch(item)
 
 
-def do(request: Request, sink=None, flow=None, write=None, plan=None):
+def do(request: Request, sink=None, flow=None, write=None, plan=None,
+       record_sink=None):
     """
     RETURN: Tally, the fold of the run's own event stream (O-4).
 
     'plan' IS THE PLAN THAT THIS HOST WAS HANDED (a CTestPlan; intend/82
     H-2): it is operated, and nothing of 'request' selects. None: the run
     determines by the request's wish and makes its own.
+
+    'record_sink', a callable '(directory, record)', TAKES THE RECORD OF
+    EVERY CASE INSTEAD OF THE BOOK: the daemon of a remote host hands one in
+    that sends it home, and this run books nothing. None: the run books.
 
     EVERY EVENT REACHES 'sink' AS IT HAPPENS (E-102) -- plain dicts, as
     'engine/protocol' writes them. 'flow' is a RENDERER a face hands in
@@ -603,7 +609,7 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None):
                    event_sink=sink, 
                    label_view=label_view, 
                    write=write if write is not None else (lambda line: None),
-                   plan=plan))
+                   plan=plan, record_sink=record_sink))
     except RootConfMissing as error:
         raise Refused("REFUSED: %s" % error) from error
     except SelectionError as error:

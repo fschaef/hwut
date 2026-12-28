@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 48  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
+VERSION: 49  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,9 @@ VERSION: 48  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 49: H-4 (intend/82 o-3, RULED (b)) measured and cut
+         ([D-82]); its first step, H-4a, as it is built: no switch says
+         where a record goes. E-157 to E-161. H-4b and H-4c ARE NOT BUILT.
          Version 48: R-2 of the same order, a file that does not read, as
          it is built ([D-81]). E-144 to E-156, each read out of a ruling
          that stands and to strike. RULED since: H-4 is (b), the
@@ -3277,6 +3280,124 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     ID    none new. The statements of HWUT-2515 'services.report.unstood_
           one_law' and of 'services.run.header_unread_is_configuration'
           are rewritten.
+
+  [D-82] H-4: THE BOOKKEEPER BOOKS AS THE EVENT ARRIVES -- MEASURED AND CUT;
+    H-4a BUILT 2026-12-28. On main 0c6bb8b7, on [D-80] and [D-81].
+
+    THE RULING (intend/82 o-3; Frank-Rene, 2026-12-28, 14:42, on the fork
+    note 'claude/NOTE-to-dev-team-h4-the-fork-when-is-a-case-booked-2026-
+    12-28.md': "(b)"). As the coordinator wrote it at 14:45: THE BOOKKEEPER
+    BOOKS WHEN THE EVENT ARRIVES AND SAYS ITS OWN LINES ON THE BUS. Local
+    and far are booked the same way; the three places become one;
+    'RECORD_SINK', E-58's second saying and 'surprise_n' go. 'dir-done'
+    means "ran"; "booked" is the bookkeeper's word. The book gets a guard
+    of its own. Its lines AS THEY COME, not held until the 'dir-done' of
+    their directory (read out of "one bus, one way", 2026-12-27, 08:56 and
+    09:16; "if a page cannot be made deterministic with it, say so with
+    the page and stop there").
+
+    MEASURED (main 0c6bb8b7 with [D-80], [D-81]; by reading the places
+    named, and the book's lock by its code):
+      ONE FUNCTION BOOKS, 'dispatcher._booking(bookkeeper, outcome, test,
+      choice)': the register's entry (its NOTE "REGISTERED ..."), then
+      'session.booked' -- the verdict line, the remarks of the constraints
+      in the nominal and in the candidate, the stain of stderr.
+      THREE PLACES CALL IT:
+        a case of this host   'CDirectoryWork._booked_f': BEFORE its
+                              'run-ended', inside the directory's lock, with
+                              the Outcome as it lives; the NOTE is kept and
+                              said at the directory's end; a booking that
+                              raises is the directory's fault, and its
+                              'run-ended' is not said
+        a case over a wire    'CHostPart._kept': when the part has ENDED,
+                              from the record as data ('host_record.
+                              outcome_of'); its NOTE is dropped ('record_
+                              booked' does not take what '_booking'
+                              answers); a booking that raises is a 'fault'
+        a case of a report    'CTreeRun._reports_booked': at the END OF THE
+                              RUN, the fold of what every host said; then
+                              E-58's second saying and 'surprise_n'
+      ONE SWITCH, 'orchestrate.RECORD_SINK': set by the daemon of a remote
+      host, read by every directory.
+      ONE MUTEX PER DIRECTORY GUARDS TWO THINGS: who RUNS in the directory
+      (its 'OUT', its 'TMP') and who WRITES ITS BOOK. A run holds it from a
+      directory's first task to its last; 'Bookkeeper._act' takes it for
+      every write where this process does not hold it. So a host that runs
+      on the SAME tree as the run that books -- a container with the tree
+      mounted -- holds it while its part runs there, and a booking here
+      meets 'DirectoryBusy'. That is why a case over a wire is booked when
+      the part has ended (run O-48, amended). "THE BOOK GETS A GUARD OF ITS
+      OWN" IS THEREFORE TO BE BUILT, in H-4b: a lock of the book's files
+      that a run in the directory does not hold.
+      WHO READS THE BUS: 'services/run.py _drive', 'services/lib/cov/
+      run.py', and nine pages that read the queue themselves. So the
+      bookkeeper cannot stand in one reader's loop: a run read by another
+      would book nothing.
+      A RECORD AS DATA IS NOT THE OUTCOME AS IT LIVES: it carries the cost
+      of the LAST process of a case and the goal 'verdict'. Whether both
+      book to the same bytes for a case of this host is NOT MEASURED.
+
+    THE CUT:
+      H-4a  NO SWITCH SAYS WHERE A RECORD GOES. 'record_sink' is an
+            argument: 'run.do' -> 'orchestrator' -> 'CTreeScheduler' ->
+            'CDirectoryWork'; the daemon hands in its sender.
+            'orchestrate.RECORD_SINK' is gone -- the last of the five
+            switches of intend/82 o-1.
+            Files: 'engine/orchestrator/run/orchestrate.py', 'services/
+            run.py', 'services/lib/run/daemon.py'.
+            Outside: invisible.  Mergeable: yes.  Needs: nothing.  BUILT.
+      H-4b  ONE PLACE, AS THE RECORD ARRIVES. 'CTreeRun' owns the
+            bookkeeper's side of the run (one object, 'heard(host,
+            directory, record)'): a case of this host is handed to it
+            AFTER its 'run-ended' is said; the record of a wire as it is
+            heard, not at the end of the part. It books, and says by the
+            run's own 'emit': the NOTE "REGISTERED ..." of whatever host,
+            and a booking that raised as a 'fault' of the directory.
+            '_booked_f' and '_kept' go; 'dir-done' is said without
+            waiting for a booking and is good where the cases ran. THE
+            BOOK HAS A LOCK OF ITS OWN: who writes the book's files takes
+            it for the write; a run that only runs in the directory -- a
+            host on the same tree -- does not hold it.
+            Outside: VISIBLE. The NOTEs "REGISTERED ..." stand after the
+            case, not at the directory's end (5 nominals of 'engine/
+            orchestrator/run/TEST', 1 of 'services/TEST'); a booking that
+            raised no longer fails its directory (1); a case over a wire
+            whose register had no entry says its NOTE (new).
+            Mergeable: yes.  Needs: H-4a.  NOT BUILT.
+      H-4c  THE FOLD OF THE REPORTS IN THE SAME PLACE. A case that several
+            speak of is booked when the last of them has spoken, and at
+            'tree-done' what is still owed. Where the book then says what
+            the bus did not show, the bookkeeper says it. '_reports_
+            booked', 'surprise_n' and the second saying at the run's end
+            go.
+            Outside: VISIBLE, the pages of '--reports'.
+            Mergeable: yes.  Needs: H-4b.  NOT BUILT.
+
+    DECIDED, EACH READ OUT OF A RULING THAT STANDS -- TO STRIKE:
+    E-157 THE RECORD DOES NOT RIDE THE QUEUE. It is handed to the
+          bookkeeper where it arrives at the bus -- 'CTreeRun', through
+          which every host's events enter --, and what the bookkeeper says
+          goes into the queue. Read out of intend/82 o-2 ("to be settled
+          when it is built: whether 'run-ended' carries all that is booked,
+          or a record travels on the bus beside it") and of who reads the
+          bus (above): a record in the queue would stand in every stream
+          that a page or a far host prints, and a reader without a
+          bookkeeper would leave the run unbooked.
+    E-158 A CASE OF THIS HOST IS BOOKED FROM ITS OUTCOME AS IT LIVES, a case
+          of another host from its record as data -- one function, one
+          place, one moment; the carrier differs, as a plan is an object
+          here and JSON on a wire (2026-12-27, 08:56). Booking this host's
+          cases from data too waits for the measurement above.
+    E-159 A RUN BOOKS OR HANDS ITS RECORDS ON, BY AN ARGUMENT: the
+          daemon of a remote host hands 'record_sink' to its run. No state
+          of a module (H-4a).
+    E-160 'dir-done' GOOD MEANS "ITS CASES RAN AND NONE FAILED"; a booking
+          that raised is a 'fault' of the bookkeeper and ends the run 1 as
+          a fault does. Read out of the ruling: "'dir-done' means ran".
+    E-161 THE COUNT OF WHAT THE BOOK SAYS RED AND THE BUS SHOWED GREEN is
+          the bookkeeper's to answer at 'tree-done' (it was 'CTreeRun.
+          surprise_n'): the exit must not say 0 beside a case booked
+          failed.
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

@@ -37,8 +37,8 @@ run ('run'), which toolbox is on which host ('toolbox_host'), and what the
 near host lacks ('local_absent'). The host selects nothing and orders
 nothing: it builds its tree entries for the plan's cases, places them on its
 own tools, schedules on its own jobs, builds, runs, canonicalises and
-compares itself (U-59), and WRITES NO BOOK: each record goes home
-(orchestrate.RECORD_SINK; U-37).
+compares itself (U-59), and WRITES NO BOOK: each record goes home (the
+'record_sink' that it hands to its run; U-37).
 
 A RECORD IS DATA (spec/63 section 15, R-1): what the book is owed, key by
 key, as 'engine/orchestrator/run/host_record.py' writes and reads it. No
@@ -179,7 +179,6 @@ def plan_run(order, self_name, send=send):
     if directory: os.chdir(_place(directory))
     from ....auxiliary.command        import variants_selected, VariantRefused
     from ....engine.orchestrator.plan import plan_data
-    from ....engine.orchestrator.run  import orchestrate
     from ...                          import run as run_face
     from ...lib.face                  import FaceError
 
@@ -187,22 +186,24 @@ def plan_run(order, self_name, send=send):
         """RETURN: None. One event of this run, on its way home."""
         send({"kind": "run.event", "event": event})
 
-    orchestrate.RECORD_SINK = lambda directory, record: \
-                              send(record_of(directory, record))
+    def homeward(directory, record):
+        """RETURN: None. The record of one case, as data, on its way home:
+        this run books nothing."""
+        send(record_of(directory, record))
+
     try:
         plan    = plan_data.plan_of(order.get("plan"))
         request = run_face.handed_request_of(order, self_name)
         variants_selected(request.variant, ".")
         return int(run_face.exit_code_of(
-                       run_face.do(request, sink=said, plan=plan))), None
+                       run_face.do(request, sink=said, plan=plan,
+                                   record_sink=homeward))), None
     except ValueError as error:
         text, code = "what was handed over is no plan: %s" % error, 2
     except VariantRefused as error:
         text, code = str(error), 2
     except FaceError as error:
         text, code = error.said, int(error.code)
-    finally:
-        orchestrate.RECORD_SINK = None
     return code, text.removeprefix("REFUSED: ")
 
 

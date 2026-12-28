@@ -1386,3 +1386,23 @@ LEARNT    WHAT STOPS BEING A CASE STOPS BLOCKING: a new test file whose
           header does not read was 'spec [FAIL]' in the report and so
           NO-GO at the gate; as "no case" it is nothing there. Said in
           the spec (E-153), not decided away.
+
+==============================================================================
+D-82 (H-4a)  NO SWITCH SAYS WHERE A RECORD GOES
+      (2026-12-28; spec/63 D-82, E-157 to E-161)
+==============================================================================
+on main 0c6bb8b7, on D-80 and D-81. INVISIBLE: no page moved, no
+requirement new.
+moved     'engine/orchestrator/run/orchestrate.py': 'RECORD_SINK' gone;
+            'record_sink' an argument of 'orchestrator', 'CTreeScheduler',
+            'CDirectoryWork'.
+          'services/run.py': 'do' and '_drive' hand it down.
+          'services/lib/run/daemon.py': 'plan_run' hands in its sender;
+            nothing is set and reset around the run.
+LEARNT    A SWITCH OF A MODULE IS AN ARGUMENT THAT NOBODY PASSED. All five
+          that intend/82 o-1 named went the same way: find who sets it,
+          find who reads it, hand it down the calls between them. The
+          'try ... finally' that reset it goes with it.
+LEARNT    MEASURE WHO READS THE BUS BEFORE PUTTING SOMETHING ON IT: eleven
+          readers of the run's queue, nine of them pages that print it.
+          What rides the queue stands in every one of their nominals.

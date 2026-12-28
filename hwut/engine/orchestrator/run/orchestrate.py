@@ -161,12 +161,6 @@ SPEC_BROKEN       = "spec-broken"
 CONFIGURATION_SET = token_set_of(E_FailureClass.CONFIGURATION)
 
 
-#  WHERE A RECORD GOES INSTEAD OF THE BOOK: None books here; a remote
-#  host's daemon sets a callable '(directory, record)' that sends it home
-#  (spec/50 s.9, U-37).
-RECORD_SINK = None
-
-
 def _utc_now():
     """RETURN: str, the current UTC instant, millisecond resolution,
     ISO-8601 -- fine enough for the event line's two decimals
@@ -198,16 +192,20 @@ class CDirectoryWork:
     The scheduler knows no directory (U-47); CTreeScheduler routes by a
     task's 'directory' field."""
 
-    def __init__(self, root, entry, dispatcher_factory, node_tuple=()):
+    def __init__(self, root, entry, dispatcher_factory, node_tuple=(),
+                 record_sink=None):
         """
         RETURN: CDirectoryWork for 'entry' below the absolute 'root'.
 
-        'node_tuple'  the directory's tasks in the run plan, FRAME tasks
-                      included; empty where the run plan holds none.
+        'node_tuple'   the directory's tasks in the run plan, FRAME tasks
+                       included; empty where the run plan holds none.
+        'record_sink'  as in 'CTreeScheduler': where the record of a case
+                       goes instead of the book; None books here.
         """
         self.root               = root
         self.entry              = entry
         self.dispatcher_factory = dispatcher_factory
+        self.record_sink        = record_sink
         self.dispatcher         = None
         #  THE DIRECTORY'S BOOKKEEPER AND ITS LOCK ARE THE ORCHESTRATOR'S
         #  (spec/49 section 7; U-37, U-42): held from the directory's
@@ -693,10 +691,11 @@ class CDirectoryWork:
         that keeps its own book owe nothing.
         """
         if record is None or record.booking is None: return True
-        #  ON A REMOTE HOST the daemon books nothing: the record goes home
-        #  to be booked there (spec/50 s.9; U-37).
-        if RECORD_SINK is not None:
-            RECORD_SINK(self.entry.directory, record)
+        #  A RUN THAT WAS HANDED A SINK FOR ITS RECORDS BOOKS NOTHING: the
+        #  daemon of a remote host sends each home, to be booked there
+        #  (spec/50 s.9; U-37).
+        if self.record_sink is not None:
+            self.record_sink(self.entry.directory, record)
             return True
         #  A CASE THAT A REPORT SPEAKS OF TOO is booked once, at the end of
         #  the run, as the fold of all that was said of it (spec/63 R-3).
@@ -785,7 +784,7 @@ class CTreeScheduler:
 
     def __init__(self, dispatcher_factory, worker_max_n=None,
                  clock=None, strategy=None, lenient_set=frozenset(),
-                 far_db=None, abort_on_fail_f=False):
+                 far_db=None, abort_on_fail_f=False, record_sink=None):
         """
         RETURN: CTreeScheduler, ready to run a tree plan.
 
@@ -815,8 +814,18 @@ class CTreeScheduler:
                               'warning' says so where it happens,
                               'tree-done' counts them ('aborted_n';
                               run O-70).
+        'record_sink'         a callable '(directory, record)': WHERE THE
+                              RECORD OF A CASE GOES INSTEAD OF THE BOOK.
+                              The daemon of a remote host hands one in
+                              that sends the record home; nothing is
+                              booked by this run then (spec/50 s.9, U-37).
+                              None: the run books. AN ARGUMENT, no state
+                              of the module (it was 'RECORD_SINK';
+                              intend/82 o-1: "a plan handed in as an
+                              argument leaves nothing to steer").
         """
         self.abort_on_fail_f    = bool(abort_on_fail_f)
+        self.record_sink        = record_sink
         self.lenient_set        = frozenset(lenient_set)
         #  WHAT GOVERNS THE RUN, AS DATA: told to another host beside its
         #  plan (spec/50 s.9; intend/82 H-2) -- what the face made of its
@@ -1014,7 +1023,8 @@ class CLocalPart:
                             CDirectoryWork(root, entry,
                                            self.owner.dispatcher_factory,
                                            tuple(node_db.get(entry.directory,
-                                                             ())))
+                                                             ())),
+                                           self.owner.record_sink)
                         for entry in tree_plan}
         #  THE PLATFORMS' STEPS (spec/50 section 4) serve the tree: their
         #  dispatcher is ready-made; a step that fails is said -- its
@@ -2392,12 +2402,14 @@ def roster_gone_tuple(root, wish):
 def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
                  clock=None, strategy=None, label_view=None,
                  lenient_set=frozenset(), far_db=None,
-                 abort_on_fail_f=False, here=LOCAL_PLATFORM, plan=None):
+                 abort_on_fail_f=False, here=LOCAL_PLATFORM, plan=None,
+                 record_sink=None):
     """
     RETURN: asyncio.Queue, the report stream of the run -- the events
             of 'vocabulary.py', then one 'None'. The run stands as an
             asyncio task; the caller reads the queue. 'here' as in
-            'orchestrate'; 'far_db' as in 'CTreeScheduler'.
+            'orchestrate'; 'far_db' and 'record_sink' as in
+            'CTreeScheduler'.
 
     'plan' IS THE PLAN THAT THIS HOST WAS HANDED (a CTestPlan; intend/82
     H-2): the tree entries are built for exactly its cases -- nothing is
@@ -2423,7 +2435,8 @@ def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
     asyncio.ensure_future(
         CTreeScheduler(dispatcher_factory, worker_max_n,
                        clock, strategy, lenient_set,
-                       far_db, abort_on_fail_f).run(tree_plan, queue, plan))
+                       far_db, abort_on_fail_f,
+                       record_sink).run(tree_plan, queue, plan))
     return queue
 
 
