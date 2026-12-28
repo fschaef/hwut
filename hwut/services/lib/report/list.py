@@ -143,17 +143,20 @@ def line_tuple_of(root, wish, warning_list=None, ground=None):
     from ....engine.orchestrator.run.orchestrate import unstood_tuple
     def unstood_line_list(where):
         """RETURN: list[str], the wishlist lines of the cases the
-                   directory 'where' fails before anything runs."""
+                   directory 'where' fails before anything runs, each
+                   once: a test whose header does not parse and which the
+                   book knows is unstood twice over, broken and vanished
+                   (intend/80 o-9), and still one line of a wishlist."""
         result = found.result_db.get(where)
         if result is None: return []
-        line_list = []
+        line_db = {}
         for name, _ in unstood_tuple(os.path.join(root, where),
                                      result.app_set,
                                      tuple(result.fault_list),
                                      result.conf_fault_tuple):
             test, _, choice = name.partition(" ")
-            line_list.append(line_of(where, test, choice or None))
-        return line_list
+            line_db.setdefault(line_of(where, test, choice or None))
+        return list(line_db)
 
     #  THE WALK'S 'directory' IS RELATIVE to the root -- the very form a
     #  wishlist line carries. A directory's pre-run failures follow its

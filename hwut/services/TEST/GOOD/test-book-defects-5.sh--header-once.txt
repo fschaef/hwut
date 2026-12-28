@@ -8,8 +8,10 @@ CONFIGURATION: '@hwut' header does not read -- no test application
 RESULTS: 0 ok, 1 fail, 1 refused, <t> [sec], <t> [sec] total
 == hwut.report --fail
         test-h.sh .............................................. spec [FAIL]
-         1           1    [FAIL]   TEST
-RESULTS: 0 ok, 1 fail
+                  ............................................ no-app [FAIL]
+         2           2    [FAIL]   TEST
+        test-h.sh   in book, no such test
+RESULTS: 0 ok, 2 fail
 == hwut.report.list --fail
 ./test-h.sh
 == mended

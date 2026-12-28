@@ -35,11 +35,18 @@
 #                 missing error"; spec/63 D-68): the header is an error of
 #                 the configuration -- the test refused by name, no
 #                 failure --, and what the book holds of it is MISSING,
-#                 'no-app [FAIL]'; '1 fail, 1 refused'. 'hwut.report' and
-#                 'hwut.report.list' say 'spec [FAIL]' as D-63 had it: not
-#                 built for them. MEASURED before (main 1fe08ac7): the
-#                 run said 'spec [FAIL]', "@hwut header does not parse",
-#                 '0 ok, 1 fail'.
+#                 'no-app [FAIL]'; '1 fail, 1 refused'. MEASURED before
+#                 (main 1fe08ac7): the run said 'spec [FAIL]', "@hwut
+#                 header does not parse", '0 ok, 1 fail'.
+#                 THE REPORTS ASK THE SAME FUNCTION WITHOUT A SWITCH (spec/63
+#                 D-71, 2026-12-27; Frank-Rene, 21:53: "Why do they not
+#                 rely on the same mechanism?"): 'hwut.report' says the
+#                 book's row missing too, 'no-app [FAIL]' beside 'spec
+#                 [FAIL]', '2 fail'; 'hwut.report.list --fail' names the
+#                 file once. MEASURED before (main dbec2757): the report
+#                 said 'spec [FAIL]' alone, '1 fail'. WHAT STILL DIFFERS:
+#                 the run REFUSES the header and counts no failure for
+#                 it, the report counts it -- a fork, spec/63 o-22.
 # pipe-quiet      D-64: 'hwut.pype ... | head -1' ends quietly, exit 141,
 #                 for a script, a system, and '--draw --svg'. MEASURED
 #                 before: 'pype: [Errno 32] Broken pipe', exit 1.

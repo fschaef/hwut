@@ -1095,3 +1095,30 @@ moved     'exploration/tools_conf.py': 'tool_db_of' remembers per file
             ('_READ_DB'), by the file's text, the variants selected and the
             tables of the reading.
 pages     NEW   'exploration/TEST/test-tools_conf.py remembered'.
+
+==============================================================================
+D-71 (step 1 of "a host takes a plan")  ONE LAW FOR THE RUN AND THE REPORTS
+      (2026-12-27; spec/63 D-71, E-97 to E-99; OPEN o-22, o-23)
+==============================================================================
+on main dbec2757, on D-70. Requirement HWUT-2515
+'services.report.unstood_one_law'.
+moved     'run/orchestrate.py': 'unstood_tuple' without 'missing_f'; the
+            block "ONE FAULT, ONE FAILURE" is gone (display D-63 /
+            services E-181 taken back for every caller).
+          'services/lib/report/list.py': 'unstood_line_list' names a file
+            once.
+pages     MOVED 'services/TEST/test-book-defects-5.sh header-once': THE
+                RULING'S OWN (intend/80 o-9 for every caller) -- the
+                report says 'no-app [FAIL]', "in book, no such test"
+                beside 'spec [FAIL]'; '0 ok, 2 fail'.
+          NEW   'services/TEST/test-configuration-errors.sh header-reports'.
+          heads 'test-report.sh' (run_agrees), 'test-book-defects-5.sh'.
+NOT BUILT o-22 (the reports count a header the run refuses), o-23 (what
+          the reports show under a configuration that does not read).
+LEARNT    A SWITCH THAT KEEPS AN OLD ANSWER FOR ONE CALLER IS A FORK NOT
+          ASKED. 'missing_f' kept D-63 for the reports while the run moved
+          to o-9: two faces of hwut said two things of one tree on main
+          for three hours, and the note called it "not built for them".
+          The scope was not mine to cut. Where a ruling moves a function
+          that more than one face asks, every caller moves in the cut, or
+          the cut stops and asks.

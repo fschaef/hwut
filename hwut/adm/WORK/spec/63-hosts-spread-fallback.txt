@@ -2,12 +2,14 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 38  (2026-12-27; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
+VERSION: 39  (2026-12-27; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
          the way asked from the top), D-68 (F-2: the tokens moved), D-69 (the
-         run reads the table), all in main; D-70 ('tools.conf' read once).
+         run reads the table), all in main; D-70 ('tools.conf' read once), D-71
+         (one law for the run and the reports).
+         Version 39: D-71 as it is built. E-97 to E-99. OPEN: o-22, o-23.
          Version 38: D-70 as it is built. E-95, E-96. THE ORDER FROM HERE:
          'claude/PROMPT-intend-63-a-host-takes-a-plan-now-2026-12-27.md'
          (steps 0, 1, H-1 to H-4 of intend/82).
@@ -1771,8 +1773,9 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN: NOTHING. [D-64], [D-66], [D-67], [D-68] and [D-69] are built (at the
-      end).
+OPEN: o-22 and o-23 (at the end, under [D-71]): what the reports say of a
+      header and of a configuration that does not read. NEITHER IS BUILT.
+      [D-64], [D-66] to [D-71] are built (at the end).
 D-61 and D-62 are built. [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle of
 S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
 RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
@@ -2309,6 +2312,8 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
           'test-report.sh run_agrees' says the relation as it is -- what
           the run fails and what it refuses, together, are what the report
           fails.
+          (THE FUNCTION IS ONE AGAIN SINCE [D-71]; what is left of this
+          paragraph is o-22 and o-23.)
       'hwut.play'    FAULT lines, "nothing played", exit 1.
       'hwut.accept'  REFUSED, "nothing is accepted under it", exit 1.
       'hwut.plan' beside a broken HEADER: the fault, the rest planned,
@@ -2413,6 +2418,158 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     REACHES: every face that plans -- 'engine/orchestrator', 'services'.
     ID    HWUT-2514 'engine.orchestrator.exploration.tools_conf_read_once',
           given by 'hwurq.sync' on dbec2757.
+
+  [D-71] ONE LAW FOR THE RUN AND THE REPORTS: BUILT 2026-12-27 (step 1 of
+    the order "a host takes a plan"; Frank-Rene, 21:53: "That is a hint: see
+    whether similar or same code is implemented twice! Why do they not rely
+    on the same mechanism?"). On main dbec2757, on [D-70].
+
+    'orchestrate.unstood_tuple' FOLLOWS intend/80 o-9 FOR EVERY CALLER. The
+    parameter 'missing_f' is gone and the block "ONE FAULT, ONE FAILURE"
+    with it: display D-63 / services E-181 is TAKEN BACK for the reports
+    as [D-68] took it back for the run. No switch stands in its place.
+
+    MEASURED (the tree of 'test-configuration-errors.sh': a/TEST with
+    'test-a1.sh' x, y and 'test-a2.sh', b/TEST with 'test-b1.sh', four cases
+    green in the book; then the header of 'test-a1.sh' broken):
+
+                          dbec2757                   now
+      hwut.run            2 ok, 1 fail, 1 refused    the same; exit 2
+                          [REFUSED] + no-app [FAIL]
+      hwut.report         spec [FAIL]                spec [FAIL] + no-app [FAIL]
+                          2 ok, 1 fail               2 ok, 2 fail; exit 0
+      hwut.report.list    the file, once             the file, once (E-97)
+      hwut.gate           one line 'spec'            'spec' and 'no-app'
+                          failed: 1                  failed: 1; exit 1
+
+    MOVED, EACH THE RULING'S OWN:
+      'services/TEST/test-book-defects-5.sh header-once'  the report says
+          'no-app [FAIL]' and "in book, no such test" beside 'spec [FAIL]';
+          '0 ok, 2 fail' where it said '0 ok, 1 fail'. Four lines.
+    NEW: 'services/TEST/test-configuration-errors.sh header-reports' -- the
+      three reports on the tree above.
+
+    WHO READS A HEADER OR A CONFIGURATION THAT DOES NOT READ, AND BY WHICH
+    FUNCTION (asked for by the order; measured on dbec2757):
+
+      face               a configuration unread       a header unread
+      -----------------  ---------------------------  -------------------------
+      hwut.run           'conf_unread_tuple' in       'CDirectoryWork.
+                         'orchestrate()': REFUSED,    _refused_said' and
+                         exit 2                       'unstood_tuple'
+      hwut.plan          THE RUN'S: it calls          ITS OWN: prints
+                         'orchestrate()'              'entry.fault_tuple',
+                                                      plans the rest, exit 0
+      hwut.report        THE RUN'S FUNCTION, BUT A    THE RUN'S: 'unstood_tuple'
+                         BRANCH THE RUN NO LONGER     ('report.entry_stream_of')
+                         TAKES: 'unstood_tuple',
+                         'conf-broken' per case
+      hwut.report.list   as the report                THE RUN'S: 'unstood_tuple'
+                                                      ('list.unstood_line_list')
+      hwut.gate          THE REPORT'S: it calls       THE REPORT'S
+                         'report.do'
+      hwut.play          ITS OWN: 'play._faults_      ITS OWN: the same; plays
+                         spare' on the explorer's     the rest, exit 1
+                         'fault_tuple'; "nothing
+                         played", exit 1
+      hwut.accept        ITS OWN: 'accept.py' on      ITS OWN: on
+                         'result.conf_fault_tuple';   'result.fault_list';
+                         REFUSED, exit 1              accepts the rest, exit 1
+
+    THE SAME JUDGEMENT MADE MORE THAN ONCE -- LISTED, NOT MENDED:
+      (1) "this directory's configuration does not read, so ..." is judged
+          in 'orchestrate.conf_unread_tuple' (the run, the plan),
+          'unstood_tuple' (its 'conf_fault_tuple' branch: the reports
+          alone now), 'untested_text' (orchestrate), 'selection.py'
+          ('exploration', selects nothing there), 'accept.py' and
+          'play._faults_spare'. Six places, three answers: refused exit 2;
+          every case 'spec [FAIL]'; refused exit 1.
+      (2) "this file's header does not read, so ..." is judged in
+          'CDirectoryWork._refused_said' with 'unstood_tuple' (the run),
+          'services/plan.py' (prints, goes on), 'play._faults_spare',
+          'accept.py', and by "is 'result.fault_list' empty" in
+          'services/sanitize.py' (four times), 'lib/sanitize/command.py',
+          'lib/remove/propose.py' and 'services/help.py'.
+      (3) THE COUNT: the run counts a refusal ('Tally.configuration_n',
+          exit 2); the report has ok, fail, untested and no fourth.
+      None of them is touched by this cut.
+
+    DECIDED, TO STRIKE:
+    E-97  'hwut.report.list' NAMES A FILE ONCE. Its lines are a wishlist
+          for 'hwut.run'; a test that is broken AND missing is one line.
+          ('unstood_line_list' kept the order and drops the repeat.)
+    E-98  'hwut.gate' IS NOT TOUCHED: it prints the report's rows, so two
+          lines for the one case, and counts the case once ('failed: 1',
+          services E-268).
+    E-99  THE BRANCH 'conf_fault_tuple' OF 'unstood_tuple' STAYS. Nobody
+          but the reports reaches it since [D-68]; taking it out is o-23,
+          not mine.
+    REACHES: 'services' (the report pages), 'engine/orchestrator/run'.
+    ID    HWUT-2515 'services.report.unstood_one_law', given by 'hwurq.sync'
+          on dbec2757 with [D-70].
+
+    o-22  A HEADER THAT DOES NOT READ, IN THE REPORTS. NOT BUILT, either
+          branch. The run REFUSES it (class 'configuration', no failure,
+          exit 2); the reports count it as a failure. On the tree above:
+
+            hwut.run      DONE  test-a1.sh ............... [REFUSED]
+                          SKIP  test-a1.sh ........... no-app [FAIL]
+                          RESULTS: 2 ok, 1 fail, 1 refused        exit 2
+            hwut.report   test-a1.sh ................... spec [FAIL]
+                                     ................. no-app [FAIL]
+                          RESULTS: 2 ok, 2 fail                   exit 0
+            hwut.gate     fail  a/TEST/test-a1.sh  spec
+                          fail  a/TEST/test-a1.sh  no-app
+                          NO-GO: cases: 4, failed: 1              exit 1
+
+          (a) THE REPORTS SAY WHAT THE RUN SAYS.        <- recommended
+                hwut.report   test-a1.sh ...................... [REFUSED]
+                                         ................. no-app [FAIL]
+                              RESULTS: 2 ok, 1 fail, 1 refused
+                hwut.gate     refused  a/TEST/test-a1.sh  spec
+                              fail     a/TEST/test-a1.sh  no-app
+              BUYS: one class table for every face (intend/80); the counts
+              of run and report agree again.
+              COSTS: a refused row and a fourth count in the report's four
+              formats and in the gate; the exits of report and gate for a
+              refusal are then to rule too.
+          (b) AS IT STANDS: a report knows ok, fail, untested; a header that
+              does not read is 'spec [FAIL]'.
+              BUYS: nothing to build.
+              COSTS: "1 fail, 1 refused" beside "2 fail" for one tree; the
+              class 'configuration' holds for the run alone.
+
+    o-23  A CONFIGURATION THAT DOES NOT READ, IN THE REPORTS. NOT BUILT,
+          either branch. The same tree, 'a/TEST/hwut.conf' does not read:
+
+            hwut.run      REFUSED: CONFIGURATION: a/TEST/hwut.conf:3:1:
+                          SYNTAX: unterminated object: '}' missing
+                          (nothing runs, 'b/TEST' neither)        exit 2
+            hwut.report   test-a1.sh  x   its configuration does not read
+                          :           y   :
+                          test-a2.sh      :
+                          RESULTS: 1 ok, 3 fail                   exit 0
+            hwut.gate     fail  a/TEST/test-a1.sh x  spec    (and two more)
+                          NO-GO: cases: 4, failed: 3              exit 1
+
+          (a) THE REPORT REFUSES AS THE RUN DOES: its REFUSED lines, no
+              verdict shown.
+              BUYS: one answer for one tree, and 'unstood_tuple' loses its
+              branch.  COSTS: one broken 'hwut.conf' hides every verdict the
+              book holds of every other directory until it is mended.
+          (b) THE REPORT SHOWS WHAT THE BOOK HOLDS WHERE THE CONFIGURATION
+              READS, AND ONE REFUSED ROW PER DIRECTORY WHERE IT DOES NOT.
+                                                        <- recommended
+                a/TEST ........................................ [REFUSED]
+                    CONFIGURATION: a/TEST/hwut.conf:3:1: SYNTAX: ...
+                b/TEST   test-b1.sh ............................... [OK]
+                RESULTS: 1 ok, 0 fail, 1 refused
+              BUYS: the class said right, nothing unrelated hidden; a report
+              reads, it runs nothing the broken file would govern.
+              COSTS: what o-22 (a) costs; built with it.
+          (c) AS IT STANDS: every case the directory declares is a failed
+              row.  COSTS: three failures of tests that never ran, beside a
+              run that refused.
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

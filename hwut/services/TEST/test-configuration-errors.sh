@@ -9,6 +9,7 @@
 #         header-known  { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-new    { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-abort  { requirements: ["services.run.header_unread_is_configuration"] }
+#         header-reports { requirements: ["services.report.unstood_one_law"] }
 #     }
 # }
 #
@@ -53,6 +54,21 @@
 #               the run ends on it before anything does -- no case
 #               starts, exit 2. MEASURED before: the option did not see
 #               it; every other case ran, exit 1.
+# header-reports  THE REPORTS ASK THE RUN'S FUNCTION, WITHOUT A SWITCH (spec/63
+#               D-71, 2026-12-27; Frank-Rene, 21:53: "see whether similar
+#               or same code is implemented twice! Why do they not rely
+#               on the same mechanism?"). The tree of 'header-known' read
+#               by 'hwut.report --fail', 'hwut.report.list --fail' and
+#               'hwut.gate': the header 'spec', AND what the book holds
+#               of the test said missing ('no-app', "in book, no such
+#               test") as the run says it; the list names the file once;
+#               the gate counts one case.
+#               MEASURED before (main dbec2757): the reports said 'spec'
+#               alone ('missing_f', "one fault, one failure"), the run
+#               'no-app' beside it.
+#               WHAT STILL DIFFERS, AND IS NOT BUILT (spec/63 o-22): the
+#               run REFUSES the header and counts no failure for it; the
+#               reports count 'spec [FAIL]'.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -85,7 +101,7 @@ $RUN > /dev/null 2>&1
 
 shown() {               # stdin -> stdout: no machine-chosen word
     python3 -m hwut.auxiliary.shown_path '$WORK' "$WORK" \
-    | sed "s|$WORK|\$WORK|g; s/[0-9]*\.[0-9]* \[sec\]/<t> [sec]/g; s/, [0-9:]*$/, <t>/; s/ *||[0-9]*$//" \
+    | sed "s|$WORK|\$WORK|g; s/[0-9]*\.[0-9]* \[sec\]/<t> [sec]/g; s/, [0-9:]*$/, <t>/; s/ *||[0-9]*$//; s/[0-9]*y[0-9]*m[0-9]*d [0-9]*h[0-9]*$/<when>/" \
     | grep -v "wallflower\|hwut.sanitize\|^NOTE: verdicts for"
 }
 ran() {                 # <face> ...: what it says, and its exit
@@ -119,5 +135,10 @@ case "$1" in
     header-abort)
         break_header a/TEST/test-a1.sh
         ran "hwut.run --abort-on-first-fail" $RUN --abort-on-first-fail ;;
+    header-reports)
+        break_header a/TEST/test-a1.sh
+        ran "hwut.report --fail"      python3 -m hwut.services.report --fail
+        ran "hwut.report.list --fail" python3 -m hwut.services.lib.report.list --fail
+        ran "hwut.gate"               python3 -m hwut.services.gate ;;
 esac
 echo "<hwut-end>"

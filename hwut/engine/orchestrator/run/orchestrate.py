@@ -1533,8 +1533,7 @@ def unaccepted_tuple_of(refused_tuple):
                  if reason == UNACCEPTED_REASON)
 
 
-def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=(),
-                  missing_f=False):
+def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
     """
     RETURN: tuple[(str, str)], one (case name, verdict) for every case a
             directory FAILS BEFORE ANYTHING RUNS -- where a configuration
@@ -1544,26 +1543,19 @@ def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=(),
             reads, the book's tests and choices the directory no longer
             declares ('test-vanished', 'test-choice-vanished').
 
-    'missing_f' True: A TEST WHOSE HEADER DOES NOT PARSE DOES NOT EXIST
-    (intend/80 o-9, ruled 2026-12-27, 08:00: "if test existed before =>
-    all test runs missing error"), so what the book holds of it is said
-    vanished beside its 'spec-broken'. The RUN asks so. False: as D-63
-    had it, one line for one file -- 'hwut.report' and 'hwut.report.list'
-    still ask so (spec/63 D-68, not built for them).
+    A TEST WHOSE HEADER DOES NOT PARSE DOES NOT EXIST (intend/80 o-9,
+    ruled 2026-12-27, 08:00: "if test existed before => all test runs
+    missing error"): it is no member of the app set, so what the book
+    holds of it is said vanished beside its 'spec-broken' -- FOR EVERY
+    CALLER (spec/63 D-71; display D-63 / services E-181, "one fault, one
+    failure", is taken back).
 
-    ONE LAW, TWO READERS (services E-128): 'hwut.run' counts these as
-    failing cases, and 'hwut.report' reports what the run counts. Neither
-    is in the book as a verdict of its own -- the run never dispatches
-    them -- so both ask this function, and the tree, directly.
+    ONE LAW, TWO READERS (services E-128): 'hwut.report' reports what the
+    run says. Neither is in the book as a verdict of its own -- the run
+    never dispatches them -- so both ask this function, and the tree,
+    directly.
     """
-    #  ONE FAULT, ONE FAILURE (D-63, services E-181): a test whose
-    #  header does not parse is no member of the app set, and the book,
-    #  asked against the app set, would read it as deleted -- 'in book,
-    #  no such test' beside 'spec [FAIL]' for one file that stands. Its
-    #  declaration cannot be read, so the book cannot be judged against
-    #  it: the header fault alone is said, and the book row stays.
     broken_tuple = broken_app_tuple(app_set, fault_tuple)
-    broken_set   = set(broken_tuple)
     if conf_fault_tuple:
         #  A CONFIGURATION THAT CANNOT BE READ (ND7, services E-190): what
         #  it governs cannot be run as written -- every declared case
@@ -1574,9 +1566,7 @@ def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=(),
                       for name, app in sorted(app_set.app_db.items())
                       for choice in app.choice_db)
     else:
-        later = tuple(pair for pair in vanished_tuple(directory, app_set)
-                      if missing_f
-                      or pair[0].partition(" ")[0] not in broken_set)
+        later = vanished_tuple(directory, app_set)
     #  ONE ORDER ON EVERY PAGE (2026-10-19, "order must be the same"):
     #  by test, then choice -- the order the report and HINTS stand in.
     return tuple(sorted(
@@ -1613,7 +1603,7 @@ def selected_unstood(root, entry):
     unstood = unstood_tuple(os.path.normpath(os.path.join(root,
                                                           entry.directory)),
                             entry.app_set, entry.fault_tuple,
-                            entry.conf_fault_tuple, missing_f=True)
+                            entry.conf_fault_tuple)
     declared = {app.source_file for app in entry.app_set} \
                if entry.app_set is not None else set()
     selected = {node.file for node in entry.plan

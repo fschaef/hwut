@@ -67,9 +67,11 @@
 #              carrying its reason word before '[FAIL]' (display D-31).
 #              SINCE 2026-12-27 (intend/80 o-9; spec/63 D-68) THE RUN
 #              REFUSES A HEADER THAT DOES NOT READ, by name, and counts no
-#              failure for it; 'hwut.report' still says it 'spec [FAIL]'
-#              (not built for the report). So: what the run fails and what
-#              it refuses, together, are what the report fails.
+#              failure for it; 'hwut.report' says it 'spec [FAIL]' and
+#              counts it (the fork spec/63 o-22; the judgement itself is
+#              ONE function without a switch since spec/63 D-71). So: what
+#              the run fails and what it refuses, together, are what the
+#              report fails.
 #              MEASURED before (main 1fe08ac7): 'test-broken.sh' among
 #              the run's failures, RUN STATUS 1.
 # ---------------------------------------------------------------------------

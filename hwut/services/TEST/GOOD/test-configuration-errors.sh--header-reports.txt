@@ -1,0 +1,57 @@
+$ hwut.report --fail
+==============================================================================
+
+a/TEST                                                       <when>
+------------------------------------------------------------------------------
+
+ * test-a1.sh:
+
+        test-a1.sh ............................................. spec [FAIL]
+                   ........................................... no-app [FAIL]
+
+==============================================================================
+
+b/TEST                                                       <when>
+------------------------------------------------------------------------------
+
+    (no case selected here)
+
+==============================================================================
+
+SUMMARY:
+
+    Fails: Untested: N: Verdict:          Directory:
+
+         2           2    [FAIL]   a/TEST
+                     0    [OK]     b/TEST
+
+------------------------------------------------------------------------------
+                                                                     (2 tests)
+
+==============================================================================
+HINTS
+------------------------------------------------------------------------------
+BUILD -- build or launch error
+    a/TEST
+        test-a1.sh   @hwut header does not parse
+
+BOOK -- book and tree disagree
+    a/TEST
+        test-a1.sh   in book, no such test
+
+==============================================================================
+
+HINT: use 'hwut.help' for explanation of subtle issues.
+
+RESULTS: 0 ok, 2 fail
+|                                    fail                                    |
+[exit 0]
+$ hwut.report.list --fail
+./a/TEST/test-a1.sh
+[exit 0]
+$ hwut.gate
+fail      a/TEST/test-a1.sh  spec
+fail      a/TEST/test-a1.sh  no-app
+NO-GO: revision=fixture -- cases: 4, failed: 1, untested: 0, records not genuine: 0
+[exit 1]
+<hwut-end>
