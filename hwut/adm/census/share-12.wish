@@ -1,10 +1,14 @@
 #  Written by 'adm/census-shares.py 19'; share 12 of 20. Not edited by hand.
 #  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
+#  Weighs 498.8 s by the traces of the machine that wrote it.
 services/TEST/
-test-book-defects-5.sh
-test-exit.sh
-test-plan.py
-test-pype.sh
-test-report-features.py
-test-run-disk.sh
+test-about.sh
+test-book-pages.sh
+test-cmdline.py
+test-constraint.py
+test-features-follow.py
+test-machine-contract.sh
+test-roster.sh
+test-run-uncapped.sh
 test-sanitize-books.py
+test-urgency.sh

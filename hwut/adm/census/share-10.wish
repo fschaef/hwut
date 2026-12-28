@@ -1,12 +1,10 @@
 #  Written by 'adm/census-shares.py 19'; share 10 of 20. Not edited by hand.
 #  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
-auxiliary/TEST/
-engine/compare/core/edit_operations/TEST/
-engine/compare/feeder/TEST/
-engine/compare/region/potpourri/solver/TEST/
-support/demo/bash/TEST/
-support/demo/cpp/TEST/
-support/demo/java/TEST/
-support/demo/powershell/TEST/
-support/demo/python-vterm/TEST/
-support/test_writing/go/TEST/
+#  Weighs 524.0 s by the traces of the machine that wrote it.
+services/lib/support/TEST/
+test-support.py faces
+test-support.py fortran
+test-support.py guile
+test-support.py powershell
+test-support.py refused
+test-support.py rust

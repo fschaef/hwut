@@ -1,0 +1,9 @@
+#  WHERE THE RUNNER IS SLOWER THAN THE MACHINE THAT WRITES THE SHARES.
+#  Read by 'adm/census-shares.py': '<directory> <factor>' a line. The
+#  directory weighs <factor> times what its traces say.
+#
+#  NO ENTRY TODAY. MEASURED 2026-12-28: 'services/lib/support/TEST' was one
+#  share alone and took 313 s on GitHub against a median of 63 s. It needed
+#  no factor: by the traces it weighs 2123 s, four shares, and stood whole
+#  because it has two pages and a directory was cut by pages only. It is
+#  cut by the cases of its heavy page since.

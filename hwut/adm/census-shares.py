@@ -27,9 +27,17 @@ HOW:     a directory weighs what its cases last took on THIS machine
          without a trace weighs the mean of the others. The heaviest
          directory goes to the share that is lightest for its weight, and so
          on down. Every case weighs PER_CASE_S more than its trace says:
-         what it costs beside its own run. A directory that alone is heavier than a share is CUT BY
-         PAGES into shares of its own: a wishlist's directory line and its
-         page lines narrow each other, so such a piece stands alone.
+         what it costs beside its own run. A directory that alone is
+         heavier than a share is CUT into shares of its own, by its pages
+         and, where one page alone is heavier than a piece, by that page's
+         cases: a wishlist's directory line and its page lines narrow each
+         other, so such a piece stands alone.
+
+         WHERE THE RUNNER IS SLOWER THAN THIS MACHINE for one directory,
+         'adm/census/runner-factor.txt' says by how much: a line
+         '<directory> <factor>', the measurement behind it in a comment.
+         That directory weighs <factor> times its trace. Without the file,
+         or for a directory it does not name, the factor is 1.
 
          The traces are this machine's, so the wishlists are written here
          and committed. Run it again where the roster or the times moved.
@@ -44,7 +52,32 @@ ROOT       = os.path.dirname(HERE)
 ROSTER     = os.path.join(ROOT, "HWUT_ROOT", "directories.txt")
 SHARE_DIR  = os.path.join(HERE, "census")
 TRACE_NAME = "hwut-traces.csv"
+FACTOR_FILE = os.path.join(SHARE_DIR, "runner-factor.txt")
 PER_CASE_S = 0.25
+
+
+def runner_factor_db():
+    """
+    RETURN: dict[str, float], directory -> how many times its trace it
+            weighs on the runner, as 'adm/census/runner-factor.txt' states
+            it ('<directory> <factor>' a line; '#' begins a comment).
+            Empty, where the file does not stand.
+
+    Raises SystemExit where a line of the file does not read.
+    """
+    if not os.path.isfile(FACTOR_FILE): return {}
+    result = {}
+    with open(FACTOR_FILE, encoding="utf-8") as fh:
+        for n, line in enumerate(fh, start=1):
+            word_list = line.partition("#")[0].split()
+            if not word_list: continue
+            try:
+                directory, factor = word_list
+                result[directory.rstrip("/")] = float(factor)
+            except ValueError:
+                raise SystemExit("%s:%i: expected '<directory> <factor>'"
+                                 % (FACTOR_FILE, n))
+    return result
 
 
 def roster_list():
@@ -57,12 +90,13 @@ def roster_list():
                 for line in fh if line.strip() and not line.startswith("#")]
 
 
-def page_seconds_db(directory):
+def page_seconds_db(directory, factor=1.0):
     """
-    RETURN: dict[str, float], for each test page of 'directory' the seconds
-            its cases last took on this machine: the newest duration of each
-            (test, choice, operation) of its 'TMP/hwut-traces.csv', summed
-            per page;
+    RETURN: dict[str, dict[str, float]], for each test page of 'directory'
+            its cases and the seconds each last took on this machine: the
+            newest duration of each (test, choice, operation) of its
+            'TMP/hwut-traces.csv', summed per case, times 'factor'. The
+            case of a page without choices is named '';
             None, where the directory has no trace.
     """
     path = os.path.join(ROOT, directory, "TMP", TRACE_NAME)
@@ -81,26 +115,47 @@ def page_seconds_db(directory):
     #  WHAT A CASE COSTS BESIDE ITS OWN RUN, on a runner: measured
     #  2026-12-26, a share of 1287 light cases weighed 130 s and ran 342 s.
     result = {}
-    for (page, _, _), (_, ms) in newest_db.items():
-        result[page] = result.get(page, 0.0) + ms / 1000.0 + PER_CASE_S
+    for (page, choice, _), (_, ms) in newest_db.items():
+        case_db = result.setdefault(page, {})
+        case_db[choice or ""] = case_db.get(choice or "", 0.0) \
+                                + (ms / 1000.0 + PER_CASE_S) * factor
     return result
 
 
-def pieces_of(directory, page_db, piece_n):
+def unit_db_of(page_db, piece_aim):
+    """
+    RETURN: dict[str, float], wishlist line -> seconds, of what one
+            directory is cut by: a page by its name; a page that alone is
+            heavier than 'piece_aim' and has more than one case, by its
+            cases, each '<page> <choice>'.
+    """
+    result = {}
+    for page, case_db in page_db.items():
+        weight = sum(case_db.values())
+        if weight > piece_aim and len(case_db) > 1 and "" not in case_db:
+            for choice, seconds in case_db.items():
+                result["%s %s" % (page, choice)] = seconds
+        else:
+            result[page] = weight
+    return result
+
+
+def pieces_of(directory, unit_db, piece_n):
     """
     RETURN: list[(float, list[str])], 'piece_n' pieces of ONE directory:
             the weight of each and its wishlist lines. Every piece names
-            the directory and, but the last, its pages by name; the LAST
-            names the pages of the others with '!' -- so a page that has no
-            trace yet is in it, and no page of the directory is in none.
+            the directory and, but the last, its units ('unit_db_of': a
+            page, or one case of a heavy page) by name; the LAST names the
+            units of the others with '!' -- so a page or a case that has no
+            trace yet is in it, and nothing of the directory is in none.
 
     A directory line and page lines in one wishlist narrow each other:
     such a piece stands in a wishlist ALONE.
     """
     bin_list = [[0.0, []] for _ in range(piece_n)]
-    for page in sorted(page_db, key=lambda p: (-page_db[p], p)):
+    for page in sorted(unit_db, key=lambda p: (-unit_db[p], p)):
         lightest = min(bin_list, key=lambda each: each[0])
-        lightest[0] += page_db[page]
+        lightest[0] += unit_db[page]
         lightest[1].append(page)
     result, named = [], []
     for weight, page_list in bin_list[:-1]:
@@ -111,27 +166,34 @@ def pieces_of(directory, page_db, piece_n):
     return result
 
 
+def weight_of(page_db):
+    """RETURN: float, the seconds of every case of every page of 'page_db'."""
+    return sum(sum(case_db.values()) for case_db in page_db.values())
+
+
 def shares_of(page_db_db, mean, share_n, local_weight):
     """
     RETURN: list[(float, list[str])], 'share_n' + 1 shares, each its weight
             and its wishlist lines; the first is this machine's and weighs
             'local_weight' times an other one. Every directory of
-            'page_db_db' (directory -> its pages' seconds, None without a
-            trace: weighed 'mean') stands in one share -- or, where it
-            alone is heavier than a share, cut by pages into shares of its
-            own.
+            'page_db_db' (directory -> its pages' cases' seconds, None
+            without a trace: weighed 'mean') stands in one share -- or,
+            where it alone is heavier than a share, cut by pages and by
+            the cases of a heavy page into shares of its own.
     """
-    weight_db = {d: (mean if db is None else sum(db.values()))
+    weight_db = {d: (mean if db is None else weight_of(db))
                  for d, db in page_db_db.items()}
     aim       = sum(weight_db.values()) / (share_n + local_weight)
     alone_list, whole_db = [], {}
     for directory, weight in weight_db.items():
         page_db = page_db_db[directory]
         piece_n = int(weight / aim + 0.5) if aim > 0 else 1
-        if page_db is None or piece_n < 2 or len(page_db) < piece_n:
+        unit_db = {} if page_db is None or piece_n < 2 \
+                  else unit_db_of(page_db, weight / piece_n)
+        if len(unit_db) < max(piece_n, 2):
             whole_db[directory] = weight
         else:
-            alone_list += pieces_of(directory, page_db, piece_n)
+            alone_list += pieces_of(directory, unit_db, piece_n)
     #  THIS MACHINE'S SHARE AND AT LEAST ONE OTHER TAKE WHOLE DIRECTORIES.
     alone_list = sorted(alone_list, key=lambda each: -each[0])
     if len(alone_list) > share_n - 1:
@@ -166,8 +228,14 @@ def main(argv):
         return 2
     share_n   = int(word_list[0])
     directory_list = roster_list()
-    page_db_db = {d: page_seconds_db(d) for d in directory_list}
-    traced     = [sum(db.values()) for db in page_db_db.values()
+    factor_db  = runner_factor_db()
+    for directory in sorted(set(factor_db) - set(directory_list)):
+        sys.stderr.write("NOTE: '%s' names '%s', which the roster does not "
+                         "hold\n" % (os.path.relpath(FACTOR_FILE, ROOT),
+                                     directory))
+    page_db_db = {d: page_seconds_db(d, factor_db.get(d, 1.0))
+                  for d in directory_list}
+    traced     = [weight_of(db) for db in page_db_db.values()
                   if db is not None]
     mean       = (sum(traced) / len(traced)) if traced else 1.0
 
@@ -183,7 +251,9 @@ def main(argv):
                      "%i. Not edited by hand.\n"
                      "#  A directory line is as '--dir' takes it: from the "
                      "tree's root, where the run starts.\n"
-                     % (share_n, k, len(share_list)))
+                     "#  Weighs %.1f s by the traces of the machine that "
+                     "wrote it.\n"
+                     % (share_n, k, len(share_list), weight))
             for line in line_list: fh.write(line + "\n")
         directory_n = sum(1 for line in line_list if line.endswith("/"))
         page_n      = len(line_list) - directory_n
