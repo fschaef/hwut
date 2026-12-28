@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 49  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
+VERSION: 50  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,9 @@ VERSION: 49  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 50: H-4b1 as it is built ([D-83]): one place books, said
+         then booked. E-162 to E-164. H-4b2 (a wire's record as it is
+         heard; the book's own lock) and H-4c ARE NOT BUILT.
          Version 49: H-4 (intend/82 o-3, RULED (b)) measured and cut
          ([D-82]); its first step, H-4a, as it is built: no switch says
          where a record goes. E-157 to E-161. H-4b and H-4c ARE NOT BUILT.
@@ -3363,7 +3366,11 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
             orchestrator/run/TEST', 1 of 'services/TEST'); a booking that
             raised no longer fails its directory (1); a case over a wire
             whose register had no entry says its NOTE (new).
-            Mergeable: yes.  Needs: H-4a.  NOT BUILT.
+            Mergeable: yes.  Needs: H-4a.
+            CUT IN TWO WHEN IT WAS BUILT: H-4b1, the place and the order
+            ([D-83], BUILT); H-4b2, the record of a wire as it is heard,
+            with the book's own lock (NOT BUILT -- without the lock a host
+            on the same tree would make every such booking 'DirectoryBusy').
       H-4c  THE FOLD OF THE REPORTS IN THE SAME PLACE. A case that several
             speak of is booked when the last of them has spoken, and at
             'tree-done' what is still owed. Where the book then says what
@@ -3398,6 +3405,64 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
           the bookkeeper's to answer at 'tree-done' (it was 'CTreeRun.
           surprise_n'): the exit must not say 0 beside a case booked
           failed.
+
+  [D-83] H-4b1: ONE PLACE BOOKS, AND SAYS WHAT THE BOOKING HAS TO SAY: BUILT
+    2026-12-28. On main 0c6bb8b7, on [D-80] to [D-82]. The first half of the
+    step H-4b of [D-82]: the place and the order. The moment of a case over
+    a wire, and the book's own lock, are H-4b2.
+
+    'run_book.CRunBook', owned by 'CTreeRun', is THE BOOKKEEPER'S SIDE OF
+    THE RUN. Every record is handed to its 'heard(host, directory, record)':
+      a case of this host   by its directory, AFTER its 'run-ended' is said
+                            ('CDirectoryWork._handed'; it was '_booked_f',
+                            before)
+      a case over a wire    by its proxy, when the part has ended (as
+                            before; H-4b2 moves it)
+      a case of a report    by 'CTreeRun._reports_booked', at the end of the
+                            run (as before; H-4c moves it)
+    'host_part.record_booked' is gone into it.
+
+    WHAT A READER SEES:
+                              0c6bb8b7                   now
+      a case of this host     booked, then 'run-ended'   'run-ended', then
+                                                         booked
+      "REGISTERED <case> ..." at the end of its          right after its case
+                              directory
+      the same, of a case     the entry made, NOTHING    said, as of this
+      over a wire             SAID                       host
+      a booking that raises   the directory BROKE:       a 'fault' of the
+      (a case of this host)   'fault', no 'run-ended'    directory, naming
+                              of the case, 'dir-done'    case, host, error;
+                              not good                   'run-ended' said,
+                                                         'dir-done' as the
+                                                         cases ran; exit 1
+
+    MOVED, EACH THE RULING'S OWN:
+      'engine/orchestrator/run/TEST/test-endtoend.py stream', 'frame': each
+          "REGISTERED" event stands after its case's 'run-ended' (11 lines
+          each; the count of the instants moved with them).
+      'services/TEST/test-plan-handed.py alike': the NOTEs of the far cases
+          are in the stream ("it said itself: nothing" before). The page
+          prints them a line each.
+    NEW: 'engine/orchestrator/run/TEST/test-run-book.py' said, raised,
+      no-record, elsewhere -- the object alone.
+    NOT MOVED, though they hold "REGISTERED": 'test-bubble.py header',
+      'untouched', 'test-endtoend.py book', 'services/TEST/test-gate.py
+      registered' -- they do not show where the line stands.
+
+    DECIDED, EACH READ OUT OF THE RULING -- TO STRIKE:
+    E-162 ONE WORDING FOR A BOOKING THAT RAISED, of whatever host: "the
+          record of '<case>' from host '<host>' was not booked: <Error>:
+          <text>". 'local' is a host (intend/82 H-3).
+    E-163 THE NOTE OF A FAR CASE IS SAID. It was dropped by an oversight of
+          'record_booked', not by a ruling.
+    E-164 NO PAGE RUNS A WHOLE RUN INTO A BOOKING THAT RAISES: the object's
+          page shows the fault, the directory's code no longer holds a
+          branch for it. Said, not hidden: a page with a book that cannot
+          be written is owed (H-4b2, with the lock).
+    ID    HWUT-2521 'engine.orchestrator.run.book_hears_every_record',
+          given by 'hwurq.sync' on 0c6bb8b7 with [D-80] to [D-82].
+    REACHES: 'engine/orchestrator/run', 'services' (one page).
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

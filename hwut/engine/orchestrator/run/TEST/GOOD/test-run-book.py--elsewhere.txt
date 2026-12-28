@@ -1,0 +1,8 @@
+platform-failed:
+    failure    NOT FUNCTIONAL
+    host       True
+    name       r1
+    step       active
+    text       its record of 'test-z.sh' is of 'nine/TEST', no directory of this run; not booked => run where its share was cut
+said: 1
+<hwut-end>

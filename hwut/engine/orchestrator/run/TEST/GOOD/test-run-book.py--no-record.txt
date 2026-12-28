@@ -1,0 +1,8 @@
+platform-failed:
+    failure    NOT FUNCTIONAL
+    host       True
+    name       r1
+    step       active
+    text       its record of 'test-a.sh' may not be read (a record has no 'choice'); not booked
+said: 1
+<hwut-end>

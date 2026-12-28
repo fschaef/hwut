@@ -57,8 +57,8 @@ from ..plan.place                  import CNoPlaceText
 from .case_place                   import (CCasePlaces, lacking_text,
                                            place_faults_grouped,
                                            needed_db_of)
-from .host_part                    import (CHostPart, host_part_tuple,
-                                           record_booked)
+from .host_part                    import CHostPart, host_part_tuple
+from .run_book                     import CRunBook
 from .host_record                  import record_of
 from .report_fold                  import report_fold_of
 from ..plan.share                  import share_tuple_of
@@ -241,6 +241,9 @@ class CDirectoryWork:
         #  set by the tree scheduler: what the reports of other hosts say,
         #  by case (a CReportFold); None: the run reads no reports
         self.fold          = None
+        #  set by the tree scheduler: the bookkeeper's side of the run (a
+        #  CRunBook), to which the record of a case is handed
+        self.book          = None
         self.begun_set     = set()        # tasks whose START was said
         self.unrun_n       = 0
         #  WHAT THE PLATFORM COULD NOT PROVIDE (ruled 2026-12-08; run
@@ -527,9 +530,12 @@ class CDirectoryWork:
             return _frame_told(node, state, record, self.entry.directory,
                                self.emit)
         if state in FAILURE_SET: self.state_db[node.name()] = state
-        if node.kind is E_TaskKind.TEST and not self._booked_f(record):
-            return
-        return self._ended_said(node, state, cause, record)
+        #  SAID, THEN BOOKED (intend/82 H-4, ruled 2026-12-28 "(b)"): the
+        #  bookkeeper books when the event has arrived, and says what the
+        #  booking has to say itself.
+        failed = self._ended_said(node, state, cause, record)
+        if node.kind is E_TaskKind.TEST: self._handed(record)
+        return failed
 
     def _started(self, node):
         """RETURN: None. That the task 'node' started is said: 'run-begun';
@@ -677,37 +683,27 @@ class CDirectoryWork:
         return self.fold.held_f(message) \
                and self.fold.heard(LOCAL_PLATFORM, message)
 
-    def _booked_f(self, record):
+    def _handed(self, record):
         """
-        RETURN: bool, True where the test run of 'record' stands in the
-                book as far as the book is owed anything: booked through
-                the directory's bookkeeper, its NOTE (a case the
-                register did not know, E-41) among the directory's
-                notices.
-                False where the booking RAISED: said as the directory's
-                fault ('broke').
+        RETURN: None. The test run of 'record' went where the book is owed
+                it: to the bookkeeper's side of the run ('CRunBook'), which
+                books it and says what the booking has to say.
 
         A task that never ran (UNSUPPORTED: no record) and a dispatcher
         that keeps its own book owe nothing.
         """
-        if record is None or record.booking is None: return True
+        if record is None or record.booking is None: return
         #  A RUN THAT WAS HANDED A SINK FOR ITS RECORDS BOOKS NOTHING: the
         #  daemon of a remote host sends each home, to be booked there
         #  (spec/50 s.9; U-37).
         if self.record_sink is not None:
             self.record_sink(self.entry.directory, record)
-            return True
+            return
         #  A CASE THAT A REPORT SPEAKS OF TOO is booked once, at the end of
         #  the run, as the fold of all that was said of it (spec/63 R-3).
-        if self.fold is not None and self._folded_f(record): return True
-        try:
-            notice = record.booking(self.bookkeeper)
-            if notice is not None:
-                self.dispatcher.notice_list.append(notice)
-        except Exception as error:                      # noqa: BLE001
-            self.broke(error)
-            return False
-        return True
+        if self.fold is not None and self._folded_f(record): return
+        self.book.heard(LOCAL_PLATFORM, self.entry.directory, record,
+                        self.bookkeeper)
 
     def _released(self):
         """RETURN: None. The directory's lock let go of, where this
@@ -907,10 +903,11 @@ class CLocalPart:
     (CDirectoryWork) calls back 'skipped_f' and 'provision_note'.
     """
 
-    def __init__(self, owner, tree_plan, emit):
+    def __init__(self, owner, tree_plan, emit, book):
         self.owner     = owner
         self.tree_plan = tree_plan
         self.emit      = emit        # an event of the run, into its stream
+        self.book      = book        # the bookkeeper's side of the run
         self.plan            = None  # the run plan, as it is handed ('run')
         self.unit_db         = {}    # directory -> CDirectoryWork
         self.ended_list      = []    # units whose last task ended
@@ -1267,6 +1264,7 @@ class CLocalPart:
         unit.lenient_set    = self.owner.lenient_set
         unit.abort_f        = self.abort_db["by"] is not None
         unit.fold           = self.tree_plan.report_fold
+        unit.book           = self.book
 
     def broke(self, node, error):
         """RETURN: None. That the task 'node' raised 'error' is said: of
@@ -1326,6 +1324,9 @@ class CTreeRun:
         self.plan      = plan        # the run plan of this host, as handed
         #  cases that this run ran green and a report has red: booked red
         self.surprise_n = 0
+        #  THE BOOKKEEPER'S SIDE OF THE RUN: every host's records are handed
+        #  to it (intend/82 H-4).
+        self.book       = CRunBook(tree_plan, self.emit)
 
     def emit(self, kind, **field_db):
         """RETURN: None. The event 'kind' with its fields, at the owner's
@@ -1342,10 +1343,11 @@ class CTreeRun:
         #  (spec/50 s.9; U-62, U-37).
         host_task_list = [asyncio.ensure_future(
                               CHostPart(part, tree_plan, self.emit,
-                                        self.queue.put_nowait).run(
+                                        self.queue.put_nowait,
+                                        self.book).run(
                                   self._order_of(part)))
                           for part in tree_plan.host_part_tuple]
-        local = CLocalPart(self.owner, tree_plan, self.emit)
+        local = CLocalPart(self.owner, tree_plan, self.emit, self.book)
         done_list = [await local.run(self.plan)]
         done_list += await asyncio.gather(*host_task_list)
         self._reports_booked()
@@ -1375,7 +1377,7 @@ class CTreeRun:
         fold = self.tree_plan.report_fold
         if fold is None: return
         for record, host_tuple in fold.folded_tuple():
-            record_booked(self.tree_plan, record, self.emit, host_tuple[0])
+            self.book.heard(host_tuple[0], record.get("directory"), record)
         #  WHAT IS BOOKED IS SHOWN (spec/63 E-58): a case of this run whose
         #  booked record is a report's, with a verdict that the run did not
         #  show, is shown again as the report has it. RESULTS counts the

@@ -10,38 +10,38 @@
     {"cause": "build[make test-built.c]", "directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "task": "test-built.c", "task_kind": "TEST", "verdict": "unsupported", "when": "T08"}
     {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-app.sh a", "task_kind": "TEST", "when": "T09"}
     {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-app.sh a", "task_kind": "TEST", "verdict": "ok", "when": "T10"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-app.sh b", "task_kind": "TEST", "when": "T11"}
-    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-app.sh b", "task_kind": "TEST", "verdict": "ok", "when": "T12"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-cut.sh", "task_kind": "TEST", "when": "T13"}
-    {"directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "report": "terminated-without-hwut-end", "task": "test-cut.sh", "task_kind": "TEST", "verdict": "test-failed", "when": "T14"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-dead.sh x", "task_kind": "TEST", "when": "T15"}
-    {"directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "report": "test-app-session-gone", "task": "test-dead.sh x", "task_kind": "TEST", "verdict": "test-failed", "when": "T16"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-diff.sh", "task_kind": "TEST", "when": "T17"}
-    {"directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "report": "not-equivalent-with-nominal", "task": "test-diff.sh", "task_kind": "TEST", "verdict": "test-failed", "when": "T18"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-mark.sh", "task_kind": "TEST", "when": "T19"}
-    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-mark.sh", "task_kind": "TEST", "verdict": "ok", "when": "T20"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-noise.sh", "task_kind": "TEST", "when": "T21"}
-    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-noise.sh", "task_kind": "TEST", "verdict": "ok", "when": "T22"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-ok.sh", "task_kind": "TEST", "when": "T23"}
-    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-ok.sh", "task_kind": "TEST", "verdict": "ok", "when": "T24"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-same.sh a", "task_kind": "TEST", "when": "T25"}
-    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-same.sh a", "task_kind": "TEST", "verdict": "ok", "when": "T26"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-same.sh b", "task_kind": "TEST", "when": "T27"}
-    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-same.sh b", "task_kind": "TEST", "verdict": "ok", "when": "T28"}
-    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-tol.sh", "task_kind": "TEST", "when": "T29"}
-    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-tol.sh", "task_kind": "TEST", "verdict": "ok", "when": "T30"}
-    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "frame", "role": "on_exit", "when": "T31"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-app.sh a: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T32"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-app.sh b: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T33"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-cut.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T34"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-dead.sh x: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T35"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-diff.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T36"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-mark.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T37"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-noise.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T38"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-ok.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T39"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-same.sh a: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T40"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-same.sh b: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T41"}
-    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-tol.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T42"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-app.sh a: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T11"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-app.sh b", "task_kind": "TEST", "when": "T12"}
+    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-app.sh b", "task_kind": "TEST", "verdict": "ok", "when": "T13"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-app.sh b: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T14"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-cut.sh", "task_kind": "TEST", "when": "T15"}
+    {"directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "report": "terminated-without-hwut-end", "task": "test-cut.sh", "task_kind": "TEST", "verdict": "test-failed", "when": "T16"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-cut.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T17"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-dead.sh x", "task_kind": "TEST", "when": "T18"}
+    {"directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "report": "test-app-session-gone", "task": "test-dead.sh x", "task_kind": "TEST", "verdict": "test-failed", "when": "T19"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-dead.sh x: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T20"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-diff.sh", "task_kind": "TEST", "when": "T21"}
+    {"directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "report": "not-equivalent-with-nominal", "task": "test-diff.sh", "task_kind": "TEST", "verdict": "test-failed", "when": "T22"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-diff.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T23"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-mark.sh", "task_kind": "TEST", "when": "T24"}
+    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-mark.sh", "task_kind": "TEST", "verdict": "ok", "when": "T25"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-mark.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T26"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-noise.sh", "task_kind": "TEST", "when": "T27"}
+    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-noise.sh", "task_kind": "TEST", "verdict": "ok", "when": "T28"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-noise.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T29"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-ok.sh", "task_kind": "TEST", "when": "T30"}
+    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-ok.sh", "task_kind": "TEST", "verdict": "ok", "when": "T31"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-ok.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T32"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-same.sh a", "task_kind": "TEST", "when": "T33"}
+    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-same.sh a", "task_kind": "TEST", "verdict": "ok", "when": "T34"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-same.sh a: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T35"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-same.sh b", "task_kind": "TEST", "when": "T36"}
+    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-same.sh b", "task_kind": "TEST", "verdict": "ok", "when": "T37"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-same.sh b: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T38"}
+    {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-tol.sh", "task_kind": "TEST", "when": "T39"}
+    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-tol.sh", "task_kind": "TEST", "verdict": "ok", "when": "T40"}
+    {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-tol.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T41"}
+    {"directory": "suite/TEST", "format": 1, "good": true, "kind": "frame", "role": "on_exit", "when": "T42"}
     {"directory": "suite/TEST", "fail_db": {"build[make test-built.c]": "ENDED_BAD", "test-built.c": "UNSUPPORTED", "test-cut.sh": "ENDED_BAD", "test-dead.sh x": "ENDED_BAD", "test-diff.sh": "ENDED_BAD", "test-m.sh": "MISDEP"}, "format": 1, "good": false, "kind": "dir-done", "when": "T43"}
     {"fail_n": 6, "format": 1, "good": false, "kind": "tree-done", "when": "T44"}
     None

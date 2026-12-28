@@ -1,0 +1,5 @@
+report:
+    directory  one/TEST
+    text       REGISTERED test-a.sh x: ...
+said: 1
+<hwut-end>

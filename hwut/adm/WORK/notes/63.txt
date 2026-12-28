@@ -1406,3 +1406,22 @@ LEARNT    A SWITCH OF A MODULE IS AN ARGUMENT THAT NOBODY PASSED. All five
 LEARNT    MEASURE WHO READS THE BUS BEFORE PUTTING SOMETHING ON IT: eleven
           readers of the run's queue, nine of them pages that print it.
           What rides the queue stands in every one of their nominals.
+
+==============================================================================
+D-83 (H-4b1)  ONE PLACE BOOKS, AND SAYS WHAT THE BOOKING HAS TO SAY
+      (2026-12-28; spec/63 D-83, E-162 to E-164)
+==============================================================================
+on main 0c6bb8b7, on D-80 to D-82. Requirement HWUT-2521
+'engine.orchestrator.run.book_hears_every_record'.
+moved     NEW 'engine/orchestrator/run/run_book.py': 'CRunBook.heard'.
+          'orchestrate.py': 'CTreeRun' owns it and hands it to 'CLocalPart'
+            and every 'CHostPart'; 'CDirectoryWork.notify' says, then
+            hands the record on ('_handed'; '_booked_f' gone).
+          'host_part.py': 'record_booked' gone into 'CRunBook'.
+pages     NEW 'run/TEST/test-run-book.py' (4). MOVED 'test-endtoend.py
+          stream', 'frame'; 'services/TEST/test-plan-handed.py alike'.
+LEARNT    THREE CALLERS OF ONE FUNCTION DRIFT: the far caller dropped the
+          NOTE that the function answers, the local one turned its
+          exception into a broken directory, the third did neither. One
+          object between the callers and the function is where such
+          differences become visible -- and go.

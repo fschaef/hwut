@@ -1,0 +1,8 @@
+fault:
+    directory  one/TEST
+    text       the record of 'test-a.sh x' from host 'local' was not booked: OSError: no room left on the device
+fault:
+    directory  one/TEST
+    text       the record of 'test-b.sh' from host 'local' was not booked: OSError: no room left on the device
+said: 2
+<hwut-end>

@@ -13,7 +13,6 @@ PURPOSE: THE PART OF ANOTHER HOST (spec/63 section 14; spec/50 section 9): the
     host_part_tuple(places, wish)       the parts of a run, before it starts
     CHostPart(part, ...).run(told_db)   one of them, carried out: its host
                                         is handed ITS PLAN (intend/82 H-2)
-    record_booked(tree_plan, ...)       a record of another host, in the book
 
 WHO GETS WHICH CASES: THE CUT ('plan/share.py') -- every host of the list of
 a toolbox has its share, with a wire or without (S-5d; until then the first
@@ -108,13 +107,15 @@ def revision_asked(root):
 class CHostPart:
     """One part, 'part' as 'host_part_tuple' answers it, of the run of
     'tree_plan'. 'emit' says an event of this run, 'put' hands on one that
-    another host sent."""
+    another host sent; 'book' is the bookkeeper's side of the run, to which
+    the host's records are handed ('run_book.CRunBook')."""
 
-    def __init__(self, part, tree_plan, emit, put):
+    def __init__(self, part, tree_plan, emit, put, book):
         self.name, self.host, self.case_tuple, self.order = part
         self._tree_plan   = tree_plan
         self._emit        = emit
         self._put         = put
+        self._book        = book
         self._loop        = asyncio.get_running_loop()
         self._record_list = []         # 'platform.record', as they come
         self._good_f      = True
@@ -241,40 +242,4 @@ class CHostPart:
         fold = self._tree_plan.report_fold
         if fold is not None and fold.held_f(message) \
            and fold.heard(self.name, message): return
-        record_booked(self._tree_plan, message, self._emit, self.name)
-
-
-def record_booked(tree_plan, message, emit, host):
-    """RETURN: None. The record 'message' of the host 'host' is in the book
-    of its directory, with the very code that books one of this host; what
-    is no record, or of no directory of the run 'tree_plan', is said by
-    'emit' as the host's failure."""
-    from .dispatcher  import _booking, bookkeeper_of
-    from .host_record import outcome_of
-    try:
-        outcome = outcome_of(message)
-    except Exception as error:                          # noqa: BLE001
-        #  DATA COMING BACK IS UNTRUSTED (U-32): what is no record is
-        #  the host's failure. Nothing of it is loaded or run.
-        emit("platform-failed", name=host, step="active",
-             host=True, failure="NOT FUNCTIONAL",
-             text="its record of '%s' may not be read (%s); not "
-                  "booked" % (message.get("test"), error))
-        return
-    entry = next((entry for entry in tree_plan
-                  if entry.directory == message.get("directory")), None)
-    if entry is None:
-        emit("platform-failed", name=host, step="active",
-             host=True, failure="NOT FUNCTIONAL",
-             text="its record of '%s' is of '%s', no directory of this run; "
-                  "not booked => run where its share was cut"
-                  % (message.get("test"), message.get("directory")))
-        return
-    path = os.path.normpath(os.path.join(tree_plan.root, entry.directory))
-    try:
-        _booking(bookkeeper_of(path, entry), outcome, message.get("test"),
-                 message.get("choice"))
-    except Exception as error:                          # noqa: BLE001
-        emit("fault", directory=entry.directory,
-             text="the record of '%s' from host '%s' was not "
-                  "booked: %s" % (message.get("test"), host, error))
+        self._book.heard(self.name, message.get("directory"), message)

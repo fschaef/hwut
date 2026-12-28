@@ -49,6 +49,11 @@ alike    THE PAGE OF D-4. Per host, ONE PLAN, made here
          set -- two hosts run side by side.
          MEASURED before (main 82ed9996): the wire carried the command line
          ('argv') and the far side planned again from the wish.
+         THE BOOKKEEPER'S SIDE OF THE RUN SAYS ITS NOTE FOR A FAR CASE TOO
+         (intend/82 H-4, ruled 2026-12-28 "(b)"; spec/63 D-83): "REGISTERED
+         ..." for every case of a host whose register had no entry.
+         MEASURED before (main 0c6bb8b7): the entry was made, the NOTE
+         dropped -- "it said itself: nothing".
 held     what the host makes of a plan ('orchestrate.handed_of'): the handed
          plan back, node for node, where its tree makes the same; THE HANDED
          ORDER where it would order otherwise; and what it REFUSES, each
@@ -89,6 +94,7 @@ from hwut.engine.orchestrator.run.orchestrate        import (PlanNotHeld,
                                                              handed_of,
                                                              orchestrate,
                                                              plan_made_of)
+from hwut.engine.orchestrator.run.run_book           import CRunBook
 from hwut.engine.orchestrator.run.strategy           import E_RunStrategy
 from hwut.services                                   import run as run_face
 from hwut.services.lib                               import hosts_word
@@ -152,10 +158,9 @@ async def through_proxy(part, tree_plan, told_db):
     events that the proxy let into this run's stream; what the proxy said
     itself; what it answers -- good, failed, skipped."""
     stream, own = [], []
-    proxy  = CHostPart(part, tree_plan,
-                       lambda kind, **field_db:
-                           own.append(dict(field_db, kind=kind)),
-                       stream.append)
+    def say(kind, **field_db): own.append(dict(field_db, kind=kind))
+    proxy  = CHostPart(part, tree_plan, say, stream.append,
+                       CRunBook(tree_plan, say))
     result = await proxy.run(told_db)
     return proxy.order_of(told_db), stream, own, result
 
@@ -180,8 +185,16 @@ def test_alike():
         print("    THROUGH ITS PROXY (the order 'plan.run' holds: %s):"
               % ", ".join(sorted(order)))
         for event in through: print("        %s" % line_of(event))
-        print("        the proxy answers: good %s, %i failed, %i skipped; it "
-              "said itself: %s" % (*result, own or "nothing"))
+        print("        the proxy answers: good %s, %i failed, %i skipped"
+              % result)
+        #  WHAT STANDS IN THE STREAM BESIDE THE HOST'S EVENTS: the proxy's
+        #  own word, and the bookkeeper's -- it books the host's records and
+        #  says its NOTEs itself (intend/82 H-4).
+        print("        said beside them: %s" % ("" if own else "nothing"))
+        for said in own:
+            print("            %s (%s): %s" % (said["kind"],
+                                               said.get("directory"),
+                                               said.get("text")))
         #  THE VERY ORDER, as the wire carries it, handed to this host's run.
         wire  = json.loads(json.dumps(order))
         local = []

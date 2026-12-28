@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2521
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2522
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2489,3 +2489,4 @@ HWUT-2517 ; engine.orchestrator.run.host_plan_made_here
 HWUT-2518 ; engine.orchestrator.run.host_operates_handed_plan
 HWUT-2519 ; engine.orchestrator.run.wired_hosts_share
 HWUT-2520 ; engine.display.results_ok_fail_untested
+HWUT-2521 ; engine.orchestrator.run.book_hears_every_record
