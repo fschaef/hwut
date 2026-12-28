@@ -1262,3 +1262,19 @@ LEARNT    THE EXIT OF A FAR RUN WAS ON THE WIRE AND READ BY NOBODY. A host
           built in a face ('test-wish.py one-reader' lists them) and a
           page that injects a method whose signature had moved. The
           census would have named them twenty minutes later.
+
+==============================================================================
+D-78 (H-3)  'local' IS A HOST
+      (2026-12-28; spec/63 D-78, E-129, E-130)
+==============================================================================
+on main a85738b9, on D-75 and D-77. No requirement, no page, no nominal:
+invisible.
+moved     'engine/orchestrator/run/orchestrate.py': 'CTreeRun' cut in two --
+            'CLocalPart' (what operates a plan: 22 methods, as they stood;
+            'run(plan)', '_result', 'unrun_n', 'extra_db', 'notes_said') and
+            'CTreeRun' (the orchestrator's side: 'run', '_order_of',
+            '_reports_booked', '_ended', '_gone_said', '_count_db').
+LEARNT    A CLASS THAT IS TWO THINGS IS CUT BY MOVING WHOLE METHODS, by a
+          script that asserts where each begins, not by retyping: 308
+          pages of 'engine/orchestrator' and 706 of 'services' stood on
+          the first try.

@@ -852,24 +852,31 @@ class CTreeScheduler:
         return plan_made_of(tree_plan, self.strategy)
 
 
-class CTreeRun:
-    """ONE RUN OF A TREE PLAN AND OF ITS RUN PLAN 'plan' -- handed in, not
-    made here (intend/82 H-2) --, by the CTreeScheduler 'owner': what the run
-    knows while it goes -- the work of its directories, its platforms and
-    those that broke, what could not be provided for, the task that ended
-    it -- and what it says at its end. Its report stream goes into 'queue'.
+class CLocalPart:
+    """THE PART OF THIS HOST: WHAT OPERATES A PLAN (intend/82 H-3, D-1, D-2).
+    The run hands every host its plan; this is the host that the process
+    itself is -- 'local' in the orchestrator's run, the host by its name
+    where a daemon or an agent operates the plan that it was handed. It
+    stands behind the interface that the proxy of another host has
+    ('CHostPart'): made for a tree plan with the run's 'emit', 'run' is
+    handed the plan and answers (good, failed, skipped).
 
-    WHO CALLS WHAT: 'run' walks the run from its announcement to
-    'tree-done'. The workflow scheduler ('live') calls 'dispatcher_of',
+    WHAT IT KNOWS WHILE IT GOES: the work of its directories, its platforms
+    and those that broke, what could not be provided for, the task that
+    ended the run. The CTreeScheduler 'owner' says how it runs: its
+    dispatchers, its budget, what is lenient, whether the first failure
+    ends it.
+
+    WHO CALLS WHAT: the workflow scheduler ('live') calls 'dispatcher_of',
     'notify', 'broke' and 'settle' while it runs the plan; a directory's work
     (CDirectoryWork) calls back 'skipped_f' and 'provision_note'.
     """
 
-    def __init__(self, owner, tree_plan, queue, plan):
+    def __init__(self, owner, tree_plan, emit):
         self.owner     = owner
         self.tree_plan = tree_plan
-        self.queue     = queue
-        self.plan            = plan  # the run plan, as it is handed
+        self.emit      = emit        # an event of the run, into its stream
+        self.plan            = None  # the run plan, as it is handed ('run')
         self.unit_db         = {}    # directory -> CDirectoryWork
         self.ended_list      = []    # units whose last task ended
         self.platform_db     = {}    # name -> Platform
@@ -890,28 +897,16 @@ class CTreeRun:
         self.abort_db     = {"by": None, "skip_n": 0}
         #  a broken header met before the scheduler stood ('_aborted_by')
         self.abort_pending = None
-        #  cases that this run ran green and a report has red: booked red
-        self.surprise_n   = 0
 
-    def emit(self, kind, **field_db):
-        """RETURN: None. The event 'kind' with its fields, at the owner's
-        clock, is in the stream."""
-        self.queue.put_nowait(event(kind, self.owner.clock(), **field_db))
-
-    async def run(self):
-        """RETURN: None. The run plan of the tree plan was run under the
-        owner's budget; 'tree-done' and the closing None are in the
-        stream."""
+    async def run(self, plan):
+        """
+        RETURN: (bool, int, int), good, the failed cases, the skipped ones:
+                the run plan 'plan' that this host was handed was run under
+                the owner's budget, and every directory of it has said its
+                end.
+        """
         tree_plan, owner = self.tree_plan, self.owner
-        _announced(tree_plan, self.emit)
-        #  THE PARTS OF THE REMOTE HOSTS run beside the near plan, each
-        #  by its daemon; their cases end in this stream, booked here
-        #  (spec/50 s.9; U-62, U-37).
-        host_task_list = [asyncio.ensure_future(
-                              CHostPart(part, tree_plan, self.emit,
-                                        self.queue.put_nowait).run(
-                                  self._order_of(part)))
-                          for part in tree_plan.host_part_tuple]
+        self.plan = plan
         self._stood()
         #  A DIRECTORY WITH NOTHING TO RUN (every case refused, [MISDEP],
         #  an empty selection) reports before the first task starts, in
@@ -940,49 +935,38 @@ class CTreeRun:
             self._aborted_by(*self.abort_pending)
         await self.live.run(self.plan)
         await self.settle()
-        host_done_list = list(await asyncio.gather(*host_task_list))
-        self._reports_booked()
-        self._ended(host_done_list)
-        self.queue.put_nowait(None)
+        return self._result()
 
-    def _order_of(self, part):
-        """
-        RETURN: dict, what the host of 'part' is told with 'plan.run' beside
-                where it runs: ITS PLAN, made here, as data ('plan_data'),
-                and what governs the run ('CTreeScheduler.far_db').
+    def _result(self):
+        """RETURN: (bool, int, int), what 'run' answers. What the wish did
+        not want is not this host's to count: it is the tree's."""
+        done_list = [self.unit_db[entry.directory].done
+                     for entry in self.tree_plan]
+        assert all(done is not None for done in done_list), \
+               "directories without an end: %s" \
+               % [entry.directory for entry in self.tree_plan
+                  if self.unit_db[entry.directory].done is None]
+        provision_n = sum(entry[0] for report_db in self.provision_db.values()
+                          for entry in report_db.values())
+        return (all(done.good_f for done in done_list),
+                sum(done.fail_n for done in done_list),
+                self.unrun_n() + provision_n
+                + sum(gone[1] for gone in self.broken_db.values())
+                + self.abort_db["skip_n"])
 
-        A host that answers by a report was handed the plan of its share
-        when the cut was written ('hwut.plan --shares'): none is made for
-        it here.
-        """
-        name, host = part[0], part[1]
-        if hasattr(host, "record_tuple"): return dict(self.owner.far_db)
-        plan = self.owner.plan_of(self.tree_plan.host_plan_of(name))
-        return dict(self.owner.far_db, plan=plan_data.data_of(plan))
+    def unrun_n(self):
+        """RETURN: int, the cases that a lenient stage left not executed."""
+        return sum(unit.unrun_n for unit in self.unit_db.values())
 
-    def _reports_booked(self):
-        """RETURN: None. Where the run reads the reports of its hosts: every
-        case that a report speaks of is in the book, ONCE, as the fold of
-        what every host said of it -- this host and a host with a wire among
-        them ('report_fold.py'; spec/63 R-3, D-57, D-60)."""
-        fold = self.tree_plan.report_fold
-        if fold is None: return
-        for record, host_tuple in fold.folded_tuple():
-            record_booked(self.tree_plan, record, self.emit, host_tuple[0])
-        #  WHAT IS BOOKED IS SHOWN (spec/63 E-58): a case of this run whose
-        #  booked record is a report's, with a verdict that the run did not
-        #  show, is shown again as the report has it. RESULTS counts the
-        #  last word on a case, and so does the run's end.
-        for again in fold.again_tuple():
-            for said in again.event_tuple: self.queue.put_nowait(said)
-            if again.good_f: continue
-            self.surprise_n += 1
-            if not again.ran_f: continue
-            self.emit("warning",
-                      text="NOTE: '%s' in '%s' was ok as this run ran it and "
-                           "failed on host '%s': booked as failed, and shown "
-                           "again as that host has it."
-                           % (again.task, again.directory, again.host))
+    def extra_db(self):
+        """RETURN: dict, what this host adds to the counts of 'tree-done'
+        beside failed and skipped: 'aborted_n', 'unrun_n' -- each absent
+        where there is nothing to say."""
+        extra = {}
+        if self.abort_db["by"] is not None:
+            extra["aborted_n"] = self.abort_db["skip_n"]
+        if self.unrun_n(): extra["unrun_n"] = self.unrun_n()
+        return extra
 
     def _stood(self):
         """RETURN: None. For the run plan that was handed in stand the work
@@ -1257,44 +1241,7 @@ class CTreeRun:
             unit = self.ended_list.pop(0)
             if unit.done is None: await unit.end()
 
-    def _ended(self, host_done_list):
-        """RETURN: None. What the run says at its end: the directories that
-        are gone, the platforms' NOTEs, and 'tree-done' with its counts.
-        'host_done_list': per other host (good, fail n, skip n)."""
-        tree_plan = self.tree_plan
-        done_list = [self.unit_db[entry.directory].done
-                     for entry in tree_plan]
-        assert all(done is not None for done in done_list), \
-               "directories without an end: %s" \
-               % [entry.directory for entry in tree_plan
-                  if self.unit_db[entry.directory].done is None]
-        self._gone_said()
-        good_f = not tree_plan.fault_tuple and not tree_plan.gone_tuple \
-                 and all(done.good_f for done in done_list) \
-                 and all(good for good, _, _ in host_done_list)
-        fail_n = sum(done.fail_n for done in done_list) \
-                 + len(tree_plan.gone_tuple) \
-                 + sum(fail for _, fail, _ in host_done_list) \
-                 + self.surprise_n
-        self._platform_notes_said()
-        self.emit("tree-done", good=good_f, fail_n=fail_n,
-                  **self._count_db(host_done_list))
-
-    def _gone_said(self):
-        """RETURN: None. Every directory that the roster records and the
-        disk does not hold is said: begun, one case failed, done."""
-        #  A DIRECTORY THE ROSTER RECORDS AND THE DISK DOES NOT HOLD
-        #  FAILS (CR-2, ruled 2026-11-20): one case, terminal, after the
-        #  directories that ran -- a run must not stay green while tests
-        #  disappear.
-        for directory in self.tree_plan.gone_tuple:
-            self.emit("dir-begun", directory=directory, task_n=1)
-            self.emit("run-ended", directory=directory, task=GONE_NODE_NAME,
-                      task_kind="TEST", good=False, verdict="directory-gone")
-            self.emit("dir-done", directory=directory, good=False,
-                      fail_db={GONE_NODE_NAME: "directory-gone"})
-
-    def _platform_notes_said(self):
+    def notes_said(self):
         """RETURN: None. One 'platform-failed' per platform that broke, with
         the count of its cases, and per kind of what a toolbox could not
         provide."""
@@ -1313,27 +1260,135 @@ class CTreeRun:
                                   _provision_text(name, what, detail,
                                                   skip_n)))
 
-    def _count_db(self, host_done_list):
-        """RETURN: dict, the counts of 'tree-done' beside 'fail_n'."""
+
+class CTreeRun:
+    """ONE RUN OF A TREE PLAN, by the CTreeScheduler 'owner': THE
+    ORCHESTRATOR'S SIDE OF IT (intend/82 H-3). It announces the run, HANDS A
+    PLAN TO EACH HOST -- this host its run plan 'plan', handed in and not
+    made here (H-2), every other host its own through its proxy -- and
+    gathers what each came to: the reports of the hosts that answer by
+    one are booked, the directories that are gone are said, and
+    'tree-done' holds the counts of all. Its report stream goes into
+    'queue'.
+
+    WHAT OPERATES A PLAN is 'CLocalPart', for this host; 'CHostPart' is the
+    proxy of another.
+    """
+
+    def __init__(self, owner, tree_plan, queue, plan):
+        self.owner     = owner
+        self.tree_plan = tree_plan
+        self.queue     = queue
+        self.plan      = plan        # the run plan of this host, as handed
+        #  cases that this run ran green and a report has red: booked red
+        self.surprise_n = 0
+
+    def emit(self, kind, **field_db):
+        """RETURN: None. The event 'kind' with its fields, at the owner's
+        clock, is in the stream."""
+        self.queue.put_nowait(event(kind, self.owner.clock(), **field_db))
+
+    async def run(self):
+        """RETURN: None. Every host of the run was handed its plan and has
+        ended; 'tree-done' and the closing None are in the stream."""
         tree_plan = self.tree_plan
-        provision_n = sum(entry[0] for report_db in self.provision_db.values()
-                          for entry in report_db.values())
-        unrun_n = sum(unit.unrun_n for unit in self.unit_db.values())
+        _announced(tree_plan, self.emit)
+        #  THE PARTS OF THE REMOTE HOSTS run beside the plan of this host,
+        #  each by its daemon; their cases end in this stream, booked here
+        #  (spec/50 s.9; U-62, U-37).
+        host_task_list = [asyncio.ensure_future(
+                              CHostPart(part, tree_plan, self.emit,
+                                        self.queue.put_nowait).run(
+                                  self._order_of(part)))
+                          for part in tree_plan.host_part_tuple]
+        local = CLocalPart(self.owner, tree_plan, self.emit)
+        done_list = [await local.run(self.plan)]
+        done_list += await asyncio.gather(*host_task_list)
+        self._reports_booked()
+        self._ended(local, done_list)
+        self.queue.put_nowait(None)
+
+    def _order_of(self, part):
+        """
+        RETURN: dict, what the host of 'part' is told with 'plan.run' beside
+                where it runs: ITS PLAN, made here, as data ('plan_data'),
+                and what governs the run ('CTreeScheduler.far_db').
+
+        A host that answers by a report was handed the plan of its share
+        when the cut was written ('hwut.plan --shares'): none is made for
+        it here.
+        """
+        name, host = part[0], part[1]
+        if hasattr(host, "record_tuple"): return dict(self.owner.far_db)
+        plan = self.owner.plan_of(self.tree_plan.host_plan_of(name))
+        return dict(self.owner.far_db, plan=plan_data.data_of(plan))
+
+    def _reports_booked(self):
+        """RETURN: None. Where the run reads the reports of its hosts: every
+        case that a report speaks of is in the book, ONCE, as the fold of
+        what every host said of it -- this host and a host with a wire among
+        them ('report_fold.py'; spec/63 R-3, D-57, D-60)."""
+        fold = self.tree_plan.report_fold
+        if fold is None: return
+        for record, host_tuple in fold.folded_tuple():
+            record_booked(self.tree_plan, record, self.emit, host_tuple[0])
+        #  WHAT IS BOOKED IS SHOWN (spec/63 E-58): a case of this run whose
+        #  booked record is a report's, with a verdict that the run did not
+        #  show, is shown again as the report has it. RESULTS counts the
+        #  last word on a case, and so does the run's end.
+        for again in fold.again_tuple():
+            for said in again.event_tuple: self.queue.put_nowait(said)
+            if again.good_f: continue
+            self.surprise_n += 1
+            if not again.ran_f: continue
+            self.emit("warning",
+                      text="NOTE: '%s' in '%s' was ok as this run ran it and "
+                           "failed on host '%s': booked as failed, and shown "
+                           "again as that host has it."
+                           % (again.task, again.directory, again.host))
+
+    def _ended(self, local, done_list):
+        """RETURN: None. What the run says at its end: the directories that
+        are gone, the NOTEs of this host's platforms, and 'tree-done' with
+        its counts. 'done_list': per host (good, fail n, skip n), this
+        host ('local', a CLocalPart) first."""
+        tree_plan = self.tree_plan
+        self._gone_said()
+        good_f = not tree_plan.fault_tuple and not tree_plan.gone_tuple \
+                 and all(good for good, _, _ in done_list)
+        fail_n = sum(fail for _, fail, _ in done_list) \
+                 + len(tree_plan.gone_tuple) + self.surprise_n
+        local.notes_said()
+        self.emit("tree-done", good=good_f, fail_n=fail_n,
+                  **self._count_db(local, done_list))
+
+    def _gone_said(self):
+        """RETURN: None. Every directory that the roster records and the
+        disk does not hold is said: begun, one case failed, done."""
+        #  A DIRECTORY THE ROSTER RECORDS AND THE DISK DOES NOT HOLD
+        #  FAILS (CR-2, ruled 2026-11-20): one case, terminal, after the
+        #  directories that ran -- a run must not stay green while tests
+        #  disappear.
+        for directory in self.tree_plan.gone_tuple:
+            self.emit("dir-begun", directory=directory, task_n=1)
+            self.emit("run-ended", directory=directory, task=GONE_NODE_NAME,
+                      task_kind="TEST", good=False, verdict="directory-gone")
+            self.emit("dir-done", directory=directory, good=False,
+                      fail_db={GONE_NODE_NAME: "directory-gone"})
+
+    def _count_db(self, local, done_list):
+        """RETURN: dict, the counts of 'tree-done' beside 'fail_n';
+        'local' and 'done_list' as in '_ended'."""
+        tree_plan = self.tree_plan
         #  WHAT THE WISH DID NOT WANT is counted where the whole tree is
         #  known: the daemon of another host has a part of it.
         wish_n = tree_plan.wish_skipped_n \
                  if tree_plan.here == LOCAL_PLATFORM else 0
-        skip_n = wish_n + unrun_n + provision_n \
-                 + sum(skip for _, _, skip in host_done_list) \
-                 + sum(gone[1] for gone in self.broken_db.values()) \
-                 + self.abort_db["skip_n"]
+        skip_n = wish_n + sum(skip for _, _, skip in done_list)
         #  'meta_n' AND 'skip_n' ARE OPTIONAL AND ABSENT WHEN ZERO: a receiver that
         #  does not know the field never meets it unless the run had
         #  something to say.
-        extra = {}
-        if self.abort_db["by"] is not None:
-            extra["aborted_n"] = self.abort_db["skip_n"]
-        if unrun_n:                  extra["unrun_n"] = unrun_n
+        extra = local.extra_db()
         if tree_plan.meta_hidden_n:  extra["meta_n"] = tree_plan.meta_hidden_n
         if skip_n:                   extra["skip_n"] = skip_n
         if tree_plan.not_run_n:      extra["not_run_n"] = tree_plan.not_run_n

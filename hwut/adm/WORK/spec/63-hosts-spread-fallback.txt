@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 44  (2026-12-28; read against a85738b9). BUILT: S-0a to S-1g, S-3b,
+VERSION: 45  (2026-12-28; read against a85738b9). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,9 @@ VERSION: 44  (2026-12-28; read against a85738b9). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 45: H-3 as it is built ([D-78]): 'local' is a host.
+         E-129, E-130. H-4 IS NOT BUILT: the fork of intend/82 o-3 stands
+         with Frank-Rene.
          Version 44: H-2c and H-2d as they are built, one cut ([D-77]): a
          host operates the plan it is handed. E-118 to E-128.
          Version 43: o-22 (a) was built as [D-76], with E-111 to E-117, and IS
@@ -2917,6 +2920,48 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
           texts of 'services.plan.shares_written',
           'services.run.remote_agent_reports' and
           'services.run.remote_agent_refused' say the plan now.
+
+  [D-78] 'local' IS A HOST: BUILT 2026-12-28 (H-3 of intend/82; D-1, D-2).
+    On main a85738b9, on [D-75] and [D-77]. INVISIBLE: no page moved, no
+    nominal, no requirement's text.
+
+    'CTreeRun' was "the run" and "what operates a plan here" in one class
+    (490 lines). It is two:
+
+      CLocalPart(owner, tree_plan, emit).run(plan) -> (good, failed, skipped)
+          WHAT OPERATES A PLAN, written once: the work of the directories,
+          the platforms and those that broke, what could not be provided
+          for, the first failure that ends the run, the workflow scheduler.
+          The host that the process itself is -- 'local' in the
+          orchestrator's run, the host by its name where a daemon or an
+          agent operates the plan that it was handed.
+      CHostPart(part, tree_plan, emit, put).run(told_db) -> the same three
+          the proxy of another host, as it was.
+      CTreeRun.run()
+          the orchestrator's side: announces, HANDS EACH HOST ITS PLAN and
+          gathers; books the reports; says the directories that are gone
+          and 'tree-done' with the counts of all.
+
+    The 22 methods that are the host's moved as they stood; 'tree-done' is
+    summed from what every host answers, 'local' first.
+
+    DECIDED, TO STRIKE:
+    E-129 'CLocalPart' STAYS IN 'orchestrate.py' in this cut: it reaches for
+          a dozen names of that module. A module of its own is a move of
+          text, to be made when nothing else of 63 stands on the file.
+    E-130 'local' ANSWERS TWO THINGS MORE THAN A PROXY, asked by the run at
+          its end: 'notes_said()' -- the NOTEs of its platforms, said after
+          the directories that are gone, where they stood -- and
+          'extra_db()' -- 'aborted_n', 'unrun_n' of 'tree-done'. A far host
+          says its NOTEs as events when its part ends, and its 'aborted_n'
+          and 'unrun_n' are dropped by its proxy (they are in its
+          'skip_n'). Making the two alike moves nominals; not done in a
+          cut that is to be invisible.
+    H-4 (the bookkeeper reads the bus) IS NOT BUILT, neither branch:
+          intend/82 o-3 is not ruled. 'orchestrate.RECORD_SINK' stands
+          until it is. The fork, with a case worked through, is in the
+          report of 2026-12-28.
+    REACHES: 'engine/orchestrator' ('run/orchestrate.py' alone).
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)
