@@ -341,3 +341,35 @@ same hosts file and the same selection give the same shares, in whatever order
 the cases are asked. A host that no toolbox of the run names is not in the
 cut; one that gets no case is, with none. A case that no host may take is in
 no share; who writes the shares says so ('services/plan.py', 'none.txt').
+
+______________________________________________________________________________
+13  THE PLAN AS DATA  (plan_data.py)
+______________________________________________________________________________
+
+    data_of(plan)   -> dict        what 'json.dumps' takes
+    plan_of(data)   -> CTestPlan   raises ValueError: what is wrong, where
+    fault_of(data)  -> None | str
+
+A PLAN TRAVELS AS WHAT JSON HOLDS (intend/82 H-1), and comes back equal:
+
+    {"nodes":      [<node>, ...],        in the plan's own order
+     "links":      [{"kind", "source", "target"}, ...],
+     "exclusions": [{"member_tuple", "directory"}, ...]}
+
+    <node>   every field of 'CTask' under its own name, but 'payload';
+             'kind' and 'provenance' by the name of their value; a tuple as
+             a list
+    a key    of a node: its name, or [directory, name] in the run plan
+
+'payload' and 'cycle_link_tuple' do not travel. The order of the nodes and
+the rank of each are the plan's: reading makes neither anew.
+
+READING IS BY THE CONSTRUCTORS OF 'CTask', node by node; a field that the
+node's kind does not carry is a fault, not dropped. No name of a class is
+read from the data, nothing of it is run. The table of the keys and their
+types is held by 'protocol/data_form.fault_of_keys', as a host's record is
+('run/host_record.py'). The laws of section 4 are asked last and said as
+"a law of the plan is broken: ...".
+
+MEASURED (hwut's own tree, 3472 nodes, 7060 links): 1.9 MB as text; written
+in 0.03 s, read in 0.14 s.

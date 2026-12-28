@@ -1,0 +1,34 @@
+as it is                                   TAKEN
+--- the form
+a list                                     it is no object
+no 'links'                                 a plan has no 'links'
+a key 'cycle_link_tuple'                   'cycle_link_tuple' is no key of a plan
+a node that is a list                      nodes[14]: it is no object
+a node with a 'payload'                    nodes[7]: 'payload' is no key of a node
+a node without 'rank'                      nodes[7]: a node has no 'rank'
+a rank that is a text                      nodes[7]: 'rank' of a node is of another type
+a rank that is 'true'                      nodes[7]: 'rank' of a node is of another type
+a unit that is a number                    nodes[7]: 'unit_tuple' holds what is no name
+a command of numbers                       nodes[4]: 'command' holds what is no word
+--- kinds that are none of hwut's
+a node of kind 'PICKLE'                    nodes[7]: 'PICKLE' is no kind of a node
+a provenance 'GUESSED'                     nodes[7]: 'GUESSED' is no provenance
+a link of kind 'FEEDS'                     links[0]: 'FEEDS' is no kind of a link
+--- a node as no constructor makes it
+a BUILD node with a file                   nodes[5]: a BUILD node carries no 'file'
+a step with a directory                    nodes[0]: a CHECK node carries no 'directory'
+a PHONY node with tools                    nodes[3]: a PHONY node carries no 'unit_tuple'
+a frame of the role 'between'              nodes[4]: FRAME node of 'alpha/TEST': role 'between' is neither of on_entry, on_exit
+a LAUNCH without its instance              nodes[2]: LAUNCH of 'lab': instance None
+IMPLIED, by nobody                         nodes[9]: TEST node 'test-b.sh': provenance IMPLIED with implied_by None
+--- links and exclusion sets
+a source of three words                    links[1]: 'source' is no key of a node: a name, or [directory, name]
+a target [directory, 7]                    links[1]: 'target' is no key of a node: a name, or [directory, name]
+a member that is a number                  exclusions[0]: 'member_tuple' holds what is no name
+an exclusion set without directory         exclusions[0]: an exclusion set has no 'directory'
+--- the laws of the plan
+a link to no node                          a law of the plan is broken: link target 'alpha/TEST: test-z.sh' names no node
+a node twice                               a law of the plan is broken: two nodes named 'alpha/TEST: test-a.sh x'
+two nodes of one rank                      a law of the plan is broken: two nodes of rank 0
+a member that covers no test               a law of the plan is broken: exclusion member 'test-z.sh' covers no TEST node of the plan
+<hwut-end>

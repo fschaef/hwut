@@ -1122,3 +1122,25 @@ LEARNT    A SWITCH THAT KEEPS AN OLD ANSWER FOR ONE CALLER IS A FORK NOT
           The scope was not mine to cut. Where a ruling moves a function
           that more than one face asks, every caller moves in the cut, or
           the cut stops and asks.
+
+==============================================================================
+D-72 (H-1 of intend/82)  THE PLAN AS DATA AND BACK
+      (2026-12-27; spec/63 D-72, E-100 to E-103)
+==============================================================================
+on main dbec2757, on D-70 and D-71. Requirement HWUT-2516
+'engine.orchestrator.plan.plan_as_data'. Nothing that a user sees moves;
+nobody calls it yet.
+moved     NEW 'plan/plan_data.py': 'data_of', 'plan_of', 'fault_of'.
+          NEW 'engine/protocol/data_form.py': 'fault_of_keys', moved from
+            'run/host_record.py' as it stood.
+          'run/host_record.py': imports it.
+          'plan/README.txt': section 13.
+pages     NEW 'plan/TEST/test-plan_data.py own, form, refused'.
+LEARNT    "EQUAL AFTER A ROUND TRIP" IS PROVED ON THE TREE OF THE DAY AND
+          PRINTED WITHOUT ITS NUMBERS. The page reads hwut's own plan
+          (3 s) and prints a word per part; a count of nodes in a GOOD
+          would move with every page that is added anywhere.
+          A DECODER IS HELD TO THE ENCODER BY WRITING AGAIN: what was read,
+          made by the constructors and written again, must be what was
+          read. That one comparison found "a step with a directory", which
+          no table of types names.

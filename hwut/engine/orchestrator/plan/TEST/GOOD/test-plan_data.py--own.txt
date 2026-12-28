@@ -1,0 +1,9 @@
+hwut's own run plan, written as JSON and read back:
+    more than a thousand nodes   yes
+    nodes, in their order        equal
+    links                        equal
+    exclusion sets               equal
+    what a plan derives          equal
+    written again                the same text
+    a payload came back          no
+<hwut-end>

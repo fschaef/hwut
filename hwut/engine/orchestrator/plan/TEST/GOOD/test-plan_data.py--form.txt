@@ -1,0 +1,36 @@
+--- the keys of a plan: nodes, links, exclusions
+--- nodes
+    {"kind": "CHECK", "file": null, "choice": null, "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": null, "role": null, "command": null, "rank": 0, "platform": "lab", "instance": null, "unit_tuple": []}
+    {"kind": "SETUP", "file": null, "choice": null, "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": null, "role": null, "command": null, "rank": 1, "platform": "lab", "instance": null, "unit_tuple": []}
+    {"kind": "LAUNCH", "file": null, "choice": null, "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": null, "role": null, "command": null, "rank": 2, "platform": "lab", "instance": 1, "unit_tuple": []}
+    {"kind": "PHONY", "file": null, "choice": null, "action": "start-tests", "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": null, "role": null, "command": null, "rank": 3, "platform": null, "instance": null, "unit_tuple": []}
+    {"kind": "FRAME", "file": null, "choice": null, "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": "alpha/TEST", "role": "on_entry", "command": ["sh", "up.sh"], "rank": 4, "platform": null, "instance": null, "unit_tuple": ["launch[lab 1]"]}
+    {"kind": "BUILD", "file": null, "choice": null, "action": "all", "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": "alpha/TEST", "role": null, "command": null, "rank": 5, "platform": null, "instance": null, "unit_tuple": []}
+    {"kind": "DEPLOY", "file": "test-a.sh", "choice": null, "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": "alpha/TEST", "role": null, "command": null, "rank": 6, "platform": null, "instance": null, "unit_tuple": []}
+    {"kind": "TEST", "file": "test-a.sh", "choice": "x", "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": true, "directory": "alpha/TEST", "role": null, "command": null, "rank": 7, "platform": "lab", "instance": null, "unit_tuple": ["launch[lab 1]"]}
+    {"kind": "TEST", "file": "test-a.sh", "choice": "y", "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": true, "directory": "alpha/TEST", "role": null, "command": null, "rank": 8, "platform": "lab", "instance": null, "unit_tuple": []}
+    {"kind": "TEST", "file": "test-b.sh", "choice": null, "action": null, "misdep_f": false, "provenance": "IMPLIED", "implied_by": "test-a.sh x", "living_f": false, "directory": "alpha/TEST", "role": null, "command": null, "rank": 9, "platform": null, "instance": null, "unit_tuple": []}
+    {"kind": "TEST", "file": "test-c.sh", "choice": null, "action": null, "misdep_f": true, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": "alpha/TEST", "role": null, "command": null, "rank": 10, "platform": null, "instance": null, "unit_tuple": []}
+    {"kind": "FRAME", "file": null, "choice": null, "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": "alpha/TEST", "role": "on_exit", "command": "sh down.sh", "rank": 11, "platform": null, "instance": null, "unit_tuple": []}
+    {"kind": "SHUTDOWN", "file": null, "choice": null, "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": null, "role": null, "command": null, "rank": 12, "platform": "lab", "instance": 1, "unit_tuple": []}
+    {"kind": "TEARDOWN", "file": null, "choice": null, "action": null, "misdep_f": false, "provenance": "NAMED", "implied_by": null, "living_f": false, "directory": null, "role": null, "command": null, "rank": 13, "platform": "lab", "instance": null, "unit_tuple": []}
+--- links
+    {"kind": "ORDERING", "source": "check[lab]", "target": "setup[lab]"}
+    {"kind": "SUPPORTS", "source": "launch[lab 1]", "target": ["alpha/TEST", "test-a.sh x"]}
+    {"kind": "ORDERING", "source": ["alpha/TEST", "on_entry"], "target": ["alpha/TEST", "test-a.sh x"]}
+    {"kind": "SUPPORTS", "source": ["alpha/TEST", "build[all]"], "target": ["alpha/TEST", "deploy[test-a.sh]"]}
+    {"kind": "SUPPORTS", "source": ["alpha/TEST", "deploy[test-a.sh]"], "target": ["alpha/TEST", "test-a.sh x"]}
+    {"kind": "ORDERING", "source": ["alpha/TEST", "test-b.sh"], "target": ["alpha/TEST", "test-a.sh x"]}
+    {"kind": "ORDERING", "source": ["alpha/TEST", "test-a.sh y"], "target": ["alpha/TEST", "on_exit"]}
+--- exclusions
+    {"member_tuple": ["test-a.sh x", "test-b.sh"], "directory": "alpha/TEST"}
+--- the fields of 'CTask' that are no key of a node: payload
+--- the keys of a node that are no field of 'CTask': none
+--- read back:
+    nodes, in their order        equal
+    links                        equal
+    exclusion sets               equal
+    what a plan derives          equal
+    written again                the same text
+    a payload came back          no
+<hwut-end>

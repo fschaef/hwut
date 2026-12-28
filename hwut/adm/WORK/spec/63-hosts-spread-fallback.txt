@@ -2,13 +2,15 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 39  (2026-12-27; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
+VERSION: 40  (2026-12-27; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
          the way asked from the top), D-68 (F-2: the tokens moved), D-69 (the
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
-         (one law for the run and the reports).
+         (one law for the run and the reports), D-72 (H-1: the plan as
+         data and back).
+         Version 40: D-72 as it is built. E-100 to E-103.
          Version 39: D-71 as it is built. E-97 to E-99. OPEN: o-22, o-23.
          Version 38: D-70 as it is built. E-95, E-96. THE ORDER FROM HERE:
          'claude/PROMPT-intend-63-a-host-takes-a-plan-now-2026-12-27.md'
@@ -1775,7 +1777,7 @@ ______________________________________________________________________________
 
 OPEN: o-22 and o-23 (at the end, under [D-71]): what the reports say of a
       header and of a configuration that does not read. NEITHER IS BUILT.
-      [D-64], [D-66] to [D-71] are built (at the end).
+      [D-64], [D-66] to [D-72] are built (at the end).
 D-61 and D-62 are built. [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle of
 S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
 RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
@@ -2570,6 +2572,50 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
           (c) AS IT STANDS: every case the directory declares is a failed
               row.  COSTS: three failures of tests that never ran, beside a
               run that refused.
+
+  [D-72] THE PLAN AS DATA AND BACK: BUILT 2026-12-27 (H-1 of intend/82;
+    Frank-Rene, 22:40: "only for remote, there are proxies that pass the
+    plans from here to there"). On main dbec2757, on [D-70] and [D-71].
+    NOTHING THAT A USER SEES MOVES; nobody calls it yet (H-2 does).
+
+    'plan/plan_data.py': 'data_of(plan)', 'plan_of(data)', 'fault_of(data)'.
+    The form: 'engine/orchestrator/plan/README.txt' section 13.
+
+    MEASURED (hwut's own tree on dbec2757 with [D-70], [D-71]: 3472 nodes,
+      7060 links, 17 exclusion sets): 1.9 MB as JSON text; written in
+      0.03 s, read in 0.14 s; nodes, links, exclusion sets and the three
+      derived tables equal; written again, the same text.
+
+    DECIDED, TO STRIKE:
+    E-100 EVERY KEY OF A NODE IS WRITTEN, also where its value is the
+          default (535 bytes a node). A node of which a key is missing is
+          refused; so a field added to 'CTask' and forgotten in the table
+          is a red page, not a plan that reads short.
+    E-101 READ BY THE CONSTRUCTORS, AND HELD TO WHAT WAS READ. A node is
+          made by 'CTask.test', 'build', 'deploy', 'frame', 'step' or
+          'phony', then given directory and rank as 'run_plan' gives them;
+          written again it must be what was read. So "a BUILD node with a
+          file", "a step with a directory" are faults -- by no table of
+          mine: by what the constructors make.
+    E-102 THE JUDGEMENT "THESE KEYS, THESE TYPES" IS ONE: 'fault_of_keys'
+          moved from 'run/host_record.py' to 'engine/protocol/data_form.py'
+          as it stood, and the record and the plan both ask it there
+          ('engine/orchestrator -> engine/protocol' is an edge of
+          'adm/LAYERING.txt'). No second copy.
+    E-103 NO NUMBER OF A FORM IN THE DATA. The form that two hwut talk in
+          has one number, 'platforms/identity.RECORD_FORM' (D-59); it is
+          raised in H-2, when a plan is first sent.
+    FOUND, NOT MENDED:
+      'CTask.command' is annotated 'str | None' and holds a TUPLE of words
+        in the run plan (34 of 34 FRAME nodes of hwut's own tree); the form
+        takes both.
+      'CTask.step' does not refuse a directory: nobody gives it one, and
+        'plan_data' holds a step to none.
+      The laws of 'CTestPlan' are 'assert's: under 'python -O' a plan that
+        breaks one is taken, read from data or made here alike.
+    REACHES: 'engine/orchestrator' (plan, run), 'engine/protocol'.
+    ID    HWUT-2516 'engine.orchestrator.plan.plan_as_data', given by
+          'hwurq.sync' on dbec2757 with [D-70], [D-71].
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

@@ -50,6 +50,7 @@ from dataclasses import dataclass
 from ...operations.report  import Comparison, Provision, TestResult
 from ...operations.result  import E_TestRunResult
 from ...operations.session import E_Goal, Outcome
+from ...protocol.data_form import fault_of_keys
 
 KIND       = "platform.record"
 SIDE_TUPLE = ("OUTPUT", "GOOD")
@@ -203,7 +204,7 @@ def fault_of(message):
             str,  else: what is wrong with it, one line.
     """
     if not isinstance(message, dict): return "it is no object"
-    fault = _fault_of_keys(message, _FORM_DB, "a record")
+    fault = fault_of_keys(message, _FORM_DB, "a record")
     if fault is not None: return fault
     if message["kind"] != KIND: return "its kind is not '%s'" % KIND
     for key in ("provision", "comparison"):
@@ -211,23 +212,6 @@ def fault_of(message):
             return "'%s': '%s' is no report of this hwut" % (key, message[key])
     return _fault_of_subjects(message) or _fault_of_list(message) \
            or _fault_of_cost(message["cost"])
-
-
-def _fault_of_keys(value_db, form_db, what):
-    """RETURN: None, where 'value_db' has the keys of 'form_db' and no other,
-    each with a value of a type that 'form_db' names; str, else: what is
-    wrong, 'what' being what 'value_db' should be."""
-    for key in sorted(value_db):
-        if key not in form_db: return "'%s' is no key of %s" % (key, what)
-    for key, type_tuple in form_db.items():
-        if key not in value_db:
-            return "%s has no '%s'" % (what, key)
-        value = value_db[key]
-        #  A bool IS AN int TO PYTHON; to a record it is not a number.
-        if not isinstance(value, type_tuple) \
-           or (isinstance(value, bool) and bool not in type_tuple):
-            return "'%s' of %s is of another type" % (key, what)
-    return None
 
 
 def _fault_of_subjects(message):
@@ -248,7 +232,7 @@ def _fault_of_list(message):
     'message' is of its form; str, else: what is wrong."""
     for finding in message["findings"]:
         if not isinstance(finding, dict): return "a finding is no object"
-        fault = _fault_of_keys(finding, _FINDING_DB, "a finding")
+        fault = fault_of_keys(finding, _FINDING_DB, "a finding")
         if fault is not None: return fault
         if finding["side"] not in SIDE_TUPLE:
             return "a finding's side is '%s'" % finding["side"]
@@ -261,7 +245,7 @@ def _fault_of_cost(cost):
     """RETURN: None, where 'cost' is None or of its form; str, else: what is
     wrong."""
     if cost is None: return None
-    fault = _fault_of_keys(cost, _COST_DB, "'cost'")
+    fault = fault_of_keys(cost, _COST_DB, "'cost'")
     if fault is not None: return fault
     if not all(isinstance(name, str) for name in cost["created"]):
         return "'created' of 'cost' holds what is no name"
