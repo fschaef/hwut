@@ -8,5 +8,5 @@ $ hwut.play test-e.sh a --plain [exit 0]
 NOT RECORDED: exit 1 where 0 is meant; a status the test means is stated: 'exit: 1', or 'exit: "any"'
 $ hwut.run --plain test-f.sh [exit 2]
 ERROR test-f.sh:2:29: TYPE: 'exit' is a status 0..255, or "any"
-DONE  test-f.sh ............................................... [REFUSED]
+NOTE: 1 test file(s), header not read (ERROR above): no test application; cases of it in 'BOOK/book.csv' untested, not booked. => set it right ('hwut.config.show <file>' reads it back)
 <hwut-end>

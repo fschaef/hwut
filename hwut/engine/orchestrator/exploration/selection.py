@@ -301,9 +301,9 @@ def _selected(query, result):
     """
     RETURN: list, the cases 'query' selects of 'result' -- none where a
             configuration that governs the directory cannot be read
-            ('result.conf_fault_tuple', ND7): every case there fails by
-            name ('orchestrate.unstood_tuple'), and none is selected to
-            run or to be listed beside it.
+            ('result.conf_fault_tuple', ND7): what 'BOOK/book.csv' holds
+            there is untested ('orchestrate.unstood_tuple'), and none is
+            selected to run or to be listed beside it.
     """
     if result.conf_fault_tuple: return []
     return list(query.get_test_cases(result.app_set))

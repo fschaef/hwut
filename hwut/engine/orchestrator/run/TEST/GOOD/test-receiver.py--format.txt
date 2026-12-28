@@ -103,6 +103,7 @@ tree-done
     not_run_n        int    (optional) how many test directories no platform took -- not run, said once in the closing numbers (intend/45 R-6)
     unrun_n          int    (optional) how many cases were NOT EXECUTED because their build or deploy broke and '--lenient' names that stage -- unbooked, among 'untested_n' (spec/50 D-9)
     aborted_n        int    (optional) the run ended at its first failure ('--abort-on-first-fail'): how many cases were stopped or never started -- unbooked, among 'untested_n' (run O-70)
+    unread_n         int    (optional) how many test files have a header that does not read -- no test application, an error of the configuration: the run ends 2; the cases that 'BOOK/book.csv' holds of them are among 'untested_n' (ruled 2026-12-28)
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 not-run

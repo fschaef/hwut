@@ -1,0 +1,66 @@
+$ hwut.report
+==============================================================================
+
+a/TEST                                                       <when>
+------------------------------------------------------------------------------
+
+ * one:
+
+        test-a1.sh x ....................................... spec [UNTESTED]
+                   y ....................................... spec [UNTESTED]
+
+ * two:
+
+        test-a2.sh ......................................... spec [UNTESTED]
+
+==============================================================================
+
+b/TEST                                                       <when>
+------------------------------------------------------------------------------
+
+ * three:
+
+        test-b1.sh .....................................................[OK]
+
+==============================================================================
+
+SUMMARY:
+
+    Fails: Untested: N: Verdict:          Directory:
+
+                   3 3    [UNTESTED] a/TEST
+                     1    [OK]     b/TEST
+
+------------------------------------------------------------------------------
+                                                                     (4 tests)
+
+==============================================================================
+HINTS
+------------------------------------------------------------------------------
+BUILD -- build or launch error
+    a/TEST
+        test-a1.sh  x   its configuration does not read
+        :           y   :
+        test-a2.sh      :
+
+==============================================================================
+
+HINT: use 'hwut.help' for explanation of subtle issues.
+
+RESULTS: 1 ok, 0 fail, 3 untested
+|        ok        |                        untested                         |
+[exit 0]
+$ hwut.report.list --fail
+[exit 3]
+$ hwut.report.list --untested
+./a/TEST/test-a1.sh x
+./a/TEST/test-a1.sh y
+./a/TEST/test-a2.sh
+[exit 0]
+$ hwut.gate
+untested  a/TEST/test-a1.sh x  spec
+untested  a/TEST/test-a1.sh y  spec
+untested  a/TEST/test-a2.sh  spec
+NO-GO: revision=fixture -- cases: 4, failed: 0, untested: 3, records not genuine: 0
+[exit 4]
+<hwut-end>

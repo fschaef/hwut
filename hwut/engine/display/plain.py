@@ -1217,7 +1217,8 @@ class CPlainFlow(CRunReportReceiver):
                           key=lambda p: (rank.get(p[1][0], -1), p[0]))]
 
     def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0,
-                     not_run_n=0, unrun_n=0, aborted_n=None, untested_n=0):
+                     not_run_n=0, unrun_n=0, aborted_n=None, untested_n=0,
+                     unread_n=0):
         """RETURN: None. The stream's own closing word, held for the
         tail; a line in the VERBOSE tier alone. 'untested_n' is what the
         run came to no result of -- the third closing number. 'skip_n',
@@ -1232,6 +1233,7 @@ class CPlainFlow(CRunReportReceiver):
         self.not_run_n = not_run_n or 0
         #  NOT EXECUTED UNDER '--lenient' (spec/50 D-9): said in a NOTE.
         self.unrun_n = unrun_n or 0
+        self.unread_n = unread_n or 0
         #  THE RUN ENDED AT ITS FIRST FAILURE (run O-70): None where it
         #  did not; else the cases stopped or never started.
         self.aborted_n = aborted_n
@@ -1695,6 +1697,11 @@ class CPlainFlow(CRunReportReceiver):
             write("NOTE: the run ended at its first failure "
                   "('--abort-on-first-fail'): %i case(s) not run, not "
                   "booked." % self.aborted_n)
+        if getattr(self, "unread_n", 0):
+            write("NOTE: %i test file(s), header not read (ERROR above): no "
+                  "test application; cases of it in 'BOOK/book.csv' "
+                  "untested, not booked. => set it right ('hwut.config.show "
+                  "<file>' reads it back)" % self.unread_n)
         said = set()
         for name, step, failure, text, log, host_f \
             in self.platform_failure_list:
@@ -1741,11 +1748,9 @@ class CPlainFlow(CRunReportReceiver):
         ok_n   = sum(1 for node_db in self.verdict_db.values()
                      for verdict in node_db.values() if verdict == "ok")
         run_n  = sum(len(node_db) for node_db in self.verdict_db.values())
-        refused_n = sum(len(pl) for pl in self.refused_db.values())
         line_list = results_line_list(
                         ok_n, run_n - ok_n, w, self.ink,
                         untested_n=self.untested_n,
-                        refused_n=refused_n,
                         not_run_n=self.not_run_n,
                         seconds=self._elapsed_seconds(),
                         total=None if self.started_at is None
@@ -2007,7 +2012,7 @@ def _toolbox_note(name, step, failure, text, host_f=False):
 
 
 def results_line_list(ok_n, fail_n, w, ink, untested_n=0,
-                      refused_n=0, seconds=None, total=None,
+                      seconds=None, total=None,
                       vocabulary=RUN_VOCABULARY, not_run_n=0,
                       always_f=False):
     """
@@ -2020,7 +2025,7 @@ def results_line_list(ok_n, fail_n, w, ink, untested_n=0,
             drawn.
 
             RESULTS: <ok> ok, <fail> fail, [<untested> untested,]
-                     [<refused> refused,] [<s.ss> [sec]]
+                     [<s.ss> [sec]]
             |    ok    |untested|   fail   |
 
     Spoken alike by every face that closes on counts: 'hwut.run' from
@@ -2041,8 +2046,8 @@ def results_line_list(ok_n, fail_n, w, ink, untested_n=0,
     of 'tree-done' say them to who asks). MEASURED before: "70 ok, 0 fail,
     512 skip" of a share that named eight pages of a directory.
 
-    'refused' stands until a file that does not read is said as untested
-    cases with their why (the cut after this one).
+    NOR FOR WHAT WAS REFUSED: a refusal is said of a file, in the flow and
+    in the closing block that names its reason; it is no result of a case.
 
     THE PREFIX IS THE ANCHOR. A test whose subject is the FLOW and not
     its arithmetic tolerates this line with one eq-pattern,
@@ -2057,7 +2062,7 @@ def results_line_list(ok_n, fail_n, w, ink, untested_n=0,
     UNACCEPTED is drawn with the failures.
     """
     run_n = ok_n + fail_n
-    if run_n == 0 and refused_n == 0 and not not_run_n \
+    if run_n == 0 and not not_run_n \
        and not untested_n and not always_f:
         return []
 
@@ -2068,7 +2073,6 @@ def results_line_list(ok_n, fail_n, w, ink, untested_n=0,
     #  NOT MEASURED ON THE REVISION ASKED (intend/53 V-16): neither ok
     #  nor fail -- a region of its own.
     if untested_n:  part_list.append("%d untested" % untested_n)
-    if refused_n:   part_list.append("%d refused" % refused_n)
     #  WHAT NO PLATFORM TOOK (intend/45 R-6): a green run that measured
     #  less says so on its last line.
     if not_run_n:   part_list.append("%d %s not run"

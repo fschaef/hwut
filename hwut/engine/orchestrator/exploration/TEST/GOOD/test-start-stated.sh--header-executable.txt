@@ -1,7 +1,4 @@
 ERROR test-h.zz:2:11: VOCABULARY: 'executable' is said in 'hwut.conf' under 'apps': a file carrying 'hwut { }' is text, read by its language's interpreter -- state 'language', or name the extension in 'language-setup'
-DONE  test-h.zz ............................................... [REFUSED]
-REFUSED -- not run
-CONFIGURATION: '@hwut' header does not read -- no test application
-=> set it right ('hwut.config.show <file>' reads it back)
-RESULTS: 0 ok, 0 fail, 1 refused
+RESULTS: 0 ok, 0 fail
+NOTE: 1 test file(s), header not read (ERROR above): no test application; cases of it in 'BOOK/book.csv' untested, not booked. => set it right ('hwut.config.show <file>' reads it back)
 <hwut-end>

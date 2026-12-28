@@ -44,6 +44,8 @@
 #         'general': the test is refused by name, '[REFUSED]', no failure
 #         is counted, exit 2. MEASURED before (main 1fe08ac7): 'spec
 #         [FAIL]', "@hwut header does not parse", '0 ok, 1 fail', exit 1.
+#         NO CASE (ruled 2026-12-28; spec/63 D-81): the fault and one NOTE
+#         after RESULTS, no '[REFUSED]', no count of it; exit 2.
 # show    'hwut.config.show' writes the region under 'caps'.
 # none    (PF-5b) the root: general timeout 1 s, 'toolbox.local' 'none'
 #         -- NO LIMIT for local: the 2 s test runs to its end, ok;
@@ -129,7 +131,7 @@ def face(root, name, *argument_list):
         line = re.sub(r"\s+\|\|\d+$", "", line)
         if name == "run" and not re.match(
                 r"(START|END |SKIP |DONE |RESULTS:|ERROR|REFUSED|"
-                r"CONFIGURATION:|=> | {8}\S)", line):
+                r"NOTE: \d+ test file|CONFIGURATION:|=> | {8}\S)", line):
             continue
         if name == "play" and not (line.startswith("===")
                                    or "timeout_sec" in line

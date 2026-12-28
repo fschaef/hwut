@@ -74,6 +74,14 @@
 #              report fails.
 #              MEASURED before (main 1fe08ac7): 'test-broken.sh' among
 #              the run's failures, RUN STATUS 1.
+#              SINCE 2026-12-28 (ruled 10:08; spec/63 D-81) A FILE WHOSE
+#              HEADER DOES NOT READ AND WHICH 'BOOK/book.csv' DOES NOT
+#              HOLD IS NO CASE: the run refuses nothing and the report
+#              fails nothing for 'test-broken.sh'; RUN STATUS 2 says the
+#              configuration. The run's failures are the report's
+#              failures again. MEASURED before (main 0c6bb8b7):
+#              'test-broken.sh' under RUN REFUSES and, 'spec [FAIL]',
+#              under REPORT FAILS.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)

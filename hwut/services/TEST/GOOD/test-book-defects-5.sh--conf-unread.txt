@@ -4,6 +4,7 @@ exit 2
 REFUSED: CONFIGURATION: a/hwut.conf:2:5: VOCABULARY: unknown key 'no_such_key'
          => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
 == hwut.report.list --fail
+== hwut.report.list --untested
 ./a/TEST/test-c.sh x
 ./a/TEST/test-c.sh y
 == hwut.play a/TEST
@@ -20,6 +21,7 @@ exit 2
 REFUSED: CONFIGURATION: a/TEST/hwut.conf:2:5: VOCABULARY: unknown key 'no_such_key'
          => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
 == hwut.report.list --fail
+== hwut.report.list --untested
 ./a/TEST/test-c.sh x
 ./a/TEST/test-c.sh y
 == hwut.play a/TEST
@@ -36,6 +38,7 @@ exit 2
 REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:6:5: VOCABULARY: 'caps' at the root of HWUT_ROOT/setup.conf: the root carries directory keys only; a test parameter belongs in 'app_defaults' (every application of the directory) or an 'apps' entry
          => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
 == hwut.report.list --fail
+== hwut.report.list --untested
 ./a/TEST/test-c.sh x
 ./a/TEST/test-c.sh y
 ./z/TEST/test-c.sh x

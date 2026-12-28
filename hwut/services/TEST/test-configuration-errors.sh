@@ -10,6 +10,7 @@
 #         header-new    { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-abort  { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-reports { requirements: ["services.report.unstood_one_law"] }
+#         conf-reports  { requirements: ["services.report.unstood_one_law"] }
 #     }
 # }
 #
@@ -33,42 +34,48 @@
 #               REFUSED, exit 2. MEASURED before: the fault three times,
 #               "RUN PLAN: 0 task(s)", exit 0. ('hwut.run' refused it
 #               before, by the reading of the revision; unchanged.)
-# header-known  the header of test-a1.sh does not parse, THE BOOK KNOWS
-#               THE TEST (08:00: "a spec broken means, that a test app is
-#               never accomplished, never built, not existing." "error of
-#               configuration. if test existed before => all test runs
-#               missing error."). The test is REFUSED by name -- no
-#               failure --, what the book holds of it is said missing
-#               ('no-app [FAIL]', "in book, no such test"), THE RUN GOES
-#               ON (08:04) and ends with the configuration's exit, 2.
-#               This takes back display D-63 / services E-181.
-#               MEASURED before: 'spec [FAIL]', "@hwut header does not
-#               parse" under HINTS, '3 ok, 1 fail', exit 1.
-# header-new    the same of a test the book does not know: "if not only
-#               configuration error" -- refused by name, every case
-#               green, '4 ok, 0 fail, 1 refused', exit 2.
-#               MEASURED before: 'spec [FAIL]', '4 ok, 1 fail', exit 1.
-# header-abort  'header-known' under '--abort-on-first-fail' (08:04:
-#               "except for may be given a '--pedantic' or '--fail-early'
-#               option"): the error is known before anything runs, and
-#               the run ends on it before anything does -- no case
-#               starts, exit 2. MEASURED before: the option did not see
-#               it; every other case ran, exit 1.
-# header-reports  THE REPORTS ASK THE RUN'S FUNCTION, WITHOUT A SWITCH (spec/63
-#               D-71, 2026-12-27; Frank-Rene, 21:53: "see whether similar
-#               or same code is implemented twice! Why do they not rely
-#               on the same mechanism?"). The tree of 'header-known' read
-#               by 'hwut.report --fail', 'hwut.report.list --fail' and
-#               'hwut.gate': the header 'spec', AND what the book holds
-#               of the test said missing ('no-app', "in book, no such
-#               test") as the run says it; the list names the file once;
-#               the gate counts one case.
-#               MEASURED before (main dbec2757): the reports said 'spec'
-#               alone ('missing_f', "one fault, one failure"), the run
-#               'no-app' beside it.
-#               WHAT STILL DIFFERS, AND IS NOT BUILT (spec/63 o-22): the
-#               run REFUSES the header and counts no failure for it; the
-#               reports count 'spec [FAIL]'.
+# A RESULT IS OK, FAIL OR UNTESTED (ruled 2026-12-28, 10:01; spec/63 D-81):
+# what 'BOOK/book.csv' holds under a file that does not read is UNTESTED,
+# with the why (10:08: "So UNTESTED, if a book entry already exists. if
+# not, play and accept cannot operate.").
+#
+# header-known  the header of test-a1.sh does not parse, 'BOOK/book.csv'
+#               HOLDS ITS CASES x and y. The fault with file and line; x
+#               and y UNTESTED -- '2 ok, 0 fail, 2 untested', nothing
+#               failed, nothing booked, the directory '[OK] 1/1' --, one
+#               NOTE after RESULTS; THE RUN GOES ON (2026-12-27, 08:04) and
+#               ends with the configuration's exit, 2.
+#               MEASURED before (main 0c6bb8b7): 'DONE test-a1.sh
+#               [REFUSED]', 'SKIP test-a1.sh no-app [FAIL]', the directory
+#               '[FAIL] 1/2', the block 'REFUSED -- not run', '2 ok, 1
+#               fail, 1 refused', exit 2.
+# header-new    the same of a test that 'BOOK/book.csv' does not hold: NO
+#               CASE -- the fault, the NOTE, every case green, '4 ok, 0
+#               fail', exit 2.
+#               MEASURED before: '[REFUSED]', '4 ok, 0 fail, 1 refused',
+#               exit 2.
+# header-abort  'header-known' under '--abort-on-first-fail' (2026-12-27,
+#               08:04): the error is known before anything runs, and the
+#               run ends on it before anything does -- no case starts,
+#               all four untested, exit 2.
+#               MEASURED before: '0 ok, 1 fail, 2 untested, 1 refused'.
+# header-reports  THE REPORTS ASK THE RUN'S FUNCTION, WITHOUT A SWITCH
+#               (spec/63 D-71, 2026-12-27, 21:53: "see whether similar or
+#               same code is implemented twice!"). The tree of
+#               'header-known' read by 'hwut.report', 'hwut.report.list'
+#               and 'hwut.gate': x and y 'spec [UNTESTED]', the why under
+#               HINTS and on the gate's line; '--fail' names none of them,
+#               '--untested' both; the gate: no-go, 'untested: 2', exit 4.
+#               MEASURED before (main 0c6bb8b7): 'spec [FAIL]' and 'no-app
+#               [FAIL]', '2 ok, 2 fail'; the gate 'failed: 1', exit 1.
+# conf-reports  the tree of 'conf' read by the same three (14:07: "a case
+#               with a verdict on R whose file does not read now is
+#               'UNTESTED' with the why"): the three cases that 'a/TEST/
+#               BOOK/book.csv' holds are 'spec [UNTESTED]', "its
+#               configuration does not read"; 'b/TEST' as it is booked;
+#               the gate: no-go, 'untested: 3', exit 4.
+#               MEASURED before: 'spec [FAIL]' three times, '1 ok, 3
+#               fail'; the gate 'failed: 3', exit 1.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -115,6 +122,13 @@ break_header() {        # <file>: its list of choices loses the ']'
     sed -i 's/choices: \["x", "y"\]/choices: ["x", "y"/' "$1"
 }
 
+reports() {             # what the three reports say of the tree as it stands
+    ran "hwut.report"                 python3 -m hwut.services.report
+    ran "hwut.report.list --fail"     python3 -m hwut.services.lib.report.list --fail
+    ran "hwut.report.list --untested" python3 -m hwut.services.lib.report.list --untested
+    ran "hwut.gate"                   python3 -m hwut.services.gate
+}
+
 case "$1" in
     conf)
         printf 'hwut {\n    nonsense_key: 5\n' > a/TEST/hwut.conf
@@ -137,8 +151,9 @@ case "$1" in
         ran "hwut.run --abort-on-first-fail" $RUN --abort-on-first-fail ;;
     header-reports)
         break_header a/TEST/test-a1.sh
-        ran "hwut.report --fail"      python3 -m hwut.services.report --fail
-        ran "hwut.report.list --fail" python3 -m hwut.services.lib.report.list --fail
-        ran "hwut.gate"               python3 -m hwut.services.gate ;;
+        reports ;;
+    conf-reports)
+        printf 'hwut {\n    nonsense_key: 5\n' > a/TEST/hwut.conf
+        reports ;;
 esac
 echo "<hwut-end>"

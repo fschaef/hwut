@@ -1,37 +1,17 @@
 $ hwut.run --abort-on-first-fail
 DIR  a/TEST                                                                   
 ERROR test-a1.sh:2:44: SYNTAX: unterminated list: ']' missing before '}'
-DONE  test-a1.sh .............................................. [REFUSED]
-SKIP  test-a1.sh .......................................... no-app [FAIL]
 NOTE: '--abort-on-first-fail': 'test-a1.sh' in 'a/TEST' does not read -- the run ends here; nothing else was running.
 
 ==============================================================================
-DIRECTORIES                                             0 ok, 1 fail, <t>
+DIRECTORIES                                             0 ok, 0 fail, <t>
 ------------------------------------------------------------------------------
-   a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/1
-
-==============================================================================
-HINTS
-------------------------------------------------------------------------------
-BOOK -- book and tree disagree
-    a/TEST
-        test-a1.sh   in book, no such test
-
-HINT: use 'hwut.help' for explanation of subtle issues.
-
-==============================================================================
-REFUSED -- not run
-------------------------------------------------------------------------------
-CONFIGURATION: '@hwut' header does not read -- no test application
-=> set it right ('hwut.config.show <file>' reads it back)
-    a/TEST
-        test-a1.sh
-
-HINT: use 'hwut.help' for explanation of subtle issues.
+   a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
 ==============================================================================
 
-RESULTS: 0 ok, 1 fail, 2 untested, 1 refused, <t> [sec], <t> [sec] total
-|                     untested                     |          fail           |
+RESULTS: 0 ok, 0 fail, 4 untested, <t> [sec], <t> [sec] total
+|                                  untested                                  |
 NOTE: the run ended at its first failure ('--abort-on-first-fail'): 2 case(s) not run, not booked.
+NOTE: 1 test file(s), header not read (ERROR above): no test application; cases of it in 'BOOK/book.csv' untested, not booked. => set it right ('hwut.config.show <file>' reads it back)
 [exit 2]
 <hwut-end>

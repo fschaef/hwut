@@ -23,5 +23,5 @@
     (no line)
 --- 0 ok, 0 fail, 0 untested, always_f=True
     RESULTS: 0 ok, 0 fail
---- it takes a number for: ok_n, fail_n, untested_n, refused_n, not_run_n
+--- it takes a number for: ok_n, fail_n, untested_n, not_run_n
 <hwut-end>

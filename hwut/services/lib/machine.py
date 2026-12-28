@@ -213,6 +213,10 @@ class RunCollector:
                 case.update(failure_field_db(event.get("report")
                                              or event.get("verdict")))
                 if event.get("detail"): case["detail"] = event["detail"]
+            elif event.get("skipped") and event.get("report"):
+                #  UNTESTED, AND WHY: the token of what did not provide
+                #  for the case or does not read (2026-12-28).
+                case.update(failure_field_db(event["report"]))
             self.case_list.append(case)
         elif kind == "file-ended":
             self._file_db.setdefault((event["directory"], event["task"]),
@@ -233,7 +237,8 @@ class RunCollector:
         elif kind == "tree-done":
             self.tree = {key: event.get(key) for key in
                          ("good", "fail_n", "untested_n", "skip_n",
-                          "not_run_n", "unrun_n", "aborted_n")}
+                          "not_run_n", "unrun_n", "aborted_n",
+                          "unread_n")}
 
     def document(self, exit_code, revision_name=None, root="."):
         """RETURN: dict, the run as the contract's structure. A plain
@@ -269,4 +274,6 @@ class RunCollector:
             #  THE RUN'S OWN NUMBER, the one its closing line says (R5: the
             #  structure carries what the text carries). A case that never
             #  began has no row in 'case_list' and is untested all the same.
-            "untested_n": int(self.tree.get("untested_n") or 0)})
+            "untested_n": int(self.tree.get("untested_n") or 0),
+            #  TEST FILES WHOSE HEADER DOES NOT READ: the NOTE's number.
+            "unread_n":   int(self.tree.get("unread_n") or 0)})

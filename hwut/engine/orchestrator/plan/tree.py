@@ -219,8 +219,8 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
         #  names, finder.py) stand in the block.
         if result.conf_fault_tuple:
             #  A CONFIGURATION THAT CANNOT BE READ GOVERNS HERE (ND7,
-            #  services E-190): nothing runs; every case fails by name
-            #  ('orchestrate.unstood_tuple').
+            #  services E-190): nothing runs; what 'BOOK/book.csv' holds
+            #  of the directory is untested ('orchestrate.unstood_tuple').
             plan, _, _ = determine(result.app_set, task_list,
                                    admit=lambda *_: "conf")
             report_list, refused_list = [], []

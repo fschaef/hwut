@@ -42,6 +42,9 @@
 #                 name, and what the book holds of it missing: '0 ok, 1
 #                 fail, 1 refused'. MEASURED before (main 1fe08ac7): '0
 #                 ok, 1 fail'.
+#                 UNTESTED (ruled 2026-12-28; spec/63 D-81): what
+#                 'BOOK/book.csv' holds of the page is without a result,
+#                 '0 ok, 0 fail, 1 untested'.
 # maths-units     D-92: the maths keep the unit -- 'hypot', 'sqrt', 'pow',
 #                 'floor', 'ceil', 'trunc', 'fabs', 'fmod', 'copysign' --
 #                 or compare in one ('isclose', 'atan2'), or take an angle

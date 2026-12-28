@@ -1,19 +1,14 @@
 == the header no longer parses
-DONE  test-h.sh ............................................... [REFUSED]
-SKIP  test-h.sh ........................................... no-app [FAIL]
-   TEST . . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/1
-BOOK -- book and tree disagree
-        test-h.sh   in book, no such test
-CONFIGURATION: '@hwut' header does not read -- no test application
-RESULTS: 0 ok, 1 fail, 1 refused, <t> [sec], <t> [sec] total
-== hwut.report --fail
-        test-h.sh .............................................. spec [FAIL]
-                  ............................................ no-app [FAIL]
-         2           2    [FAIL]   TEST
-        test-h.sh   in book, no such test
-RESULTS: 0 ok, 2 fail
+RESULTS: 0 ok, 0 fail, 1 untested, <t> [sec], <t> [sec] total
+NOTE: 1 test file(s), header not read (ERROR above): no test application; cases of it in 'BOOK/book.csv' untested, not booked. => set it right ('hwut.config.show <file>' reads it back)
+== hwut.report
+        test-h.sh x ........................................ spec [UNTESTED]
+                   1 1    [UNTESTED] TEST
+        test-h.sh  x   @hwut header does not parse
+RESULTS: 0 ok, 0 fail, 1 untested
 == hwut.report.list --fail
-./test-h.sh
+== hwut.report.list --untested
+./test-h.sh x
 == mended
 END   :          x ................................................. [OK]
 RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total

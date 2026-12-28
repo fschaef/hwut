@@ -20,12 +20,19 @@ does in the run; a case with a GOOD file the book has never seen fails
 'hwut.sanitize'.
 
 WHAT THE RUN FAILS WITHOUT BOOKING IT IS ASKED OF THE TREE (E-128):
-every failure 'hwut.run' counts appears here too. A header that does
-not parse, a test or choice the book records and the directory no
-longer declares ('orchestrate.unstood_tuple', the run's own function),
-a case whose dependencies cannot be met ('misdep'), and one under a cap
-nothing can enforce here ('uncapped', E-159) are FAILs in
-every format, in the run's words -- whatever the wish, as in the run.
+every failure 'hwut.run' counts appears here too. A test or choice the
+book records and the directory no longer declares
+('orchestrate.unstood_tuple', the run's own function), a case whose
+dependencies cannot be met ('misdep'), and one under a cap nothing can
+enforce here ('uncapped', E-159) are FAILs in every format, in the run's
+words -- whatever the wish, as in the run.
+
+WHAT STANDS UNDER A FILE THAT DOES NOT READ IS UNTESTED (2026-12-28): the
+cases that 'BOOK/book.csv' holds of a test whose '@hwut' header does not
+parse, or of a directory whose 'hwut.conf' does not read, are
+'[UNTESTED]', the why before the badge ('spec') and under HINTS. Nothing
+failed; nothing is booked. JUnit and TAP know no third word: there such a
+case is not ok, its why as the type.
 
 FORMATS ('--format'):
 
@@ -86,10 +93,11 @@ from ..engine.bookkeeper.api import (E_TestVerdict,
 from ..engine.orchestrator.exploration.task_list import (SelectionError,
                                                           CTestTaskListAll)
 from ..engine.orchestrator.exploration import selection
-from ..engine.orchestrator.run.orchestrate import (unstood_tuple,
+from ..engine.orchestrator.run.orchestrate import (asked_unstood,
                                                     roster_gone_tuple,
                                                     GONE_NODE_NAME)
 from ..engine.orchestrator.plan.confinement import uncapped_of
+from ..engine.protocol.failure_class import untested_f
 from   hwut.auxiliary import revision
 from .lib.labels import view_at
 from .lib.labels._file import LabelFileError
@@ -407,6 +415,97 @@ def _tallied(entry_stream, fail_box):
         yield entry
 
 
+def _judged(case, whole, result, bookkeeper):
+    """
+    RETURN: (E_TestVerdict or None, str), the verdict and the report of the
+            row of 'case' -- a case that the wish selected in the directory
+            at 'whole', explored as 'result': what the book holds of it,
+            unless the run would not have dispatched it ('misdep', no GOOD
+            file, 'uncapped' -- a failure, in the run's word); '[UNTESTED]'
+            where the book knows the case and holds no verdict of it on the
+            revision asked (V-16); 'not-in-book' where it never saw it.
+            None for the verdict where nothing of that holds and the book
+            says none.
+    """
+    test   = case.source_file
+    #  THROUGH THE DOOR, SHAPE-BLIND: 'result()' and 'stain()'
+    #  answer the two questions a row asks; how the book files
+    #  them is the bookkeeper's, and may change under this face
+    #  without it noticing.
+    run    = bookkeeper.result(test, case.choice) or {}
+    report = run.get("report", "")
+    #  THE SHAPE, HERE AND NOT IN THE RUN (E-31): this face
+    #  reads whole files, with no producer to starve and no
+    #  early-abort economy to keep. Asked only of a difference
+    #  the run already found, and only of 'stdout' -- the one
+    #  subject every test has.
+    if report == "not-equivalent-with-nominal":
+        report = bookkeeper.shape_of(test, case.choice, "stdout")
+    verdict = run.get("verdict")
+    #  A CASE WHOSE DEPENDENCIES CANNOT BE MET is never dispatched:
+    #  the run FAILS it by name ('misdep', P-6) and books nothing,
+    #  so the book still holds whatever an earlier run said. The
+    #  report says what the run says (E-128).
+    if getattr(case, "misdep_f", False):
+        verdict, report = E_TestVerdict.FAIL, "misdep"
+    #  NO GOOD FILE: never accepted, not run -- and a FAILURE, in
+    #  the run as here (display D-32), whatever the book holds.
+    elif not nominal_stands_f(whole, test, case.choice):
+        verdict, report = E_TestVerdict.FAIL, "no-good-file"
+    #  A CAP NOBODY CAN WATCH HERE: the run fails the case, not
+    #  run, and books nothing (services E-159); the report asks
+    #  the run's own gate, now, on this machine -- after the
+    #  nominal, in the order the gate asks ('plan/tree.admit_of').
+    elif uncapped_of(result.app_set, test, case.choice):
+        verdict, report = E_TestVerdict.FAIL, "uncapped"
+    #  A GOOD FILE STANDS AND THE BOOK NEVER SAW THE CASE: a
+    #  NOMINAL failure by its name, 'not in book' (D-37) -- not
+    #  a wordless '[FAIL]'.
+    #  KNOWN, AND NOT MEASURED ON THE REVISION ASKED (intend/53
+    #  V-16): '[UNTESTED]' -- never a failure.
+    elif verdict is None \
+         and bookkeeper.registered_f(test, case.choice):
+        verdict, report = E_TestVerdict.UNTESTED, \
+            "not measured on %s" % bookkeeper.record_place().name
+    elif verdict is None \
+         and bookkeeper.stain(test, case.choice) is None:
+        verdict, report = E_TestVerdict.FAIL, "not-in-book"
+    return verdict, report
+
+
+def _unstood_rows_into(row_list, wish, whole, result, directory):
+    """
+    RETURN: None. Into 'row_list', the rows of the directory 'directory'
+            (at 'whole', explored as 'result'), went one row for every case
+            that is DECIDED BEFORE ANYTHING RUNS, as 'wish' asks for it
+            ('orchestrate.asked_unstood'): a test or choice that the book
+            records and the directory no longer declares -- a failure --,
+            and what the book holds under a header or a configuration that
+            does not read -- UNTESTED, its token the why (ruled 2026-12-28).
+            The run never books either, so the report asks the run's own
+            function (E-128).
+    """
+    app_db = {app.source_file: app for app in result.app_set}
+    for name, verdict in asked_unstood(wish, whole, result.app_set,
+                                       tuple(result.fault_list),
+                                       result.conf_fault_tuple):
+        test, _, choice = name.partition(" ")
+        #  A CHOICE THAT VANISHED stands with its test's other rows,
+        #  under the test's title; anything else closes the block.
+        at = max((i + 1 for i, row in enumerate(row_list)
+                  if row.source_file == test), default=len(row_list))
+        row_list.insert(at, CRow(
+            directory   = directory,
+            source_file = test,
+            choice      = choice or None,
+            verdict     = E_TestVerdict.UNTESTED if untested_f(verdict)
+                          else E_TestVerdict.FAIL,
+            report      = verdict,
+            when        = "",
+            stain       = None,
+            title       = getattr(app_db.get(test), "title", "") or ""))
+
+
 def entry_stream_of(root, wish, silent_db=None, reach=None):
     """
     YIELD: [0] str            one directory, relative to 'root', walk
@@ -452,48 +551,7 @@ def entry_stream_of(root, wish, silent_db=None, reach=None):
         row_list   = []
         for case in (entry.case for entry in selected_list):
             test   = case.source_file
-            #  THROUGH THE DOOR, SHAPE-BLIND: 'result()' and 'stain()'
-            #  answer the two questions a row asks; how the book files
-            #  them is the bookkeeper's, and may change under this face
-            #  without it noticing.
-            run    = bookkeeper.result(test, case.choice) or {}
-            report = run.get("report", "")
-            #  THE SHAPE, HERE AND NOT IN THE RUN (E-31): this face
-            #  reads whole files, with no producer to starve and no
-            #  early-abort economy to keep. Asked only of a difference
-            #  the run already found, and only of 'stdout' -- the one
-            #  subject every test has.
-            if report == "not-equivalent-with-nominal":
-                report = bookkeeper.shape_of(test, case.choice, "stdout")
-            verdict = run.get("verdict")
-            #  A CASE WHOSE DEPENDENCIES CANNOT BE MET is never dispatched:
-            #  the run FAILS it by name ('misdep', P-6) and books nothing,
-            #  so the book still holds whatever an earlier run said. The
-            #  report says what the run says (E-128).
-            if getattr(case, "misdep_f", False):
-                verdict, report = E_TestVerdict.FAIL, "misdep"
-            #  NO GOOD FILE: never accepted, not run -- and a FAILURE, in
-            #  the run as here (display D-32), whatever the book holds.
-            elif not nominal_stands_f(whole, test, case.choice):
-                verdict, report = E_TestVerdict.FAIL, "no-good-file"
-            #  A CAP NOBODY CAN WATCH HERE: the run fails the case, not
-            #  run, and books nothing (services E-159); the report asks
-            #  the run's own gate, now, on this machine -- after the
-            #  nominal, in the order the gate asks ('plan/tree.admit_of').
-            elif uncapped_of(result.app_set, test, case.choice):
-                verdict, report = E_TestVerdict.FAIL, "uncapped"
-            #  A GOOD FILE STANDS AND THE BOOK NEVER SAW THE CASE: a
-            #  NOMINAL failure by its name, 'not in book' (D-37) -- not
-            #  a wordless '[FAIL]'.
-            #  KNOWN, AND NOT MEASURED ON THE REVISION ASKED (intend/53
-            #  V-16): '[UNTESTED]' -- never a failure.
-            elif verdict is None \
-                 and bookkeeper.registered_f(test, case.choice):
-                verdict, report = E_TestVerdict.UNTESTED, \
-                    "not measured on %s" % bookkeeper.record_place().name
-            elif verdict is None \
-                 and bookkeeper.stain(test, case.choice) is None:
-                verdict, report = E_TestVerdict.FAIL, "not-in-book"
+            verdict, report = _judged(case, whole, result, bookkeeper)
             row_list.append(CRow(
                 directory   = directory,
                 source_file = case.source_file,
@@ -518,28 +576,7 @@ def entry_stream_of(root, wish, silent_db=None, reach=None):
                     stain       = None,
                     title       = getattr(app_db.get(case.source_file),
                                           "title", "") or ""))
-        #  WHAT THE RUN FAILS BEFORE ANYTHING RUNS (E-128): a header
-        #  that does not parse, a test or choice the book records and
-        #  the directory no longer declares. The run counts each as a
-        #  failing case and never books it, so the report asks the
-        #  run's own function -- whatever the wish, as the run does.
-        for name, verdict in unstood_tuple(whole, result.app_set,
-                                           tuple(result.fault_list),
-                                           result.conf_fault_tuple):
-            test, _, choice = name.partition(" ")
-            #  A CHOICE THAT VANISHED stands with its test's other rows,
-            #  under the test's title; anything else closes the block.
-            at = max((i + 1 for i, row in enumerate(row_list)
-                      if row.source_file == test), default=len(row_list))
-            row_list.insert(at, CRow(
-                directory   = directory,
-                source_file = test,
-                choice      = choice or None,
-                verdict     = E_TestVerdict.FAIL,
-                report      = verdict,
-                when        = "",
-                stain       = None,
-                title       = getattr(app_db.get(test), "title", "") or ""))
+        _unstood_rows_into(row_list, wish, whole, result, directory)
         #  ONE ORDER ON EVERY PAGE (2026-10-19): by test, then choice --
         #  the selection's own order, the book's discrepancies in it,
         #  whatever the wish left out.
@@ -609,7 +646,10 @@ def hint_token_of(row):
     """
     if row.stain_repeat_n is not None:        return "unstable"
     if row.verdict is E_TestVerdict.ASPIRANT: return "unaccepted"
-    if _untested_f(row.verdict): return None
+    #  UNTESTED HAS A WHY where the files or the host are the reason
+    #  (ruled 2026-12-28); "not measured on the revision" (V-16) has none.
+    if _untested_f(row.verdict):
+        return row.report if untested_f(row.report) else None
     if row.verdict is None:                   return None
     return row.report
 

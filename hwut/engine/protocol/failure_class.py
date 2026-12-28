@@ -28,10 +28,16 @@ class E_FailureClass(Enum):
 
         TEST           yes: a verdict. Booked '[FAIL]'; the run ends 1.
         PROVISION      no: the host did not provide -- its toolbox, a
-                       tool, room on its disk. The case is skipped, NOT
+                       tool, room on its disk. The case is UNTESTED, NOT
                        booked, one NOTE says who owes what; the run ends 4.
         CONFIGURATION  no: the files contradict each other or themselves,
-                       or do not read. REFUSED; the run ends 2.
+                       or do not read. What the book holds under such a
+                       file is UNTESTED, not booked; the run ends 2.
+
+    THE CLASS IS THE WHY, NOT THE RESULT (ruled 2026-12-28, Frank-Rene: "OK,
+    and FAIL are a result and UNTESTED documents the absence of a result.
+    That is the space of results. Anything else, we report along the axis
+    of 'why'."). The result follows from it: 'untested_f'.
 
     A category ('display/failure.py E_FailureCategory') says WHERE the
     fault lies, for a reader; the class says WHO ANSWERS for it, for the
@@ -77,6 +83,18 @@ def class_of(token):
     """
     if not token or token == "ok": return None
     return NOT_THE_TESTS_DB.get(token, E_FailureClass.TEST)
+
+
+def untested_f(token):
+    """
+    RETURN: bool, True where the wire token 'token' names NO RESULT: what it
+            says is the host's (PROVISION) or the files' (CONFIGURATION),
+            and the case is UNTESTED -- never a failure, never booked.
+            False for every other token -- a failure of the test -- and
+            where it names none.
+    """
+    return class_of(token) in (E_FailureClass.PROVISION,
+                               E_FailureClass.CONFIGURATION)
 
 
 def token_set_of(failure_class):

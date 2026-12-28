@@ -133,24 +133,24 @@ def line_tuple_of(root, wish, warning_list=None, ground=None):
 
     found = selection.of_tree(root, wish, view_at(root))
     warning_list.extend(found.warning_tuple)
-    #  WHAT THE RUN FAILS BEFORE ANYTHING RUNS (services E-128, E-171): a
-    #  test the book records and the directory no longer declares, a
-    #  header that does not parse. The run counts each as a failing case
-    #  whatever the wish, and 'hwut.report' reports it; so this list
-    #  names it too, after its directory's selected cases. MEASURED
+    #  WHAT IS DECIDED BEFORE ANYTHING RUNS (services E-128, E-171): a
+    #  test that the book records and the directory no longer declares
+    #  -- a failure, whatever the wish --, and what the book holds under a
+    #  header or a configuration that does not read -- untested (ruled
+    #  2026-12-28). 'hwut.report' reports each; so this list names it
+    #  too, after its directory's selected cases. MEASURED
     #  before: 'hwut.run' and 'hwut.report --fail' counted
     #  'test-sanitize-relations.py', 'hwut.report.list --fail' did not.
-    from ....engine.orchestrator.run.orchestrate import unstood_tuple
+    from ....engine.orchestrator.run.orchestrate import asked_unstood
     def unstood_line_list(where):
-        """RETURN: list[str], the wishlist lines of the cases the
-                   directory 'where' fails before anything runs, each
-                   once: a test whose header does not parse and which the
-                   book knows is unstood twice over, broken and vanished
-                   (intend/80 o-9), and still one line of a wishlist."""
+        """RETURN: list[str], the wishlist lines of the cases of the
+                   directory 'where' that are decided before anything
+                   runs, as the wish asks for them ('asked_unstood'), each
+                   once."""
         result = found.result_db.get(where)
         if result is None: return []
         line_db = {}
-        for name, _ in unstood_tuple(os.path.join(root, where),
+        for name, _ in asked_unstood(wish, os.path.join(root, where),
                                      result.app_set,
                                      tuple(result.fault_list),
                                      result.conf_fault_tuple):

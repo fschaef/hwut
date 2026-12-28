@@ -8,10 +8,8 @@ RUN FAILS {
     test-new.sh
 }
 RUN REFUSES {
-    test-broken.sh
 }
 REPORT FAILS {
-    test-broken.sh
     test-ch.sh two
     test-dep.sh
     test-diff.sh
@@ -20,7 +18,6 @@ REPORT FAILS {
 }
 the run's failures and refusals are the report's failures: yes
 PAGE {
-            test-broken.sh ................................. spec [FAIL]
                        two ............................ no-choice [FAIL]
             test-dep.sh .................................. no-dep [FAIL]
             test-diff.sh .........................................[FAIL]

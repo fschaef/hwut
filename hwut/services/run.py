@@ -339,9 +339,10 @@ class Tally:
     #  never EMPTY -- 'nothing answered the wish' and 'what answered it
     #  may not run' are different news.
     refused_n:   int = 0
-    #  OF THOSE, AN ERROR OF THE CONFIGURATION (intend/80 o-9, ruled
-    #  2026-12-27): a test whose header does not parse. The run went on
-    #  and ends REFUSED all the same.
+    #  AN ERROR OF THE CONFIGURATION (intend/80 o-9, ruled 2026-12-27): a
+    #  refusal that says so, and a test file whose header does not read
+    #  ('tree-done', 'unread_n'). The run went on and ends REFUSED all the
+    #  same.
     configuration_n: int = 0
     #  A PLATFORM FAILED AND ITS CASES WERE SKIPPED (spec/50 D-9): the run
     #  is INCOMPLETE whatever else passed.
@@ -618,7 +619,10 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None):
                  refused_n   = len(summary.refused_db),
                  configuration_n = sum(
                      1 for text in summary.refused_db.values()
-                     if configuration_refusal_f(text)),
+                     if configuration_refusal_f(text))
+                     + sum(item.get("unread_n") or 0 for item in event_list
+                           if isinstance(item, dict)
+                           and item.get("kind") == "tree-done"),
                  incomplete_f = any(
                      (item.get("kind") == "platform-failed"
                       and item.get("step") != "shutdown"

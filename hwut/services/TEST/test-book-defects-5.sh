@@ -38,6 +38,15 @@
 #                 'no-app [FAIL]'; '1 fail, 1 refused'. MEASURED before
 #                 (main 1fe08ac7): the run said 'spec [FAIL]', "@hwut
 #                 header does not parse", '0 ok, 1 fail'.
+#                 A RESULT IS OK, FAIL OR UNTESTED (ruled 2026-12-28, 10:08:
+#                 "So UNTESTED, if a book entry already exists."; spec/63
+#                 D-81): what 'BOOK/book.csv' holds of the file is
+#                 UNTESTED -- '0 ok, 0 fail, 1 untested' in the run, 'spec
+#                 [UNTESTED]' in the report; nothing failed, '--fail' names
+#                 nothing, '--untested' the case. MEASURED before (main
+#                 0c6bb8b7): '[REFUSED]' and 'no-app [FAIL]', '0 ok, 1 fail,
+#                 1 refused'; the report 'spec [FAIL]' and 'no-app [FAIL]',
+#                 '0 ok, 2 fail'.
 #                 THE REPORTS ASK THE SAME FUNCTION WITHOUT A SWITCH (spec/63
 #                 D-71, 2026-12-27; Frank-Rene, 21:53: "Why do they not
 #                 rely on the same mechanism?"): 'hwut.report' says the
@@ -127,6 +136,10 @@
 #                 'hwut.accept' say what they said. MEASURED before (main
 #                 1fe08ac7): the ERROR line, 'spec [FAIL]' for each case
 #                 under the file, the sibling's cases '[OK]', exit 1.
+#                 THE REPORTS SAY 'UNTESTED' (ruled 2026-12-28; spec/63
+#                 D-81): 'hwut.report.list --fail' names no case under the
+#                 file, '--untested' every one that 'BOOK/book.csv' holds.
+#                 MEASURED before (main 0c6bb8b7): '--fail' named them.
 # unit-algebra    ND12, E-191 (ruled 2026-10-25, (a)): a unit-less number in
 #                 a law fails where it meets a quantity ('t > 0' over
 #                 -5 degC: "write its unit"); an absolute temperature in
@@ -206,11 +219,13 @@ case "$1" in
         "$BIN/hwut.accept" --whole > /dev/null 2>&1
         sed -i 's/choices: \["x"\]/choices: ["x"/' test-h.sh
         echo "== the header no longer parses"
-        "$BIN/hwut.run" --plain 2>&1 | grep -E "FAIL\]|REFUSED\]|header|BOOK|no such|^RESULTS" | shown
-        echo "== hwut.report --fail"
-        "$BIN/hwut.report" --fail 2>&1 | grep -E "FAIL\]|no such|^RESULTS"
+        "$BIN/hwut.run" --plain 2>&1 | grep -E "FAIL\]|REFUSED\]|UNTESTED\]|header|BOOK|no such|^RESULTS" | shown
+        echo "== hwut.report"
+        "$BIN/hwut.report" 2>&1 | grep -E "FAIL\]|UNTESTED\]|header|no such|^RESULTS"
         echo "== hwut.report.list --fail"
         "$BIN/hwut.report.list" --fail
+        echo "== hwut.report.list --untested"
+        "$BIN/hwut.report.list" --untested
         echo "== mended"
         sed -i 's/\["x" }/["x"] }/' test-h.sh
         "$BIN/hwut.run" --plain 2>&1 | grep -E "^END|^RESULTS" | shown ;;
@@ -398,6 +413,7 @@ PY
             grep -E "^ERROR|^REFUSED|^ {9}(CONFIGURATION:|=> )|FAIL\]|^END|configuration does not read|^RESULTS" o.txt \
                 | grep -v "^ *[|+']" | shown
             echo "== hwut.report.list --fail"; "$BIN/hwut.report.list" --fail
+            echo "== hwut.report.list --untested"; "$BIN/hwut.report.list" --untested
             echo "== hwut.play a/TEST"
             ( cd a/TEST && "$BIN/hwut.play" test-c.sh x --plain 2>&1 \
                   | grep -E "^FAULT|^nothing|^RECORDED" | shown

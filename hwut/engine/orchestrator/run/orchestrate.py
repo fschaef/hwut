@@ -35,7 +35,8 @@ import re
 from dataclasses import dataclass, replace
 from datetime    import datetime, timezone
 
-from ...bookkeeper.api       import Bookkeeper, DirectoryBusy, standing_book_path
+from ...bookkeeper.api       import (Bookkeeper, DirectoryBusy,
+                                     file_row_split, standing_book_path)
 from ....auxiliary.directory_mutex import busy_text
 from ....auxiliary.command import system_variant
 from .                       import directory_script
@@ -86,7 +87,8 @@ from ..scheduler.workflow          import CWorkflowScheduler
 from .strategy                     import E_RunStrategy
 from ...bookkeeper.traces import duration_db_of
 from ...protocol.vocabulary        import event
-from ...protocol.failure_class     import E_FailureClass, token_set_of
+from ...protocol.failure_class     import (E_FailureClass, token_set_of,
+                                           untested_f)
 
 
 #  E_TaskState x kind -> the verdict word (O-3). ENDED_BAD names the
@@ -146,8 +148,11 @@ PROVISION_SET = {
 #  never booked (intend/80 o-9, ruled 2026-12-27): the run ends 2.
 #      conf-broken   a 'hwut.conf' or 'HWUT_ROOT/setup.conf' does not read:
 #                    REFUSED before anything runs ('conf_unread_tuple')
-#      spec-broken   a test's own header does not parse: that test is
-#                    refused by name, the run goes on
+#      spec-broken   a test's own header does not parse: the file is no
+#                    test application, the run goes on
+#  WHAT THE BOOK HOLDS UNDER SUCH A FILE IS UNTESTED (ruled 2026-12-28,
+#  10:08: "So UNTESTED, if a book entry already exists. if not, play and
+#  accept cannot operate."): 'unstood_tuple'.
 #  WHICH TOKENS THESE ARE, the table of the classes says
 #  ('protocol/failure_class.py', spec/63 D-69); the two names are for what
 #  this module does with each.
@@ -233,6 +238,8 @@ class CDirectoryWork:
         #  set by the tree scheduler: the run ended at its first failure
         self.abort_f       = False
         self.configuration_tuple = ()   # tests whose header does not parse
+        self.unread_tuple        = ()   # (case, token): the book's, under
+                                        # a file that does not read
         #  set by the tree scheduler: what the reports of other hosts say,
         #  by case (a CReportFold); None: the run reads no reports
         self.fold          = None
@@ -281,6 +288,8 @@ class CDirectoryWork:
         """
         self.emit    = emit
         self.begun_f = True
+        self.configuration_tuple = broken_app_tuple(self.entry.app_set,
+                                                    self.entry.fault_tuple)
         unstood = self._entry_said(emit)
         self.before_tuple = self._before_of(unstood)
         self._refused_said(emit)
@@ -308,7 +317,10 @@ class CDirectoryWork:
         unstood, aside = selected_unstood(self.root, entry)
         #  ANOTHER TEST'S ORPHAN IN A RUN THAT DID NOT SELECT IT (B-28):
         #  said, not counted -- it fails where its test is selected.
-        for name, _verdict in aside:
+        for name, verdict in aside:
+            #  A CASE UNDER A FILE THAT DOES NOT READ, NOT ASKED FOR: no
+            #  result and no word -- the file's fault stands above.
+            if untested_f(verdict): continue
             emit("warning", text="NOTE  %s: %s in the book, no such %s "
                  "-- not selected here; it fails where its test runs"
                  % (directory, name,
@@ -324,8 +336,10 @@ class CDirectoryWork:
             #  NOT EMPTY WHERE THE BOOK ANSWERS: a test or choice the book
             #  records and the tree no longer declares is a case of the
             #  selection -- it fails, and is shown (2026-10-19, "the
-            #  selection is not empty, but fail is true").
-            if str(report) == EMPTY_SELECTION_STR and unstood: continue
+            #  selection is not empty, but fail is true"). NOR SAID EMPTY
+            #  WHERE A FILE DOES NOT READ: its fault stands above.
+            if str(report) == EMPTY_SELECTION_STR \
+               and (unstood or self.configuration_tuple): continue
             emit("report", directory=directory, text=str(report))
         return unstood
 
@@ -336,13 +350,15 @@ class CDirectoryWork:
         GOOD is unaccepted, [4] name -> reason of those whose toolbox lacks
         a tool.
 
-        A TEST WHOSE HEADER DOES NOT PARSE IS NO CASE (intend/80 o-9, ruled
-        2026-12-27): it is taken out of 'unstood' into
-        'self.configuration_tuple' -- refused, not failed."""
+        WHAT THE BOOK HOLDS UNDER A FILE THAT DOES NOT READ IS UNTESTED
+        (ruled 2026-12-28): it is taken out of 'unstood' into
+        'self.unread_tuple' -- no failure, nothing booked. The files
+        themselves stand in 'self.configuration_tuple' ('begin'): an error
+        of the configuration each, whatever the book holds of them."""
         entry = self.entry
-        self.configuration_tuple = tuple(
-            name for name, verdict in unstood if verdict == SPEC_BROKEN)
-        unstood = tuple(pair for pair in unstood if pair[1] != SPEC_BROKEN)
+        self.unread_tuple = tuple(pair for pair in unstood
+                                  if untested_f(pair[1]))
+        unstood = tuple(pair for pair in unstood if not untested_f(pair[1]))
         #  NOT RUN, AND SAID SO (E-41): exploration's refusals, one
         #  event each, collected by the display into the closing REFUSED
         #  block. None is a node of the plan and none is counted.
@@ -375,12 +391,10 @@ class CDirectoryWork:
             if name in no_good_tuple or name in unaccepted_tuple \
                or name in uncapped_db or name in absent_db: continue
             emit("refused", directory=directory, task=name, text=reason)
-        #  AN ERROR OF THE CONFIGURATION, NOT A FAILURE OF A TEST: refused
-        #  by name, the ERROR above says file and line, the run goes on
-        #  and ends 2 ('services/run.py exit_code_of').
-        for name in self.configuration_tuple:
-            emit("refused", directory=directory, task=name,
-                 text=SPEC_UNREAD_REASON)
+        #  A TEST WHOSE HEADER DOES NOT READ IS NOT SAID HERE: the ERROR
+        #  above says file and line, what the book holds of it is untested
+        #  ('_terminal_said'), the run goes on and ends 2 ('tree-done',
+        #  'unread_n').
         #  SILENT, NOT REFUSED (X-SILENT): a candidate carrying no
         #  'hwut { }' and named under no 'apps'. Ordinary -- a helper,
         #  a log -- so it is no fault and no refusal; the display says
@@ -414,6 +428,12 @@ class CDirectoryWork:
         for name, verdict in unstood:
             emit("run-ended", directory=directory, task=name,
                  task_kind="TEST", good=False, verdict=verdict)
+        #  UNDER A FILE THAT DOES NOT READ: NO RESULT (ruled 2026-12-28).
+        #  Never begun, so no line of the flow; the count is the run's.
+        for name, verdict in self.unread_tuple:
+            emit("run-ended", directory=directory, task=name,
+                 task_kind="TEST", good=False, verdict="skipped",
+                 report=verdict, skipped=True)
         for name in no_good_tuple:
             emit("run-ended", directory=directory, task=name,
                  task_kind="TEST", good=False, verdict="no-good-file")
@@ -743,7 +763,13 @@ class CDirectoryWork:
             = self.before_tuple
         fail_db = {name: state.name for name, state
                    in sorted(self.state_db.items())}
-        good_f  = not fail_db and not self.entry.fault_tuple \
+        #  A FILE THAT DOES NOT READ FAILS NOTHING (ruled 2026-12-28:
+        #  "nothing failed"): its fault is the configuration's, and the
+        #  run ends 2 by it. Any other fault stands in the directory.
+        fault_f = any(getattr(fault, "file", None)
+                      not in self.configuration_tuple
+                      for fault in self.entry.fault_tuple)
+        good_f  = not fail_db and not fault_f \
                   and not unstood and not no_good_tuple and not uncapped_db \
                   and not unaccepted_tuple
         emit("dir-done", directory=directory, good=good_f,
@@ -955,7 +981,9 @@ class CLocalPart:
                 sum(done.fail_n for done in done_list),
                 self.unrun_n() + provision_n
                 + sum(gone[1] for gone in self.broken_db.values())
-                + self.abort_db["skip_n"])
+                + self.abort_db["skip_n"]
+                + sum(len(unit.unread_tuple)
+                      for unit in self.unit_db.values()))
 
     def unrun_n(self):
         """RETURN: int, the cases that a lenient stage left not executed."""
@@ -963,12 +991,15 @@ class CLocalPart:
 
     def extra_db(self):
         """RETURN: dict, what this host adds to the counts of 'tree-done'
-        beside failed and skipped: 'aborted_n', 'unrun_n' -- each absent
-        where there is nothing to say."""
+        beside failed and untested: 'aborted_n', 'unrun_n', 'unread_n' --
+        each absent where there is nothing to say."""
         extra = {}
         if self.abort_db["by"] is not None:
             extra["aborted_n"] = self.abort_db["skip_n"]
         if self.unrun_n(): extra["unrun_n"] = self.unrun_n()
+        unread_n = sum(len(unit.configuration_tuple)
+                       for unit in self.unit_db.values())
+        if unread_n: extra["unread_n"] = unread_n
         return extra
 
     def _stood(self):
@@ -1422,7 +1453,9 @@ def _announced(tree_plan, emit):
                         + list(tree_plan.gone_tuple),
          task_n=sum(len(entry.plan)
                     + len(no_good_file_tuple(entry.refused_tuple))
-                    + len(selected_unstood(tree_plan.root, entry)[0])
+                    + sum(1 for _, token
+                          in selected_unstood(tree_plan.root, entry)[0]
+                          if not untested_f(token))
                     for entry in tree_plan)
                 + len(tree_plan.gone_tuple))
     for fault in tree_plan.fault_tuple:
@@ -1621,45 +1654,96 @@ def unaccepted_tuple_of(refused_tuple):
                  if reason == UNACCEPTED_REASON)
 
 
+def book_case_tuple(directory):
+    """
+    RETURN: tuple[str], the name of every case THE BOOK HOLDS of the
+            directory -- 'test-a.sh x', 'test-b.sh' --, by test, then
+            choice. The rows of a case's extra files (run O-64) are no
+            cases. Empty where no book stands or it cannot be read: A BOOK
+            THAT CANNOT BE READ SAYS NOTHING.
+    """
+    try:
+        book = Bookkeeper(directory)
+        return tuple(test if choice is None else "%s %s" % (test, choice)
+                     for test in book.tests()
+                     for choice in book.choices(test)
+                     if choice is None or file_row_split(choice) is None)
+    except (OSError, ValueError):
+        return ()
+
+
 def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
     """
-    RETURN: tuple[(str, str)], one (case name, verdict) for every case a
-            directory FAILS BEFORE ANYTHING RUNS -- where a configuration
-            that governs it cannot be read ('conf_fault_tuple', ND7),
-            every case it declares ('conf-broken'); the files exploration
-            could not read ('spec-broken'); then, where the configuration
-            reads, the book's tests and choices the directory no longer
-            declares ('test-vanished', 'test-choice-vanished').
+    RETURN: tuple[(str, str)], one (case name, token) for every case of a
+            directory THAT IS DECIDED BEFORE ANYTHING RUNS, by test, then
+            choice:
 
-    A TEST WHOSE HEADER DOES NOT PARSE DOES NOT EXIST (intend/80 o-9,
-    ruled 2026-12-27, 08:00: "if test existed before => all test runs
-    missing error"): it is no member of the app set, so what the book
-    holds of it is said vanished beside its 'spec-broken' -- FOR EVERY
-    CALLER (spec/63 D-71; display D-63 / services E-181, "one fault, one
-    failure", is taken back).
+            UNDER A FILE OF THE USER'S THAT DOES NOT READ, what THE BOOK
+            HOLDS -- UNTESTED, with the token as its why:
+              'conf-broken'   a configuration that governs the directory
+                              ('conf_fault_tuple', ND7): every case that
+                              the book holds of the directory
+              'spec-broken'   a test whose header does not parse: every
+                              case that the book holds of that file
+            WHERE THE CONFIGURATION READS, what the book holds and the
+            directory no longer declares -- A FAILURE:
+              'test-vanished', 'test-choice-vanished'
 
-    ONE LAW, TWO READERS (services E-128): 'hwut.report' reports what the
-    run says. Neither is in the book as a verdict of its own -- the run
-    never dispatches them -- so both ask this function, and the tree,
-    directly.
+    WHICH OF THE TWO A TOKEN IS, the table of the classes says
+    ('protocol/failure_class.py untested_f'): this function judges, the
+    table names the result.
+
+    A RESULT IS OK, FAIL OR UNTESTED (ruled 2026-12-28, Frank-Rene, 10:01:
+    "UNTESTED documents the absence of a result"; 10:08, of a header that
+    does not read: "So UNTESTED, if a book entry already exists. if not,
+    play and accept cannot operate."). NOTHING IS BOOKED BY IT: untested is
+    the absence of a verdict, judged from the tree as it stands. It takes
+    back intend/80 o-9 as built ("if test existed before => all test runs
+    missing error": 'no-app [FAIL]' beside a refusal, spec/63 E-85).
+
+    A FILE THAT DOES NOT READ AND OF WHICH THE BOOK HOLDS NOTHING IS NO
+    CASE: nothing stands here for it, its fault says the file.
+
+    ONE LAW, EVERY READER (services E-128; spec/63 D-71): the run, the
+    reports and through them the gate ask this function, and the tree,
+    directly. The run never reaches the first branch -- it refuses a
+    configuration that does not read before anything runs
+    ('conf_unread_tuple') --; the reports do, and say what the book holds.
     """
-    broken_tuple = broken_app_tuple(app_set, fault_tuple)
     if conf_fault_tuple:
-        #  A CONFIGURATION THAT CANNOT BE READ (ND7, services E-190): what
-        #  it governs cannot be run as written -- every declared case
-        #  fails by name. The book is not judged against a declaration
-        #  read under a configuration that does not read.
-        later = tuple((name if choice is None else "%s %s" % (name, choice),
-                       CONF_BROKEN)
-                      for name, app in sorted(app_set.app_db.items())
-                      for choice in app.choice_db)
-    else:
-        later = vanished_tuple(directory, app_set)
+        #  THE BOOK, NOT THE DECLARATION: what a directory declares under a
+        #  configuration that does not read is not known.
+        return tuple((name, CONF_BROKEN)
+                     for name in book_case_tuple(directory))
+    broken_set = set(broken_app_tuple(app_set, fault_tuple))
+    unread = tuple((name, SPEC_BROKEN) for name in book_case_tuple(directory)
+                   if name.partition(" ")[0] in broken_set) \
+             if broken_set else ()
+    #  A FILE THAT DOES NOT READ IS NOT GONE: it is no application of the
+    #  app set, and the book's rows of it are not said vanished.
+    later = tuple(pair for pair in vanished_tuple(directory, app_set)
+                  if pair[0].partition(" ")[0] not in broken_set)
     #  ONE ORDER ON EVERY PAGE (2026-10-19, "order must be the same"):
     #  by test, then choice -- the order the report and HINTS stand in.
-    return tuple(sorted(
-        tuple((name, SPEC_BROKEN) for name in broken_tuple) + later,
-        key=lambda pair: tuple(pair[0].partition(" ")[::2])))
+    return tuple(sorted(unread + later,
+                        key=lambda pair: tuple(pair[0].partition(" ")[::2])))
+
+
+def asked_unstood(wish, directory, app_set, fault_tuple, conf_fault_tuple=()):
+    """
+    RETURN: tuple[(str, str)], what 'unstood_tuple' says of the directory,
+            AS A REPORT IS ASKED FOR IT by 'wish': a case without a result
+            is left out where the wish asks for verdicts and not for the
+            untested ('--fail', '--pass', '--unaccepted' without
+            '--untested') -- A CASE THAT WAS NOT ASKED FOR IS NO RESULT
+            (ruled 2026-12-28). A failure stands whatever the wish
+            (services E-128).
+    """
+    unstood = unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple)
+    if wish.untested_f or not (wish.fail_f or wish.pass_f
+                               or wish.unaccepted_f):
+        return unstood
+    return tuple(pair for pair in unstood if not untested_f(pair[1]))
 
 
 def file_verdict_tuple(record):
@@ -1682,11 +1766,13 @@ def file_verdict_tuple(record):
 def selected_unstood(root, entry):
     """
     RETURN: (tuple, tuple), the directory's unstood cases ('unstood_tuple')
-            split in two -- [0] those of a test the run selected, every
-            broken header or configuration, or all where the run selected
-            every test the directory declares, or none: they fail,
-            counted; [1] the book's orphans of a test it did not select:
-            said as a NOTE, not counted (B-28).
+            split in two -- [0] those of a test the run selected, or all
+            where the run selected every test the directory declares, or
+            none: counted, failed or untested as their token says; [1]
+            those of a test it did not select: not counted -- the book's
+            orphans said as a NOTE (B-28), a case under a file that does
+            not read not at all: A CASE THAT WAS NOT ASKED FOR IS NO RESULT
+            (ruled 2026-12-28).
     """
     unstood = unstood_tuple(os.path.normpath(os.path.join(root,
                                                           entry.directory)),
@@ -1700,12 +1786,9 @@ def selected_unstood(root, entry):
                  for name, _ in entry.refused_tuple}
     if not selected or declared <= selected:
         return unstood, ()
-    #  ONLY THE BOOK'S ORPHANS are set aside: a header or a configuration
-    #  that does not read fails whatever the selection.
     def aside_f(pair):
-        """RETURN: bool, 'pair' is an orphan of a test not selected."""
-        return pair[1] in ("test-vanished", "test-choice-vanished") \
-               and pair[0].partition(" ")[0] not in selected
+        """RETURN: bool, 'pair' is of a test not selected."""
+        return pair[0].partition(" ")[0] not in selected
     return tuple(p for p in unstood if not aside_f(p)), \
            tuple(p for p in unstood if aside_f(p))
 
@@ -2069,13 +2152,6 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
                         for entry in tree_plan for node in entry.plan
                         if node.kind is E_TaskKind.TEST)))
 
-
-
-#  WHY A TEST WHOSE HEADER DOES NOT PARSE IS REFUSED: the heading of its
-#  entry in the closing REFUSED block; the remedy on the line below.
-SPEC_UNREAD_REASON = "%s '@hwut' header does not read -- no test " \
-                     "application => set it right ('hwut.config.show " \
-                     "<file>' reads it back)" % CONFIGURATION_OPENER
 
 
 #  WHAT STANDS UNDER THE FAULTS OF A CONFIGURATION THAT DOES NOT READ.

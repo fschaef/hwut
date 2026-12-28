@@ -79,7 +79,7 @@ class Shown(CRunReportReceiver):
               % (when, directory, task, good, verdict, cause, report,
                  detail, book, deviates))
 
-    def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0,
+    def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0, unread_n=0,
                      not_run_n=0, unrun_n=0, aborted_n=None, untested_n=0):
         """RETURN: None."""
         print("    tree-done when=%s good=%s fail_n=%d"

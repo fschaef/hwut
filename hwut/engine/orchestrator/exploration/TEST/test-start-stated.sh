@@ -37,6 +37,10 @@
 # refused'; a 'hwut.conf' ('apps-plain') refuses the run before anything
 # runs. MEASURED before (main 1fe08ac7): 'spec [FAIL]', '0 ok, 1 fail';
 # for 'apps-plain' the ERROR line and '0 ok, 0 fail'.
+# A FILE THAT IS NO TEST APPLICATION IS NO CASE (ruled 2026-12-28; spec/63
+# D-81): the fault, one NOTE with the remedy, '0 ok, 0 fail' -- no
+# '[REFUSED]' row, no count of it. MEASURED before (main 0c6bb8b7):
+# '[REFUSED]', the block 'REFUSED -- not run', '0 ok, 0 fail, 1 refused'.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../../.." && pwd)
@@ -66,7 +70,7 @@ bare() {                # name: a file without a header
 
 run() {
     $RUN --plain --jobs=1 --deterministic 2>&1 \
-      | grep -E "^(ERROR|END |SKIP |DONE |RESULTS|REFUSED|CONFIGURATION:|=> | {9}(CONFIGURATION:|=> ))" \
+      | grep -E "^(ERROR|END |SKIP |DONE |RESULTS|REFUSED|NOTE: [0-9]+ test file|CONFIGURATION:|=> | {9}(CONFIGURATION:|=> ))" \
       | sed -E 's/, [0-9.]+ \[sec\].*$//; s/ +\|\|[0-9]+$//'
 }
 

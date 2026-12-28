@@ -34,6 +34,9 @@
 #                 D-68), here, in 'blank-name' and in 'exit-status': the
 #                 run refuses the test by name, '[REFUSED]', and ends 2.
 #                 MEASURED before (main 1fe08ac7): 'spec [FAIL]', exit 1.
+#                 NO '[REFUSED]' ROW ANY MORE (ruled 2026-12-28; spec/63
+#                 D-81): the file is no case -- the fault, one NOTE after
+#                 RESULTS, exit 2.
 # output-missing  B-35: a file of 'output' the test did not write is
 #                 named. MEASURED before: "the run did not complete".
 # signal          B-24: a death by signal is named, in the call's line

@@ -1,7 +1,7 @@
 == hwut.run
 ERROR test-typo.sh:4:32: REFUSED: constraint 'globb(name, "x")': only call
-DONE  test-typo.sh ............................................ [REFUSED] 
 ERROR test-typo.sh:4:32: REFUSED: constraint 'globb(name, "x")': only call
+NOTE: 1 test file(s), header not read (ERROR above): no test application; 
 STATUS: 2
 == hwut.play test-typo.sh
 FAULT: test-typo.sh:4:32: REFUSED: constraint 'globb(name, "x")': only cal

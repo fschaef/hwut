@@ -81,7 +81,11 @@ KIND_DB = {
                                                      #  fail', run O-70):
                                                      #  cases stopped or
                                                      #  never started
-                                                     "aborted_n": int}),
+                                                     "aborted_n": int,
+                                                     #  test files whose
+                                                     #  header does not
+                                                     #  read (2026-12-28)
+                                                     "unread_n": int}),
     #  A BUBBLE NOT RUN HERE (spec/42 section 6, rulings 13, 21): no
     #  platform both specified and required ('available'), or the one
     #  that is cannot be reached ('reachable'). Nothing of it is counted.
@@ -182,6 +186,11 @@ _FIELD_TEXT_DB = {
     "aborted_n":      "the run ended at its first failure ('--abort-on-"
                       "first-fail'): how many cases were stopped or never "
                       "started -- unbooked, among 'untested_n' (run O-70)",
+    "unread_n":       "how many test files have a header that does not "
+                      "read -- no test application, an error of the "
+                      "configuration: the run ends 2; the cases that "
+                      "'BOOK/book.csv' holds of them are among "
+                      "'untested_n' (ruled 2026-12-28)",
     "not_run_n":      "how many test directories no platform took -- "
                       "not run, said once in the closing numbers "
                       "(intend/45 R-6)",

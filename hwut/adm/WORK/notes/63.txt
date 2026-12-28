@@ -1341,3 +1341,48 @@ FOUND     THE RUN'S STRUCTURE HAD NO PAGE FOR ITS COUNTS: 'case_n',
           no nominal. That is how text "2 skip" and structure '"skip_n": 0'
           lived side by side. A count that two faces say is shown by ONE
           page that prints both.
+
+==============================================================================
+D-81 (R-2)  A FILE THAT DOES NOT READ: WHAT THE BOOK HOLDS UNDER IT IS
+      UNTESTED  (2026-12-28; spec/63 D-81, E-144 to E-156)
+==============================================================================
+on main 0c6bb8b7, on D-80. No new requirement; the statements of
+'services.report.unstood_one_law' (HWUT-2515) and
+'services.run.header_unread_is_configuration' rewritten.
+moved     'engine/protocol/failure_class.py': 'untested_f' -- the classes
+            'provision' and 'configuration' are the why of NO RESULT.
+          'engine/orchestrator/run/orchestrate.py': 'book_case_tuple';
+            'unstood_tuple' names the book's cases under a file that does
+            not read; 'asked_unstood' (the reports' wish);
+            'selected_unstood' sets every case of a test not selected
+            aside; 'CDirectoryWork': 'unread_tuple', no 'refused' for a
+            header, 'run-ended' with 'skipped' and the token, the
+            directory good despite such a fault; 'CLocalPart': the third
+            number, 'unread_n' in 'extra_db'. 'SPEC_UNREAD_REASON' gone.
+          'engine/protocol/vocabulary.py', 'receiver.py': 'unread_n' of
+            'tree-done'.
+          'engine/display/plain.py': the NOTE after RESULTS;
+            'results_line_list' takes no 'refused_n'.
+          'services/run.py': 'Tally.configuration_n' reads 'unread_n'.
+          'services/report.py': the rows UNTESTED by the token;
+            'hint_token_of' gives an untested row its why; '_judged',
+            '_unstood_rows_into' split out of 'entry_stream_of' (14 -> 12).
+          'services/gate.py': the why on the line of an untested case.
+          'services/lib/report/list.py': 'asked_unstood'.
+          'services/lib/machine.py': the why of an untested case;
+            'unread_n'.
+LEARNT    A TOKEN HAS A CLASS, AND THE CLASS HAS A RESULT. Once
+          'failure_class.untested_f' said which tokens are no result, the
+          run, the report, the list and the gate needed no rule of their
+          own: each asks the one function for (case, token) and the table
+          for what the token is. Before, 'spec-broken' was a failure in
+          the report and a refusal in the run because each face decided
+          for itself what the token meant.
+LEARNT    A COUNT THAT LEAVES ONE FACE CHANGES AN EXIT IN ANOTHER: the gate
+          ended 1 over 'spec [FAIL]' and ends 4 over 'spec [UNTESTED]' --
+          by its own law, untouched. Measure every face's exit on the one
+          tree before saying "no exit moves".
+LEARNT    WHAT STOPS BEING A CASE STOPS BLOCKING: a new test file whose
+          header does not read was 'spec [FAIL]' in the report and so
+          NO-GO at the gate; as "no case" it is nothing there. Said in
+          the spec (E-153), not decided away.

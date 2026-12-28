@@ -3,5 +3,5 @@ FAULT: test-p.sh:2:61: TYPE: 'eq_pattern' "(" is no regular expression: missing 
 NOT PLAYED: test-p.sh -- it cannot be read
 $ hwut.run --plain [exit 2]
 ERROR test-p.sh:2:61: TYPE: 'eq_pattern' "(" is no regular expression: missing ) at position 1
-DONE  test-p.sh ............................................... [REFUSED]
+NOTE: 1 test file(s), header not read (ERROR above): no test application; cases of it in 'BOOK/book.csv' untested, not booked. => set it right ('hwut.config.show <file>' reads it back)
 <hwut-end>

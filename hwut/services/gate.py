@@ -134,12 +134,17 @@ def _record_item_list(directory, revision_name):
 
 
 def _case_item(row, kind):
-    """RETURN: dict, one case blocking the release: where it is, and --
-    for a failure -- why, in the words of the one table (D-34)."""
+    """RETURN: dict, one case blocking the release: where it is, and why,
+    in the words of the one table (D-34) -- for a failure, and for an
+    untested case whose why is the files' or the host's (ruled 2026-12-28:
+    the why is said beside the result). A case that is only not measured
+    on the revision (V-16) has no why."""
     item = {"kind": kind, "directory": row.directory,
             "file": row.source_file, "choice": row.choice}
-    if kind == FAIL:
-        field_db = machine.failure_field_db(_report._token_of(row))
+    token = _report._token_of(row) if kind == FAIL \
+            else _report.hint_token_of(row)
+    if token is not None:
+        field_db = machine.failure_field_db(token)
         item.update(reason=field_db["reason"],
                     category=field_db["category"], text=field_db["text"])
     return item

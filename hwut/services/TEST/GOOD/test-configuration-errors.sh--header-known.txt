@@ -1,8 +1,6 @@
 $ hwut.run
 DIR  a/TEST                                                                   
 ERROR test-a1.sh:2:44: SYNTAX: unterminated list: ']' missing before '}'
-DONE  test-a1.sh .............................................. [REFUSED]
-SKIP  test-a1.sh .......................................... no-app [FAIL]
 START test-a2.sh
 END   test-a2.sh ................................................... [OK]
 DIR  b/TEST                                                                   
@@ -10,32 +8,14 @@ START test-b1.sh
 END   test-b1.sh ................................................... [OK]
 
 ==============================================================================
-DIRECTORIES                                             2 ok, 1 fail, <t>
+DIRECTORIES                                             2 ok, 0 fail, <t>
 ------------------------------------------------------------------------------
-   +--- a/TEST . . . . . . . . . . . . . . . . . . . . . .     [FAIL]      1/2
+   +--- a/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
    '--- b/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
-
-==============================================================================
-HINTS
-------------------------------------------------------------------------------
-BOOK -- book and tree disagree
-    a/TEST
-        test-a1.sh   in book, no such test
-
-HINT: use 'hwut.help' for explanation of subtle issues.
-
-==============================================================================
-REFUSED -- not run
-------------------------------------------------------------------------------
-CONFIGURATION: '@hwut' header does not read -- no test application
-=> set it right ('hwut.config.show <file>' reads it back)
-    a/TEST
-        test-a1.sh
-
-HINT: use 'hwut.help' for explanation of subtle issues.
 ==============================================================================
 
-RESULTS: 2 ok, 1 fail, 1 refused, <t> [sec], <t> [sec] total
-|                        ok                        |          fail           |
+RESULTS: 2 ok, 0 fail, 2 untested, <t> [sec], <t> [sec] total
+|                  ok                  |              untested               |
+NOTE: 1 test file(s), header not read (ERROR above): no test application; cases of it in 'BOOK/book.csv' untested, not booked. => set it right ('hwut.config.show <file>' reads it back)
 [exit 2]
 <hwut-end>

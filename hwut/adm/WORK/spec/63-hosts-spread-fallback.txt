@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 47  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
+VERSION: 48  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,11 @@ VERSION: 47  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 48: R-2 of the same order, a file that does not read, as
+         it is built ([D-81]). E-144 to E-156, each read out of a ruling
+         that stands and to strike. RULED since: H-4 is (b), the
+         bookkeeper's lines as they come; o-24 is (a) (the coordinator's
+         note of 14:45). Neither is built here.
          Version 47: R-1 of "a result is OK, FAIL or UNTESTED", the count
          line, as it is built ([D-80]). E-135 to E-143. The rulings of
          2026-12-28 on what was o-22 and o-23 are played back there; R-2
@@ -1797,11 +1802,11 @@ THE COUNT      ONE SET OF 27 CASES, THREE NUMBERS. MEASURED with a build broken 
   counts a further output file as a case. A reader of RESULTS cannot tell. o-16
 ______________________________________________________________________________
 
-OPEN: o-23 (at the end, under [D-71]): what the reports say of a
-      configuration that does not read. NOT RULED, NOT BUILT.
-      o-22 IS RULED (2026-12-28, 07:20, Frank-Rene): "(a), the reports say
-      what the run says. Build it as a cut of its own on your stack, after
-      H-2b." NOT BUILT YET.
+OPEN: nothing of o-22 and o-23 (at the end, under [D-71]). BOTH ARE RULED
+      OTHERWISE THAN ANY BRANCH THAT STOOD THERE (2026-12-28, 10:01, 10:08:
+      a result is ok, fail or untested, everything else is the why) AND
+      BUILT: [D-80], [D-81]. The ruling of 07:20 on o-22 ("(a), the reports
+      say what the run says") was built as [D-76] and is not in main.
       [D-64], [D-66] to [D-72] are built (at the end).
 D-61 and D-62 are built. [D-63] D-62 IS A BUNDLE OF ITS OWN, on the bundle of
 S-5b1 and S-5b2: "stands" (Frank-Rene, 16:38).
@@ -3134,7 +3139,150 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     ID    HWUT-2520 'engine.display.results_ok_fail_untested', given by
           'hwurq.sync' on 0c6bb8b7.
 
+  [D-81] A FILE THAT DOES NOT READ: WHAT 'BOOK/book.csv' HOLDS UNDER IT IS
+    UNTESTED -- R-2: BUILT 2026-12-28. On main 0c6bb8b7, on [D-80]. The
+    same order.
+
+    THE RULING (Frank-Rene, 2026-12-28). 10:08, of a test whose header does
+    not read: "the header very well belongs to the test file, but the code
+    section is part of the configuration and thus part of the tooling, I
+    would say. So UNTESTED, if a book entry already exists. if not, play
+    and accept cannot operate." 14:07: "F-1 is ruled (a): a case with a
+    verdict on R whose file does not read now is 'UNTESTED' with the why.
+    It follows from 'judged from the tree as it stands' (09:38)." 14:42,
+    through the coordinator: where an answer follows from a ruling that
+    stands, take it, write "read out of" beside it, and build.
+
+    MEASURED (the tree of 'test-configuration-errors.sh': 'a/TEST' with
+    'test-a1.sh' x, y and 'test-a2.sh', 'b/TEST' with 'test-b1.sh', four
+    cases green in the book):
+
+      THE HEADER OF 'test-a1.sh' BROKEN     0c6bb8b7              now
+      hwut.run     the flow       DONE test-a1.sh [REFUSED]       --
+                                  SKIP test-a1.sh no-app [FAIL]   --
+                   DIRECTORIES    a/TEST  [FAIL]  1/2             [OK]  1/1
+                   the blocks     HINTS 'BOOK', 'REFUSED --       --
+                                  not run'
+                   RESULTS        2 ok, 1 fail, 1 refused         2 ok, 0 fail,
+                                                                  2 untested
+                   after it       --                              one NOTE
+                   exit           2                               2
+      hwut.report  the rows       test-a1.sh  spec [FAIL]         x  spec [UNTESTED]
+                                              no-app [FAIL]       y  spec [UNTESTED]
+                   RESULTS        2 ok, 2 fail                    2 ok, 0 fail,
+                                                                  2 untested
+      hwut.report.list --fail     ./a/TEST/test-a1.sh             nothing, exit 3
+                       --untested nothing                         x and y
+      hwut.gate    the lines      fail  .../test-a1.sh  spec      untested ... x  spec
+                                  fail  .../test-a1.sh  no-app    untested ... y  spec
+                   the count      cases: 4, failed: 1             cases: 4, failed: 0,
+                                                                  untested: 2
+                   exit           1                               4
+      THE SAME OF A FILE THAT THE BOOK DOES NOT HOLD ('test-new.sh')
+      hwut.run                    [REFUSED]; 4 ok, 0 fail,        4 ok, 0 fail; the
+                                  1 refused; exit 2               NOTE; exit 2
+      hwut.report, hwut.gate      spec [FAIL]; NO-GO, exit 1      no row; GO, exit 0
+      'a/TEST/hwut.conf' DOES NOT READ
+      hwut.run                    REFUSED whole, exit 2           the same
+      hwut.report                 three rows 'spec [FAIL]';       three rows 'spec
+                                  1 ok, 3 fail                    [UNTESTED]'; 1 ok,
+                                                                  0 fail, 3 untested
+      hwut.gate                   failed: 3; exit 1               untested: 3; exit 4
+
+    THE NOTE:  NOTE: 1 test file(s), header not read (ERROR above): no test
+               application; cases of it in 'BOOK/book.csv' untested, not
+               booked. => set it right ('hwut.config.show <file>' reads it
+               back)
+
+    HOW: ONE JUDGEMENT, 'orchestrate.unstood_tuple'. It answers (case,
+    token) as before; under a file that does not read it now names THE
+    CASES THAT THE BOOK HOLDS ('book_case_tuple'), with 'spec-broken' or
+    'conf-broken'. WHETHER A TOKEN IS A FAILURE OR NO RESULT THE TABLE OF
+    THE CLASSES SAYS ('protocol/failure_class.py untested_f': the classes
+    'provision' and 'configuration' are the why of an untested case). The
+    run, the report, the list and through the report the gate ask the one
+    function; no caller has a switch.
+
+    DECIDED, EACH READ OUT OF A RULING THAT STANDS -- TO STRIKE:
+    E-144 F-1 BY ITS SENTENCE. The letter of 14:07 was (a), which in the
+          question was "the book's verdict on R stands"; the sentence is
+          the question's (b). Built: the sentence.
+    E-145 (F-2) NO ROW IN THE FLOW FOR AN UNTESTED CASE THAT NEVER BEGAN;
+          ONE NOTE AFTER RESULTS SAYS THE WHY. Read out of run O-43
+          (2026-12-08: "no line -- the NOTE counts it"): so a toolbox's,
+          '--lenient''s and '--abort-on-first-fail''s untested cases are
+          said. The exact reason is the ERROR line where the file stands.
+          The cases go out as 'run-ended' with 'skipped' and the token, as a
+          tool that is not provided before the plan has it; the run's
+          structure ('--format json') lists them, verdict "untested", with
+          the token's words.
+    E-146 A HEADER THAT DOES NOT READ IS NOT SAID BY 'refused' ANY MORE
+          (takes back E-84). 'tree-done' has 'unread_n', the test files
+          that are no application; the display's NOTE and the exit 2
+          ('services/run.py Tally') read it. Read out of the order, 3 and 8.
+    E-147 'refused' LEAVES THE RESULTS LINE FOR EVERY REFUSAL (the order,
+          2). What is still refused keeps its row 'DONE ... [REFUSED]' and
+          the closing block (B-17): a refusal is said of a file.
+    E-148 THE DIRECTORY DOES NOT FAIL BY SUCH A FAULT: '[OK] 1/1'. Read out
+          of the order, 4: "nothing failed". Takes back E-88 for it; any
+          other fault stands in its directory as before.
+    E-149 NOT ASKED FOR, NOT COUNTED (the order, 9). In the run: a case
+          under such a file whose test the run did not select is set
+          aside as the book's orphans are ('selected_unstood', B-28),
+          without a word. In the reports ('asked_unstood'): a wish for
+          verdicts that does not ask for the untested ('--fail') does not
+          show it.
+    E-150 THE RUN STILL REFUSES A CONFIGURATION THAT DOES NOT READ, WHOLE,
+          exit 2 (intend/80 o-9 "a", 2026-12-27, 07:35; not moved). The
+          reports and the gate say THE CASES OF THE BOOK under it
+          untested, not the cases declared: what a directory declares
+          under a configuration that does not read is not known. So the
+          branch 'conf_fault_tuple' of 'unstood_tuple' stays (E-99): the
+          reports reach it.
+    E-151 IN THE REPORTS THE WHY STANDS BEFORE THE BADGE ('spec
+          [UNTESTED]'), under HINTS, in JSON ("verdict": "untested" with
+          "reason", "category", "message") and on the gate's line. JUnit
+          and TAP know no third word: such a case is '<failure>' / 'not
+          ok' there, its why as the type -- as a case that is only not
+          measured on the revision (V-16) has been.
+    E-152 THE GATE ENDS 4 WHERE IT ENDED 1: its own law 4 (the order, 7).
+    E-153 A FILE THAT DOES NOT READ AND OF WHICH THE BOOK HOLDS NOTHING IS
+          NO CASE OF THE REPORTS, AND DOES NOT BLOCK THE GATE. It did
+          ('fail ... spec', exit 1). Read out of 10:08 ("if not, play and
+          accept cannot operate") and the order, 7 ("the gate needs no
+          new law"). THE CONSEQUENCE: 'hwut.gate' says GO on a tree whose
+          'hwut.run' ends 2. If the gate is to block there, that is a law
+          of the gate about the tree, not about a case.
+    E-154 'hwut.play' AND 'hwut.accept': NOTHING BUILT. Measured: both say
+          the FAULT of the file, do not operate on it, go on with the
+          rest, exit 1.
+    E-155 "THE SELECTION IS EMPTY" IS NOT SAID of a directory whose only
+          file does not read: its fault stands above (as before, when the
+          file counted as a failing case).
+    E-156 'report.entry_stream_of' WAS 14 (the limit is 12): split first
+          into '_judged' and '_unstood_rows_into'; then cut.
+    FOUND, NOT MENDED:
+      - the word of both tokens is 'spec' and their category "BUILD --
+        build or launch error" ('display/failure.py'): the table's.
+      - the reports say the why by its phrase ("@hwut header does not
+        parse", "its configuration does not read"), not by file and line;
+        the run says file and line.
+      - "the run ended at its first failure" is said under '--abort-on-
+        first-fail' where a header ended it and nothing failed.
+      - 'services/report.py UNSTOOD_REPORT_SET' is read by nobody.
+      - NOT MEASURED ACROSS HOSTS: a header that does not read in a
+        directory whose cases two hosts share.
+    REACHES: 'engine/protocol', 'engine/display', 'engine/orchestrator',
+          'services'.
+    ID    none new. The statements of HWUT-2515 'services.report.unstood_
+          one_law' and of 'services.run.header_unread_is_configuration'
+          are rewritten.
+
   NO LONGER OPEN
+  (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither
+   branch; [D-81]. What the book holds under a header or a configuration that
+   does not read is UNTESTED with the why, in the run, the reports and the
+   gate.)
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)
   (o-15, o-14: D-61 and D-62 above.)
   (o-13 BUILT as (a) in S-4a, in main since 2cdd8654; it stood here to be

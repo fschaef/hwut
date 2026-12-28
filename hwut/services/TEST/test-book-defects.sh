@@ -38,6 +38,10 @@
 #                  1 refused'. MEASURED before (main 1fe08ac7): 'spec
 #                  [FAIL]', "@hwut header does not parse" under HINTS,
 #                  '0 ok, 1 fail'.
+#                  NO CASE (ruled 2026-12-28; spec/63 D-81): the fault and
+#                  one NOTE after RESULTS; no '[REFUSED]', no block, the
+#                  directory '[OK] 0/0'. MEASURED before (main 0c6bb8b7):
+#                  as above.
 # table-sep        'sep=' of a table is the GOOD file's: an output that
 #                  opens '##! table' with no 'sep', or another one, is
 #                  split by the nominal's.
