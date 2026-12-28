@@ -1,0 +1,27 @@
+--- 4 ok, 0 fail, 0 untested
+    RESULTS: 4 ok, 0 fail
+    |                            ok                            |
+--- 2 ok, 1 fail, 0 untested
+    RESULTS: 2 ok, 1 fail
+    |                  ok                  |       fail        |
+--- 2 ok, 0 fail, 2 untested
+    RESULTS: 2 ok, 0 fail, 2 untested
+    |             ok              |          untested          |
+--- 0 ok, 0 fail, 3 untested
+    RESULTS: 0 ok, 0 fail, 3 untested
+    |                         untested                         |
+--- 1 ok, 1 fail, 1 untested
+    RESULTS: 1 ok, 1 fail, 1 untested
+    |         ok         |     untested     |       fail       |
+--- 1000 ok, 1 fail, 0 untested
+    RESULTS: 1000 ok, 1 fail
+    |                           ok                            ||
+--- 1000 ok, 0 fail, 1 untested
+    RESULTS: 1000 ok, 0 fail, 1 untested
+    |                           ok                            ||
+--- 0 ok, 0 fail, 0 untested
+    (no line)
+--- 0 ok, 0 fail, 0 untested, always_f=True
+    RESULTS: 0 ok, 0 fail
+--- it takes a number for: ok_n, fail_n, untested_n, refused_n, not_run_n
+<hwut-end>

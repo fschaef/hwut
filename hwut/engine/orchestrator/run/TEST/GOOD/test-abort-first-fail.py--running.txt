@@ -2,7 +2,7 @@ $ hwut.run --jobs=3 --abort-on-first-fail   [exit 1]
     END   test-a.sh .................................................... [OK]
     END   test-b.sh .................................................. [FAIL]
     END   test-c.sh .................................................. [SKIP]
-    RESULTS: 1 ok, 1 fail, 1 skip
+    RESULTS: 1 ok, 1 fail, 1 untested
     NOTE: '--abort-on-first-fail': 'test-b.sh' in 'b/TEST' failed -- the run ends here; trying to stop 1 running task(s) and their processes.
     NOTE: the run ended at its first failure ('--abort-on-first-fail'): 1 case(s) not run, not booked.
     book: test-a.sh true ok

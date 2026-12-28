@@ -24,7 +24,7 @@ $ hwut.run --toolbox local --toolbox linux   [exit 4]
     END   test-top.sh .................................................. [OK]
     END   test-d.sh .................................................... [OK]
     END   test-a.sh .................................................... [OK]
-    RESULTS: 3 ok, 0 fail, 2 skip
+    RESULTS: 3 ok, 0 fail, 2 untested
     NOTE: toolbox 'linux' NOT PROVIDED (setup): 'cage' -- 'podman build -t cage .' exited 1: no output; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
           See TMP/platform-cage.log
 SUCCESS: a platform not available refused before the run; one whose setup fails leaves its cases skipped, unbooked, the others run.

@@ -18,7 +18,7 @@ BOOK -- book and tree disagree
 HINT: use 'hwut.help' for explanation of subtle issues.
 ==============================================================================
 
-RESULTS: 0 ok, 2 fail, 1 skip, <t> [sec], <t> [sec] total
-|          skip           |                       fail                       |
+RESULTS: 0 ok, 2 fail, <t> [sec], <t> [sec] total
+|                                    fail                                    |
 NOTE: verdicts for revision=fixture
 <hwut-end>

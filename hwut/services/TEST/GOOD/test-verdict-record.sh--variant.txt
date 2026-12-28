@@ -15,8 +15,8 @@ STATUS: 0
        TEST . . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
     ==============================================================================
     
-    RESULTS: 1 ok, 0 fail, 1 skip, <s> [sec], <s> [sec] total
-    |                  ok                  |                skip                 |
+    RESULTS: 1 ok, 0 fail, <s> [sec], <s> [sec] total
+    |                                     ok                                     |
     stderr: NOTE: no section applied for variant(s) OPT.O3
     stderr: NOTE: verdicts for revision=r1
 ## BOOK/hwut-verdicts.csv

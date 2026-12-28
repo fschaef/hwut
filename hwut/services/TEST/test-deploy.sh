@@ -31,7 +31,7 @@
 #          the book kept the last green rows, '--fail' selected nothing.
 # lenient  '--lenient=deploy' with the deploy failing, '--lenient=build'
 #          with the build broken: the choices NOT EXECUTED -- no line, no
-#          book row written (the green rows stand), counted 'skip', a
+#          book row written (the green rows stand), counted 'untested', a
 #          NOTE after RESULTS, exit 4. '--lenient=flash': refused, exit 2.
 #          MEASURED before (bundle 26): '--lenient' refused as unknown.
 # ---------------------------------------------------------------------------

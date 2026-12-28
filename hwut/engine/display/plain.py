@@ -421,13 +421,11 @@ class CPlainFlow(CRunReportReceiver):
         self.fault_list  = []        # (directory, rendered fault line),
         self.refused_db  = {}        # directory -> [(node, reason), ...]
         self.silent_db   = {}        # directory -> [node, ...]
-        self.untested_db = {}        # directory -> hint (no test there)
+        self.no_test_db  = {}        # directory -> hint (no test there)
         self.platform_failure_list = []   # (name, step, failure, text, log,
                                           #  whether 'name' is a host)
-        self.meta_n      = 0         # cases the standard label hid
+        self.untested_n  = 0         # cases of the run without a result
         self.not_run_n   = 0         # test directories no platform took
-        self.skip_n      = 0         # cases the wish did not want
-                                     # (E-41): not run, said at the end
                                      # in arrival order
         self.dir_good_db = {}        # directory -> dir-done's 'good'
         self.not_run_db  = {}        # bubble -> (marker, reason): a
@@ -1183,10 +1181,10 @@ class CPlainFlow(CRunReportReceiver):
         one note, at the end, in every tier but SILENT."""
         self.silent_db.setdefault(directory, []).append(task)
 
-    def on_untested(self, when, directory, text):
+    def on_no_test(self, when, directory, text):
         """RETURN: None. A TEST directory holding no test: its hint, held
         for the closing block -- in every tier but SILENT (D-81)."""
-        self.untested_db[directory] = text
+        self.no_test_db[directory] = text
 
     def on_dir_done(self, when, directory, good, fail_db):
         """RETURN: None. Accounted for the roll-call; a line in the
@@ -1219,17 +1217,17 @@ class CPlainFlow(CRunReportReceiver):
                           key=lambda p: (rank.get(p[1][0], -1), p[0]))]
 
     def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0,
-                     not_run_n=0, unrun_n=0, aborted_n=None):
+                     not_run_n=0, unrun_n=0, aborted_n=None, untested_n=0):
         """RETURN: None. The stream's own closing word, held for the
-        tail; a line in the VERBOSE tier alone. 'skip_n' is what the
-        wish did not want; 'meta_n' what the standard label hid --
-        both said once, at the end."""
+        tail; a line in the VERBOSE tier alone. 'untested_n' is what the
+        run came to no result of -- the third closing number. 'skip_n',
+        what the wish did not want, and 'meta_n', what the standard label
+        hid, are no results and are not shown (ruled 2026-12-28)."""
         self.good_f = good
         self.fail_n = fail_n
         #  An absent optional arrives as None (receiver.py); zero is
         #  what it means.
-        self.meta_n = meta_n or 0
-        self.skip_n = skip_n or 0
+        self.untested_n = untested_n or 0
         #  WHAT NO PLATFORM TOOK (intend/45 R-6): its test directories.
         self.not_run_n = not_run_n or 0
         #  NOT EXECUTED UNDER '--lenient' (spec/50 D-9): said in a NOTE.
@@ -1624,7 +1622,7 @@ class CPlainFlow(CRunReportReceiver):
         if not fail_dir_list:
             self._write_refused(write, w)
             self._write_frame_notes(write, w)
-            self._write_untested(write, w)
+            self._write_no_test(write, w)
             self._write_silent(write, w)
             write("=" * w)
             self._write_final_bar(write, w)
@@ -1676,7 +1674,7 @@ class CPlainFlow(CRunReportReceiver):
             write(self.vocabulary.help_hint)
         self._write_refused(write, w)
         self._write_frame_notes(write, w)
-        self._write_untested(write, w)
+        self._write_no_test(write, w)
         self._write_silent(write, w)
         write("=" * w)
         self._write_final_bar(write, w)
@@ -1709,7 +1707,7 @@ class CPlainFlow(CRunReportReceiver):
                                               host_f))
             if log: write("      See %s" % shown_path(log))
 
-    def _write_untested(self, write, w):
+    def _write_no_test(self, write, w):
         """
         RETURN: None. The TEST directories that hold no test (2026-12-01,
                 r-10j, D-81; worded 2026-12-05): those where no file is
@@ -1717,8 +1715,8 @@ class CPlainFlow(CRunReportReceiver):
                 conf that does not read one HINT per directory, its fault
                 beside it. Nothing where every directory holds one.
         """
-        if not self.untested_db: return
-        empty_list = sorted(d for d, text in self.untested_db.items()
+        if not self.no_test_db: return
+        empty_list = sorted(d for d, text in self.no_test_db.items()
                             if text == "no test")
         write("")
         if empty_list:
@@ -1726,9 +1724,9 @@ class CPlainFlow(CRunReportReceiver):
                   "missing?):")
             for directory in empty_list:
                 write("          %s" % self._named(directory))
-        for directory in sorted(set(self.untested_db) - set(empty_list)):
+        for directory in sorted(set(self.no_test_db) - set(empty_list)):
             write("HINT  %s: %s" % (self._named(directory),
-                                    self.untested_db[directory]))
+                                    self.no_test_db[directory]))
 
     def _write_final_bar(self, write, w):
         """
@@ -1746,8 +1744,8 @@ class CPlainFlow(CRunReportReceiver):
         refused_n = sum(len(pl) for pl in self.refused_db.values())
         line_list = results_line_list(
                         ok_n, run_n - ok_n, w, self.ink,
-                        skip_n=self.skip_n,
-                        refused_n=refused_n, meta_n=self.meta_n,
+                        untested_n=self.untested_n,
+                        refused_n=refused_n,
                         not_run_n=self.not_run_n,
                         seconds=self._elapsed_seconds(),
                         total=None if self.started_at is None
@@ -2008,33 +2006,43 @@ def _toolbox_note(name, step, failure, text, host_f=False):
     return "%s; take it out: '--exclude-toolbox %s'" % (note, name)
 
 
-def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
-                      refused_n=0, meta_n=0, seconds=None, total=None,
+def results_line_list(ok_n, fail_n, w, ink, untested_n=0,
+                      refused_n=0, seconds=None, total=None,
                       vocabulary=RUN_VOCABULARY, not_run_n=0,
-                      always_f=False, untested_n=0):
+                      always_f=False):
     """
     RETURN: list[str], THE CLOSING TWO LINES: one line of numbers under
             the prefix 'RESULTS:', then one bordered bar of width 'w'
-            whose green, yellow and red regions are the ok, skipped and
-            failed counts IN PROPORTION -- the shape of the run, read
-            before its numbers are. Empty where nothing was counted --
-            unless 'always_f' (the run's own flow, D-81); the numbers
-            alone where nothing was drawn.
+            whose regions are the ok, untested and failed counts IN
+            PROPORTION -- the shape of the run, read before its numbers
+            are. Empty where nothing was counted -- unless 'always_f' (the
+            run's own flow, D-81); the numbers alone where nothing was
+            drawn.
 
-            RESULTS: <ok> ok, <fail> fail,
-                     [<skip> skip,] [<refused> refused,] [<meta> meta,]
-                     [<s.ss> [sec]]
-            |    ok    |skip|untested|   fail   |
+            RESULTS: <ok> ok, <fail> fail, [<untested> untested,]
+                     [<refused> refused,] [<s.ss> [sec]]
+            |    ok    |untested|   fail   |
 
     Spoken alike by every face that closes on counts: 'hwut.run' from
     its flow, 'hwut.report' from its rows -- which ran no run and so
     passes no 'seconds'.
 
-    FIVE NUMBERS, NONE DERIVABLE FROM ANOTHER. 'run' (ok + fail) and
-    'total' (run + skip) were dropped: a reader recomputes them faster
-    than he reads them, and 'total' did not count the refused, so the
-    word did not mean what it said. Each of skip, refused and meta
-    appears only where it is not zero.
+    A RESULT IS OK, FAIL OR UNTESTED (ruled 2026-12-28, Frank-Rene: "OK,
+    and FAIL are a result and UNTESTED documents the absence of a result.
+    That is the space of results. Anything else, we report along the axis
+    of 'why'."). UNTESTED is a case that was asked for and came to no
+    result -- on a run: a tool, a toolbox or a host did not provide for
+    it, or the run ended before it; in a report: no verdict on the
+    revision (intend/53 V-16). Its why stands in a NOTE or beside its
+    row, not here. It is said where it is not zero.
+
+    NO NUMBER HERE FOR WHAT WAS NOT ASKED FOR: a case that the wish did not
+    want and a case that a label hid are no results ('skip_n' and 'meta_n'
+    of 'tree-done' say them to who asks). MEASURED before: "70 ok, 0 fail,
+    512 skip" of a share that named eight pages of a directory.
+
+    'refused' stands until a file that does not read is said as untested
+    cases with their why (the cut after this one).
 
     THE PREFIX IS THE ANCHOR. A test whose subject is the FLOW and not
     its arithmetic tolerates this line with one eq-pattern,
@@ -2046,14 +2054,10 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
     one failure among a thousand passes still shows, which proportion
     alone would round away.
 
-    SKIPPED is what the wish did not want. REFUSED is what could not run
-    for want of a nominal. META is what the standard label hid. Neither
-    refused nor meta is drawn: neither was ever selected. UNACCEPTED is
-    drawn with the failures. UNTESTED (intend/53 V-16) is a region of its
-    own, between skip and fail: selected, not measured on the revision.
+    UNACCEPTED is drawn with the failures.
     """
     run_n = ok_n + fail_n
-    if run_n == 0 and skip_n == 0 and refused_n == 0 and not not_run_n \
+    if run_n == 0 and refused_n == 0 and not not_run_n \
        and not untested_n and not always_f:
         return []
 
@@ -2064,9 +2068,7 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
     #  NOT MEASURED ON THE REVISION ASKED (intend/53 V-16): neither ok
     #  nor fail -- a region of its own.
     if untested_n:  part_list.append("%d untested" % untested_n)
-    if skip_n:      part_list.append("%d skip" % skip_n)
     if refused_n:   part_list.append("%d refused" % refused_n)
-    if meta_n:      part_list.append("%d meta" % meta_n)
     #  WHAT NO PLATFORM TOOK (intend/45 R-6): a green run that measured
     #  less says so on its last line.
     if not_run_n:   part_list.append("%d %s not run"
@@ -2080,10 +2082,9 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
     if total is not None:   part_list.append("%s [sec] total" % total)
     line_list = ["RESULTS: %s" % ", ".join(part_list)]
 
-    total = run_n + skip_n + untested_n
+    total = run_n + untested_n
     if total == 0: return line_list
-    span_db  = {"ok": ok_n, "skip": skip_n, "untested": untested_n,
-                "fail": fail_n}
+    span_db  = {"ok": ok_n, "untested": untested_n, "fail": fail_n}
     #  A NON-EMPTY REGION IS AT LEAST ITS BORDER. Reserve one column
     #  each, share the rest by proportion, and give the remainder to the
     #  largest. ONE COLUMN IS HELD BACK for the CLOSING MARKER: the bar
@@ -2109,12 +2110,10 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
 
     #  THE CLOSING MARKER wears the ground of the LAST non-empty region,
     #  so the bar's colour runs to its own edge.
-    last = "fail" if fail_n else "untested" if untested_n \
-           else "skip" if skip_n else "ok"
-    paint_db = {"ok": ink.ground_ok, "skip": ink.ground_skip,
+    last = "fail" if fail_n else "untested" if untested_n else "ok"
+    paint_db = {"ok": ink.ground_ok,
                 "untested": ink.ground_untested, "fail": ink.ground_fail}
     line_list.append(ink.ground_ok  (region(good_word, width_db["ok"]))
-                     + ink.ground_skip(region("skip", width_db["skip"]))
                      + ink.ground_untested(region("untested",
                                                   width_db["untested"]))
                      + ink.ground_fail(region(bad_word, width_db["fail"]))

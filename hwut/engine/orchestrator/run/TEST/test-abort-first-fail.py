@@ -26,7 +26,7 @@
 # waiting   '--jobs=1 --deterministic --abort-on-first-fail': a green, b
 #           '[FAIL]', the NOTE where it happens ("nothing else was
 #           running"); c is never started -- no line, no row in the book;
-#           '1 ok, 1 fail, 1 skip', the NOTE after RESULTS, exit 1.
+#           '1 ok, 1 fail, 1 untested', the NOTE after RESULTS, exit 1.
 # running   '--jobs=3 --abort-on-first-fail', test-c.sh sleeping 60 s
 #           beside b, which fails after 1 s: the NOTE "trying to stop 1
 #           running task(s) and their processes", test-c.sh closed

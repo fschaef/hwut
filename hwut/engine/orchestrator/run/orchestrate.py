@@ -392,7 +392,7 @@ class CDirectoryWork:
         #  cause stood nowhere -- '[FAIL] 0/0' or '[OK] 0/0' and no word.
         untested = untested_text(directory, entry)
         if untested is not None:
-            emit("untested", directory=directory, text=untested)
+            emit("no-test", directory=directory, text=untested)
         emit("dir-begun", directory=directory,
              task_n=len(entry.plan) + len(unstood) + len(no_good_tuple)
                     + len(unaccepted_tuple) + len(uncapped_db)
@@ -780,7 +780,7 @@ class CTreeScheduler:
                               tree's own order, no trace read.
         'lenient_set'         the stages ('build', 'deploy') whose
                               failure leaves its cases NOT EXECUTED --
-                              unbooked, counted as skipped, the run
+                              unbooked, counted as untested, the run
                               INCOMPLETE -- instead of booked FAILED
                               (spec/50 D-9; plan/50 PF-4d).
         'abort_on_fail_f'     True: the FIRST task that ends FAILED ends
@@ -900,10 +900,10 @@ class CLocalPart:
 
     async def run(self, plan):
         """
-        RETURN: (bool, int, int), good, the failed cases, the skipped ones:
-                the run plan 'plan' that this host was handed was run under
-                the owner's budget, and every directory of it has said its
-                end.
+        RETURN: (bool, int, int), good, the failed cases, and THE CASES
+                WITHOUT A RESULT (untested): the run plan 'plan' that this
+                host was handed was run under the owner's budget, and every
+                directory of it has said its end.
         """
         tree_plan, owner = self.tree_plan, self.owner
         self.plan = plan
@@ -938,8 +938,11 @@ class CLocalPart:
         return self._result()
 
     def _result(self):
-        """RETURN: (bool, int, int), what 'run' answers. What the wish did
-        not want is not this host's to count: it is the tree's."""
+        """RETURN: (bool, int, int), what 'run' answers. UNTESTED is a case
+        of the plan that came to no result: left unrun by a lenient stage,
+        not provided for, its platform broken, or the run ended before it.
+        What the wish did not want is no case of the plan and is not counted
+        here."""
         done_list = [self.unit_db[entry.directory].done
                      for entry in self.tree_plan]
         assert all(done is not None for done in done_list), \
@@ -1350,7 +1353,7 @@ class CTreeRun:
     def _ended(self, local, done_list):
         """RETURN: None. What the run says at its end: the directories that
         are gone, the NOTEs of this host's platforms, and 'tree-done' with
-        its counts. 'done_list': per host (good, fail n, skip n), this
+        its counts. 'done_list': per host (good, fail n, untested n), this
         host ('local', a CLocalPart) first."""
         tree_plan = self.tree_plan
         self._gone_said()
@@ -1381,16 +1384,21 @@ class CTreeRun:
         'local' and 'done_list' as in '_ended'."""
         tree_plan = self.tree_plan
         #  WHAT THE WISH DID NOT WANT is counted where the whole tree is
-        #  known: the daemon of another host has a part of it.
-        wish_n = tree_plan.wish_skipped_n \
+        #  known: the daemon of another host has a part of it. IT IS NO
+        #  RESULT (ruled 2026-12-28): 'skip_n' says it, no closing number
+        #  does.
+        skip_n = tree_plan.wish_skipped_n \
                  if tree_plan.here == LOCAL_PLATFORM else 0
-        skip_n = wish_n + sum(skip for _, _, skip in done_list)
-        #  'meta_n' AND 'skip_n' ARE OPTIONAL AND ABSENT WHEN ZERO: a receiver that
+        #  A CASE OF THE RUN WITHOUT A RESULT IS UNTESTED, on whatever host
+        #  (the same ruling): one number of the three results.
+        untested_n = sum(untested for _, _, untested in done_list)
+        #  THE OPTIONAL COUNTS ARE ABSENT WHEN ZERO: a receiver that
         #  does not know the field never meets it unless the run had
         #  something to say.
         extra = local.extra_db()
         if tree_plan.meta_hidden_n:  extra["meta_n"] = tree_plan.meta_hidden_n
         if skip_n:                   extra["skip_n"] = skip_n
+        if untested_n:               extra["untested_n"] = untested_n
         if tree_plan.not_run_n:      extra["not_run_n"] = tree_plan.not_run_n
         return extra
 

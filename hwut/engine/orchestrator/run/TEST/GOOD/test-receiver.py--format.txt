@@ -83,7 +83,7 @@ silent
     task             str    the task's name, e.g. 'test-a.py one', 'build[make test-a.py]'
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
-untested
+no-test
     directory        str    the test directory, RELATIVE to the root, '/'-separated
     text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
@@ -97,11 +97,12 @@ dir-done
 tree-done
     good             bool   true where the thing stood
     fail_n           int    how many tasks failed, tree-wide
-    meta_n           int    (optional) how many cases the standard label 'meta' hid from a wish that named no label -- excluded, not run, not refused; stated once in the closing numbers
-    skip_n           int    (optional) how many cases the wish did not want -- present in the tree, not selected, not run; the SKIPPED of the closing bar
+    meta_n           int    (optional) how many cases the standard label 'meta' hid from a wish that named no label -- excluded, not run, not refused; no result, and in no closing number (ruled 2026-12-28)
+    skip_n           int    (optional) how many cases the wish did not want -- present in the tree, not selected, not run. NOT ASKED FOR IS NO RESULT: it stands in no closing number (ruled 2026-12-28)
+    untested_n       int    (optional) how many cases of the run have NO RESULT: a tool, a toolbox or a host did not provide for them, their build or deploy broke under '--lenient', the run ended before them -- unbooked; the UNTESTED of the closing numbers (ruled 2026-12-28: a result is ok, fail or untested; the why stands in a NOTE)
     not_run_n        int    (optional) how many test directories no platform took -- not run, said once in the closing numbers (intend/45 R-6)
-    unrun_n          int    (optional) how many cases were NOT EXECUTED because their build or deploy broke and '--lenient' names that stage -- unbooked, among 'skip_n' (spec/50 D-9)
-    aborted_n        int    (optional) the run ended at its first failure ('--abort-on-first-fail'): how many cases were stopped or never started -- unbooked, among 'skip_n' (run O-70)
+    unrun_n          int    (optional) how many cases were NOT EXECUTED because their build or deploy broke and '--lenient' names that stage -- unbooked, among 'untested_n' (spec/50 D-9)
+    aborted_n        int    (optional) the run ended at its first failure ('--abort-on-first-fail'): how many cases were stopped or never started -- unbooked, among 'untested_n' (run O-70)
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 not-run

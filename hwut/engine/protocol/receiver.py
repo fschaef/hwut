@@ -147,7 +147,7 @@ class CRunReportReceiver:
         refusal. A receiver that does not care ignores it."""
         pass
 
-    def on_untested(self, when, directory, text):
+    def on_no_test(self, when, directory, text):
         """RETURN: None. A TEST directory holding no test, and why
         (services E-241). A receiver that does not care ignores it."""
         pass
@@ -169,6 +169,6 @@ class CRunReportReceiver:
         counted (ruling 21)."""
 
     def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0,
-                     not_run_n=0, unrun_n=0, aborted_n=None):
+                     not_run_n=0, unrun_n=0, aborted_n=None, untested_n=0):
         """RETURN: None. The run ended; 'None' follows on the
         queue."""

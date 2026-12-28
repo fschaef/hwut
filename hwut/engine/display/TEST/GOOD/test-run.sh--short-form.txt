@@ -19,8 +19,8 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 3 ok, 0 fail, 3 skip, 0.09 [sec], 0.12 [sec] total
-    |                  ok                  |                skip                 |
+    RESULTS: 3 ok, 0 fail, 0.11 [sec], 0.16 [sec] total
+    |                                     ok                                     |
 }
 --- a globbed app
 STATUS: 0
@@ -49,7 +49,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
     ==============================================================================
     
-    RESULTS: 6 ok, 0 fail, 0.13 [sec], 0.15 [sec] total
+    RESULTS: 6 ok, 0 fail, 0.16 [sec], 0.21 [sec] total
     |                                     ok                                     |
 }
 --- a bare word that names nothing selects nothing
@@ -67,8 +67,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
     ==============================================================================
     
-    RESULTS: 0 ok, 0 fail, 6 skip, 0.00 [sec], 0.03 [sec] total
-    |                                    skip                                    |
+    RESULTS: 0 ok, 0 fail, 0.01 [sec], 0.04 [sec] total
 }
 STDERR {
     NOTE  the selection is empty: no test case answers the wish
@@ -91,8 +90,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
     ==============================================================================
     
-    RESULTS: 0 ok, 0 fail, 6 skip, 0.00 [sec], 0.03 [sec] total
-    |                                    skip                                    |
+    RESULTS: 0 ok, 0 fail, 0.00 [sec], 0.04 [sec] total
 }
 STDERR {
     NOTE  the selection is empty: no test case answers the wish

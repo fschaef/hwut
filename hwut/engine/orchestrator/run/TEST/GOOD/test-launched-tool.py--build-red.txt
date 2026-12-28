@@ -3,7 +3,7 @@ $ hwut.run --plain --jobs=1 --deterministic   [exit 4]
     END   build[make test-e.sh] .............................. no-tool [SKIP]
     END   test-n.sh .................................................... [OK]
     END   build[make test-u.sh] ............................. no-build [FAIL]
-    RESULTS: 1 ok, 2 fail, 2 skip, <t>
+    RESULTS: 1 ok, 2 fail, 2 untested, <t>
     NOTE: toolbox 'linux' NOT PROVIDED (provide): 'rig' -- a tool that is not to be had ('rig' lacks the tool 'ghdl' (sh %{root}/rig.sh exec %{run} %{directory} ghdl --version)); 2 case(s) skipped, not booked.
     the rig was told: probe; setup; launch <run>; exec <run> <root>/dec/TEST/BUILD/test-d.sh make test-d.exe; alive <run>; exec <run> <root> make --version; exec <run> <root> ghdl --version; exec <run> <root>/und/TEST/BUILD/test-u.sh make test-u.exe; alive <run>; exec <run> <root> make --version; shutdown <run>
     standing after it: nothing

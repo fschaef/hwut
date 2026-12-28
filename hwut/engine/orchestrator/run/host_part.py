@@ -129,7 +129,8 @@ class CHostPart:
 
     async def run(self, told_db):
         """
-        RETURN: (bool, int, int), good, the failed cases, the skipped ones.
+        RETURN: (bool, int, int), good, the failed cases, and those WITHOUT
+        A RESULT (untested): what the host did not run of its plan.
         'told_db' is what the host is told with its part: its plan, as
         data, and what governs the run ('CTreeRun._order_of').
 
@@ -210,7 +211,11 @@ class CHostPart:
         if event.get("kind") == "tree-done":
             self._fail_n += int(event.get("fail_n") or 0) \
                             - self._hidden_fail_n
-            self._skip_n += int(event.get("skip_n") or 0)
+            #  WHAT THE HOST LEFT WITHOUT A RESULT. It wishes nothing, so
+            #  its 'skip_n' is none of today's; a host of the build before
+            #  2026-12-28 said its untested cases under that key.
+            self._skip_n += int(event.get("untested_n") or 0) \
+                            + int(event.get("skip_n") or 0)
             self._good_f &= bool(event.get("good"))
         elif event.get("kind") not in HOST_FORWARD_KIND_SET:
             return

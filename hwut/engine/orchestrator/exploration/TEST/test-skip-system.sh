@@ -24,7 +24,8 @@
 # windows-latest its choices failed (signals, the execute bit, termios).
 #
 # CHOICES (the section is THIS system's -- '@OS.LINUX' on Linux, ...):
-#   skipped         one choice and one whole file skipped    -> 2 skip
+#   skipped         one choice and one whole file skipped    -> no case of
+#                   the run: in no closing number (2026-12-28; it was '2 skip')
 #   named           the skipped choice asked for by name      -> not run
 #   unknown-choice  a choice the file does not declare        -> refused
 #   unknown-file    a file the directory does not hold        -> refused

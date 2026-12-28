@@ -1,7 +1,7 @@
 $ hwut.run --plain --jobs=1 --deterministic   [exit 4]
     END   test-g.sh .................................................. [SKIP]
     END   test-n.sh .................................................... [OK]
-    RESULTS: 1 ok, 0 fail, 2 skip, <t>
+    RESULTS: 1 ok, 0 fail, 2 untested, <t>
     NOTE: toolbox 'linux' NOT FUNCTIONAL (active): 'rig' -- its alive 'sh %{root}/rig.sh alive %{run}' exited 1: the rig is gone; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
     the rig was told: probe; setup; launch <run>; exec <run> <root>/gcc/TEST gcc x.c; alive <run>; shutdown <run>
     standing after it: nothing

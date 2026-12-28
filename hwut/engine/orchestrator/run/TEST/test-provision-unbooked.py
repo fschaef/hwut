@@ -17,7 +17,7 @@
 # program the platform does not hold and a disk without room are the
 # PLATFORM's failures -- the case is skipped (its START closed by
 # 'END ... [SKIP]', ruled 2026-12-09), it leaves NO row in 'book.csv' (a
-# row standing from before stays as it was), it is counted 'skip', one
+# row standing from before stays as it was), it is counted 'untested', one
 # NOTE per platform and cause after RESULTS, exit 4 (INCOMPLETE). A file
 # without its x bit is the TEST's: red and booked
 # 'test-app-launch-failed'.

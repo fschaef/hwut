@@ -7,7 +7,7 @@ $ hwut.run hosts-4.conf   [exit 2]
     REFUSED: hosts-4.conf:2:1: SYNTAX: unterminated object: '}' missing
 $ hwut.run test-b* hosts.conf   [exit 0]
     END   test-b.sh .................................................... [OK]
-    RESULTS: 1 ok, 0 fail, 1 skip, <t>
+    RESULTS: 1 ok, 0 fail, <t>
     NOTE  the selection is empty: no test case answers the wish
 $ hwut.run hosts.conf   [exit 0]
     END   test-a.sh .................................................... [OK]

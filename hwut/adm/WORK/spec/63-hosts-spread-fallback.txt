@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 46  (2026-12-28; read against a85738b9). BUILT: S-0a to S-1g, S-3b,
+VERSION: 47  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,10 @@ VERSION: 46  (2026-12-28; read against a85738b9). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 47: R-1 of "a result is OK, FAIL or UNTESTED", the count
+         line, as it is built ([D-80]). E-135 to E-143. The rulings of
+         2026-12-28 on what was o-22 and o-23 are played back there; R-2
+         (a file that does not read) is not built.
          Version 46: S-5d, its first step, as it is built ([D-79]): one
          cutter for every host. E-131 to E-134. OPEN for the steps after
          it: o-24 to o-26.
@@ -3045,6 +3049,90 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
       makes none.
     REACHES: 'engine/orchestrator', 'services'.
     ID    HWUT-2519 'engine.orchestrator.run.wired_hosts_share'.
+
+  [D-80] A RESULT IS OK, FAIL OR UNTESTED -- R-1, THE COUNT LINE: BUILT
+    2026-12-28. On main 0c6bb8b7. The order:
+    'claude/PROMPT-intend-63-results-are-ok-fail-untested-2026-12-28.md';
+    measured before: 'claude/NOTE-to-dev-team-results-ok-fail-untested-
+    measured-2026-12-28.md'.
+
+    THE RULING (Frank-Rene, 2026-12-28, 10:01): "what run and report are
+    reporting are results. OK, and FAIL are a result and UNTESTED documents
+    the absence of a result. That is the space of results. Anything else,
+    we report along the axis of 'why'." 14:07: "R-1: go, E-a to E-f as
+    proposed, none struck." "'meta': only its count leaves the count line
+    in R-1. Do not touch the label's mechanism."
+
+                               before                    now
+      asked for 70 cases of    RESULTS: 70 ok, 0 fail,   RESULTS: 70 ok, 0 fail
+      a directory of 582       512 skip
+      a toolbox lost under     1 ok, 0 fail, 2 skip      1 ok, 0 fail,
+      two cases                                          2 untested
+      a label hid three        3 ok, 0 fail, 3 meta      3 ok, 0 fail
+      the bar                  | ok |skip|untested|fail| | ok |untested|fail|
+      'tree-done'              'skip_n' = what the wish  'skip_n' = what the
+                               did not want + five       wish did not want;
+                               kinds of "no result"      'untested_n' = the
+                                                         cases without a result
+      the machine form         verdict "skipped",        "untested",
+                               'skip_n'                  'untested_n'
+
+    WHAT IS UNTESTED ON A RUN: a case of its plan that came to no result --
+    not provided for by a tool, a toolbox or a host; left unrun by a lenient
+    stage; its platform broken; the run ended before it ('--abort-on-first-
+    fail'). On every host: 'CLocalPart' and the proxy of another host
+    answer it as their third number, and 'tree-done' sums them.
+
+    DECIDED (E-a to E-f of the note, "none struck"; numbered here):
+    E-135 (E-a) 'untested' IS SAID WHERE IT IS NOT ZERO. 241 nominals hold a
+          'RESULTS:' line; 59 moved.
+    E-136 (E-b) 'tree-done' HAS 'untested_n'; 'skip_n' IS WHAT ITS ENTRY IN
+          THE VOCABULARY SAID IT WAS, what the wish did not want; 'meta_n'
+          stays. No key left the event; neither is shown.
+    E-137 (E-c) THE NOTE OF A TOOLBOX OR A HOST KEEPS ITS WORDS ("n case(s)
+          skipped, not booked"): it is the why.
+    E-138 (E-d) "n directories not run" STAYS on the line.
+    E-139 (E-e) THE EVENT KIND 'untested' -- a directory without a test --
+          IS 'no-test'.
+    E-140 (E-f) NO EXIT MOVED.
+    E-141 A HOST OF THE BUILD BEFORE THIS ONE said its cases without a
+          result under 'skip_n'. The proxy adds both keys of a far
+          'tree-done': a host wishes nothing, so its 'skip_n' is none of
+          today's. No new form of the talk.
+    E-142 THE RUN'S STRUCTURE ('--format json') SAYS "untested" AND
+          'untested_n' AND STAYS '"format": 1'. Read out of E-136 (ruled
+          14:07) and intend/55 o-3 ("'format': 1 in every structure").
+          TO STRIKE IF 2 IS MEANT: the head of 'services/lib/machine.py'
+          says "a renamed or removed one is version 2"; that sentence is
+          its builder's, intend/55 does not hold it, and 2 would move the
+          structure of every face (12 nominals).
+    E-143 'untested_n' OF THE STRUCTURE IS THE RUN'S NUMBER, not a count
+          of the structure's rows. Read out of intend/55 R5 ("the
+          structure carries what the text carries"). MEASURED before, a
+          run that '--abort-on-first-fail' ended before two of three
+          cases: text "0 ok, 1 fail, 2 skip", structure '"skip_n": 0'
+          -- a case that never began has no row. Page: 'services/TEST/
+          test-machine-contract.sh counts'. NOT MENDED: 'case_n' is the
+          number of rows (1 there), so pass + fail + untested is not
+          'case_n' where a case never began.
+    NOT IN THIS CUT:
+      - 'refused' on the count line, the rows '[REFUSED]' and 'no-app
+        [FAIL]', 'spec [FAIL]' in the reports: R-2.
+      - the rows 'END ... [SKIP]' of a case that its platform left: the
+        look of an untested case in the flow is F-2, not ruled.
+      - the label 'meta': its mechanism is intend/70's.
+    PLAYED BACK FOR R-2, to be struck if wrong. 14:07: "F-1 is ruled (a): a
+      case with a verdict on R whose file does not read now is 'UNTESTED'
+      with the why. It follows from 'judged from the tree as it stands'."
+      THE LETTER AND THE SENTENCE DISAGREE: in the question (a) was "the
+      book's verdict on R stands" and (b) "the tree as it stands decides".
+      63 TAKES THE SENTENCE: untested, with the why.
+    FOUND, NOT MENDED: the ink 'run.ground-skip' ('display/word.py') has no
+      region to paint any more.
+    REACHES: 'engine/protocol', 'engine/display', 'engine/orchestrator',
+          'services', 'support/remote' (a README).
+    ID    HWUT-2520 'engine.display.results_ok_fail_untested', given by
+          'hwurq.sync' on 0c6bb8b7.
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

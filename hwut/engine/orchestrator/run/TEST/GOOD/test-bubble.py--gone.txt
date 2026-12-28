@@ -1,7 +1,7 @@
 $ hwut.run --deterministic --toolbox linux --exclude-toolbox local   [exit 4]
     END   test-d.sh .................................................... [OK]
     END   test-b.sh .................................................. [SKIP]
-    RESULTS: 1 ok, 0 fail, 2 skip
+    RESULTS: 1 ok, 0 fail, 2 untested
     NOTE: toolbox 'linux' NOT FUNCTIONAL (active): 'cage' -- its alive 'podman exec hwut-linux-%{run} true' exited 1: no output; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
     NOTE: verdicts for revision=fixture
 the books' rows:

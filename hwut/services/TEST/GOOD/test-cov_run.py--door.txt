@@ -22,8 +22,8 @@ $ hwut.cov.run --glob test-py* -o <out>
     | HINT: use 'hwut.help' for explanation of subtle issues.
     | ==============================================================================
     | 
-    | RESULTS: 1 rec, 1 no rec, 2 skip, <s> [sec], <s> [sec] total
-    | |       rec        |                 skip                 |      no rec      |
+    | RESULTS: 1 rec, 1 no rec, <s> [sec], <s> [sec] total
+    | |                 rec                  |               no rec                |
     | COVERAGE DATA: <root>/out -- 1 test run(s), 1 source file(s)
     [status 1]
     <out> { hwut-coverage.marker, hwut.no-entry-here.marker, ((://suite/TEST/py.py.cover)), test_run_group_id_db.csv, test_run_id_db.csv }
@@ -55,8 +55,7 @@ $ hwut.cov.run --glob nothing-matches* -o <out>
     |    suite/TEST . . . . . . . . . . . . . . . . . . . . . .   [OMITTED]      0/0
     | ==============================================================================
     | 
-    | RESULTS: 0 rec, 0 no rec, 4 skip, <s> [sec], <s> [sec] total
-    | |                                    skip                                    |
+    | RESULTS: 0 rec, 0 no rec, <s> [sec], <s> [sec] total
     | COVERAGE DATA: <root>/out -- 0 test run(s), 0 source file(s)
     [status 3]
   OK  : 'hwut.run --coverage' is REFUSED: the test run measures no coverage

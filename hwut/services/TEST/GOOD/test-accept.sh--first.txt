@@ -8,5 +8,5 @@ STATUS: 0
 STATUS: 0
     END   test-ok.sh [OK]  ||0
        suite/TEST . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
-    RESULTS: 1 ok, 0 fail, 2 skip, 0.04 [sec] total
+    RESULTS: 1 ok, 0 fail, 0.08 [sec] total
 <hwut-end>

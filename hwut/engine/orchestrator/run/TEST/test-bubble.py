@@ -129,7 +129,7 @@ gone       THE CONTAINER DIES DURING THE RUN (spec/50 section 6; plan/50
            (intend/56 o-1, ruled 2026-12-16 (b2); run O-69), the
            container is gone: test-b.sh closed 'END ... [SKIP]', no book
            row; test-c.sh, still waiting, SKIPPED -- no line, no book
-           row; RESULTS '1 ok, 0 fail, 2 skip', exit 4 (INCOMPLETE);
+           row; RESULTS '1 ok, 0 fail, 2 untested', exit 4 (INCOMPLETE);
            after RESULTS the NOTE 'toolbox 'linux' NOT FUNCTIONAL
            (active): container ... is gone; 2 case(s) skipped, not
            booked'; the container removed at the end all the same.
@@ -137,7 +137,7 @@ gone       THE CONTAINER DIES DURING THE RUN (spec/50 section 6; plan/50
            tool failing in turn -- each case red for itself.
            MEASURED before (5f28917): asked after the booking --
            test-b.sh '[FAIL]', its row in the book, '1 ok, 1 fail,
-           1 skip'.
+           1 untested'.
 probe      the declaration is the contract (intend/45 R-5, amending
            E-226, 2026-11-15): 'HWUT_ROOT/tools.conf' gives iverilog 'probe:
            hwut-bubble-probe'. Not on PATH: both/ and a directory below
@@ -662,7 +662,7 @@ def test_gone():
     print("the container was last asked: %s" % call_list[-1])
     ok_f = done.returncode == 4 and book_db["linux/inner/TEST"] == [] \
            and book_db["linux/TEST"] == [] \
-           and "2 skip" in done.stdout and "NOT FUNCTIONAL" in done.stdout \
+           and "2 untested" in done.stdout and "NOT FUNCTIONAL" in done.stdout \
            and call_list[-1].startswith("rm -f ")
     print("%s: the platform gone, its waiting cases skipped and unbooked, "
           "said once." % ("SUCCESS" if ok_f else "FAILURE"))

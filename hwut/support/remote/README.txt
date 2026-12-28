@@ -540,7 +540,7 @@ KEYS -- closed; an unknown key is refused
                        board's cases skipped, not booked, exit 4
 
         END   test-d2.sh ................................... [SKIP]
-        RESULTS: 2 ok, 0 fail, 2 skip
+        RESULTS: 2 ok, 0 fail, 2 untested
         NOTE: toolbox 'lab' NOT FUNCTIONAL (active): 'emu' -- its probe
               'test -e .../tty' exited 1: no output; 2 case(s) skipped, not
               booked; take it out: '--exclude-toolbox lab'.

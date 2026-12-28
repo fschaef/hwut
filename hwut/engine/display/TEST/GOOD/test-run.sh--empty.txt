@@ -8,8 +8,7 @@ STDOUT {
        suite/TEST . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
     ==============================================================================
     
-    RESULTS: 0 ok, 0 fail, 1 skip, 0.00 [sec], 0.01 [sec] total
-    |                                    skip                                    |
+    RESULTS: 0 ok, 0 fail, 0.00 [sec], 0.03 [sec] total
 }
 STDERR {
     NOTE  the selection is empty: no test case answers the wish

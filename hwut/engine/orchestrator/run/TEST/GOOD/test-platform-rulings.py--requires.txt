@@ -2,7 +2,7 @@ $ hwut.run --exclude-toolbox linux --exclude-dir xyz --tools=iverilog   [exit 0]
     DIRECTORIES                                             1 ok, 0 fail,
        +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
        '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
-    RESULTS: 1 ok, 0 fail, 1 skip
+    RESULTS: 1 ok, 0 fail
     NOTE  the selection is empty: no test case answers the wish
     NOTE: verdicts for revision=fixture
 $ hwut.run --exclude-toolbox linux --exclude-dir xyz --tools=ghdl   [exit 2]

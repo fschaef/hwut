@@ -203,7 +203,7 @@ class RunCollector:
             test, _, choice = task.partition(" ")
             case = {"directory": directory, "name": task, "file": test,
                     "choice": choice or None,
-                    "verdict": "skipped" if event.get("skipped")
+                    "verdict": "untested" if event.get("skipped")
                                else ("pass" if event["good"] else "fail"),
                     "reason": None, "category": None, "text": None,
                     "message": None,
@@ -232,8 +232,8 @@ class RunCollector:
                                        "text")})
         elif kind == "tree-done":
             self.tree = {key: event.get(key) for key in
-                         ("good", "fail_n", "skip_n", "not_run_n",
-                          "unrun_n", "aborted_n")}
+                         ("good", "fail_n", "untested_n", "skip_n",
+                          "not_run_n", "unrun_n", "aborted_n")}
 
     def document(self, exit_code, revision_name=None, root="."):
         """RETURN: dict, the run as the contract's structure. A plain
@@ -266,5 +266,7 @@ class RunCollector:
             "case_n":     len(case_list),
             "pass_n":     sum(1 for c in case_list if c["verdict"] == "pass"),
             "fail_n":     sum(1 for c in case_list if c["verdict"] == "fail"),
-            "skip_n":     sum(1 for c in case_list
-                              if c["verdict"] == "skipped")})
+            #  THE RUN'S OWN NUMBER, the one its closing line says (R5: the
+            #  structure carries what the text carries). A case that never
+            #  began has no row in 'case_list' and is untested all the same.
+            "untested_n": int(self.tree.get("untested_n") or 0)})

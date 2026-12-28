@@ -16,7 +16,7 @@
 #
 # short   a floor above anything a disk holds: every case not run --
 #         the PLATFORM's (ruled 2026-12-09; run O-43): 'no-disk [SKIP]',
-#         no book row, '2 skip', the NOTE with the numbers, exit 4.
+#         no book row, '2 untested', the NOTE with the numbers, exit 4.
 #         MEASURED before (bundle 28): 'no-disk [FAIL]', numbers in
 #         HINTS, exit 1.
 # wait    two cases of 'disk_mb: 1000' with room for one: run with two

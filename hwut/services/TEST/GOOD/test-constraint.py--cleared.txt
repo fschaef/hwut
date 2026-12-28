@@ -1,4 +1,4 @@
 -- before: {'a': '', 'b': 'constraint', 'c': ''}
-   RESULTS: 1 ok, 0 fail, 2 skip
+   RESULTS: 1 ok, 0 fail
 -- after:  {'a': '', 'b': '', 'c': ''}
 <hwut-end>

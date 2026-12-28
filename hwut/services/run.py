@@ -248,11 +248,11 @@ EXECUTION
     --lenient=build[,deploy]
                         a broken build or deploy leaves its cases NOT
                         EXECUTED: no line, no book row, counted as
-                        'skip', one NOTE after RESULTS, exit 4. Without
-                        it they are red and booked failed ('build-
-                        failed', 'deploy-failed'), so that '--fail'
-                        finds them. A platform's failure skips its cases
-                        either way (spec/50 D-9).
+                        'untested', one NOTE after RESULTS, exit 4.
+                        Without it they are red and booked failed
+                        ('build-failed', 'deploy-failed'), so that
+                        '--fail' finds them. A platform's failure skips
+                        its cases either way (spec/50 D-9).
     --abort-on-first-fail
                         FOR THE ONE WHO WANTS EVERYTHING GREEN: the
                         first task that ends '[FAIL]' -- a case, a
@@ -260,10 +260,10 @@ EXECUTION
                         where it happens and tries to stop every task
                         still running, with its processes; each closes
                         'END ... [SKIP]'. What waited is not started.
-                        Neither is booked: they are counted as 'skip',
-                        one NOTE after RESULTS, exit 1. A platform that
-                        was set up is still shut down. The cases of a
-                        remote host run on to their end.
+                        Neither is booked: they are counted as
+                        'untested', one NOTE after RESULTS, exit 1. A
+                        platform that was set up is still shut down. The
+                        cases of a remote host run on to their end.
 
 """ + RENDERING_HELP + """
 

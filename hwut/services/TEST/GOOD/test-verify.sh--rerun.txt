@@ -1,5 +1,5 @@
 STATUS: 0
-    RESULTS: 1 ok, 0 fail, 1 skip, <s> [sec], <s> [sec] total
+    RESULTS: 1 ok, 0 fail, <s> [sec], <s> [sec] total
     stderr: ERROR: BOOK/hwut-verdicts.csv: 1 line(s) do not sum to their check
     stderr:        => no verdict of theirs is taken: untested until run
     stderr: NOTE: verdicts for revision=r1

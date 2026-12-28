@@ -16,7 +16,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 3 ok, 0 fail, 3 meta, 0.13 [sec], 0.16 [sec] total
+    RESULTS: 3 ok, 0 fail, 0.11 [sec], 0.15 [sec] total
     |                                     ok                                     |
 }
 --- '--label meta' lifts the silence (only test-two runs)
@@ -37,8 +37,8 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 3 ok, 0 fail, 3 skip, 0.11 [sec], 0.12 [sec] total
-    |                  ok                  |                skip                 |
+    RESULTS: 3 ok, 0 fail, 0.11 [sec], 0.14 [sec] total
+    |                                     ok                                     |
 }
 --- '--label all' is the universe
 STATUS: 0
@@ -61,7 +61,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
     ==============================================================================
     
-    RESULTS: 6 ok, 0 fail, 0.15 [sec], 0.16 [sec] total
+    RESULTS: 6 ok, 0 fail, 0.14 [sec], 0.17 [sec] total
     |                                     ok                                     |
 }
 --- a label that does not stand, refused by name
@@ -83,8 +83,8 @@ STDOUT {
        tree/alpha/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 1 ok, 0 fail, 1 skip, 0.05 [sec], 0.06 [sec] total
-    |                  ok                  |                skip                 |
+    RESULTS: 1 ok, 0 fail, 0.05 [sec], 0.08 [sec] total
+    |                                     ok                                     |
 }
 --- a GLOB does not; wholly swallowed, it warns
 STATUS: 3
@@ -97,8 +97,7 @@ STDOUT {
        tree/alpha/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
     ==============================================================================
     
-    RESULTS: 0 ok, 0 fail, 1 skip, 1 meta, 0.00 [sec], 0.01 [sec] total
-    |                                    skip                                    |
+    RESULTS: 0 ok, 0 fail, 0.00 [sec], 0.03 [sec] total
 }
 STDERR {
     WARNING: the glob 'test-tw*.sh' met only runs the standard label silences -- a literal target reaches one, '--label meta' all of them

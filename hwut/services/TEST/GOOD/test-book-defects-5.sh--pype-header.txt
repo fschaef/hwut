@@ -5,5 +5,5 @@ RECORDED: test-ends.sh.txt (digest: <tag>)
 exit 1
 NOT RECORDED: the stream did not end with '<hwut-end>' -- empty, or cut short; a partial subject is never stored as if whole
 accept exit 0
-RESULTS: 1 ok, 0 fail, 1 skip, <t> [sec], <t> [sec] total
+RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total
 <hwut-end>

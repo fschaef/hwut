@@ -61,11 +61,14 @@ KIND_DB = {
     "silent":     ({"directory": str, "task": str}, {}),
     #  A TEST DIRECTORY WITHOUT A SINGLE TEST (2026-12-01, r-10j, D-81):
     #  the hint that says why -- the unreadable conf, or the dubiousity.
-    "untested":   ({"directory": str, "text": str}, {}),
+    #  ITS KIND IS 'no-test' (2026-12-28; it was 'untested'): UNTESTED is a
+    #  RESULT -- a case without one -- and no word for a directory.
+    "no-test":    ({"directory": str, "text": str}, {}),
     "dir-done":   ({"directory": str, "good": bool,
                     "fail_db": dict}, {}),
     "tree-done":  ({"good": bool, "fail_n": int}, {"meta_n": int,
                                                      "skip_n": int,
+                                                     "untested_n": int,
                                                      "not_run_n": int,
                                                      #  cases NOT EXECUTED:
                                                      #  build or deploy
@@ -164,20 +167,28 @@ _FIELD_TEXT_DB = {
                       "alone",
     "fail_n":         "how many tasks failed, tree-wide",
     "skip_n":         "how many cases the wish did not want -- present in "
-                      "the tree, not selected, not run; the SKIPPED of the "
-                      "closing bar",
+                      "the tree, not selected, not run. NOT ASKED FOR IS NO "
+                      "RESULT: it stands in no closing number (ruled "
+                      "2026-12-28)",
+    "untested_n":     "how many cases of the run have NO RESULT: a tool, a "
+                      "toolbox or a host did not provide for them, their "
+                      "build or deploy broke under '--lenient', the run "
+                      "ended before them -- unbooked; the UNTESTED of the "
+                      "closing numbers (ruled 2026-12-28: a result is ok, "
+                      "fail or untested; the why stands in a NOTE)",
     "unrun_n":        "how many cases were NOT EXECUTED because their "
                       "build or deploy broke and '--lenient' names that "
-                      "stage -- unbooked, among 'skip_n' (spec/50 D-9)",
+                      "stage -- unbooked, among 'untested_n' (spec/50 D-9)",
     "aborted_n":      "the run ended at its first failure ('--abort-on-"
                       "first-fail'): how many cases were stopped or never "
-                      "started -- unbooked, among 'skip_n' (run O-70)",
+                      "started -- unbooked, among 'untested_n' (run O-70)",
     "not_run_n":      "how many test directories no platform took -- "
                       "not run, said once in the closing numbers "
                       "(intend/45 R-6)",
     "meta_n":         "how many cases the standard label 'meta' hid from "
                       "a wish that named no label -- excluded, not run, "
-                      "not refused; stated once in the closing numbers",
+                      "not refused; no result, and in no closing number "
+                      "(ruled 2026-12-28)",
     "platform":       "the platform that measured it (spec/42); absent "
                       "for 'local'; on 'not-run': the platform both "
                       "specified and required, '' where none is",

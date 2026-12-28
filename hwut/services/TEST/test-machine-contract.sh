@@ -5,7 +5,7 @@
 #     title:    "The machine contract (intend/55): streams, structure, exits, no key"
 #     requirements: ["services.machine.contract"]
 #     choices:  ["streams", "structure", "words", "query-exit",
-#                 "no-terminal", "about", "affected"]
+#                 "no-terminal", "about", "affected", "counts"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -37,6 +37,12 @@
 #              nobody executed answers "runs": [] and exits 3; a refusal
 #              leaves stdout empty (o-1, o-2). Added 2026-12-15: the face
 #              answered as structure and no page showed it.
+# counts       the run's structure says the three numbers of its closing
+#              line (R5; a result is ok, fail or untested, 2026-12-28): a
+#              run that '--abort-on-first-fail' ended before two of its
+#              three cases. MEASURED before: the text "2 untested", the
+#              structure "untested_n": 0 -- it counted its rows, and a case
+#              that never began has none.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -123,6 +129,17 @@ case "$1" in
                              'asks ' + ' '.join(sorted(f['name'] for f in d['faces'] if f['asks'])),
                              'json ' + ' '.join(sorted(f['name'] for f in d['faces'] if f['format_json'])),
                              'reasons %s, faces %s' % ('exit-status' in d['reasons'], 'hwut.run' in [f['name'] for f in d['faces']])])" ;;
+    counts)
+        page test-c.sh 'title: "c", choices: ["a", "b", "c"]' 'a) cat a.txt;; *) echo $1;;'
+        echo a > a.txt
+        "$BIN/hwut.play" --all test-c.sh > /dev/null 2>&1
+        "$BIN/hwut.accept" test-c.sh > /dev/null 2>&1
+        echo A > a.txt
+        ended="--abort-on-first-fail --deterministic --jobs=1"
+        "$BIN/hwut.run" --plain $ended 2> /dev/null | grep '^RESULTS' \
+        | sed -E 's/, [0-9.]+ \[sec\].*//'
+        "$BIN/hwut.run" --format json $ended 2> /dev/null \
+        | fields "'pass_n=%s fail_n=%s untested_n=%s; rows: %s' % (d['pass_n'], d['fail_n'], d['untested_n'], ', '.join('%s %s' % (c['name'], c['verdict']) for c in d['case_list']))" ;;
     affected)
         python3 -m hwut.support.test_writing.python.fixture_root \
                 "$WORK/HWUT_ROOT/setup.conf" < "$BIN/../HWUT_ROOT/setup.conf"

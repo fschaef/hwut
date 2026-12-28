@@ -3,6 +3,7 @@
   0.41:fault:"sample text" "sample text": sample text
   0.41:file-ended:sample text,sample text,sample text,sample text,true,sample text
   0.41:frame:sample text,sample text,true,sample text,sample text,sample text
+  0.41:no-test:"sample text" "sample text": sample text
   0.41:not-run:"sample text" "sample text" "sample text": sample text
   0.41:platform-failed:{"name": "sample text", "step": "sample text", "failure": "sample text", "text": "sample text", "log": "sample text", "host": true, "platform": "sample text"}
   0.41:refused:"sample text" "sample text" "sample text": sample text
@@ -11,14 +12,14 @@
   0.41:run-ended:sample text,sample text,sample text,true,sample text,sample text,sample text,sample text,sample text,true,true,sample text
   0.41:silent:sample text,sample text,sample text
   0.00:tree-begun:{"when": "2026-09-07T13:17:02+00:00", "directory_list": ["a", "b c"], "task_n": 7, "platform": "sample text"}
-  0.41:tree-done:true,7,7,7,7,7,7,sample text
-  0.41:untested:"sample text" "sample text": sample text
+  0.41:tree-done:true,7,7,7,7,7,7,7,sample text
   0.41:warning:{"text": "sample text", "platform": "sample text"}
   OK  : dir-begun: the dict comes back whole; t = 0.41
   OK  : dir-done: the dict comes back whole; t = 0.41
   OK  : fault: the dict comes back whole; t = 0.41
   OK  : file-ended: the dict comes back whole; t = 0.41
   OK  : frame: the dict comes back whole; t = 0.41
+  OK  : no-test: the dict comes back whole; t = 0.41
   OK  : not-run: the dict comes back whole; t = 0.41
   OK  : platform-failed: the dict comes back whole; t = 0.41
   OK  : refused: the dict comes back whole; t = 0.41
@@ -28,7 +29,6 @@
   OK  : silent: the dict comes back whole; t = 0.41
   OK  : tree-begun: the dict comes back whole; t = 0.0
   OK  : tree-done: the dict comes back whole; t = 0.41
-  OK  : untested: the dict comes back whole; t = 0.41
   OK  : warning: the dict comes back whole; t = 0.41
   OK  : 'when' is derived from the origin and t
 SUCCESS: one grammar, 16 kinds, round trip

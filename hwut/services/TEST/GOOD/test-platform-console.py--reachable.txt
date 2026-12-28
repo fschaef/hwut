@@ -4,5 +4,5 @@ $ hwut.run --exclude-toolbox local --toolbox linux   [exit 4]
        '---. linux
            +--- TEST . . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
            '--- inner/TEST . . . . . . . . . . . . . . . . . .       [OK]      0/0
-    RESULTS: 0 ok, 0 fail, 3 skip
+    RESULTS: 0 ok, 0 fail, 3 untested
 <hwut-end>

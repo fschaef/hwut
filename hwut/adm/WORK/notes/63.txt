@@ -1299,3 +1299,45 @@ pages     NEW  'services/TEST/test-cut-wired.py cut, local'.
           'spread.py': 'Loop', 'loop_kind_stood', 'loop_trees_stood',
             'book_shown' -- the loop of the page of D-4 and the book's
             lines serve two pages now; each stands once.
+
+==============================================================================
+D-80 (R-1)  A RESULT IS OK, FAIL OR UNTESTED: THE COUNT LINE
+      (2026-12-28; spec/63 D-80, E-135 to E-143)
+==============================================================================
+on main 0c6bb8b7. Requirement HWUT-2520
+'engine.display.results_ok_fail_untested'.
+moved     'engine/display/plain.py': 'results_line_list' (three numbers, the
+            bar without 'skip'), 'on_tree_done', '_write_final_bar';
+            'on_no_test', '_write_no_test'.
+          'engine/protocol/vocabulary.py', 'line.py', 'receiver.py':
+            'untested_n' of 'tree-done'; the kind 'no-test'.
+          'engine/orchestrator/run/orchestrate.py': '_count_db' ('skip_n'
+            the wish's alone, 'untested_n' the hosts' third numbers);
+            'host_part.py': a far 'tree-done' read by both keys.
+          'services/lib/machine.py': "untested", 'untested_n' -- the
+            run's number, not a count of the rows (E-143).
+          'services/run.py': the help of '--lenient' and '--abort-on-
+            first-fail' says 'untested'.
+pages     NEW  'engine/display/TEST/test-results-line.py numbers';
+               'services/TEST/test-machine-contract.sh counts'.
+          MOVED: 59 nominals, EVERY CHANGED LINE CLASSIFIED BY A SCRIPT
+          against six rules -- 49 lines "n skip" -> "n untested" (the number
+          never larger), 28 "n skip" gone, 1 "n meta" gone, 14 bars (9
+          redrawn, 5 gone where nothing is counted), 1 event kind -- and
+          three files read by eye: 'engine/protocol/TEST/test-line.py
+          roundtrip' and 'run/TEST/test-receiver.py format' (the tables
+          of the vocabulary), 'services/TEST/test-report.sh color' (the
+          bar lost the empty ink of the region 'skip').
+          A READER ADAPTED: 'run/TEST/test-bubble.py gone' asks the count
+          line for "2 untested".
+LEARNT    A MASS MOVE OF NOMINALS IS READ BY A RULE, NOT BY EYE: the script
+          that classifies every differing line names the three files that
+          no rule explains; those are the ones to read. Run it on the
+          cases hwut judged red ('hwut.report.list --fail'), not on every
+          GOOD that differs from its OUT byte for byte -- tolerated
+          differences (seconds, widths) drown the rest.
+FOUND     THE RUN'S STRUCTURE HAD NO PAGE FOR ITS COUNTS: 'case_n',
+          'pass_n', 'fail_n', 'skip_n' of 'hwut.run --format json' stood in
+          no nominal. That is how text "2 skip" and structure '"skip_n": 0'
+          lived side by side. A count that two faces say is shown by ONE
+          page that prints both.
