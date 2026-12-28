@@ -24,19 +24,26 @@ PURPOSE: THE PROJECT OF THE PAGES ON A RUN THAT IS SPREAD OVER HOSTS
     agent(root, *words)          'hwut.run.remote_agent' in it, as a process
     crafted_share(root, host, toolboxes, names)
                                  a share that the cut would not write
+    book_shown(root)             every verdict line of the tree
+    Loop, loop_kind_stood()      hosts of the kind 'loop': a daemon on this
+                                 machine, no ssh
     report_shown(root, path)     a report, as far as a GOOD may hold it
     shown(root, directory)       the files of a directory
 ______________________________________________________________________________
 """
+import csv
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 
 import config
 
+from hwut.engine                      import platforms
 from hwut.engine.orchestrator.run     import host_record
+from hwut.engine.platforms.link       import Link
 from hwut.support.test_writing.python import fixture_root
 
 SETUP = 'hwut {\n    toolboxes { lab: [ "far" ], rig: [ "deep" ], ' \
@@ -172,6 +179,61 @@ def agent(root, *word_tuple, tool_tuple=("far",)):
     for line in (done.stdout + done.stderr).splitlines():
         print("    %s" % line.replace(root, "<root>").rstrip())
     return done.returncode
+
+
+def book_shown(root):
+    """RETURN: None. Every verdict line of the tree at 'root'."""
+    found_f = False
+    for directory, _, name_list in sorted(os.walk(root)):
+        if "hwut-verdicts.csv" not in name_list \
+           or os.path.basename(directory) != "BOOK": continue
+        with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
+            for row in csv.DictReader(handle, delimiter=";"):
+                found_f = True
+                print("    booked  %-11s %-10s %-2s %-6s %-22s %s"
+                      % (os.path.relpath(os.path.dirname(directory), root),
+                         row["test"], row["choice"], row["verdict"],
+                         row["env"], row["report"]))
+    if not found_f: print("    booked  nothing")
+
+
+class Loop(Link):
+    """THE CONNECTION THAT IS A LOOP ON THIS MACHINE (intend/82 D-4): the
+    host is this machine, its tree stands where its 'root' says, and the
+    daemon there is hwut's daemon module, started here as a process -- its
+    stdin and stdout are the wire. NO ssh. A kind of the pages, not of hwut:
+    'loop_kind_stood' puts it among the kinds while a page runs."""
+    KIND = "loop"
+
+    def fault_of_reach(self): return None
+    def fault_of_hwut(self):  return None
+
+    def fault_of_root(self):
+        """RETURN: None, where the tree of the host stands; str, else."""
+        return None if os.path.isdir(self.root) \
+               else "'root' %s does not stand" % self.root
+
+    def sent(self, local, directory, target): return None
+    def removed(self, directory):             return None
+
+    def daemon_argv(self, *word_tuple):
+        """RETURN: list of str, the call of hwut's daemon module on this
+        machine with 'word_tuple'."""
+        return [sys.executable, "-m", "hwut.services.lib.run.daemon",
+                *word_tuple]
+
+
+def loop_trees_stood(root, far, name_tuple):
+    """RETURN: None. EACH HOST HAS ITS OWN TREE, as a host has: the project
+    at 'root' as it stands now is copied to '<far>/<name>' for every host of
+    'name_tuple' -- what its 'root' in the hosts file says."""
+    for name in name_tuple:
+        shutil.copytree(root, os.path.join(far, name), symlinks=True)
+
+
+def loop_kind_stood():
+    """RETURN: None. A hosts file may say 'kind: "loop"' in this process."""
+    platforms.LINK_DB[Loop.KIND] = Loop
 
 
 def report_shown(root, path):

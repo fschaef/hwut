@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 45  (2026-12-28; read against a85738b9). BUILT: S-0a to S-1g, S-3b,
+VERSION: 46  (2026-12-28; read against a85738b9). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,9 @@ VERSION: 45  (2026-12-28; read against a85738b9). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 46: S-5d, its first step, as it is built ([D-79]): one
+         cutter for every host. E-131 to E-134. OPEN for the steps after
+         it: o-24 to o-26.
          Version 45: H-3 as it is built ([D-78]): 'local' is a host.
          E-129, E-130. H-4 IS NOT BUILT: the fork of intend/82 o-3 stands
          with Frank-Rene.
@@ -1375,7 +1378,9 @@ THE CUTS
   S-5c   BUILT 2026-12-27, NOT RUN ON GitHub. The workflow of the census;
          its first run, a finding in itself. Needs: S-5b3. THE GATE AS IT
          STANDS: nothing of intend/75 step 2 is needed.
-  S-5d   the first free host in list order, with a wire: S-5 as it stood.
+  S-5d   STEP 1 BUILT 2026-12-28 ([D-79]): one cutter for every host. Not
+         "the first free host in list order", as it stood here: the cut is
+         the plan's, made before the run.
 IDS     HWUT-2416 'engine.orchestrator.exploration.host_kind', HWUT-2417
         'engine.platforms.host_kinds_one_base'
 
@@ -2962,6 +2967,84 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
           until it is. The fork, with a case worked through, is in the
           report of 2026-12-28.
     REACHES: 'engine/orchestrator' ('run/orchestrate.py' alone).
+
+  [D-79] S-5d, STEP 1 -- ONE CUTTER FOR EVERY HOST: BUILT 2026-12-28. On main
+    a85738b9, on [D-75], [D-77], [D-78]. The order of 2026-12-27: "S-5d is then a
+    cut of the plan among hosts and nothing else"; intend/82: "there is no
+    scheduler above the hosts: which host has a case is the plan's".
+
+    S-5d AS IT STOOD HERE ("'place_of' answers a HOST too: the first free
+    one, in list order") IS NOT BUILT AND WILL NOT BE: a host is not chosen
+    while the run goes; the cut is made before it starts.
+
+                       before (D-31)                 now
+      lab: [r1, r2]    r1 has the 8 cases of 'lab';  r1 4, r2 4 -- the cut of
+      both by a wire   NOTE "'r2' not used yet"      'plan/share.py' (D-43),
+                                                     as for hosts that answer
+                                                     by a report
+      each host        --                            the plan of its share
+                                                     ('host_plan_of(name)');
+                                                     the toolboxes of its
+                                                     lists are on IT
+      the book         every case 'lab,r1'           'lab,r1' / 'lab,r2', by
+                                                     the host that ran it
+    MEASURED on the project of 'spread.py' with three hosts of the kind
+    'loop' ('services/TEST/test-cut-wired.py cut'): r1 one/TEST (4), r2
+    two/TEST and 'three/TEST test-e.sh' (4), r3 'test-f.sh'; exit 0; ten
+    verdict lines, each under its host.
+
+    HOW: 'host_part_tuple(places, wish, share_tuple)' -- the cases of every
+    part are its share, with a wire or without; the cut is made once in
+    'orchestrate' and handed on. 'CHosts.host_db_for(name, boxes)' says the
+    hosts as the host 'name' is handed them; 'host_tree_plan_of' and the
+    order of a part read it -- it was written twice.
+
+    DECIDED, TO STRIKE:
+    E-131 THE RULE OF THE CUT IS D-43's, UNCHANGED: the unit is an
+          application with its choices and what 'dependency' ties to it;
+          the unit with the most cases first, to the host with the fewest.
+          No duration is read. What intend/83 says of the cut -- by
+          measured time, at the grain of a case -- is not built: o-24,
+          o-25.
+    E-132 'local' IN A LIST BEHIND ANOTHER HOST TAKES NO SHARE YET. Its
+          cases would have to enter the plan of this host after the cut,
+          which is made from what the determination of this host left out:
+          a second determination of 'local', the next step. The NOTE says
+          it: "toolbox 'lab': 'local' takes no share of its cases yet;
+          'r1' has them". 'local' FIRST in a list has every case, as
+          before.
+    E-133 THE PARTS OF HOSTS WITH A WIRE STAND IN THE ORDER OF THEIR NAMES,
+          as before; those that answer by a report in the order of the
+          file, as before.
+    E-134 '--exclude-host <first of a list>' STILL TAKES THE TOOLBOX OUT,
+          though another host of the list could have its cases
+          ('Wish.platform_f': the toolbox is where its first host is).
+          Fallback is S-6; not touched.
+    OPEN, FOR THE STEPS AFTER THIS ONE (none is asked now but o-24):
+    o-24  THE RUN THAT BOOKS CUTS AGAIN. 'hwut.run <hosts> --reports' does
+          not read what 'hwut.plan --shares' wrote: it cuts once more and
+          expects of each host what its own cut gives. D-43 keeps the two
+          alike by reading "nothing that a checkout does not hold". A cut
+          by measured time (intend/83) reads the traces of one machine,
+          and a second machine cuts otherwise.
+            (a) the run that books reads the shares: '--reports=<dir>'
+                beside '--shares=<dir>', or one directory for both
+            (b) each report says what its host was handed; a host without
+                a report is known by what no report holds
+            (c) the cut stays what a checkout alone decides: no time in it
+    o-25  WHERE THE MEASUREMENTS ARE WHEN THE CUT IS MADE. The plan job of
+          'census-hosts.yml' is a fresh checkout: no trace of any run. A
+          cut by time has nothing to weigh with there, the very place
+          that bore intend/83. (Its o-5 asks what an unmeasured case
+          weighs; here every case is unmeasured.)
+    o-26  THE GRAIN: D-43's unit (one build, one order) or the case
+          (intend/83: "a heavy page is cut by its cases", its build on
+          every host that has one).
+    FOUND, NOT MENDED: M-3, as before -- a 'dependency' across two hosts.
+      D-43 keeps what 'dependency' ties in one share, so the cut itself
+      makes none.
+    REACHES: 'engine/orchestrator', 'services'.
+    ID    HWUT-2519 'engine.orchestrator.run.wired_hosts_share'.
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

@@ -1278,3 +1278,24 @@ LEARNT    A CLASS THAT IS TWO THINGS IS CUT BY MOVING WHOLE METHODS, by a
           script that asserts where each begins, not by retyping: 308
           pages of 'engine/orchestrator' and 706 of 'services' stood on
           the first try.
+
+==============================================================================
+D-79 (S-5d, step 1)  ONE CUTTER FOR EVERY HOST
+      (2026-12-28; spec/63 D-79, E-131 to E-134; open o-24 to o-26)
+==============================================================================
+on main a85738b9, on D-75, D-77, D-78. Requirement HWUT-2519
+'engine.orchestrator.run.wired_hosts_share'.
+moved     'engine/orchestrator/run/host_part.py': 'host_part_tuple(places,
+            wish, share_tuple)'; a part's cases are its share.
+          'engine/orchestrator/exploration/hosts_conf.py':
+            'CHosts.host_db_for'; 'note_tuple' says 'local' behind another
+            host, no longer "not used yet".
+          'engine/orchestrator/plan/share.py': 'local' is no host of the
+            cut yet. 'orchestrate.py': the cut made once, handed on.
+pages     NEW  'services/TEST/test-cut-wired.py cut, local'.
+          MOVED, EACH THE STEP'S OWN (the NOTE of D-31 is gone):
+            'exploration/TEST/test-hosts_conf.py reads, report',
+            'run/TEST/test-ssh-host.py words'.
+          'spread.py': 'Loop', 'loop_kind_stood', 'loop_trees_stood',
+            'book_shown' -- the loop of the page of D-4 and the book's
+            lines serve two pages now; each stands once.

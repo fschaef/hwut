@@ -1780,9 +1780,10 @@ def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
 
     Raises PlatformRefused as '_determined' does.
     """
-    host_db = {box: name if name in host_tuple else host_tuple[0]
-               for box, host_tuple in wish.hosts.toolbox_tuple}
-    host_db.setdefault(LOCAL_PLATFORM, LOCAL_PLATFORM)
+    host_db = wish.hosts.host_db_for(
+                  name, dict.fromkeys([box for box, _
+                                       in wish.hosts.toolbox_tuple]
+                                      + [LOCAL_PLATFORM]))
     lacking = sorted({tool for decision in decision_db.values()
                       for tool, _ in decision.absent_tuple})
     far_wish  = replace(wish, hosts=handed(host_db, lacking))
@@ -2029,7 +2030,10 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
             said_list.append(decision)
     #  A REMOTE HOST IS CHECKED IN ITS PART (ruled 2026-12-11, run O-59):
     #  one not available is skipped, the NOTE, exit 4 -- as any platform.
-    part_tuple = host_part_tuple(places, wish)
+    share_tuple = () if wish.hosts is None \
+                  else share_tuple_of(places.host_box_db, places.host_tie_db,
+                                      wish.hosts)
+    part_tuple  = host_part_tuple(places, wish, share_tuple)
 
     def host_plan_of(name, case_tuple=None):
         """RETURN: CTreePlan of the part of the host 'name', made here: of
@@ -2050,10 +2054,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
                    not_run_n     = not_run_n,
                    gone_tuple    = roster_gone_tuple(root, wish),
                    host_part_tuple = part_tuple,
-                   share_tuple     = () if wish.hosts is None
-                                     else share_tuple_of(places.host_box_db,
-                                                         places.host_tie_db,
-                                                         wish.hosts),
+                   share_tuple     = share_tuple,
                    report_fold     = report_fold_of(
                        part_tuple, wish.hosts,
                        ((entry.directory, node.name())

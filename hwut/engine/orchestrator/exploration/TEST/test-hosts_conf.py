@@ -158,7 +158,7 @@ def report():
               % (host.name, host.kind, host.runner, hosts.live_f(host.name)))
     print("a wire leads to 'local': %s" % hosts.live_f("local"))
     print("they answer by a report: %s" % ", ".join(hosts.reported_tuple()))
-    print("NOTEs of hosts not used yet: %s"
+    print("NOTEs of 'local' behind another host of a list: %s"
           % ("; ".join(hosts.note_tuple()) or "none"))
     print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))
     for title, text in _REPORT_FAULT_TUPLE:

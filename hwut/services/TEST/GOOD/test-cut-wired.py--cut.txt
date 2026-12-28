@@ -1,0 +1,24 @@
+--- the part of r1: 4 case(s), a plan of 9 node(s); it is handed the toolboxes as: lab on r1, rig on r3, local on local
+        one/TEST/test-a.sh x
+        one/TEST/test-a.sh y
+        one/TEST/test-a.sh z
+        one/TEST/test-b.sh
+--- the part of r2: 4 case(s), a plan of 13 node(s); it is handed the toolboxes as: lab on r2, rig on r3, local on local
+        three/TEST/test-e.sh
+        two/TEST/test-c.sh p
+        two/TEST/test-c.sh q
+        two/TEST/test-d.sh
+--- the part of r3: 1 case(s), a plan of 3 node(s); it is handed the toolboxes as: lab on r1, rig on r3, local on local
+        three/TEST/test-f.sh
+--- 'hwut.run ci.conf': exit 0; faults and NOTEs of hosts: none
+    booked  four/TEST   test-g.sh     true   local,local            ok
+    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
+    booked  one/TEST    test-b.sh     true   lab,r1                 ok
+    booked  three/TEST  test-e.sh     true   lab,r2                 ok
+    booked  three/TEST  test-f.sh     true   rig,r3                 ok
+    booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
+    booked  two/TEST    test-d.sh     true   lab,r2                 ok
+<hwut-end>

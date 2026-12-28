@@ -8,9 +8,11 @@ PURPOSE: THE CUT OF A RUN AMONG THE HOSTS OF A TOOLBOX, BEFORE IT STARTS
 
     toolboxes { linux: [ "r3", "r4", "r5" ] }
 
-         A run with a wire takes the first of them (D-31). A host that is
-         reached by no wire is handed its SHARE as a file, before anything
-         runs: 'hwut.plan <hosts file> --shares=<directory>'.
+         EVERY HOST OF THE LIST HAS ITS SHARE (S-5d; until then a run with
+         a wire took the first of them, D-31). A run with a wire hands each
+         host the plan of its share; a host that is reached by no wire is
+         handed it as a file, before anything runs: 'hwut.plan <hosts file>
+         --shares=<directory>'.
 
     WHO MAY TAKE A CASE   the hosts that stand in the list of EVERY toolbox
                           that its tools are taken from, in the order of the
@@ -31,6 +33,8 @@ ______________________________________________________________________________
 """
 import os
 from dataclasses import dataclass
+
+from .wish import LOCAL_PLATFORM
 
 
 @dataclass(frozen=True)
@@ -57,7 +61,11 @@ def share_tuple_of(box_db, tie_db, hosts):
     'tie_db':  directory below that root -> its 'dependency', Target ->
                tuple of Target.
     """
-    list_db = dict(hosts.toolbox_tuple)
+    #  'local' BEHIND ANOTHER HOST TAKES NO SHARE YET (S-5d): its cases
+    #  would have to enter the plan of this host after the cut.
+    list_db = {box: tuple(name for name in name_tuple
+                          if name != LOCAL_PLATFORM)
+               for box, name_tuple in hosts.toolbox_tuple}
     unit_db = {}                           # (who may take it, unit) -> cases
     for case, box_tuple in box_db.items():
         may_tuple = _may_take(box_tuple, list_db)

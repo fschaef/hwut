@@ -15,11 +15,11 @@ PURPOSE: THE PART OF ANOTHER HOST (spec/63 section 14; spec/50 section 9): the
                                         is handed ITS PLAN (intend/82 H-2)
     record_booked(tree_plan, ...)       a record of another host, in the book
 
-WHO GETS WHICH CASES: of a toolbox with a wire, the first host of its list has
-them all (D-31, until S-5d). Hosts that answer by a report have the shares of
-the cut ('plan/share.py'): what 'hwut.plan --shares' wrote for them is what
-this run expects of them. One of them without a case and without a report is
-no part.
+WHO GETS WHICH CASES: THE CUT ('plan/share.py') -- every host of the list of
+a toolbox has its share, with a wire or without (S-5d; until then the first
+host with a wire had them all, D-31). For hosts that answer by a report, what
+'hwut.plan --shares' wrote for them is what this run expects of them; one of
+them without a case and without a report is no part.
 
 WHERE THE RUN READS REPORTS, A CASE THAT SEVERAL SAY SOMETHING OF IS BOOKED
 ONCE, at the end of the run, as their fold ('report_fold.py'): a part books
@@ -31,7 +31,6 @@ import os
 
 from ...                import platforms
 from ....auxiliary      import revision
-from ..plan.share       import share_tuple_of
 from ..plan.wish        import LOCAL_PLATFORM
 
 #  WHAT THE RUN OF ANOTHER HOST SENDS ON INTO THIS ONE'S STREAM: the cases
@@ -43,49 +42,53 @@ HOST_FORWARD_KIND_SET = frozenset(("run-begun", "run-ended", "file-ended",
 CASE_KIND_SET         = frozenset(("run-begun", "run-ended", "file-ended"))
 
 
-def host_part_tuple(places, wish):
+def host_part_tuple(places, wish, share_tuple):
     """
     RETURN: tuple of (str, Host, tuple, dict), per other host of the hosts
             file that has cases of the run ('places', a CCasePlaces): its
-            name; the host, UNPREPARED; its cases, (test, choice); what its
-            daemon must know to place the cases of its plan as they were
-            placed here: which toolbox is on which host, and what 'local'
+            name; the host, UNPREPARED; its cases, (test, choice) -- ITS
+            SHARE OF THE CUT 'share_tuple' ('plan/share.py'), with a wire or
+            without (spec/63 S-5d) --; what its daemon must know to place
+            the cases of its plan as they were placed here: which toolbox
+            is on which host, as that host is handed them, and what 'local'
             lacks.
     """
     hosts = wish.hosts
     if hosts is None or not (places.host_part_db or hosts.reports): return ()
-    order = {"toolbox_host": {name: hosts.host_of(name) for name in
-                              dict.fromkeys([box for box, _ in places.defined]
-                                            + [LOCAL_PLATFORM])},
-             "local_absent": sorted({tool for decision
-                                     in places.decision_db.values()
-                                     for tool, _ in decision.absent_tuple})}
+    box_tuple = tuple(dict.fromkeys([box for box, _ in places.defined]
+                                    + [LOCAL_PLATFORM]))
+    lacking   = sorted({tool for decision in places.decision_db.values()
+                        for tool, _ in decision.absent_tuple})
     asked     = revision_asked(places.outermost)
     directory = os.path.dirname(os.path.abspath(hosts.file))
+    share_db  = {share.host: tuple(sorted(share.case_tuple, key=str))
+                 for share in share_tuple}
+
+    def part_of(name, host):
+        """RETURN: tuple, the part of the host 'name', reached as 'host'."""
+        return (name, host, share_db.get(name, ()),
+                {"toolbox_host": hosts.host_db_for(name, box_tuple),
+                 "local_absent": lacking})
+
     wired = tuple(
-        (name, platforms.Host(hosts.host(name), places.outermost, asked,
-                              directory),
-         tuple(sorted(case_set, key=str)), order)
-        for name, case_set in sorted(places.host_part_db.items())
-        if hosts.live_f(name))
-    return wired + _reported_part_tuple(places, hosts, asked, order)
+        part_of(name, platforms.Host(hosts.host(name), places.outermost,
+                                     asked, directory))
+        for name in sorted(share_db)
+        if hosts.live_f(name) and share_db[name])
+    return wired + _reported_part_tuple(places, hosts, asked, part_of)
 
 
-def _reported_part_tuple(places, hosts, asked, order):
+def _reported_part_tuple(places, hosts, asked, part_of):
     """RETURN: tuple, as 'host_part_tuple' answers it: the parts of the hosts
     that answer by a report -- each with its share of the cut; one without
     a case, where its report stands all the same."""
     if hosts.reports is None: return ()
-    share_db = {share.host: share.case_tuple for share
-                in share_tuple_of(places.host_box_db, places.host_tie_db,
-                                  hosts)}
     part_list = []
     for name in hosts.reported_tuple():
-        host = platforms.ReportedHost(hosts.host(name), places.outermost,
-                                      asked, hosts.reports)
-        case_tuple = tuple(sorted(share_db.get(name, ()), key=str))
-        if case_tuple or os.path.isfile(host.path):
-            part_list.append((name, host, case_tuple, order))
+        part = part_of(name, platforms.ReportedHost(
+                                 hosts.host(name), places.outermost, asked,
+                                 hosts.reports))
+        if part[2] or os.path.isfile(part[1].path): part_list.append(part)
     return tuple(part_list)
 
 

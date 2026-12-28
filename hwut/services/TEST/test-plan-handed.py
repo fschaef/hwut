@@ -25,7 +25,7 @@ THE PROJECT   that of 'spread.framed_project': 'lab' (tool 'far', launched)
               this machine's PATH.
 
 THE CONNECTION IS A LOOP ON THIS MACHINE: the hosts are of the kind 'loop',
-a connection that this page brings ('Loop', a 'Link' as 'ssh' is one). Its
+a connection that the pages bring ('spread.Loop', a 'Link' as 'ssh' is one). Its
 host is this machine, its daemon hwut's own daemon module, started here as a
 process -- its stdin and stdout are the wire. NO ssh, NO CI. Everything else
 is the run's own: the proxy ('CHostPart' over 'platforms.Host'), its steps,
@@ -72,7 +72,6 @@ import asyncio
 import dataclasses
 import json
 import os
-import shutil
 import sys
 import tempfile
 
@@ -80,7 +79,6 @@ import config
 import spread
 
 from hwut.auxiliary.remove_tree                      import remove_tree
-from hwut.engine                                     import platforms
 from hwut.engine.orchestrator.exploration.hosts_conf import handed
 from hwut.engine.orchestrator.plan                   import plan_data
 from hwut.engine.orchestrator.plan.wish              import parse_wish
@@ -92,7 +90,6 @@ from hwut.engine.orchestrator.run.orchestrate        import (PlanNotHeld,
                                                              orchestrate,
                                                              plan_made_of)
 from hwut.engine.orchestrator.run.strategy           import E_RunStrategy
-from hwut.engine.platforms.link                      import Link
 from hwut.services                                   import run as run_face
 from hwut.services.lib                               import hosts_word
 from hwut.services.lib.run                           import daemon
@@ -107,32 +104,8 @@ toolboxes { lab: [ "r1" ], rig: [ "r3" ] }
 LEFT_LIST = []
 
 
-class Loop(Link):
-    """THE CONNECTION THAT IS A LOOP ON THIS MACHINE: the host is this
-    machine, the project stands where it stands, and the daemon there is
-    hwut's daemon module, started here as a process."""
-    KIND = "loop"
-
-    def fault_of_reach(self): return None
-    def fault_of_hwut(self):  return None
-
-    def fault_of_root(self):
-        """RETURN: None, where the tree of the host stands; str, else."""
-        return None if os.path.isdir(self.root) \
-               else "'root' %s does not stand" % self.root
-
-    def sent(self, local, directory, target): return None
-    def removed(self, directory):             return None
-
-    def daemon_argv(self, *word_tuple):
-        """RETURN: list of str, the call of hwut's daemon module on this
-        machine with 'word_tuple'."""
-        return [sys.executable, "-m", "hwut.services.lib.run.daemon",
-                *word_tuple]
-
-
-platforms.LINK_DB[Loop.KIND] = Loop
-os.environ["PYTHONPATH"]     = os.path.dirname(config.HWUT_DIRECTORY)
+spread.loop_kind_stood()
+os.environ["PYTHONPATH"] = os.path.dirname(config.HWUT_DIRECTORY)
 
 
 def world():
@@ -146,8 +119,7 @@ def world():
     with open(os.path.join("two", "TEST", "GOOD", "test-d.sh.txt"),
               "w") as handle:
         handle.write("another\n<hwut-end>\n")
-    for name in ("r1", "r3"):
-        shutil.copytree(root, os.path.join(far, name), symlinks=True)
+    spread.loop_trees_stood(root, far, ("r1", "r3"))
     wish, _rest = parse_wish([])
     near = dataclasses.replace(wish, hosts=hosts_word.read("ci.conf", "."))
     return near, orchestrate(".", near)

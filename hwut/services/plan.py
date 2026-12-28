@@ -430,10 +430,7 @@ def do_shares(request):
         fault_tuple    = tuple(str(f) for f in tree_plan.fault_tuple)
                          + tuple(str(f) for entry in tree_plan
                                  for f in entry.fault_tuple),
-        #  'NOT USED YET' (D-31) IS SAID OF A RUN WITH A WIRE: the cut uses
-        #  every host of a list.
-        warning_tuple  = tuple(text for text in tree_plan.warning_tuple
-                               if text not in wish.hosts.note_tuple()))
+        warning_tuple  = tuple(tree_plan.warning_tuple))
 
 
 def case_line(case):

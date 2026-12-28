@@ -133,14 +133,27 @@ class CHosts:
         return host is None or live_f(host.kind)
 
     def note_tuple(self):
-        """RETURN: tuple of str, a NOTE per toolbox of which hosts are not
-        used yet (D-31): those with a wire behind the first. Hosts that
-        answer by a report are all used."""
-        return tuple("NOTE  toolbox '%s' on '%s'; %s not used yet (intend/63 "
-                     "S-5)" % (box, name_tuple[0], ", ".join(
-                                   "'%s'" % n for n in name_tuple[1:]))
+        """RETURN: tuple of str, a NOTE per toolbox in whose list 'local'
+        stands behind another host: this host takes no share of its cases
+        yet (S-5d); every other host of the list has one."""
+        return tuple("NOTE  toolbox '%s': 'local' takes no share of its "
+                     "cases yet; %s %s them (intend/63 S-5d)"
+                     % (box, ", ".join("'%s'" % n for n in name_tuple
+                                       if n != LOCAL),
+                        "has" if len(name_tuple) == 2 else "have")
                      for box, name_tuple in self.toolbox_tuple
-                     if len(name_tuple) > 1 and self.live_f(name_tuple[0]))
+                     if LOCAL in name_tuple[1:])
+
+    def host_db_for(self, name, box_iterable):
+        """RETURN: dict, per toolbox of 'box_iterable' the host that it is
+        on AS THE HOST 'name' IS HANDED THE HOSTS WITH ITS PART (spec/63
+        S-5d): a toolbox whose list names 'name' is on it; every other on
+        the first of its list; one that the file does not name on
+        'local'."""
+        list_db = dict(self.toolbox_tuple)
+        return {box: LOCAL if box not in list_db
+                     else name if name in list_db[box] else list_db[box][0]
+                for box in box_iterable}
 
 
 def handed(toolbox_host_db, local_absent=()):

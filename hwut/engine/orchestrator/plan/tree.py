@@ -132,8 +132,8 @@ class CTreePlan:
     #  plan, run by each host's daemon, booked here.
     host_part_tuple: tuple = ()
     #  THE SAME CASES, CUT AMONG ALL THE HOSTS OF THEIR TOOLBOXES ('share.py',
-    #  spec/63 D-43): a CShare per host -- what 'hwut.plan --shares' writes.
-    #  A run with a wire does not read it: it takes the first host (D-31).
+    #  spec/63 D-43): a CShare per host -- what 'hwut.plan --shares' writes,
+    #  and the cases of every part of 'host_part_tuple' (S-5d).
     share_tuple:     tuple = ()
     #  WHAT THE REPORTS OF THE HOSTS SAY, BY CASE ('run/report_fold.py'), read
     #  before the run starts; None: the run reads no reports.

@@ -3,7 +3,7 @@ r2  kind=github.action runner=macos-14; a wire leads there: False
 pc  kind=None runner=None; a wire leads there: True
 a wire leads to 'local': True
 they answer by a report: r1, r2
-NOTEs of hosts not used yet: none
+NOTEs of 'local' behind another host of a list: none
 ## faults: none
 ## where the project stands there
     | hosts { r1 { kind: "github.action", root: "/srv/work" } }

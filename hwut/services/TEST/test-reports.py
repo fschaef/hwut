@@ -85,7 +85,6 @@ refused   '--reports' without a hosts file; a hosts file without a host that
           without '--reports' and '--jobs'.
 ______________________________________________________________________________
 """
-import csv
 import json
 import os
 import re
@@ -100,7 +99,8 @@ from hwut.engine.orchestrator.plan.wish import Wish
 from hwut.services                      import run as run_face
 from hwut.services.plan                 import main as plan_main
 
-from spread import TEST_TUPLE, agent, crafted_share, project, said
+from spread import (TEST_TUPLE, agent, book_shown, crafted_share, project,
+                    said)
 
 HOSTS = '''hosts {
     r1 { kind: "github.action" }
@@ -195,22 +195,6 @@ def collected(root, *word_tuple, book_f=True):
     for case, verdict_list in sorted(case_db.items()):
         print("    shown   %s: %s" % (case, ", then ".join(verdict_list)))
     if book_f: book_shown(root)
-
-
-def book_shown(root):
-    """RETURN: None. Every verdict line of the tree at 'root'."""
-    found_f = False
-    for directory, _, name_list in sorted(os.walk(root)):
-        if "hwut-verdicts.csv" not in name_list \
-           or os.path.basename(directory) != "BOOK": continue
-        with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
-            for row in csv.DictReader(handle, delimiter=";"):
-                found_f = True
-                print("    booked  %-11s %-10s %-2s %-6s %-22s %s"
-                      % (os.path.relpath(os.path.dirname(directory), root),
-                         row["test"], row["choice"], row["verdict"],
-                         row["env"], row["report"]))
-    if not found_f: print("    booked  nothing")
 
 
 def all_reported(root, **word_db):
