@@ -247,16 +247,25 @@ THE PART OF ANOTHER HOST -- 'host_part.py'
 ==============================================================================
 
 A case whose toolbox is on another host ('hwut.run <hosts file>') is no task of
-the run plan: the cases of one host are one PART. 'CHostPart' walks the host
-through its steps ('platforms/host.py'), beside the plan of this host; the
-daemon there runs the part as a run of its own, its events come into this
-queue, its records are booked here once the part has ended.
+this host's run plan: the cases of one host are one PART, and EVERY HOST HAS
+ITS PLAN, made here ('CTreePlan.host_plan_of', 'plan_made_of'; intend/82
+H-2). 'CHostPart' is the PROXY of a host: it walks the host through its steps
+('platforms/host.py'), beside the plan of this host, and HANDS IT ITS PLAN,
+as data, with what governs the run ('order_of'). The host there selects
+nothing: it builds its tree entries for the cases of the plan, places them on
+its own tools, and operates the handed nodes in the handed order
+('orchestrate.handed_of') -- as this host's run does with its own. Its events
+come into this queue, its records are booked here once the part has ended.
+
+A HOST THAT DOES NOT TAKE ITS PLAN -- its tree does not hold it as handed, or
+it is no plan -- ran nothing: that is the host's failure (NOT FUNCTIONAL, its
+cases skipped and not booked, exit 4), as a host that fell silent.
 
 A HOST THAT ANSWERS BY A REPORT ('hwut.run <hosts file> --reports=<dir>';
 spec/63 D-55) is a part as well, walked through the same steps
 ('platforms/reported_host.py') -- asked of its report, nothing started. Its
-cases are its SHARE of the cut ('plan/share.py'), what 'hwut.plan --shares'
-wrote for it. Of a toolbox with a wire the first host of its list has all
+cases are its SHARE of the cut ('plan/share.py'), whose plan 'hwut.plan
+--shares' wrote for it ('<host>.plan.json'). Of a toolbox with a wire the first host of its list has all
 the cases, as before.
 
 WHAT SEVERAL HOSTS SAY OF ONE CASE -- 'report_fold.py' (R-3, D-57, D-60).

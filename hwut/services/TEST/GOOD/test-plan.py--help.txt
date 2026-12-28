@@ -32,9 +32,12 @@ $ hwut.plan --help
                             application with all that 'dependency' ties to it
                             stays together; the largest first, to the host with
                             the fewest. In <directory>, which is made:
-                                <host>.txt     its cases, a wishlist: paths from
-                                               the directory of this call, where
-                                               the host runs them too
+                                <host>.plan.json
+                                               THE PLAN OF ITS SHARE: its cases,
+                                               their order, what ties them, made
+                                               here; the host operates it and
+                                               selects nothing
+                                               ('hwut.run.remote_agent --plan')
                                 matrix.json    [{"host", "toolboxes", "cases"}],
                                                and "runner" for a host that is
                                                a job of a workflow

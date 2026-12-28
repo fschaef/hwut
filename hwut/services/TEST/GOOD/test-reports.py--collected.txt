@@ -1,18 +1,18 @@
 $ ci.conf --shares=shares   [exit 0]
     SHARES: 9 case(s) for 3 host(s) => shares
-        r1           4 case(s), lab  => shares/r1.txt
-        r2           4 case(s), lab  => shares/r2.txt
-        r3           1 case(s), rig  => shares/r3.txt
+        r1           4 case(s), lab  => shares/r1.plan.json
+        r2           4 case(s), lab  => shares/r2.plan.json
+        r3           1 case(s), rig  => shares/r3.plan.json
         r4           no case
         local        1 case(s), in no share: this host runs them
     matrix  {"cases": 4, "host": "r1", "runner": "ubuntu-24.04", "toolboxes": "lab"}
     matrix  {"cases": 4, "host": "r2", "runner": "ubuntu-22.04", "toolboxes": "lab"}
     matrix  {"cases": 1, "host": "r3", "runner": "ubuntu-24.04", "toolboxes": "rig"}
-$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 4 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 directories 'BOOK' before the run that books: 0
 $ hwut.run ci.conf --reports=reports   [exit 0]

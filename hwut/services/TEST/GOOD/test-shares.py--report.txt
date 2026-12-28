@@ -1,16 +1,16 @@
 $ ci.conf --shares=shares   [exit 4]
     SHARES: 9 case(s) for 3 host(s) => shares
-        r1           4 case(s), lab  => shares/r1.txt
-        r2           4 case(s), lab  => shares/r2.txt
-        r3           1 case(s), rig  => shares/r3.txt
+        r1           4 case(s), lab  => shares/r1.plan.json
+        r2           4 case(s), lab  => shares/r2.plan.json
+        r3           1 case(s), rig  => shares/r3.plan.json
         r4           no case
         local        1 case(s), in no share: this host runs them
     NOTE: 1 case(s) without a place => shares/none.txt
-$ hwut.run.remote_agent r1 lab --wishlist shares/r1.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
---- reports/r1.report: 27 line(s)
-    first: {"compare": "<compare>", "host": "r1", "kind": "report.head", "record": 2, "revision": "fixture", "toolboxes": ["lab"], "version": "<version>"}
-    run.event: dir-begun x4, dir-done x4, report x3, run-begun x4, run-ended x4, tree-begun x1, tree-done x1
+--- reports/r1.report: 18 line(s)
+    first: {"compare": "<compare>", "host": "r1", "kind": "report.head", "record": 3, "revision": "fixture", "toolboxes": ["lab"], "version": "<version>"}
+    run.event: dir-begun x1, dir-done x1, run-begun x4, run-ended x4, tree-begun x1, tree-done x1
     platform.record: test-a.sh x -- provision ok, comparison ok, subjects {"stdout": true}, env lab,r1
     platform.record: test-a.sh y -- provision ok, comparison ok, subjects {"stdout": true}, env lab,r1
     platform.record: test-a.sh z -- provision ok, comparison ok, subjects {"stdout": true}, env lab,r1

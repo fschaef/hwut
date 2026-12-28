@@ -1,6 +1,6 @@
-$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 lab --plan crafted-r2.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 8 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 $ hwut.run ci.conf --reports=reports   [exit 4]
     RESULTS: 10 ok, 0 fail

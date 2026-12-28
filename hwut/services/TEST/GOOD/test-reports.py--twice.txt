@@ -1,8 +1,8 @@
-$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 lab --plan crafted-r2.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 8 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- r2 reports the share of r1 too: all true
 $ hwut.run ci.conf --reports=reports   [exit 0]
@@ -27,11 +27,11 @@ $ hwut.run ci.conf --reports=reports   [exit 0]
     booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
     booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
     booked  two/TEST    test-d.sh     true   lab,r2                 ok
-$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 lab --plan crafted-r2.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 8 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- r2 reports the share of r1 too: red at r1, green at r2
 $ hwut.run ci.conf --reports=reports   [exit 1]
@@ -56,11 +56,11 @@ $ hwut.run ci.conf --reports=reports   [exit 1]
     booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
     booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
     booked  two/TEST    test-d.sh     true   lab,r2                 ok
-$ hwut.run.remote_agent r1 lab --wishlist wish-r1.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 lab --wishlist wish-r2.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 lab --plan crafted-r2.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 8 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --wishlist wish-r3.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- r2 reports the share of r1 too: green at r1, red at r2
 $ hwut.run ci.conf --reports=reports   [exit 1]

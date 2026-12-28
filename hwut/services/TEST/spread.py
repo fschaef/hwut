@@ -16,8 +16,14 @@ PURPOSE: THE PROJECT OF THE PAGES ON A RUN THAT IS SPREAD OVER HOSTS
                 fault of the configuration now, and refuses the tree.)
 
     project(hosts, test_tuple)   the root of a new one
+                                 (a share is '<directory>/<host>.plan.json')
+    framed_project(hosts, tests) the same, entered, with a launched tool,
+                                 frames, and the hosts' tools on the PATH
+    tool_directory(root, tools)  the tools of a host, for a PATH
     said(root, face, *words)     a face called in it, what it wrote printed
     agent(root, *words)          'hwut.run.remote_agent' in it, as a process
+    crafted_share(root, host, toolboxes, names)
+                                 a share that the cut would not write
     report_shown(root, path)     a report, as far as a GOOD may hold it
     shown(root, directory)       the files of a directory
 ______________________________________________________________________________
@@ -48,6 +54,7 @@ HOSTS = '''hosts {
 toolboxes { lab: [ "r1", "r2" ], rig: [ "r3", "r4" ] }
 '''
 #  (directory, test, choices, tool)
+FRAME = 'hwut {\n    on_entry: "$( true )"\n    on_exit: "$( true )"\n}\n'
 TEST_TUPLE = (("one",   "test-a.sh", ("x", "y", "z"), "far"),
               ("one",   "test-b.sh", (),              "far"),
               ("two",   "test-c.sh", ("p", "q"),      "far"),
@@ -109,10 +116,10 @@ def said(root, face, *word_tuple):
     return code
 
 
-def agent(root, *word_tuple, tool_tuple=("far",)):
-    """RETURN: int, the exit status of 'hwut.run.remote_agent' with
-    'word_tuple' in 'root', the tools 'tool_tuple' on its PATH; what it wrote
-    is printed."""
+def tool_directory(root, tool_tuple):
+    """RETURN: str, a directory in 'root' that holds the tools 'tool_tuple'
+    of a host as programs ('hwut-<tool>', which answer their probe): on a
+    PATH, that host has its tools."""
     tool_dir = os.path.join(root, "host-tools-" + "-".join(tool_tuple))
     if not os.path.isdir(tool_dir):
         os.makedirs(tool_dir)
@@ -120,6 +127,40 @@ def agent(root, *word_tuple, tool_tuple=("far",)):
             with open(os.path.join(tool_dir, "hwut-" + tool), "w") as handle:
                 handle.write("#! /bin/sh\necho %s\n" % tool)
             os.chmod(os.path.join(tool_dir, "hwut-" + tool), 0o755)
+    return tool_dir
+
+
+def framed_project(hosts, test_tuple):
+    """RETURN: str, the root of a project as 'project' makes it, ENTERED,
+    and: the tool 'far' is LAUNCHED (it has a 'launch'), 'two/TEST' and
+    'three/TEST' have a frame, and the tools 'far' and 'deep' stand on the
+    PATH -- this machine is a host of 'lab' and of 'rig'."""
+    global TOOLS
+    before = TOOLS
+    TOOLS  = before.replace(
+        'probe: "hwut-far" }',
+        'probe: "hwut-far", launch: "$( true )", alive: "$( true )" }')
+    assert TOOLS != before
+    try:
+        root = project(hosts, test_tuple)
+    finally:
+        TOOLS = before
+    for directory in ("two", "three"):
+        if not os.path.isdir(os.path.join(root, directory, "TEST")): continue
+        with open(os.path.join(root, directory, "TEST", "hwut.conf"),
+                  "w") as handle:
+            handle.write(FRAME)
+    os.environ["PATH"] = tool_directory(root, ("far", "deep")) + os.pathsep \
+                         + os.environ["PATH"]
+    os.chdir(root)
+    return root
+
+
+def agent(root, *word_tuple, tool_tuple=("far",)):
+    """RETURN: int, the exit status of 'hwut.run.remote_agent' with
+    'word_tuple' in 'root', the tools 'tool_tuple' on its PATH; what it wrote
+    is printed."""
+    tool_dir = tool_directory(root, tool_tuple)
     done = subprocess.run(
         [sys.executable, "-m", "hwut.services.lib.run.remote_agent",
          *word_tuple], cwd=root, capture_output=True, text=True, timeout=600,
@@ -169,12 +210,85 @@ def report_shown(root, path):
                  for record in record_list), len(record_list)))
 
 
+def crafted_share(root, host, toolboxes, name_list):
+    """
+    RETURN: str, the name of a share file in 'root' that hands the host
+            'host', providing 'toolboxes' ("lab,local"), a plan that 'hwut.plan
+            --shares' would not write for it: the cases that 'name_list'
+            names, one after another -- a share file ('.plan.json'), or a
+            case 'path/test [choice]'. Made as the host itself makes its
+            entries of a handed plan ('orchestrate(.., here, case_set)').
+    """
+    from hwut.engine.orchestrator.exploration.hosts_conf import handed
+    from hwut.engine.orchestrator.plan                   import plan_data
+    from hwut.engine.orchestrator.plan.toolbox           import defined_of
+    from hwut.engine.orchestrator.plan.wish              import parse_wish
+    from hwut.engine.orchestrator.run.orchestrate        import (orchestrate,
+                                                                 plan_made_of)
+    from hwut.engine.orchestrator.run.strategy           import E_RunStrategy
+    from hwut.services.lib                               import share_file
+    import dataclasses
+    case_list = []
+    for name in name_list:
+        if not name.endswith(".plan.json"):
+            test, _, choice = name.partition(" ")
+            case_list.append((os.path.normpath(test), choice or None))
+            continue
+        with open(os.path.join(root, name)) as handle:
+            case_list += [(os.path.normpath(os.path.join(node["directory"],
+                                                         node["file"])),
+                           node["choice"])
+                          for node in json.load(handle)["plan"]["nodes"]
+                          if node["kind"] == "TEST"]
+    box_tuple = tuple(toolboxes.split(","))
+    #  THE HOST HAS ITS TOOLS: they answer on the PATH while its plan is made.
+    tool_dir = tool_directory(root, ("far", "deep"))
+    before, path_before = os.getcwd(), os.environ["PATH"]
+    os.environ["PATH"] = tool_dir + os.pathsep + path_before
+    os.chdir(root)
+    try:
+        wish, _rest = parse_wish([])
+        wish = dataclasses.replace(wish, hosts=handed(
+            {box: host if box in box_tuple else "(another host)"
+             for box in [name for name, _ in defined_of(".")] + ["local"]}))
+        plan = plan_made_of(orchestrate(".", wish, here=host,
+                                        case_set=frozenset(case_list)),
+                            E_RunStrategy.LINEAR)
+    finally:
+        os.chdir(before)
+        os.environ["PATH"] = path_before
+    name = "crafted-%s.plan.json" % host
+    with open(os.path.join(root, name), "w") as handle:
+        handle.write(share_file.text_of(host, box_tuple,
+                                        json.dumps(plan_data.data_of(plan))))
+    return name
+
+
 def shown(root, directory):
-    """RETURN: None. Every file of 'directory' in 'root', by name."""
+    """RETURN: None. Every file of 'directory' in 'root', by name; THE FILE
+    OF A SHARE ('<host>.plan.json') by what it says: whose it is, and the
+    nodes of its plan in their order."""
     if not os.path.isdir(os.path.join(root, directory)):
         print("--- %s: not made" % directory)
         return
     for name in sorted(os.listdir(os.path.join(root, directory))):
         print("--- %s/%s" % (directory, name))
         with open(os.path.join(root, directory, name)) as handle:
-            for line in handle.read().splitlines(): print("    %s" % line)
+            text = handle.read()
+        if not name.endswith(".plan.json"):
+            for line in text.splitlines(): print("    %s" % line)
+            continue
+        share = json.loads(text)
+        plan  = share["plan"]
+        print("    kind %s, host %s, toolboxes %s; its plan: %i node(s), "
+              "%i link(s), %i exclusion set(s)"
+              % (share["kind"], share["host"], ",".join(share["toolboxes"]),
+                 len(plan["nodes"]), len(plan["links"]),
+                 len(plan["exclusions"])))
+        for node in plan["nodes"]:
+            print("    %3i %-5s %s"
+                  % (node["rank"], node["kind"],
+                     " ".join(str(word) for word in (
+                         node["directory"], node["file"] or node["role"]
+                         or node["action"] or node["platform"],
+                         node["choice"]) if word is not None)))

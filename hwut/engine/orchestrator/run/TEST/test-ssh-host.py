@@ -42,8 +42,13 @@
 #
 # ssh       a/ needs nothing and runs here, b/ needs 'far' and runs on the
 #           host -- its 'kind' stated, "ssh" --, in 'root' there: both END [OK], b booked here as
-#           'lab,pc-lab3'; its OUT stands THERE; exit 0. 'jobs' of the host is
-#           what the far run is told; '--jobs' is this host's alone.
+#           'lab,pc-lab3'; its OUT stands THERE; exit 0. THE HOST IS TOLD ITS
+#           PLAN (intend/82 H-2; spec/63 D-77): the nodes of its part, and
+#           what governs the run -- 'jobs' of the host among it; '--jobs',
+#           the strategy and the selection are this host's alone, and no
+#           command line travels. MEASURED before (main 82ed9996): it was
+#           told "argv=['--plain', '--deterministic', '--jobs=2']" and
+#           planned again.
 # resend    two runs: the daemon sent in the first, not in the second --
 #           the host's copy answers the same sha256.
 # absent    the host key unknown: NOT AVAILABLE, the part skipped, not
@@ -436,11 +441,21 @@ def test_ssh():
     simple(world, 'kind: "ssh", user: "ci", jobs: 2')
     for line in open(os.path.join(world.home, "orders.log")):
         order = json.loads(line)
+        #  THE PLAN OF THE HOST, by its nodes; of what governs the run,
+        #  what is not the default.
+        word_list = [order["kind"]]
+        if "plan" in order:
+            word_list.append("plan=[%s]" % ", ".join(
+                "%s %s" % (node["kind"], node["file"] or node["role"])
+                for node in order["plan"]["nodes"]))
+            word_list.append("run={%s}" % ", ".join(
+                "%s: %s" % (key, value)
+                for key, value in sorted(order["run"].items()) if value))
         print("    told: %s" % "  ".join(
-              [order["kind"]] + ["%s=%s" % (key, order[key])
-                                 for key in ("argv", "directory",
-                                             "toolbox_host", "local_absent")
-                                 if key in order]))
+              word_list + ["%s=%s" % (key, order[key])
+                           for key in ("argv", "directory",
+                                       "toolbox_host", "local_absent")
+                           if key in order]))
     print("    ssh was given:   %s" % ", ".join(sorted(set(
           open(os.path.join(world.bin, "ssh.log")).read().split()))))
     world.close()

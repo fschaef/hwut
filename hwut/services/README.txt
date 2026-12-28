@@ -93,9 +93,10 @@ The faces:
                  where the wish asks the base.
                  WITH A HOSTS FILE AND '--shares=<directory>' (spec/63
                  S-5b1) it WRITES THE CUT of the run among the hosts
-                 and starts nothing: '<host>.txt', a wishlist of the
-                 host's cases with paths from the directory of the
-                 call; 'matrix.json', [{"host", "toolboxes", "cases"}]
+                 and starts nothing: '<host>.plan.json', THE PLAN of
+                 the host's share as data (intend/82 H-2) under a head
+                 that says whose it is -- what a wire hands the same
+                 host; 'matrix.json', [{"host", "toolboxes", "cases"}]
                  -- and "runner", for a host of the kind 'github.action' --
                  for a workflow's matrix; 'none.txt', the cases without
                  a place under their reasons. The rule is
@@ -106,7 +107,9 @@ The faces:
                  A HOST'S SHARE, RUN WHERE NO WIRE REACHES IN (spec/63
                  S-5b2): a CI runner, a machine behind a firewall. It
                  is told which host it is and which toolboxes it
-                 provides, runs the cases of '--wishlist <file>' and
+                 provides, OPERATES THE PLAN of '--plan <file>' -- its
+                 share as 'hwut.plan --shares' wrote it; it selects
+                 nothing and refuses a plan that is not its own -- and
                  BOOKS NOTHING: one file '<reports>/<host>.report'
                  holds a head line (host, toolboxes, revision, hwut,
                  form of a record) and the lines an ssh host would say

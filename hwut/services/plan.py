@@ -28,8 +28,8 @@ PURPOSE: THE 'hwut.plan' COMMAND LINE -- what the framework INTENDS. It
     <hosts file>                the plan over the hosts that the file
                                 states, as 'hwut.run <hosts file>' takes it
     --shares=<directory>        THE CUT OF THE RUN, written and not drawn
-                                (spec/63 D-42): per host its cases as a
-                                wishlist, '<directory>/<host>.txt', and
+                                (spec/63 D-42): per host THE PLAN OF ITS
+                                SHARE, '<directory>/<host>.plan.json', and
                                 'matrix.json'; a case without a place in
                                 'none.txt'. Nothing is started.
     <the wish>                  which cases are wanted; the keywords
@@ -55,7 +55,7 @@ import os
 import sys
 from hwut.auxiliary.terminal import is_terminal
 
-from .lib      import hosts_word
+from .lib      import hosts_word, share_file
 from .lib.face import write_refusal
 from ..engine.orchestrator.exploration.hosts_conf import HostsRefused
 from ..engine.orchestrator.exploration.task_list import SelectionError
@@ -93,7 +93,7 @@ PARSER.add_argument("--deterministic", action="store_true",
 PARSER.add_argument("--format", default="text", metavar="text|json")
 PARSER.add_argument("--shares", default=None, metavar="<directory>",
                     help="write the cut of the run over the hosts of the "
-                         "hosts file, per host a wishlist; draw nothing")
+                         "hosts file, per host its plan; draw nothing")
 ARG_DB = {"--directory": True, "--deterministic": False,
           "--format": ("text", "json"), "--shares": True}
 USAGE  = usage_of(PARSER, ARG_DB)
@@ -117,9 +117,12 @@ HELP = """hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
                         application with all that 'dependency' ties to it
                         stays together; the largest first, to the host with
                         the fewest. In <directory>, which is made:
-                            <host>.txt     its cases, a wishlist: paths from
-                                           the directory of this call, where
-                                           the host runs them too
+                            <host>.plan.json
+                                           THE PLAN OF ITS SHARE: its cases,
+                                           their order, what ties them, made
+                                           here; the host operates it and
+                                           selects nothing
+                                           ('hwut.run.remote_agent --plan')
                             matrix.json    [{"host", "toolboxes", "cases"}],
                                            and "runner" for a host that is
                                            a job of a workflow
@@ -230,8 +233,9 @@ class Result:
 class Shares:
     """THE CUT OF A RUN OVER THE HOSTS OF A HOSTS FILE (spec/63 D-42, D-43):
     'directory', where it is written; 'share_tuple', per host its name, the
-    toolboxes it has to provide and its cases -- each (test, choice), from
-    the directory asked about --; 'no_place_tuple', the cases without a
+    toolboxes it has to provide, its cases -- each (test, choice), from
+    the directory asked about -- and THE PLAN OF ITS SHARE as JSON text
+    (intend/82 H-2; None where it has no case); 'no_place_tuple', the cases without a
     place, each as a line of a wishlist and why; 'local_n', the cases that
     this host runs itself; 'runner_db', per host that is a job of a workflow
     what its 'runs-on' gets (D-41)."""
@@ -380,11 +384,17 @@ def do_shares(request):
 
     RAISES: Refused and Fault, as 'do'. IT NEVER PRINTS AND WRITES NO FILE.
     """
+    from ..engine.orchestrator.plan           import plan_data
     from ..engine.orchestrator.plan.form      import E_TaskKind
     from ..engine.orchestrator.plan.place     import CNoPlaceText
-    from ..engine.orchestrator.run.orchestrate import orchestrate
+    from ..engine.orchestrator.run.orchestrate import (orchestrate,
+                                                       plan_made_of)
+    from ..engine.orchestrator.run.strategy   import (DEFAULT_STRATEGY,
+                                                      E_RunStrategy)
     directory = request.directory or "."
     wish      = wish_of(request)
+    strategy  = E_RunStrategy.LINEAR if request.deterministic_f \
+                else DEFAULT_STRATEGY
     try:
         tree_plan = orchestrate(directory, wish,
                                 label_view=view_at(directory))
@@ -392,10 +402,18 @@ def do_shares(request):
         raise Fault("FAULT: %s" % error) from error
     except (RootConfMissing, SelectionError) as error:
         raise Refused("REFUSED: %s" % error) from error
+    def plan_text_of(share):
+        """RETURN: str, the plan of the share 'share', made here for its
+        host, as JSON; None, where the host has no case."""
+        if not share.case_tuple: return None
+        return json.dumps(plan_data.data_of(plan_made_of(
+            tree_plan.host_plan_of(share.host, share.case_tuple),
+            strategy)), sort_keys=True)
+
     return Shares(
         directory      = request.shares,
         share_tuple    = tuple((share.host, share.toolbox_tuple,
-                                share.case_tuple)
+                                share.case_tuple, plan_text_of(share))
                                for share in tree_plan.share_tuple),
         no_place_tuple = tuple(
             (case_line((os.path.normpath(os.path.join(entry.directory,
@@ -419,10 +437,10 @@ def do_shares(request):
 
 
 def case_line(case):
-    """RETURN: str, the case 'case' -- (test, choice) -- as a line of a
-    wishlist: '<path>/<test> <choice>', the path from the directory that the
-    run is called in. NO './' BEFORE IT: that is the list's own directory to
-    a wishlist ('plan/wish.py'), and a share stands in one of its own."""
+    """RETURN: str, the case 'case' -- (test, choice) -- as a line of
+    'none.txt': '<path>/<test> <choice>', the path from the directory that
+    the run is called in; so written, a line reads as one of a wishlist
+    ('plan/wish.py': NO './' before it, that is the list's own directory)."""
     test, choice = case
     return "%s%s" % (test.replace(os.sep, "/"),
                      "" if choice is None else " %s" % choice)
@@ -444,8 +462,11 @@ def shares_refusal(shares, hosts_file):
 def shares_written(shares, write):
     """
     RETURN: E_ExitCode. The cut 'shares' stands in its directory: per host
-            with cases '<host>.txt', 'matrix.json', and 'none.txt' where a
-            case has no place; 'write' was told what stands where.
+            with cases '<host>.plan.json' -- THE PLAN OF ITS SHARE, what a
+            wire would have brought it ('lib/share_file.py') --,
+            'matrix.json', and
+            'none.txt' where a case has no place; 'write' was told what
+            stands where.
             INCOMPLETE where a case has no place, EMPTY where no case is
             another host's, OK else.
     """
@@ -461,22 +482,23 @@ def shares_written(shares, write):
         return path_of(name).replace(os.sep, "/")
 
     served_list = [share for share in shares.share_tuple if share[2]]
-    case_n      = sum(len(case_tuple) for _, _, case_tuple in served_list)
+    case_n      = sum(len(share[2]) for share in served_list)
     write("SHARES: %i case(s) for %i host(s) => %s"
           % (case_n, len(served_list), shares.directory))
-    for host, toolbox_tuple, case_tuple in shares.share_tuple:
+    for host, toolbox_tuple, case_tuple, plan_text in shares.share_tuple:
         write("    %-12s %s" % (host, "no case" if not case_tuple else
               "%i case(s), %s  => %s"
               % (len(case_tuple), ", ".join(toolbox_tuple),
-                 written("%s.txt" % host,
-                         "".join("%s\n" % case_line(case)
-                                 for case in case_tuple)))))
+                 written(share_file.NAME % host,
+                         share_file.text_of(host, toolbox_tuple,
+                                            plan_text)))))
     written("matrix.json", json.dumps(
         [dict({"host": host, "toolboxes": ",".join(toolbox_tuple),
                "cases": len(case_tuple)},
               **({"runner": shares.runner_db[host]}
                  if host in shares.runner_db else {}))
-         for host, toolbox_tuple, case_tuple in served_list], indent=1) + "\n")
+         for host, toolbox_tuple, case_tuple, _ in served_list],
+        indent=1) + "\n")
     if shares.local_n:
         write("    %-12s %i case(s), in no share: this host runs them"
               % ("local", shares.local_n))

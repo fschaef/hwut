@@ -11,7 +11,8 @@ PURPOSE: THE PART OF ANOTHER HOST (spec/63 section 14; spec/50 section 9): the
          ('platforms/reported_host.py'): nothing of it is started.
 
     host_part_tuple(places, wish)       the parts of a run, before it starts
-    CHostPart(part, ...).run(argv)      one of them, carried out
+    CHostPart(part, ...).run(told_db)   one of them, carried out: its host
+                                        is handed ITS PLAN (intend/82 H-2)
     record_booked(tree_plan, ...)       a record of another host, in the book
 
 WHO GETS WHICH CASES: of a toolbox with a wire, the first host of its list has
@@ -47,8 +48,9 @@ def host_part_tuple(places, wish):
     RETURN: tuple of (str, Host, tuple, dict), per other host of the hosts
             file that has cases of the run ('places', a CCasePlaces): its
             name; the host, UNPREPARED; its cases, (test, choice); what its
-            daemon must know to choose the same cases: which toolbox is on
-            which host, and what 'local' lacks.
+            daemon must know to place the cases of its plan as they were
+            placed here: which toolbox is on which host, and what 'local'
+            lacks.
     """
     hosts = wish.hosts
     if hosts is None or not (places.host_part_db or hosts.reports): return ()
@@ -122,9 +124,11 @@ class CHostPart:
                             if hasattr(self.host, "record_tuple") else None
         self._hidden_fail_n = 0
 
-    async def run(self, argv):
+    async def run(self, told_db):
         """
         RETURN: (bool, int, int), good, the failed cases, the skipped ones.
+        'told_db' is what the host is told with its part: its plan, as
+        data, and what governs the run ('CTreeRun._order_of').
 
         A STEP THAT FAILS IS THE HOST'S: the NOTE after RESULTS, exit 4, its
         cases not run, not booked. A failure on the way back is said, and
@@ -134,7 +138,7 @@ class CHostPart:
             if not await self._stepped(step): return self._result()
         if await self._stepped("launch"):
             try:
-                await self._stepped("active", self._part_run, argv)
+                await self._stepped("active", self._part_run, told_db)
             finally:
                 await self._stepped("shutdown", skipped_f=False)
                 await self._stepped("teardown", skipped_f=False)
@@ -148,12 +152,18 @@ class CHostPart:
         """RETURN: (bool, int, int), what 'run' answers."""
         return self._good_f, self._fail_n, self._skip_n
 
-    def _part_run(self, argv):
-        """RETURN: CStepResult, what the daemon came to with its part; 'argv'
-        the command line of this run, 'jobs' of the host added."""
-        if self.host.job_n() is not None:
-            argv = tuple(argv) + ("--jobs=%i" % self.host.job_n(),)
-        return self.host.run_part(dict(self.order, argv=list(argv)),
+    def order_of(self, told_db):
+        """RETURN: dict, the order 'plan.run' as the host gets it: 'told_db'
+        -- its plan and what governs the run --, where the toolboxes are,
+        and the 'jobs' of the host, where its entry states them."""
+        run_db = dict(told_db.get("run") or {})
+        if self.host.job_n() is not None: run_db["jobs"] = self.host.job_n()
+        return dict(self.order, **dict(told_db, run=run_db))
+
+    def _part_run(self, told_db):
+        """RETURN: CStepResult, what the daemon came to with its part, the
+        order 'order_of(told_db)'."""
+        return self.host.run_part(self.order_of(told_db),
                                   os.path.abspath(self._tree_plan.root),
                                   self._heard)
 

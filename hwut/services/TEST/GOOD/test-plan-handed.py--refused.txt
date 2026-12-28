@@ -1,0 +1,11 @@
+--- the daemon of r1 is handed no plan at all: exit 2, sent 0 message(s)
+    what was handed over is no plan: it is no object
+--- the daemon of r1 is handed nodes that are no nodes: exit 2, sent 0 message(s)
+    what was handed over is no plan: nodes[0]: a node has no 'file'
+--- the daemon of r1 is handed a plan of another tree: exit 2, sent 0 message(s)
+    the plan that was handed over names 'two/TEST: test-zz.sh'; this tree does not hold it
+--- 'hwut.run ci.conf', the tree of r1 without 'two/TEST/test-d.sh': exit 4
+    NOTE: host 'r1' NOT FUNCTIONAL (active): it did not take its plan: the plan that was handed over names 'two/TEST: test-d.sh'; this tree does not hold it; 8 case(s) skipped, not booked
+    run-ended  four/TEST   test-g.sh    ok
+    run-ended  three/TEST  test-f.sh    ok
+<hwut-end>

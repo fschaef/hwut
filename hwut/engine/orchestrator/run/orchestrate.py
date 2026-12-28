@@ -77,6 +77,8 @@ from ..plan.tree                   import (determine_tree,
                                            UNACCEPTED_REASON)
 from ..scheduler.budget            import CBudget
 from ..scheduler.jobs              import conflict_list, tool_jobs_of
+from ..plan                        import plan_data
+from ..plan.form                   import CTestPlan
 from ..plan.run_plan               import run_plan_of
 from ..scheduler.scheduler         import CRecord
 from ..scheduler.state             import E_TaskState, FAILURE_SET
@@ -757,7 +759,7 @@ class CTreeScheduler:
 
     def __init__(self, dispatcher_factory, worker_max_n=None,
                  clock=None, strategy=None, lenient_set=frozenset(),
-                 argv=None, abort_on_fail_f=False):
+                 far_db=None, abort_on_fail_f=False):
         """
         RETURN: CTreeScheduler, ready to run a tree plan.
 
@@ -790,19 +792,22 @@ class CTreeScheduler:
         """
         self.abort_on_fail_f    = bool(abort_on_fail_f)
         self.lenient_set        = frozenset(lenient_set)
-        #  THE NEAR RUN'S OWN COMMAND LINE, handed to a remote host's
-        #  daemon with its part (spec/50 s.9).
-        self.argv               = tuple(argv or ())
+        #  WHAT GOVERNS THE RUN, AS DATA: told to another host beside its
+        #  plan (spec/50 s.9; intend/82 H-2) -- what the face made of its
+        #  command line, without what holds here alone.
+        self.far_db             = dict(far_db or {})
         self.dispatcher_factory = dispatcher_factory
         self.worker_max_n       = worker_max_n
         self.clock              = clock or _utc_now
         self.strategy           = strategy or E_RunStrategy.LINEAR
 
-    async def run(self, tree_plan, queue):
+    async def run(self, tree_plan, queue, plan=None):
         """
         RETURN: None. Runs the run plan of 'tree_plan' under the
                 budget; the report stream goes into 'queue'; one 'None'
-                after 'tree-done' closes it.
+                after 'tree-done' closes it. 'plan' is the run plan that
+                was handed in ('orchestrator'); None: it is made here, of
+                'tree_plan' ('plan_of').
 
         THE PLATFORMS OF THE RUN are walked by their steps, tasks of the
         run plan (spec/50 section 4); one still ACTIVE on the way out --
@@ -815,7 +820,7 @@ class CTreeScheduler:
         ends instead of waiting for ever.
         """
         try:
-            await self._run(tree_plan, queue)
+            await self._run(tree_plan, queue, plan)
         except Exception as error:                      # noqa: BLE001
             import traceback
             traceback.print_exc()
@@ -834,26 +839,17 @@ class CTreeScheduler:
                 if platform.stage is E_PlatformStage.ACTIVE:
                     platform.shutdown()
 
-    async def _run(self, tree_plan, queue):
+    async def _run(self, tree_plan, queue, plan=None):
         """RETURN: None. 'run' without its last word on the platforms."""
         self.queue = queue
         await CTreeRun(self, tree_plan, queue,
-                       self.plan_of(tree_plan)).run()
+                       self.plan_of(tree_plan) if plan is None
+                       else plan).run()
 
     def plan_of(self, tree_plan):
-        """
-        RETURN: CTestPlan, the run plan of 'tree_plan' under the strategy of
-                this run, ranked by the durations that this machine measured.
-
-        THE ONE PLACE WHERE A RUN'S PLAN IS MADE (intend/82 H-2): of the
-        tree plan of 'local', and of the tree plan of the part of another
-        host ('CTreePlan.host_plan_of'). Who operates a plan is handed it.
-        """
-        root = tree_plan.root
-        return run_plan_of(
-                   tree_plan, self.strategy,
-                   lambda directory: duration_db_of(os.path.normpath(
-                                         os.path.join(root, directory))))
+        """RETURN: CTestPlan, the run plan of 'tree_plan' under the strategy
+        of this run ('plan_made_of')."""
+        return plan_made_of(tree_plan, self.strategy)
 
 
 class CTreeRun:
@@ -913,7 +909,8 @@ class CTreeRun:
         #  (spec/50 s.9; U-62, U-37).
         host_task_list = [asyncio.ensure_future(
                               CHostPart(part, tree_plan, self.emit,
-                                        self.queue.put_nowait).run(owner.argv))
+                                        self.queue.put_nowait).run(
+                                  self._order_of(part)))
                           for part in tree_plan.host_part_tuple]
         self._stood()
         #  A DIRECTORY WITH NOTHING TO RUN (every case refused, [MISDEP],
@@ -947,6 +944,21 @@ class CTreeRun:
         self._reports_booked()
         self._ended(host_done_list)
         self.queue.put_nowait(None)
+
+    def _order_of(self, part):
+        """
+        RETURN: dict, what the host of 'part' is told with 'plan.run' beside
+                where it runs: ITS PLAN, made here, as data ('plan_data'),
+                and what governs the run ('CTreeScheduler.far_db').
+
+        A host that answers by a report was handed the plan of its share
+        when the cut was written ('hwut.plan --shares'): none is made for
+        it here.
+        """
+        name, host = part[0], part[1]
+        if hasattr(host, "record_tuple"): return dict(self.owner.far_db)
+        plan = self.owner.plan_of(self.tree_plan.host_plan_of(name))
+        return dict(self.owner.far_db, plan=plan_data.data_of(plan))
 
     def _reports_booked(self):
         """RETURN: None. Where the run reads the reports of its hosts: every
@@ -1881,13 +1893,15 @@ def missing_toolbox_tuple(root, wish, label_view=None):
 
 
 def orchestrate(root, wish, build_interview=None, label_view=None,
-                here=LOCAL_PLATFORM):
+                here=LOCAL_PLATFORM, case_set=None):
     """
     RETURN: CTreePlan, what 'wish' comes to on the tree below 'root':
             explored under the configuration tree, determined per
             directory (P-17). 'here' is the host that it is decided on:
             'local'; in the daemon of another host that host's name -- its
-            tools are probed there (D-12).
+            tools are probed there (D-12). 'case_set', where given, is of
+            (test below 'root', choice): the cases of the plan that this
+            host was handed -- no other case is in, whatever 'wish' says.
 
     The Bookkeeper of each directory is made HERE and handed down,
     and only where the wish asks the base. THE LABEL VIEW IS NOT: the
@@ -1935,7 +1949,8 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
                ", ".join("'%s'" % t for t in asked)))
     tree_plan, places = _determined(tree, root, wish, decision_db, here,
                                     label_view, build_interview,
-                                    (outermost, defined, specified))
+                                    (outermost, defined, specified),
+                                    case_set)
     #  A '-p' NO DIRECTORY REQUIRES (spec/42 section 2): one NOTE each,
     #  asked of every directory decided.
     note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
@@ -2236,13 +2251,19 @@ def roster_gone_tuple(root, wish):
 
 def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
                  clock=None, strategy=None, label_view=None,
-                 lenient_set=frozenset(), argv=None,
-                 abort_on_fail_f=False, here=LOCAL_PLATFORM):
+                 lenient_set=frozenset(), far_db=None,
+                 abort_on_fail_f=False, here=LOCAL_PLATFORM, plan=None):
     """
     RETURN: asyncio.Queue, the report stream of the run -- the events
             of 'vocabulary.py', then one 'None'. The run stands as an
             asyncio task; the caller reads the queue. 'here' as in
-            'orchestrate'.
+            'orchestrate'; 'far_db' as in 'CTreeScheduler'.
+
+    'plan' IS THE PLAN THAT THIS HOST WAS HANDED (a CTestPlan; intend/82
+    H-2): the tree entries are built for exactly its cases -- nothing is
+    selected, 'wish' says only how to walk and where the toolboxes are --
+    and it is operated in its order ('handed_of'). None: this is the
+    orchestrator's own run, which determines by 'wish' and makes its plan.
 
     Requires a running event loop; determination happens before the
     first event is emitted, so a refused wish raises HERE, at the
@@ -2254,10 +2275,141 @@ def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
     road for it: a callback that a caller forgot to hand in once lost
     every warning 'hwut.run' had (O-26).
     """
-    tree_plan = orchestrate(root, wish, label_view=label_view, here=here)
+    if plan is None:
+        tree_plan = orchestrate(root, wish, label_view=label_view, here=here)
+    else:
+        tree_plan, plan = handed_of(root, wish, plan, here, label_view)
     queue     = asyncio.Queue()
     asyncio.ensure_future(
         CTreeScheduler(dispatcher_factory, worker_max_n,
                        clock, strategy, lenient_set,
-                       argv, abort_on_fail_f).run(tree_plan, queue))
+                       far_db, abort_on_fail_f).run(tree_plan, queue, plan))
     return queue
+
+
+def plan_made_of(tree_plan, strategy):
+    """
+    RETURN: CTestPlan, the run plan of 'tree_plan' under the E_RunStrategy
+            'strategy', ranked by the durations that this machine measured.
+
+    THE ONE PLACE WHERE A RUN'S PLAN IS MADE (intend/82 H-2): of the tree
+    plan of 'local' and of the tree plan of the part of another host
+    ('CTreePlan.host_plan_of') -- for a run, and for the share that
+    'hwut.plan --shares' writes. Who operates a plan is handed it.
+    """
+    root = tree_plan.root
+    return run_plan_of(
+               tree_plan, strategy,
+               lambda directory: duration_db_of(os.path.normpath(
+                                     os.path.join(root, directory))))
+
+
+class PlanNotHeld(PlatformRefused):
+    """The plan that this host was handed is not one of its tree: a node of
+    it that the tree does not hold, or holds otherwise."""
+
+
+def handed_of(root, wish, handed, here, label_view=None):
+    """
+    RETURN: (CTreePlan, CTestPlan), what the host 'here' operates of the
+            plan 'handed' that it was given (intend/82 H-2): its tree
+            entries, built for exactly the cases of the plan -- explored,
+            and placed on its own tools --, and the plan to run.
+
+    THE HOST SELECTS NOTHING AND ORDERS NOTHING. Its entries are joined by
+    the one function that joins a run plan; what comes out is held to
+    'handed' ('operated_plan_of') and run in the handed order.
+
+    A DIRECTORY WHERE THE PLAN HAS NOTHING FOR THIS HOST IS NOT ENTERED: no
+    entry stands for it. (Measured before: the host began and ended every
+    directory of its tree, and held the lock of each meanwhile.)
+
+    Raises PlanNotHeld where the tree does not hold what the plan names;
+    PlatformRefused as 'orchestrate' does.
+    """
+    case_set  = frozenset(
+        (os.path.normpath(os.path.join(node.directory, node.file)),
+         node.choice)
+        for node in handed if node.kind is E_TaskKind.TEST)
+    tree_plan = orchestrate(root, wish, label_view=label_view, here=here,
+                            case_set=case_set)
+    #  WHAT THIS TREE MAKES OF THOSE CASES: no strategy injects a link, no
+    #  duration ranks -- the order is the handed plan's.
+    made = run_plan_of(tree_plan, E_RunStrategy.BIG_CHUNK_FIRST,
+                       lambda directory: {})
+    refused_set = {(entry.directory, name) for entry in tree_plan
+                   for name, _reason in entry.refused_tuple}
+    plan     = operated_plan_of(handed, made, refused_set)
+    held_set = {node.directory for node in plan} \
+               | {directory for directory, _name in refused_set}
+    return replace(tree_plan,
+                   entry_tuple=tuple(entry for entry in tree_plan
+                                     if entry.directory in held_set)), plan
+
+
+def operated_plan_of(handed, made, refused_set=frozenset()):
+    """
+    RETURN: CTestPlan, the nodes of the plan 'handed' that the tree of this
+            host makes too ('made', joined from its entries), AS THEY WERE
+            HANDED: their order, their ranks, the links among them. Where
+            the host refuses no case it is 'handed', node for node.
+
+    'refused_set' is of (directory, name): the cases that this host refuses
+    and says itself -- a tool that it promises and lacks. They are not run,
+    and with them goes what only they needed (a build, a frame, a step):
+    'made' does not hold it.
+
+    Raises PlanNotHeld, saying which and how, where
+        - a case of the plan is neither made here nor refused here: the
+          tree does not hold its application;
+        - the tree makes a node that the plan does not hold, or holds
+          otherwise (its toolbox, what is launched for it);
+        - the tree ties two nodes that the plan does not tie.
+    """
+    made_db = {node.key(): node for node in made}
+    for key, node in made_db.items():
+        mine = handed.node(key)
+        if mine is None:
+            raise PlanNotHeld("the plan that was handed over does not hold "
+                              "'%s', which this tree makes of its cases"
+                              % _key_said(key))
+        if replace(node, rank=None, payload=None) \
+           != replace(mine, rank=None, payload=None):
+            raise PlanNotHeld("the plan that was handed over holds '%s' "
+                              "otherwise than this tree makes it: %s"
+                              % (_key_said(key), _difference_said(mine, node)))
+    for node in handed:
+        if node.kind is E_TaskKind.TEST and node.key() not in made_db \
+           and node.key() not in refused_set:
+            raise PlanNotHeld("the plan that was handed over names '%s'; "
+                              "this tree does not hold it"
+                              % _key_said(node.key()))
+    handed_link_set = set(handed.link_tuple)
+    for link in made.link_tuple:
+        if link not in handed_link_set:
+            raise PlanNotHeld("this tree ties '%s' to '%s' (%s); the plan "
+                              "that was handed over does not"
+                              % (_key_said(link.source),
+                                 _key_said(link.target),
+                                 link.kind.name.lower()))
+    return CTestPlan([node for node in handed if node.key() in made_db],
+                     [link for link in handed.link_tuple
+                      if link.source in made_db and link.target in made_db],
+                     made.exclusion_tuple)
+
+
+def _key_said(key):
+    """RETURN: str, the key of a node as a refusal names it."""
+    return "%s: %s" % key if isinstance(key, tuple) else key
+
+
+def _difference_said(handed_node, made_node):
+    """RETURN: str, the fields in which the two CTask differ, each as 'the
+    plan says ..., the tree ...'; rank and payload are not asked."""
+    return "; ".join(
+        "'%s': the plan %r, the tree %r"
+        % (name, getattr(handed_node, name), getattr(made_node, name))
+        for name in ("kind", "file", "choice", "action", "misdep_f",
+                     "provenance", "implied_by", "living_f", "directory",
+                     "role", "command", "platform", "instance", "unit_tuple")
+        if getattr(handed_node, name) != getattr(made_node, name))

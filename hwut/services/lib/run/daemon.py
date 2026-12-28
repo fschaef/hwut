@@ -17,24 +17,28 @@ EVENTS on stdout. Platform kinds never reach the near side's stream.
       {root, revision,                   the calls travel, the 'setup.conf'
       get_revision,                      there is not asked (spec/63 D-32)
       has_local_changes}
-    plan.run {argv,    run.event {event}   one per event of the far run
-      directory,
+    plan.run {plan,    run.event {event}   one per event of the far run
+      run, directory,
       toolbox_host, local_absent}
                        platform.record {directory, test, choice, ...}
                                         one per test run, as it ends: the
                                         near side books it
-                       plan.done {exit}
+                       plan.done {exit, refused}
+                                        'refused': why this host did not
+                                        take the plan -- nothing ran; the
+                                        near side skips its cases
     platform.shutdown  platform.bye, and the daemon ends
                        platform.alive   every HEARTBEAT_SEC (D-11)
 
-THE PART IT IS HANDED: the near run's own command line ('argv'), which
-toolbox is on which host ('toolbox_host'), and what the near host lacks
-('local_absent'). With these it chooses the host of every case as the near
-side did, runs those of '--self', and leaves every other outside its wish
-(the argument 'here' of 'run.main'). It plans, schedules on the host's jobs,
-builds,
-runs, canonicalises and compares itself (U-59), and WRITES NO BOOK: each
-record goes home (orchestrate.RECORD_SINK; U-37).
+THE PART IT IS HANDED IS A PLAN (intend/82 H-2; Frank-Rene, 2026-12-27:
+"there everything operates as if the plan has been handed over by an
+orchestrator"): the nodes of this host as data ('plan'), what governs the
+run ('run'), which toolbox is on which host ('toolbox_host'), and what the
+near host lacks ('local_absent'). The host selects nothing and orders
+nothing: it builds its tree entries for the plan's cases, places them on its
+own tools, schedules on its own jobs, builds, runs, canonicalises and
+compares itself (U-59), and WRITES NO BOOK: each record goes home
+(orchestrate.RECORD_SINK; U-37).
 
 A RECORD IS DATA (spec/63 section 15, R-1): what the book is owed, key by
 key, as 'engine/orchestrator/run/host_record.py' writes and reads it. No
@@ -149,38 +153,57 @@ def _revision_there(order):
     return {"kind": "check_revision-done", "found": found, "why": None}
 
 
-def _hosts_handed(order):
-    """RETURN: CHosts, what 'plan.run' says of the hosts: which toolbox is on
-    which, and what the near host lacks."""
-    from ....engine.orchestrator.exploration.hosts_conf import handed
-    return handed(order.get("toolbox_host") or {},
-                  order.get("local_absent") or ())
-
-
 def plan_run(order, self_name, send=send):
-    """RETURN: int, the far run's exit status -- its events and records
-    handed to 'send' as they come, a message each; 'order' the 'plan.run',
-    run in its 'directory'. NOTHING IS BOOKED: the run that hears the
-    messages books (U-37; spec/63 section 15)."""
-    argv, directory = order.get("argv", []), order.get("directory")
+    """
+    RETURN: (int, None), the exit status of this host's run of THE PLAN
+            THAT IT IS HANDED (intend/82 H-2) -- its events and records
+            handed to 'send' as they come, a message each; 'order' the
+            'plan.run': the plan as data, what governs the run, where the
+            toolboxes are, and the 'directory' it runs in;
+            (int, str), where the host does not take the plan: the exit of
+            the refusal and why. Nothing ran, nothing was sent.
+
+    THE HOST SELECTS NOTHING: no command line is read, no wish. The plan
+    names its cases; the run builds its tree entries for exactly those,
+    places them on the tools of this host, and operates in the plan's order
+    ('orchestrate.handed_of').
+
+    NOTHING IS BOOKED: the run that hears the messages books (U-37; spec/63
+    section 15).
+
+    WHAT IS NO PLAN, OR NONE OF THIS TREE, IS THE HOST'S REFUSAL: who
+    handed the plan over says it, and counts the cases as not run ('plan.done'
+    on a wire; the face's own refusal, where the plan came in a file).
+    """
+    directory = order.get("directory")
     if directory: os.chdir(_place(directory))
+    from ....auxiliary.command        import variants_selected, VariantRefused
+    from ....engine.orchestrator.plan import plan_data
     from ....engine.orchestrator.run  import orchestrate
     from ...                          import run as run_face
-    run_face.HOSTS_HANDED   = _hosts_handed(order)
+    from ...lib.face                  import FaceError
+
+    def said(event):
+        """RETURN: None. One event of this run, on its way home."""
+        send({"kind": "run.event", "event": event})
+
     orchestrate.RECORD_SINK = lambda directory, record: \
                               send(record_of(directory, record))
     try:
-        code = run_face.main(
-                   list(argv) + ["--plain"],
-                   write       = lambda line: None,
-                   write_error = lambda line: None,
-                   event_sink  = lambda event: send({"kind":  "run.event",
-                                                     "event": event}),
-                   here        = self_name)    # ITS TOOLS PROBED HERE (D-12)
+        plan    = plan_data.plan_of(order.get("plan"))
+        request = run_face.handed_request_of(order, self_name)
+        variants_selected(request.variant, ".")
+        return int(run_face.exit_code_of(
+                       run_face.do(request, sink=said, plan=plan))), None
+    except ValueError as error:
+        text, code = "what was handed over is no plan: %s" % error, 2
+    except VariantRefused as error:
+        text, code = str(error), 2
+    except FaceError as error:
+        text, code = error.said, int(error.code)
     finally:
         orchestrate.RECORD_SINK = None
-        run_face.HOSTS_HANDED   = None
-    return int(code)
+    return code, text.removeprefix("REFUSED: ")
 
 
 def main(argv=None):
@@ -214,8 +237,8 @@ def main(argv=None):
                 send(dict({"kind": "platform.ready", "record": RECORD_FORM,
                            "jobs": os.cpu_count() or 1}, **identity()))
             elif kind == "plan.run":
-                code = plan_run(order, self_name)
-                send({"kind": "plan.done", "exit": code})
+                code, refused = plan_run(order, self_name)
+                send({"kind": "plan.done", "exit": code, "refused": refused})
             elif kind == "host.script":
                 send(_script_run(order))
             elif kind == "check_revision":

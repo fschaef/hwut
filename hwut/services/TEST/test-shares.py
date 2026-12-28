@@ -19,7 +19,10 @@ ______________________________________________________________________________
 
 PURPOSE: 'hwut.plan <hosts file> --shares=<directory>' (spec/63 section 15,
          D-42, D-43): the cases that other hosts run, cut among ALL the hosts
-         of their toolboxes, written per host as a wishlist. Nothing starts.
+         of their toolboxes, written per host as THE PLAN OF ITS SHARE
+         (intend/82 H-2; spec/63 D-77: '<host>.plan.json'). Nothing starts.
+         MEASURED before (main 82ed9996): a share was a wishlist,
+         '<host>.txt'; the host planned again from it.
 
 THE PROJECT   the toolbox 'lab' serves the tool 'far', 'rig' the tool 'deep';
               the hosts file puts 'lab' on r1 and r2, 'rig' on r3 and r4.
@@ -33,9 +36,9 @@ THE PROJECT   the toolbox 'lab' serves the tool 'far', 'rig' the tool 'deep';
     four/TEST    test-g.sh         --      needs no tool: this host
                  test-h.sh         lost    a tool that this host lacks
 
-         'hwut.run.remote_agent <host> <toolboxes> --wishlist <share>
-         --reports=<directory>' (D-44, R-2): the host runs its share and
-         REPORTS; it writes no verdict.
+         'hwut.run.remote_agent <host> <toolboxes> --plan <share>
+         --reports=<directory>' (D-44, R-2): the host operates the plan of
+         its share and REPORTS; it writes no verdict.
 
 CHOICES: cut, alike, wish, refused, report, absent, agent-refused,
          not-its-own;
@@ -45,8 +48,9 @@ cut       what the face says, and every file it writes. The unit of four
           'test-f.sh' to the first host of 'rig', r4 gets none and no file;
           the case without a place in 'none.txt' under its reason, exit 4.
 alike     cut twice: the same files, byte for byte -- the run that collects
-          what the hosts report cuts again. And A SHARE IS A WISHLIST: the
-          cut of 'hwut.plan --wishlist <share>' holds its cases, no other.
+          what the hosts report cuts again. And A SHARE IS A PLAN: read back
+          ('share_file.read'), it is one of its host, and its cases are as
+          many as the cut says.
 wish      the wish narrows the cut: 'test-c*' alone; a wish that leaves no
           case to another host: exit 3.
 refused   '--shares' without a hosts file; into a directory that holds
@@ -59,21 +63,29 @@ report    r1 runs its share -- 'test-b.sh' is made red on purpose --: what
 absent    r3 runs its share and lacks the tool: exit 4, the report whole,
           no record in it.
 agent-refused
-          no words; no wishlist; a toolbox that the project does not define;
-          a wishlist that cannot be read, that is empty, that names no case
-          of this tree (no report is left); a report that stands already.
+          no words; no plan; a toolbox that the project does not define; a
+          share that does not stand, that is no JSON, that is no share, that
+          is of another form of the talk, whose plan is none; a plan that
+          names a case this tree does not hold (no report is left); a report
+          that stands already.
 not-its-own
-          r1 is handed the share of r3: no case of it is r1's -- refused, no
-          report is left. Its own share and r3's in one list: it runs its
-          own, and NAMES the case it did not run.
+          r1 is handed the share of r3: the file says whose it is -- refused
+          before anything runs, no report is made.
+          MEASURED before (main 82ed9996): a share was a list of cases; r1
+          read r3's, found none of its own after planning, and removed the
+          report it had begun.
 ______________________________________________________________________________
 """
+import json
 import os
 import sys
 
 import config                                                # noqa: F401
 
 from hwut.auxiliary.remove_tree                  import remove_tree
+from hwut.engine.orchestrator.plan               import plan_data
+from hwut.engine.orchestrator.plan.form          import E_TaskKind
+from hwut.services.lib                           import share_file
 from hwut.services.plan                          import main as plan_main
 
 from spread import (HOSTS, TEST_TUPLE, agent, project,     # noqa: F401
@@ -100,19 +112,17 @@ def test_alike():
                for directory in ("first", "second")}
     print("cut twice, the same files with the same bytes: %s"
           % (text_db["first"] == text_db["second"]))
+    case_n_db = {entry["host"]: entry["cases"]
+                 for entry in json.loads(text_db["first"]["matrix.json"])}
     for host in ("r1", "r2"):
-        again = "again-%s" % host
-        said(root, plan_main, "ci.conf", "--wishlist", "first/%s.txt" % host,
-             "--shares=%s" % again)
-        cut_list = sorted(
-            line for name in os.listdir(os.path.join(root, again))
-            if name.endswith(".txt")
-            for line in open(os.path.join(root, again,
-                                          name)).read().splitlines())
-        print("the share of %s, read as a wishlist and cut again: its cases, "
-              "and no other: %s"
-              % (host, cut_list == sorted(
-                     text_db["first"]["%s.txt" % host].splitlines())))
+        share = share_file.read(os.path.join(root, "first",
+                                             share_file.NAME % host), host)
+        plan  = plan_data.plan_of(share["plan"])
+        print("the share of %s, read back: a plan of its host, its cases as "
+              "many as the cut says: %s"
+              % (host, sum(1 for node in plan
+                           if node.kind is E_TaskKind.TEST)
+                       == case_n_db[host]))
     remove_tree(root)
 
 
@@ -131,7 +141,7 @@ def test_refused():
     root = project()
     said(root, plan_main, "--shares=shares")
     os.makedirs(os.path.join(root, "full"))
-    open(os.path.join(root, "full", "r1.txt"), "w").close()
+    open(os.path.join(root, "full", "r1.plan.json"), "w").close()
     said(root, plan_main, "ci.conf", "--shares=full")
     with open(os.path.join(root, "ci-2.conf"), "w") as handle:
         handle.write(HOSTS)
@@ -153,7 +163,7 @@ def test_report():
     with open(os.path.join(root, "one", "TEST", "GOOD", "test-b.sh.txt"),
               "w") as handle:
         handle.write("another line\n<hwut-end>\n")
-    agent(root, "r1", "lab", "--wishlist", "shares/r1.txt",
+    agent(root, "r1", "lab", "--plan", "shares/r1.plan.json",
           "--reports=reports", "--jobs=1")
     report_shown(root, "reports/r1.report")
     print("directories 'BOOK' in the tree afterwards: %i" % book_n(root))
@@ -164,7 +174,7 @@ def test_absent():
     """RETURN: None. See the head of this file."""
     root = project()
     said(root, plan_main, "ci.conf", "--shares=shares")
-    agent(root, "r3", "rig", "--wishlist", "shares/r3.txt",
+    agent(root, "r3", "rig", "--plan", "shares/r3.plan.json",
           "--reports=reports", "--jobs=1")
     report_shown(root, "reports/r3.report")
     remove_tree(root)
@@ -174,20 +184,36 @@ def test_agent_refused():
     """RETURN: None. See the head of this file."""
     root = project()
     said(root, plan_main, "ci.conf", "--shares=shares")
-    for name, text in (("empty.txt", "# nothing\n"),
-                       ("foreign.txt", "nine/TEST/test-z.sh\n")):
+    with open(os.path.join(root, "shares", "r1.plan.json")) as handle:
+        good = json.load(handle)
+
+    def share_written(name, **key_db):
+        """RETURN: None. The share of r1 as the file 'name', with 'key_db'
+        in place of what it says."""
         with open(os.path.join(root, name), "w") as handle:
-            handle.write(text)
-    share = ("--wishlist", "shares/r1.txt", "--reports=reports")
+            json.dump(dict(good, **key_db), handle)
+
+    with open(os.path.join(root, "empty.txt"), "w") as handle:
+        handle.write("# nothing\n")
+    share_written("other-kind.json", kind="hwut.report")
+    share_written("older.json", record=2)
+    share_written("no-plan.json", plan={"nodes": []})
+    foreign = json.loads(json.dumps(good["plan"]))
+    for node in foreign["nodes"]:
+        if node["file"] == "test-b.sh": node["file"] = "test-z.sh"
+    for link in foreign["links"]:
+        if link["target"][1] == "test-b.sh": link["target"][1] = "test-z.sh"
+    share_written("foreign.json", plan=foreign)
+    own = ("--plan", "shares/r1.plan.json", "--reports=reports")
     agent(root)
     agent(root, "r1", "lab", "--reports=reports")
-    agent(root, "r1", "labb", *share)
-    agent(root, "r1", "lab", "--wishlist", "none.txt", "--reports=reports")
-    agent(root, "r1", "lab", "--wishlist", "empty.txt", "--reports=reports")
-    agent(root, "r1", "lab", "--wishlist", "foreign.txt", "--reports=reports")
+    agent(root, "r1", "labb", *own)
+    for name in ("none.json", "empty.txt", "other-kind.json", "older.json",
+                 "no-plan.json", "foreign.json"):
+        agent(root, "r1", "lab", "--plan", name, "--reports=reports")
     report_shown(root, "reports/r1.report")
-    agent(root, "r1", "lab", *share, "--jobs=1")
-    agent(root, "r1", "lab", *share, "--jobs=1")
+    agent(root, "r1", "lab", *own, "--jobs=1")
+    agent(root, "r1", "lab", *own, "--jobs=1")
     remove_tree(root)
 
 
@@ -195,15 +221,8 @@ def test_not_its_own():
     """RETURN: None. See the head of this file."""
     root = project()
     said(root, plan_main, "ci.conf", "--shares=shares")
-    agent(root, "r1", "lab", "--wishlist", "shares/r3.txt",
+    agent(root, "r1", "lab", "--plan", "shares/r3.plan.json",
           "--reports=reports", "--jobs=1")
-    report_shown(root, "reports/r1.report")
-    with open(os.path.join(root, "both.txt"), "w") as handle:
-        for name in ("r1", "r3"):
-            with open(os.path.join(root, "shares", name + ".txt")) as share:
-                handle.write(share.read())
-    agent(root, "r1", "lab", "--wishlist", "both.txt", "--reports=reports",
-          "--jobs=1")
     report_shown(root, "reports/r1.report")
     remove_tree(root)
 

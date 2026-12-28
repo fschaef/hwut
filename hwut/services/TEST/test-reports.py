@@ -77,8 +77,12 @@ own       r1 reports a case that this host runs itself: one line, 'env'
 refused   '--reports' without a hosts file; a hosts file without a host that
           answers by a report; what is no directory; a report of no host of
           the file; hosts that answer by a report and no '--reports'.
-          And what the daemon of a host with a wire is told of a command
-          line: not '--reports', which stands here.
+          And WHAT A HOST IS TOLD BESIDE ITS PLAN (intend/82 H-2; spec/63
+          D-77): what governs the run and where the toolboxes are taken
+          from -- no selection (the plan names the cases), not '--reports'
+          and not '--jobs', which stand here; read back there, it is the
+          same. MEASURED before (main 82ed9996): the command line itself,
+          without '--reports' and '--jobs'.
 ______________________________________________________________________________
 """
 import csv
@@ -92,10 +96,11 @@ import config
 
 from hwut.auxiliary.remove_tree         import remove_tree
 from hwut.engine.platforms.identity     import identity
-from hwut.services.lib                  import hosts_word
+from hwut.engine.orchestrator.plan.wish import Wish
+from hwut.services                      import run as run_face
 from hwut.services.plan                 import main as plan_main
 
-from spread import TEST_TUPLE, agent, project, said
+from spread import TEST_TUPLE, agent, crafted_share, project, said
 
 HOSTS = '''hosts {
     r1 { kind: "github.action" }
@@ -123,19 +128,17 @@ def cut():
     return root
 
 
-def reported(root, host, toolboxes, wishlist=None, red=None):
-    """RETURN: None. The host 'host' with 'toolboxes' reported its share --
-    or what 'wishlist' names, one after another: a share ('.txt') or a case
-    --; 'red': a GOOD file that differs while it runs, so that its case is
-    red in the report."""
-    name_list = wishlist or ["shares/%s.txt" % host]
-    with open(os.path.join(root, "wish-%s.txt" % host), "w") as handle:
-        for name in name_list:
-            handle.write(open(os.path.join(root, name)).read()
-                         if name.endswith(".txt") else name + "\n")
+def reported(root, host, toolboxes, also=None, red=None):
+    """RETURN: None. The host 'host' with 'toolboxes' operated the plan of
+    its share and reported -- or a plan CRAFTED for it of what 'also' names,
+    one after another: a share ('.plan.json') or a case; what the cut would
+    not hand it ('spread.crafted_share') --; 'red': a GOOD file that differs
+    while it runs, so that its case is red in the report."""
+    share = "shares/%s.plan.json" % host if also is None \
+            else crafted_share(root, host, toolboxes, also)
     if red: written(root, red, "another\n<hwut-end>\n")
     try:
-        agent(root, host, toolboxes, "--wishlist", "wish-%s.txt" % host,
+        agent(root, host, toolboxes, "--plan", share,
               "--reports=reports", "--jobs=1", tool_tuple=("far", "deep"))
     finally:
         if red: written(root, red, "<hwut-end>\n")
@@ -296,13 +299,13 @@ def test_cut():
 
 def test_twice():
     """RETURN: None. See the head of this file."""
-    both = ["shares/r2.txt", "shares/r1.txt"]
+    both = ["shares/r2.plan.json", "shares/r1.plan.json"]
     for title, red_db in (("all true", {}),
                           ("red at r1, green at r2", {"r1": GOOD_B}),
                           ("green at r1, red at r2", {"r2": GOOD_B})):
         root = cut()
         reported(root, "r1", "lab", red=red_db.get("r1"))
-        reported(root, "r2", "lab", wishlist=both, red=red_db.get("r2"))
+        reported(root, "r2", "lab", also=both, red=red_db.get("r2"))
         reported(root, "r3", "rig")
         print("--- r2 reports the share of r1 too: %s" % title)
         collected(root)
@@ -312,7 +315,8 @@ def test_twice():
 def test_foreign():
     """RETURN: None. See the head of this file."""
     root = cut()
-    reported(root, "r2", "lab", wishlist=["shares/r2.txt", "shares/r1.txt"])
+    reported(root, "r2", "lab", also=["shares/r2.plan.json",
+                                      "shares/r1.plan.json"])
     reported(root, "r3", "rig")
     collected(root)
     remove_tree(root)
@@ -324,7 +328,7 @@ def test_own():
                        ("red at r1, green here",   GOOD_G)):
         root = cut()
         reported(root, "r1", "lab,local",
-                 wishlist=["shares/r1.txt", "four/TEST/test-g.sh"], red=red)
+                 also=["shares/r1.plan.json", "four/TEST/test-g.sh"], red=red)
         reported(root, "r2", "lab")
         reported(root, "r3", "rig")
         print("--- r1 reports a case of this host too: %s" % title)
@@ -345,11 +349,34 @@ def test_refused():
     collected(root, "ci.conf", "--reports=reports", book_f=False)
     collected(root, "ci.conf")
     remove_tree(root)
-    word_list = ["ci.conf", "--reports=reports", "--reports", "elsewhere",
-                 "--jobs=2", "--fail"]
-    print("of '%s' the daemon of a host with a wire is told: %s"
-          % (" ".join(word_list),
-             " ".join(hosts_word.far_argv(word_list, "ci.conf"))))
+    #  WHAT A HOST IS TOLD BESIDE ITS PLAN ('run.far_db_of'), AND READ BACK
+    #  THERE ('run.handed_request_of'): no selection, no '--reports', no
+    #  '--jobs' -- those stand here.
+    request = run_face.Request(
+        wish      = Wish(fail_f=True, glob_tuple=("test-c*",),
+                         platform_tuple=("lab",),
+                         ignored_cap_tuple=("memory_mb",)),
+        execution = run_face.Execution(worker_max_n=2,
+                                       lenient_tuple=("build",),
+                                       abort_on_fail_f=True),
+        variant   = "OPT.O3")
+    told = run_face.far_db_of(request)
+    print("of a run '--fail --glob test-c* --toolbox lab --ignore=memory_mb "
+          "--jobs=2 --lenient=build --abort-on-first-fail --variant=OPT.O3' "
+          "a host is told beside its plan:")
+    print("    %s" % ", ".join("%s: %s" % (key, json.dumps(value))
+                               for key, value in sorted(told["run"].items())
+                               if value))
+    there = run_face.handed_request_of(
+                dict(json.loads(json.dumps(told)),
+                     toolbox_host={"lab": "r1"}, local_absent=["lost"]), "r1")
+    print("    read back there: the same of the run: %s; nothing selected: "
+          "%s; its jobs its own: %s; where the toolboxes are and what "
+          "'local' lacks: %s, %s"
+          % (run_face.far_db_of(there) == told,
+             not (there.wish.fail_f or there.wish.glob_tuple),
+             there.execution.worker_max_n != 2 or os.cpu_count() == 2,
+             there.wish.hosts.toolbox_tuple, there.wish.hosts.local_absent))
 
 
 {"collected": test_collected, "red": test_red, "missing": test_missing,

@@ -1,0 +1,19 @@
+--- the plan of r1, made here: 17 node(s), 43 link(s)
+    as it was made: operated, 17 of its 17 node(s)
+        the handed plan, node for node and link for link: yes
+    'test-c.sh q' ranked before 'p': operated, 17 of its 17 node(s)
+        12 FRAME    two/TEST    on_entry       -
+        13 TEST     two/TEST    test-c.sh q    far
+        14 TEST     two/TEST    test-c.sh p    far
+        15 TEST     two/TEST    test-d.sh      far
+        16 FRAME    two/TEST    on_exit        -
+    a case that the tree does not hold: REFUSED: the plan that was handed over names 'two/TEST: test-zz.sh'; this tree does not hold it
+    without the frame's entry of 'two/TEST': REFUSED: the plan that was handed over does not hold 'two/TEST: on_entry', which this tree makes of its cases
+    'test-b.sh' placed on 'rig': REFUSED: the plan that was handed over holds 'one/TEST: test-b.sh' otherwise than this tree makes it: 'platform': the plan 'rig', the tree 'far'
+        (the plan without the tie 'test-a.sh x' -> 'test-b.sh': 42 link(s))
+    without that tie: REFUSED: this tree ties 'one/TEST: test-a.sh x' to 'one/TEST: test-b.sh' (ordering); the plan that was handed over does not
+    on a host without its tool 'far': operated, 0 of its 17 node(s)
+        its run: exit 4
+         1 x platform-failed NOT PROVIDED
+         8 x run-ended tool-not-provided
+<hwut-end>

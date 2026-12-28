@@ -36,12 +36,6 @@ from ..plan.toolbox              import source_list_of
 from ...                         import platforms
 
 
-#  WHO HEARS OF A CASE THAT IS ASKED OF THIS HOST AND IS NOT ITS OWN: None on
-#  a wire, where the near side cut the part and counts the rest; a callable
-#  (test below the root, choice) where a list was handed over by hand
-#  ('hwut.run.remote_agent': a share may be the wrong one).
-NOT_HERE_SINK = None
-
 #  WHETHER A CASE THAT NO TOOLBOX CAN SERVE REFUSES THE TREE (intend/80 F-3):
 #  True for every face that plans or starts a run. False for a face that
 #  starts nothing and is there to SHOW such cases ('hwut.tools.dependencies'):
@@ -172,7 +166,6 @@ class CCasePlaces:
                     return OUTSIDE_WISH
             elif place.host != self.here \
                  or place.reason not in (None, E_NoPlace.PROMISE_BROKEN):
-                if NOT_HERE_SINK is not None: NOT_HERE_SINK(name, choice)
                 return OUTSIDE_WISH
             own       = case_required_tuple(app_set, test, choice)
             undefined = undefined_tuple(self.outermost, own)

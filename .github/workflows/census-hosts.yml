@@ -3,9 +3,11 @@ name: census-hosts
 #
 #      plan      hwut.plan <hosts file> --shares=<directory>
 #                    cuts the run among the hosts of 'hwut/adm/census-hosts.conf'
-#                    and starts nothing; 'matrix.json' is the matrix below
-#      host      hwut.run.remote_agent <host> <toolboxes> --wishlist <its share>
-#                    one job per host; it REPORTS and books nothing
+#                    and starts nothing; 'matrix.json' is the matrix below,
+#                    '<host>.plan.json' THE PLAN of each host's share
+#      host      hwut.run.remote_agent <host> <toolboxes> --plan <its share>
+#                    one job per host; it operates the plan it is handed,
+#                    REPORTS and books nothing
 #      collect   hwut.run <hosts file> --reports=<directory>
 #                    reads the reports, runs what no host has, and BOOKS;
 #                    then 'hwut.gate': GO or NO-GO is this job's verdict
@@ -89,7 +91,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/reports" "$RUNNER_TEMP/said"
           set +e
-          bin/hwut.run.remote_agent ${{ matrix.host }} ${{ matrix.toolboxes }} --wishlist "$RUNNER_TEMP/shares/${{ matrix.host }}.txt" --reports="$RUNNER_TEMP/reports" > "$RUNNER_TEMP/said/${{ matrix.host }}.txt" 2>&1
+          bin/hwut.run.remote_agent ${{ matrix.host }} ${{ matrix.toolboxes }} --plan "$RUNNER_TEMP/shares/${{ matrix.host }}.plan.json" --reports="$RUNNER_TEMP/reports" > "$RUNNER_TEMP/said/${{ matrix.host }}.txt" 2>&1
           echo "exit=$?" >> "$RUNNER_TEMP/said/${{ matrix.host }}.txt"
           set -e
           {

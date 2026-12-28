@@ -52,8 +52,9 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
                     run; active: its lines, to who hears a host
     identity.py     identity(): version and the sha256 over
                     engine/compare -- the near side and a daemon must
-                    answer alike; RECORD_FORM, the form of a record that
-                    a daemon sends: one of another form is not talked to
+                    answer alike; RECORD_FORM, the form that a daemon and
+                    a share file talk in -- a record, the plan of a host:
+                    one of another form is not talked to
     local_host.py   LocalHost: this host as the place of a tool -- how a
                     command line is started here ('ran') and how one asks
                     what is here ('found'); 'lacking_on': what the probe of
@@ -107,9 +108,10 @@ step's name says, its exit and last line the remedy.
                           'HWUT_DAEMON_READY_SEC', 60 s; the same compare);
                           the host's 'setup'; 'check_revision'
                 launch    the host's 'launch'
-                run_part  the command line of this run to the daemon; its
-                          events and records answered back; three heartbeats
-                          missed NOT FUNCTIONAL
+                run_part  THE PLAN of the host to the daemon ('plan.run');
+                          its events and records answered back; three
+                          heartbeats missed NOT FUNCTIONAL, and so a host
+                          that did not take its plan ('plan.done' says why)
                 shutdown  the host's 'shutdown'
                 teardown  the host's 'teardown', then the daemon ends
                 the scripts are those of the hosts file, run there in 'root',
@@ -128,8 +130,10 @@ reach the tool (its working directory does); stdin passes, a terminal does
 not.
 
 WHAT IS THE SAME ON BOTH SIDES OF THE WIRE: hwut, its compare, the revision
-of the tree -- and which case is whose: the daemon is told which toolbox is on
-which host and what 'local' lacks, and chooses as this side did.
+of the tree -- and THE PLAN: the daemon is handed the nodes of its host and
+operates them (intend/82 H-2). It chooses nothing; it is told which toolbox
+is on which host and what 'local' lacks, to place the cases of its plan as
+this side placed them.
 
 SPEC:  adm/WORK/spec/63-hosts-spread-fallback.txt, sections 4, 13, 14, 15;
        adm/WORK/spec/50-platform.txt, sections 1 and 9.

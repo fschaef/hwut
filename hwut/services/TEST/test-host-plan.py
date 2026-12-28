@@ -67,37 +67,6 @@ HOSTS_REPORTED = '''hosts {
 }
 toolboxes { lab: [ "r1", "r2" ] }
 '''
-FRAME = 'hwut {\n    on_entry: "$( true )"\n    on_exit: "$( true )"\n}\n'
-
-
-def project(hosts, test_tuple):
-    """RETURN: str, the root of the project of this page, entered; the tools
-    'far' and 'deep' stand on the PATH."""
-    before = spread.TOOLS
-    spread.TOOLS = before.replace(
-        'probe: "hwut-far" }',
-        'probe: "hwut-far", launch: "$( true )", alive: "$( true )" }')
-    assert spread.TOOLS != before
-    try:
-        root = spread.project(hosts, test_tuple)
-    finally:
-        spread.TOOLS = before
-    for directory in ("two", "three"):
-        if not os.path.isdir(os.path.join(root, directory, "TEST")): continue
-        with open(os.path.join(root, directory, "TEST", "hwut.conf"),
-                  "w") as handle:
-            handle.write(FRAME)
-    tool_dir = os.path.join(root, "tools")
-    os.makedirs(tool_dir)
-    for tool in ("far", "deep"):
-        path = os.path.join(tool_dir, "hwut-" + tool)
-        with open(path, "w") as handle:
-            handle.write("#! /bin/sh\necho %s\n" % tool)
-        os.chmod(path, 0o755)
-    os.environ["PATH"] = tool_dir + os.pathsep + os.environ["PATH"]
-    os.chdir(root)
-    return root
-
 
 def plan_of(tree_plan):
     """RETURN: CTestPlan, the run plan of 'tree_plan' in the tree's own
@@ -119,7 +88,7 @@ def shown(title, plan):
 
 def test_equal():
     tests = tuple(test for test in spread.TEST_TUPLE if test[3] != "lost")
-    project(HOSTS_ONE, tests)
+    spread.framed_project(HOSTS_ONE, tests)
     wish, _rest = parse_wish([])
     near = dataclasses.replace(wish, hosts=hosts_word.read("ci.conf", "."))
     tree_plan = orchestrate(".", near)
@@ -143,7 +112,7 @@ def test_equal():
 def test_shares():
     tests = tuple(test for test in spread.TEST_TUPLE
                   if test[3] == "far" or test[3] is None)
-    project(HOSTS_REPORTED, tests)
+    spread.framed_project(HOSTS_REPORTED, tests)
     wish, _rest = parse_wish([])
     near = dataclasses.replace(wish, hosts=hosts_word.read("ci.conf", "."))
     tree_plan = orchestrate(".", near)

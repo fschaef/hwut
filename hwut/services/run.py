@@ -282,10 +282,6 @@ OTHER
     --help              this text"""
 
 
-#  THE HOSTS, as another hwut handed them to this one, its daemon (spec/63
-#  section 14); None: a hosts file says them, or every toolbox is here.
-HOSTS_HANDED = None
-
 #  How often the consumer wakes to offer the flow the clock. Short
 #  enough that a held START appears promptly, long enough to cost
 #  nothing.
@@ -322,11 +318,11 @@ class Request:
     directory: str       = "."
     wish:      Wish      = field(default_factory=Wish)
     execution: Execution = field(default_factory=Execution)
-    #  THE COMMAND LINE for the daemon of another host, which runs its part
-    #  by it (spec/50 s.9): as given, without what holds here alone.
-    argv:      tuple     = ()
-    #  THE HOST THAT RUNS: 'local'; the name of another host, where its
-    #  daemon runs its part (D-12) -- its tools are probed there.
+    #  THE VARIANTS every configuration is read for ('--variant'), as said.
+    variant:   str       = ""
+    #  THE HOST THAT RUNS: 'local'; the name of another host, where it
+    #  operates the plan that it was handed (D-12; 'handed_request_of') --
+    #  its tools are probed there.
     here:      str       = "local"
 
 
@@ -449,8 +445,74 @@ def optional_log_writer(log_path: str, write_error):
         yield None
 
 
+def far_db_of(request):
+    """
+    RETURN: dict, what another host is told with its plan (intend/82 H-2):
+            under 'run', what governs the run as 'request' has it -- plain
+            data, as JSON holds it -- without what holds on this host alone
+            (its jobs, its strategy: the plan carries the order) and without
+            anything of the selection: the plan carries the cases.
+            'handed_request_of' reads it back.
+    """
+    execution, wish = request.execution, request.wish
+    return {"run": {
+        "variant":             request.variant,
+        "record":              execution.record,
+        "timing":              execution.timing_f,
+        "despite_stain":       execution.despite_stain_f,
+        "force_run":           execution.force_run_f,
+        "lenient":             list(execution.lenient_tuple),
+        "abort_on_first_fail": execution.abort_on_fail_f,
+        #  WHERE, NOT WHAT (the wish's words that state nothing of what
+        #  is wanted): the host places its cases as they were placed here.
+        "no_bubbles":          wish.no_bubbles_f,
+        "toolboxes":           list(wish.platform_tuple),
+        "excluded_toolboxes":  list(wish.excluded_platform_tuple),
+        "excluded_hosts":      list(wish.excluded_host_tuple),
+        "ignored_caps":        list(wish.ignored_cap_tuple)}}
+
+
+def handed_request_of(order, here):
+    """
+    RETURN: Request, what the host 'here' is asked with the order 'plan.run'
+            'order' (a dict, as it came over the wire or out of a share
+            file): no selection -- its plan says the cases --, the hosts as
+            it was handed them, and what governs the run ('far_db_of').
+            The run walks from the working directory.
+    """
+    from ..engine.orchestrator.exploration.hosts_conf import handed
+    run = order.get("run") or {}
+    #  THE WISH THAT WISHES NOTHING, from its one reader -- and where the
+    #  toolboxes are taken from, as the order says it.
+    wish, _rest = parse_wish([], platform_f=True)
+    wish = replace(wish,
+                   no_bubbles_f            = bool(run.get("no_bubbles")),
+                   platform_tuple          = tuple(run.get("toolboxes") or ()),
+                   excluded_platform_tuple = tuple(
+                                       run.get("excluded_toolboxes") or ()),
+                   excluded_host_tuple     = tuple(run.get("excluded_hosts")
+                                                   or ()),
+                   ignored_cap_tuple       = tuple(run.get("ignored_caps")
+                                                   or ()),
+                   hosts = handed(order.get("toolbox_host") or {},
+                                  order.get("local_absent") or ()))
+    return Request(
+        directory = ".",
+        wish      = wish,
+        execution = Execution(
+            record          = run.get("record"),
+            worker_max_n    = run.get("jobs") or os.cpu_count() or 1,
+            timing_f        = bool(run.get("timing")),
+            despite_stain_f = bool(run.get("despite_stain")),
+            force_run_f     = bool(run.get("force_run")),
+            lenient_tuple   = tuple(run.get("lenient") or ()),
+            abort_on_fail_f = bool(run.get("abort_on_first_fail"))),
+        variant   = run.get("variant") or "",
+        here      = here)
+
+
 async def _drive(root, request: Request, flow, event_sink=None,
-                 label_view=None, write=None):
+                 label_view=None, write=None, plan=None):
     """
     RETURN: list[dict], the whole report stream, rendered LIVE through
             'flow' as each event arrived; the closing 'None' consumed,
@@ -471,8 +533,9 @@ async def _drive(root, request: Request, flow, event_sink=None,
                          label_view      = label_view,
                          lenient_set     = frozenset(exec_conf.lenient_tuple),
                          abort_on_fail_f = exec_conf.abort_on_fail_f,
-                         argv            = request.argv,
-                         here            = request.here)
+                         far_db          = far_db_of(request),
+                         here            = request.here,
+                         plan            = plan)
     event_list = []
     #  THE WAKE: a run that merely takes long emits no event, so a
     #  flow holding its START line back would never release it. The
@@ -496,9 +559,13 @@ async def _drive(root, request: Request, flow, event_sink=None,
         flow.dispatch(item)
 
 
-def do(request: Request, sink=None, flow=None, write=None):
+def do(request: Request, sink=None, flow=None, write=None, plan=None):
     """
     RETURN: Tally, the fold of the run's own event stream (O-4).
+
+    'plan' IS THE PLAN THAT THIS HOST WAS HANDED (a CTestPlan; intend/82
+    H-2): it is operated, and nothing of 'request' selects. None: the run
+    determines by the request's wish and makes its own.
 
     EVERY EVENT REACHES 'sink' AS IT HAPPENS (E-102) -- plain dicts, as
     'engine/protocol' writes them. 'flow' is a RENDERER a face hands in
@@ -534,7 +601,8 @@ def do(request: Request, sink=None, flow=None, write=None):
                    flow if flow is not None else _NoFlow(), 
                    event_sink=sink, 
                    label_view=label_view, 
-                   write=write if write is not None else (lambda line: None)))
+                   write=write if write is not None else (lambda line: None),
+                   plan=plan))
     except RootConfMissing as error:
         raise Refused("REFUSED: %s" % error) from error
     except SelectionError as error:
@@ -584,7 +652,7 @@ def exit_code_of(tally):
 
 
 def main(argv=None, write=None, write_error=None, event_sink=None,
-         despite_stain_f=False, force_run_f=False, here="local"):
+         despite_stain_f=False, force_run_f=False):
     """
     RETURN: E_ExitCode, the exit status of the run (E-1): OK where
             every test stood and no fault was met, FAULT where one
@@ -606,9 +674,6 @@ def main(argv=None, write=None, write_error=None, event_sink=None,
     rendering. THE STREAM IS THE RUN'S TRUTH (O-4) and whoever wants
     the whole folds it; this is the seam a FACE ABOVE THIS ONE folds
     at -- 'hwut.run.stability' does. None: nobody is listening.
-
-    'here' is the host that runs: 'local', or the name that the daemon of
-    another host was started with. No command line reaches it.
     """
     captured_f = write is not None
     if write is None:
@@ -624,7 +689,7 @@ def main(argv=None, write=None, write_error=None, event_sink=None,
             print(line, file=sys.stderr)
     try:
         return _main(argv, write, write_error, captured_f, event_sink,
-                     despite_stain_f, force_run_f, here)
+                     despite_stain_f, force_run_f)
     except BrokenPipeError:
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         return E_ExitCode.SIGPIPE
@@ -652,7 +717,7 @@ def _place_said(arguments, write):
             _abort(write, "the directory '%s' does not exist"
                           % shown_path(directory))
             return None
-        hosts = HOSTS_HANDED if hosts_file is None \
+        hosts = None if hosts_file is None \
                 else hosts_word.read(hosts_file, directory)
         return CPlaceSaid(directory, word_list, hosts_file,
                           hosts_word.with_reports(hosts, hosts_file,
@@ -663,7 +728,7 @@ def _place_said(arguments, write):
 
 
 def _main(argv, write, write_error, captured_f, event_sink=None,
-          despite_stain_f=False, force_run_f=False, here="local"):
+          despite_stain_f=False, force_run_f=False):
     """
     RETURN: E_ExitCode -- 'main' without the pipe guard.
     """
@@ -690,8 +755,8 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
     parsed = _parsed(argv, write)
     if not isinstance(parsed, tuple): return parsed
     wish, rendering_wish, arguments = parsed
-    asked = _request_said(arguments, wish, argv, write, despite_stain_f,
-                          force_run_f, here)
+    asked = _request_said(arguments, wish, write, despite_stain_f,
+                          force_run_f)
     if not isinstance(asked, tuple): return asked
     request, place = asked
     ran = _run_said(request, rendering_wish, arguments, write, write_error,
@@ -804,13 +869,11 @@ def _execution_said(arguments, write, despite_stain_f, force_run_f):
         abort_on_fail_f = arguments.abort_on_first_fail)
 
 
-def _request_said(arguments, wish, argv, write, despite_stain_f, force_run_f,
-                  here):
+def _request_said(arguments, wish, write, despite_stain_f, force_run_f):
     """
     RETURN: (Request, CPlaceSaid), what is asked of the run and where it
-            walks, as 'arguments', 'wish' and the command line 'argv' say;
-            E_ExitCode.REFUSED, once 'write' was told why. 'here' as in
-            'main'.
+            walks, as 'arguments' and 'wish' say;
+            E_ExitCode.REFUSED, once 'write' was told why.
     """
     execution = _execution_said(arguments, write, despite_stain_f,
                                 force_run_f)
@@ -831,8 +894,7 @@ def _request_said(arguments, wish, argv, write, despite_stain_f, force_run_f,
         wish      = replace(with_targets(wish, place.word_list),
                             hosts=place.hosts),
         execution = execution,
-        argv      = hosts_word.far_argv(argv, place.hosts_file),
-        here      = here
+        variant   = arguments.variant or ""
     ), place
 
 

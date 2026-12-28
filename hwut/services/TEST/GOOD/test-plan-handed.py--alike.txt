@@ -1,0 +1,36 @@
+--- host r1: its plan, made here: 17 node(s), 43 link(s)
+    THROUGH ITS PROXY (the order 'plan.run' holds: local_absent, plan, run, toolbox_host):
+        run-begun  one/TEST    test-a.sh x  
+        run-ended  one/TEST    test-a.sh x  ok
+        run-begun  one/TEST    test-a.sh y  
+        run-ended  one/TEST    test-a.sh y  ok
+        run-begun  one/TEST    test-a.sh z  
+        run-ended  one/TEST    test-a.sh z  ok
+        run-begun  one/TEST    test-b.sh    
+        run-ended  one/TEST    test-b.sh    ok
+        frame      three/TEST  on_entry     good
+        run-begun  three/TEST  test-e.sh    
+        run-ended  three/TEST  test-e.sh    ok
+        frame      three/TEST  on_exit      good
+        frame      two/TEST    on_entry     good
+        run-begun  two/TEST    test-c.sh p  
+        run-ended  two/TEST    test-c.sh p  ok
+        run-begun  two/TEST    test-c.sh q  
+        run-ended  two/TEST    test-c.sh q  ok
+        run-begun  two/TEST    test-d.sh    
+        run-ended  two/TEST    test-d.sh    test-failed
+        frame      two/TEST    on_exit      good
+        the proxy answers: good False, 1 failed, 0 skipped; it said itself: nothing
+    HANDED TO THIS HOST'S OWN RUN: exit 1; the events of the kinds that pass a proxy: 20, the same one for one: yes
+        beside them its stream holds: dir-begun 3, dir-done 3, tree-begun 1, tree-done 1
+--- host r3: its plan, made here: 3 node(s), 3 link(s)
+    THROUGH ITS PROXY (the order 'plan.run' holds: local_absent, plan, run, toolbox_host):
+        frame      three/TEST  on_entry     good
+        run-begun  three/TEST  test-f.sh    
+        run-ended  three/TEST  test-f.sh    ok
+        frame      three/TEST  on_exit      good
+        the proxy answers: good True, 0 failed, 0 skipped; it said itself: nothing
+    HANDED TO THIS HOST'S OWN RUN: exit 0; the events of the kinds that pass a proxy: 4, the same one for one: yes
+        beside them its stream holds: dir-begun 1, dir-done 1, tree-begun 1, tree-done 1
+--- 'hwut.run ci.conf', which makes the plans and hands them: exit 1; the events of its hosts in its stream: 24, those above as a set: yes
+<hwut-end>

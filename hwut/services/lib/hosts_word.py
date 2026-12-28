@@ -9,7 +9,6 @@ PURPOSE: THE HOSTS FILE AS A WORD OF THE COMMAND LINE (spec/63 section 14,
     read(path, directory)        the file, read for a project
     with_reports(hosts, ...)     the same, for a run that reads the reports
                                  of its hosts ('--reports', spec/63 D-55)
-    far_argv(argv, word)         the command line as another host reads it
 ______________________________________________________________________________
 """
 import os
@@ -23,10 +22,6 @@ from ...engine.orchestrator.exploration.tree_explorer import (
                                                            root_conf_directory)
 from ...engine.orchestrator.plan.toolbox import defined_of
 from ...engine.platforms.report         import SUFFIX
-
-#  THE OPTIONS OF A RUN THAT THE DAEMON OF ANOTHER HOST IS NOT TOLD.
-HERE_ALONE_TUPLE = ("--jobs", "--reports")
-
 
 def split(word_iterable):
     """
@@ -99,20 +94,3 @@ def _named(name_iterable, limit=3):
     name_list = ["'%s'" % name for name in name_iterable]
     more      = len(name_list) - limit
     return ", ".join(name_list[:limit]) + (" (+%i)" % more if more > 0 else "")
-
-
-def far_argv(argv, hosts_word):
-    """
-    RETURN: tuple of str, 'argv' as the daemon of another host is to read it:
-            without the hosts file and '--reports', which stand here, and
-            without '--jobs', which bounds this host alone.
-    """
-    result, word_iter = [], iter(argv)
-    for word in word_iter:
-        if word == hosts_word: continue
-        if word in HERE_ALONE_TUPLE:
-            next(word_iter, None)
-            continue
-        if word.startswith(tuple(w + "=" for w in HERE_ALONE_TUPLE)): continue
-        result.append(word)
-    return tuple(result)

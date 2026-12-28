@@ -9,8 +9,11 @@ import os
 #  D-59). A daemon says it with its identity. A PACKED DAEMON OF AN OLDER
 #  BUILD has this hwut's version and compare, and writes records that this
 #  hwut cannot read: by the number it is told apart before its part begins.
-#  1 was the Outcome as a pickle; it is read by nobody.
-RECORD_FORM = 2
+#  1 was the Outcome as a pickle; it is read by nobody. 2 was the order
+#  'plan.run' as a command line, the far side planning again. 3: THE ORDER
+#  HANDS A PLAN (intend/82 H-2) -- a daemon or a share of the form 2 is not
+#  talked to: it would be told what it cannot read.
+RECORD_FORM = 3
 
 
 def identity():

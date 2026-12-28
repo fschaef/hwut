@@ -1,28 +1,34 @@
 $ ci.conf --shares=shares   [exit 4]
     SHARES: 9 case(s) for 3 host(s) => shares
-        r1           4 case(s), lab  => shares/r1.txt
-        r2           4 case(s), lab  => shares/r2.txt
-        r3           1 case(s), rig  => shares/r3.txt
+        r1           4 case(s), lab  => shares/r1.plan.json
+        r2           4 case(s), lab  => shares/r2.plan.json
+        r3           1 case(s), rig  => shares/r3.plan.json
         r4           no case
         local        1 case(s), in no share: this host runs them
     NOTE: 1 case(s) without a place => shares/none.txt
 $ hwut.run.remote_agent    [exit 2]
-    REFUSED: '--wishlist' is not stated
-    usage: hwut.run.remote_agent <host> <toolbox>[,<toolbox>]... --wishlist <file> --reports=<directory> [--jobs=<n>] | --help
+    REFUSED: '--plan' is not stated
+    usage: hwut.run.remote_agent <host> <toolbox>[,<toolbox>]... --plan <file> --reports=<directory> [--jobs=<n>] | --help
 $ hwut.run.remote_agent r1 lab --reports=reports   [exit 2]
-    REFUSED: '--wishlist' is not stated
-    usage: hwut.run.remote_agent <host> <toolbox>[,<toolbox>]... --wishlist <file> --reports=<directory> [--jobs=<n>] | --help
-$ hwut.run.remote_agent r1 labb --wishlist shares/r1.txt --reports=reports   [exit 2]
+    REFUSED: '--plan' is not stated
+    usage: hwut.run.remote_agent <host> <toolbox>[,<toolbox>]... --plan <file> --reports=<directory> [--jobs=<n>] | --help
+$ hwut.run.remote_agent r1 labb --plan shares/r1.plan.json --reports=reports   [exit 2]
     REFUSED: toolbox 'labb' is not defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf': lab, rig, local
-$ hwut.run.remote_agent r1 lab --wishlist none.txt --reports=reports   [exit 2]
-    REFUSED: the wishlist 'none.txt' cannot be read -- [Errno 2] No such file or directory: 'none.txt'
-$ hwut.run.remote_agent r1 lab --wishlist empty.txt --reports=reports   [exit 2]
-    REFUSED: the wishlist 'empty.txt' names no case
-$ hwut.run.remote_agent r1 lab --wishlist foreign.txt --reports=reports   [exit 2]
-    REFUSED: the run of the wishlist 'foreign.txt' ended with exit 3: it names no case of this tree, or what the tree does not offer => 'hwut.run --wishlist foreign.txt' says which; no report is left
+$ hwut.run.remote_agent r1 lab --plan none.json --reports=reports   [exit 2]
+    REFUSED: the share 'none.json' cannot be read: No such file or directory => 'hwut.plan <hosts file> --shares=<directory>' writes '<host>.plan.json'
+$ hwut.run.remote_agent r1 lab --plan empty.txt --reports=reports   [exit 2]
+    REFUSED: 'empty.txt' is no share: it is no JSON => 'hwut.plan <hosts file> --shares=<directory>' writes '<host>.plan.json'
+$ hwut.run.remote_agent r1 lab --plan other-kind.json --reports=reports   [exit 2]
+    REFUSED: 'other-kind.json' is no share: its kind is not 'hwut.share' => 'hwut.plan <hosts file> --shares=<directory>' writes '<host>.plan.json'
+$ hwut.run.remote_agent r1 lab --plan older.json --reports=reports   [exit 2]
+    REFUSED: the share 'older.json' is of the form 2; this hwut talks in the form 3 => cut the shares with this hwut
+$ hwut.run.remote_agent r1 lab --plan no-plan.json --reports=reports   [exit 2]
+    REFUSED: the plan of the share 'no-plan.json' is none: a plan has no 'links' => 'hwut.plan <hosts file> --shares=<directory>' writes '<host>.plan.json'
+$ hwut.run.remote_agent r1 lab --plan foreign.json --reports=reports   [exit 2]
+    REFUSED: the plan that was handed over names 'one/TEST: test-z.sh'; this tree does not hold it => the share of 'r1' of this revision; no report is left
 --- reports/r1.report: does not stand
-$ hwut.run.remote_agent r1 lab --wishlist shares/r1.txt --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r1 lab --wishlist shares/r1.txt --reports=reports --jobs=1   [exit 2]
+$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 2]
     REFUSED: 'reports/r1.report' stands already => another '--reports', or remove it
 <hwut-end>

@@ -38,7 +38,7 @@ PARENT = os.path.dirname(config.HWUT_DIRECTORY)
 
 INJECT = """import sys
 from hwut.engine.orchestrator.run import orchestrate
-async def broken(self, tree_plan, queue):
+async def broken(self, tree_plan, queue, plan=None):
     raise RuntimeError("injected: the run task raised")
 orchestrate.CTreeScheduler._run = broken
 from hwut.services import run

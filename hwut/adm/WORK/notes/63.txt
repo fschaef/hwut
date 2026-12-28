@@ -1199,3 +1199,66 @@ LEARNT    "THE SAME AS WHAT THE OTHER SIDE DOES TODAY" IS A PAGE BEFORE IT
           LACKS. 'LOCAL_ABSENT' told the far side what 'local' lacks; the
           far side was already handed the hosts ('CHosts'), and what
           'local' lacks is a fact about the hosts.
+
+==============================================================================
+D-77 (H-2c, H-2d)  A HOST OPERATES THE PLAN IT IS HANDED
+      (2026-12-28; spec/63 D-77, E-118 to E-128)
+==============================================================================
+on main a85738b9, on D-75. Requirement HWUT-2518
+'engine.orchestrator.run.host_operates_handed_plan'.
+moved     'engine/orchestrator/run/orchestrate.py': 'orchestrator(..,
+            far_db, here, plan)'; 'plan_made_of'; 'handed_of',
+            'operated_plan_of', 'PlanNotHeld'; 'CTreeRun._order_of';
+            'CTreeScheduler(.., far_db)' for 'argv'.
+          'engine/orchestrator/run/host_part.py': 'run(told_db)',
+            'order_of(told_db)'.
+          'engine/orchestrator/run/case_place.py': 'NOT_HERE_SINK' gone.
+          'engine/platforms/daemon_talk.py': 'run_part' fails where the host
+            did not take its plan. 'identity.py': RECORD_FORM 3.
+          'services/run.py': 'HOSTS_HANDED' gone; 'far_db_of',
+            'handed_request_of'; 'do(.., plan)'; 'Request.variant'.
+          'services/lib/run/daemon.py': 'plan_run' decodes and operates,
+            answers (exit, why not). 'remote_agent.py': '--plan'.
+          'services/lib/share_file.py' NEW; 'services/plan.py': the shares
+            carry plans. 'services/lib/hosts_word.py': 'far_argv' gone.
+          '.github/workflows/census-hosts.yml': '--plan <host>.plan.json'.
+pages     NEW  'services/TEST/test-plan-handed.py alike, held, refused'
+               (alike is THE PAGE OF D-4).
+          MOVED, EACH THE RULING'S OWN (the plan travels in place of the
+          command line and of the wishlist):
+            'test-shares.py' (7 of 8; 'refused' stood): '<host>.plan.json',
+                a share shown by its head and the nodes of its plan;
+                '--plan'; the refusals of what is no share; the reports
+                lost 'report x3' and three 'dir-begun'/'dir-done' pairs
+                (E-121), 'record' 2 -> 3.
+            'test-reports.py' (9): '--plan' and the share's name in the
+                commands; form 3 in 'other'; 'refused' says what a host is
+                told beside its plan in place of the far command line.
+            'engine/orchestrator/run/TEST/test-ssh-host.py ssh' (the talk
+                holds 'plan=[..] run={jobs: 2}' in place of 'argv'),
+                'older' (form 3).
+            'adm/TEST/test-census-hosts.py workflow': 'with --plan'.
+            'services/TEST/test-plan.py help': the paragraph on
+                '<host>.plan.json' in place of the one on '<host>.txt'.
+            'engine/platforms/TEST/test-hosts.py reported': form 3.
+          NOT MOVED, ITS READER ADAPTED: 'run/TEST/test-run-raises.py'
+            injects a '_run' of its own; it takes the plan now.
+          'spread.py': 'tool_directory', 'framed_project', 'crafted_share'
+            -- the stand-in tools of a host are made in one place now, it
+            was three.
+LEARNT    THE EXIT OF A FAR RUN WAS ON THE WIRE AND READ BY NOBODY. A host
+          whose run was refused lost its cases without a word, exit 0. Who
+          sends a status must be met by who reads it; grep the reader when
+          a message has a field.
+          A PAGE THAT PRINTS THE EVENTS OF HOSTS RUNNING SIDE BY SIDE IN
+          STREAM ORDER FLAKES: 'refused' was red 1 of 4 ('hwut.run.
+          stability' named it in seconds). One host at a time in stream
+          order; several as a sorted set.
+          TWO HOSTS ON ONE TREE ARE NOT TWO HOSTS: they share the locks.
+          The loop of the page gives each its own copy.
+          RUN THE WHOLE DIRECTORIES THAT A CUT REACHES BEFORE ITS CENSUS,
+          not the pages that were touched: two reds stood in
+          'engine/orchestrator' that no touched page showed -- a 'Wish(..)'
+          built in a face ('test-wish.py one-reader' lists them) and a
+          page that injects a method whose signature had moved. The
+          census would have named them twenty minutes later.

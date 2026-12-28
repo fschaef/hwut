@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 42  (2026-12-28; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
+VERSION: 44  (2026-12-28; read against a85738b9). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,12 @@ VERSION: 42  (2026-12-28; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 44: H-2c and H-2d as they are built, one cut ([D-77]): a
+         host operates the plan it is handed. E-118 to E-128.
+         Version 43: o-22 (a) was built as [D-76], with E-111 to E-117, and IS
+         NOT IN THIS STACK: the coordinator's note of 2026-12-28, 10:10,
+         moves it (a result is OK, FAIL or UNTESTED). Those numbers stay
+         taken. o-22 and o-23 stand below as they stood with [D-75].
          Version 42: H-2b as it is built ([D-75]); E-104 ruled; o-22 ruled
          (a), to be built after H-2b. E-107 to E-110.
          Version 41: H-2 measured ([D-73]); H-2a as it is built ([D-74]).
@@ -2754,11 +2760,163 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     FOUND, NOT MENDED: M-3 holds for the plan made here as for the one made
       there -- a 'dependency' across two hosts pulls the foreign case into
       both; equal, and wrong alike.
-    STILL THERE: 'run.HOSTS_HANDED', 'case_place.NOT_HERE_SINK' (H-2c);
-      'orchestrate.RECORD_SINK' (H-4).
+    STILL THERE: 'run.HOSTS_HANDED', 'case_place.NOT_HERE_SINK' (H-2c:
+      gone with [D-77]); 'orchestrate.RECORD_SINK' (H-4).
     REACHES: 'engine/orchestrator', 'engine/platforms', 'services'.
     ID    HWUT-2517 'engine.orchestrator.run.host_plan_made_here', given by
           'hwurq.sync' on dbec2757 with [D-70] to [D-74].
+
+  [D-77] A HOST OPERATES THE PLAN IT IS HANDED: BUILT 2026-12-28 (H-2c and
+    H-2d of intend/82, ONE CUT: no state between them in which a wire carries
+    a plan and a share a wishlist). On main a85738b9, on [D-75].
+    Frank-Rene, 2026-12-27, 22:40: "the scheduler and all the machinery
+    remain the same, local and remote. only for remote, there are proxies
+    that pass the plans from here to there. there everything operates as if
+    the plan has been handed over by an orchestrator".
+
+                      before (main 82ed9996)        now
+      on a wire       'plan.run' {argv, toolbox_    'plan.run' {plan, run,
+                      host, local_absent}; the      toolbox_host,
+                      daemon called 'hwut.run'      local_absent}; the daemon
+                      with the command line and     decodes the plan and
+                      PLANNED AGAIN from the wish   OPERATES it
+      in a file       '<host>.txt', a wishlist;     '<host>.plan.json', the
+                      'remote_agent --wishlist'     plan under a head;
+                                                    'remote_agent --plan'
+      who selects     both sides, alike by three    this side; the host
+                      module switches               selects nothing
+      a directory     began, ended and locked by    not entered
+      without a case  the host, "the selection
+      of the host     is empty" said per directory
+      a host whose    'plan.done {exit}' read by    THE HOST'S FAILURE: NOTE,
+      run is refused  nobody: its cases missing     its cases skipped, not
+                      from the count, exit 0        booked, exit 4
+
+    WHAT A HOST DOES WITH ITS PLAN ('orchestrate.handed_of'):
+      entries      'orchestrate(.., here, case_set)': the tree explored
+                   there, the cases of the plan and no other, placed on the
+                   host's own tools; no entry for a directory where the
+                   plan has nothing for it
+      joined       by 'run_plan_of', the one function that joins a run plan
+      held         'operated_plan_of(handed, made, refused_set)': every node
+                   that the tree makes is in the plan, equal but for its
+                   rank; every case of the plan is made or refused here;
+                   every tie of the tree is a tie of the plan. Else
+                   'PlanNotHeld', which says the node and how it differs
+      operated     the handed nodes, in the handed order, with the handed
+                   ties among them
+    'orchestrator(.., far_db, here, plan)', 'run.do(request, .., plan)',
+    'daemon.plan_run(order, name, send)' -> (exit, why not): one road for a
+    wire and for a file. 'CTreeRun._order_of(part)' makes what a proxy
+    hands; 'CHostPart.order_of(told_db)' is what goes on the wire.
+
+    THE THREE SWITCHES ARE GONE: 'run.HOSTS_HANDED' (the hosts are in the
+    order, 'run.handed_request_of'), 'case_place.NOT_HERE_SINK' (no case of
+    a plan is "not here": it is held or the plan is not taken), and, since
+    [D-75], 'bubble.LOCAL_ABSENT'. NO NEW ONE. STILL THERE:
+    'orchestrate.RECORD_SINK', until H-4.
+
+    THE PAGE OF D-4 ('services/TEST/test-plan-handed.py alike'): 'lab' on
+    r1, 'rig' on r3, a launched tool, two frames, a red case; the hosts of
+    the kind 'loop', a 'Link' that the page brings -- hwut's daemon module
+    as a process on this machine, each host its own copy of the tree. No
+    ssh, no CI.
+                                 through its proxy    handed to this host's
+                                                      own run
+      r1   17 nodes, 43 links    20 events            the same, one for one
+      r3   3 nodes, 3 links      4 events             the same, one for one
+      beside them in the local stream: dir-begun, dir-done (one per
+      directory of the plan), tree-begun, tree-done.
+      'hwut.run ci.conf', which makes the plans and hands them: the events
+      of its hosts in its stream are those 24, as a set.
+    o-5 of intend/82 (which events pass a proxy) is NOT TOUCHED:
+    'HOST_FORWARD_KIND_SET' stands as it stood.
+
+    DECIDED, TO STRIKE:
+    E-118 WHAT TRAVELS BESIDE THE PLAN, under 'run' ('run.far_db_of', read
+          back by 'run.handed_request_of'): what governs the run --
+          'variant', 'record', 'timing', 'despite_stain', 'force_run',
+          'lenient', 'abort_on_first_fail' -- and of the wish only WHERE
+          THE TOOLBOXES ARE TAKEN FROM: 'no_bubbles', 'toolboxes',
+          'excluded_toolboxes', 'excluded_hosts', 'ignored_caps'. NOT: what
+          selects (targets, globs, labels, '--fail', '--since', a
+          wishlist), the strategy (the plan carries the order), '--jobs'
+          (the host's 'jobs' of the hosts file, else its cores) and
+          '--reports'. MEASURED before: the command line, without '--jobs'
+          and '--reports'.
+    E-119 RANK AND PAYLOAD ARE NOT ASKED where the host holds its tree to
+          the plan: the order is the plan's, and 'payload' does not travel
+          (D-72). Everything else of a node is: its toolbox, what is
+          launched for it, its action.
+    E-120 A HOST THAT LACKS A TOOL IT PROMISES TAKES ITS PLAN. The cases it
+          refuses for that are said by it, as its own run says them
+          ('skipped', 'tool-not-provided', NOT PROVIDED, exit 4); what only
+          they needed -- a frame, a step -- is not run. (E-108: nothing is
+          probed for another host here; this is where it says it.)
+    E-121 NO ENTRY FOR A DIRECTORY WHERE THE PLAN HAS NOTHING FOR THE HOST.
+          The order says "its tree entries for exactly those nodes". It took
+          three 'report' events ("the selection is empty") and three
+          'dir-begun'/'dir-done' pairs per share out of the reports of the
+          pages; nothing that passes a proxy.
+    E-122 A HOST THAT DOES NOT TAKE ITS PLAN IS THE HOST'S FAILURE, not a
+          fault of the run and not a failed test: 'plan.done {exit,
+          refused}'; the proxy answers NOT FUNCTIONAL (active), "it did not
+          take its plan: <why>; n case(s) skipped, not booked", exit 4 --
+          the class of a host whose report is missing. Where the plan came
+          in a file, the face refuses itself: exit 2, no report left. The
+          first build said it as a 'fault' event, exit 1, the cases
+          uncounted; taken back before it left the scratch.
+    E-123 THE SHARE IS '<host>.plan.json': {"kind": "hwut.share", "record":
+          the form, "host", "toolboxes", "plan"} ('services/lib/
+          share_file.py'). 'remote_agent --plan <file>'; '--wishlist' of the
+          agent IS GONE, not kept beside it. A share of another host, of
+          another form, or that is none is refused before anything runs.
+          'matrix.json' and 'none.txt' are as they were.
+    E-124 THE PLAN OF A SHARE IS RANKED AS THE RUN'S ('plan_made_of'): by
+          the strategy of the call and the durations that this machine
+          measured; '--deterministic' gives the tree's order. "The same
+          files, byte for byte" holds for the same measured durations --
+          none, on a fresh checkout of a CI.
+    E-125 'RECORD_FORM' IS 3: the talk changed, and a daemon or a share of
+          the form 2 would be told what it cannot read. Both are refused
+          with the remedy ('hwut.daemon.build'; "cut the shares with this
+          hwut").
+    E-126 'Request' STAYS PLAIN: the plan is an argument ('do(.., plan)',
+          'orchestrator(.., plan)'), no field of it. 'Request.argv' is
+          'Request.variant' -- the one thing that was read from it.
+          'hosts_word.far_argv' is gone. THE WISH OF A HOST THAT WAS HANDED
+          A PLAN is the wish that wishes nothing, from its one reader
+          ('parse_wish([])'), with where the toolboxes are taken from set
+          as the order says: no face builds a 'Wish' of its own
+          ('plan/TEST test-wish.py one-reader' stands unmoved).
+    E-127 THE CONNECTION 'loop' IS THE PAGE'S, not a kind of hwut: a class
+          in 'LINK_DB' while the page runs. Not taken: the stand-in 'ssh'
+          of 'test-ssh-host.py' -- the order says "no ssh".
+    E-128 THE AGENT REPORTS NO CASE "not this host's" ANY MORE. A crafted
+          wishlist could name cases of another host, which were named and
+          not run; a plan with such a case is not held by the tree and is
+          refused whole.
+    FOUND, NOT MENDED:
+      - M-3 stands: a 'dependency' across two hosts pulls the foreign case
+        into the plan of both.
+      - THE FORM IS ASKED IN THREE PLACES, each for its carrier:
+        'DaemonTalk._started' (a wire), 'share_file.read' (a share),
+        'report.py' (a report's head). One number, three readers.
+      - 'RECORD_FORM' names the form of a record and stands for the form of
+        the whole talk.
+      - TWO DAEMONS IN ONE TREE meet at the lock of a directory
+        ('DirectoryBusy', a 'fault' in the near stream). Seen while the
+        page was built, with two loop hosts on one tree; a host has its
+        own tree, and the page gives each one.
+      - 'services/plan.py do' (21) and 'printed' (17) are above 12; neither
+        was touched.
+    REACHES: 'engine/orchestrator', 'engine/platforms', 'services', 'adm'
+          (the workflow's page), '.github/workflows/census-hosts.yml'.
+    ID    HWUT-2518 'engine.orchestrator.run.host_operates_handed_plan',
+          given by 'hwurq.sync' on a85738b9 with [D-75]. The
+          texts of 'services.plan.shares_written',
+          'services.run.remote_agent_reports' and
+          'services.run.remote_agent_refused' say the plan now.
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

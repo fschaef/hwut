@@ -8,7 +8,8 @@ PURPOSE: THE TALK WITH A REMOTE HOST'S DAEMON, whatever carries it (spec/50
          form of its records ('identity.RECORD_FORM');
          'host.script' -> 'host.script-done'; 'check_revision' ->
          'check_revision-done';
-         'plan.run' -> 'run.event', 'platform.record', 'plan.done';
+         'plan.run' -> 'run.event', 'platform.record', 'plan.done' -- which
+         says where the host did not take its plan;
          'platform.alive' every HEARTBEAT_SEC, three missed NOT FUNCTIONAL
          (D-11); 'platform.shutdown' -> 'platform.bye'.
 ______________________________________________________________________________
@@ -98,9 +99,11 @@ class DaemonTalk:
         RETURN: CStepResult, passed where the far run said 'plan.done' --
                 every message before it handed to 'on_message' (dict) in
                 order, 'platform.alive' excepted; failed NOT_FUNCTIONAL
-                where the wire closed or three heartbeats went missing.
-                'order' is what the daemon is told of its part: 'argv' and
-                what else the far side must know.
+                where the wire closed or three heartbeats went missing, and
+                where the host DID NOT TAKE ITS PLAN ('plan.done' says why:
+                nothing ran there).
+                'order' is what the daemon is told of its part: its plan
+                and what else the far side must know.
         """
         self._send(dict(order, kind="plan.run",
                         directory=self.far_directory(directory)))
@@ -112,7 +115,10 @@ class DaemonTalk:
                     "it fell silent: no heartbeat for %.0f s, or the wire "
                     "closed" % (3 * HEARTBEAT_SEC))
             if message.get("kind") == "plan.done":
-                return CStepResult.passed()
+                if message.get("refused") is None: return CStepResult.passed()
+                return CStepResult.failed(
+                    E_PlatformFailure.NOT_FUNCTIONAL,
+                    "it did not take its plan: %s" % message["refused"])
             on_message(message)
 
     def _said_goodbye(self):

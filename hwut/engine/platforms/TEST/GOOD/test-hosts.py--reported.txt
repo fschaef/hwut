@@ -15,7 +15,7 @@
   of another 'compare'
       setup: NOT PROVIDED, its report is of a hwut that compares in another way ('compare' 000000000000, here <this compare>); heard 0 line(s); 0 record(s) to book
   records of another form
-      setup: NOT PROVIDED, its report holds records of form 1, this hwut reads form 2; heard 0 line(s); 0 record(s) to book
+      setup: NOT PROVIDED, its report holds records of form 1, this hwut reads form 3; heard 0 line(s); 0 record(s) to book
   of another revision
       setup: NOT PROVIDED, its report is of revision Q, the run is of R; heard 0 line(s); 0 record(s) to book
   of this revision, with changes there
