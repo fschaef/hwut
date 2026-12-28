@@ -1,0 +1,8 @@
+asked three times:                             1 parse(s); tools: saw
+the caller emptied its answer; asked again:    1 parse(s); tools: saw
+the note of what applied, cleared; asked:      its section is noted as applied again
+the file written anew, the same length:        2 parse(s); tools: axe
+asked again:                                   2 parse(s); tools: axe
+the root's 'setup.conf' moved:                 3 parse(s); tools: axe
+asked again:                                   3 parse(s); tools: axe
+<hwut-end>

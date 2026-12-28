@@ -1083,3 +1083,15 @@ LEARNT    AN ORDER THAT NAMES AN IMPORT IS READ AGAINST 'adm/LAYERING.txt'
           the file of the layers has no such edge and the run's README
           forbids it. Found while building F-2, one cut early; asked as
           o-21, ruled in one line.
+
+==============================================================================
+D-70 (step 0 of "a host takes a plan")  ONE 'tools.conf', READ ONCE
+      (2026-12-27; spec/63 D-70, E-95, E-96)
+==============================================================================
+on main dbec2757. Requirement HWUT-2514
+'engine.orchestrator.exploration.tools_conf_read_once'. Nothing that a user
+sees moves; 'hwut.plan' of hwut's own tree 28 s -> 4 s, its print the same.
+moved     'exploration/tools_conf.py': 'tool_db_of' remembers per file
+            ('_READ_DB'), by the file's text, the variants selected and the
+            tables of the reading.
+pages     NEW   'exploration/TEST/test-tools_conf.py remembered'.

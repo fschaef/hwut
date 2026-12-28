@@ -2,12 +2,15 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 37  (2026-12-27; read against 7ea780f2). BUILT: S-0a to S-1g, S-3b,
+VERSION: 38  (2026-12-27; read against dbec2757). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
-         the way asked from the top), D-68 (F-2: the tokens moved), all in
-         main; D-69 (the run reads the table).
+         the way asked from the top), D-68 (F-2: the tokens moved), D-69 (the
+         run reads the table), all in main; D-70 ('tools.conf' read once).
+         Version 38: D-70 as it is built. E-95, E-96. THE ORDER FROM HERE:
+         'claude/PROMPT-intend-63-a-host-takes-a-plan-now-2026-12-27.md'
+         (steps 0, 1, H-1 to H-4 of intend/82).
          Version 37: o-21 RULED (a); D-69 as it is built. E-91 to E-94.
          Version 36: D-68 as it is built. E-79 to E-90. ONE FORK for item 7
          of the go, at the end of D-68.
@@ -2384,6 +2387,32 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
       no other nominal moved (the censuses, in the delivery).
     ID    HWUT-2513 'engine.protocol.failure_classes', given by 'hwurq.sync'
           on 547d0957 with D-68 (the counter of 7ea780f2 is the same: 2512).
+
+  [D-70] ONE 'tools.conf', READ ONCE: BUILT 2026-12-27 (step 0 of the order
+    "a host takes a plan"; found by P-1 of intend/82). On main dbec2757.
+
+    MEASURED BEFORE (dbec2757, hwut's own tree): 'tool_db_of' asked 5079
+      times in one planning, each a parse of 4.6 ms; 'hwut.plan' 28 to 30 s.
+    MEASURED NOW:  'hwut.plan' 3.6 to 4.6 s; the plan it prints (3850 lines)
+      the same, byte for byte. NOTHING THAT A USER SEES MOVES.
+
+    'exploration/tools_conf.py tool_db_of' remembers per file what it read
+    and answers it again while nothing that decides the reading has moved.
+
+    DECIDED, TO STRIKE:
+    E-95  REMEMBERED BY THE TEXT, NOT BY THE CLOCK. The file is read each
+          time (0.01 ms) and compared; a memory by time and size, as
+          'auxiliary/command.py _TABLE_DB' keeps for 'setup.conf', answers
+          a file written anew within one tick with the same length from
+          before. Beside the text: the variants selected and the tables it
+          is read with (a root's 'setup.conf' that moved is a new table).
+    E-96  THE ANSWER IS THE CALLER'S OWN (a copy of the dict and of the
+          list of faults), and A SECTION THAT APPLIED IS NOTED AS APPLIED
+          AGAIN where the answer is remembered: 'variants_idle_note' asks
+          what applied "in anything read since the selection".
+    REACHES: every face that plans -- 'engine/orchestrator', 'services'.
+    ID    HWUT-2514 'engine.orchestrator.exploration.tools_conf_read_once',
+          given by 'hwurq.sync' on dbec2757.
 
   NO LONGER OPEN
   (o-17 closed 2026-12-26, 12:45: 'github.runner' is forgotten; D-41.)

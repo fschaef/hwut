@@ -7,6 +7,7 @@
 #         windows { requirements: ["engine.orchestrator.exploration.tools_conf"] }
 #         faults  { requirements: ["engine.orchestrator.exploration.tools_conf"] }
 #         tree    { requirements: ["engine.orchestrator.exploration.tools_conf"] }
+#         remembered { requirements: ["engine.orchestrator.exploration.tools_conf_read_once"] }
 #     }
 # }
 #
@@ -26,15 +27,30 @@ windows   the same text read for Windows: '@OS.WINDOWS { }' adapts a tool.
 faults    everything that is refused, each with its place.
 tree      the tools of this tree: no fault; each with what its probe asks
           and its call.
+remembered  ONE 'tools.conf', READ ONCE (spec/63 D-70). A root of its own,
+          and the parses counted. Asked three times: one parse. What a
+          caller does to its answer reaches nobody. The file written anew
+          WITH THE SAME LENGTH, at once (no clock can tell the two apart):
+          parsed again, the new tool answered. A section '@OS.<SYSTEM> { }'
+          that applied is noted as applied again where the answer comes
+          from memory, also after the note was cleared. A root's
+          'setup.conf' that moved: parsed again.
+          MEASURED before (main dbec2757): every asking a parse -- 5079 in
+          one planning of hwut's own tree, 'hwut.plan' 28 s there, 4 s with
+          this; the plan it prints the same, byte for byte.
 ______________________________________________________________________________
 """
+import os
 import sys
+import tempfile
 
 import config
 
 from hwut.auxiliary import command
+from hwut.engine.orchestrator.exploration import tools_conf
 from hwut.engine.orchestrator.exploration.tools_conf import (read_tools,
                                                              tool_db_of)
+from hwut.support.test_writing.python      import fixture_root
 
 _TEXT = '''
 erlang { doc: """Erlang/OTP.""", probe: ["escript", "erlc"], call: "escript" }
@@ -162,7 +178,59 @@ def tree():
              or "none"))
 
 
+#  One tool, its call adapted for the system of this machine: the name
+#  ('saw', then 'axe': the same length) and the system are filled in.
+_REMEMBERED_TEXT = ('%s { doc: """A tool.""", probe: "sh", call: "sh",\n'
+                    '      @%s { call: "sh -e" } }\n')
+
+
+def remembered():
+    """RETURN: None. See the head of this file."""
+    parsed = []
+    read   = tools_conf.read_tools
+
+    def counted(text, file, **reading):
+        parsed.append(1)
+        return read(text, file, **reading)
+
+    def said(what, db):
+        print("%-46s %i parse(s); tools: %s"
+              % (what + ":", len(parsed), ", ".join(db) or "none"))
+
+    system = command.system_variant()        # 'OS.LINUX', ...: not printed
+    with tempfile.TemporaryDirectory() as root:
+        os.mkdir(os.path.join(root, "HWUT_ROOT"))
+        setup = os.path.join(root, "HWUT_ROOT", "setup.conf")
+        with fixture_root.opened(setup) as fh: fh.write("hwut { }\n")
+        path = os.path.join(root, "HWUT_ROOT", "tools.conf")
+        with open(path, "w") as fh:
+            fh.write(_REMEMBERED_TEXT % ("saw", system))
+        tools_conf.read_tools = counted
+        try:
+            for i in range(3): db, _ = tool_db_of(root)
+            said("asked three times", db)
+            db.clear()
+            said("the caller emptied its answer; asked again",
+                 tool_db_of(root)[0])
+            command._TRIGGERED.clear()
+            tool_db_of(root)
+            print("%-46s %s" % ("the note of what applied, cleared; asked:",
+                                "its section is noted as applied again"
+                                if system in command._TRIGGERED
+                                else "NOT NOTED"))
+            with open(path, "w") as fh:          # the same length, at once
+                fh.write(_REMEMBERED_TEXT % ("axe", system))
+            said("the file written anew, the same length", tool_db_of(root)[0])
+            said("asked again", tool_db_of(root)[0])
+            with fixture_root.opened(setup) as fh:
+                fh.write("variants [ @OPT [ O0, O3 ] ]\nhwut { }\n")
+            said("the root's 'setup.conf' moved", tool_db_of(root)[0])
+            said("asked again", tool_db_of(root)[0])
+        finally:
+            tools_conf.read_tools = read
+
+
 if __name__ == "__main__":
     {"reads": reads, "windows": windows, "faults": faults,
-     "tree": tree}[sys.argv[1]]()
+     "tree": tree, "remembered": remembered}[sys.argv[1]]()
     print("<hwut-end>")

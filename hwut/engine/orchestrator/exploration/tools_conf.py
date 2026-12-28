@@ -104,12 +104,29 @@ class CTool:
                     None)
 
 
+#  ONE 'tools.conf', READ ONCE (spec/63 D-70). A planning asks for the tools
+#  of a root once per case and more; MEASURED 2026-12-27 on hwut's own tree:
+#  5079 times, each a parse of 4.6 ms -- 17 of the 19 seconds of a planning.
+#  What was read is remembered per file, and answered again as long as
+#  NOTHING THAT DECIDES THE READING has moved: the file's text (read each
+#  time: 0.01 ms), the variants selected, the tables it is read with (the
+#  root's declaration is a new object where 'setup.conf' moved).
+#      path -> (text, variant set, the tables, tool_db, faults, triggered)
+_READ_DB = {}
+
+
 def tool_db_of(root):
     """
     RETURN: [0] dict, name -> CTool, as 'HWUT_ROOT/tools.conf' of the
                 project's 'root' defines them, in its order; empty where
                 the file does not stand.
             [1] list[Fault], every fault of the file.
+            Both are the caller's own: what it does to them reaches nobody.
+
+    The file is parsed where its text, the selected variants or the tables
+    it is read with differ from the last time; else the remembered reading
+    is answered ('_READ_DB'), and the variants whose sections applied in it
+    are noted as applied again ('command.variants_idle_note' asks).
 
     Raises OSError and UnicodeDecodeError where the file stands and cannot
     be read.
@@ -117,7 +134,22 @@ def tool_db_of(root):
     path = os.path.join(root, *TOOLS_CONF_NAME.split("/"))
     if not os.path.isfile(path): return {}, []
     with open(path, encoding="utf-8") as handle: text = handle.read()
-    return read_tools(text, TOOLS_CONF_NAME, **command.project_reading(root))
+    reading = command.project_reading(root)
+    known   = _READ_DB.get(os.path.abspath(path))
+    if known is None or known[0] != text \
+       or known[1] != reading["variant_set"] \
+       or len(known[2]) != len(reading["given"]) \
+       or any(a is not b for a, b in zip(known[2], reading["given"])):
+        #  The sections that apply in THIS text: gathered apart, so that a
+        #  remembered reading can say them again.
+        applied = set()
+        tool_db, fault_list = read_tools(text, TOOLS_CONF_NAME,
+                                         **dict(reading, triggered=applied))
+        known = (text, set(reading["variant_set"]), tuple(reading["given"]),
+                 tool_db, tuple(fault_list), frozenset(applied))
+        _READ_DB[os.path.abspath(path)] = known
+    reading["triggered"].update(known[5])
+    return dict(known[3]), list(known[4])
 
 
 def call_word_db(tool_db, source_tuple, values):

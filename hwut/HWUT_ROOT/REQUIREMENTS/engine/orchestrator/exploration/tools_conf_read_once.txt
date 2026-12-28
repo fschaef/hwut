@@ -1,0 +1,2 @@
+'HWUT_ROOT/tools.conf' of a root is parsed once per process for as long as nothing that decides its reading moves: its text, the variants selected, the root's 'setup.conf'. Every further asking is answered from what was read, the answer the caller's own; a section '@OS.<SYSTEM> { }' that applied is noted as applied each time. A file written anew is read anew, whatever its length and its clock.
+spec/63 D-70 (Frank-Rene, 2026-12-27, the order "a host takes a plan", step 0); measured by P-1 of intend/82: 5079 parses in one planning of hwut's own tree.

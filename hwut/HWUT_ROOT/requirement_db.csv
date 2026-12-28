@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2514
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2515
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2482,3 +2482,4 @@ HWUT-2510 ; engine.orchestrator.run.way_asked_from_the_top
 HWUT-2511 ; services.run.configuration_unread_refused
 HWUT-2512 ; services.run.header_unread_is_configuration
 HWUT-2513 ; engine.protocol.failure_classes
+HWUT-2514 ; engine.orchestrator.exploration.tools_conf_read_once

@@ -1,4 +1,4 @@
-# vut-register 5 generation:290 apps:36 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=19,29=7,30=7,31=5,32=5,33=3,34=4,35=4
+# vut-register 5 generation:291 apps:36 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=19,29=7,30=7,31=5,32=5,33=3,34=5,35=4
 test;choice;stain;test_id;choice_id
 test-amend.py;conf;;12;0
 ;languages;;12;1
@@ -88,6 +88,7 @@ test-task_list.py;all;;7;0
 ;refused;;7;2
 test-tools_conf.py;faults;;34;1
 ;reads;;34;0
+;remembered;;34;4
 ;tree;;34;3
 ;windows;;34;2
 test-tree.py;inherit;;8;0
