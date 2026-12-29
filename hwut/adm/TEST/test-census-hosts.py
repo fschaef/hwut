@@ -59,17 +59,19 @@ def test_hosts():
     except HostsRefused as refused:
         print("REFUSED: %s" % refused)
         return
-    toolbox_db = dict(hosts.toolbox_tuple)
-    listed_set = {name for name_tuple in toolbox_db.values()
-                  for name in name_tuple}
+    listed_set = {name for name, _ in hosts.provide_tuple}
     said("it reads as a hosts file of this root", True)
     said("it holds hosts", bool(hosts.host_tuple))
     said("every host answers by a report",
          all(not live_f(host.kind) for host in hosts.host_tuple))
-    said("every host stands in a list",
+    said("every host provides something",
          all(host.name in listed_set for host in hosts.host_tuple))
-    print("  the toolboxes that it gives to hosts: %s"
-          % ", ".join(sorted(toolbox_db)))
+    print("  this host provides: %s"
+          % ", ".join(sorted(hosts.tools_of("local"))))
+    print("  the namespaces of what the others provide: %s"
+          % ", ".join(sorted({tool.rpartition(".")[0] or "none"
+                              for name, tool_tuple in hosts.provide_tuple
+                              if name != "local" for tool in tool_tuple})))
 
 
 def command_list():

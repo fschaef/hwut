@@ -11,7 +11,7 @@
 #         failing  { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #         noted    { requirements: ["engine.orchestrator.run.setup_note"] }
 #         gone     { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.run.asked_where_red"] }
-#         build    { requirements: ["engine.orchestrator.run.tool_launched_once", "engine.orchestrator.plan.one_cast"] }
+#         build    { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #         build-red { requirements: ["engine.orchestrator.run.way_asked_from_the_top"] }
 #         play     { requirements: ["engine.orchestrator.run.tool_launched_once"] }
 #         slow     { requirements: ["engine.orchestrator.run.setup_note"] }

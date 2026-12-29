@@ -131,9 +131,9 @@ not.
 
 WHAT IS THE SAME ON BOTH SIDES OF THE WIRE: hwut, its compare, the revision
 of the tree -- and THE PLAN: the daemon is handed the nodes of its host and
-operates them (intend/82 H-2). It chooses nothing; it is told which toolbox
-is on which host and what 'local' lacks, to place the cases of its plan as
-this side placed them.
+operates them (intend/82 H-2). It chooses nothing; it is told the tools
+that the hosts file says it has, to place the cases of its plan as this side
+placed them.
 
 SPEC:  adm/WORK/spec/63-hosts-spread-fallback.txt, sections 4, 13, 14, 15;
        adm/WORK/spec/50-platform.txt, sections 1 and 9.

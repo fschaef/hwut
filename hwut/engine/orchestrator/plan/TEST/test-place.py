@@ -4,9 +4,9 @@
 #     title:    "Where a case runs and takes its tools from, or why nowhere"
 #     choices {
 #         before  { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
-#         cast    { requirements: ["engine.orchestrator.plan.one_cast"] }
+#         hosts   { requirements: ["engine.orchestrator.plan.host_of_a_case"] }
 #         call    { requirements: ["engine.orchestrator.plan.call_not_used"] }
-#         handler { requirements: ["engine.orchestrator.plan.one_cast"] }
+#         handler { requirements: ["engine.orchestrator.plan.host_of_a_case"] }
 #         after   { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
 #         one     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         started { requirements: ["engine.orchestrator.plan.call_not_used"] }
@@ -22,7 +22,7 @@ ______________________________________________________________________________
 PURPOSE: 'plan/place.py' and 'plan/toolbox.py' (spec/63 sections 3 and 5;
          intend/63 H-29, H-37, H-38, H-41, H-42).
 
-The toolbox of every choice but 'cast' and 'named':
+The toolbox of every choice but 'named':
 
     gcc, vvp, de10                     this host; 'de10' has a 'launch'
     rig { gcc, ghdl, make, lib,        a place with a life; 'execute' is the
@@ -35,10 +35,12 @@ before     'place_of', nothing started: no root; no tool needed; what the
            another; a place taken out by the wish; a tool of this host that
            does not answer: that of the rig is not taken for it; one that
            nobody defines.
-cast       AS MUCH AS POSSIBLE OUT OF ONE CAST: the examples of spec/63
-           section 5 and the ends of the rule -- all in one, though not in the
-           first; the most, then the rest; equal counts: the first; a tool
-           nobody has. By the sources alone ('toolbox.taken_from').
+hosts      WHO MAY TAKE A CASE (intend/85 laws 24, 26): the hosts that provide
+           EVERY tool it needs, in the order of the file, without those taken
+           out; what a namespace gives and what single tools give; no tool:
+           this host. Then the place of a case: its host is the first of them;
+           a handler that prepares it asks too; a tool that no host provides;
+           two tools that no one host has.
 call       a tool held by another is of use only through its call: a case that
            names it, one that does not, one that names the call of a tool
            beside it, one whose interpreter does, one that is built; a held
@@ -100,6 +102,7 @@ ______________________________________________________________________________
 import os
 import sys
 import tempfile
+from dataclasses import replace
 from types import SimpleNamespace
 
 import config                                                    # noqa: F401
@@ -112,8 +115,8 @@ from hwut.engine.orchestrator.exploration.hosts_conf import CHost, CHosts
 from hwut.engine.orchestrator.plan       import bubble
 from hwut.engine.orchestrator.plan.place import (handler_place_of,
                                                  place_after, place_of)
-from hwut.engine.orchestrator.plan.toolbox import (CSource, defined_of,
-                                                   taken_from)
+from hwut.engine.orchestrator.plan.toolbox import (box_tuple_of, defined_of,
+                                                   host_tuple_of, taken_out_f)
 from hwut.engine.orchestrator.plan.place import configuration_f
 from hwut.engine.platforms.platform      import (CStepResult,
                                                  E_PlatformFailure)
@@ -171,6 +174,7 @@ _TOOLBOX = """toolbox {
 _TOOLBOX_WITHOUT_MAKE = "toolbox { gcc { doc: \"d\", probe: \"gcc\", " \
                         "call: \"gcc\" } }\n"
 _ALL_TUPLE = ("local", "rig", "old", "odd")
+_RIG_TUPLE = ("rig.execute", "rig.gcc", "rig.ghdl", "rig.make", "rig.lib")
 
 
 def _decision(root, needed, specified=_ALL_TUPLE, absent=()):
@@ -244,25 +248,6 @@ def before(root):
     print("    %s: %s" % (decision.state, decision.text))
 
 
-def cast(_root):
-    """RETURN: None. See the head of this file."""
-    def shown(needed, *source_tuple):
-        source_list = [CSource(name, name, frozenset(text.split()))
-                       for name, text in source_tuple]
-        print("needs %-24s %s" % (", ".join(needed), "; ".join(
-            "%s has %s" % pair for pair in source_tuple)))
-        for tool, source in taken_from(needed, source_list):
-            print("    %-8s from %s" % (tool, "nobody" if source is None
-                                              else source.name))
-    shown(("gcc", "ghdl"), ("host", "gcc"), ("rig", "gcc ghdl"))
-    shown(("de10", "ghdl", "make"), ("host", "de10"), ("rig", "ghdl make"))
-    shown(("a", "b", "c"), ("one", "a"), ("two", "b c"), ("three", "a b c"))
-    shown(("a", "b"), ("one", "b"), ("two", "a"))
-    shown(("a", "b", "c"), ("one", "a"), ("two", "a b"), ("three", "b c"))
-    shown(("a", "b"), ("one", "a"))
-    shown(("a",))
-
-
 def call(root):
     """RETURN: None. See the head of this file."""
     decision = _decision(root, ())
@@ -296,7 +281,7 @@ def handler(root):
                         ("gcc, of this host", "on_after_test"),
                         ("no tool", "on_exit"),
                         ("a tool defined by nobody", "on_before_test")):
-        _print(title, handler_place_of(decision, spec, role, ()))
+        _print(title, handler_place_of(decision, spec, role))
 
 
 def _started_app_set(own, execute, choice_tuple=(), interactive=False):
@@ -360,7 +345,7 @@ def started_handler(root):
         ("the tools are this host's",     ("gcc",), ("$( ./f.exe close )",))):
         spec = DirectorySpec(on_exit=command, handler_db={
                    "on_exit": CHandler(tool_tuple, Position(1, 1))})
-        _print(title, handler_place_of(decision, spec, "on_exit", ()))
+        _print(title, handler_place_of(decision, spec, "on_exit"))
 
 
 def named(root):
@@ -417,7 +402,7 @@ def named(root):
         ("a handler: two places",     ("gcc",), ("%( dev.make -s f.exe )",))):
         spec = DirectorySpec(on_exit=command, handler_db={
                    "on_exit": CHandler(tool_tuple, Position(1, 1))})
-        _print(title, handler_place_of(plain, spec, "on_exit", ()))
+        _print(title, handler_place_of(plain, spec, "on_exit"))
     with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
         fh.write(_TOOLBOX_WITHOUT_MAKE)
     shown("built here, and no make in the outer toolbox", (), "$( ./%.exe )",
@@ -468,10 +453,10 @@ def one(root):
 
 def here(root):
     """RETURN: None. See the head of this file."""
-    #  AS THE FILE SAYS IT: r1 provides 'rig', this host 'local' -- what no
-    #  host provides, no host has (intend/85, law 26).
-    hosts   = CHosts("x.conf", (CHost("r1", provides=("rig",)),),
-                     (("rig", ("r1",)), ("local", ("local",))))
+    #  AS THE FILE SAYS IT: r1 provides 'rig', this host 'gcc' and 'vvp' --
+    #  what no host provides, no host has (intend/85, law 26).
+    hosts   = CHosts("x.conf", (CHost("r1"),),
+                     (("r1", _RIG_TUPLE), ("local", ("gcc", "vvp"))))
     defined = defined_of(root, hosts)
     for own in (("rig.ghdl",), ("vvp",)):
         for who in ("local", "r1"):
@@ -485,6 +470,48 @@ def here(root):
             print("    host:    %s" % place.host)
 
 
+def hosts(root):
+    """RETURN: None. See the head of this file."""
+    file = CHosts("x.conf", (CHost("r1"), CHost("r2"), CHost("r3")),
+                  (("r1", ("rig.gcc", "rig.execute")),
+                   ("r2", _RIG_TUPLE),
+                   ("local", ("gcc", "rig.gcc", "rig.execute")),
+                   ("r3", ("vvp", "rig.lib", "rig.execute"))))
+    for out in ((), ("r2",), ("local",)):
+        print("## taken out: %s" % (", ".join(out) or "none"))
+        defined = defined_of(root, file, frozenset(out))
+        for needed in ((), ("gcc",), ("gcc", "vvp"), ("rig.gcc",),
+                       ("rig.gcc", "rig.ghdl"), ("rig.ghdl", "rig.lib"),
+                       ("vvp", "rig.lib"), ("de10",)):
+            print("    %-20s %-13s %s%s"
+                  % (", ".join(needed) or "no tool",
+                     "+".join(box_tuple_of(needed, defined)) or "-",
+                     ", ".join(host_tuple_of(needed, defined)) or "nobody",
+                     "; outside the wish" if taken_out_f(needed, defined)
+                     else ""))
+    print("## why nowhere, and where")
+    for title, needed, own, handler in (
+            ("rig.gcc: r1 is the first in the file", (), ("rig.gcc",), None),
+            ("rig.gcc, rig.ghdl: r2 has both", ("rig.ghdl",), ("rig.gcc",),
+             None),
+            ("rig.gcc; its 'on_entry' takes rig.ghdl: r2 has both", (),
+             ("rig.gcc",), "%( rig.ghdl x )"),
+            ("no tool; its 'on_entry' takes rig.gcc", (), (),
+             "%( rig.gcc x )"),
+            ("de10: no host", (), ("de10",), None),
+            ("gcc, vvp: two hosts, none has both", (), ("gcc", "vvp"), None)):
+        app_set  = _app_set(own, execute="%%( %s x )" % own[0] if own else "x")
+        if handler is not None:
+            app_set.directory_spec = replace(
+                app_set.directory_spec, on_entry=(handler,))
+        decision = bubble._decided("/p/d", "d", needed,
+                                   defined_of(root, file), set(_ALL_TUPLE),
+                                   root)
+        place = place_of(decision, app_set, "test-a.x")
+        _print(title, place)
+        print("    host:    %s" % place.host)
+
+
 def main():
     """RETURN: None. The choice, in a tree of its own."""
     root = tempfile.mkdtemp(prefix="hwut_place_")
@@ -494,7 +521,7 @@ def main():
                            "hwut { }\n")
         with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
             fh.write(_TOOLBOX if sys.argv[1] == "named" else _TOOLS)
-        {"before": before, "cast": cast, "call": call, "handler": handler,
+        {"before": before, "hosts": hosts, "call": call, "handler": handler,
          "after": after, "one": one, "named": named,
          "started": started,
          "started-handler": started_handler, "here": here}[sys.argv[1]](root)

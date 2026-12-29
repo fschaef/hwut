@@ -1,6 +1,6 @@
-r1  kind=github.action runner=None provides=linux; a wire leads there: False
-r2  kind=github.action runner=macos-14 provides=linux; a wire leads there: False
-pc  kind=None runner=None provides=lab; a wire leads there: True
+r1  kind=github.action runner=None provides=linux.execute,linux.gcc,linux.old.execute; a wire leads there: False
+r2  kind=github.action runner=macos-14 provides=linux.execute,linux.gcc,linux.old.execute; a wire leads there: False
+pc  kind=None runner=None provides=lab.execute,lab.cc; a wire leads there: True
 a wire leads to 'local': True
 they answer by a report: r1, r2
 ## faults: none
@@ -19,10 +19,10 @@ they answer by a report: r1, r2
 ## a runner that is no text
     | hosts { r1 { kind: "github.action", runner: 24 } }
     hosts.conf:1:37: TYPE: host 'r1': 'runner' must be a text, not empty
-## a toolbox of both sorts
+## a tool of both sorts
     | hosts { r1 { kind: "github.action", provides: [ "lab" ] }, pc { provides: [ "lab" ] } }
-    hosts.conf:1:65: VOCABULARY: toolbox 'lab': 'r1' answers by a report, 'pc' is reached from here; the hosts of a toolbox are of one sort
+    hosts.conf:1:65: VOCABULARY: tool 'lab.execute': 'r1' answers by a report, 'pc' is reached from here; the hosts of a tool are of one sort
 ## this host beside hosts that answer by a report
     | hosts { local { provides: [ "lab" ] }, r1 { kind: "github.action", provides: [ "lab" ] } }
-    hosts.conf:1:68: VOCABULARY: toolbox 'lab': 'r1' answers by a report, 'local' is reached from here; the hosts of a toolbox are of one sort
+    hosts.conf:1:68: VOCABULARY: tool 'lab.execute': 'r1' answers by a report, 'local' is reached from here; the hosts of a tool are of one sort
 <hwut-end>

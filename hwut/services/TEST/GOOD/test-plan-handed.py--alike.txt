@@ -1,5 +1,5 @@
 --- host r1: its plan, made here: 17 node(s), 43 link(s)
-    THROUGH ITS PROXY (the order 'plan.run' holds: local_absent, plan, run, toolbox_host):
+    THROUGH ITS PROXY (the order 'plan.run' holds: plan, provides, run):
         run-begun  one/TEST    test-a.sh x  
         run-ended  one/TEST    test-a.sh x  ok
         run-begun  one/TEST    test-a.sh y  
@@ -34,7 +34,7 @@
     HANDED TO THIS HOST'S OWN RUN: exit 1; the events of the kinds that pass a proxy: 20, the same one for one: yes
         beside them its stream holds: dir-begun 3, dir-done 3, tree-begun 1, tree-done 1
 --- host r3: its plan, made here: 8 node(s), 11 link(s)
-    THROUGH ITS PROXY (the order 'plan.run' holds: local_absent, plan, run, toolbox_host):
+    THROUGH ITS PROXY (the order 'plan.run' holds: plan, provides, run):
         frame      three/TEST  on_entry     good
         run-begun  three/TEST  test-f.sh    
         run-ended  three/TEST  test-f.sh    ok

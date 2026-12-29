@@ -1503,7 +1503,7 @@ def _platform_successor(item):
         user, at, machine = str(value_db.get("host")
                                 or "<user>@<host>").rpartition("@")
         return "platform '%s': a host stands in the hosts file now => " \
-               "hosts { %s { %sroot: \"%s\", provides: [ \"<toolbox>\" ] } }; " \
+               "hosts { %s { %sroot: \"%s\", provides: [ \"<path>\" ] } }; " \
                "hwut.run <file>" \
                % (name, machine, 'user: "%s", ' % user if at else "",
                   value_db.get("root") or "<where the project stands there>")

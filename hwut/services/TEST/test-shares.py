@@ -78,7 +78,7 @@ not-its-own
           report it had begun.
 lacking   THE SHARE SAYS WHAT A WIRE BRINGS BESIDE THE PLAN (spec/63 D-91):
           this machine promises the tool 'lost' and lacks it. The share of r1
-          says which toolbox is on which host and what 'local' lacks; r1
+          says what r1 provides; r1
           places every case of its plan as it was placed here and runs it.
           MEASURED before (main 2d6c835a, and on GitHub, 'census-hosts' of
           2026-12-29: 'iverilog', promised here and in a container): the
@@ -248,9 +248,8 @@ def test_lacking():
     said(root, plan_main, "ci.conf", "--shares=shares")
     with open(os.path.join(root, "shares", "r1.plan.json")) as handle:
         share = json.load(handle)
-    print("the share of r1: toolbox_host %s; local_absent %s; %i case(s)"
-          % (json.dumps(share["toolbox_host"], sort_keys=True),
-             json.dumps(share["local_absent"]),
+    print("the share of r1: provides %s; %i case(s)"
+          % (json.dumps(share["provides"]),
              sum(1 for node in share["plan"]["nodes"]
                  if node["kind"] == "TEST")))
     agent(root, "r1", "lab", "--plan", "shares/r1.plan.json",

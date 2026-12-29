@@ -92,21 +92,15 @@ def _down_text(unit, write):
 def _box_ready_f(root, box, spec, tool_db, wanted_f, write):
     """RETURN: bool, True where every tool that 'wanted_f' takes of the
     toolbox 'box', whose entry is 'spec', answers; a line per tool."""
-    ask_list = [(source, tuple(name for name in tool_tuple
-                               if wanted_f(name) or wanted_f(source)))
-                for source, tool_tuple in spec["source_tuple"]]
-    ready_f  = True
-    if any(asked for _, asked in ask_list): write(box)
-    for source, asked in ask_list:
-        if not asked: continue
-        if source == HERE:
-            for name in asked:
-                ready_f = _said(write, name, lacking_of(name, root)) \
-                          and ready_f
-        else:
-            ready_f = _held_ready_f(root, box, tool_db, source, asked,
-                                    write) and ready_f
-    return ready_f
+    asked = tuple(name for name in spec["tools"]
+                  if wanted_f(name) or wanted_f(box))
+    if not asked: return True
+    write(box)
+    if box != HERE:
+        return _held_ready_f(root, box, tool_db, box, asked, write)
+    #  EVERY ONE IS ASKED AND SAID, whatever the one before answered.
+    return all([_said(write, name, lacking_of(name, root))
+                for name in asked])
 
 
 def main(argv=None, write=None):

@@ -146,6 +146,7 @@ HOSTS = '''hosts {
     r2 { kind: "github.action", runner: "ubuntu-22.04", provides: [ "lab" ] }
     r3 { kind: "github.action", provides: [ "rig" ] }
     r4 { kind: "github.action", provides: [ "rig" ] }
+    local { provides: [ "own" ] }
 }
 '''
 TESTS = tuple(test for test in TEST_TUPLE if test[3] != "lost")
@@ -153,10 +154,13 @@ GOOD_B = "one/TEST/GOOD/test-b.sh.txt"
 GOOD_G = "four/TEST/GOOD/test-g.sh.txt"
 
 
-def cut():
+def cut(own_f=False):
     """RETURN: str, the root of a new project with its shares cut; what the
-    cut said is not printed."""
-    root = project(HOSTS, TESTS)
+    cut said is not printed. 'own_f': 'test-g.sh' needs the tool 'own', of
+    this machine: another host could have it too."""
+    root = project(HOSTS, TESTS if not own_f else
+                   tuple(test[:3] + ("own",) if test[1] == "test-g.sh"
+                         else test for test in TESTS))
     before = os.getcwd()
     os.chdir(root)
     try:
@@ -350,7 +354,7 @@ def test_own():
     """RETURN: None. See the head of this file."""
     for title, red in (("green at r1, green here", None),
                        ("red at r1, green here",   GOOD_G)):
-        root = cut()
+        root = cut(own_f=True)
         reported(root, "r1", "lab,local",
                  also=["shares/r1.plan.json", "four/TEST/test-g.sh"], red=red)
         reported(root, "r2", "lab")
@@ -373,8 +377,8 @@ def test_shares():
         if event.get("kind") == "run-ended" and event.get("task", "") \
                                                     .endswith(" y"): break
     doctored(root, "r1", line_n=number)
-    written(root, "ci.conf", HOSTS.replace('[ "r1", "r2" ]',
-                                           '[ "r2", "r1" ]'))
+    written(root, "ci.conf", HOSTS.replace("r1", "r0")
+                              .replace("r2", "r1").replace("r0", "r2"))
     collected(root, book_f=False)
     print("--- refused")
     written(root, "ci.conf", HOSTS)
@@ -461,14 +465,13 @@ def test_refused():
                                if value))
     there = run_face.handed_request_of(
                 dict(json.loads(json.dumps(told)),
-                     toolbox_host={"lab": "r1"}, local_absent=["lost"]), "r1")
+                     provides=["lab.far", "lab.execute"]), "r1")
     print("    read back there: the same of the run: %s; nothing selected: "
-          "%s; its jobs its own: %s; where the toolboxes are and what "
-          "'local' lacks: %s, %s"
+          "%s; its jobs its own: %s; who provides what: %s"
           % (run_face.far_db_of(there) == told,
              not (there.wish.fail_f or there.wish.glob_tuple),
              there.execution.worker_max_n != 2 or os.cpu_count() == 2,
-             there.wish.hosts.toolbox_tuple, there.wish.hosts.local_absent))
+             there.wish.hosts.provide_tuple))
 
 
 {"collected": test_collected, "red": test_red, "missing": test_missing,

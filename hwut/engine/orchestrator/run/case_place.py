@@ -23,7 +23,7 @@ from dataclasses import replace
 
 from hwut.auxiliary.shown_path   import shown_path
 
-from ..exploration.tools_conf    import tool_db_of
+from ..exploration.tools_conf    import HERE, tool_db_of
 from ..plan.bubble               import (CONFIGURATION_OPENER,
                                          case_required_tuple,
                                          outside_wish_text, owner_of)
@@ -35,7 +35,8 @@ from ..plan.place                import (CNoPlaceText, E_NoPlace,
                                          place_of, with_units_of)
 from ..plan.need                 import (PREPARING_ROLE_TUPLE, built_f,
                                          preparing_required_tuple)
-from ..plan.toolbox              import source_list_of
+from ..plan.share                import CNeed
+from ..plan.toolbox              import box_tuple_of, host_tuple_of
 from ...                         import platforms
 from .directory_script           import FRAME_ROLE_TUPLE, HELPER_ROLE_TUPLE
 
@@ -91,8 +92,8 @@ class CCasePlaces:
         self.decision_db  = decision_db
         self.host_part_db = {}         # another host -> set of its cases,
                                        # (test below 'root', choice)
-        self.host_box_db  = {}         # such a case -> the toolboxes that
-                                       # its tools are taken from
+        self.host_need_db = {}         # such a case -> CNeed: what a cut
+                                       # among several hosts asks
         self.host_tie_db  = {}         # the directory of such a case, below
                                        # 'root' -> its 'dependency'
         self._place_db    = {}         # (directory, test, choice) -> CPlace
@@ -138,7 +139,7 @@ class CCasePlaces:
         without it a red case would say nothing of the test (ruled 2026-12-28,
         10:01: a dependency failure is no result; book D-121)."""
         if directory not in self._preparing_db:
-            of_handler = self.of_handlers(directory, app_set, ())
+            of_handler = self.of_handlers(directory, app_set)
             self._preparing_db[directory] = tuple(
                 (role, of_handler(role)) for role in PREPARING_ROLE_TUPLE
                 if getattr(app_set.directory_spec, role, None))
@@ -154,16 +155,12 @@ class CCasePlaces:
                     place, text="'%s': %s" % (role, place.text)))
         return None
 
-    def of_handlers(self, directory, app_set, case_iterable):
+    def of_handlers(self, directory, app_set):
         """RETURN: callable, 'handler_place_of(role)' -> CPlace of a handler
-        of 'directory', whose cases that run are 'case_iterable' of
-        (test, choice)."""
-        owner     = owner_of(self.decision_db, directory)
-        case_list = list(case_iterable)
-        return lambda role: handler_place_of(
-                                owner, app_set.directory_spec, role,
-                                [self.place(directory, app_set, test, choice)
-                                 for test, choice in case_list])
+        of 'directory'."""
+        owner = owner_of(self.decision_db, directory)
+        return lambda role: handler_place_of(owner, app_set.directory_spec,
+                                             role)
 
     def handler_fault_of(self, directory, app_set):
         """
@@ -174,7 +171,7 @@ class CCasePlaces:
                 None, where there is none.
         """
         if directory not in self._handler_fault_db:
-            of_handler = self.of_handlers(directory, app_set, ())
+            of_handler = self.of_handlers(directory, app_set)
             self._handler_fault_db[directory] = next(
                 ((role, place.text) for role in FRAME_ROLE_TUPLE
                                                 + HELPER_ROLE_TUPLE
@@ -222,8 +219,8 @@ class CCasePlaces:
                 if place.host != self.here and place.reason is None:
                     self.host_part_db.setdefault(
                         place.host, set()).add((name, choice))
-                    #  WHAT A CUT AMONG SEVERAL HOSTS ASKS ('plan/share.py').
-                    self.host_box_db[(name, choice)] = (place.name,)
+                    self.host_need_db[(name, choice)] = self._need_of(
+                        directory, app_set, place)
                     self.host_tie_db[os.path.dirname(name)] = getattr(
                         app_set.directory_spec, "dependency", None) or {}
                     return OUTSIDE_WISH
@@ -260,12 +257,21 @@ class CCasePlaces:
             return admit_of_part
         return gate
 
-    def _toolbox_of(self, name):
-        """RETURN: str, the first toolbox taken that names the tool 'name', or
-        that takes others from it; None, where none does."""
-        return next((source.toolbox for source in
-                     source_list_of(self.defined, self.specified)
-                     if name == source.name or name in source.tool_set), None)
+    def _need_of(self, directory, app_set, place):
+        """RETURN: CNeed, what a case of 'directory' whose place is the CPlace
+        'place' asks of a host: the tools it takes and those of the handlers
+        that prepare it."""
+        own      = tuple(tool for tool, _ in place.source_tuple)
+        beside   = tuple(tool for _, each in self.preparing_tuple(directory,
+                                                                  app_set)
+                         for tool, _ in each.source_tuple)
+        #  AS THE PLACE CHOSE ITS HOST: with the handlers' tools; without,
+        #  where no host has both.
+        name_tuple = host_tuple_of(own + beside, self.defined)
+        if not name_tuple:
+            return CNeed(box_tuple_of(own, self.defined),
+                         host_tuple_of(own, self.defined))
+        return CNeed(box_tuple_of(own + beside, self.defined), name_tuple)
 
     def unit_tuple_of(self, place_iterable):
         """
@@ -282,7 +288,7 @@ class CCasePlaces:
                 if source in asked_db: asked_db[source][tool] = True
         unit_tuple = tuple(
             unit_of(name, tool_db, asked_db[name], self.outermost,
-                    self._toolbox_of(name))
+                    name if tool_db[name].namespace_f else HERE)
             for name in asked_db)
         self._unit_list += unit_tuple
         return unit_tuple

@@ -418,16 +418,16 @@ class Wish:
     #  a SOURCE word: it says which record answers, and wants nothing.
     revision_spec:     str | None = None
 
-    def specified_platform_set(self, defined_name_tuple=()):
+    def specified_platform_set(self, defined_name_tuple=(), host_db=None):
         """
         RETURN: frozenset of str, S of spec/42 section 2 (ruled
                 2026-11-26) -- the '-p' names where any stands, else
                 'local' and every name of 'defined_name_tuple' (the
                 platforms the root defines); without each name
                 '--exclude-toolbox' took out, and each on a host that
-                '--exclude-host' did. A toolbox that no host provides
-                stands with 'local': the cases that need no tool run
-                there.
+                '--exclude-host' did. 'host_db' is toolbox -> the hosts
+                that provide a tool of it; 'local' alone for one that is
+                not in it.
 
         A HOST TAKES NO TOOLBOX WITH IT WHILE ANOTHER HOST OF THE LIST
         STANDS (spec/63 D-93, E-181 mended): what '--exclude-host' takes
@@ -441,15 +441,17 @@ class Wish:
         return frozenset(
             name for name in base if name not in self.excluded_platform_tuple
             and not all(host in out_set
-                        for host in self.host_tuple_of(name)))
+                        for host in (host_db or {}).get(
+                            name, (LOCAL_PLATFORM,))))
 
-    def host_tuple_of(self, toolbox):
-        """RETURN: tuple of str, the hosts that provide the toolbox
-        'toolbox', in the order of the hosts file; 'local' alone, where no
-        hosts file is given, and where no host of it provides the toolbox:
-        the cases that need no tool run there."""
-        if self.hosts is None: return (LOCAL_PLATFORM,)
-        return dict(self.hosts.toolbox_tuple).get(toolbox, (LOCAL_PLATFORM,))
+    def out_host_set(self):
+        """RETURN: frozenset of str, the hosts that no case is placed on:
+        those that '--exclude-host' takes out. WHERE THE RUN READS THE CUT,
+        'local' alone can be one: the others keep the share that they were
+        handed, and it is out of the run ('excluded_share_host_set')."""
+        out_set = frozenset(self.excluded_host_tuple)
+        return out_set if getattr(self.hosts, "cut", None) is None \
+               else out_set & {LOCAL_PLATFORM}
 
     def excluded_share_host_set(self):
         """RETURN: frozenset of str, the hosts of the hosts file that
@@ -460,13 +462,6 @@ class Wish:
         if self.hosts is None: return frozenset()
         return frozenset(name for name in self.excluded_host_tuple
                          if self.hosts.host(name) is not None)
-
-    def host_of(self, toolbox):
-        """RETURN: str, the host that the toolbox 'toolbox' is on; None,
-        where a hosts file is given and no host of it provides the toolbox:
-        what no host provides, no host has (intend/85, law 26)."""
-        return LOCAL_PLATFORM if self.hosts is None \
-               else self.hosts.host_of(toolbox)
 
     def excluded_name_tuple(self):
         """

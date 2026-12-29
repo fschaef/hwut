@@ -86,16 +86,19 @@
 #           revision of the run: ok. An older one; a copy without repository;
 #           a file changed there: nothing runs there, the NOTE names both.
 #           Local changes here: the host is not asked at all.
-# place     TOOLS, THEN TOOLBOX, THEN HOST (D-29): 'lab' on one host and
-#           'local' here. A case that needs a tool of each is of two places:
+# place     TOOLS, THEN HOST (intend/85, laws 24, 26): 'lab' on one host and
+#           'here' on this. A case that needs a tool of each is of two places:
 #           REFUSED, a fault of the configuration, whatever the hosts
 #           (intend/80 F-3, ruled 2026-12-26; before, it was skipped: "no
 #           host has both"). Without that case: each side serves its own.
-#           'local' sent: the case without tools goes too.
+#           A case without tools stays here, whatever is sent.
 #           WHAT NO HOST PROVIDES, NO HOST HAS (intend/85, law 26): the
 #           hosts file says 'local { provides: [ ... ] }' for what stands
 #           here. 'lab' on no host: its case is untested and the run says
 #           why; before, an unnamed toolbox was on 'local' unseen.
+#           ONE TOOLBOX, TWO HOSTS, each with a tool of it: every case is where
+#           its tool is; without one of the hosts its cases are out, the other's
+#           run; a tool on no host leaves its case untested.
 # excluded  '--exclude-host pc-lab3', then 'local': the cases of the other
 #           alone, exit 0; a name the file does not hold: a NOTE.
 # words     two hosts files; a file with faults; one that does not read; the
@@ -467,7 +470,7 @@ def test_ssh():
         print("    told: %s" % "  ".join(
               word_list + ["%s=%s" % (key, order[key])
                            for key in ("argv", "directory",
-                                       "toolbox_host", "local_absent")
+                                       "provides")
                            if key in order]))
     print("    ssh was given:   %s" % ", ".join(sorted(set(
           open(os.path.join(world.bin, "ssh.log")).read().split()))))
@@ -536,7 +539,7 @@ def test_probe():
     world = World()
     world.test("b", "test-b.sh", '"wide"', "hwut-far", "far in b\n")
     world.there()
-    world.run(world.hosts(provides='"local"'))
+    world.run(world.hosts(provides='"wide"'))
     world.close()
 
 
@@ -624,18 +627,27 @@ def test_place():
     world = World()
     world.test("c", "test-c.sh", '"lab.far", "here"', "hwut-far")
     world.there()
-    world.run(world.hosts(local='"local"'),
-              title="a case that needs a tool of 'lab' and one of 'local'")
+    world.run(world.hosts(local='"here"'),
+              title="a case that needs a tool of 'lab' and one of this machine")
     world.close()
     world = World()
     world.test("d", "test-d.sh", '"lab.both"', "hwut-both", "both, there\n")
     world.there()
-    world.run(world.hosts(local='"local"'),
-              title="'lab' on pc-lab3, 'local' here")
-    world.run(world.hosts(provides='"local"', local='"lab"'),
-              title="'local' on pc-lab3, 'lab' here")
-    world.run(world.hosts(provides='"local"'),
-              title="'local' on pc-lab3, 'lab' on no host")
+    world.run(world.hosts(local='"here"'),
+              title="'lab' on pc-lab3, 'here' on this host")
+    world.run(world.hosts(provides='"here"', local='"lab"'),
+              title="'here' on pc-lab3, 'lab' on this host")
+    world.run(world.hosts(provides='"here"'),
+              title="'here' on pc-lab3, 'lab' on no host")
+    world.run(world.hosts(provides='"lab.far", "lab.execute"',
+                          local='"lab.both", "lab.execute"'),
+              title="'lab.far' on pc-lab3, 'lab.both' on this host")
+    world.run(world.hosts(provides='"lab.far", "lab.execute"',
+                          local='"lab.both", "lab.execute"'),
+              "--exclude-host", "pc-lab3",
+              title="the same without pc-lab3: who needs 'lab.far' is out")
+    world.run(world.hosts(provides='"lab.far", "lab.execute"'),
+              title="'lab.far' on pc-lab3, 'lab.both' on no host")
     world.close()
 
 

@@ -8,7 +8,7 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
     D      the toolboxes DEFINED       the project's 'HWUT_ROOT/toolbox.conf'
                                        (R-1): 'local', the tools of this
                                        machine, and each place in it, on the
-                                       host that a hosts file sends it to
+                                       hosts that provide its tools
     R(d)   the tools directory d       'tools' inherited down the
            needs                       hwut.conf files and its own, ADDED
                                        (o-57); said once for a subtree in
@@ -66,8 +66,8 @@ from .need                       import (application_required_tuple,
                                          case_required_tuple,
                                          named_path_tuple,
                                          preparing_required_tuple)
-from .toolbox                    import (absent_tuple_of, defined_of,
-                                         source_list_of, taken_from)
+from .toolbox                    import (absent_tuple_of, box_of, defined_of,
+                                         taken_out_f)
 from .wish                       import LOCAL_PLATFORM
 
 RUN       = "run"
@@ -98,10 +98,6 @@ class CBubbleDecision:
     #  of another host decides, that host's name -- its tools are probed
     #  there, where they run.
     here:           str = LOCAL_PLATFORM
-    #  WHAT THE HOST 'local' LACKS, as far as the host that decided knows:
-    #  on 'local' the tools of 'absent_tuple'; on another host what it was
-    #  handed with its part ('CHosts.local_absent').
-    local_absent:   frozenset = frozenset()
 
 
 class PlatformRefused(SelectionError):
@@ -126,9 +122,8 @@ def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
     #  stops at it; a root above it is beyond the radar, one below it a
     #  project of its own, never walked from here (R-3).
     outermost = root_conf_directory(top)
-    defined   = defined_of(outermost, wish.hosts)
+    defined   = defined_of(outermost, wish.hosts, wish.out_host_set())
     if absent is None: absent = absent_tuple_of(defined, outermost, here)
-    lacking   = local_absent_of(absent, here, wish.hosts)
     specified = _specified(wish, defined)
     #  THE PLATFORM WORDS LEAVE NOTHING (ruled 2026-11-26): every defined
     #  platform excluded is no run.
@@ -159,7 +154,7 @@ def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
     #  walk ('decider', intend/45 R-4).
     path, name, required = read_list[0]
     return (_decided(path, name, required, defined, specified,
-                     outermost, absent, here, lacking),)
+                     outermost, absent, here),)
 
 
 def _conf_spec_tuple(outermost):
@@ -202,16 +197,15 @@ def decider(top, wish, here=LOCAL_PLATFORM, absent=None):
     """
     top       = os.path.abspath(top)
     outermost = root_conf_directory(top)
-    defined   = defined_of(outermost, wish.hosts)
+    defined   = defined_of(outermost, wish.hosts, wish.out_host_set())
     if absent is None: absent = absent_tuple_of(defined, outermost, here)
-    lacking   = local_absent_of(absent, here, wish.hosts)
     specified = _specified(wish, defined)
 
     def decide(directory, required):
         """RETURN: CBubbleDecision of 'directory' requiring 'required'."""
         return _decided(directory, _name_of(directory, top),
                         tuple(dict.fromkeys(required or ())), defined,
-                        specified, outermost, absent, here, lacking)
+                        specified, outermost, absent, here)
     return decide
 
 
@@ -258,10 +252,8 @@ def required_platform_of(directory, own_required=()):
     defined  = defined_of(root)
     required = _directory_required_tuple(directory) + tuple(own_required or ())
     if not required: return LOCAL_PLATFORM
-    found = taken_from(required, source_list_of(
-                                     defined, {name for name, _ in defined}))
-    if any(source is None for _, source in found): return None
-    return found[0][1].toolbox
+    box_list = [box_of(tool, defined) for tool in required]
+    return None if None in box_list else box_list[0]
 
 
 #  A CONFIGURATION ERROR (platforms P-2, P-4, P-5, P-8; ruled 2026-12-01):
@@ -352,15 +344,20 @@ def outside_wish_text(required, defined, specified):
                  wish (P-6), for a reader: a tool of it stands only in
                  toolboxes that are not taken; or it needs none and runs on
                  this host, which is not taken;
+            or every host that provides what it needs is taken out;
             None, where the case is inside. THE CASE IS ASKED, all it needs
             in 'required' (spec/63 H-29) -- its directory cannot answer.
     """
+    out_f = taken_out_f(required, defined)
     if not required:
-        return None if LOCAL_PLATFORM in specified else \
+        return None if LOCAL_PLATFORM in specified and not out_f else \
                "left out: needs no tool, so it runs on 'local', which is " \
                "not taken"
     tool = tool_outside_wish(required, defined, specified)
-    return None if tool is None else _left_out_text(tool, defined)
+    if tool is not None: return _left_out_text(tool, defined)
+    return None if not out_f else \
+           "left out: every host that provides %s is taken out" \
+           % ", ".join("'%s'" % tool for tool in dict.fromkeys(required))
 
 
 def _left_out_text(tool, defined):
@@ -384,10 +381,10 @@ def case_candidate_set(directory_required, app_set, defined):
 
 
 def _decided(path, name, required, defined, specified, outermost,
-             absent=(), here=LOCAL_PLATFORM, local_absent=None):
+             absent=(), here=LOCAL_PLATFORM):
     """
     RETURN: CBubbleDecision of one directory: RUN where the toolboxes taken
-            promise what it needs, 'platform' the one that serves most of it
+            promise what it needs, 'platform' that of its first tool
             -- also where nobody promises a tool of it: its cases say so
             ('place.place_of'); NOT_RUN 'available' where only toolboxes that
             are not taken do. What only its CASES need is theirs to say
@@ -400,53 +397,17 @@ def _decided(path, name, required, defined, specified, outermost,
                                        if c in specified),
                   absent_tuple=absent, defined_tuple=tuple(defined),
                   specified_set=frozenset(specified), root=outermost,
-                  here=here,
-                  local_absent=local_absent_of(absent, here, None)
-                               if local_absent is None else local_absent)
-    left_out = tool_outside_wish(required, defined, specified)
+                  here=here)
+    #  A DIRECTORY THAT NEEDS NOTHING says nothing of its cases.
+    left_out = outside_wish_text(required, defined, specified) \
+               if required else None
     if left_out is not None:
-        return CBubbleDecision(
-            state=NOT_RUN, reason="available",
-            text="%s/: %s" % (name, _left_out_text(left_out, defined)),
-            **common)
-    source = _first_source(required, defined, specified)
-    platform = LOCAL_PLATFORM if source is None else source.toolbox
+        return CBubbleDecision(state=NOT_RUN, reason="available",
+                               text="%s/: %s" % (name, left_out), **common)
+    platform = next(filter(None, (box_of(tool, defined)
+                                  for tool in required)), LOCAL_PLATFORM)
     return CBubbleDecision(state=RUN, platform=platform,
                            tool_tuple=tools_of(defined, platform), **common)
-
-
-def _first_source(required, defined, specified):
-    """RETURN: CSource, the one that serves the first of the tools 'required',
-    by the promise alone; None, where nobody promises one."""
-    return next((source for _, source in taken_from(
-                     required, source_list_of(defined, specified))
-                 if source is not None), None)
-
-
-def local_absent_of(absent, here, hosts):
-    """RETURN: frozenset of str, the tools that the host 'local' lacks, as
-    the host 'here' knows it: on 'local' those of 'absent', of (tool, what
-    its probe misses); on another host what the CHosts 'hosts' was handed
-    with -- nothing, where none was."""
-    if here == LOCAL_PLATFORM: return frozenset(tool for tool, _ in absent)
-    return frozenset(getattr(hosts, "local_absent", ()) or ())
-
-
-def lacking_tuple_of(decision_iterable):
-    """RETURN: tuple of str, the tools that the host which decided the
-    CBubbleDecision of 'decision_iterable' promises and lacks, sorted. IT IS
-    WHAT ANOTHER HOST MUST BE TOLD WITH ITS PLAN, by a wire or by the file of
-    its share: only then it places a case as it was placed here ('both sides
-    choose alike', spec/63 D-29)."""
-    return tuple(sorted({tool for decision in decision_iterable
-                         for tool, _ in decision.absent_tuple}))
-
-
-def absent_db_of(decision):
-    """RETURN: dict, host -> frozenset of the tools that it lacks, as far as
-    BOTH sides of a wire know: those of 'local', as the CBubbleDecision
-    'decision' holds them."""
-    return {LOCAL_PLATFORM: decision.local_absent}
 
 
 def _unexplained_tuple(outermost, read_list):
@@ -474,8 +435,15 @@ def _defined_name_tuple(defined):
 
 def _specified(wish, defined):
     """RETURN: frozenset of str, the toolboxes that 'wish' takes over those
-    'defined' (ruled 2026-11-26)."""
-    return wish.specified_platform_set(_defined_name_tuple(defined))
+    'defined' (ruled 2026-11-26). 'local' is this host's as well: the cases
+    that need no tool run there."""
+    host_db = {name: tuple(dict.fromkeys(
+                         [host for name_tuple in spec["host_db"].values()
+                          for host in name_tuple]
+                         + ([LOCAL_PLATFORM] if name == LOCAL_PLATFORM
+                            else []))) or (LOCAL_PLATFORM,)
+               for name, spec in defined}
+    return wish.specified_platform_set(_defined_name_tuple(defined), host_db)
 
 
 def _name_of(path, top):

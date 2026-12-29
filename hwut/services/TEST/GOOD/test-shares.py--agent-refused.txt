@@ -21,7 +21,7 @@ $ hwut.run.remote_agent r1 lab --plan empty.txt --reports=reports   [exit 2]
 $ hwut.run.remote_agent r1 lab --plan other-kind.json --reports=reports   [exit 2]
     REFUSED: 'other-kind.json' is no share: its kind is not 'hwut.share' => 'hwut.plan <hosts file> --shares=<directory>' writes '<host>.plan.json'
 $ hwut.run.remote_agent r1 lab --plan older.json --reports=reports   [exit 2]
-    REFUSED: the share 'older.json' is of the form 2; this hwut talks in the form 3 => cut the shares with this hwut
+    REFUSED: the share 'older.json' is of the form 2; this hwut talks in the form 4 => cut the shares with this hwut
 $ hwut.run.remote_agent r1 lab --plan no-plan.json --reports=reports   [exit 2]
     REFUSED: the plan of the share 'no-plan.json' is none: a plan has no 'links' => 'hwut.plan <hosts file> --shares=<directory>' writes '<host>.plan.json'
 $ hwut.run.remote_agent r1 lab --plan foreign.json --reports=reports   [exit 2]

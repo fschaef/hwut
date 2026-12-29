@@ -19,15 +19,16 @@ CHOICES: rule, unit, hosts, read;
 
 rule    THE LARGEST UNIT FIRST, TO THE HOST WITH THE FEWEST: seven
         applications of 5, 3, 3, 2, 1, 1, 1 cases over three hosts. Equal
-        units go by path, equal hosts by the order of the list. Asked with
+        units go by path, equal hosts by the order of the file. Asked with
         the cases in another order: the same shares.
 unit    AN APPLICATION STAYS WHOLE, and so does what 'dependency' ties to
         it: a chain a -> b -> c of one directory is one unit; the same
         names in another directory are not tied.
-hosts   WHO MAY TAKE A CASE: a host of the list of EVERY toolbox that its
-        tools are taken from. A case of two toolboxes goes only where both
-        lists name the host; a host whose toolbox has no case of the run is
-        not named at all; one that gets no case is named with none.
+hosts   WHO MAY TAKE A CASE: a host that provides EVERY tool it needs. A case
+        of 'far' and 'deep' goes only to the host that has both; a host that
+        may take no case of the run is not named at all; one that gets no
+        case is named with none. 'local' behind another host takes its share;
+        no two hosts need to provide the same.
 read    THE CUT AS IT WAS WRITTEN, HELD TO A RUN ('share_tuple_read'; spec/63
         o-24 (a), D-87): a run that reads the cut and asks for all of it,
         for less, and for a case that no share holds.
@@ -38,27 +39,20 @@ import sys
 import config                                              # noqa: F401
 
 from hwut.engine.orchestrator.exploration.configuration_tree import Target
-from hwut.engine.orchestrator.exploration.hosts_conf         import (CHost,
-                                                                     CHosts)
-from hwut.engine.orchestrator.plan.share                     import (
+from hwut.engine.orchestrator.plan.share                     import (CNeed,
                                                                 share_tuple_of,
                                                                 share_tuple_read)
 
 
-def hosts_of(**list_db):
-    """RETURN: CHosts, a hosts file that gives each toolbox of 'list_db' its
-    list of hosts."""
-    name_list = list(dict.fromkeys(name for name_tuple in list_db.values()
-                                   for name in name_tuple))
-    return CHosts("x.conf", tuple(CHost(name) for name in name_list),
-                  tuple(list_db.items()))
+ORDER = ("r1", "r2", "r3", "r4", "r9", "local")
 
 
-def cases(directory, test, n, box_tuple=("lab",)):
+def cases(directory, test, n, host_tuple=("r1", "r2"), box_tuple=("lab",)):
     """RETURN: dict, the 'n' choices of 'test' in 'directory', each with the
-    toolboxes 'box_tuple'; one case without a choice, where 'n' is 0."""
+    toolboxes 'box_tuple' and the hosts 'host_tuple' that provide its tools;
+    one case without a choice, where 'n' is 0."""
     path = "%s/TEST/%s" % (directory, test)
-    return {(path, None if n == 0 else "c%i" % i): tuple(box_tuple)
+    return {(path, None if n == 0 else "c%i" % i): CNeed(box_tuple, host_tuple)
             for i in range(max(n, 1))}
 
 
@@ -79,48 +73,51 @@ def shown(title, share_tuple):
 
 def test_rule():
     """RETURN: None. See the head of this file."""
-    box_db = {}
+    need_db = {}
     for directory, test, n in (("d", "five", 5), ("d", "three-b", 3),
                                ("c", "three-a", 3), ("d", "two", 2),
                                ("d", "one-c", 0), ("b", "one-b", 0),
                                ("a", "one-a", 0)):
-        box_db.update(cases(directory, test, n))
-    hosts = hosts_of(lab=("r1", "r2", "r3"))
-    first = share_tuple_of(box_db, {}, hosts)
+        need_db.update(cases(directory, test, n, ("r1", "r2", "r3")))
+    first = share_tuple_of(need_db, {}, ORDER)
     shown("5, 3, 3, 2, 1, 1, 1 over r1, r2, r3", first)
-    turned = share_tuple_of(dict(reversed(list(box_db.items()))), {}, hosts)
+    turned = share_tuple_of(dict(reversed(list(need_db.items()))), {}, ORDER)
     print("the cases asked in the opposite order, the same shares: %s"
           % (first == turned))
 
 
 def test_unit():
     """RETURN: None. See the head of this file."""
-    box_db = {}
+    need_db = {}
     for directory, test, n in (("d", "a", 2), ("d", "b", 0), ("d", "c", 0),
                                ("d", "alone", 3), ("e", "a", 0),
                                ("e", "b", 0)):
-        box_db.update(cases(directory, test, n))
+        need_db.update(cases(directory, test, n))
     tie_db = {"d/TEST": {Target("b"): (Target("a", "c0"),),
                          Target("c"): (Target("b"),)}}
     shown("in d: b after a, c after b; in e: nothing tied",
-          share_tuple_of(box_db, tie_db, hosts_of(lab=("r1", "r2"))))
+          share_tuple_of(need_db, tie_db, ORDER))
     shown("the same without 'dependency'",
-          share_tuple_of(box_db, {}, hosts_of(lab=("r1", "r2"))))
+          share_tuple_of(need_db, {}, ORDER))
 
 
 def test_hosts():
     """RETURN: None. See the head of this file."""
-    box_db = {}
-    box_db.update(cases("d", "plain", 4))
-    box_db.update(cases("d", "both", 2, ("lab", "rig")))
-    box_db.update(cases("d", "rig-only", 0, ("rig",)))
-    shown("lab on r1, r2, r3; rig on r3, r4; 'idle' on r9 has no case",
-          share_tuple_of(box_db, {}, hosts_of(lab=("r1", "r2", "r3"),
-                                              rig=("r3", "r4"),
-                                              idle=("r9",))))
+    need_db = {}
+    need_db.update(cases("d", "plain", 4, ("r1", "r2", "r3")))
+    need_db.update(cases("d", "both", 2, ("r3",)))
+    need_db.update(cases("d", "deep-only", 0, ("r3", "r4")))
+    shown("'far' on r1, r2, r3; 'deep' on r3, r4; r9 may take none",
+          share_tuple_of(need_db, {}, ORDER))
     shown("one case, two hosts",
-          share_tuple_of(cases("d", "one", 0), {},
-                         hosts_of(lab=("r1", "r2"))))
+          share_tuple_of(cases("d", "one", 0), {}, ORDER))
+    shown("this host behind r1",
+          share_tuple_of(cases("d", "one", 0, ("r1", "local"))
+                         | cases("e", "two", 0, ("r1", "local")), {}, ORDER))
+    shown("two places: each host is told what of it it needs",
+          share_tuple_of(cases("d", "a", 2, ("r1",), ("lab",))
+                         | cases("d", "b", 1, ("r1",), ("lab", "rig"))
+                         | cases("e", "c", 1, ("r2",), ("rig",)), {}, ORDER))
 
 
 def test_read():
@@ -132,17 +129,17 @@ def test_read():
     each host to what of its share that is. A run that asks for MORE -- a
     case 'd/new' that no share holds -- has it left over: the caller
     refuses the run by it."""
-    box_db = {}
-    box_db.update(cases("d", "plain", 4))
-    box_db.update(cases("d", "both", 2))
-    written = share_tuple_of(box_db, {}, hosts_of(lab=("r1", "r2")))
+    need_db = {}
+    need_db.update(cases("d", "plain", 4))
+    need_db.update(cases("d", "both", 2))
+    written = share_tuple_of(need_db, {}, ORDER)
     cut     = tuple((share.host, share.toolbox_tuple, share.case_tuple)
                     for share in written)
     for title, asked_db in (
-            ("the run asks for what was cut", box_db),
+            ("the run asks for what was cut", need_db),
             ("the run asks for d/plain alone", cases("d", "plain", 4)),
             ("the run asks for d/new too",
-             {**box_db, **cases("d", "new", 0)})):
+             {**need_db, **cases("d", "new", 0)})):
         share_tuple, left_tuple = share_tuple_read(cut, asked_db)
         shown(title, share_tuple)
         print("    as it was written: %s; left to nobody: %s"

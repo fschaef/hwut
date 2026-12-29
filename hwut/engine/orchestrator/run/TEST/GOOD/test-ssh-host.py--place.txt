@@ -1,13 +1,13 @@
---- a case that needs a tool of 'lab' and one of 'local'
+--- a case that needs a tool of 'lab' and one of this machine
 $ hwut.run hosts.conf   [exit 2]
     REFUSED: CONFIGURATION: c/TEST/test-c.sh takes 'lab.far' and 'here': 'lab' is one place, this machine another => one place for all of it
---- 'lab' on pc-lab3, 'local' here
+--- 'lab' on pc-lab3, 'here' on this host
 $ hwut.run hosts.conf   [exit 0]
     END   test-a.sh .................................................... [OK]
     END   test-b.sh .................................................... [OK]
     END   test-d.sh .................................................... [OK]
     RESULTS: 3 ok, 0 fail, <t>
---- 'local' on pc-lab3, 'lab' here
+--- 'here' on pc-lab3, 'lab' on this host
 $ hwut.run hosts.conf   [exit 4]
     END   test-a.sh .................................................... [OK]
     END   test-b.sh .......................................... no-tool [SKIP]
@@ -15,11 +15,30 @@ $ hwut.run hosts.conf   [exit 4]
     RESULTS: 1 ok, 0 fail, 2 untested, <t>
     NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had ('lab' lacks the tool 'lab.far' (hwut-far); 'lab' lacks the tool 'lab.execute' (hwut-far)); 1 case(s) skipped, not booked.
     NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had ('lab' lacks the tool 'lab.execute' (hwut-far)); 1 case(s) skipped, not booked.
---- 'local' on pc-lab3, 'lab' on no host
+--- 'here' on pc-lab3, 'lab' on no host
 $ hwut.run hosts.conf   [exit 4]
     END   test-a.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, 2 untested, <t>
-    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool lab.far; 'lab' promises it, and is provided by no host of the hosts file); 1 case(s) skipped, not booked.
-    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool lab.both; 'lab' promises it, and is provided by no host of the hosts file); 1 case(s) skipped, not booked.
+    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (needs the tool 'lab.far'; no host of the hosts file provides it); 1 case(s) skipped, not booked.
+    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (needs the tool 'lab.both'; no host of the hosts file provides it); 1 case(s) skipped, not booked.
+--- 'lab.far' on pc-lab3, 'lab.both' on this host
+$ hwut.run hosts.conf   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    END   test-d.sh .......................................... no-tool [SKIP]
+    RESULTS: 2 ok, 0 fail, 1 untested, <t>
+    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had ('lab' lacks the tool 'lab.both' (hwut-both); 'lab' lacks the tool 'lab.execute' (hwut-far)); 1 case(s) skipped, not booked.
+--- the same without pc-lab3: who needs 'lab.far' is out
+$ hwut.run hosts.conf --exclude-host pc-lab3   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    END   test-d.sh .......................................... no-tool [SKIP]
+    RESULTS: 1 ok, 0 fail, 1 untested, <t>
+    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had ('lab' lacks the tool 'lab.both' (hwut-both); 'lab' lacks the tool 'lab.execute' (hwut-far)); 1 case(s) skipped, not booked.
+--- 'lab.far' on pc-lab3, 'lab.both' on no host
+$ hwut.run hosts.conf   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, 1 untested, <t>
+    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (needs the tool 'lab.both'; no host of the hosts file provides it); 1 case(s) skipped, not booked.
 SUCCESS: a host's part runs there and is booked here.
 <hwut-end>

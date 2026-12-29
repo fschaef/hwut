@@ -12,7 +12,7 @@
     runs:    nowhere
     tools:   rig.gcc from nobody
     reason:  NOT_PROMISED
-    toolbox local does not provide tool rig.gcc; 'rig' promises it, and is not taken
+    needs the tool 'rig.gcc'; 'rig' is not taken
     a fault of the configuration: no
 ## vvp, rig.ghdl: two places
     runs:    nowhere
@@ -28,7 +28,7 @@
     a fault of the configuration: yes
 ## vvp, nosuch: one of them defined by nobody
     runs:    nowhere
-    tools:   vvp from nobody, nosuch from nobody
+    tools:   vvp from local, nosuch from nobody
     reason:  NOT_DEFINED
     needs the tool 'nosuch'; HWUT_ROOT/toolbox.conf does not define it
     a fault of the configuration: yes

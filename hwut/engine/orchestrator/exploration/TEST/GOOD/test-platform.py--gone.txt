@@ -15,7 +15,7 @@ HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "de10", kind: "board", check: 
                  runs not: 3 conf fault(s)
     FAULT HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'de10': a board is a tool now => define 'de10' in 'HWUT_ROOT/toolbox.conf' with 'probe: "$( jtagconfig )"' and 'jobs: 1', and name it in 'tools:' of the tests that use it
     FAULT HWUT_ROOT/setup.conf:2:72: VOCABULARY: platform 'box': a container is no host now => a host of the hosts file starts one with its 'setup' or 'launch'; one that holds tools is a namespace of 'HWUT_ROOT/toolbox.conf'
-    FAULT HWUT_ROOT/setup.conf:2:134: VOCABULARY: platform 'win': a host stands in the hosts file now => hosts { win-ci { user: "ci", root: "C:/w", provides: [ "<toolbox>" ] } }; hwut.run <file>
+    FAULT HWUT_ROOT/setup.conf:2:134: VOCABULARY: platform 'win': a host stands in the hosts file now => hosts { win-ci { user: "ci", root: "C:/w", provides: [ "<path>" ] } }; hwut.run <file>
 HWUT_ROOT/setup.conf:  hwut { platform: [] }
     TEST         requires_tuple=None
                  runs not: 1 conf fault(s)

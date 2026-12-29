@@ -23,7 +23,6 @@ from ...engine.orchestrator.exploration.hosts_conf import (HostsRefused,
 from ...engine.orchestrator.exploration.tools_conf import tool_db_of
 from ...engine.orchestrator.exploration.tree_explorer import (
                                                            root_conf_directory)
-from ...engine.orchestrator.plan.toolbox import defined_of
 from ...engine.orchestrator.plan        import plan_data
 from ...engine.platforms.report         import SUFFIX
 from .                                  import share_file
@@ -55,7 +54,7 @@ def read(path, directory):
     fault_list = tool_db_of(root)[1]
     if fault_list:
         raise HostsRefused(("\n" + " " * 9).join(map(str, fault_list)))
-    return hosts_of(path, tuple(name for name, _ in defined_of(root)))
+    return hosts_of(path, tool_db_of(root)[0])
 
 
 def with_reports(hosts, hosts_file, reports):
@@ -131,8 +130,7 @@ def _cut_read(hosts, hosts_file, shares):
     Raises HostsRefused for a share of no host of 'hosts', and for one that
     does not read ('share_file.read')."""
     ending   = share_file.NAME % ""
-    known    = {name for _, name_tuple in hosts.toolbox_tuple
-                for name in name_tuple}
+    known    = {name for name, _ in hosts.provide_tuple}
     cut_list = []
     for file in sorted(os.listdir(shares)):
         if not file.endswith(ending): continue

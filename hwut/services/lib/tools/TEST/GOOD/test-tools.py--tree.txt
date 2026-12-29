@@ -1,5 +1,5 @@
 $ hwut.tools.list    [exit 0]
-    TOOLBOXES, in the order they are asked
+    TOOLBOXES
         local
             here: saw
         cave

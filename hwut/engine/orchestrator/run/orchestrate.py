@@ -48,7 +48,7 @@ from ..plan.bubble                 import (NOT_RUN, RUN, case_candidate_set,
                                            CONFIGURATION_OPENER,
                                            PlatformRefused, _specified,
                                            configuration_refusal_f, decider,
-                                           decision_tuple, lacking_tuple_of)
+                                           decision_tuple)
 from ..plan.toolbox                import defined_of
 from ..exploration.tree_explorer   import root_conf_directory
 from ..exploration.hosts_conf      import handed
@@ -62,9 +62,8 @@ from .host_part                    import (CHostPart, handed_db_of,
                                            host_part_tuple)
 from .run_book                     import CRunBook
 from .report_fold                  import report_fold_of
-from ..plan.share                  import (CShare, may_take_tuple,
-                                           share_tuple_of, share_tuple_read,
-                                           without_hosts)
+from ..plan.share                  import (CShare, share_tuple_of,
+                                           share_tuple_read)
 from ...platforms                  import E_PlatformStage
 from ..plan.form                   import (CTask,
                                            PLATFORM_STEP_KIND_SET)
@@ -1341,7 +1340,7 @@ class CTreeRun:
         THE FALLBACK (spec/63 S-6): WHAT IS NOT THE TEST'S FAULT GOES TO
         ANOTHER HOST. A host with a wire that fails leaves cases without a
         record; they are cut again among the hosts with a wire that stand
-        in the lists of their toolboxes and have not failed in this run,
+        in the file, provide what they need and have not failed in this run,
         and those hosts are handed a plan of them. A case with a record --
         OK or FAIL -- is a result and goes nowhere. Said, never silent: one
         NOTE per host that takes cases over, one for those left to nobody.
@@ -1365,41 +1364,35 @@ class CTreeRun:
             if nobody_n: done_list.append((False, 0, nobody_n))
         return done_list
 
-    def _candidate_hosts(self, lost_set):
-        """RETURN: CHosts, the hosts file of the run with only the hosts in
-        its lists that may take a case over: reached by a wire, not this
-        host, not lost in this run."""
-        hosts = self.tree_plan.cut_tuple[2]
-        out_set = {name for _, name_tuple in hosts.toolbox_tuple
-                   for name in name_tuple
-                   if name in lost_set or name == LOCAL_PLATFORM
-                   or not hosts.live_f(name)}
-        return without_hosts(hosts, out_set)
+    def _taker_tuple(self, case, lost_set):
+        """RETURN: tuple of str, the hosts that may take the case 'case' over,
+        in the order of the hosts file: each provides what it needs, is
+        reached by a wire, is not this host and not lost in this run."""
+        need_db, _tie_db, hosts = self.tree_plan.cut_tuple
+        if hosts is None or case not in need_db: return ()
+        return tuple(name for name in need_db[case].host_tuple
+                     if name not in lost_set and name != LOCAL_PLATFORM
+                     and hosts.live_f(name))
 
     def _others_f(self, part, lost_set):
         """RETURN: bool, True where another host could take a case of
         'part' over, should its host fail: the part then says only that its
         cases have no result THERE."""
         if hasattr(part[1], "record_tuple"): return False
-        hosts  = self._candidate_hosts(lost_set | {part[0]})
-        box_db = self.tree_plan.cut_tuple[0]
-        if self.tree_plan.cut_tuple[2] is None: return False
-        return any(may_take_tuple(box_db[case], hosts)
-                   for case in part[2] if case in box_db)
+        return any(self._taker_tuple(case, lost_set | {part[0]})
+                   for case in part[2])
 
-    def _next_host(self, lost, case, view):
+    def _next_host(self, lost, case, lost_set):
         """RETURN: str, the host that takes the case 'case' over from the
         host 'lost': THE NEXT ONE IN THE HOSTS FILE THAT PROVIDES WHAT THE
         CASE NEEDS (ruled 2026-12-29) -- after the last the first --, of
-        those that may still take one ('view', '_candidate_hosts');
+        those that may still take one ('_taker_tuple');
         None, where there is none."""
-        box_db, _tie_db, hosts = self.tree_plan.cut_tuple
-        if case not in box_db: return None
-        every = may_take_tuple(box_db[case], hosts)
+        good = self._taker_tuple(case, lost_set)
+        if not good: return None
+        every = self.tree_plan.cut_tuple[0][case].host_tuple
         at    = every.index(lost) + 1 if lost in every else 0
-        good  = may_take_tuple(box_db[case], view)
-        return next((name for name in every[at:] + every[:at]
-                     if name in good), None)
+        return next(name for name in every[at:] + every[:at] if name in good)
 
     def _taken_over(self, left_db, lost_set):
         """
@@ -1408,11 +1401,10 @@ class CTreeRun:
                 --, and the number of cases left to nobody. Each is said.
         """
         if not left_db: return (), 0
-        view     = self._candidate_hosts(lost_set)
         taker_db, nobody_n = {}, 0
         for lost, case_tuple in left_db.items():
             for case in case_tuple:
-                taker = self._next_host(lost, case, view)
+                taker = self._next_host(lost, case, lost_set)
                 if taker is None: nobody_n += 1
                 else:             taker_db.setdefault(taker, []).append(case)
         share_tuple = tuple(CShare(name, (), tuple(case_list))
@@ -1941,26 +1933,21 @@ def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
     as 'local' decided them ('_walked'): nothing is walked again. What differs
     from the determination of 'local':
 
-        the hosts       the toolboxes that the hosts file gives 'name' are on
-                        it; every other where the file has it; what 'local'
-                        lacks is said with them ('hosts_conf.handed')
+        the hosts       'name' provides what the hosts file says; every other
+                        tool is somewhere else ('hosts_conf.handed')
         who decides     'name': a tool of it is launched for its cases
         nothing probed  what 'name' lacks is its own to say, where it runs
         the gate        no case but those of its part
 
     Raises PlatformRefused as '_determined' does.
     """
-    host_db = wish.hosts.host_db_for(
-                  name, dict.fromkeys([box for box, _
-                                       in wish.hosts.toolbox_tuple]
-                                      + [LOCAL_PLATFORM]))
-    far_wish  = replace(wish, hosts=handed(
-                    host_db, lacking_tuple_of(decision_db.values())))
+    far_wish  = replace(wish, hosts=handed(name, wish.hosts.tools_of(name)))
     decide    = decider(root, far_wish, name, absent=())
     far_db    = {path: decide(path, tuple(decision.platform_tuple or ()))
                  for path, decision in decision_db.items()}
     outermost = root_conf_directory(root)
-    defined   = defined_of(outermost, far_wish.hosts)
+    defined   = defined_of(outermost, far_wish.hosts,
+                           far_wish.out_host_set())
     specified = _specified(far_wish, defined)
     tree_plan, _places = _determined(
         tree, root, far_wish, far_db, name, label_view, build_interview,
@@ -1972,24 +1959,18 @@ def _local_with_its_share(tree, root, wish, decision_db, label_view,
                           build_interview, far_set):
     """
     RETURN: CTreePlan, THE SECOND DETERMINATION OF 'local' (spec/63 E-132):
-            the cut gave this host a share of the cases of a toolbox in
-            whose list it stands behind another host. Every toolbox whose
-            list names 'local' is on this host now, and what it promises is
-            probed HERE; the plan holds every case that is not another
+            the cut gave this host a share of cases that another host before
+            it in the hosts file could take too. What 'local' provides is
+            taken from this host now; the plan holds every case that is not another
             host's -- none of 'far_set', the cases of the other shares.
 
     The first determination stands for the others: what they are handed is
     cut from it.
     """
-    turned    = replace(wish.hosts, toolbox_tuple=tuple(
-                    (box, (LOCAL_PLATFORM,)
-                          + tuple(name for name in name_tuple
-                                  if name != LOCAL_PLATFORM))
-                    if LOCAL_PLATFORM in name_tuple else (box, name_tuple)
-                    for box, name_tuple in wish.hosts.toolbox_tuple))
-    own_wish  = replace(wish, hosts=turned)
+    own_wish  = replace(wish, hosts=wish.hosts.with_local_first())
     outermost = root_conf_directory(root)
-    defined   = defined_of(outermost, turned)
+    defined   = defined_of(outermost, own_wish.hosts,
+                           own_wish.out_host_set())
     specified = _specified(own_wish, defined)
     decide    = decider(root, own_wish, LOCAL_PLATFORM)
     own_db    = {path: decide(path, tuple(decision.platform_tuple or ()))
@@ -2193,7 +2174,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
     #  defined platform offers -- refused, named, the way past the
     #  wishlist; nothing is attributed to a test run (P-4).
     outermost = root_conf_directory(root)
-    defined   = defined_of(outermost, wish.hosts)
+    defined   = defined_of(outermost, wish.hosts, wish.out_host_set())
     specified = _specified(wish, defined)
     #  '--tools=<tool>' ASKS FOR A TOOL NO TOOLBOX THE RUN TAKES PROMISES.
     offered = {t for name, spec in defined if name in specified
@@ -2226,7 +2207,6 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
     #  asked of every directory decided.
     note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
                  + pending_move_note_tuple(tree_plan) \
-                 + two_source_note_tuple(tree_plan) \
                  + start_note_tuple((reason for entry in tree_plan
                                      for _name, reason in entry.refused_tuple),
                                     wish.ignored_cap_tuple)
@@ -2266,7 +2246,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
                    gone_tuple    = roster_gone_tuple(root, wish),
                    host_part_tuple = part_tuple,
                    share_tuple     = share_tuple,
-                   cut_tuple       = (dict(places.host_box_db),
+                   cut_tuple       = (dict(places.host_need_db),
                                       dict(places.host_tie_db), wish.hosts),
                    part_of         = lambda name, case_tuple: next(iter(
                        host_part_tuple(places, wish,
@@ -2303,33 +2283,30 @@ def _share_tuple(places, wish):
     hosts = wish.hosts
     if hosts is None: return ()
     out_set = wish.excluded_share_host_set()
-    #  THE CUT IS MADE WITHOUT A HOST THAT IS TAKEN OUT: the others that
-    #  provide its toolboxes have its cases (spec/63 D-93). Where it is
-    #  READ, the share of such a host is out.
-    if hosts.cut is None:
-        return tuple(_share_handed(places, hosts, share)
-                     for share in _cut(places, without_hosts(hosts, out_set)))
-    return tuple(_share_handed(places, hosts,
+    #  THE CUT IS MADE WITHOUT A HOST THAT IS TAKEN OUT: no case is placed on
+    #  it, the others that provide the same have its cases (spec/63 D-93).
+    #  Where it is READ, the share of such a host is out.
+    return tuple(_share_handed(hosts,
                                replace(share, case_tuple=())
-                               if share.host in out_set else share)
+                               if hosts.cut is not None
+                                  and share.host in out_set else share)
                  for share in _cut(places, hosts))
 
 
-def _share_handed(places, hosts, share):
+def _share_handed(hosts, share):
     """RETURN: CShare, 'share' with what its host must know to place its
     cases as they were placed here ('host_part.handed_db_of')."""
-    handed_db = handed_db_of(places, hosts, share.host)
-    return replace(share,
-                   toolbox_host=tuple(handed_db["toolbox_host"].items()),
-                   local_absent=tuple(handed_db["local_absent"]))
+    return replace(share, provides=tuple(
+                              handed_db_of(hosts, share.host)["provides"]))
 
 
 def _cut(places, hosts):
     """RETURN: tuple of CShare, the cut as '_share_tuple' says it, before a
     host is taken out of it. Raises PlatformRefused as said there."""
     if hosts.cut is None:
-        return share_tuple_of(places.host_box_db, places.host_tie_db, hosts)
-    share_tuple, left_tuple = share_tuple_read(hosts.cut, places.host_box_db)
+        return share_tuple_of(places.host_need_db, places.host_tie_db,
+                              [name for name, _ in hosts.provide_tuple])
+    share_tuple, left_tuple = share_tuple_read(hosts.cut, places.host_need_db)
     if left_tuple:
         test, choice = left_tuple[0]
         raise PlatformRefused(
@@ -2457,7 +2434,7 @@ def _provided(tree_plan, places):
         case_list = [(node.file, node.choice) for node in entry.plan
                      if node.kind is E_TaskKind.TEST]
         of_case    = places.of_directory(directory, entry.app_set)
-        of_handler = places.of_handlers(directory, entry.app_set, case_list)
+        of_handler = places.of_handlers(directory, entry.app_set)
         place_list += [of_case(*case) for case in case_list]
         place_list += [places.place(directory, entry.app_set, file, None)
                        for file in dict.fromkeys(f for f, _ in case_list)
@@ -2507,18 +2484,6 @@ def _refused_one_deploy(tree_plan):
                  for app, between, tool in conflict_list(limit_db, entry.plan)]
     if line_list:
         raise PlatformRefused(("\n" + " " * 9).join(line_list))
-
-
-def two_source_note_tuple(tree_plan):
-    """RETURN: tuple of str, one NOTE that counts the cases whose tools come
-    from more than one source (spec/63 H-39); empty where there are none."""
-    count_n = sum(1 for entry in tree_plan for node in entry.plan
-                  if node.kind is E_TaskKind.TEST
-                  and len(entry.place_of(node.file, node.choice)
-                               .source_name_tuple()) > 1)
-    if not count_n: return ()
-    return ("NOTE: %i case(s) take their tools from more than one source => "
-            "'hwut.play' shows for each where from" % count_n,)
 
 
 def pending_move_note_tuple(tree_plan):

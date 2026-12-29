@@ -308,8 +308,7 @@ def test_held():
     _near, tree_plan = world()
     name, _host, _case_tuple, order = tree_plan.host_part_tuple[0]
     wish, _rest = parse_wish([])
-    far  = dataclasses.replace(wish, hosts=handed(order["toolbox_host"],
-                                                  order["local_absent"]))
+    far  = dataclasses.replace(wish, hosts=handed(name, order["provides"]))
     plan = plan_made_of(tree_plan.host_plan_of(name), E_RunStrategy.LINEAR)
     data = json.loads(json.dumps(plan_data.data_of(plan)))
     print("--- the plan of %s, made here: %i node(s), %i link(s)"

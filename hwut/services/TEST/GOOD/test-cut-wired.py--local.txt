@@ -1,9 +1,9 @@
---- the part of r1: 4 case(s), a plan of 9 node(s); it is handed the toolboxes as: local on local, lab on r1, rig on r3
+--- the part of r1: 4 case(s), a plan of 9 node(s); it is told that it provides: lab.far, lab.execute
         one/TEST/test-a.sh x
         one/TEST/test-a.sh y
         one/TEST/test-a.sh z
         one/TEST/test-b.sh
---- the part of r3: 1 case(s), a plan of 8 node(s); it is handed the toolboxes as: local on local, lab on r1, rig on r3
+--- the part of r3: 1 case(s), a plan of 8 node(s); it is told that it provides: rig.deep, rig.execute
         three/TEST/test-f.sh
 --- 'hwut.run ci.conf': exit 0; faults and NOTEs of hosts: none
     booked  four/TEST   test-g.sh     true   local,local            ok
@@ -19,8 +19,8 @@
 --- 'hwut.plan ci.conf --shares=shares'
     SHARES: 9 case(s) for 3 host(s) => shares
         r1           4 case(s), lab  => shares/r1.plan.json
-        local        4 case(s), lab  => shares/local.plan.json
         r3           1 case(s), rig  => shares/r3.plan.json
+        local        4 case(s), lab  => shares/local.plan.json
         local        1 case(s), in no share: this host runs them
     files: local.plan.json, matrix.json, r1.plan.json, r3.plan.json
     jobs of 'matrix.json': r1, r3

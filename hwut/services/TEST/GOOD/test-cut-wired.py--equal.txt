@@ -10,7 +10,7 @@
     booked  two/TEST    test-c.sh  p  true   lab,local              ok
     booked  two/TEST    test-c.sh  q  true   lab,local              ok
     booked  two/TEST    test-d.sh     true   lab,local              ok
-=== with the hosts file: r1, r2 provide 'lab', r3 'rig', this host 'local'
+=== with the hosts file: r1, r2 provide 'lab', r3 'rig', this host 'lost'
 --- 'hwut.run ci.conf': exit 4; faults and NOTEs of hosts: ['a tool that is not to be had (toolbox local does not provide tool lost (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)); 1 case(s) skipped, not booked']
     booked  four/TEST   test-g.sh     true   local,local            ok
     booked  one/TEST    test-a.sh  x  true   lab,r1                 ok

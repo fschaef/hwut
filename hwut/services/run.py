@@ -176,9 +176,11 @@ HELP = """hwut.run -- the tree run, rendered live
     hwut.run <hosts file> ...
                         the same, over the hosts that the file states: a
                         word that names a file with 'hosts { }' at its top.
-                        A host says what it 'provides': the cases of a
-                        toolbox run on the hosts that provide it, and what
-                        no host provides does not run. The book is written
+                        A host says what it 'provides', paths of
+                        'toolbox.conf': "dev.gcc" is that tool, "dev" every
+                        tool in it. A case runs on a host that provides every
+                        tool it needs; what no host provides does not run; a
+                        case that needs none runs here. The book is written
                         here. A host holds the revision of this run, or
                         nothing runs there
     hwut.run <hosts file> --reports=<directory> --shares=<directory> ...
@@ -502,8 +504,7 @@ def handed_request_of(order, here):
                                                    or ()),
                    ignored_cap_tuple       = tuple(run.get("ignored_caps")
                                                    or ()),
-                   hosts = handed(order.get("toolbox_host") or {},
-                                  order.get("local_absent") or ()))
+                   hosts = handed(here, order.get("provides") or ()))
     return Request(
         directory = ".",
         wish      = wish,

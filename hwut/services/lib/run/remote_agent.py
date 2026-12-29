@@ -148,15 +148,10 @@ def order_of(asked, root, share):
     """RETURN: dict, the order 'plan.run' that a wire would have brought this
     host: THE PLAN OF ITS SHARE ('share', as 'share_file.read' answers it),
     what governs the run -- its jobs, where the command line states them --,
-    and, AS THE SHARE SAYS IT, which toolbox is on which host and what the
-    host that cut lacks: a tool that 'local' promises and lacks led a case
-    here, and leads it here again. (Measured 2026-12-29 on GitHub: said as
-    "every other toolbox is elsewhere, 'local' lacks nothing", the host
-    'r07' placed one case of 74 on 'local' and refused its whole share.)"""
+    and, AS THE SHARE SAYS IT, the tools that the hosts file says it has."""
     return {"plan": share["plan"],
             "run":  {} if asked.jobs is None else {"jobs": int(asked.jobs)},
-            "toolbox_host": dict(share["toolbox_host"]),
-            "local_absent": list(share["local_absent"])}
+            "provides": list(share["provides"])}
 
 
 def main(argv=None, write=None):

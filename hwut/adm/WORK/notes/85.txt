@@ -303,3 +303,32 @@ MOVED     A tool of 'on_entry' or 'on_before_test' that is not to be had, or
           '--exclude-toolbox', '--toolbox' ask the handlers' tools too.
           'hwut.play' refuses with the same words.
 KEPT      'on_exit', 'on_after_test': a line, no verdict moves.
+
+------------------------------------------------------------------------------
+S-9, S-10  NOTHING IS SEARCHED; A HOST PROVIDES PATHS
+------------------------------------------------------------------------------
+MOVED     'provides' takes a path: a tool, "make", "dev.gcc", or a namespace,
+          "dev", every tool in it at any depth. Refused: a path that is
+          neither, with what stands there; "local", which is a host, with the
+          tools of this machine to write in its place.
+MOVED     A CASE RUNS ON A HOST THAT PROVIDES EVERY TOOL IT NEEDS, those of the
+          handlers that prepare it among them (D-121). Two hosts of one
+          toolbox may have different tools of it. The cut, the fallback and
+          '--exclude-host' ask the same table ('toolbox.host_tuple_of').
+          No single host has all: untested, said.
+MOVED     A case that needs no tool runs on 'local', always. Before, a host with
+          'provides: [ "local" ]' took it.
+MOVED     THE WIRE AND THE FILE OF A SHARE: 'provides', the tools of the host,
+          for 'toolbox_host' and 'local_absent'. RECORD_FORM 4.
+MOVED     Why nowhere: "needs the tool 'lab.far'; no host of the hosts file
+          provides it"; "...; 'rig' is not taken".
+MOVED     'hwut.tools.list <hosts file>' names every host of a toolbox, tool by
+          tool where they differ.
+GONE      'box_of' over a list, 'taken_from', '_by_most', 'CSource', the order
+          of the toolboxes, the NOTE "tools from more than one source";
+          'adm/move_to_toolbox_conf.py', which read the old words.
+MEASURED  the places of 3973 cases before and after: none moved. The cut of
+          'adm/census-hosts.conf': 1421 cases on 19 hosts.
+MENDED    'test-reports.py shares' turned nothing round since 'provides' came.
+LEFT      README: 'plan' (THE PLACE OF A CASE, 293 to 312), 'exploration' 1176,
+          'run' 249: S-11.

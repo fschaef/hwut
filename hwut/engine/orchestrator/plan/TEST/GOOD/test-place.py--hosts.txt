@@ -1,0 +1,57 @@
+## taken out: none
+    no tool              -             local
+    gcc                  local         local
+    gcc, vvp             local         nobody
+    rig.gcc              rig           r1, r2, local
+    rig.gcc, rig.ghdl    rig           r2
+    rig.ghdl, rig.lib    rig           r2
+    vvp, rig.lib         local+rig     r3
+    de10                 local         nobody
+## taken out: r2
+    no tool              -             local
+    gcc                  local         local
+    gcc, vvp             local         nobody
+    rig.gcc              rig           r1, local
+    rig.gcc, rig.ghdl    rig           nobody; outside the wish
+    rig.ghdl, rig.lib    rig           nobody; outside the wish
+    vvp, rig.lib         local+rig     r3
+    de10                 local         nobody
+## taken out: local
+    no tool              -             nobody; outside the wish
+    gcc                  local         nobody; outside the wish
+    gcc, vvp             local         nobody
+    rig.gcc              rig           r1, r2
+    rig.gcc, rig.ghdl    rig           r2
+    rig.ghdl, rig.lib    rig           r2
+    vvp, rig.lib         local+rig     r3
+    de10                 local         nobody
+## why nowhere, and where
+## rig.gcc: r1 is the first in the file
+    runs:    toolbox rig
+    tools:   rig.gcc from rig
+    host:    r1
+## rig.gcc, rig.ghdl: r2 has both
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig, rig.gcc from rig
+    host:    r2
+## rig.gcc; its 'on_entry' takes rig.ghdl: r2 has both
+    runs:    toolbox rig
+    tools:   rig.gcc from rig
+    host:    r2
+## no tool; its 'on_entry' takes rig.gcc
+    runs:    toolbox local
+    tools:   none
+    host:    r1
+## de10: no host
+    runs:    nowhere
+    tools:   de10 from nobody
+    reason:  NOT_PROMISED
+    needs the tool 'de10'; no host of the hosts file provides it
+    host:    local
+## gcc, vvp: two hosts, none has both
+    runs:    nowhere
+    tools:   gcc from local, vvp from nobody
+    reason:  NOT_PROMISED
+    needs the tools 'gcc', 'vvp'; no one host of the hosts file provides them all
+    host:    local
+<hwut-end>

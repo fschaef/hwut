@@ -1,36 +1,27 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE TOOLBOXES, AND WHERE A TOOL COMES FROM (spec/63 section 5).
+PURPOSE: THE TOOLBOXES, AND WHO PROVIDES WHAT (intend/85 laws 23 to 26).
 
-A TOOLBOX IS A PROMISE: its tools are there. They are read out of
-'HWUT_ROOT/toolbox.conf': 'local', the tools of this machine, and one per place,
-under its path (intend/85).
+A TOOLBOX is a place: 'local', this machine, or a place of
+'HWUT_ROOT/toolbox.conf' under its path. A TOOL IS NAMED BY ITS PATH, and the
+path says the toolbox: nothing is searched, nothing is chosen (laws 6, 20).
 
-A SOURCE serves tools to a case: the host itself with the tools that a toolbox
-names, or one tool that holds others. The sources stand in the order of the
-toolboxes; in each, first the host, then the holders as they are listed.
+WHICH HOST: one that provides EVERY tool a case needs. Without a hosts file
+'local' provides all; with one ('exploration/hosts_conf.py') a host provides
+the tools that it says, and the first in the file is preferred.
 
-EVERY TOOLBOX IS ON ONE HOST: 'local', unless a hosts file sends it
-('exploration/hosts_conf.py').
-
-ONE TOOLBOX SERVES A CASE (ruled 2026-12-26, 21:00: "a test case must be,
-obviously be servable by a single toolbox"; intend/80 F-3). All its tools are
-taken from the sources of one toolbox -- so from one host. A case whose tools
-are of two places is a fault of the configuration ('place.py').
-
-    defined_of(root, hosts)       the toolboxes, each with its host
-    host_of(defined, name)        the host that a toolbox is on
-    source_list_of(defined, ...)  the sources of the toolboxes taken
-    box_of(tools, defined, ...)   the one toolbox that serves a case
-    taken_from(tools, sources)    which source serves which tool (H-38)
-    absent_tuple_of(defined, ..)  the tools promised on this host whose probe
-                                  does not answer
+    defined_of(root, hosts, out)  the toolboxes, each tool with its hosts
+    box_of(tool, defined)         the toolbox that a tool is in
+    box_tuple_of(tools, defined)  those that several are in
+    host_tuple_of(tools, defined) the hosts that provide them all
+    taken_out_f(tools, defined)   they would, and each is taken out
+    absent_tuple_of(defined, ..)  the tools of this machine that it provides
+                                  and whose probe does not answer
 ______________________________________________________________________________
 """
 import functools
 import os
-from dataclasses import dataclass
 
 from ...                         import platforms
 from ....auxiliary.hwucon_facade import CValues
@@ -38,156 +29,94 @@ from ..exploration.tools_conf    import HERE, tool_db_of
 from .wish                       import LOCAL_PLATFORM
 
 
-@dataclass(frozen=True, slots=True)
-class CSource:
-    """One that serves tools to a case."""
-    toolbox:  str                 # the toolbox it stands in
-    name:     str                 # HERE: the host itself; else the tool that
-                                  # holds the others
-    tool_set: frozenset           # what it promises and does not lack
-    host:     str = LOCAL_PLATFORM    # the host that the toolbox is on
-
-
-def defined_of(root, hosts=None):
+def defined_of(root, hosts=None, out_host_set=frozenset()):
     """
     RETURN: tuple of (str, dict), name -> entry in the order of the
-            definitions: per toolbox {'tools': all it promises,
-            'source_tuple': ((source, (tool, ...)), ...),
-            'host': the host it is on -- as the CHosts 'hosts' says; 'local',
-            where none is given --, 'provided': False, where 'hosts' is
-            given and no host of it provides the toolbox: WHAT NO HOST
-            PROVIDES, NO HOST HAS (intend/85, law 26) -- it is promised, and
-            no source of it has a tool}. With 'local' go the cases that need
-            no tool.
+            definitions: per toolbox
+              'tools'         tuple of str, the path of each tool in it
+              'host_db'       path -> tuple of str, the hosts that provide the
+                              tool, in the order of the CHosts 'hosts';
+                              'local' alone, where none is given; empty, where
+                              no host does: WHAT NO HOST PROVIDES, NO HOST HAS
+                              (intend/85, law 26)
+              'out_host_set'  'out_host_set', the hosts that take no part
     """
     tree = tool_db_of(root)[0]
-    return tuple((name, dict(_entry_of(name_tuple, tree,
-                                       LOCAL_PLATFORM if hosts is None
-                                       else hosts.host_of(name)
-                                            or LOCAL_PLATFORM),
-                             provided=hosts is None
-                                      or hosts.host_of(name) is not None))
+    def entry_of(tool_tuple):
+        """RETURN: dict, the entry of the toolbox that holds 'tool_tuple'."""
+        return {"tools":        tool_tuple,
+                "host_db":      {tool: (LOCAL_PLATFORM,) if hosts is None
+                                       else hosts.provider_tuple(tool)
+                                 for tool in tool_tuple},
+                "out_host_set": frozenset(out_host_set)}
+    return tuple((name, entry_of(name_tuple if name == HERE else
+                                 tuple(held.name for held
+                                       in tree[name].held_tuple)))
                  for name, name_tuple in tree.box_tuple())
 
 
-def host_of(defined, name):
-    """RETURN: str, the host that the toolbox 'name' of 'defined' is on;
-    'local', where it is not defined."""
-    return dict(defined).get(name, {}).get("host", LOCAL_PLATFORM)
+def box_of(tool, defined):
+    """RETURN: str, the name of the toolbox that the tool 'tool' is in;
+    None, where none has it."""
+    return next((name for name, spec in defined if tool in spec["tools"]),
+                None)
 
 
-def _entry_of(name_tuple, tool_db, host):
-    """RETURN: dict, the entry of the toolbox on 'host' that names the tools
-    'name_tuple', as 'defined_of' says."""
-    source_list = []
-    holder_f    = lambda name: tool_db[name].namespace_f
-    here = tuple(name for name in name_tuple if not holder_f(name))
-    if here: source_list.append((HERE, here))
-    source_list += [(name, tuple(held.name
-                                 for held in tool_db[name].held_tuple))
-                    for name in name_tuple if holder_f(name)]
-    return {"tools": tuple(dict.fromkeys(tool for _, tool_tuple in source_list
-                                         for tool in tool_tuple)),
-            "source_tuple": tuple(source_list),
-            "host": host}
+def box_tuple_of(tool_iterable, defined):
+    """RETURN: tuple of str, the toolboxes that the tools 'tool_iterable' are
+    in, in the order of the definitions; empty, where there is no tool."""
+    tool_set = set(tool_iterable)
+    return tuple(name for name, spec in defined
+                 if tool_set & set(spec["tools"]))
 
 
-def source_list_of(defined, taken_set, absent_db=None,
-                   silent_set=frozenset()):
-    """
-    RETURN: list of CSource, the sources of the entries of 'defined' whose
-            name is in 'taken_set', in their order. 'absent_db' is host ->
-            the tools that it lacks: no source of the host itself has them.
-            'silent_set' is of (tool, source): what did not answer in a source
-            that was launched (H-42). A toolbox that no host provides has
-            its sources, and none of them a tool.
-    """
-    absent_db = absent_db or {}
-    return [CSource(name, source,
-                    frozenset(tool for tool in tool_tuple
-                              if spec.get("provided", True)
-                              and (tool, source) not in silent_set
-                              and not (source == HERE and tool in
-                                       absent_db.get(spec["host"], ()))),
-                    spec["host"])
-            for name, spec in defined if name in taken_set
-            for source, tool_tuple in spec["source_tuple"]]
+def _provider_tuple(tool_iterable, defined):
+    """RETURN: tuple of str, the hosts that provide every tool of
+    'tool_iterable', in the order of the hosts file, those taken out among
+    them; ('local',), where there is no tool."""
+    list_db = {tool: name_tuple for _, spec in defined
+               for tool, name_tuple in spec["host_db"].items()}
+    first, *rest = [list_db.get(tool, ()) for tool in tool_iterable] \
+                   or [(LOCAL_PLATFORM,)]
+    return tuple(name for name in first
+                 if all(name in name_tuple for name_tuple in rest))
 
 
-def box_of(tool_iterable, defined, source_list):
-    """
-    RETURN: str, the name of the ONE toolbox that serves a case which needs
-            the tools 'tool_iterable': of the entries of 'defined' that
-            promise them all, in their order, the first whose sources of
-            'source_list' -- those of the toolboxes taken -- have them all;
-            where none has, the first of them that is taken; where none is
-            taken, the first;
-            None, where no toolbox promises them all.
-    """
-    tool_set  = set(tool_iterable)
-    name_list = [name for name, spec in defined
-                 if tool_set <= set(spec.get("tools", ()))]
-    taken_db  = {}
-    for source in source_list:
-        taken_db.setdefault(source.toolbox, set()).update(source.tool_set)
-    for good_f in (lambda name: tool_set <= taken_db.get(name, set()),
-                   lambda name: name in taken_db,
-                   lambda name: True):
-        name = next((name for name in name_list if good_f(name)), None)
-        if name is not None: return name
-    return None
+def host_tuple_of(tool_iterable, defined):
+    """RETURN: tuple of str, the hosts that may take a case which needs the
+    tools 'tool_iterable': each provides them all and takes part; in the order
+    of the hosts file. ('local',) for a case that needs none, where 'local'
+    takes part."""
+    out_set = _out_host_set(defined)
+    return tuple(name for name in _provider_tuple(tool_iterable, defined)
+                 if name not in out_set)
 
 
-def taken_from(tool_iterable, source_list):
-    """
-    RETURN: list of (str, CSource), every tool of 'tool_iterable' once, in
-            its order, and the source that serves it; None: none has it. All
-            on ONE HOST, where one has them all; on several, where none has.
-            For a case, 'source_list' is of ONE toolbox: the one that serves
-            it ('box_of').
-
-    AS MUCH AS POSSIBLE OUT OF ONE CAST (H-38): the first source that has all
-    of them; else, of the first host that has them all, the source that has
-    the most, the first among equals, and the rest from the others by the same
-    rule.
-    """
-    tool_tuple = tuple(dict.fromkeys(tool_iterable))
-    whole      = next((s for s in source_list
-                       if set(tool_tuple) <= s.tool_set), None)
-    if whole is not None: return [(tool, whole) for tool in tool_tuple]
-    for host in dict.fromkeys(s.host for s in source_list):
-        found = _by_most(tool_tuple, [s for s in source_list if s.host == host])
-        if all(source is not None for _, source in found): return found
-    return _by_most(tool_tuple, source_list)
+def taken_out_f(tool_iterable, defined):
+    """RETURN: bool, True where hosts provide the tools 'tool_iterable', and
+    every one of them is taken out ('--exclude-host'): who needs them is
+    outside the wish. False, where nobody provides them: that is no wish."""
+    name_tuple = _provider_tuple(tool_iterable, defined)
+    return bool(name_tuple) and set(name_tuple) <= _out_host_set(defined)
 
 
-def _by_most(tool_tuple, part_list):
-    """RETURN: list of (str, CSource), as 'taken_from': out of the sources
-    'part_list' the one that has the most of 'tool_tuple', then the next."""
-    source_db, rest = {}, set(tool_tuple)
-    while rest and part_list:
-        #  'max' answers the first of equals.
-        best = max(part_list, key=lambda s: len(rest & s.tool_set))
-        if not rest & best.tool_set: break
-        source_db.update((tool, best) for tool in rest & best.tool_set)
-        rest -= best.tool_set
-    return [(tool, source_db.get(tool)) for tool in tool_tuple]
+def _out_host_set(defined):
+    """RETURN: frozenset of str, the hosts that take no part."""
+    return next((spec["out_host_set"] for _, spec in defined), frozenset())
 
 
 def absent_tuple_of(defined, root, here):
     """
-    RETURN: tuple of (str, tuple of str), every tool that an entry of
-            'defined' promises on the host 'here', the one this process stands
-            on, and whose probe does not answer, with what the probe misses.
+    RETURN: tuple of (str, tuple of str), every tool of the machine
+            itself that 'here' -- the host this process stands on -- provides
+            by 'defined', and whose probe does not answer, with what the
+            probe misses.
 
     Each is probed as 'toolbox.conf' defines it, once per process and root.
     """
-    tool_list = [tool for _, spec in defined
-                 if spec["host"] == here and spec.get("provided", True)
-                 for source, tool_tuple in spec["source_tuple"]
-                 if source == HERE for tool in tool_tuple]
     found_list = [(tool, lacking_of(tool, root))
-                  for tool in dict.fromkeys(tool_list)]
+                  for tool, name_tuple in dict(defined)[HERE]["host_db"].items()
+                  if here in name_tuple]
     return tuple((tool, lacking) for tool, lacking in found_list if lacking)
 
 

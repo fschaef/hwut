@@ -1,6 +1,7 @@
   it reads as a hosts file of this root                          yes
   it holds hosts                                                 yes
   every host answers by a report                                 yes
-  every host stands in a list                                    yes
-  the toolboxes that it gives to hosts: dev, local
+  every host provides something                                  yes
+  this host provides: libvterm, make
+  the namespaces of what the others provide: dev
 <hwut-end>

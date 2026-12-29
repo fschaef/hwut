@@ -53,6 +53,7 @@ TOOLBOX = '''toolbox {
     lab { doc: "The laboratory."
           toolbox { far     { probe: "$( hwut-far )", call: "hwut-far" }
                     execute { probe: "$( hwut-far )", call: "env" } } }
+    own { doc: "This machine has it.", probe: "sh", call: "sh" }
     rig { doc: "The rig."
           toolbox { deep    { probe: "$( hwut-deep )", call: "hwut-deep" }
                     execute { probe: "$( hwut-deep )", call: "env" } } }
@@ -63,7 +64,7 @@ HOSTS = '''hosts {
     r2 { provides: [ "lab" ] }
     r3 { provides: [ "rig" ] }
     r4 { provides: [ "rig" ] }
-    local { provides: [ "local" ] }
+    local { provides: [ "lost" ] }
 }
 '''
 #  (directory, test, choices, tool)
@@ -294,7 +295,7 @@ def crafted_share(root, host, toolboxes, name_list):
     """
     from hwut.engine.orchestrator.exploration.hosts_conf import handed
     from hwut.engine.orchestrator.plan                   import plan_data
-    from hwut.engine.orchestrator.plan.toolbox           import defined_of
+    from hwut.engine.orchestrator.exploration.tools_conf import tool_db_of
     from hwut.engine.orchestrator.plan.wish              import parse_wish
     from hwut.engine.orchestrator.run.orchestrate        import (orchestrate,
                                                                  plan_made_of)
@@ -321,10 +322,11 @@ def crafted_share(root, host, toolboxes, name_list):
     os.chdir(root)
     try:
         wish, _rest = parse_wish([])
-        host_db = {box: host if box in box_tuple else "(another host)"
-                   for box in [name for name, _ in defined_of(".")]
-                              + ["local"]}
-        wish = dataclasses.replace(wish, hosts=handed(host_db))
+        tree = tool_db_of(root)[0]
+        provides  = [tool for box in box_tuple
+                     for tool in (dict(tree.box_tuple())[box] if box == "local"
+                                  else tree.below(box))]
+        wish = dataclasses.replace(wish, hosts=handed(host, provides))
         plan = plan_made_of(orchestrate(".", wish, here=host,
                                         case_set=frozenset(case_list)),
                             E_RunStrategy.LINEAR)
@@ -335,7 +337,7 @@ def crafted_share(root, host, toolboxes, name_list):
     with open(os.path.join(root, name), "w") as handle:
         handle.write(share_file.text_of(host, box_tuple,
                                         json.dumps(plan_data.data_of(plan)),
-                                        host_db, ()))
+                                        provides))
     return name
 
 

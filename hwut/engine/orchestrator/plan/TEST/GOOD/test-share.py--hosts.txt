@@ -1,9 +1,15 @@
---- lab on r1, r2, r3; rig on r3, r4; 'idle' on r9 has no case
+--- 'far' on r1, r2, r3; 'deep' on r3, r4; r9 may take none
     r1  lab        4  d/plain x4
     r2  -          0  
-    r3  lab,rig    2  d/both x2
-    r4  rig        1  d/rig-only x1
+    r3  lab        2  d/both x2
+    r4  lab        1  d/deep-only x1
 --- one case, two hosts
     r1  lab        1  d/one x1
     r2  -          0  
+--- this host behind r1
+    r1  lab        1  d/one x1
+    local lab        1  e/two x1
+--- two places: each host is told what of it it needs
+    r1  lab,rig    3  d/a x2  d/b x1
+    r2  rig        1  e/c x1
 <hwut-end>

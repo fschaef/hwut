@@ -6,14 +6,15 @@ pc-lab3  kind=ssh user=frank port=2222 key=~/.ssh/lab root=/srv/work jobs=4
     sent:     up.sh
 pc-lab1  kind=None user=None port=None key=None root=None jobs=None
     sent:     -
-pc-lab3 provides linux
-pc-lab1 provides linux, lab, local
-toolbox linux   provided by pc-lab3, local, pc-lab1
-toolbox lab     provided by pc-lab1
-toolbox local   provided by pc-lab1
-toolbox linux   on pc-lab3
-toolbox lab     on pc-lab1
-toolbox local   on pc-lab1
-toolbox other   on nobody
+pc-lab3 provides linux.execute, linux.gcc, linux.old.execute
+local provides linux.execute, linux.gcc, linux.old.execute
+pc-lab1 provides make, lab.cc, linux.execute, linux.gcc, linux.old.execute
+linux.gcc         provided by pc-lab3, local, pc-lab1
+linux.old.execute provided by pc-lab3, local, pc-lab1
+lab.cc            provided by pc-lab1
+lab.execute       provided by nobody
+make              provided by pc-lab1
+vterm             provided by nobody
+other             provided by nobody
 ## faults: none
 <hwut-end>

@@ -4,6 +4,7 @@
 #     title:      "The cut among hosts with a wire: every host of a list has its share (S-5d)"
 #     choices {
 #         cut   { requirements: ["engine.orchestrator.run.wired_hosts_share"] }
+#         tools { requirements: ["engine.orchestrator.plan.host_of_a_case", "engine.orchestrator.run.wired_hosts_share"] }
 #         local { requirements: ["engine.orchestrator.run.wired_hosts_share", "services.run.cut_read"] }
 #         fallback { requirements: ["engine.orchestrator.run.fallback"] }
 #         equal    { requirements: ["engine.orchestrator.run.hosts_equal_books"] }
@@ -23,7 +24,7 @@ THE PROJECT   that of 'spread.framed_project'. THE HOSTS are of the kind
               'loop' ('spread.Loop'): hwut's daemon on this machine, each
               host its own tree. No ssh.
 
-CHOICES: cut, local, fallback, equal;
+CHOICES: cut, tools, local, fallback, equal;
 
 cut      'lab' on r1 AND r2, 'rig' on r3. What the run determines: the part
          of each host and the nodes of its plan. Then 'hwut.run ci.conf':
@@ -31,6 +32,10 @@ cut      'lab' on r1 AND r2, 'rig' on r3. What the run determines: the part
          says toolbox and host.
          MEASURED before (main a85738b9): r1 had the eight cases of 'lab',
          and the run said "NOTE  toolbox 'lab' on 'r1'; 'r2' not used yet".
+tools    A HOST PROVIDES TOOLS, NOT TOOLBOXES (intend/85 law 24): r1 provides
+         'lab', r2 two tools of it, 'lab.far' and 'lab.execute'; no case
+         asks for more: the same cut as in 'cut'. 'four/TEST' needs no tool, its
+         'on_before_test' one of 'rig': its case goes to r3, which has it.
 local    'lab' on r1 and, behind it, on 'local': THIS HOST TAKES ITS SHARE
          (spec/63 E-132, D-88). The cut deals the eight cases of 'lab'
          among r1 and this host; this host is determined a second time,
@@ -69,7 +74,8 @@ equal    S-7, THE PROOF (spec/63 D-94): WITH AND WITHOUT A HOSTS FILE, EQUAL
          BOOKS. The whole project -- nine cases that are ok, one that is
          red, one whose tool nobody has -- is run twice: by this host
          alone, which has every tool; and over the hosts file, where r1 and
-         r2 provide 'lab', r3 'rig' and this host 'local'. Shown: each run's
+         r2 provide 'lab', r3 'rig' and this host the tool
+         'lost'. Shown: each run's
          exit, what it says of the tool that is not to be had, its book.
          Then the two books: the same cases, for each the same verdict,
          the same report, the same toolbox; WHAT DIFFERS IS THE HOST, and
@@ -102,7 +108,7 @@ LOCAL = '    local { provides: [ %s ] }\n'
 def hosts_text(far, lab, own=()):
     """RETURN: str, the hosts file of this page: r1, r2, r3 below 'far', then
     this host; 'lab' is of the names of those that provide the toolbox
-    'lab', in the order of the file; 'own' the toolboxes that this host
+    'lab', in the order of the file; 'own' the tools that this host
     provides beside."""
     provided_db = {name: ["lab"] for name in lab}
     provided_db.setdefault("r3", []).append("rig")
@@ -124,23 +130,34 @@ spread.loop_kind_stood()
 os.environ["PYTHONPATH"] = os.path.dirname(config.HWUT_DIRECTORY)
 
 
-def world(lab, broken=(), toolless=(), whole_f=False):
+def world(lab, broken=(), toolless=(), whole_f=False, single_f=False):
     """RETURN: (Wish, CTreePlan), the project of this page, entered,
     the toolbox 'lab' provided by the hosts 'lab': the wish of a run over its hosts
     file, and what that run determines. 'whole_f': THE WHOLE PROJECT -- the
-    case of the tool 'lost' too, this host providing its toolbox 'local',
+    case of the tool 'lost' too, which this host provides and lacks,
     and one case that is red ('one/TEST test-b.sh')."""
     tests = tuple(test for test in spread.TEST_TUPLE
                   if whole_f or test[3] != "lost")
     far   = tempfile.mkdtemp(prefix="hwut_loop_")
     LEFT_LIST.append(far)
-    hosts = hosts_text(far, lab, ("local",) if whole_f else ())
+    hosts = hosts_text(far, lab, ("lost",) if whole_f else ())
     #  A HOST OF 'broken' FAILS AT ITS BRING-UP: its 'setup' ends 1.
     for name in broken:
         hosts = hosts.replace('    %s { kind: "loop", ' % name,
                               '    %s { setup: "$( false )", kind: "loop", '
                               % name)
+    #  'single_f': r2 provides the tools of 'lab' one by one, and a handler
+    #  of 'four/TEST' takes one of 'rig'.
+    if single_f:
+        head, line, rest = hosts.partition("    r2 ")
+        hosts = head + line + rest.replace('"lab"',
+                                           '"lab.far", "lab.execute"', 1)
     root  = spread.framed_project(hosts, tests)
+    if single_f:
+        with open(os.path.join(root, "four", "TEST", "hwut.conf"),
+                  "w") as handle:
+            handle.write('hwut {\n    on_before_test: '
+                         '"%( rig.execute true )"\n}\n')
     if whole_f:
         with open(os.path.join(root, "one", "TEST", "GOOD",
                                "test-b.sh.txt"), "w") as handle:
@@ -166,10 +183,9 @@ def parts_shown(tree_plan):
         plan = plan_made_of(tree_plan.host_plan_of(name),
                             E_RunStrategy.LINEAR)
         print("--- the part of %s: %i case(s), a plan of %i node(s); it is "
-              "handed the toolboxes as: %s"
+              "told that it provides: %s"
               % (name, len(case_tuple), len(plan),
-                 ", ".join("%s on %s" % pair
-                           for pair in order["toolbox_host"].items())))
+                 ", ".join(order["provides"])))
         for test, choice in case_tuple:
             print("        %s%s" % (test, " %s" % choice if choice else ""))
 
@@ -193,6 +209,12 @@ def ran(near):
 
 def test_cut():
     near, tree_plan = world(("r1", "r2"))
+    parts_shown(tree_plan)
+    ran(near)
+
+
+def test_tools():
+    near, tree_plan = world(("r1", "r2"), single_f=True)
     parts_shown(tree_plan)
     ran(near)
 
@@ -258,7 +280,7 @@ def test_equal():
     for title, hosts_f in (("without a hosts file: this host has every tool",
                             False),
                            ("with the hosts file: r1, r2 provide 'lab', r3 "
-                            "'rig', this host 'local'", True)):
+                            "'rig', this host 'lost'", True)):
         print("=== %s" % title)
         near, _plan = world(("r1", "r2"), whole_f=True)
         if not hosts_f: near = dataclasses.replace(near, hosts=None)
@@ -285,7 +307,7 @@ HERE = os.getcwd()
 if __name__ == "__main__":
     before = os.getcwd()
     try:
-        {"cut": test_cut, "local": test_local, "fallback": test_fallback,
+        {"cut": test_cut, "tools": test_tools, "local": test_local, "fallback": test_fallback,
          "equal": test_equal}[sys.argv[1]]()
     finally:
         root = os.getcwd()

@@ -24,8 +24,8 @@ HELP = """hwut.tools.list -- the toolboxes, their tools, and who holds a tool
     hwut.tools.list             every toolbox, then every tool
     hwut.tools.list <tool>...   those tools alone
     hwut.tools.list <hosts file> ...
-                                the same, and the host that each toolbox is
-                                on, as 'hwut.run <hosts file>' takes them
+                                the same, and the hosts that provide each
+                                toolbox, as 'hwut.run <hosts file>' takes them
 
     'HWUT_ROOT/toolbox.conf' says what there is. A TOOL is named by its path,
     'make', 'dev.gcc': what it is, how one sees it ('probe') and how it is
@@ -41,14 +41,9 @@ HELP = """hwut.tools.list -- the toolboxes, their tools, and who holds a tool
 
 
 def promise_list(defined, name):
-    """RETURN: list of (str, str), the toolbox that promises the tool 'name'
-    and its source there -- HERE, or the tool that holds it --, in the order
-    of the definitions 'defined'."""
-    found = []
-    for box, spec in defined:
-        for source, tool_tuple in spec["source_tuple"]:
-            if name in tool_tuple: found.append((box, source))
-    return found
+    """RETURN: list of str, the toolbox that the tool 'name' is in; empty,
+    where 'defined', the definitions, have none."""
+    return [box for box, spec in defined if name in spec["tools"]]
 
 
 def _tool_at(tool_db, name, source):
@@ -78,18 +73,33 @@ def name_tuple_of(tool_db):
 
 def _box_line_list(defined, tool_db):
     """RETURN: list of str, the toolboxes and what each names."""
-    line_list = ["TOOLBOXES, in the order they are asked"]
+    line_list = ["TOOLBOXES"]
     for box, spec in defined:
-        line_list.append("    %s" % box if spec["host"] == HERE
-                         else "    %s, on host '%s'" % (box, spec["host"]))
-        for source, tool_tuple in spec["source_tuple"]:
-            head = "here" if source == HERE else "in %s" % source
+        #  THE TOOLS OF ONE BOX BY WHO PROVIDES THEM: most are one group.
+        group_db = {}
+        for tool in spec["tools"]:
+            group_db.setdefault(spec["host_db"][tool], []).append(tool)
+        whole_f = len(group_db) == 1
+        line_list.append("    %s%s" % (box, _host_text(next(iter(group_db)))
+                                            if whole_f else ""))
+        for name_tuple, tool_list in group_db.items():
+            head = ("here" if box == HERE else "in %s" % box) \
+                   + ("" if whole_f else _host_text(name_tuple))
             line_list += textwrap.wrap("%s: %s" % (head,
-                                                   ", ".join(tool_tuple)),
+                                                   ", ".join(tool_list)),
                                        78, initial_indent=" " * 8,
                                        subsequent_indent=" " * 12)
-        if not spec.get("tools"): line_list.append("        nothing")
+        if not spec["tools"]: line_list.append("        nothing")
     return line_list
+
+
+def _host_text(name_tuple):
+    """RETURN: str, ", on host 'r1', 'r2'", the hosts 'name_tuple' behind what
+    they provide; '', where it is this host alone."""
+    if name_tuple == (HERE,): return ""
+    return ", on no host" if not name_tuple \
+           else ", on host %s" % ", ".join("'%s'" % name
+                                           for name in name_tuple)
 
 
 def _tool_line_list(defined, tool_db, name):
@@ -109,12 +119,12 @@ def _tool_line_list(defined, tool_db, name):
                                   for held in tool_db[name].held_tuple), 78,
             initial_indent=" " * 19, subsequent_indent=" " * 23)
         return line_list
-    for box, source in found:
-        tool = _tool_at(tool_db, name, source)
+    for box in found:
+        tool = _tool_at(tool_db, name, box)
         call = "" if tool is None or tool.call is None \
                else ": %s" % tool.call.raw
         line_list.append("%19s%s (%s)%s" % (
-            "", box, "here" if source == HERE else "in %s" % source, call))
+            "", box, "here" if box == HERE else "in %s" % box, call))
     if not found: line_list.append("%19sno toolbox promises it" % "")
     return line_list
 

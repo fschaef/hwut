@@ -7,7 +7,7 @@ $ hwut.run hosts.conf   [exit 0]
     b's OUT there:   True
     sent: sent .hwut/daemon/<v>/hwut-daemon
     told: platform.launch
-    told: plan.run  plan=[CHECK None, PHONY None, SETUP None, LAUNCH None, SHUTDOWN None, TEST test-b.sh]  run={jobs: 2}  directory=work  toolbox_host={'local': 'local', 'lab': 'pc-lab3'}  local_absent=[]
+    told: plan.run  plan=[CHECK None, PHONY None, SETUP None, LAUNCH None, SHUTDOWN None, TEST test-b.sh]  run={jobs: 2}  directory=work  provides=['lab.far', 'lab.both', 'lab.execute']
     told: platform.shutdown
     ssh was given:   ci@pc-lab3
 SUCCESS: a host's part runs there and is booked here.

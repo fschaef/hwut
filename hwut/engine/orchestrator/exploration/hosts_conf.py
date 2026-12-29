@@ -6,7 +6,9 @@ PURPOSE: THE HOSTS FILE (intend/63 H-3, H-11 to H-13; spec/63 section 14):
          project: 'hwut.run <file>' names it; any name, any directory.
          'hosts { }' IS ALL THAT IT HOLDS (intend/85, laws 23 to 26).
 
-    hosts     { <name> { provides [ "<toolbox>", ... ]   what stands on it
+    hosts     { <name> { provides [ "<path>", ... ]      what stands on it:
+                                       'make', 'dev.gcc', a tool; 'dev', every
+                                       tool in the namespace
                          kind  "ssh"   how the host is reached; none stated:
                                        by ssh. The kinds are those of
                                        'engine/platforms' ('link.py')
@@ -26,14 +28,14 @@ PURPOSE: THE HOSTS FILE (intend/63 H-3, H-11 to H-13; spec/63 section 14):
                          takes its own keys, 'kind' and 'provides', no
                          other: nothing of it is started from here.
 
-WHO PROVIDES A TOOLBOX: the hosts that say so, IN THE ORDER OF THE FILE -- that
-is the order of preference. They have a wire, or they answer by a report: the
-hosts of one toolbox are of one sort.
+WHO PROVIDES A TOOL: the hosts that say so, IN THE ORDER OF THE FILE -- that is
+the order of preference. They have a wire, or they answer by a report: the
+hosts of one tool are of one sort.
 
 THE NAME OF A HOST is what ssh is given. 'local' is this host: it states
-'provides' and nothing else. WHAT NO HOST PROVIDES, NO HOST HAS: a toolbox that
-no entry names is not on 'local' either. A case that needs no tool runs on
-'local', unless another host provides the toolbox 'local'.
+'provides' and nothing else, and is no name in a 'provides': its tools are named
+there. WHAT NO HOST PROVIDES, NO HOST HAS: a tool that no entry names is not on
+'local' either. A case that needs no tool runs on 'local'.
 
 VARIABLES of a script: '%{root}', '%{run}', '%{revision}', and
 '%{script.<file>}' -- a file beside the hosts file: hwut sends it, and puts in
@@ -44,7 +46,7 @@ where it stands there.
 ______________________________________________________________________________
 """
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ....auxiliary               import command
 from ....auxiliary.hwucon_facade import (ListNode, ObjectNode, read_file,
@@ -89,7 +91,7 @@ class CHost:
     root:      str | None = None
     jobs:      int | None = None
     script_db: tuple      = ()        # of (step, tuple of CText)
-    provides:  tuple      = ()        # of str: the toolboxes that it says
+    provides:  tuple      = ()        # of str: the tools, each by its path
 
     def script_tuple(self, step):
         """RETURN: tuple of CText, the lines of the step 'step', in order;
@@ -110,9 +112,9 @@ class CHosts:
     """A hosts file, read."""
     file:          str
     host_tuple:    tuple = ()         # of CHost
-    #  WHO PROVIDES WHAT, turned round: per toolbox that a host provides the
-    #  names of those hosts, 'local' among them, in the order of the file.
-    toolbox_tuple: tuple = ()         # of (toolbox, tuple of host names)
+    #  WHO PROVIDES WHAT: per host that provides anything, 'local' among them,
+    #  its tools, each by its path; in the order of the file.
+    provide_tuple: tuple = ()         # of (host, tuple of tools)
     reports:       str | None = None  # where the hosts that answer by a
                                       # report left theirs, for the run that
                                       # reads them ('--reports'); None: this
@@ -122,19 +124,19 @@ class CHosts:
     #  toolboxes of its share and its cases -- (test below the root of the
     #  run, choice). None: this run makes the cut ('plan/share.py').
     cut:           tuple | None = None
-    #  WHAT THE HOST 'local' LACKS, as it said when it handed another host
-    #  its part ('handed'): that host chooses the toolbox of a case as it was
-    #  chosen there. Empty in a hosts file that was read.
-    local_absent:  tuple = ()
-
     def host(self, name):
         """RETURN: CHost, the one of that name; None, else."""
         return next((h for h in self.host_tuple if h.name == name), None)
 
-    def host_of(self, toolbox):
-        """RETURN: str, the name of the host that the toolbox 'toolbox' is on:
-        the first that provides it; None, where no host does."""
-        return dict(self.toolbox_tuple).get(toolbox, (None,))[0]
+    def provider_tuple(self, tool):
+        """RETURN: tuple of str, the names of the hosts that provide the tool
+        'tool', in the order of the file; empty, where none does."""
+        return tuple(name for name, tool_tuple in self.provide_tuple
+                     if tool in tool_tuple)
+
+    def tools_of(self, name):
+        """RETURN: tuple of str, the tools that the host 'name' provides."""
+        return dict(self.provide_tuple).get(name, ())
 
     def reported_tuple(self):
         """RETURN: tuple of str, the hosts that answer by a report, in the
@@ -148,32 +150,20 @@ class CHosts:
         host = self.host(name)
         return host is None or live_f(host.kind)
 
-    def host_db_for(self, name, box_iterable):
-        """RETURN: dict, per toolbox of 'box_iterable' the host that it is
-        on AS THE HOST 'name' IS HANDED THE HOSTS WITH ITS PART (spec/63
-        S-5d): a toolbox whose list names 'name' is on it; every other on
-        the first that provides it; one that nobody provides is not on
-        'name': it stands as on 'local', which lacks it."""
-        list_db = dict(self.toolbox_tuple)
-        return {box: LOCAL if box not in list_db
-                     else name if name in list_db[box] else list_db[box][0]
-                for box in box_iterable}
+    def with_local_first(self):
+        """RETURN: CHosts, the same with 'local' before every other host that
+        provides what it does: as 'local' places the cases of its share."""
+        return replace(self, provide_tuple=tuple(sorted(
+            self.provide_tuple, key=lambda pair: pair[0] != LOCAL)))
 
 
-def handed(toolbox_host_db, local_absent=()):
+def handed(name, tool_iterable):
     """
-    RETURN: CHosts, the hosts as another host is HANDED them with its part
-            (spec/50 s.9): 'toolbox_host_db' says which toolbox is on which
-            host, 'local_absent' the tools that the host 'local' lacks. No
-            file stands behind it.
+    RETURN: CHosts, the hosts as the host 'name' is HANDED them with its part
+            (spec/50 s.9): it provides the tools 'tool_iterable', and every
+            other tool is somewhere else. No file stands behind it.
     """
-    return CHosts("(handed)",
-                  tuple(CHost(name)
-                        for name in dict.fromkeys(toolbox_host_db.values())
-                        if name != LOCAL),
-                  tuple((box, (host,))
-                        for box, host in toolbox_host_db.items()),
-                  local_absent=tuple(local_absent))
+    return CHosts("(handed)", (CHost(name),), ((name, tuple(tool_iterable)),))
 
 
 class HostsRefused(Exception):
@@ -199,10 +189,10 @@ def told_f(path):
                for key in TOP_TUPLE + (SECTION_BEFORE,))
 
 
-def hosts_of(path, defined_name_tuple):
+def hosts_of(path, tree):
     """
-    RETURN: CHosts, the file 'path', read for a project whose toolboxes are
-            'defined_name_tuple'.
+    RETURN: CHosts, the file 'path', read for a project whose toolbox is the
+            CToolTree 'tree'.
     Raises HostsRefused with every fault of it.
     """
     try:
@@ -210,7 +200,7 @@ def hosts_of(path, defined_name_tuple):
     except (OSError, UnicodeDecodeError) as error:
         raise HostsRefused("the hosts file '%s' cannot be read: %s"
                            % (shown_path(path), error)) from None
-    hosts, fault_list = read_hosts(text, path, defined_name_tuple,
+    hosts, fault_list = read_hosts(text, path, tree,
                                    **command.system_reading())
     if fault_list:
         raise HostsRefused(("\n" + " " * 9).join(
@@ -218,14 +208,14 @@ def hosts_of(path, defined_name_tuple):
     return hosts
 
 
-def read_hosts(text, file, defined_name_tuple, **reading):
+def read_hosts(text, file, tree, **reading):
     """
     RETURN: [0] CHosts, what 'text' states and reads without fault
             [1] list[Fault], every fault; 'file' the name they carry, and
                 whose directory holds the scripts to be sent.
     """
     document, parse_fault_list = read_text(text, file, **reading)
-    reader = _HostsReader(file, defined_name_tuple)
+    reader = _HostsReader(file, tree)
     for fault in parse_fault_list:
         reader.fault(E_FaultKind[fault.kind.name], fault.position,
                      fault.message)
@@ -237,7 +227,7 @@ class _Found:
     """What stands under 'hosts', as it is read."""
     host_list:    list = field(default_factory=list)
     #  WHAT EACH HOST PROVIDES, 'local' too, in the order of the file: of
-    #  (host, tuple of toolboxes, where its 'provides' stands).
+    #  (host, tuple of tools, where its 'provides' stands).
     provide_list: list = field(default_factory=list)
 
 
@@ -245,9 +235,9 @@ class _HostsReader(Reader):
     """Turns the tree of a hosts file into a CHosts."""
     NAME_DB = variables.HOST_NAME_DB
 
-    def __init__(self, file, defined_name_tuple):
+    def __init__(self, file, tree):
         Reader.__init__(self, file)
-        self.defined = tuple(defined_name_tuple)
+        self.tree = tree
 
     def hosts(self, document):
         """RETURN: CHosts, what stands in 'document'."""
@@ -268,25 +258,31 @@ class _HostsReader(Reader):
             else:
                 for each in entry.node.entry_list: self._host(each, found)
         hosts = CHosts(self.file, tuple(found.host_list),
-                       _turned(found.provide_list))
+                       tuple((name, tool_tuple) for name, tool_tuple, _
+                             in found.provide_list))
         self._sorts_checked(hosts, found)
         return hosts
 
     def _sorts_checked(self, hosts, found):
-        """RETURN: None. A toolbox of 'hosts' (a CHosts) that a host with a
-        wire provides beside one that answers by a report is a fault, said
-        where the second of the two says 'provides'."""
+        """RETURN: None. A tool of 'hosts' (a CHosts) that a host with a wire
+        provides beside one that answers by a report is a fault, said where
+        the second of the two says 'provides'; once per two hosts."""
         position_db = {name: position
                        for name, _, position in found.provide_list}
-        for box, name_tuple in hosts.toolbox_tuple:
+        said_set    = set()
+        for tool in dict.fromkeys(tool for _, tool_tuple in hosts.provide_tuple
+                                  for tool in tool_tuple):
+            name_tuple = hosts.provider_tuple(tool)
             wired  = [name for name in name_tuple if hosts.live_f(name)]
             silent = [name for name in name_tuple if not hosts.live_f(name)]
-            if not wired or not silent: continue
+            if not wired or not silent \
+               or (silent[0], wired[0]) in said_set: continue
+            said_set.add((silent[0], wired[0]))
             later = max(wired[0], silent[0], key=name_tuple.index)
             self.fault(E_FaultKind.VOCABULARY, position_db[later],
-                       "toolbox '%s': '%s' answers by a report, '%s' is "
-                       "reached from here; the hosts of a toolbox are of one "
-                       "sort" % (box, silent[0], wired[0]))
+                       "tool '%s': '%s' answers by a report, '%s' is "
+                       "reached from here; the hosts of a tool are of one "
+                       "sort" % (tool, silent[0], wired[0]))
 
     def _host(self, entry, found):
         """RETURN: None. The host of 'entry' is among 'found'."""
@@ -376,40 +372,45 @@ class _HostsReader(Reader):
                        "hosts file" % (said, entry.key, file))
 
     def _provides(self, entry, said):
-        """RETURN: tuple of str, the toolboxes that the host provides: one
-        name or a list of them, each once; a fault for what is no name, and
-        for a name that is no toolbox of the project."""
+        """RETURN: tuple of str, the tools that the host provides, each once:
+        those that its paths name, one path or a list of them; a fault for
+        what is no path."""
         node_list = entry.node.item_list if isinstance(entry.node, ListNode) \
                     else [entry.node]
         path_list = [getattr(node, "value", None) for node in node_list]
         if not all(isinstance(path, str) for path in path_list):
             self.fault(E_FaultKind.TYPE, entry.key_position,
-                       "%s: 'provides' is a list of the names of toolboxes"
-                       % said)
+                       "%s: 'provides' is a list of paths in '%s'"
+                       % (said, TOOLBOX_CONF_NAME))
             return ()
-        box_list = [self._box_at(path, entry, said) for path in path_list]
-        return tuple(dict.fromkeys(box for box in box_list if box is not None))
+        return tuple(dict.fromkeys(tool for path in path_list
+                                   for tool in self._tools_at(path, entry,
+                                                              said)))
 
-    def _box_at(self, path, entry, said):
-        """RETURN: str, the toolbox that the path 'path' of a 'provides'
-        names; None, a fault, where it names none. A PATH IS ONE NAME today:
-        that of a toolbox of the project, or 'local'."""
-        if path in self.defined or path == LOCAL: return path
-        return self.fault(
-            E_FaultKind.VOCABULARY, entry.key_position,
-            "%s provides '%s'; no toolbox of that name is defined => one of "
-            "'%s': %s" % (said, path, TOOLBOX_CONF_NAME,
-                          ", ".join(self.defined) or "none is defined"))
+    def _tools_at(self, path, entry, said):
+        """RETURN: tuple of str, the tools that the path 'path' of a
+        'provides' names: that tool, or every tool in that namespace, any
+        depth; empty, a fault, where it names neither."""
+        if self.tree.tool(path) is not None: return (path,)
+        if path and path in self.tree.namespace_db:
+            return self.tree.below(path)
+        self.fault(E_FaultKind.VOCABULARY, entry.key_position,
+                   "%s provides '%s'; %s"
+                   % (said, path, self._local_text() if path == LOCAL
+                                  else self.tree.fault_text(path)))
+        return ()
 
-
-def _turned(provide_list):
-    """RETURN: tuple of (str, tuple of str), per toolbox the hosts that
-    provide it, both in the order of the file; 'provide_list' is of (host,
-    toolboxes, position)."""
-    list_db = {}
-    for host, box_tuple, _ in provide_list:
-        for box in box_tuple: list_db.setdefault(box, []).append(host)
-    return tuple((box, tuple(name_list)) for box, name_list in list_db.items())
+    def _local_text(self):
+        """RETURN: str, why 'local' is no path, and what to write: its tools
+        are those of the outer toolbox, each by its name."""
+        tool_tuple = tuple(path for path, tool in self.tree.items()
+                           if not tool.namespace_f)
+        return "'local' is a host, no path in '%s' => %s" % (
+                   TOOLBOX_CONF_NAME,
+                   "provides: [ %s ]" % ", ".join('"%s"' % tool
+                                                  for tool in tool_tuple)
+                   if tool_tuple else "nothing: a test that needs no tool "
+                                      "runs on 'local'")
 
 
 def _before_text(node):
@@ -429,7 +430,7 @@ def _before_text(node):
                  for name, box_list in list_db.items()]
     return "'toolboxes' is no section of a hosts file: a host says what it " \
            "provides => hosts { %s }" \
-           % ("; ".join(line_list) or '<host> { provides: [ "<toolbox>" ] }')
+           % ("; ".join(line_list) or '<host> { provides: [ "<path>" ] }')
 
 
 _HOST_READER_DB = dict({key: _HostsReader._script for key in SCRIPT_KEY_TUPLE},

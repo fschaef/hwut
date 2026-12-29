@@ -18,17 +18,17 @@ PURPOSE: 'exploration/hosts_conf.py' (spec/63 section 14, D-25 to D-31).
 CHOICES: reads, faults, report, told;
 
 reads     every key of a host, its 'kind' too; one that states none; a step of one call and of
-          a list; a file to be sent; what a host 'provides'; the host of a
-          toolbox: the first in the file that provides it -- 'local' has its
-          place in that order --, nobody where no host does (intend/85, law
-          26); the toolbox 'local' on another host.
+          a list; a file to be sent; what a host 'provides': a path is a
+          tool, or a namespace and every tool in it, any depth (intend/85, law
+          24); the hosts of a tool, in the order of the file -- 'local' has its
+          place in it --, nobody where no host does (law 26).
 faults    everything that is refused, each with its place.
 report    THE KIND 'github.action', A HOST THAT ANSWERS BY A REPORT (spec/63
           section 15, D-41, D-55): its key 'runner'; which hosts of a file
           answer so; they are used all, no host of them "not used yet".
           Refused: a key of a host that is started from here ('root',
-          'jobs', a step); 'runner' on a host with a wire; a toolbox that
-          hosts of both sorts provide, 'local' among them.
+          'jobs', a step); 'runner' on a host with a wire; a tool that hosts
+          of both sorts provide, 'local' among them; said once per two hosts.
 told      which word of a command line is a hosts file: by what it holds, or
           by '.conf' where it does not read; a 'hwut.conf', a test, a
           directory are none.
@@ -42,6 +42,8 @@ import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree                # noqa E402
 from hwut.engine.orchestrator.exploration.hosts_conf import (     # noqa E402
                                                      read_hosts, told_f)
+from hwut.engine.orchestrator.exploration.toolbox_conf import (   # noqa E402
+                                                     read_toolbox)
 
 _TEXT = '''
 hosts {
@@ -59,7 +61,22 @@ hosts {
         teardown: "$( sh %{script.up.sh} down )"
     }
     local   { provides: "linux" }
-    pc-lab1 { provides: [ "linux", "lab", "local", "linux" ] }
+    pc-lab1 { provides: [ "make", "lab.cc", "linux", "make" ] }
+}
+'''
+#  THE TOOLBOX OF THE PROJECT: two tools of this machine, a grouping, a place
+#  with a tool, and one with a place in it.
+_TOOLBOX = '''toolbox {
+    make  { doc: "d", probe: "make", call: "make" }
+    vterm { doc: "d", probe: "library:vterm" }
+    text  { doc: "d", toolbox { awk { probe: "awk", call: "awk" } } }
+    linux { doc: "d", toolbox {
+        execute { probe: "p", call: "in-linux" }
+        gcc     { probe: "p", call: "in-linux gcc" }
+        old     { toolbox { execute { probe: "p", call: "in-old" } } } } }
+    lab   { doc: "d", toolbox {
+        execute { probe: "p", call: "in-lab" }
+        cc      { probe: "p", call: "in-lab cc" } } }
 }
 '''
 
@@ -88,7 +105,12 @@ _FAULT_TUPLE = (
     ("a file that is not there", 'hosts { a { setup: "$( sh %{script.x.sh} )" } }'),
     ("a file elsewhere",
      'hosts { a { setup: "$( sh %{script.../up.sh} )" } }'),
-    ("a toolbox nobody defines", 'hosts { a { provides: [ "labb" ] } }'),
+    ("a path nobody defines",   'hosts { a { provides: [ "labb" ] } }'),
+    ("a tool that its namespace has not",
+     'hosts { a { provides: [ "lab.gcc" ] } }'),
+    ("a tool without its namespace",
+     'hosts { a { provides: [ "gcc" ] } }'),
+    ("'local' is a host",       'hosts { local { provides: [ "local" ] } }'),
     ("no list of names",        'hosts { a { provides: [ 1 ] } }'),
     ("no name at all",          'hosts { a { provides { lab: "x" } } }'),
 )
@@ -96,13 +118,15 @@ _FAULT_TUPLE = (
 
 def _read(text):
     """RETURN: (CHosts, list of Fault), 'text' read as the file 'hosts.conf'
-    of a directory that holds 'up.sh', for the toolboxes 'linux', 'lab'."""
+    of a directory that holds 'up.sh', for the toolbox '_TOOLBOX'."""
     directory = tempfile.mkdtemp(prefix="hwut_hosts_conf_")
     here      = os.getcwd()
     os.chdir(directory)
     try:
         open("up.sh", "w").close()
-        return read_hosts(text, "hosts.conf", ("linux", "lab"))
+        tree, fault_list = read_toolbox(_TOOLBOX, "toolbox.conf")
+        assert not fault_list, fault_list
+        return read_hosts(text, "hosts.conf", tree)
     finally:
         os.chdir(here)
         remove_tree(directory)
@@ -118,12 +142,12 @@ def reads():
         for step, line_tuple in host.script_db:
             for line in line_tuple: print("    %-9s %s" % (step, line.raw))
         print("    sent:     %s" % (", ".join(host.sent_file_tuple()) or "-"))
-    for host in hosts.host_tuple:
-        print("%s provides %s" % (host.name, ", ".join(host.provides)))
-    for name, name_tuple in hosts.toolbox_tuple:
-        print("toolbox %-7s provided by %s" % (name, ", ".join(name_tuple)))
-    for name in ("linux", "lab", "local", "other"):
-        print("toolbox %-7s on %s" % (name, hosts.host_of(name) or "nobody"))
+    for name, tool_tuple in hosts.provide_tuple:
+        print("%s provides %s" % (name, ", ".join(tool_tuple)))
+    for tool in ("linux.gcc", "linux.old.execute", "lab.cc", "lab.execute",
+                 "make", "vterm", "other"):
+        print("%-17s provided by %s"
+              % (tool, ", ".join(hosts.provider_tuple(tool)) or "nobody"))
     print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))
 
 
@@ -142,7 +166,7 @@ _REPORT_FAULT_TUPLE = (
     ("'runner' on a host with a wire", 'hosts { pc { runner: "x" } }'),
     ("a runner that is no text",
      'hosts { r1 { kind: "github.action", runner: 24 } }'),
-    ("a toolbox of both sorts",
+    ("a tool of both sorts",
      'hosts { r1 { kind: "github.action", provides: [ "lab" ] }, '
      'pc { provides: [ "lab" ] } }'),
     ("this host beside hosts that answer by a report",

@@ -1,7 +1,7 @@
 $ hwut.run hosts.conf hosts-2.conf   [exit 2]
     REFUSED: two hosts files, 'hosts.conf' and 'hosts-2.conf' => one
 $ hwut.run hosts-3.conf   [exit 2]
-    REFUSED: hosts-3.conf:1:33: VOCABULARY: host 'pc-lab3' provides 'rig'; no toolbox of that name is defined => one of 'HWUT_ROOT/toolbox.conf': local, lab
+    REFUSED: hosts-3.conf:1:33: VOCABULARY: host 'pc-lab3' provides 'rig'; no 'rig' in the outer toolbox => one of: here, wide, lab
              hosts-3.conf:2:1: VOCABULARY: host 'pc-lab3': 'password' is no key => provides, kind, user, port, key, root, jobs, setup, launch, shutdown, teardown
 $ hwut.run hosts-4.conf   [exit 2]
     REFUSED: hosts-4.conf:2:1: SYNTAX: unterminated object: '}' missing
@@ -14,7 +14,7 @@ $ hwut.run hosts.conf   [exit 0]
     END   test-b.sh .................................................... [OK]
     RESULTS: 2 ok, 0 fail, <t>
 $ hwut.run    [exit 2]
-    REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'lab': a host stands in the hosts file now => hosts { pc-lab3 { user: "ci", root: "work", provides: [ "<toolbox>" ] } }; hwut.run <file>
+    REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:2:18: VOCABULARY: platform 'lab': a host stands in the hosts file now => hosts { pc-lab3 { user: "ci", root: "work", provides: [ "<path>" ] } }; hwut.run <file>
              => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
 SUCCESS: a host's part runs there and is booked here.
 <hwut-end>

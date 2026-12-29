@@ -17,5 +17,5 @@ $ hwut.run ci.conf   [exit 2]
     booked  nothing
 of a run '--fail --glob test-c* --toolbox lab --ignore=memory_mb --jobs=2 --lenient=build --abort-on-first-fail --variant=OPT.O3' a host is told beside its plan:
     abort_on_first_fail: true, ignored_caps: ["memory_mb"], lenient: ["build"], toolboxes: ["lab"], variant: "OPT.O3"
-    read back there: the same of the run: True; nothing selected: True; its jobs its own: True; where the toolboxes are and what 'local' lacks: (('lab', ('r1',)),), ('lost',)
+    read back there: the same of the run: True; nothing selected: True; its jobs its own: True; who provides what: (('r1', ('lab.far', 'lab.execute')),)
 <hwut-end>

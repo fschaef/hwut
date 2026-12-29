@@ -18,7 +18,7 @@ from ....engine.orchestrator.exploration.task_list import SelectionError
 from ....engine.orchestrator.exploration.tools_conf import tool_db_of
 from ....engine.orchestrator.plan.need import (line_text_of, named_path_tuple,
                                                path_tuple_of)
-from ....engine.orchestrator.plan.toolbox import box_of, defined_of
+from ....engine.orchestrator.plan.toolbox import box_tuple_of, defined_of
 from ....engine.orchestrator.plan.wish import parse_wish
 
 USAGE = "usage: hwut.tools.dependencies [<tool>...] [--runs] [--help]"
@@ -137,7 +137,7 @@ def _write_rest(need_list, known_tuple, defined, write):
         if need.run is not None and need.run not in lost:
             run_db.setdefault(need.run, []).append(need.tool)
     apart = {run: tool_list for run, tool_list in run_db.items()
-             if box_of(tool_list, defined, ()) is None}
+             if len(box_tuple_of(tool_list, defined)) > 1}
     write("NO PLACE: %s" % ("none" if not lost and not apart
                             else "%i run(s)" % (len(lost) + len(apart))))
     for run, tool in lost.items():

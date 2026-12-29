@@ -32,7 +32,6 @@ from ...                import platforms
 from ...platforms.report import task_of
 from ...protocol.failure_class import E_FailureClass, class_of
 from ....auxiliary      import revision
-from ..plan.bubble      import lacking_tuple_of
 from ..plan.wish        import LOCAL_PLATFORM
 
 #  WHAT THE RUN OF ANOTHER HOST SENDS ON INTO THIS ONE'S STREAM: the cases
@@ -44,17 +43,12 @@ HOST_FORWARD_KIND_SET = frozenset(("run-begun", "run-ended", "file-ended",
 CASE_KIND_SET         = frozenset(("run-begun", "run-ended", "file-ended"))
 
 
-def handed_db_of(places, hosts, name):
+def handed_db_of(hosts, name):
     """RETURN: dict, what the host 'name' of the CHosts 'hosts' must know to
-    place the cases of its plan as they were placed here ('places', a
-    CCasePlaces): 'toolbox_host', which toolbox is on which host as it is
-    handed them; 'local_absent', the tools that this host promises and
-    lacks. A WIRE BRINGS IT, AND THE FILE OF A SHARE HOLDS IT: one maker."""
-    box_tuple = tuple(dict.fromkeys([box for box, _ in places.defined]
-                                    + [LOCAL_PLATFORM]))
-    return {"toolbox_host": hosts.host_db_for(name, box_tuple),
-            "local_absent": list(lacking_tuple_of(
-                                     places.decision_db.values()))}
+    place the cases of its plan as they were placed here: 'provides', the
+    tools that the hosts file says it has. A WIRE BRINGS IT, AND THE FILE OF A
+    SHARE HOLDS IT: one maker."""
+    return {"provides": list(hosts.tools_of(name))}
 
 
 def host_part_tuple(places, wish, share_tuple):
@@ -64,9 +58,8 @@ def host_part_tuple(places, wish, share_tuple):
             name; the host, UNPREPARED; its cases, (test, choice) -- ITS
             SHARE OF THE CUT 'share_tuple' ('plan/share.py'), with a wire or
             without (spec/63 S-5d) --; what its daemon must know to place
-            the cases of its plan as they were placed here: which toolbox
-            is on which host, as that host is handed them, and what 'local'
-            lacks.
+            the cases of its plan as they were placed here: the tools
+            that it provides.
     """
     hosts = wish.hosts
     if hosts is None or not (places.host_part_db or hosts.reports): return ()
@@ -78,7 +71,7 @@ def host_part_tuple(places, wish, share_tuple):
     def part_of(name, host):
         """RETURN: tuple, the part of the host 'name', reached as 'host'."""
         return (name, host, share_db.get(name, ()),
-                handed_db_of(places, hosts, name))
+                handed_db_of(hosts, name))
 
     wired = tuple(
         part_of(name, platforms.Host(hosts.host(name), places.outermost,

@@ -70,7 +70,7 @@ class CPlayPlaces:
         case_list = list(case_iterable)
         of_case   = self._places.of_directory(self.directory, self.app_set)
         self._handler_place_of = self._places.of_handlers(
-                                 self.directory, self.app_set, case_list)
+                                 self.directory, self.app_set)
         place_list = [of_case(test, choice) for test, choice in case_list] \
                      + [self.place(test, None) for test, _ in case_list
                         if self._built_f(test)] \

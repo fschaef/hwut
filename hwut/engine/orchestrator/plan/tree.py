@@ -131,12 +131,12 @@ class CTreePlan:
     #  its entry, the test applications bound to it) -- outside this
     #  plan, run by each host's daemon, booked here.
     host_part_tuple: tuple = ()
-    #  THE SAME CASES, CUT AMONG ALL THE HOSTS OF THEIR TOOLBOXES ('share.py',
-    #  spec/63 D-43): a CShare per host -- what 'hwut.plan --shares' writes,
+    #  THE SAME CASES, CUT AMONG ALL THE HOSTS THAT MAY TAKE THEM
+    #  ('share.py', spec/63 D-43): a CShare per host -- what 'hwut.plan --shares' writes,
     #  and the cases of every part of 'host_part_tuple' (S-5d).
     share_tuple:     tuple = ()
     #  WHAT A CUT IS MADE FROM, kept for the FALLBACK (spec/63 S-6): case ->
-    #  its toolboxes, directory -> its 'dependency', and the hosts file of
+    #  CNeed, directory -> its 'dependency', and the hosts file of
     #  the run (a CHosts; None: none); and 'part_of(name, case_tuple)' ->
     #  the part of a host for cases that it takes over.
     cut_tuple:       tuple = ({}, {}, None)

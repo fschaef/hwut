@@ -4,6 +4,7 @@
 #     title: "The faces 'hwut.tools.*': what there is, who needs it, what answers"
 #     choices {
 #         list      { requirements: ["services.lib.tools.list"] }
+#         hosts     { requirements: ["services.lib.tools.list"] }
 #         needs     { requirements: ["services.lib.tools.dependencies"] }
 #         runs      { requirements: ["services.lib.tools.dependencies"] }
 #         probe     { requirements: ["services.lib.tools.probe"] }
@@ -29,6 +30,9 @@ CHOICES:
 list      the toolboxes, then every tool: what it is, who promises it, its
           call at each place; one tool alone. Nothing is started: 'up.txt',
           which the launch of 'cave' writes, does not stand after it.
+hosts     'hwut.tools.list hosts.conf': the hosts that provide each toolbox; its
+          tools by host where the hosts have not the same (intend/85 law 24);
+          a tool that no host provides.
 needs     per tool the runs that need it and who states the need; whom nobody
           needs; the run without a place; the same below a/ for one tool.
 runs      '--runs': per test run its tools, each with who states it.
@@ -132,6 +136,15 @@ def page_list(root):
     face(root, "list", "awk")
 
 
+def page_hosts(root):
+    """RETURN: None. See the head of this file."""
+    with open(os.path.join(root, "hosts.conf"), "w") as fh:
+        fh.write('hosts {\n    local { provides: [ "awk" ] }\n'
+                 '    r1 { provides: [ "cave" ] }\n'
+                 '    r2 { provides: [ "cave.awk", "cave.saw" ] }\n}\n')
+    face(root, "list", "hosts.conf")
+
+
 def page_needs(root):
     """RETURN: None. See the head of this file."""
     face(root, "dependencies")
@@ -229,7 +242,8 @@ if __name__ == "__main__":
     try:
         {"list": page_list, "needs": page_needs, "runs": page_runs,
          "probe": page_probe, "silent": page_silent,
-         "refused": page_refused, "tree": page_tree}[sys.argv[1]](the_root)
+         "refused": page_refused, "hosts": page_hosts,
+         "tree": page_tree}[sys.argv[1]](the_root)
     finally:
         remove_tree(the_root)
     print("<hwut-end>")

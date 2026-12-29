@@ -13,7 +13,7 @@
     hosts.conf:1:25: VOCABULARY: 'toolboxes' is no section of a hosts file: a host says what it provides => hosts { a { provides: [ "lab", "linux" ] }; b { provides: [ "lab" ] } }
 ## the section of before, nothing in it
     | toolboxes { }
-    hosts.conf:1:1: VOCABULARY: 'toolboxes' is no section of a hosts file: a host says what it provides => hosts { <host> { provides: [ "<toolbox>" ] } }
+    hosts.conf:1:1: VOCABULARY: 'toolboxes' is no section of a hosts file: a host says what it provides => hosts { <host> { provides: [ "<path>" ] } }
 ## a name that ssh reads as an option
     | hosts { "-oX" { } }
     hosts.conf:1:9: VOCABULARY: host '-oX': ssh takes no such name
@@ -62,13 +62,22 @@
 ## a file elsewhere
     | hosts { a { setup: "$( sh %{script.../up.sh} )" } }
     hosts.conf:1:13: VOCABULARY: host 'a': 'setup' sends '../up.sh'; no such file stands beside the hosts file
-## a toolbox nobody defines
+## a path nobody defines
     | hosts { a { provides: [ "labb" ] } }
-    hosts.conf:1:13: VOCABULARY: host 'a' provides 'labb'; no toolbox of that name is defined => one of 'HWUT_ROOT/toolbox.conf': linux, lab
+    hosts.conf:1:13: VOCABULARY: host 'a' provides 'labb'; no 'labb' in the outer toolbox => one of: make, vterm, text, linux, lab
+## a tool that its namespace has not
+    | hosts { a { provides: [ "lab.gcc" ] } }
+    hosts.conf:1:13: VOCABULARY: host 'a' provides 'lab.gcc'; 'lab' has no 'gcc'; 'linux.gcc' is one
+## a tool without its namespace
+    | hosts { a { provides: [ "gcc" ] } }
+    hosts.conf:1:13: VOCABULARY: host 'a' provides 'gcc'; no 'gcc' in the outer toolbox; 'linux.gcc' is one
+## 'local' is a host
+    | hosts { local { provides: [ "local" ] } }
+    hosts.conf:1:17: VOCABULARY: host 'local' provides 'local'; 'local' is a host, no path in 'HWUT_ROOT/toolbox.conf' => provides: [ "make", "vterm", "text.awk" ]
 ## no list of names
     | hosts { a { provides: [ 1 ] } }
-    hosts.conf:1:13: TYPE: host 'a': 'provides' is a list of the names of toolboxes
+    hosts.conf:1:13: TYPE: host 'a': 'provides' is a list of paths in 'HWUT_ROOT/toolbox.conf'
 ## no name at all
     | hosts { a { provides { lab: "x" } } }
-    hosts.conf:1:13: TYPE: host 'a': 'provides' is a list of the names of toolboxes
+    hosts.conf:1:13: TYPE: host 'a': 'provides' is a list of paths in 'HWUT_ROOT/toolbox.conf'
 <hwut-end>

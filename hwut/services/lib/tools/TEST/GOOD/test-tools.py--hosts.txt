@@ -1,0 +1,25 @@
+$ hwut.tools.list hosts.conf   [exit 0]
+    TOOLBOXES
+        local
+            here: awk
+            here, on no host: idle
+        cave
+            in cave, on host 'r1', 'r2': cave.awk, cave.saw
+            in cave, on host 'r1': cave.rasp
+    
+    TOOLS (HWUT_ROOT/toolbox.conf)
+        cave           It holds tools.
+                       holds: cave.awk, cave.saw, cave.rasp
+        awk            Cuts lines into words.
+                       local (here): awk
+        idle           Nobody needs it alone.
+                       jobs: 2
+                       local (here): sh
+        cave.awk
+                       cave (in cave): cave awk
+        cave.saw       Cuts wood.
+                       cave (in cave): cave saw
+        cave.rasp
+                       cave (in cave): cave rasp
+  up.txt: none
+<hwut-end>

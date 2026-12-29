@@ -97,8 +97,7 @@ def test_equal():
         #  WHAT THE DAEMON OF THAT HOST DOES TODAY: handed the hosts and
         #  the wish, it determines again, on its own tools.
         far   = dataclasses.replace(
-                    wish, hosts=handed(order["toolbox_host"],
-                                       order["local_absent"]))
+                    wish, hosts=handed(name, order["provides"]))
         there = plan_of(orchestrate(".", far, here=name))
         a, b  = plan_data.data_of(here), plan_data.data_of(there)
         print("    the plan that %s makes from the wish: nodes %s, links %s, "

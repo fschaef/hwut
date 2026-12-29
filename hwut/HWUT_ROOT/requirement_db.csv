@@ -2333,7 +2333,7 @@ HWUT-2347 ; engine.orchestrator.plan.place_of_a_case
 HWUT-2348 ; engine.orchestrator.exploration.tools_conf
 HWUT-2349 ; engine.orchestrator.exploration.variables
 HWUT-2350 ; engine.orchestrator.plan.call_not_used
-HWUT-2351 ; engine.orchestrator.plan.one_cast
+HWUT-2351 ; engine.orchestrator.plan.host_of_a_case
 HWUT-2352 ; engine.orchestrator.run.tool_launched_once
 HWUT-2353 ; services.lib.tools
 HWUT-2354 ; services.lib.tools.dependencies
