@@ -128,15 +128,24 @@ Stages 1 and 2 lose nothing where stage 3 never comes.
 ------------------------------------------------------------------------------
 NOT PART OF THIS
 ------------------------------------------------------------------------------
-Editor colouring, a schema (H-52), further converters, any change to the
-language.
+Further converters. (Version of 2026-12-22 also said: editor colouring, a
+schema, any change to the language. Editor colouring is built, 'hwucon/
+editors', delivered 2026-12-29 and not yet in main; the schema is
+intend/86; the language changed by folded tables, ruled 2026-12-24.)
 
 ------------------------------------------------------------------------------
 OPEN
 ------------------------------------------------------------------------------
-o-1  WHEN DOES STAGE 3 COME. Ruled 2026-12-22: "we wait with the split";
-     then, the same day: "implement all the stages" -- which is (b), once
-     o-5 and o-6 are ruled.
+o-1  WHEN DOES STAGE 3 COME. RULED 2026-12-29, evening: NOW -- and first
+     'parse' becomes what was ruled on 2026-12-23, here in hwut; then the
+     move. The order, as the coordinator read it out ((r), Frank-Rene may
+     strike it): 1 'parse' as ruled (spec/67 S-1 to S-3); 2 the pages that
+     are too long (S-5); 3 the move (S-6); 4 the spec and its validator
+     (intend/86); 5 hwut takes the package (S-7); 6 hwut's validators
+     stand on the spec, key by key.
+     Before: 2026-12-22 "we wait with the split", then "implement all the
+     stages", then, the last word of that day, "the other open intends are
+     integrated first". It was asked as:
        (a) on the first user outside hwut, or on the language quiet for
            some weeks after stage 2
            no double work while the language moves
@@ -294,4 +303,146 @@ o-13 WHAT HWUT DOES WITH A FILE THAT HOLDS NO TEXT. Measured 2026-12-29:
          the parser's sentence                           <- recommended
      (b) it stays an exception in hwut: nothing moves; the rule H-84 then
          holds for every user of HWUCON but hwut
-     NOT RULED.
+     RULED 2026-12-29: (b), for now ("are we using exceptions, then, well
+     okay"). o-16 is the wider word.
+
+------------------------------------------------------------------------------
+THE TWO COPIES OF THIS FILE, 2026-12-29. The Project's copy stood at
+2026-12-23 and held what the repository's had lost: its o-7 and o-8, the
+cut of stage 3, the lists t-n, p-n, f-n and THE INTERFACE. The
+repository's had gone on with numbers of its own. Merged here; the
+Project's old o-7 and o-8 are o-14 and o-15 now, for o-7 and o-8 of the
+repository are named in RATIONALE T-42 and in notes.
+------------------------------------------------------------------------------
+o-14 (the Project's o-7) THE PACKAGES. RULED 2026-12-22: hwucon is taken
+     from packages of its own.
+         hwucon        a PyPI package: the reference parser, the converters
+         hwucon-libs   the parsers of the other sixteen languages
+     ("something like that": the cut is ruled, its details are not.)
+     MEASURED then: neither name is taken on PyPI. CHANGED BY o-10
+     (2026-12-27): hwut's test authors get no port from hwut; whether
+     'garage' of hwut's demonstrations still reads its configuration with a
+     port, and from where, is open with S-7 (spec/67 F-2).
+
+o-15 (the Project's o-8) HOW THE TWO PACKAGES ARE NUMBERED.
+       (a) one repository, one number, released together     <- recommended
+           '1.2.0' of either reads the same language; a mend of one port
+           releases both
+       (b) a number each
+           a port is mended alone; which one reads which language must be
+           looked up in a table
+     NOT RULED. Before S-6.
+
+o-16 NO EXCEPTIONS IN HWUCON. Frank-Rene, 2026-12-29: "I hate exceptions.
+     may be, for hwucon, we can create a little world without it", and:
+     "let a return type be a result or an error report and at each function
+     call we check". PLAYED BACK, not yet confirmed word by word:
+       1  a function that reads a text returns its result and the faults;
+          it never raises. A wrong reading (a variant nobody declares) is a
+          fault in that list, of a kind of its own.
+       2  a function that can fail in one way returns the value or a fault,
+          and the caller checks.
+       3  nothing is raised across HWUCON's interface; the outermost layer,
+          the command, turns a report into lines and an exit code.
+     A mistake of the PROGRAM (a list handed to 'parse') stays the
+     language's own error.
+     MEASURED 2026-12-29: 'parse' raises ValueError at three places (the
+     reading), TypeError at two; the converters raise at twenty, among
+     themselves. Rule 1 goes into the reference and, with S-2, into the
+     sixteen; rule 2 for the converters is a cut of its own.
+
+o-17 THE LIST OF FAULTS IS OPTIONAL. Frank-Rene, 2026-12-29: "I would make
+     the list optional, i.e. optional to early abort. in C, this may become
+     crucial." PLAYED BACK: by default every fault is collected; the caller
+     may give a capacity -- at the first fault, or after N, 'parse' stops
+     and says so. In C the caller hands in the room for the faults. With
+     S-2, for it changes what 'parse' takes.
+
+o-18 MEMORY IS THE CALLER'S TO GIVE, IN C AND RUST. Frank-Rene,
+     2026-12-29: "for C and Rust: have a static allocated memory version of
+     the parser", then: "would it be possible to abstract the calls to
+     malloc and free". PLAYED BACK:
+       C     the parser calls ONE function for all memory, which the caller
+             may hand in; none handed in is 'malloc'. HWUCON ships one that
+             cuts from a block the caller owns: that is the static version,
+             the same parser. Memory that is full is a fault, and 'parse'
+             stops (o-17).
+             MEASURED: 56 places allocate, 63 give back; none expects "no
+             memory" today.
+       Rust  the program's global allocator serves; the parser must leave
+             what needs an operating system ('HashMap', 'HashSet',
+             'OnceLock'). From what is known of Rust, not measured.
+     The slot in C's reading comes with S-2, so that 'parse' does not
+     change after a release; the allocator on a block, the 56 checks and
+     Rust's change are a cut of their own, after the move.
+
+o-19 ALL OF IT IS DOCUMENTED. Frank-Rene, 2026-12-29: "all needs to be
+     properly documented in the README or so, we will turn it into a manual
+     later". The README says each rule where it is built (H-n); how a
+     PROGRAM uses the parser -- read, look at the faults, stop early, give
+     memory, in each language -- is 'hwucon/PROGRAMMING.txt' (p-1 below,
+     spec/67 D-12), whose examples are run.
+
+------------------------------------------------------------------------------
+HOW STAGE 3 IS CUT (2026-12-22; spec/67 sections 7 and 8 are its detail)
+  3a  THE NEW REPOSITORY 'fschaef/hwucon'; hwut is not touched. Parser,
+      grammar, README, converters, the ports, their tests and GOOD files,
+      the two packages of o-14, the licence as hwut's, a publish.yml after
+      hwurq's; first version 0.1.0a1. Nothing outside TEST imports hwut.
+      ALL HISTORY MOVES ALONG (o-6), the commits too.
+      FIRST, for a go: the tree on one page; what is copied; how the tests
+      find an installed hwut; which machine runs them.
+      Done when: in an empty environment the wheel installs and reads a file
+      without hwut; with an installed hwut every page that can be run is
+      green.
+  3b  hwut takes hwucon from the package; its own copy goes.
+  BEFORE THE FILES MOVE (S-5): eleven test pages of the ports write two
+  texts of 1000 levels out line by line, some 8000 lines each. They are
+  made by a loop, as VHDL's is (support/test_writing T-38).
+
+FOLDED TABLES (Frank-Rene's idea, 2026-12-23): DONE. t-1 to t-3 are built:
+the reference and the converters (T-1, T-2), the sixteen ports (T-3,
+2026-12-25); README H-85 to H-89.
+
+THE PARSER FROM THE PROGRAMMER'S SIDE (Frank-Rene, 2026-12-23).
+  p-1  A DOCUMENT how a program uses the parser: read a file, look at the
+       faults, reach a value, name variants, hand in symbol tables -- the
+       same steps in the same order for all seventeen languages. Since
+       2026-12-29 also: stop early, give memory (o-16 to o-19).
+  p-2  A REVIEW whether the handling is homogeneous. DONE 2026-12-23 on
+       9e9b1475: all seventeen interfaces read. In the order of weight:
+
+       f-1  FROM A FILE TO LINES. Only Python decoded the file and parted
+            it at every line end. MEASURED then: the demo 'garage space'
+            with a CR LF file is red in 10 of 17 languages. RULED
+            2026-12-23: 'parse' takes a text or a stream and does all of
+            it, in all seventeen; and, sharpened the same day and again on
+            2026-12-29, NO 'parse_lines' anywhere -- the head of a source
+            file is hwut's. BUILT in the reference (S-1 above).
+       f-2  WHAT A READING TELLS. VHDL does not hand over 'seen', though
+            the C core behind it holds it.
+       f-3  VARIANTS AND TABLES HANDED IN. Options of the one 'parse' in
+            Python, Perl, node, Erlang and bash, and of an overload in C++
+            and Java; a second function 'parse_for' in the other ten.
+            RULED 2026-12-23 (spec/67 F-1, (a)): one 'parse' with an
+            optional reading.
+       f-4  THE TEXT'S OWN SYMBOL TABLE. 'givens(document)' in twelve; in
+            Guile, Haskell, Prolog, SystemVerilog and VHDL it comes out of
+            the reading, as an object of its own kind.
+       f-5  WHAT 'symbol_table' TAKES. Lists and objects in Python, node,
+            Java and Go; scalars alone elsewhere, and no 'null' in C, C++,
+            SystemVerilog and VHDL.
+       f-6  REACHING A VALUE. 'get' gives the entry; in SystemVerilog and
+            VHDL the node. No 'keys' in C, SystemVerilog and VHDL.
+       f-7  THE NAME OF THE 'given' BLOCK in the tree: 'given' in Python
+            and Rust; 'private' in node, Erlang and bash, 'private_keys' in
+            C, PowerShell and Fortran. The others do not show it.
+       f-8  INNER HELPERS IN PUBLIC. 'cleandoc' in fourteen; a bound for
+            the fuzz in four -- THAT BOUND IS GONE (stage 2c, T-41).
+       f-9  HEADS THAT ARE OUTDATED. Rust speaks of integers of 128 bit,
+            node and PowerShell of integers without bound; all are 64 bit.
+       f-2 to f-9 are measured on 9e9b1475; which of them the regrouping,
+       the tables and P-1 to P-3 have removed is counted again with S-2.
+
+TO THINK ABOUT, LATER (Frank-Rene, 2026-12-23): 'hwucon.sanitizer', which
+mends such things, by hints or interactively.
