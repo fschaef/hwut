@@ -401,12 +401,12 @@ case "$1" in
         printf '#! /bin/sh\necho "f $*" >> ../../entered.txt\n' > a/TEST/f.sh; chmod +x a/TEST/f.sh
         echo 'hwut { ignore: ["Makefile", "*.exe", "f.sh"], on_exit { tools: ["execute"], execute: "$( ./f.sh close )" } }' > a/TEST/hwut.conf
         face run --plain --deterministic --jobs=1
-        grep -h "on_exit" "$WORK/out.txt" | sed 's/^ */    /' | sort -u
+        face plan
+        (cd a/TEST; face lib.run.play test-x.sh one)
         entered
         echo "--- with the line that the refusal says"
         sed -i 's#( ./f.sh#( %{call.execute} ./f.sh#' a/TEST/hwut.conf
         face run --plain --deterministic --jobs=1
-        grep -h "on_exit" "$WORK/out.txt" | sed 's/^ */    /' | sort -u
         entered
         echo "--- a container without the start word"
         rm -r a; app a/TEST/test-x.sh 'title: "X", tools: ["make"], build { framework: "make", target: "%.exe" }'

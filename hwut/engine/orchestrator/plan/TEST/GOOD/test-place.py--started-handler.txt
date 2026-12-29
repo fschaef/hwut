@@ -11,15 +11,15 @@
     reason:  STARTED_ELSEWHERE
     './f.exe open' starts on the host, and the handler's tools are those of 'rig' => write '$( %{call.execute} ./f.exe open )'
 ## through the start word
-    runs:    toolbox local
+    runs:    toolbox linux
     tools:   make from rig, execute from rig
     launch:  rig
 ## a program of the host
-    runs:    toolbox local
+    runs:    toolbox linux
     tools:   ghdl from rig
     launch:  rig
 ## the same, by its whole path
-    runs:    toolbox local
+    runs:    toolbox linux
     tools:   ghdl from rig
     launch:  rig
 ## the tools are this host's

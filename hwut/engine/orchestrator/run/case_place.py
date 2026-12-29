@@ -14,7 +14,8 @@ A BUILD belongs to the application: it is made with the tools of the
 application, those of its choices left out, and every case of it waits for
 what the build needs.
 A HANDLER takes its tools from where the cases of its directory take theirs,
-where these have them (intend/63 H-41).
+where these have them (intend/63 H-41). One that starts outside what built it
+refuses the run, as a case does (intend/85 law 2; spec/85 S-3b).
 ______________________________________________________________________________
 """
 import os
@@ -34,6 +35,7 @@ from ..plan.place                import (CNoPlaceText, E_NoPlace,
                                          place_of, with_units_of)
 from ..plan.toolbox              import source_list_of
 from ...                         import platforms
+from .directory_script           import FRAME_ROLE_TUPLE, HELPER_ROLE_TUPLE
 
 
 #  WHETHER A CASE THAT NO TOOLBOX CAN SERVE REFUSES THE TREE (intend/80 F-3):
@@ -92,6 +94,7 @@ class CCasePlaces:
         self.host_tie_db  = {}         # the directory of such a case, below
                                        # 'root' -> its 'dependency'
         self._place_db    = {}         # (directory, test, choice) -> CPlace
+        self._handler_fault_db = {}    # directory -> 'handler_fault_of'
         self._unit_list   = []         # what was made to be launched
 
     def place(self, directory, app_set, test, choice):
@@ -131,6 +134,35 @@ class CCasePlaces:
                                 owner, app_set.directory_spec, role,
                                 [self.place(directory, app_set, test, choice)
                                  for test, choice in case_list])
+
+    def handler_fault_of(self, directory, app_set):
+        """
+        RETURN: (str, str), a handler of the absolute 'directory' that no place
+                            serves by a fault of the configuration
+                            ('configuration_f'), and why: it starts outside
+                            what built it (intend/85 law 2); the first;
+                None, where there is none.
+        """
+        if directory not in self._handler_fault_db:
+            of_handler = self.of_handlers(directory, app_set, ())
+            self._handler_fault_db[directory] = next(
+                ((role, place.text) for role in FRAME_ROLE_TUPLE
+                                                + HELPER_ROLE_TUPLE
+                 if getattr(app_set.directory_spec, role, None)
+                 for place in [of_handler(role)] if configuration_f(place)),
+                None)
+        return self._handler_fault_db[directory]
+
+    def _handler_refusal(self, directory, app_set):
+        """RETURN: CPlaceFault, the refusal of a case that would run, for the
+        handler of its 'directory' that cannot: a frame that stays out would
+        leave a red case that says nothing of why; None, where they can."""
+        fault = self.handler_fault_of(directory, app_set) \
+                if PLACE_FAULT_REFUSES_F else None
+        return None if fault is None else CPlaceFault("%s %s %s: %s" % (
+            CONFIGURATION_OPENER,
+            shown_path(os.path.relpath(os.path.join(directory, "hwut.conf"),
+                                       self.root)), *fault))
 
     def outside_wish_text(self, directory, app_set, test, choice):
         """RETURN: str, why the case 'test' 'choice' of the absolute
@@ -184,7 +216,8 @@ class CCasePlaces:
                 return OUTSIDE_WISH
             return caps_toolbox_refusal(app_set.app_db.get(test), name,
                                         self.defined) \
-                   or CNoPlaceText.of(place)
+                   or CNoPlaceText.of(place) \
+                   or self._handler_refusal(directory, app_set)
         return admit
 
     def part_gate(self, in_part_f):

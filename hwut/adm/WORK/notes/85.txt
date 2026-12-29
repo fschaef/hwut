@@ -226,3 +226,19 @@ MOVED     '$( %{call.gcc} ... )' -> '%( dev.gcc ... )' in 'setup.conf', the port
           none moved; no case lost a tool, 32 gained 'dev.execute', which they
           call. Copied demonstrations of C and Haskell, run natively: 27 ok each.
 LEFT      '%{call.<tool>}' in pages that write roots with a 'tools.conf': S-8.
+
+------------------------------------------------------------------------------
+S-3b  A HANDLER THAT STARTS OUTSIDE REFUSES THE RUN
+------------------------------------------------------------------------------
+MOVED     'CCasePlaces.gate' refuses the cases of a directory with a handler
+          that starts outside what built it, exit 2, before anything runs:
+
+              REFUSED: CONFIGURATION: a/TEST/hwut.conf on_exit: './f.sh close'
+              starts on the host, ... => write '$( ... )'
+
+          'hwut.plan' and 'hwut.play' say the same. Before, the handler did not
+          run, a line said so, and the cases ended ok without it.
+          A handler's CPlace carries the name of the toolbox its tools are of
+          ('local' before, whatever it was).
+          Asked of 'configuration_f', as a case is: a tool that nobody promises
+          refuses in a handler too.

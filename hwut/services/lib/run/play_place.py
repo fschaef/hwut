@@ -124,7 +124,11 @@ class CPlayPlaces:
                                     or configuration_f(after)
                        else "ERROR", name, head)] \
                    + (["       => %s" % remedy] if remedy else [])
-        return []
+        fault = self._places.handler_fault_of(self.directory, self.app_set)
+        if fault is None: return []
+        head, _, remedy = fault[1].partition(" => ")
+        return ["REFUSED: hwut.conf %s -- %s" % (fault[0], head),
+                "       => %s" % remedy]
 
     def shown_line_list(self, configuration, test, choice):
         """RETURN: list of str, per tool of the case the source it is taken

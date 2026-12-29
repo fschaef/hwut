@@ -94,7 +94,7 @@
     runs:    toolbox local
     tools:   make from local
 ## a handler: the call alone
-    runs:    toolbox local
+    runs:    toolbox dev
     tools:   dev.make from dev, dev.execute from dev
     launch:  dev
 ## a handler: the second call bare

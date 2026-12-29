@@ -24,19 +24,16 @@ entered for:
     make test-x.exe
 --- a handler starts a file bare
 $ hwut.run --plain --deterministic --jobs=1
-    EXIT: 0
-    BUILT build[make test-x.sh] ........................................ [OK]
-    END   :          one ............................................... [OK]
-    END   :          two ............................................... [OK]
-       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
-    NOTE  frame scripts that did not end well (helpers, no verdict):
-    RESULTS: 2 ok, 0 fail
-    FRAME a/TEST:on_exit . refused: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '$( %{call.execute} ./f.sh close )'
-    on_exit  refused: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '$( %{call.execute} ./f.sh close )'  $ $( ./f.sh close )
+    EXIT: 2
+    REFUSED: CONFIGURATION: a/TEST/hwut.conf on_exit: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '$( %{call.execute} ./f.sh close )'
+$ hwut.plan 
+    EXIT: 2
+    REFUSED: CONFIGURATION: a/TEST/hwut.conf on_exit: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '$( %{call.execute} ./f.sh close )'
+$ hwut.play test-x.sh one
+    EXIT: 2
+    REFUSED: hwut.conf on_exit -- './f.sh close' starts on the host, and the handler's tools are those of 'cage'
+           => write '$( %{call.execute} ./f.sh close )'
 entered for:
-    ./test-x.exe one
-    ./test-x.exe two
-    make test-x.exe
 --- with the line that the refusal says
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 0

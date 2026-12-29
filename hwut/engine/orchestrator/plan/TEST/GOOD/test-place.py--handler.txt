@@ -1,5 +1,5 @@
 ## gcc; the cases take theirs from the rig
-    runs:    toolbox local
+    runs:    toolbox linux
     tools:   gcc from rig
     launch:  rig
 ## gcc; the cases take theirs from this host

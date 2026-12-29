@@ -123,7 +123,8 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
     RETURN: CPlace of the handler 'role' of a directory: its own tools and
             the directory's, from the sources that the cases of the directory
             use ('case_place_iterable' of CPlace), where these have them; from
-            the others by the rule, else. 'silent_set' as in 'place_of'.
+            the others by the rule, else; its name the toolbox that they
+            are of. 'silent_set' as in 'place_of'.
             It has none, where a command of it starts outside what it was
             built in (STARTED_ELSEWHERE).
     """
@@ -151,7 +152,8 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
                                    else len(used_list))
     found = taken_from(needed, source_list)
     reason, text = _no_place(decision, found, dict(decision.absent_tuple))
-    place   = CPlace(LOCAL_PLATFORM,
+    box_set = {source.toolbox for _, source in found if source is not None}
+    place   = CPlace(box_set.pop() if len(box_set) == 1 else LOCAL_PLATFORM,
                      tuple((tool, None if source is None else source.name)
                            for tool, source in found),
                      reason, text, _unit_tuple(found, tool_db, here),
