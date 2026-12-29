@@ -2,7 +2,7 @@
 //     title:      "A terminal's screen read by a test: libvterm through cgo."
 //     tools:   ["libvterm"]
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { file_size_mb: 256 } } } }
+//                  caps { file_size_mb: 256 } }
 //     choices {
 //          attributes { requirements: ["test_writing_support.go.vterm"] }
 //          colours    { requirements: ["test_writing_support.go.vterm"] }

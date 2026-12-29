@@ -4,7 +4,7 @@
 #         positions { requirements: ["test_writing_support.powershell.hwucon_access"] }
 #         symbol-tables     { requirements: ["test_writing_support.powershell.hwucon_access"] }
 #     }
-#     caps { toolbox { linux { file_size_mb: 2097152 } } }
+#     caps { file_size_mb: 2097152 }
 #     interactive: true
 # }
 #

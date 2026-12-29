@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: structure"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { file_size_mb: 256 } } } }
+//                  caps { file_size_mb: 256 } }
 //     choices {
 //          comments  { requirements: ["test_writing_support.go.hwucon_structure"] }
 //          named     { requirements: ["test_writing_support.go.hwucon_structure"] }

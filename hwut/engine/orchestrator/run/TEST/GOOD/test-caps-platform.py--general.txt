@@ -1,6 +1,6 @@
-$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
-    RESULTS: 0 ok, 0 fail, 1 untested, <t>
-    ERROR test-slow.sh:4:12: VOCABULARY: 'timeout_sec' for every toolbox stands in 'HWUT_ROOT/setup.conf' alone => say it for a toolbox: 'caps { toolbox { local { timeout_sec: ... } } }' ('hwut.renovate' rewrites it)
-    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
+$ hwut.run --plain --jobs=1 --deterministic   [exit 0]
+    START test-slow.sh
+    END   test-slow.sh ................................................. [OK]
+    RESULTS: 1 ok, 0 fail, <t>
 SUCCESS: the caps of a case are its toolbox's block over the general part.
 <hwut-end>

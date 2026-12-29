@@ -17,8 +17,8 @@
 #     choices {
 #         backtracking { }
 #         lane-trap    { }
-#         massive-pipe { caps { toolbox { local { memory_mb: 2048 } } } }
-#         soduko       { caps { toolbox { local { memory_mb: 2048 } } } }
+#         massive-pipe { caps { memory_mb: 2048 } }
+#         soduko       { caps { memory_mb: 2048 } }
 #     }
 # }
 #

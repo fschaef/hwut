@@ -40,8 +40,7 @@
 #         configuration error, by its place.
 # nested  'toolbox' inside a toolbox's block: refused, by position.
 #         A HEADER THAT DOES NOT READ IS AN ERROR OF THE CONFIGURATION
-#         (intend/80 o-9, ruled 2026-12-27; spec/63 D-68), here and in
-#         'general': the test is refused by name, '[REFUSED]', no failure
+#         (intend/80 o-9, ruled 2026-12-27; spec/63 D-68): the test is refused by name, '[REFUSED]', no failure
 #         is counted, exit 2. MEASURED before (main 1fe08ac7): 'spec
 #         [FAIL]', "@hwut header does not parse", '0 ok, 1 fail', exit 1.
 #         ONE TEST RUN WITHOUT A CHOICE, UNTESTED (ruled 2026-12-28, 19:26;
@@ -52,21 +51,19 @@
 #         -- NO LIMIT for local: the 2 s test runs to its end, ok;
 #         'hwut.config.show' writes 'none'. MEASURED before (bundle 30):
 #         "'timeout_sec' is bound to nothing", the test refused.
-# general (PF-5c) the header states 'caps { timeout_sec: 5 }': a general
-#         cap outside HWUT_ROOT/setup.conf, refused at its place with the
-#         remedy. MEASURED before (bundle 31): accepted.
+# general (intend/85 laws 31, 33, spec/85 S-12) the header states 'caps {
+#         timeout_sec: 5 }': a limit without a name holds wherever the case
+#         runs -- the 2 s test ends, ok, over the 1 s of the root's general
+#         part. MEASURED before (main cbf53f21, PF-5c): refused, "stands in
+#         'HWUT_ROOT/setup.conf' alone => say it for a toolbox".
 # unknown (PF-5c) setup.conf names a block 'nowhere', which no toolbox
 #         is named: refused, a configuration error, by its place.
-# renovate (PF-5c) 'hwut.renovate --apply' moves a header's general caps
-#         under 'toolbox { local { } }'; the run then reads it.
-# elsewhere (run O-58, ruled 2026-12-11) the header needs 'farcc',
-#         which only toolbox 'far' holds: 'hwut.renovate --apply'
-#         moves its general caps under 'toolbox { far { } }' -- the
-#         toolbox the test takes by the definitions. MEASURED before
-#         (07afff0 + bundle 44): 'left to you ... names requires' here,
-#         and a 'requires' inherited from a hwut.conf above went
-#         unseen: the caps landed under 'local' (39 refusals on the
-#         author's machine).
+# renovate 'hwut.renovate --apply' writes 'toolbox' for the old word
+#         'platform' in a header's caps; the run then reads it.
+# elsewhere (intend/85 S-12) the header needs 'farcc', which only toolbox
+#         'far' holds, and states a limit without a name: 'hwut.renovate
+#         --apply' leaves it as it stands. MEASURED before (main cbf53f21):
+#         moved under 'toolbox { far { } }'.
 # served  (ruled 2026-12-24, D-114 (a)) the header needs 'farcc', which only
 #         toolbox 'far' holds, and carries a block for 'local' and one for
 #         'far': what serves the case decides, the other does not apply and
@@ -151,7 +148,7 @@ CASE_DB = {
     "none":   None,
     "general": "caps { timeout_sec: 5 }",
     "unknown": None,
-    "renovate": "caps { timeout_sec: 5 }",
+    "renovate": "caps { platform { local { timeout_sec: 5 } } }",
     "elsewhere": 'tools: ["farcc"]\n#   caps { timeout_sec: 5 }',
 }
 SERVED_ROOT_CONF = ('hwut {\n    toolboxes { local: []\n'
@@ -188,6 +185,7 @@ def test_served(name, option_tuple, block_iterable):
 
 ELSEWHERE_ROOT_CONF = ('hwut {\n    toolboxes { local: []\n'
                        '                far:   ["farcc"] }\n}\n')
+GENERAL_ROOT_CONF = "hwut {\n    app_defaults { caps { timeout_sec: 1 } }\n}\n"
 UNKNOWN_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec: 10\n"
                      "        toolbox { nowhere { timeout_sec: 1 } } } }\n}\n")
 NONE_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec: 1\n"
@@ -197,6 +195,7 @@ CHOICE = sys.argv[1]
 ROOT = tree(CASE_DB.get(CHOICE),
             {"none": NONE_ROOT_CONF,
              "unknown": UNKNOWN_ROOT_CONF,
+             "general": GENERAL_ROOT_CONF,
              "elsewhere": ELSEWHERE_ROOT_CONF}.get(CHOICE, ROOT_CONF))
 if CHOICE == "elsewhere":
     with open(os.path.join(ROOT, "HWUT_ROOT", "tools.conf"), "w") as fh:

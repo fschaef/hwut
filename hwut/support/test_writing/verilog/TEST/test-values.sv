@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: values"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { memory_mb: 2048 } } } }
+//                  caps { memory_mb: 2048 } }
 //     choices {
 //         escapes   { requirements: ["test_writing_support.verilog.hwucon_values"] }
 //         operators { requirements: ["test_writing_support.verilog.hwucon_values"] }

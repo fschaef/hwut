@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: folded tables"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { memory_mb: 2048 } } } }
+//                  caps { memory_mb: 2048 } }
 //     choices {
 //         reads      { requirements: ["test_writing_support.verilog.hwucon_tables"] }
 //         "variants" { requirements: ["test_writing_support.verilog.hwucon_tables"] }

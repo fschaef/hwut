@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: folded tables"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { file_size_mb: 256 } } } }
+//                  caps { file_size_mb: 256 } }
 //     choices {
 //         reads      { requirements: ["test_writing_support.go.hwucon_tables"] }
 //         "variants" { requirements: ["test_writing_support.go.hwucon_tables"] }

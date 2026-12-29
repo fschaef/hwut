@@ -2,7 +2,7 @@
 //     title:      "A terminal's screen read by a test: libvterm through DPI-C."
 //     tools:   ["libvterm"]
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { memory_mb: 2048 } } } }
+//                  caps { memory_mb: 2048 } }
 //     choices {
 //         attributes { requirements: ["test_writing_support.verilog.vterm"] }
 //         colours    { requirements: ["test_writing_support.verilog.vterm"] }

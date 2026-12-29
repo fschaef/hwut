@@ -17,7 +17,6 @@ Two vocabularies, one per carrier (README 6):
 Every fault accumulates; validation completes.
 ______________________________________________________________________________
 """
-import os
 from hwut.auxiliary.path_anchor import anchored_f
 from hwut.auxiliary.requirement_spelling import refusal_text, successor_of
 import re
@@ -1281,26 +1280,7 @@ def _caps(entry, file, fault_list, platform_f=False):
                 "'toolbox' stands in 'caps' alone, not in a toolbox's "
                 "block" if inner.key == "toolbox" else
                 "unknown cap '%s'" % inner.key))
-    #  THE GENERAL PART STANDS IN THE ROOT ALONE (plan/50 PF-5c, ruled
-    #  2026-12-09): elsewhere a cap is said for a toolbox by name.
-    if not platform_f and not _root_conf_f(file):
-        for inner in node.entry_list:
-            if inner.key in field_db and inner.key != "platform_db" \
-               and inner.key != "toolbox":
-                fault_list.append(Fault(
-                    E_FaultKind.VOCABULARY, file, inner.key_position,
-                    "'%s' for every toolbox stands in 'HWUT_ROOT/"
-                    "setup.conf' alone => say it for a toolbox: 'caps { "
-                    "toolbox { local { %s: ... } } }' ('hwut.renovate' "
-                    "rewrites it)" % (inner.key, inner.key)))
-                break
     return Caps(**field_db)
-
-
-def _root_conf_f(file):
-    """RETURN: bool, True where 'file' is a 'HWUT_ROOT/setup.conf'."""
-    part_list = os.path.normpath(str(file)).split(os.sep)
-    return part_list[-2:] == ["HWUT_ROOT", "setup.conf"]
 
 
 def _caps_platform(entry, file, fault_list):

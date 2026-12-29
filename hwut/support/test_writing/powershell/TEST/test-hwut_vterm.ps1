@@ -12,7 +12,7 @@
 #         text       { requirements: ["test_writing_support.powershell.vterm"] }
 #         unnoticed  { requirements: ["test_writing_support.powershell.vterm"] }
 #     }
-#     caps { toolbox { linux { file_size_mb: 2097152 } } }
+#     caps { file_size_mb: 2097152 }
 #     interactive: true
 # }
 #

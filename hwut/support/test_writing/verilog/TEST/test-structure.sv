@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: structure"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { memory_mb: 2048 } } } }
+//                  caps { memory_mb: 2048 } }
 //     choices {
 //         comments  { requirements: ["test_writing_support.verilog.hwucon_structure"] }
 //         named     { requirements: ["test_writing_support.verilog.hwucon_structure"] }

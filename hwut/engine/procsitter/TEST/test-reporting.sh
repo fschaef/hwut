@@ -7,7 +7,7 @@
 #     #  THIS TEST STORMS ON PURPOSE (O-21): its 'pids' offender forks
 #     #  40 past an INNER cap of 4. The outer supervisor watches the
 #     #  same process group, so it says what it costs.
-#     caps { toolbox { local { child_process_max_n: 128 } } }
+#     caps { child_process_max_n: 128 }
 # }
 #
 # ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 // @hwut {
 //     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 //     build    { framework: "make", target: "%.exe"
-//                caps { toolbox { linux { timeout_sec: 900 } } } }
+//                caps { timeout_sec: 900 } }
 //     interactive: true
 //     execute: "$( %{call.execute} ./%.exe )"
 //     choices {

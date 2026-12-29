@@ -7,7 +7,7 @@
 #         relations         { requirements: ["test_writing_support.powershell.hwucon_relations"] }
 #         relation-faults   { requirements: ["test_writing_support.powershell.hwucon_relations"] }
 #     }
-#     caps { toolbox { linux { file_size_mb: 2097152 } } }
+#     caps { file_size_mb: 2097152 }
 #     interactive: true
 # }
 #

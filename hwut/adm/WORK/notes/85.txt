@@ -170,3 +170,26 @@ DECISION  'hwut.tools.list', '.probe', '.dependencies' name tools by paths. A
           before.
 NOT BUILT '--tools=<path>', a path in 'caps', '--toolbox' of a path that is no
           place: laws 31 to 35.
+
+------------------------------------------------------------------------------
+S-12  A TEST STATES ITS LIMITS WITHOUT A NAME IN THEM (law 33, first half)
+------------------------------------------------------------------------------
+DECISION  'caps { timeout_sec: 600 }' stands in a header, a choice, a
+          'hwut.conf'. Law 31 takes PF-5c back ("stands in 'HWUT_ROOT/setup.conf'
+          alone => say it for a toolbox"); the refusal is out of
+          'exploration/validator.py'. A block that names a toolbox is read as
+          before, until S-13.
+MOVED     102 blocks in 81 files, by 'adm/move_caps_to_no_name.py'.
+          MEASURED: what each case, build and script of a directory runs under,
+          out of 'adapter.test_configuration_of' and 'script_config_of', 3999
+          records before and after: none differs.
+GONE      'hwut.renovate' no longer writes a name into limits without one; it
+          moves 'platform { }' to 'toolbox { }' as before.
+          'services/lib/support/core.py' no longer writes 'local' into the
+          copied demonstrations: no name stands in them.
+FOUND     'test-header-words.sh printed' showed a refusal four times and
+          "DIFFERS" since PF-5c. It prints and reads back again.
+LEFT      'hwut.config.show' prints limits under 'toolbox { local { } }'; that
+          reads back. With S-13.
+PAGES     'run/TEST/test-caps-platform.py': general is accepted, renovate shows
+          the old word 'platform', elsewhere that a limit without a name stays.

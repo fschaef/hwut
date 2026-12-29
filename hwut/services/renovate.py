@@ -45,18 +45,10 @@ DESCRIPTION
                                              says otherwise
                                              (the three old keys were
                                              REMOVED, not aliased)
-           in a header or hwut.conf, every 'caps' (plan/50 PF-5c, ruled
-           2026-12-09: the general part stands in HWUT_ROOT/setup.conf
-           alone) -- the root's, a choice's, 'build's, 'deploy's,
-           'app_defaults'', 'script_caps':
-               caps { timeout_sec = 60 } -> caps { toolbox { local {
-                                             timeout_sec = 60 } } }
-                                             the platform: the one its
-                                             tests run on by the
-                                             definitions (run O-58);
-                                             'script_caps' under 'local'
-                                             (O-45); tests on several:
-                                             left, named for the author
+           in a header or hwut.conf, every 'caps', 'script_caps':
+               caps { platform { ... } } -> caps { toolbox { ... } }
+                                             a limit without a name stands
+                                             as it is (intend/85 law 33)
            in any 'tolerance { }', VUT 2.0's own retired word:
                slash = true               -> eq_pattern gains "[\\\\/]+"
                slash = false              -> removed (compare C-18)
@@ -385,74 +377,18 @@ def plan_of(directory):
             plan.change_list.append(_Step(
                 "%s: %s" % (name, said),
                 lambda p=path, c=conf_f: _write(p, _renovated(_read(p), c))))
-        #  THE GENERAL CAPS MOVE UNDER THE PLATFORM THE TESTS RUN ON
-        #  (plan/50 PF-5c; run O-58: not 'local' blindly -- the
-        #  definitions decide, as the run does).
-        platform = _caps_platform_of(directory, name, conf_f)
-        said = _caps_said(text, conf_f, platform)
-        if not said: continue
-        if platform is None:
-            plan.note_list.append(
-                "left to you: %s states caps for every toolbox (%s) and "
-                "its tests run on several toolboxes, or on none defined -- "
-                "write them under each: 'caps { toolbox { <name> { ... } "
-                "} }'" % (name, said))
-            continue
-        plan.change_list.append(_Step(
-            "%s: %s" % (name, said),
-            lambda p=path, c=conf_f, f=platform:
-                _write(p, _caps_renovated(_read(p), c, f))))
+        said = _caps_said(text, conf_f)
+        if said:
+            plan.change_list.append(_Step(
+                "%s: %s" % (name, said),
+                lambda p=path, c=conf_f: _write(
+                    p, _caps_renovated(_read(p), c))))
     return plan
-
-
-def _caps_platform_of(directory, name, conf_f):
-    """
-    RETURN: str, the ONE platform the tests of the carrier 'name' run on
-            by the definitions ('bubble.declared_platform_of'): its own
-            test's for a header, every test's of the directory for its
-            'hwut.conf'.
-            None, where they run on several, a definition announces not
-            all they require, or the directory cannot be explored.
-    """
-    from ..engine.orchestrator.exploration.explorer import explore
-    from ..engine.orchestrator.plan.bubble import (declared_platform_of,
-                                                   required_platform_of)
-    #  A HEADER IS READ FROM ITS TEXT: the ones renovated do not parse
-    #  yet, so exploration does not know their test.
-    if not conf_f:
-        return required_platform_of(directory, _header_requires(
-                   _read(os.path.join(directory, name)) or ""))
-    try:
-        app_set = explore(directory).app_set
-    except Exception:                                      # noqa: BLE001
-        return None
-    found = {declared_platform_of(directory, app_set, test)
-             for test in app_set.app_db}
-    if not found: return required_platform_of(directory)
-    return found.pop() if len(found) == 1 and None not in found else None
-
-
-def _header_requires(text):
-    """RETURN: tuple of str, the tools the '@hwut' block of 'text' names
-               under 'requires' at its top; empty where it names none."""
-    container = _container(text, False)
-    if container is None: return ()
-    for entry in amend.entry_list(text, container.i_open, container.i_close,
-                                  container.decoration):
-        if entry.key in ("requires", "tools") and not entry.object_f:
-            return tuple(re.findall(r"[\"']([^\"']+)[\"']",
-                                    text[entry.i_value:entry.i_end]))
-    return ()
-
-
-#  THE PLATFORM A DIRECTORY'S SCRIPTS RUN ON (run O-45): 'script_caps'
-#  move under it, whatever the tests run on.
-CAPS_PLATFORM = "local"
 
 
 def _caps_scopes(text, conf_f):
     """RETURN: list[amend.Entry], every 'caps' and 'script_caps' scope of
-               the carrier that states a cap for every platform."""
+               the carrier that says 'platform' for 'toolbox'."""
     container = _container(text, conf_f)
     if container is None: return []
     #  A CHOICE MAY BE CALLED 'caps': a scope directly under 'choices'
@@ -469,58 +405,41 @@ def _caps_scopes(text, conf_f):
                 walk(entry.i_value, entry.i_end - 1, entry.key)
     walk(container.i_open, container.i_close, None)
     return sorted((scope for scope in scope_list
-                   if any(key != "toolbox" for key, _ in
+                   if any(key == "platform" for key, _ in
                           amend.scope_pair_list(text, container, scope))),
                   key=lambda scope: scope.i_key)
 
 
-def _caps_said(text, conf_f, platform):
-    """RETURN: str, what moving the carrier's general caps under
-               'platform' ('script_caps' under 'local') does, as the
-               report says it; '' where nothing needs it."""
-    container = _container(text, conf_f)
-    part_list = []
-    for scope in _caps_scopes(text, conf_f):
-        pair_list = amend.scope_pair_list(text, container, scope)
-        general   = ["%s: %s" % (k, v) for k, v in pair_list
-                     if k not in ("platform", "toolbox")]
-        if not general:
-            part_list.append("%s { platform { } } -> %s { toolbox { } }"
-                             % (scope.key, scope.key))
-            continue
-        target    = CAPS_PLATFORM if scope.key == "script_caps" \
-                    else (platform or "<toolbox>")
-        part_list.append("%s { %s } -> %s { toolbox { %s { %s } } }"
-                         % (scope.key, ", ".join(general), scope.key,
-                            target, ", ".join(general)))
-    return "; ".join(part_list)
+def _caps_said(text, conf_f):
+    """RETURN: str, which scopes of the carrier say 'platform' for 'toolbox',
+               as the report says it; '' where none does."""
+    return "; ".join("%s { platform { } } -> %s { toolbox { } }"
+                     % (scope.key, scope.key)
+                     for scope in _caps_scopes(text, conf_f))
 
 
-def _caps_renovated(text, conf_f, platform):
-    """RETURN: str, 'text' with every general cap of every 'caps' scope
-               moved under 'platform { <platform> { } }', of every
-               'script_caps' scope under 'local' (run O-45) -- a block for
-               that platform already standing keeps its own word for a key
-               it states (the nearer word), and takes the rest."""
+def _caps_renovated(text, conf_f):
+    """RETURN: str, 'text' with 'toolbox' for every 'platform' of a 'caps' or
+               'script_caps' scope; a block standing under both words is one,
+               the word of 'toolbox' the nearer; every limit without a name
+               stands as it is."""
     for scope in reversed(_caps_scopes(text, conf_f)):
-        container = _container(text, conf_f)
-        target    = CAPS_PLATFORM if scope.key == "script_caps" \
-                    else platform
-        pair_list = amend.scope_pair_list(text, container, scope)
-        general   = [(k, v) for k, v in pair_list
-                     if k not in ("platform", "toolbox")]
-        region    = [v for k, v in pair_list if k in ("platform", "toolbox")]
-        block_db  = _platform_blocks(region[-1]) if region else {}
-        own       = block_db.get(target, [])
-        own_key   = {k for k, _ in own}
-        if general:
-            block_db[target] = own + [(k, v) for k, v in general
-                                      if k not in own_key]
-        body = ", ".join("%s { %s }" % (name, ", ".join(
-                             "%s: %s" % pair for pair in pairs))
-                         for name, pairs in block_db.items())
+        pair_list = amend.scope_pair_list(text, _container(text, conf_f),
+                                          scope)
+        block_db  = {}
+        for word in ("platform", "toolbox"):
+            for key, value in pair_list:
+                if key != word: continue
+                for name, pairs in _platform_blocks(value).items():
+                    block_db.setdefault(name, {}).update(pairs)
+        body = ["%s: %s" % pair for pair in pair_list
+                if pair[0] not in ("platform", "toolbox")] \
+               + ["toolbox { %s }" % ", ".join(
+                      "%s { %s }" % (name, ", ".join(
+                          "%s: %s" % pair for pair in pairs.items()))
+                      for name, pairs in block_db.items())]
         text = text[:scope.i_key] \
-               + "%s { toolbox { %s } }" % (scope.key, body) \
+               + "%s { %s }" % (scope.key, ", ".join(body)) \
                + text[scope.i_end:]
     return text
 

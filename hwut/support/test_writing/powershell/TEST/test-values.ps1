@@ -9,7 +9,7 @@
 #         scalars   { requirements: ["test_writing_support.powershell.hwucon_values"] }
 #         triple    { requirements: ["test_writing_support.powershell.hwucon_values"] }
 #     }
-#     caps { toolbox { linux { file_size_mb: 2097152 } } }
+#     caps { file_size_mb: 2097152 }
 #     interactive: true
 # }
 #

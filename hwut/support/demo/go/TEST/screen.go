@@ -2,7 +2,7 @@
 //     title:     "Demo: a terminal program's screen, as a person sees it"
 //     tools:  ["libvterm"]
 //     build     { framework: "make", target: "%.exe"
-//                 caps { toolbox { linux { file_size_mb: 256 } } } }
+//                 caps { file_size_mb: 256 } }
 //     tolerance { regions:    false
 //                 comment:    false
 //                 whitespace: false }

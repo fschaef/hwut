@@ -3,8 +3,7 @@
 # @hwut {
 #     title:    "hwut.support <language>: the support and its demonstration, written out and importable (E-217)"
 #     #  each choice builds and runs a whole demonstration, twice
-#     caps { toolbox { local { timeout_sec: 1800, cpu_sec: 7200, memory_mb: 8192, file_size_mb: 512, child_process_max_n: 512, disk_mb: 8192 },
-#                      linux { timeout_sec: 1800, cpu_sec: 7200, memory_mb: 8192, file_size_mb: 512, child_process_max_n: 512, disk_mb: 8192 } } }
+#     caps { timeout_sec: 1800, cpu_sec: 7200, memory_mb: 8192, file_size_mb: 512, child_process_max_n: 512, disk_mb: 8192 }
 #     given { boxed: "$( %{call.python} test-support.py %{choice} )" }   # the whole test, where the language is
 #     #  THE MAKE IT IMPORTABLE LINES ARE THE SYSTEM'S (intend/59 N-18): sh on
 #     #  POSIX, PowerShell on Windows -- one line of either is the other.
@@ -26,7 +25,7 @@
 #         vhdl       { tools: ["python", "ghdl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         bash       { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         powershell { tools: ["python", "pwsh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"]
-#                      caps { toolbox { linux { file_size_mb: 2097152 } } } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
+#                      caps { file_size_mb: 2097152 } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
 #         erlang     { tools: ["python", "erlang"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         guile      { tools: ["python", "guile"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         haskell    { tools: ["python", "ghc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }

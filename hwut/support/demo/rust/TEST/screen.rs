@@ -2,7 +2,7 @@
 //     title:     "Demo: a terminal program's screen, as a person sees it"
 //     tools:  ["libvterm"]
 //     build     { framework: "make", target: "%.exe"
-//                 caps { toolbox { linux { timeout_sec: 900 } } } }
+//                 caps { timeout_sec: 900 } }
 //     tolerance { regions:    false
 //                 comment:    false
 //                 whitespace: false }

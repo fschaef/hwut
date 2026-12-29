@@ -4,7 +4,7 @@
 # @hwut {
 #     title:    "The book writers' D-63 onwards and the defect list on a52f2a3 (R1, ND-, Q2, S8)"
 #     requirements: ["services.book.defects_round_2"]
-#     caps { toolbox { local { file_size_mb: 64 } } }    # 'build-caps' nests a build that writes 12 MB
+#     caps { file_size_mb: 64 }    # 'build-caps' nests a build that writes 12 MB
 #     choices:  ["header-once", "pipe-quiet", "units-written", "exponent-law",
 #                 "zero-law", "play-neighbour", "play-cut-short",
 #                 "play-no-launch", "propose-ignore", "runner-words",

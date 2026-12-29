@@ -4,7 +4,7 @@
 # @hwut {
 #     title:   "The demonstration 'protocol.sh slow': the service begins when its reader is up (spec/63 D-62)"
 #     #  16 demonstrations at once, each a shell, its service and a pype
-#     caps { toolbox { local { child_process_max_n: 256 } } }
+#     caps { child_process_max_n: 256 }
 #     choices {
 #         held  { requirements: ["services.lib.support.demo_service_waits_for_reader"] }
 #         alike { requirements: ["services.lib.support.demo_service_waits_for_reader"] }

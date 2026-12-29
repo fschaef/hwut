@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: access"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { memory_mb: 2048 } } } }
+//                  caps { memory_mb: 2048 } }
 //     choices {
 //         positions { requirements: ["test_writing_support.verilog.hwucon_access"] }
 //         symbol-tables     { requirements: ["test_writing_support.verilog.hwucon_access"] }

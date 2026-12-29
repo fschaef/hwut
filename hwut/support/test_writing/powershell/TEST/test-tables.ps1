@@ -5,7 +5,7 @@
 #         "variants" { requirements: ["test_writing_support.powershell.hwucon_tables"] }
 #         faults     { requirements: ["test_writing_support.powershell.hwucon_tables"] }
 #     }
-#     caps { toolbox { linux { file_size_mb: 2097152 } } }
+#     caps { file_size_mb: 2097152 }
 #     interactive: true
 # }
 #

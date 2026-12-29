@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: relations"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { file_size_mb: 256 } } } }
+//                  caps { file_size_mb: 256 } }
 //     choices {
 //          own-keys  { requirements: ["test_writing_support.go.hwucon_relations"] }
 //          derived   { requirements: ["test_writing_support.go.hwucon_relations"] }

@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: faults"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { file_size_mb: 256 } } } }
+//                  caps { file_size_mb: 256 } }
 //     choices {
 //          faults    { requirements: ["test_writing_support.go.hwucon_faults"] }
 //          fuzz      { requirements: ["test_writing_support.go.hwucon_faults"] }

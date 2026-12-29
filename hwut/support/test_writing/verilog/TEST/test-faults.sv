@@ -1,7 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: faults"
 //     build      { framework: "make", target: "%.exe"
-//                  caps { toolbox { linux { memory_mb: 2048 } } } }
+//                  caps { memory_mb: 2048 } }
 //     choices {
 //         faults    { requirements: ["test_writing_support.verilog.hwucon_faults"] }
 //         fuzz      { requirements: ["test_writing_support.verilog.hwucon_faults"] }

@@ -27,8 +27,7 @@ green.
                         e.g. 'c' below 'cpp')
     TEST/               the demonstration in that language: its tests and
                         GOOD files ('.link's resolved into the files they
-                        name); its 'caps' blocks name the toolbox 'local',
-                        the one the template root knows (PF-5c)
+                        name)
 
 and the face ends with MAKE IT IMPORTABLE: the lines that make the support
 in '<dir>/<language>' reach a test of the person's own, and the line such a
@@ -316,38 +315,6 @@ def _marked_line_set(test_dir, language, replacement):
     return count
 
 
-#  A 'caps' block names the platform it holds for (plan/50 PF-5c).
-CAPS_PLATFORM_RE = re.compile(
-    r"(\bcaps\s*\{\s*toolbox\s*\{\s*)([A-Za-z0-9_.-]+)(\s*\{)")
-
-
-def _caps_platform_local(test_dir):
-    """
-    RETURN: int, the number of files in 'test_dir' whose 'caps' blocks now
-            name the toolbox 'local' in place of the one they named.
-
-    AT HOME the demonstration takes its tools from a toolbox that hwut's own
-    root defines (the dev image); the root a copy receives is the template,
-    which defines none: there every tool is 'local's, and a 'caps' block
-    naming another toolbox is refused (PF-5c). MEASURED 2026-12-15:
-    the written demonstration of 15 languages answered "'caps' names
-    platform 'linux', which no platform definition names".
-    """
-    count = 0
-    for directory, _, name_list in os.walk(test_dir):
-        for name in name_list:
-            path = os.path.join(directory, name)
-            try:
-                with open(path, encoding="utf-8") as fh: text = fh.read()
-            except (UnicodeDecodeError, OSError):
-                continue
-            moved = CAPS_PLATFORM_RE.sub(r"\g<1>local\g<3>", text)
-            if moved == text: continue
-            with open(path, "w", encoding="utf-8") as fh: fh.write(moved)
-            count += 1
-    return count
-
-
 def _demo_features_written(language, target):
     """
     RETURN: int, 0: a copy takes no feature directory and no file of
@@ -407,7 +374,6 @@ def written(demonstration, target, replacement=None):
         _links_resolved(test, source_test)
         _marked_line_set(test, language,
                          replacement or "../%s" % language)
-        _caps_platform_local(test)
         _demo_features_written(language, target)
         #  THE ROOT IS THE TEMPLATE (services E-25, D-43); beside it stand
         #  the tools that the copied files name (spec/63 section 4).
