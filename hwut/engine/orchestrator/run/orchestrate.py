@@ -2112,7 +2112,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
     #  THE CUT, AND 'local' IN IT (spec/63 E-132): where this host stands
     #  behind another in the list of a toolbox, the cut gives it a share,
     #  and it is determined a second time, with that share.
-    share_tuple = _share_tuple(places, wish.hosts)
+    share_tuple = _share_tuple(places, wish)
     far_set     = frozenset(case for share in share_tuple
                             if share.host != LOCAL_PLATFORM
                             for case in share.case_tuple)
@@ -2174,20 +2174,34 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
 
 
 
-def _share_tuple(places, hosts):
+def _share_tuple(places, wish):
     """
-    RETURN: tuple of CShare, who of the hosts 'hosts' has which of the cases
-            of the run that are another host's ('places', a CCasePlaces):
-            THE CUT. Made here ('plan/share.py') -- or READ, where the run
+    RETURN: tuple of CShare, who of the hosts of 'wish' has which of the
+            cases of the run that are another host's ('places', a
+            CCasePlaces): THE CUT. Made here ('plan/share.py') -- or READ, where the run
             was told where the cut stands that 'hwut.plan --shares' wrote
             (spec/63 o-24 (a)): the plan that a host was handed is the one
             statement of what it has, and no second cut is made beside it.
             Empty without hosts.
 
+    THE SHARE OF A HOST THAT '--exclude-host' TAKES OUT AND THAT ANSWERS BY
+    A REPORT IS OUT OF THE RUN ('Wish.excluded_share_host_set'): it has no
+    case here. Its cases are nobody's -- not asked for, no result, not
+    counted --; the other hosts keep what the cut gave them.
+
     Raises PlatformRefused where the cut that was read leaves a case of
     this run to nobody.
     """
+    hosts = wish.hosts
     if hosts is None: return ()
+    out_set = wish.excluded_share_host_set()
+    return tuple(replace(share, case_tuple=()) if share.host in out_set
+                 else share for share in _cut(places, hosts))
+
+
+def _cut(places, hosts):
+    """RETURN: tuple of CShare, the cut as '_share_tuple' says it, before a
+    host is taken out of it. Raises PlatformRefused as said there."""
     if hosts.cut is None:
         return share_tuple_of(places.host_box_db, places.host_tie_db, hosts)
     share_tuple, left_tuple = share_tuple_read(hosts.cut, places.host_box_db)

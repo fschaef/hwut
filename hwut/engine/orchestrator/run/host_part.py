@@ -75,16 +75,19 @@ def host_part_tuple(places, wish, share_tuple):
                                      asked, directory))
         for name in sorted(share_db)
         if name != LOCAL_PLATFORM and hosts.live_f(name) and share_db[name])
-    return wired + _reported_part_tuple(places, hosts, asked, part_of)
+    return wired + _reported_part_tuple(places, hosts, asked, part_of,
+                                        wish.excluded_share_host_set())
 
 
-def _reported_part_tuple(places, hosts, asked, part_of):
+def _reported_part_tuple(places, hosts, asked, part_of, out_set):
     """RETURN: tuple, as 'host_part_tuple' answers it: the parts of the hosts
     that answer by a report -- each with its share of the cut; one without
-    a case, where its report stands all the same."""
+    a case, where its report stands all the same. A host of 'out_set' --
+    taken out by '--exclude-host' -- is no part: its report is not read."""
     if hosts.reports is None: return ()
     part_list = []
     for name in hosts.reported_tuple():
+        if name in out_set: continue
         part = part_of(name, platforms.ReportedHost(
                                  hosts.host(name), places.outermost, asked,
                                  hosts.reports))

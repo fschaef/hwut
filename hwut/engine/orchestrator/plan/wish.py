@@ -428,12 +428,29 @@ class Wish:
                 platforms the root defines); without each name
                 '--exclude-toolbox' took out, and each on a host that
                 '--exclude-host' did.
+
+        A HOST THAT ANSWERS BY A REPORT TAKES NO TOOLBOX WITH IT: what
+        '--exclude-host' takes out of such a host is its SHARE of the cut
+        ('excluded_share_host_set'); the other hosts of the list keep
+        theirs.
         """
         base = frozenset(self.platform_tuple) if self.platform_tuple \
                else frozenset((LOCAL_PLATFORM,) + tuple(defined_name_tuple))
+        out_set = frozenset(self.excluded_host_tuple) \
+                  - self.excluded_share_host_set()
         return frozenset(
             name for name in base if name not in self.excluded_platform_tuple
-            and self.host_of(name) not in self.excluded_host_tuple)
+            and self.host_of(name) not in out_set)
+
+    def excluded_share_host_set(self):
+        """RETURN: frozenset of str, the hosts that '--exclude-host' takes
+        out and that answer by a report: their share of the cut is out of
+        the run -- cases that are not asked for, no result and not counted
+        (ruled 2026-12-28, 10:10; 2026-12-29)."""
+        if self.hosts is None: return frozenset()
+        return frozenset(name for name in self.excluded_host_tuple
+                         if self.hosts.host(name) is not None
+                         and not self.hosts.live_f(name))
 
     def host_of(self, toolbox):
         """RETURN: str, the host that the toolbox 'toolbox' is on."""

@@ -1532,3 +1532,20 @@ LEARNT    A SECOND DETERMINATION IS THE FIRST WITH ANOTHER HOSTS FILE. No
           the directories decided again, the same '_determined'. What had
           to be new was only how a part is said: "none of the others'
           cases" is no set that can be listed before the tree is walked.
+
+==============================================================================
+D-89  '--exclude-host' TAKES OUT A HOST THAT ANSWERS BY A REPORT
+      (2026-12-29; spec/63 D-89, E-181 to E-183; the book's D-134)
+==============================================================================
+on main 1061a727. HWUT-2523 'services.run.report_host_excluded'.
+moved     'engine/orchestrator/plan/wish.py': 'excluded_share_host_set';
+            'specified_platform_set' lets such a host take no toolbox out.
+          'engine/orchestrator/run/orchestrate.py': '_share_tuple(places,
+            wish)', '_cut'.
+          'engine/orchestrator/run/host_part.py': no part for such a host.
+LEARNT    THE OPTION NAMED A HOST AND ACTED ON A TOOLBOX. While a toolbox
+          had one host the two were the same thing. With lists (S-5b) and
+          shares (S-5d) they parted, and nobody asked the option again:
+          the second host of a list could not be taken out, the first took
+          the list with it. A word that names X must be tested where X and
+          its old stand-in differ.

@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 55  (2026-12-28; read against c17d7476). BUILT: S-0a to S-1g, S-3b,
+VERSION: 56  (2026-12-29; read against 1061a727). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,10 @@ VERSION: 55  (2026-12-28; read against c17d7476). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 56: '--exclude-host' takes out a host that answers by a
+         report ([D-89]; the book's D-134). E-181 to E-183. E-168 and E-175
+         ARE ACCEPTED (Frank-Rene, 2026-12-29, 11:12). All up to [D-88] is
+         in main 1061a727.
          Version 55: S-5d step 2, its second half ([D-88]): 'local' behind
          another host of a list takes its share. E-178 to E-180. S-5d STEP 2
          IS BUILT WHOLE.
@@ -3777,6 +3781,60 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
       'engine/orchestrator/run', 'services'.
     ID    none new: HWUT-2519 'engine.orchestrator.run.wired_hosts_share'
           (statement rewritten) and HWUT-2522.
+
+  [D-89] '--exclude-host' TAKES OUT A HOST THAT ANSWERS BY A REPORT: BUILT
+    2026-12-29. On main 1061a727. The book's D-134 ('claude/NOTE-to-dev-team-
+    request-exclude-host-for-a-host-that-reports-2026-12-29.md').
+
+    THE RULING (2026-12-29, 11:12, as the coordinator handed it over):
+    "--exclude-host takes out a host that answers by a report. Its cases are
+    OUT of the run, not untested, read out of 'a case that was not asked for
+    is no result and is not counted' (2026-12-28, 10:10): no NOTE for that
+    host, exit 0 where the rest is green. The gate still finds them untested
+    on R; that is the gate's word, not the run's."
+
+    MEASURED BEFORE (main 1061a727, with '--shares'; lab: [r1, r2], four
+    cases each; rig: [r3, r4]):
+      r2's report missing, '--exclude-host r2'   as without the option: "6
+                                                 ok, 0 fail, 4 untested",
+                                                 the NOTE, exit 4
+      r2's report standing, '--exclude-host r2'  "10 ok": r2's cases booked
+      r1's report missing, '--exclude-host r1'   the toolbox 'lab' went
+                                                 whole; r2's report "NOT
+                                                 FUNCTIONAL ... no directory
+                                                 of this run"; exit 4
+    The option worked on TOOLBOXES ("a toolbox is where its first host
+    is"): a host that is not the first of its list was not taken out at
+    all, the first took the others' cases with it.
+    NOW, all three: "6 ok, 0 fail", exit 0, no NOTE; the other host of the
+    list keeps its share.
+
+    BUILT: 'Wish.excluded_share_host_set' -- the hosts that are taken out
+    and answer by a report; such a host takes no toolbox out of
+    'specified_platform_set'. 'orchestrate._share_tuple': its share has no
+    case in this run. 'host_part._reported_part_tuple': it is no part, its
+    report is not read.
+
+    DECIDED -- TO STRIKE:
+    E-181 ONLY A HOST THAT ANSWERS BY A REPORT. A host with a wire is as
+          before ([D-79] E-134): the first of a list takes the toolbox out,
+          another one is not taken out and nothing is said. That is S-6
+          (fallback), which is not ordered.
+    E-182 ITS REPORT IS NOT READ, ALSO WHERE IT STANDS. Taken out is taken
+          out: the run says the same with the file and without it.
+    E-183 THE CUT STILL HOLDS ITS SHARE. 'hwut.plan' refuses
+          '--exclude-host' ("is for the faces that run"), so no cut is made
+          without a host; the run that reads the cut finds no case "in no
+          share" by it -- the share is there and is not asked for.
+    NEW: 'services/TEST/test-reports.py excluded' -- the register holding
+      every case: r2 missing; taken out (six lines booked); 'hwut.gate'
+      after it: four cases untested, NO-GO, exit 4; r2 standing and taken
+      out; r1, the first of its list, taken out.
+    MOVED: none.
+    REACHES: 'engine/orchestrator/plan' ('wish.py'), 'engine/orchestrator/
+      run', 'services' (one page).
+    ID    HWUT-2523 'services.run.report_host_excluded' (hwurq.sync on
+          1061a727; the counter stands at 2524).
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

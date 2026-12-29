@@ -1,0 +1,70 @@
+--- every host reports, the run collects: the register holds every case
+$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r1', 4 case(s) => reports/r1.report
+$ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r2', 4 case(s) => reports/r2.report
+$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r3', 1 case(s) => reports/r3.report
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 0]
+    RESULTS: 10 ok, 0 fail
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-e.sh: ok
+    shown   three/TEST test-f.sh: ok
+    shown   two/TEST test-c.sh p: ok
+    shown   two/TEST test-c.sh q: ok
+    shown   two/TEST test-d.sh: ok
+--- r2 never reported
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
+    RESULTS: 6 ok, 0 fail, 4 untested
+    NOTE: host 'r2' NOT AVAILABLE (check): no report 'reports/r2.report'; 4 case(s) skipped, not booked; take it out: '--exclude-host r2'.
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-f.sh: ok
+--- r2 never reported; it is taken out
+$ hwut.run ci.conf --reports=reports --shares=shares --exclude-host r2   [exit 0]
+    RESULTS: 6 ok, 0 fail
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-f.sh: ok
+    booked  four/TEST   test-g.sh     true   local,local            ok
+    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
+    booked  one/TEST    test-b.sh     true   lab,r1                 ok
+    booked  three/TEST  test-f.sh     true   rig,r3                 ok
+--- 'hwut.gate' after it
+$    [exit 4]
+    untested  three/TEST/test-e.sh
+    untested  two/TEST/test-c.sh p
+    untested  two/TEST/test-c.sh q
+    untested  two/TEST/test-d.sh
+    NO-GO: revision=fixture -- cases: 10, failed: 0, untested: 4, records not genuine: 0
+--- r2 reported; it is taken out all the same
+$ hwut.run ci.conf --reports=reports --shares=shares --exclude-host r2   [exit 0]
+    RESULTS: 6 ok, 0 fail
+    shown   four/TEST test-g.sh: ok
+    shown   one/TEST test-a.sh x: ok
+    shown   one/TEST test-a.sh y: ok
+    shown   one/TEST test-a.sh z: ok
+    shown   one/TEST test-b.sh: ok
+    shown   three/TEST test-f.sh: ok
+--- r1, the first of its list, never reported; it is taken out
+$ hwut.run ci.conf --reports=reports --shares=shares --exclude-host r1   [exit 0]
+    RESULTS: 6 ok, 0 fail
+    shown   four/TEST test-g.sh: ok
+    shown   three/TEST test-e.sh: ok
+    shown   three/TEST test-f.sh: ok
+    shown   two/TEST test-c.sh p: ok
+    shown   two/TEST test-c.sh q: ok
+    shown   two/TEST test-d.sh: ok
+<hwut-end>

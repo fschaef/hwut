@@ -12,6 +12,7 @@
 #         foreign   { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
 #         own       { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
 #         shares    { requirements: ["services.run.cut_read"] }
+#         excluded  { requirements: ["services.run.report_host_excluded"] }
 #         refused   { requirements: ["services.run.reports_refused"] }
 #     }
 # }
@@ -41,7 +42,8 @@ What is printed of it: its exit, RESULTS, its NOTEs, the cases that it showed
 and every line of every 'BOOK/hwut-verdicts.csv' -- test, choice, verdict,
 'env', report.
 
-CHOICES: collected, red, missing, other, cut, twice, foreign, own, refused;
+CHOICES: collected, red, missing, other, cut, twice, foreign, own, shares,
+         excluded, refused;
 
 collected r1, r2, r3 report their shares; r4 has no case. Every case is
           shown once and booked HERE: 'env' says the toolbox and the host
@@ -89,6 +91,27 @@ shares    THE CUT IS READ, NOT MADE AGAIN (spec/63 o-24 (a), read out of
           file; what is no directory; a share of no host of the file; a
           share that does not read; and a cut that leaves a case of this
           run to nobody (the share of r2 taken away).
+excluded  '--exclude-host <host>' TAKES OUT A HOST THAT ANSWERS BY A REPORT
+          (ruled 2026-12-29; the book's D-134). Its share is out of the
+          run: its cases are not asked for -- no result, not counted, no
+          NOTE --, its report is not read, and the run ends 0 where the
+          rest is green. The other hosts of its list keep their shares.
+          The project's register holds every case (all reported and
+          collected once; then the verdicts of that run are taken away, as
+          on a new revision). Then: r2 never reports -- exit 4, and the
+          NOTE names the remedy; with '--exclude-host r2' -- "6 ok", exit
+          0, six lines booked; THE GATE still finds the four cases
+          untested on the revision, NO-GO, exit 4: that is the gate's
+          word, not the run's. r2 reports and is taken out all the same:
+          nothing of its report is read. r1, THE FIRST OF ITS LIST, is
+          taken out: r2 keeps its share.
+          MEASURED before (main 1061a727): with '--exclude-host r2' the
+          run said what it says without it -- "4 untested", the NOTE, exit
+          4 --, and with r2's report standing it booked r2's cases ("10
+          ok"): a host that is not the first of its list was not taken
+          out at all. With '--exclude-host r1' the whole toolbox went, and
+          the report of r2 was called NOT FUNCTIONAL ("its record of
+          'test-c.sh' is of 'two/TEST', no directory of this run"), exit 4.
 refused   '--reports' without a hosts file; a hosts file without a host that
           answers by a report; what is no directory; a report of no host of
           the file; hosts that answer by a report and no '--reports'.
@@ -112,6 +135,7 @@ from hwut.auxiliary.remove_tree         import remove_tree
 from hwut.engine.platforms.identity     import identity
 from hwut.engine.orchestrator.plan.wish import Wish
 from hwut.services                      import run as run_face
+from hwut.services.gate                 import main as gate_main
 from hwut.services.plan                 import main as plan_main
 
 from spread import (TEST_TUPLE, agent, book_shown, crafted_share, project,
@@ -371,6 +395,40 @@ def test_shares():
     remove_tree(root)
 
 
+def test_excluded():
+    """RETURN: None. See the head of this file."""
+    def report_moved(host, back_f=False):
+        """RETURN: None. The report of 'host' is taken away -- or back."""
+        name = os.path.join(root, "reports", "%s.report" % host)
+        os.replace(*((name + ".kept", name) if back_f
+                     else (name, name + ".kept")))
+
+    print("--- every host reports, the run collects: the register holds "
+          "every case")
+    root = cut()
+    all_reported(root)
+    collected(root, book_f=False)
+    for directory, _, name_list in os.walk(root):
+        if os.path.basename(directory) == "BOOK" \
+           and "hwut-verdicts.csv" in name_list:
+            os.remove(os.path.join(directory, "hwut-verdicts.csv"))
+    base = ("ci.conf", "--reports=reports", "--shares=shares")
+    print("--- r2 never reported")
+    report_moved("r2")
+    collected(root, *base, book_f=False)
+    print("--- r2 never reported; it is taken out")
+    collected(root, *base, "--exclude-host", "r2")
+    print("--- 'hwut.gate' after it")
+    said(root, gate_main)
+    print("--- r2 reported; it is taken out all the same")
+    report_moved("r2", back_f=True)
+    collected(root, *base, "--exclude-host", "r2", book_f=False)
+    print("--- r1, the first of its list, never reported; it is taken out")
+    report_moved("r1")
+    collected(root, *base, "--exclude-host", "r1", book_f=False)
+    remove_tree(root)
+
+
 def test_refused():
     """RETURN: None. See the head of this file."""
     root = cut()
@@ -417,5 +475,6 @@ def test_refused():
 {"collected": test_collected, "red": test_red, "missing": test_missing,
  "other": test_other, "cut": test_cut, "twice": test_twice,
  "foreign": test_foreign, "own": test_own, "shares": test_shares,
+ "excluded": test_excluded,
  "refused": test_refused}[sys.argv[1]]()
 print("<hwut-end>")
