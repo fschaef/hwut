@@ -207,7 +207,7 @@ library, so a census run inside it never meets this message.
 
 A PAGE THAT USES THIS MODULE states it in its header, so that where the
 library is absent its cases are SKIPPED, never booked, instead of red
-(intend/59 N-12; 'HWUT_ROOT/tools.conf' defines the tool):
+(intend/59 N-12; 'HWUT_ROOT/toolbox.conf' defines the tool):
 
     #     tools: ["libvterm"]
 

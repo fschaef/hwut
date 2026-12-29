@@ -1,11 +1,13 @@
 3 tools
-## tools.conf
+## toolbox.conf
 #  THE TOOLS of the copied test writing support: 'probe'
 #  says how one sees that a tool is there, 'call' how it
-#  is started ('%{call.<tool>}').
+#  is started ('%( <tool> <argument>... )').
 
-execute { probe: "env", call: "env", doc: "Named by the copied support." }
-gcc { probe: "gcc", call: "gcc", doc: "Named by the copied support." }
-make { probe: "make", call: "make", doc: "Named by the copied support." }
+toolbox {
+    execute { probe: "env", call: "env", doc: "Named by the copied support." }
+    gcc { probe: "gcc", call: "gcc", doc: "Named by the copied support." }
+    make { probe: "make", call: "make", doc: "Named by the copied support." }
+}
 ## faults: none
 <hwut-end>

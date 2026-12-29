@@ -193,3 +193,20 @@ LEFT      'hwut.config.show' prints limits under 'toolbox { local { } }'; that
           reads back. With S-13.
 PAGES     'run/TEST/test-caps-platform.py': general is accepted, renovate shows
           the old word 'platform', elsewhere that a limit without a name stays.
+
+------------------------------------------------------------------------------
+S-6   THIS TREE HAS A 'HWUT_ROOT/toolbox.conf'
+------------------------------------------------------------------------------
+MOVED     'tools.conf' -> 'toolbox.conf': iverilog, libvterm, make of this
+          machine; the container 'hwut-dev' is the namespace 'dev', its image
+          and its name one variable each. The other 18 entries of this machine
+          are gone: nobody promised them. 'toolboxes { }' is gone from
+          'setup.conf'. 'adm/census-hosts.conf': the runners provide "dev".
+          'tools:' names paths: 'adm/move_to_toolbox_conf.py --tools', which
+          asks hwut's own plan where each file's tools are; the nine targets of
+          'hwut.execute' are tool calls at once, a target states no tools.
+          MEASURED: the place, the source and the tools of every case and
+          handler before and after, 3974 records: they differ in one test,
+          'support/remote/iverilog test-sim.py', which is built, and now needs
+          the 'make' that builds it.
+          A COPIED DEMONSTRATION gets a 'toolbox.conf' always.

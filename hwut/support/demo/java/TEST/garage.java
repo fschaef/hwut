@@ -1,6 +1,6 @@
 /* @hwut {
  *     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
- *     tools:    ["java", "sh"]
+ *     tools:    ["dev.java", "dev.sh"]
  *     build    { framework: "make", target: "%.exe" }
  *     execute:  "$( %{call.sh} ./%.exe )"
  *     interactive: true

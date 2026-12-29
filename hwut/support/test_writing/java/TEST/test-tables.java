@@ -1,6 +1,6 @@
 /* @hwut {
  *     title:      "HWUCON parser: folded tables"
- *     tools:      ["java", "sh"]
+ *     tools:      ["dev.java", "dev.sh"]
  *     build      { framework: "make", target: "%.exe" }
  *     execute:    "$( %{call.sh} ./%.exe )"
  *     choices {

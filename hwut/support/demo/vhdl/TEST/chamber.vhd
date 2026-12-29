@@ -1,6 +1,6 @@
 -- @hwut {
 --     title:     "Demo: a climate chamber's step response -- regions, units, a string law"
---     tools:     ["ghdl", "sh"]
+--     tools:     ["dev.ghdl", "dev.sh"]
 --     build     { framework: "make", target: "%.exe" }
 --     execute:   "$( %{call.sh} ./%.exe %{choice} )"
 --     tolerance { constraints: ["overshoot <= 0.5 K",

@@ -1,6 +1,6 @@
 -- @hwut {
 --     title:   "Demo: a door's state machine, watched by a pype"
---     tools:   ["ghdl", "sh"]
+--     tools:   ["dev.ghdl", "dev.sh"]
 --     build   { framework: "make", target: "%.exe" }
 --     execute: "$( %{call.sh} ./%.exe %{choice} )"
 --     pype:    "door.pype"

@@ -4,7 +4,7 @@ name: census
 #  wishlists are written by 'hwut/adm/census-shares.py <n>' and committed.
 #
 #  'hwut.run' RUNS ON THE RUNNER ITSELF, as on a developer's machine: it sends
-#  the cases of the toolbox 'linux' into the development container and runs
+#  the cases of the namespace 'dev' into the development container and runs
 #  the others where it stands. So the runner needs what those others need
 #  ('zsh', 'libvterm0', a LaTeX for 'hwut.cov's pdf): measured on the first
 #  runs of 2026-12-26, which were red in exactly those cases.

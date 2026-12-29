@@ -1,6 +1,6 @@
 %% @hwut {
 %%     title:      "A terminal's screen read by a test: libvterm through an Erlang port."
-%%     tools:   ["libvterm"]
+%%     tools:   ["dev.libvterm"]
 %%     choices {
 %%         attributes { requirements: ["test_writing_support.erlang.vterm"] }
 %%         colours    { requirements: ["test_writing_support.erlang.vterm"] }

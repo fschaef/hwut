@@ -1,6 +1,6 @@
 -- @hwut {
 --     title:      "hwut_fsm: a state machine as the test's model of the system"
---     tools:      ["ghdl", "sh"]
+--     tools:      ["dev.ghdl", "dev.sh"]
 --     build      { framework: "make", target: "%.exe" }
 --     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {

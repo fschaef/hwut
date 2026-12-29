@@ -1,6 +1,6 @@
 -- @hwut {
 --     title:   "Demo: what hwut tolerates, and where it is said"
---     tools:   ["ghdl", "sh"]
+--     tools:   ["dev.ghdl", "dev.sh"]
 --     build   { framework: "make", target: "%.exe" }
 --     execute: "$( %{call.sh} ./%.exe %{choice} )"
 --     choices {

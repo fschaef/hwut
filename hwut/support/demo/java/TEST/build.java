@@ -1,6 +1,6 @@
 /* @hwut {
  *     title:   "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
- *     tools:   ["java", "sh"]
+ *     tools:   ["dev.java", "dev.sh"]
  *     build   { framework: "make", target: "%.exe" }
  *     execute: "$( %{call.sh} ./%.exe %{choice} )"
  *     pype:    "build.pypes"

@@ -1,6 +1,6 @@
 -- @hwut {
 --     title:      "A terminal's screen read by a test: libvterm through dlopen."
---     tools:      ["ghdl", "sh", "libvterm"]
+--     tools:      ["dev.ghdl", "dev.sh", "dev.libvterm"]
 --     build      { framework: "make", target: "%.exe" }
 --     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {

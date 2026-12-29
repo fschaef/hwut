@@ -19,7 +19,7 @@ green.
 <dir> receives
 
     HWUT_ROOT/setup.conf      the template a new root receives
-    HWUT_ROOT/tools.conf      the tools the copied files name: how each is
+    HWUT_ROOT/toolbox.conf    the tools the copied files name: how each is
                               found and started. Where one is absent, the
                               tests that need it are skipped, not red
     <language>/         the language's test writing support
@@ -443,25 +443,19 @@ def _named_path_set(target):
 def _tools_written(record_directory, target):
     """
     RETURN: int, the number of tools that the files below 'target' name,
-            each defined ('TOOL_DB') in the file written into the
-            'record_directory' of the copy: 'toolbox.conf', where one is named
-            by a path, 'dev.gcc' -- the namespace is then one of tools of this
-            machine --, 'tools.conf', else; 0: none, no file.
+            each defined ('TOOL_DB') in the 'toolbox.conf' written into the
+            'record_directory' of the copy, at the path it is named by:
+            the namespace of 'dev.gcc' is there one of tools of this machine;
+            0: none, no file.
     """
     found = _named_path_set(target)
     if not found: return 0
-    tree_f    = any("." in path for path in found)
     line_list = ["#  THE TOOLS of the copied test writing support: 'probe'",
                  "#  says how one sees that a tool is there, 'call' how it",
-                 "#  is started ('%s')."
-                 % ("%( <tool> <argument>... )" if tree_f
-                    else "%{call.<tool>}"), ""]
-    line_list += _toolbox_line_list(found) if tree_f \
-                 else [_tool_line(name) for name in sorted(found)]
-    with open(os.path.join(record_directory,
-                           "toolbox.conf" if tree_f else "tools.conf"), "w",
+                 "#  is started ('%( <tool> <argument>... )').", ""]
+    with open(os.path.join(record_directory, "toolbox.conf"), "w",
               encoding="utf-8") as fh:
-        fh.write("\n".join(line_list) + "\n")
+        fh.write("\n".join(line_list + _toolbox_line_list(found)) + "\n")
     return len(found)
 
 

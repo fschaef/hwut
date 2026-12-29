@@ -4,7 +4,7 @@
 # @hwut {
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
-#     tools:   ["java"]
+#     tools:   ["dev.java"]
 #     execute: "$( bash ./protocol.sh %{choice} %{call.java} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }

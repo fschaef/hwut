@@ -169,13 +169,9 @@ def tree():
                  else ", ".join(tool.program_tuple),
                  tool.call.raw if tool.call else "-"))
         for held in tool.held_tuple:
-            print("        %-10s asked and called through '%s'"
+            print("        %-14s asked and called through '%s'"
                   % (held.name, tool.program_tuple[0]))
     for fault in fault_list: print("FAULT %s" % fault)
-    print("## held and not at the top level: %s"
-          % (", ".join(held.name for tool in db.values()
-                       for held in tool.held_tuple if held.name not in db)
-             or "none"))
 
 
 #  One tool, its call adapted for the system of this machine: the name

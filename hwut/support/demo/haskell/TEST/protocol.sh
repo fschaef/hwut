@@ -4,7 +4,7 @@
 # @hwut {
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
-#     tools:   ["ghc", "make"]
+#     tools:   ["dev.ghc", "dev.make"]
 #     build:   { framework: "make", target: "producer.exe" }
 #     execute: "$( bash ./protocol.sh %{choice} %{call.execute} )"
 #     choices { clean  { }

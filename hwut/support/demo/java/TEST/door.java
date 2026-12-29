@@ -1,6 +1,6 @@
 /* @hwut {
  *     title:   "Demo: a door's state machine, watched by a pype"
- *     tools:   ["java", "sh"]
+ *     tools:   ["dev.java", "dev.sh"]
  *     build   { framework: "make", target: "%.exe" }
  *     execute: "$( %{call.sh} ./%.exe %{choice} )"
  *     pype:    "door.pype"

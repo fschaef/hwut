@@ -1,6 +1,6 @@
 // @hwut {
 //     title:      "A terminal's screen read by a test: libvterm through DPI-C."
-//     tools:   ["libvterm"]
+//     tools:   ["dev.libvterm"]
 //     build      { framework: "make", target: "%.exe"
 //                  caps { memory_mb: 2048 } }
 //     choices {

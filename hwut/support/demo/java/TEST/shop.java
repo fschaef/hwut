@@ -1,6 +1,6 @@
 /* @hwut {
  *     title:     "Demo: a shop's stock -- what the directory's hwut.conf arranges"
- *     tools:     ["java", "sh"]
+ *     tools:     ["dev.java", "dev.sh"]
  *     build     { framework: "make", target: "%.exe" }
  *     execute:   "$( %{call.sh} ./%.exe %{choice} )"
  *     tolerance { stderr_ignored: true }

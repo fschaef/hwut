@@ -1,6 +1,6 @@
 -- @hwut {
 --     title:      "DeterministicStream RNG and SelectionMarker spread"
---     tools:      ["ghdl", "sh"]
+--     tools:      ["dev.ghdl", "dev.sh"]
 --     build      { framework: "make", target: "%.exe" }
 --     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {

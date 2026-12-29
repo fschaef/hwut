@@ -1,6 +1,6 @@
 ! @hwut {
 !     title:      "A terminal's screen read by a test: libvterm through ISO_C_BINDING."
-!     tools:   ["libvterm"]
+!     tools:   ["dev.libvterm"]
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
 !         attributes { requirements: ["test_writing_support.fortran.vterm"] }

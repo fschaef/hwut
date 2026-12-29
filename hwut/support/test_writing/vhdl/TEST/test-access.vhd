@@ -1,6 +1,6 @@
 -- @hwut {
 --     title:      "HWUCON parser: access"
---     tools:      ["ghdl", "sh"]
+--     tools:      ["dev.ghdl", "dev.sh"]
 --     build      { framework: "make", target: "%.exe" }
 --     execute:    "$( %{call.sh} ./%.exe )"
 --     choices {

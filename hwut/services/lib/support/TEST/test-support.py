@@ -14,23 +14,23 @@
 #         faces      { requirements: ["services.lib.support.faces"] }
 #         refused    { requirements: ["services.lib.support.refused"] }
 #         python     { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         perl       { tools: ["python", "perl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         c          { tools: ["python", "gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         cpp        { tools: ["python", "gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         java       { tools: ["python", "java"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         rust       { tools: ["python", "rustc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         go         { tools: ["python", "go"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         node       { tools: ["python", "node"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         verilog    { tools: ["python", "verilator"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         vhdl       { tools: ["python", "ghdl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         perl       { tools: ["dev.python", "dev.perl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         c          { tools: ["dev.python", "dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         cpp        { tools: ["dev.python", "dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         java       { tools: ["dev.python", "dev.java"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         rust       { tools: ["dev.python", "dev.rustc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         go         { tools: ["dev.python", "dev.go"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         node       { tools: ["dev.python", "dev.node"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         verilog    { tools: ["dev.python", "dev.verilator"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         vhdl       { tools: ["dev.python", "dev.ghdl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         bash       { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         powershell { tools: ["python", "pwsh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"]
+#         powershell { tools: ["dev.python", "dev.pwsh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"]
 #                      caps { file_size_mb: 2097152 } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
-#         erlang     { tools: ["python", "erlang"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         guile      { tools: ["python", "guile"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         haskell    { tools: ["python", "ghc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         prolog     { tools: ["python", "swipl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         fortran    { tools: ["python", "gfortran"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         erlang     { tools: ["dev.python", "dev.erlang"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         guile      { tools: ["dev.python", "dev.guile"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         haskell    { tools: ["dev.python", "dev.ghc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         prolog     { tools: ["dev.python", "dev.swipl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         fortran    { tools: ["dev.python", "dev.gfortran"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         python-vterm { requirements: ["services.lib.support.written"] }
 #     }
 # }
