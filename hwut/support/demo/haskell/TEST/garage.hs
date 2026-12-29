@@ -2,6 +2,7 @@
 --     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 --     build    { framework: "make", target: "%.exe" }
 --     interactive: true
+--     execute: "$( %{call.execute} ./%.exe )"
 --     choices {
 --         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["mismatches == 0"] } }

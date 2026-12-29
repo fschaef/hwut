@@ -6,7 +6,7 @@
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
 #     tools:   ["gfortran", "make"]
 #     build:   { framework: "make", target: "producer.exe" }
-#     execute: "$( bash ./protocol.sh %{choice} )"
+#     execute: "$( bash ./protocol.sh %{choice} %{call.execute} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -30,6 +30,9 @@
 # a header reads the output after the run, all at once -- time is no
 # input there.)
 HERE=$(cd "$(dirname "$0")" && pwd)
+#  WHAT STARTS 'producer.exe' WHERE IT WAS BUILT: the words that follow the
+#  choice (the head above: '%{call.execute}'); by hand, none.
+START=("${@:2}")
 #  THE PYPE IS THE FACE ON PATH in an installed hwut, and a copy written
 #  by the demonstration's face stands anywhere; in the clone, the module below.
 if command -v hwut.pype > /dev/null 2>&1; then
@@ -44,7 +47,7 @@ fi
 #  one per client. 'on_entry' of 'hwut.conf' builds it; by hand, 'make
 #  producer.exe'.
 producer() {
-    "$HERE/producer.exe"
+    "${START[@]}" "$HERE/producer.exe"
 }
 
 breaking() {

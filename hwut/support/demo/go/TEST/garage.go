@@ -3,6 +3,7 @@
 //     build    { framework: "make", target: "%.exe"
 //                caps { toolbox { linux { file_size_mb: 256 } } } }
 //     interactive: true
+//     execute: "$( %{call.execute} ./%.exe )"
 //     choices {
 //         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }

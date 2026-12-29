@@ -423,6 +423,9 @@ def written(demonstration, target, replacement=None):
 #  receives a copy: name -> (its probe, its call; None: it has none). The root
 #  of a copy names no toolbox: 'local' promises them all.
 TOOL_DB = {
+    #  THE START WORD (intend/85): on a machine that built the program itself,
+    #  'env' starts it as it stands.
+    "execute":   ("env", "env"),
     "sh":        ("sh", "sh"),                "make":     ("make", "make"),
     "gcc":       ("gcc", "gcc"),              "gfortran": ("gfortran",
                                                            "gfortran"),
