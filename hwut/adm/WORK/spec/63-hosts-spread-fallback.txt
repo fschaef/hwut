@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 56  (2026-12-29; read against 1061a727). BUILT: S-0a to S-1g, S-3b,
+VERSION: 57  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,10 @@ VERSION: 56  (2026-12-29; read against 1061a727). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 57: 'census-hosts.yml' PROVED ON GitHub, and what the proof
+         found ([D-91]): the file of a share says what a wire brings.
+         E-184, E-185. [D-90] ('toolbox_providers') was built and is NOT
+         delivered: struck 2026-12-29, 15:22; [D-92] takes its place.
          Version 56: '--exclude-host' takes out a host that answers by a
          report ([D-89]; the book's D-134). E-181 to E-183. E-168 and E-175
          ARE ACCEPTED (Frank-Rene, 2026-12-29, 11:12). All up to [D-88] is
@@ -3835,6 +3839,60 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
       run', 'services' (one page).
     ID    HWUT-2523 'services.run.report_host_excluded' (hwurq.sync on
           1061a727; the counter stands at 2524).
+
+  [D-90] THE HOSTS FILE SAYS 'toolbox_providers': BUILT, NOT DELIVERED.
+    Ordered 2026-12-29, 13:02 (intend/85, law 10); struck the same day,
+    15:22: "toolbox_providers does not go to main" (law 24: a host says what
+    it provides). Nothing of it is in main. See [D-92].
+
+  [D-91] 'census-hosts.yml' PROVED ON GitHub; THE FILE OF A SHARE SAYS WHAT
+    A WIRE BRINGS: BUILT 2026-12-29. On main 99b60214.
+    THE PROOF ('census-hosts' on 'census-hosts/63', twice: a68817c1 and
+    2d6c835a; 19 hosts, 'plan' -> 'host' x19 -> 'collect'):
+        plan      success: the cut, 'matrix.json', a job per host
+        host      18 of 19 success, each its report, 'plan.done' last
+        collect   'hwut.run adm/census-hosts.conf --reports --shares'
+                  reads the cut and the reports, runs the rest, books
+        RESULTS: 3196 ok, 4 fail, 73 untested; exit 4; gate NO-GO
+    The 73 are the WHOLE SHARE OF r07:
+        REFUSED: the plan that was handed over names 'support/remote/
+        iverilog/TEST: test-sim.py adder'; this tree does not hold it
+    ROOT (reproduced on this machine with 'iverilog' off the PATH):
+        'iverilog' is promised by 'local' AND by 'linux' ('hwut-dev').
+        The host that cuts lacks it; so the case is placed on 'linux' and
+        cut to r07. A WIRE tells the far host which toolbox is on which
+        host and what 'local' lacks ('host_part.py'); with the two it
+        chooses as this side chose (D-29). THE FILE OF A SHARE SAID
+        NEITHER: 'remote_agent.order_of' made up "every toolbox that I do
+        not provide is elsewhere, and 'local' lacks nothing". r07 placed
+        the case on 'local', found it in no plan of its own, and refused
+        all 74 cases for the one.
+    MENDED: the share holds what a wire brings -- one maker for both
+    ('host_part.handed_db_of'):
+        {"kind": "hwut.share", "record": 3, "host": "r07",
+         "toolboxes": ["linux"],
+         "toolbox_host": {"linux": "r07", "local": "local"},
+         "local_absent": ["iverilog"],
+         "plan": ...}
+    'CShare' carries the two; 'remote_agent.order_of' passes them on and
+    makes up nothing. 'bubble.lacking_tuple_of' is the one place that says
+    what a host promises and lacks (it stood twice).
+    THE WORKFLOW: what a host said goes into the LOG of its job, not into
+    the job's summary alone -- a summary is read by a browser and by
+    nothing else; 'GO?' prints the red cases, the notes and the untested
+    by directory.
+    DECIDED -- TO STRIKE:
+    E-184 A SHARE WITHOUT 'toolbox_host' AND 'local_absent' IS REFUSED,
+          with the remedy; the form of the talk ('record') is not raised
+          for it: no release stands, and a share is cut and read by one
+          revision.
+    E-185 ONE CASE THAT A HOST DOES NOT HOLD STILL REFUSES ITS WHOLE SHARE
+          ('PlanNotHeld'). Not changed here: a plan that this tree does not
+          hold is a plan of another tree (R-1). The proof found a fault in
+          what was handed over, not in the refusal.
+    NEW: 'services/TEST/test-shares.py lacking'.
+    ID    HWUT-2526 'services.run.share_says_what_a_wire_brings'
+          (hwurq.sync on 99b60214; the counter stands at 2527).
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

@@ -238,9 +238,12 @@ class Shares:
     (intend/82 H-2; None where it has no case); 'no_place_tuple', the cases without a
     place, each as a line of a wishlist and why; 'local_n', the cases that
     this host runs itself; 'runner_db', per host that is a job of a workflow
-    what its 'runs-on' gets (D-41)."""
+    what its 'runs-on' gets (D-41); 'handed_db', per host what a wire
+    would bring it beside its plan: which toolbox is on which host, and the
+    tools that this host promises and lacks."""
     directory:      str
     share_tuple:    tuple = ()
+    handed_db:      dict  = field(default_factory=dict)
     no_place_tuple: tuple = ()
     local_n:        int   = 0
     runner_db:      dict  = field(default_factory=dict)
@@ -415,6 +418,9 @@ def do_shares(request):
         share_tuple    = tuple((share.host, share.toolbox_tuple,
                                 share.case_tuple, plan_text_of(share))
                                for share in tree_plan.share_tuple),
+        handed_db      = {share.host: (dict(share.toolbox_host),
+                                       share.local_absent)
+                          for share in tree_plan.share_tuple},
         no_place_tuple = tuple(
             (case_line((os.path.normpath(os.path.join(entry.directory,
                                                       str(name))), None)),
@@ -492,8 +498,8 @@ def shares_written(shares, write):
               "%i case(s), %s  => %s"
               % (len(case_tuple), ", ".join(toolbox_tuple),
                  written(share_file.NAME % host,
-                         share_file.text_of(host, toolbox_tuple,
-                                            plan_text)))))
+                         share_file.text_of(host, toolbox_tuple, plan_text,
+                                            *shares.handed_db[host])))))
     written("matrix.json", json.dumps(
         [dict({"host": host, "toolboxes": ",".join(toolbox_tuple),
                "cases": len(case_tuple)},

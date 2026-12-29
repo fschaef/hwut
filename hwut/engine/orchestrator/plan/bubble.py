@@ -456,6 +456,16 @@ def local_absent_of(absent, here, hosts):
     return frozenset(getattr(hosts, "local_absent", ()) or ())
 
 
+def lacking_tuple_of(decision_iterable):
+    """RETURN: tuple of str, the tools that the host which decided the
+    CBubbleDecision of 'decision_iterable' promises and lacks, sorted. IT IS
+    WHAT ANOTHER HOST MUST BE TOLD WITH ITS PLAN, by a wire or by the file of
+    its share: only then it places a case as it was placed here ('both sides
+    choose alike', spec/63 D-29)."""
+    return tuple(sorted({tool for decision in decision_iterable
+                         for tool, _ in decision.absent_tuple}))
+
+
 def absent_db_of(decision):
     """RETURN: dict, host -> frozenset of the tools that it lacks, as far as
     BOTH sides of a wire know: those of 'local', as the CBubbleDecision

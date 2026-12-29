@@ -310,9 +310,10 @@ def crafted_share(root, host, toolboxes, name_list):
     os.chdir(root)
     try:
         wish, _rest = parse_wish([])
-        wish = dataclasses.replace(wish, hosts=handed(
-            {box: host if box in box_tuple else "(another host)"
-             for box in [name for name, _ in defined_of(".")] + ["local"]}))
+        host_db = {box: host if box in box_tuple else "(another host)"
+                   for box in [name for name, _ in defined_of(".")]
+                              + ["local"]}
+        wish = dataclasses.replace(wish, hosts=handed(host_db))
         plan = plan_made_of(orchestrate(".", wish, here=host,
                                         case_set=frozenset(case_list)),
                             E_RunStrategy.LINEAR)
@@ -322,7 +323,8 @@ def crafted_share(root, host, toolboxes, name_list):
     name = "crafted-%s.plan.json" % host
     with open(os.path.join(root, name), "w") as handle:
         handle.write(share_file.text_of(host, box_tuple,
-                                        json.dumps(plan_data.data_of(plan))))
+                                        json.dumps(plan_data.data_of(plan)),
+                                        host_db, ()))
     return name
 
 

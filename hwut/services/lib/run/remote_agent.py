@@ -62,10 +62,6 @@ USAGE = ("usage: %s <host> <toolbox>[,<toolbox>]... --plan <file> "
          "--reports=<directory> [--jobs=<n>] | --help" % NAME)
 HELP  = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip()
 
-#  A TOOLBOX THAT THIS HOST WAS NOT TOLD TO PROVIDE stands on this: no host,
-#  and so not this one.
-ELSEWHERE = "(another host)"
-
 
 class CAsked:
     """What the command line asks: 'host', the name this host reports under;
@@ -152,17 +148,15 @@ def order_of(asked, root, share):
     """RETURN: dict, the order 'plan.run' that a wire would have brought this
     host: THE PLAN OF ITS SHARE ('share', as 'share_file.read' answers it),
     what governs the run -- its jobs, where the command line states them --,
-    and which toolbox is on which host: those it provides on itself, every
-    other of the project elsewhere."""
-    from ....engine.orchestrator.plan.toolbox import defined_of
-    from ....engine.orchestrator.plan.wish    import LOCAL_PLATFORM
-    box_tuple = tuple(dict.fromkeys(tuple(name for name, _ in defined_of(root))
-                                    + (LOCAL_PLATFORM,)))
+    and, AS THE SHARE SAYS IT, which toolbox is on which host and what the
+    host that cut lacks: a tool that 'local' promises and lacks led a case
+    here, and leads it here again. (Measured 2026-12-29 on GitHub: said as
+    "every other toolbox is elsewhere, 'local' lacks nothing", the host
+    'r07' placed one case of 74 on 'local' and refused its whole share.)"""
     return {"plan": share["plan"],
             "run":  {} if asked.jobs is None else {"jobs": int(asked.jobs)},
-            "toolbox_host": {box: asked.host if box in asked.toolbox_tuple
-                                  else ELSEWHERE for box in box_tuple},
-            "local_absent": []}
+            "toolbox_host": dict(share["toolbox_host"]),
+            "local_absent": list(share["local_absent"])}
 
 
 def main(argv=None, write=None):

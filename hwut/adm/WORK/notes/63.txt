@@ -1549,3 +1549,25 @@ LEARNT    THE OPTION NAMED A HOST AND ACTED ON A TOOLBOX. While a toolbox
           the second host of a list could not be taken out, the first took
           the list with it. A word that names X must be tested where X and
           its old stand-in differ.
+
+==============================================================================
+D-91  'census-hosts.yml' PROVED ON GitHub; THE FILE OF A SHARE SAYS WHAT A
+      WIRE BRINGS  (2026-12-29; spec/63 D-91, E-184, E-185)
+==============================================================================
+on main 99b60214. HWUT-2526 'services.run.share_says_what_a_wire_brings'.
+moved     'services/lib/share_file.py': 'toolbox_host', 'local_absent'.
+          'services/lib/run/remote_agent.py': 'order_of' passes them on.
+          'services/plan.py', 'engine/orchestrator/plan/share.py' ('CShare'),
+          'engine/orchestrator/run/host_part.py' ('handed_db_of'),
+          'engine/orchestrator/run/orchestrate.py' ('_share_handed'),
+          'engine/orchestrator/plan/bubble.py' ('lacking_tuple_of').
+          '.github/workflows/census-hosts.yml': the log says what a host
+            said.
+LEARNT    TWO ROADS TO ONE HOST NEED ONE MAKER OF WHAT IS HANDED OVER. The
+          wire and the file were built a week apart; the file got the plan
+          and a guess for the rest. Every page was green: no project of a
+          page had a tool promised twice and lacking here. The census of
+          hwut itself has one, and found it on the first run.
+LEARNT    A PROOF ON GitHub IS READ FROM THE LOG. What a job writes into
+          its summary cannot be fetched from here; the artifact neither.
+          One run was spent to learn what r07 had said.

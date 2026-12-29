@@ -95,6 +95,9 @@ jobs:
           bin/hwut.run.remote_agent ${{ matrix.host }} ${{ matrix.toolboxes }} --plan "$RUNNER_TEMP/shares/${{ matrix.host }}.plan.json" --reports="$RUNNER_TEMP/reports" > "$RUNNER_TEMP/said/${{ matrix.host }}.txt" 2>&1
           echo "exit=$?" >> "$RUNNER_TEMP/said/${{ matrix.host }}.txt"
           set -e
+          #  Into the log too: the summary of a job is read by nothing but a
+          #  browser.
+          tail -20 "$RUNNER_TEMP/said/${{ matrix.host }}.txt"
           {
             echo "### ${{ matrix.host }}: ${{ matrix.toolboxes }}, ${{ matrix.cases }} case(s)"
             echo '```'
@@ -174,5 +177,10 @@ jobs:
           path: ${{ runner.temp }}/census/
       - name: GO?
         run: |
-          cat "$RUNNER_TEMP/census/results.txt"; tail -3 "$RUNNER_TEMP/census/gate.txt"
+          cat "$RUNNER_TEMP/census/results.txt" "$RUNNER_TEMP/census/exit.txt"
+          echo "red cases:"; cat "$RUNNER_TEMP/census/fail.txt"
+          echo "notes:";     cat "$RUNNER_TEMP/census/notes.txt"
+          echo "the gate:";  grep -c "^untested" "$RUNNER_TEMP/census/gate.txt" || true
+          grep "^untested" "$RUNNER_TEMP/census/gate.txt" | sed 's|/TEST/.*||' | sort | uniq -c
+          tail -1 "$RUNNER_TEMP/census/gate.txt"
           grep -qx "gate=0" "$RUNNER_TEMP/census/exit.txt"

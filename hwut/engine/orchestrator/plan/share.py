@@ -46,10 +46,17 @@ from dataclasses import dataclass
 class CShare:
     """What one host is handed: 'host', its name; 'toolbox_tuple', the
     toolboxes that it has to provide for its cases, sorted; 'case_tuple', its
-    cases -- (test below the root of the run, choice) --, sorted."""
+    cases -- (test below the root of the run, choice) --, sorted.
+    WHAT THE HOST MUST KNOW TO PLACE THEM AS THEY WERE PLACED WHERE THE CUT
+    WAS MADE, as a wire brings it ('run/host_part.py'): 'toolbox_host', of
+    (toolbox, host), which toolbox is on which host as this host is handed
+    them; 'local_absent', the tools that the host 'local' promises and
+    lacks."""
     host:          str
     toolbox_tuple: tuple = ()
     case_tuple:    tuple = ()
+    toolbox_host:  tuple = ()
+    local_absent:  tuple = ()
 
 
 def share_tuple_of(box_db, tie_db, hosts):

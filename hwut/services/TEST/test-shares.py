@@ -11,6 +11,7 @@
 #         absent        { requirements: ["services.run.remote_agent_reports"] }
 #         agent-refused { requirements: ["services.run.remote_agent_refused"] }
 #         not-its-own   { requirements: ["services.run.remote_agent_refused", "services.run.remote_agent_reports"] }
+#         lacking       { requirements: ["services.run.share_says_what_a_wire_brings"] }
 #     }
 # }
 #
@@ -41,7 +42,7 @@ THE PROJECT   the toolbox 'lab' serves the tool 'far', 'rig' the tool 'deep';
          its share and REPORTS; it writes no verdict.
 
 CHOICES: cut, alike, wish, refused, report, absent, agent-refused,
-         not-its-own;
+         not-its-own, lacking;
 
 cut       what the face says, and every file it writes. The unit of four
           goes first, to r1; the next largest to the host with the fewest;
@@ -75,6 +76,17 @@ not-its-own
           MEASURED before (main 82ed9996): a share was a list of cases; r1
           read r3's, found none of its own after planning, and removed the
           report it had begun.
+lacking   THE SHARE SAYS WHAT A WIRE BRINGS BESIDE THE PLAN (spec/63 D-91):
+          'local' promises the tool 'far' too, FIRST, and lacks it; so its
+          cases are cut to the hosts of 'lab'. The share of r1 says which
+          toolbox is on which host and what 'local' lacks; r1 places every
+          case of its plan as it was placed here and runs it.
+          MEASURED before (main 2d6c835a, and on GitHub, 'census-hosts' of
+          2026-12-29: 'iverilog', promised by 'local' and by 'linux'): the
+          share said neither, the agent took 'local' to lack nothing, placed
+          the case there, and REFUSED its whole share -- "the plan that was
+          handed over names '...'; this tree does not hold it" --, 74 cases
+          for one.
 ______________________________________________________________________________
 """
 import json
@@ -89,6 +101,7 @@ from hwut.engine.orchestrator.plan.form          import E_TaskKind
 from hwut.services.lib                           import share_file
 from hwut.services.plan                          import main as plan_main
 
+import spread
 from spread import (HOSTS, TEST_TUPLE, agent, project,     # noqa: F401
                     report_shown, said, shown)
 
@@ -228,8 +241,33 @@ def test_not_its_own():
     remove_tree(root)
 
 
+def test_lacking():
+    """RETURN: None. See the head of this file."""
+    before = spread.SETUP
+    spread.SETUP = 'hwut {\n    toolboxes { local: [ "far" ], lab: [ "far" ], ' \
+                   'rig: [ "deep" ] }\n}\n'
+    try:
+        root = project(test_tuple=tuple(test for test in TEST_TUPLE
+                                        if test[3] == "far"))
+    finally:
+        spread.SETUP = before
+    said(root, plan_main, "ci.conf", "--shares=shares")
+    with open(os.path.join(root, "shares", "r1.plan.json")) as handle:
+        share = json.load(handle)
+    print("the share of r1: toolbox_host %s; local_absent %s; %i case(s)"
+          % (json.dumps(share["toolbox_host"], sort_keys=True),
+             json.dumps(share["local_absent"]),
+             sum(1 for node in share["plan"]["nodes"]
+                 if node["kind"] == "TEST")))
+    agent(root, "r1", "lab", "--plan", "shares/r1.plan.json",
+          "--reports=reports", "--jobs=1")
+    report_shown(root, "reports/r1.report")
+    remove_tree(root)
+
+
 {"cut": test_cut, "alike": test_alike, "wish": test_wish,
  "refused": test_refused, "report": test_report, "absent": test_absent,
  "agent-refused": test_agent_refused,
- "not-its-own": test_not_its_own}[sys.argv[1]]()
+ "not-its-own": test_not_its_own,
+ "lacking": test_lacking}[sys.argv[1]]()
 print("<hwut-end>")

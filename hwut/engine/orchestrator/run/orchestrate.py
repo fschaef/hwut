@@ -48,7 +48,7 @@ from ..plan.bubble                 import (NOT_RUN, RUN, case_candidate_set,
                                            CONFIGURATION_OPENER,
                                            PlatformRefused, _specified,
                                            configuration_refusal_f, decider,
-                                           decision_tuple)
+                                           decision_tuple, lacking_tuple_of)
 from ..plan.toolbox                import defined_of
 from ..exploration.tree_explorer   import root_conf_directory
 from ..exploration.hosts_conf      import handed
@@ -57,7 +57,8 @@ from ..plan.place                  import CNoPlaceText
 from .case_place                   import (CCasePlaces, lacking_text,
                                            place_faults_grouped,
                                            needed_db_of)
-from .host_part                    import CHostPart, host_part_tuple
+from .host_part                    import (CHostPart, handed_db_of,
+                                           host_part_tuple)
 from .run_book                     import CRunBook
 from .report_fold                  import report_fold_of
 from ..plan.share                  import share_tuple_of, share_tuple_read
@@ -1853,9 +1854,8 @@ def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
                   name, dict.fromkeys([box for box, _
                                        in wish.hosts.toolbox_tuple]
                                       + [LOCAL_PLATFORM]))
-    lacking = sorted({tool for decision in decision_db.values()
-                      for tool, _ in decision.absent_tuple})
-    far_wish  = replace(wish, hosts=handed(host_db, lacking))
+    far_wish  = replace(wish, hosts=handed(
+                    host_db, lacking_tuple_of(decision_db.values())))
     decide    = decider(root, far_wish, name, absent=())
     far_db    = {path: decide(path, tuple(decision.platform_tuple or ()))
                  for path, decision in decision_db.items()}
@@ -2182,7 +2182,9 @@ def _share_tuple(places, wish):
             was told where the cut stands that 'hwut.plan --shares' wrote
             (spec/63 o-24 (a)): the plan that a host was handed is the one
             statement of what it has, and no second cut is made beside it.
-            Empty without hosts.
+            Each says what its host must know to place its cases as they
+            were placed here: the file of a share holds what a wire
+            brings. Empty without hosts.
 
     THE SHARE OF A HOST THAT '--exclude-host' TAKES OUT AND THAT ANSWERS BY
     A REPORT IS OUT OF THE RUN ('Wish.excluded_share_host_set'): it has no
@@ -2195,8 +2197,19 @@ def _share_tuple(places, wish):
     hosts = wish.hosts
     if hosts is None: return ()
     out_set = wish.excluded_share_host_set()
-    return tuple(replace(share, case_tuple=()) if share.host in out_set
-                 else share for share in _cut(places, hosts))
+    return tuple(_share_handed(places, hosts,
+                               replace(share, case_tuple=())
+                               if share.host in out_set else share)
+                 for share in _cut(places, hosts))
+
+
+def _share_handed(places, hosts, share):
+    """RETURN: CShare, 'share' with what its host must know to place its
+    cases as they were placed here ('host_part.handed_db_of')."""
+    handed_db = handed_db_of(places, hosts, share.host)
+    return replace(share,
+                   toolbox_host=tuple(handed_db["toolbox_host"].items()),
+                   local_absent=tuple(handed_db["local_absent"]))
 
 
 def _cut(places, hosts):
