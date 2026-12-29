@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
-      - run: python3 -m pip install -r hwut/adm/requirements.lock
+      - run: python3 -m pip install -r hwut/adm/requirements.lock pyserial
       - id: cut
         name: cut the run among the hosts
         working-directory: hwut
@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
-      - run: python3 -m pip install -r hwut/adm/requirements.lock
+      - run: python3 -m pip install -r hwut/adm/requirements.lock pyserial
       - name: the development container's image
         env:
           TOKEN: ${{ github.token }}
@@ -124,7 +124,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
-      - run: python3 -m pip install -r hwut/adm/requirements.lock
+      - run: python3 -m pip install -r hwut/adm/requirements.lock pyserial
       - name: what the cases of this host need
         #  The cases that no host has run here: those without a toolbox, and
         #  those of the toolbox 'local' ('iverilog', 'libvterm', 'make').
