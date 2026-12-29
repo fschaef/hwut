@@ -47,8 +47,9 @@ cut       what the face says, and every file it writes. The unit of four
           goes first, to r1; the next largest to the host with the fewest;
           'test-f.sh' to the first host of 'rig', r4 gets none and no file;
           the case without a place in 'none.txt' under its reason, exit 4.
-alike     cut twice: the same files, byte for byte -- the run that collects
-          what the hosts report cuts again. And A SHARE IS A PLAN: read back
+alike     cut twice: the same files, byte for byte. (The run that collects
+          what the hosts report does not cut again: it reads these files,
+          spec/63 D-87.) And A SHARE IS A PLAN: read back
           ('share_file.read'), it is one of its host, and its cases are as
           many as the cut says.
 wish      the wish narrows the cut: 'test-c*' alone; a wish that leaves no

@@ -11,6 +11,7 @@
 #         twice     { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
 #         foreign   { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
 #         own       { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
+#         shares    { requirements: ["services.run.cut_read"] }
 #         refused   { requirements: ["services.run.reports_refused"] }
 #     }
 # }
@@ -33,7 +34,7 @@ without the test of the tool that no toolbox holds:
 A choice cuts the shares ('hwut.plan --shares'), lets hosts report
 ('hwut.run.remote_agent'), and then calls
 
-    hwut.run ci.conf --reports=reports
+    hwut.run ci.conf --reports=reports --shares=shares
 
 What is printed of it: its exit, RESULTS, its NOTEs, the cases that it showed
 (from its events, in order of their names: the reports are read side by side),
@@ -74,6 +75,20 @@ own       r1 reports a case that this host runs itself: one line, 'env'
           SHOWN (spec/63 E-58; measured before: "10 ok, 0 fail" over that
           false line). A case shown more than once stands on one line, in
           the order in which it was shown.
+shares    THE CUT IS READ, NOT MADE AGAIN (spec/63 o-24 (a), read out of
+          intend/82 H-2: the plan that a host was handed is the one
+          statement of what it has). The shares are cut and reported; the
+          report of r1 ends behind its second case; then the hosts file is
+          TURNED ROUND ('lab: [ "r2", "r1" ]'). The run still holds r1 to
+          what it was handed: its two cases that are not reported are
+          untested. MEASURED before (main c17d7476, which cut again from
+          the file as it then stood): "RESULTS: 8 ok, 0 fail", "0 case(s)
+          skipped" -- two cases that were handed and never ran were in no
+          count. Then what is refused, exit 2, before anything is read or
+          run: '--reports' without '--shares'; '--shares' without a hosts
+          file; what is no directory; a share of no host of the file; a
+          share that does not read; and a cut that leaves a case of this
+          run to nobody (the share of r2 taken away).
 refused   '--reports' without a hosts file; a hosts file without a host that
           answers by a report; what is no directory; a report of no host of
           the file; hosts that answer by a report and no '--reports'.
@@ -162,9 +177,11 @@ def doctored(root, host, head_db=None, line_n=None, text=None):
 
 
 def collected(root, *word_tuple, book_f=True):
-    """RETURN: None. 'hwut.run ci.conf --reports=reports' with 'word_tuple'
-    in 'root': what the head of this file says is printed of it."""
-    word_list = list(word_tuple or ("ci.conf", "--reports=reports"))
+    """RETURN: None. 'hwut.run' with 'word_tuple' -- none: 'ci.conf
+    --reports=reports --shares=shares' -- in 'root': what the head of this
+    file says is printed of it."""
+    word_list = list(word_tuple or ("ci.conf", "--reports=reports",
+                                    "--shares=shares"))
     events    = os.path.join(root, "events.jsonl")
     done = subprocess.run(
         [os.path.join(config.HWUT_DIRECTORY, "bin", "hwut.run"), *word_list,
@@ -320,6 +337,40 @@ def test_own():
         remove_tree(root)
 
 
+def test_shares():
+    """RETURN: None. See the head of this file."""
+    print("--- the hosts file is turned round after the cut; the report of "
+          "r1 ends behind its second case")
+    root = cut()
+    all_reported(root)
+    number = 0
+    for number, line in enumerate(open(os.path.join(root, "reports",
+                                                    "r1.report")), 1):
+        event = json.loads(line).get("event") or {}
+        if event.get("kind") == "run-ended" and event.get("task", "") \
+                                                    .endswith(" y"): break
+    doctored(root, "r1", line_n=number)
+    written(root, "ci.conf", HOSTS.replace('[ "r1", "r2" ]',
+                                           '[ "r2", "r1" ]'))
+    collected(root, book_f=False)
+    print("--- refused")
+    written(root, "ci.conf", HOSTS)
+    reports = ("ci.conf", "--reports=reports")
+    collected(root, *reports, book_f=False)
+    collected(root, "--shares=shares", book_f=False)
+    collected(root, *reports, "--shares=nowhere", book_f=False)
+    written(root, "shares/r9.plan.json", "{}\n")
+    collected(root, *reports, "--shares=shares", book_f=False)
+    os.remove(os.path.join(root, "shares", "r9.plan.json"))
+    kept = open(os.path.join(root, "shares", "r2.plan.json")).read()
+    written(root, "shares/r2.plan.json", "{}\n")
+    collected(root, *reports, "--shares=shares", book_f=False)
+    os.remove(os.path.join(root, "shares", "r2.plan.json"))
+    collected(root, *reports, "--shares=shares", book_f=False)
+    written(root, "shares/r2.plan.json", kept)
+    remove_tree(root)
+
+
 def test_refused():
     """RETURN: None. See the head of this file."""
     root = cut()
@@ -365,6 +416,6 @@ def test_refused():
 
 {"collected": test_collected, "red": test_red, "missing": test_missing,
  "other": test_other, "cut": test_cut, "twice": test_twice,
- "foreign": test_foreign, "own": test_own,
+ "foreign": test_foreign, "own": test_own, "shares": test_shares,
  "refused": test_refused}[sys.argv[1]]()
 print("<hwut-end>")

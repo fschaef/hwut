@@ -9,6 +9,8 @@ PURPOSE: THE HOSTS FILE AS A WORD OF THE COMMAND LINE (spec/63 section 14,
     read(path, directory)        the file, read for a project
     with_reports(hosts, ...)     the same, for a run that reads the reports
                                  of its hosts ('--reports', spec/63 D-55)
+    with_shares(hosts, ...)      the same, for a run that reads the cut
+                                 among its hosts ('--shares', spec/63 o-24)
 ______________________________________________________________________________
 """
 import os
@@ -21,7 +23,9 @@ from ...engine.orchestrator.exploration.hosts_conf import (HostsRefused,
 from ...engine.orchestrator.exploration.tree_explorer import (
                                                            root_conf_directory)
 from ...engine.orchestrator.plan.toolbox import defined_of
+from ...engine.orchestrator.plan        import plan_data
 from ...engine.platforms.report         import SUFFIX
+from .                                  import share_file
 
 def split(word_iterable):
     """
@@ -86,6 +90,59 @@ def with_reports(hosts, hosts_file, reports):
             % (_named(stray), shown_path(reports),
                "is" if len(stray) == 1 else "are", shown_path(hosts_file)))
     return replace(hosts, reports=reports)
+
+
+def with_shares(hosts, hosts_file, shares):
+    """
+    RETURN: CHosts, 'hosts' (as 'with_reports' answers it) for a run that
+            READS THE CUT among its hosts in the directory 'shares' -- the
+            plans that 'hwut.plan <hosts file> --shares=<directory>' wrote,
+            one per host with cases (None: the command line names none).
+    Raises HostsRefused where the two do not fit, before anything is read or
+    run. THE CUT IS MADE ONCE (spec/63 o-24 (a)): a run that reads reports
+    reads the cut that their hosts were handed, and is refused without it.
+    """
+    if shares is None:
+        if hosts is None or hosts.reports is None: return hosts
+        raise HostsRefused(
+            "'--reports' without '--shares': the run reads what its hosts "
+            "were handed, it does not cut again => --shares=<directory>, "
+            "where 'hwut.plan %s --shares=<directory>' wrote their plans"
+            % shown_path(hosts_file))
+    if hosts_file is None:
+        raise HostsRefused("'--shares' reads the cut among the hosts of a "
+                           "hosts file; none is named => hwut.run <hosts "
+                           "file> --shares=%s" % shares)
+    if not os.path.isdir(shares):
+        raise HostsRefused("'--shares': '%s' is no directory"
+                           % shown_path(shares))
+    return replace(hosts, cut=_cut_read(hosts, hosts_file, shares))
+
+
+def _cut_read(hosts, hosts_file, shares):
+    """RETURN: tuple of (str, tuple, tuple), per share that stands in the
+    directory 'shares', by the name of its host: the host, the toolboxes of
+    the share, its cases -- (test below the root of the run, choice).
+    Raises HostsRefused for a share of no host of 'hosts', and for one that
+    does not read ('share_file.read')."""
+    ending   = share_file.NAME % ""
+    known    = {name for _, name_tuple in hosts.toolbox_tuple
+                for name in name_tuple}
+    cut_list = []
+    for file in sorted(os.listdir(shares)):
+        if not file.endswith(ending): continue
+        host = file[:-len(ending)]
+        if host not in known:
+            raise HostsRefused(
+                "'--shares': '%s' in '%s' is of no host of '%s' => the "
+                "directory, or the hosts file"
+                % (file, shown_path(shares), shown_path(hosts_file)))
+        share = share_file.read(os.path.join(shares, file), host)
+        if isinstance(share, str): raise HostsRefused("'--shares': %s" % share)
+        cut_list.append((host, tuple(share.get("toolboxes") or ()),
+                         plan_data.case_tuple_of(
+                             plan_data.plan_of(share["plan"]))))
+    return tuple(cut_list)
 
 
 def _named(name_iterable, limit=3):

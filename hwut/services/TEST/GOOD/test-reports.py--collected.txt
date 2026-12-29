@@ -15,7 +15,7 @@ $ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jo
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 directories 'BOOK' before the run that books: 0
-$ hwut.run ci.conf --reports=reports   [exit 0]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 0]
     RESULTS: 10 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok

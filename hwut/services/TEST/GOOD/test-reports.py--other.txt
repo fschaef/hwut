@@ -5,7 +5,7 @@ $ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jo
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- the report of r3: of another hwut
-$ hwut.run ci.conf --reports=reports   [exit 4]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     RESULTS: 9 ok, 0 fail, 1 untested
     NOTE: host 'r3' NOT PROVIDED (setup): its report is of hwut 1.9.9, this is <this hwut>; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
     shown   four/TEST test-g.sh: ok
@@ -33,7 +33,7 @@ $ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jo
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- the report of r3: of another revision
-$ hwut.run ci.conf --reports=reports   [exit 4]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     RESULTS: 9 ok, 0 fail, 1 untested
     NOTE: host 'r3' NOT PROVIDED (setup): its report is of revision elsewhere, the run is of fixture; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
     shown   four/TEST test-g.sh: ok
@@ -61,7 +61,7 @@ $ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jo
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- the report of r3: of another host
-$ hwut.run ci.conf --reports=reports   [exit 4]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     RESULTS: 9 ok, 0 fail, 1 untested
     NOTE: host 'r3' NOT AVAILABLE (check): the report 'reports/r3.report' is of host 'r9'; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
     shown   four/TEST test-g.sh: ok
@@ -89,7 +89,7 @@ $ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jo
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- the report of r3: of records in a form that this hwut does not read
-$ hwut.run ci.conf --reports=reports   [exit 4]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     RESULTS: 9 ok, 0 fail, 1 untested
     NOTE: host 'r3' NOT PROVIDED (setup): its report holds records of form 1, this hwut reads form 3; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
     shown   four/TEST test-g.sh: ok
@@ -117,7 +117,7 @@ $ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jo
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- the report of r3: no report
-$ hwut.run ci.conf --reports=reports   [exit 4]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     RESULTS: 9 ok, 0 fail, 1 untested
     NOTE: host 'r3' NOT AVAILABLE (check): its report 'reports/r3.report' is no report: line 1 is no JSON object; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
     shown   four/TEST test-g.sh: ok

@@ -34,6 +34,7 @@ THE ORDER OF THE NODES IS THE PLAN'S, and so is the rank that each carries:
 neither is made anew by reading (intend/82 o-7, 2026-12-27: "(a) of course").
 ______________________________________________________________________________
 """
+import os
 from dataclasses import fields, replace
 
 from ...protocol.data_form import fault_of_keys
@@ -101,6 +102,15 @@ def plan_of(data):
              for each in data["exclusions"]])
     except AssertionError as error:
         raise ValueError("a law of the plan is broken: %s" % error) from error
+
+
+def case_tuple_of(plan):
+    """RETURN: tuple of (str, str), the cases of the CTestPlan 'plan', in its
+    order: the test below the root of the run, and its choice -- as a run
+    names the cases of a part of it."""
+    return tuple((os.path.normpath(os.path.join(node.directory, node.file)),
+                  node.choice)
+                 for node in plan if node.kind is E_TaskKind.TEST)
 
 
 def fault_of(data):

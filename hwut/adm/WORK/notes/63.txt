@@ -1490,3 +1490,24 @@ LEARNT    A REPLAY NEEDS WHAT IT REPLAYS. The events of a report arrive in
           the report's own order, not the run's; booking "as it comes" and
           replaying "what the report said" cannot both be had without a
           buffer. The record that is booked says enough to show the case.
+
+==============================================================================
+D-87 (S-5d step 2, first half)  THE RUN THAT BOOKS READS THE CUT
+      (2026-12-28; spec/63 D-87, E-174 to E-177; o-24 (a))
+==============================================================================
+on main c17d7476, on D-84 to D-86. HWUT-2522 'services.run.cut_read'.
+moved     'services/run.py': '--shares=<directory>'; 'services/lib/
+            hosts_word.py with_shares', '_cut_read'.
+          'engine/orchestrator/exploration/hosts_conf.py': 'CHosts.cut'.
+          'engine/orchestrator/plan/share.py': 'share_tuple_read'.
+          'engine/orchestrator/plan/plan_data.py': 'case_tuple_of'.
+          'engine/orchestrator/run/orchestrate.py': '_share_tuple'.
+          '.github/workflows/census-hosts.yml': 'collect' reads the shares.
+README    'services/README.txt', hwut.run: the paragraph on '--shares'.
+LEARNT    "CUTS ALIKE" WAS TRUE OF THE RULE AND FALSE OF THE WORLD. The cut
+          reads only what a checkout holds -- and the hosts file is one of
+          the things it reads. Turn it round between the cut and the
+          booking, and the second cut hands out other shares. The cases
+          that then fall between the two were in no count at all.
+LEARNT    A NEW OPTION MOVES EVERY GOOD THAT QUOTES THE USAGE (again): five
+          pages, classified by script before they were recorded.

@@ -1,0 +1,13 @@
+--- the run asks for what was cut
+    r1  lab        4  d/plain x4
+    r2  lab        2  d/both x2
+    as it was written: True; left to nobody: []
+--- the run asks for d/plain alone
+    r1  lab        4  d/plain x4
+    r2  lab        0  
+    as it was written: False; left to nobody: []
+--- the run asks for d/new too
+    r1  lab        4  d/plain x4
+    r2  lab        2  d/both x2
+    as it was written: True; left to nobody: [('d/TEST/new', None)]
+<hwut-end>

@@ -141,6 +141,15 @@ The faces:
                  no hosts file, no host that answers by a report, no
                  directory, a report of no host of the file -- and such
                  hosts without '--reports'.
+                 WITH '--shares=<directory>' (spec/63 o-24 (a), D-87) THE
+                 CUT AMONG THE HOSTS IS READ, NOT MADE: every host has
+                 what its '<directory>/<host>.plan.json' says ('hwut.plan
+                 <hosts file> --shares' wrote it), of the cases that this
+                 run asks for. '--reports' is refused without it; refused
+                 too ('lib/hosts_word.py with_shares'): no hosts file, no
+                 directory, a share of no host of the file, a share that
+                 does not read -- and, by the run itself, a cut that
+                 leaves a case of this run to nobody.
 
     hwut.accept  (accept.py, accept_first.py, accept_adapt.py,
                   _accept_common.py)

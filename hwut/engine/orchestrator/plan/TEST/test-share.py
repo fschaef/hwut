@@ -6,6 +6,7 @@
 #         rule  { requirements: ["engine.orchestrator.plan.share_cut"] }
 #         unit  { requirements: ["engine.orchestrator.plan.share_cut"] }
 #         hosts { requirements: ["engine.orchestrator.plan.share_cut"] }
+#         read  { requirements: ["services.run.cut_read"] }
 #     }
 # }
 #
@@ -14,7 +15,7 @@ ______________________________________________________________________________
 
 PURPOSE: 'share.py' (spec/63 section 15, D-43), asked directly.
 
-CHOICES: rule, unit, hosts;
+CHOICES: rule, unit, hosts, read;
 
 rule    THE LARGEST UNIT FIRST, TO THE HOST WITH THE FEWEST: seven
         applications of 5, 3, 3, 2, 1, 1, 1 cases over three hosts. Equal
@@ -27,6 +28,9 @@ hosts   WHO MAY TAKE A CASE: a host of the list of EVERY toolbox that its
         tools are taken from. A case of two toolboxes goes only where both
         lists name the host; a host whose toolbox has no case of the run is
         not named at all; one that gets no case is named with none.
+read    THE CUT AS IT WAS WRITTEN, HELD TO A RUN ('share_tuple_read'; spec/63
+        o-24 (a), D-87): a run that reads the cut and asks for all of it,
+        for less, and for a case that no share holds.
 ______________________________________________________________________________
 """
 import sys
@@ -37,7 +41,8 @@ from hwut.engine.orchestrator.exploration.configuration_tree import Target
 from hwut.engine.orchestrator.exploration.hosts_conf         import (CHost,
                                                                      CHosts)
 from hwut.engine.orchestrator.plan.share                     import (
-                                                                share_tuple_of)
+                                                                share_tuple_of,
+                                                                share_tuple_read)
 
 
 def hosts_of(**list_db):
@@ -118,5 +123,32 @@ def test_hosts():
                          hosts_of(lab=("r1", "r2"))))
 
 
-{"rule": test_rule, "unit": test_unit, "hosts": test_hosts}[sys.argv[1]]()
+def test_read():
+    """RETURN: None. THE CUT AS IT WAS WRITTEN, HELD TO A RUN
+    ('share_tuple_read'; spec/63 o-24 (a), D-87): a host has of its share
+    what the run asks for. The cut was made for d/plain (four cases) and
+    d/both (two) over r1 and r2. A run that asks for all of it has the cut
+    as it was written. A run that asks for less -- d/plain alone -- holds
+    each host to what of its share that is. A run that asks for MORE -- a
+    case 'd/new' that no share holds -- has it left over: the caller
+    refuses the run by it."""
+    box_db = {}
+    box_db.update(cases("d", "plain", 4))
+    box_db.update(cases("d", "both", 2))
+    written = share_tuple_of(box_db, {}, hosts_of(lab=("r1", "r2")))
+    cut     = tuple((share.host, share.toolbox_tuple, share.case_tuple)
+                    for share in written)
+    for title, asked_db in (
+            ("the run asks for what was cut", box_db),
+            ("the run asks for d/plain alone", cases("d", "plain", 4)),
+            ("the run asks for d/new too",
+             {**box_db, **cases("d", "new", 0)})):
+        share_tuple, left_tuple = share_tuple_read(cut, asked_db)
+        shown(title, share_tuple)
+        print("    as it was written: %s; left to nobody: %s"
+              % (share_tuple == written, list(left_tuple)))
+
+
+{"rule": test_rule, "unit": test_unit, "hosts": test_hosts,
+ "read": test_read}[sys.argv[1]]()
 print("<hwut-end>")

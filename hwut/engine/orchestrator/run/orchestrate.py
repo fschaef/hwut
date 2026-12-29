@@ -60,7 +60,7 @@ from .case_place                   import (CCasePlaces, lacking_text,
 from .host_part                    import CHostPart, host_part_tuple
 from .run_book                     import CRunBook
 from .report_fold                  import report_fold_of
-from ..plan.share                  import share_tuple_of
+from ..plan.share                  import share_tuple_of, share_tuple_read
 from ...platforms                  import E_PlatformStage
 from ..plan.form                   import (CTask,
                                            PLATFORM_STEP_KIND_SET)
@@ -2097,9 +2097,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
             said_list.append(decision)
     #  A REMOTE HOST IS CHECKED IN ITS PART (ruled 2026-12-11, run O-59):
     #  one not available is skipped, the NOTE, exit 4 -- as any platform.
-    share_tuple = () if wish.hosts is None \
-                  else share_tuple_of(places.host_box_db, places.host_tie_db,
-                                      wish.hosts)
+    share_tuple = _share_tuple(places, wish.hosts)
     part_tuple  = host_part_tuple(places, wish, share_tuple)
 
     def host_plan_of(name, case_tuple=None):
@@ -2128,6 +2126,37 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
                         for entry in tree_plan for node in entry.plan
                         if node.kind is E_TaskKind.TEST)))
 
+
+
+def _share_tuple(places, hosts):
+    """
+    RETURN: tuple of CShare, who of the hosts 'hosts' has which of the cases
+            of the run that are another host's ('places', a CCasePlaces):
+            THE CUT. Made here ('plan/share.py') -- or READ, where the run
+            was told where the cut stands that 'hwut.plan --shares' wrote
+            (spec/63 o-24 (a)): the plan that a host was handed is the one
+            statement of what it has, and no second cut is made beside it.
+            Empty without hosts.
+
+    Raises PlatformRefused where the cut that was read leaves a case of
+    this run to nobody.
+    """
+    if hosts is None: return ()
+    if hosts.cut is None:
+        return share_tuple_of(places.host_box_db, places.host_tie_db, hosts)
+    share_tuple, left_tuple = share_tuple_read(hosts.cut, places.host_box_db)
+    if left_tuple:
+        test, choice = left_tuple[0]
+        raise PlatformRefused(
+            "%s %i case(s) of this run %s in no share that '--shares' "
+            "names: %s%s => 'hwut.plan %s --shares=<directory>' cuts them, "
+            "with the selection of this run"
+            % (CONFIGURATION_OPENER, len(left_tuple),
+               "is" if len(left_tuple) == 1 else "are",
+               "'%s'" % " ".join(filter(None, (shown_path(test), choice))),
+               "" if len(left_tuple) == 1 else ", ...",
+               shown_path(hosts.file)))
+    return share_tuple
 
 
 #  WHAT STANDS UNDER THE FAULTS OF A CONFIGURATION THAT DOES NOT READ.
@@ -2446,10 +2475,7 @@ def handed_of(root, wish, handed, here, label_view=None):
     Raises PlanNotHeld where the tree does not hold what the plan names;
     PlatformRefused as 'orchestrate' does.
     """
-    case_set  = frozenset(
-        (os.path.normpath(os.path.join(node.directory, node.file)),
-         node.choice)
-        for node in handed if node.kind is E_TaskKind.TEST)
+    case_set  = frozenset(plan_data.case_tuple_of(handed))
     tree_plan = orchestrate(root, wish, label_view=label_view, here=here,
                             case_set=case_set)
     #  WHAT THIS TREE MAKES OF THOSE CASES: no strategy injects a link, no

@@ -106,6 +106,11 @@ class CHosts:
                                       # report left theirs, for the run that
                                       # reads them ('--reports'); None: this
                                       # run reads none
+    #  THE CUT AS IT WAS WRITTEN ('hwut.plan --shares'), read for the run
+    #  that is told where it stands ('--shares'): per host its name, the
+    #  toolboxes of its share and its cases -- (test below the root of the
+    #  run, choice). None: this run makes the cut ('plan/share.py').
+    cut:           tuple | None = None
     #  WHAT THE HOST 'local' LACKS, as it said when it handed another host
     #  its part ('handed'): that host chooses the toolbox of a case as it was
     #  chosen there. Empty in a hosts file that was read.

@@ -5,7 +5,7 @@ $ hwut.run.remote_agent r2 lab --plan crafted-r2.plan.json --reports=reports --j
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- r2 reports the share of r1 too: all true
-$ hwut.run ci.conf --reports=reports   [exit 0]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 0]
     RESULTS: 10 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
@@ -34,7 +34,7 @@ $ hwut.run.remote_agent r2 lab --plan crafted-r2.plan.json --reports=reports --j
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- r2 reports the share of r1 too: red at r1, green at r2
-$ hwut.run ci.conf --reports=reports   [exit 1]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 1]
     RESULTS: 9 ok, 1 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
@@ -63,7 +63,7 @@ $ hwut.run.remote_agent r2 lab --plan crafted-r2.plan.json --reports=reports --j
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 --- r2 reports the share of r1 too: green at r1, red at r2
-$ hwut.run ci.conf --reports=reports   [exit 1]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 1]
     RESULTS: 9 ok, 1 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok

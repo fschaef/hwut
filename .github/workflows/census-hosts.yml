@@ -8,8 +8,9 @@ name: census-hosts
 #      host      hwut.run.remote_agent <host> <toolboxes> --plan <its share>
 #                    one job per host; it operates the plan it is handed,
 #                    REPORTS and books nothing
-#      collect   hwut.run <hosts file> --reports=<directory>
-#                    reads the reports, runs what no host has, and BOOKS;
+#      collect   hwut.run <hosts file> --reports=<directory> --shares=<directory>
+#                    reads the cut and the reports, runs what no host has,
+#                    and BOOKS;
 #                    then 'hwut.gate': GO or NO-GO is this job's verdict
 #
 #  ONE REVISION, ONE hwut: every job checks out the same commit; the head of
@@ -131,6 +132,11 @@ jobs:
         with:
           pattern: report-*
           path: ${{ runner.temp }}/got
+      #  THE CUT IS READ, NOT MADE AGAIN: what the job 'plan' wrote.
+      - uses: actions/download-artifact@v4
+        with:
+          name: shares
+          path: ${{ runner.temp }}/shares
       - name: the reports, in one directory
         run: |
           mkdir -p "$RUNNER_TEMP/reports" "$RUNNER_TEMP/census"
@@ -142,7 +148,7 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/census"
           set +e
-          bin/hwut.run "$HOSTS" --reports="$RUNNER_TEMP/reports" --no-colour --plain > "$OUT/census.txt" 2>&1
+          bin/hwut.run "$HOSTS" --reports="$RUNNER_TEMP/reports" --shares="$RUNNER_TEMP/shares" --no-colour --plain > "$OUT/census.txt" 2>&1
           echo "exit=$?" > "$OUT/exit.txt"
           bin/hwut.report.list --fail > "$OUT/fail.txt" 2>&1
           bin/hwut.gate > "$OUT/gate.txt" 2>&1

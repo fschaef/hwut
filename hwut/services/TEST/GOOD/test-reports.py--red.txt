@@ -4,7 +4,7 @@ $ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jo
     REPORT: host 'r2', 4 case(s) => reports/r2.report
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
-$ hwut.run ci.conf --reports=reports   [exit 1]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 1]
     RESULTS: 9 ok, 1 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok

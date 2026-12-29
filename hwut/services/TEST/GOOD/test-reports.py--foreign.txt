@@ -2,7 +2,7 @@ $ hwut.run.remote_agent r2 lab --plan crafted-r2.plan.json --reports=reports --j
     REPORT: host 'r2', 8 case(s) => reports/r2.report
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
-$ hwut.run ci.conf --reports=reports   [exit 4]
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     RESULTS: 10 ok, 0 fail
     NOTE: host 'r1' NOT AVAILABLE (check): no report 'reports/r1.report'; 0 case(s) skipped, not booked; take it out: '--exclude-host r1'.
     shown   four/TEST test-g.sh: ok

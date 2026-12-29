@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 53  (2026-12-28; read against c17d7476). BUILT: S-0a to S-1g, S-3b,
+VERSION: 54  (2026-12-28; read against c17d7476). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,9 @@ VERSION: 53  (2026-12-28; read against c17d7476). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 54: S-5d step 2, its first half ([D-87]): the run that
+         books READS the cut ('--shares'), o-24 (a). E-174 to E-177.
+         'local' behind another host of a list: NOT BUILT yet.
          Version 53: H-4c as it is built ([D-86]): the fold of the
          reports is booked by the bookkeeper's side of the run, case by
          case, when the one that the stream shows has spoken. E-170 to
@@ -3655,6 +3658,74 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     REACHES: 'engine/orchestrator/run'.
     ID    none new: HWUT-2503 holds the fold; the statement of HWUT-2521
           says now when a case of the fold is booked and who says it again.
+
+  [D-87] S-5d STEP 2, FIRST HALF: THE RUN THAT BOOKS READS THE CUT: BUILT
+    2026-12-28. On main c17d7476, on [D-84] to [D-86]. o-24 is (a), as the
+    coordinator read it out of intend/82 H-2 (2026-12-28, 14:45): "The
+    booking run reads the shares. [...] the plan a host was handed is the
+    one statement of what it has; a second cut by the booking run is a
+    second determination. Not ruled by name; Frank-Rene has seen it as
+    'decided from H-2' and may strike it."
+
+        hwut.plan <hosts file> --shares=<dir>       THE cut: <dir>/<host>.plan.json
+        hwut.run.remote_agent <host> ... --plan <dir>/<host>.plan.json
+        hwut.run <hosts file> --reports=<dir2> --shares=<dir>
+                                                    reads the cut, makes none
+
+    WHAT WAS WRONG, MEASURED (main c17d7476; 'test-reports.py shares'): the
+    shares are cut and reported, the report of r1 ends behind its second
+    case, and the hosts file is turned round before the run that books
+    ('lab: [ "r2", "r1" ]'). That run cut again from the file as it then
+    stood, expected of r1 what r2 had, and said "RESULTS: 8 ok, 0 fail",
+    "0 case(s) skipped", exit 4: two cases that were handed and never ran
+    stood in no count. Now: "8 ok, 0 fail, 2 untested".
+
+    BUILT: 'CHosts.cut' (the cut as data: per host its name, the toolboxes
+    of its share, its cases); 'hosts_word.with_shares' reads and holds
+    every '<host>.plan.json' ('share_file.read'); 'share.share_tuple_read'
+    holds the cut to the run; 'orchestrate._share_tuple' takes it in place
+    of 'share_tuple_of'. 'plan_data.case_tuple_of': the cases of a plan,
+    ONE place for 'handed_of' and for the reading of a share.
+
+    DECIDED -- TO STRIKE:
+    E-174 THE FORM IS '--shares=<directory>' BESIDE '--reports=<directory>',
+          not one directory for both. (a) named both; none of the rulings
+          reaches the choice. Taken: the word that 'hwut.plan' has already,
+          for the same directory; what a CI stores as two artifacts stays
+          two. The usage of 'hwut.run' gains one option.
+    E-175 '--reports' WITHOUT '--shares' IS REFUSED, exit 2. Read out of
+          (a): a run that reads reports and has no cut to read would have
+          to make one -- the second determination.
+    E-176 WITH '--shares' THE RUN CUTS FOR NO HOST, a wired one included:
+          it hands a wired host what the cut says. A host has OF its share
+          what this run asks for -- a narrower selection is served. A case
+          of the run that no share holds REFUSES the run (exit 2,
+          "CONFIGURATION: <n> case(s) of this run are in no share ...
+          => 'hwut.plan <hosts file> --shares=<directory>' cuts them, with
+          the selection of this run"): it was handed to nobody, and
+          'untested' would say a host failed to provide.
+    E-177 A SHARE OF NO HOST OF THE FILE IS REFUSED; A HOST WITHOUT A SHARE
+          HAS NO CASE ('hwut.plan' writes no file for such a host). A share
+          that does not read is refused with the words of 'share_file'.
+    NOT BUILT, the second half of step 2: 'local' behind another host of a
+      list takes its share (E-132). With it 'hwut.plan --shares' writes
+      'local.plan.json' and this run reads its own share there.
+    MOVED, classified by script ('--shares=shares' on a command line; the
+      usage or the list of options gains '--shares'), each read: 8 of
+      'services/TEST/test-reports.py' (collected, red, missing, other, cut,
+      twice, foreign, own); 'test-cmdline.py faces', 'test-enter.sh
+      refused', 'test-verdict-record.sh revision'; 'engine/display/TEST/
+      test-run.sh' short-form, refused; 'adm/TEST/test-census-hosts.py
+      workflow' ("with --shares").
+    NEW: 'services/TEST/test-reports.py shares'; 'engine/orchestrator/plan/
+      TEST/test-share.py read'.
+    REACHES: 'engine/orchestrator/exploration', 'engine/orchestrator/plan',
+      'engine/orchestrator/run', 'services', 'engine/display' (usage in a
+      GOOD), 'adm' (the workflow's page), '.github/workflows/
+      census-hosts.yml' ('collect' downloads the artifact 'shares' and
+      passes '--shares').
+    ID    HWUT-2522 'services.run.cut_read' (hwurq.sync on c17d7476 with the
+          stack; the counter stands at 2523).
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

@@ -25,10 +25,16 @@ PURPOSE: THE CUT OF A RUN AMONG THE HOSTS OF A TOOLBOX, BEFORE IT STARTS
                           order of the list
 
 IT READS NOTHING THAT A CHECKOUT DOES NOT HOLD: no duration, no verdict of
-before. Whoever cuts again from the same tree and the same hosts file -- the
-run that collects what the hosts report -- cuts alike.
+before.
 
-    share_tuple_of(box_db, tie_db, hosts)    the shares, one per host
+THE CUT IS MADE ONCE (spec/63 o-24 (a), read out of intend/82 H-2: the plan
+that a host was handed is the one statement of what it has). The run that
+collects what the hosts report does not cut again: it READS the cut that was
+written, where it is told where the shares stand ('--shares').
+
+    share_tuple_of(box_db, tie_db, hosts)    the shares, one per host: made
+    share_tuple_read(cut, box_db)            the shares as they were
+                                             written, held to this run
 ______________________________________________________________________________
 """
 import os
@@ -83,6 +89,30 @@ def share_tuple_of(box_db, tie_db, hosts):
                              for box in box_db[case]})),
                tuple(sorted(case_list, key=_case_key)))
         for name, case_list in case_db.items())
+
+
+def share_tuple_read(cut, box_db):
+    """
+    RETURN: (tuple of CShare, tuple), the shares of the cut that was written
+            -- 'cut': per host (its name, the toolboxes of its share, its
+            cases) -- as THIS run takes them, in the order of 'cut'; and the
+            cases of this run that no share holds, sorted.
+
+    'box_db': the cases of this run that are another host's, as for
+    'share_tuple_of'. A HOST HAS OF ITS SHARE WHAT THIS RUN ASKS FOR: a case
+    of a share that is none of 'box_db' -- outside the selection of this
+    run, or this host's own -- is not expected of its host. A case that no
+    share holds was handed to nobody: the caller refuses the run by it.
+    """
+    share_tuple = tuple(
+        CShare(host, tuple(toolbox_tuple),
+               tuple(sorted((case for case in case_tuple if case in box_db),
+                            key=_case_key)))
+        for host, toolbox_tuple, case_tuple in cut)
+    held_set = {case for share in share_tuple for case in share.case_tuple}
+    return share_tuple, tuple(sorted((case for case in box_db
+                                      if case not in held_set),
+                                     key=_case_key))
 
 
 def _case_key(case):
