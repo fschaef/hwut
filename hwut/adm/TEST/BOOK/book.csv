@@ -1,4 +1,4 @@
-# vut-register 5 generation:55 apps:10 marks:0=4,1=7,2=0,3=1,4=4,5=3,6=1,7=18,8=4,9=2
+# vut-register 5 generation:60 apps:11 marks:0=4,1=7,2=0,3=1,4=4,5=3,6=1,7=18,8=4,9=2,10=4
 test;choice;stain;test_id;choice_id
 test-book_stain.py;convert;;3;0
 test-bundle.sh;base;;0;2
@@ -7,6 +7,10 @@ test-bundle.sh;base;;0;2
 ;self;;0;1
 test-census-hosts.py;hosts;;9;0
 ;workflow;;9;1
+test-gh.sh;refused;;10;0
+;result;;10;1
+;taken;;10;2
+;undone;;10;3
 test-import_graph.sh;depth;;1;0
 ;formats;;1;1
 ;hwut;;1;6

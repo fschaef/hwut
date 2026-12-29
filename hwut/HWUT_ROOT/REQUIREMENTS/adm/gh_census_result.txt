@@ -1,0 +1,1 @@
+'adm/gh/census-result.sh <branch>' says of the last census of a branch on GitHub: its commit and tree, the counts of all shares together, every red test, and the call that takes the branch. A census that still runs is said, exit 3.

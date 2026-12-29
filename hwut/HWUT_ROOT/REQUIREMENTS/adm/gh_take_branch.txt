@@ -1,0 +1,1 @@
+'adm/gh/take-branch.sh <branch> <tree>' puts the commits of a branch of 'origin' on 'main' and pushes it, each commit signed by who calls. It takes them only where the branch holds the tree that is named, is cut on the 'main' of now and holds no merge; what it pushes has that tree. A stop leaves 'main' as it stood, here and at 'origin'. '--check' touches nothing.

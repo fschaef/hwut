@@ -1,0 +1,14 @@
+--- census/85
+    census/85: commit 22222222, tree abcdef0123456789abcdef0123456789abcdef01
+    2 share(s): 149 ok, 2 fail, 10 untested
+       ./a/TEST/test-a.py
+       ./b/TEST/test-b.sh one
+    to take it:  sh hwut/adm/gh/take-branch.sh census/85 abcdef012345
+    exit 0
+--- census/busy
+    census/busy: the census still runs (in_progress)
+    exit 3
+--- census/none
+    STOP: no census of 'census/none'
+    exit 1
+<hwut-end>
