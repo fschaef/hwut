@@ -1,0 +1,80 @@
+==============================================================================
+notes/85 -- TOOLBOX, TOOLBOX PROVIDERS, HOSTS (intend/85, spec/85)
+==============================================================================
+For RATIONALE, README and INTERNALS when the work is blessed; one entry per
+step. On main 1061a727. No new requirement: three are amended
+('services.execute.target', 'engine.orchestrator.plan.call_not_used',
+'engine.orchestrator.plan.one_toolbox_per_case'), so no ReqIF id is taken
+beside the parallel work of intend/63.
+
+------------------------------------------------------------------------------
+S-1  A CONTAINER HAS A WORD TO START WHAT IT BUILT (2026-12-29)
+------------------------------------------------------------------------------
+DECISION  'execute' is an entry among the tools of the holder, its call the
+          prefix alone (Q-1 (a)). '%{call.sh} ./x.exe' is no way for a compiled
+          program: the shell reads the ELF file as a script.
+          A TARGET of 'hwut.execute' names tools as an 'execute' does. It
+          states no 'tools:'; the name is the need. One toolbox serves it.
+          What it needs launched is launched once for all directories, in
+          phase two, and shut down at the end; every refusal stays in phase
+          one.
+ADDED     'services/lib/run/target_place.py'; 'plan/place.py
+          place_of_tools', cut out of 'place_of'.
+MOVED     an unknown '%{<name>}' in a target is refused where the conf is
+          read, as in a handler. Before: "is no program found".
+
+------------------------------------------------------------------------------
+S-2  THE TREE STARTS INSIDE THE CONTAINER WHAT IT BUILT THERE (2026-12-29)
+------------------------------------------------------------------------------
+MOVED     14 'hwut.conf' (one 'app_defaults { execute }' per directory), 7
+          'garage.*' (interactive: a call without '%{choice}'), 6
+          'protocol.sh' (the script starts 'producer.exe' itself: it is handed
+          the start word behind the choice, as Erlang's was), the targets
+          'fixture' of nine demonstrations. No GOOD moved.
+          'services/lib/support/core.py': a copied demonstration gets
+          'execute' as 'env' -- on a machine that built the program itself it
+          starts as it stands.
+MEASURED  GitHub, census/85, run 52507149108: 3252 ok, 6 fail; before
+          (52478386234): 3159 ok, 97 fail. The 91 of Haskell are green.
+COST      a start through 'podman exec': the caps measure 'podman', not the
+          program (so it is for Java and VHDL since they go through the
+          container); the environment of the caller does not reach the
+          program.
+
+------------------------------------------------------------------------------
+S-3  BUILT INSIDE, STARTED ON THE HOST: REFUSED (2026-12-29)
+------------------------------------------------------------------------------
+DECISION  'plan/place.py STARTED_ELSEWHERE'. A case whose build goes through
+          a holder that has the start word, and whose start names no call of
+          THE SAME holder: a fault of the configuration, exit 2, nothing
+          built. "Names a call", not "begins with the start word": 'bash
+          ./protocol.sh %{choice} %{call.execute}' hands it on, and
+          '%{call.sh} ./x.exe' of Java is a start inside.
+          A HANDLER with such a command does not run and says the line to
+          write. Its first word goes by its form: a relative path.
+LEFT OPEN - a handler's fault is a FRAME line, exit 0. To refuse the run, the
+            gate must ask it: 'run/case_place.py', of intend/63.
+          - a holder WITHOUT the start word is not asked: a project with a
+            container of its own keeps the hole until it writes the word.
+          - what a script starts, hwut does not see ('protocol.sh').
+
+------------------------------------------------------------------------------
+S-4  THE REFERENCE '%{toolbox.<box>.<tool>}' BESIDE '%{call.<tool>}'
+     (2026-12-29)
+------------------------------------------------------------------------------
+DECISION  the toolbox named is the one ('named_box'); all choices of an
+          application are asked. The words are found by the tool's name in
+          that toolbox: 'run/tool_word.py' is not touched. The tool must still
+          be stated in 'tools:' (Q-3 is open).
+          No refusal LISTS the new spelling before S-5: the list stands in
+          GOOD files of 'engine/orchestrator/run/TEST' (intend/63).
+LEFT OPEN '--exclude-toolbox <box>' beside a case that names <box>, where
+          another toolbox promises the tool too: the case is reported as
+          without a place, not as outside the wish. 'plan/bubble.py
+          outside_wish_text' is asked without the toolbox, by
+          'run/case_place.py' (intend/63).
+
+LEARNT    A START INSIDE A SCRIPT IS SEEN BY NO CHECK OF A CONFIGURATION. The
+          first measurement (note of 2026-12-29) said "none on the host" from
+          a log that shows only what goes through the container; 'producer.exe'
+          started on the host in six directories.

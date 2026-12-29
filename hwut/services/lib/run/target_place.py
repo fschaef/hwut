@@ -30,7 +30,8 @@ from ....engine.orchestrator.exploration.tools_conf import (call_word_db,
                                                             tool_db_of)
 from ....engine.orchestrator.exploration.tree_explorer import RootConfMissing
 from ....engine.orchestrator.plan.bubble            import governing_decision
-from ....engine.orchestrator.plan.place             import place_of_tools
+from ....engine.orchestrator.plan.place             import (named_box,
+                                                            place_of_tools)
 from ....engine.orchestrator.run.case_place         import unit_of
 from ....engine.platforms                           import run_word
 
@@ -58,8 +59,11 @@ class CTargetPlaces:
                      for name, _ in call.name_tuple()]
         if not name_list: return None, None
         directory  = os.path.abspath(directory)
-        tool_tuple = tuple(dict.fromkeys(name.partition(".")[2]
-                                         for name in name_list))
+        tool_tuple = tuple(dict.fromkeys(
+                         (variables.called(name)
+                          or name.partition("."))[-1] for name in name_list))
+        box, fault = named_box(name_list)
+        if fault is not None: return None, fault
         try:
             decision = governing_decision(directory, self.wish)
         except RootConfMissing:
@@ -72,7 +76,7 @@ class CTargetPlaces:
             said = variables.case_fault_text(call, False, set(tool_tuple),
                                              tool_db)
             if said is not None: return None, said
-        place = place_of_tools(decision, tool_tuple)
+        place = place_of_tools(decision, tool_tuple, box=box)
         if place.reason is not None: return None, place.text
         self._place_db[directory] = decision.root, place
         call_db, probe_db = call_word_db(

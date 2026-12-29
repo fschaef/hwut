@@ -61,7 +61,7 @@ def _session_call_f(app):
     call = app.root.execute if app.root is not None else None
     if call is None or not app.root.interactive: return False
     name_list = [name for name, _ in call.name_tuple()]
-    return any(name.startswith("call.") for name in name_list) \
+    return any(variables.called(name) is not None for name in name_list) \
            and "choice" not in name_list \
            and all(p.execute == call for p in app.choice_db.values())
 

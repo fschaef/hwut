@@ -46,6 +46,7 @@ in, at the ACCESS, when what they stand for is known ('CValues'):
                      '%' is a character like any other, and '%%{' says '%{'
     %{choice}        the choice
     %{call.<tool>}   the words that start the tool, wherever it is defined
+    %{toolbox.<box>.<tool>}  the same words: the tool of that toolbox
     %{probe.<tool>}  the words that ask whether it is there
     %{root}          the project's root
     %{directory}     where the case runs
@@ -330,11 +331,15 @@ class CValues:
         return getattr(self, name) if name in _PLAIN_NAME_TUPLE else None
 
     def word_tuple(self, name):
-        """RETURN: tuple of str, the words that '%{call.<tool>}' or
-        '%{probe.<tool>}' stands for; None, where 'name' is neither, or is
-        not known."""
+        """RETURN: tuple of str, the words that '%{call.<tool>}',
+        '%{toolbox.<box>.<tool>}' or '%{probe.<tool>}' stands for; None, where
+        'name' is none of them, or is not known. THE BOX IS NOT ASKED: the
+        calls known here are of the one toolbox that serves the case, and that
+        it is the box named, its place has seen to ('plan/place.py')."""
         kind, dot, tool = name.partition(".")
-        if not dot or kind not in ("call", "probe"): return None
+        if not dot: return None
+        if kind == "toolbox": kind, tool = "call", tool.partition(".")[2]
+        if kind not in ("call", "probe"): return None
         return (getattr(self, kind + "_db") or {}).get(tool)
 
 

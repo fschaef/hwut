@@ -12,6 +12,7 @@
 #         way       { requirements: ["services.platform.words_taken"] }
 #         apart     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         ways      { requirements: ["engine.orchestrator.plan.one_way_to_a_tool"] }
+#         named     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         started   { requirements: ["engine.orchestrator.plan.call_not_used"] }
 #     }
 # }
@@ -67,6 +68,12 @@
 #            case got the 'saw' of whichever stood first. One holder in
 #            'box', the other in 'bay': no fault -- one toolbox serves a
 #            case, and that is the first that promises its tools.
+# named      '%{toolbox.<box>.<tool>}' (intend/85 laws 7, 11). 'here' and 'box'
+#            both promise 'say'; 'here' stands first. The test names the one of
+#            'box' and gets it; without a toolbox it gets the first. A handler
+#            and a target of 'hwut.execute' name it alike. REFUSED: two
+#            toolboxes, one that nobody defines, a name that is no path
+#            '<box>.<tool>', a tool that the test does not state.
 # started    BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7). 'cage' stands
 #            for a container: it holds 'make' and the start word 'execute',
 #            and says when it is entered. 'test-x.sh' has two choices, is
@@ -211,6 +218,30 @@ case "$1" in
         root 'box: [ "cage" ], bay: [ "crate" ]'; tools "$cage" "$crate"
         face run --plain --deterministic --jobs=1
         python3 -m hwut.services.plan | grep "test-x.sh" | sed 's/^ */    /'
+        ;;
+    named)
+        root 'here: [ "say" ], box: [ "cage" ]'
+        cat > HWUT_ROOT/tools.conf <<-'END'
+	say  { doc: "says",  probe: "sh", call: "sh %{root}/say.sh HERE" }
+	cage { doc: "holds", probe: "sh"
+	       tools { say { probe: "$( true )", call: "sh %{root}/say.sh BOX" } } }
+	END
+        echo 'echo "$*" >> "$(dirname "$0")/said.txt"; echo "hello "; echo "<hwut-end>"' > say.sh
+        said() { sort -u "$WORK/said.txt" 2>/dev/null | sed 's/^/    said: /'; rm -f "$WORK/said.txt"; }
+        case_of() { echo "--- $1"; app a/TEST/test-x.sh "title: \"X\", tools: [\"say\"], execute: \"\$( $2 )\""
+                    face run --plain --deterministic --jobs=1
+                    grep -h "test-x.sh:1:" "$WORK/out.txt" | sort -u | sed 's/^/    /'; said; }
+        case_of "the toolbox named"    '%{toolbox.box.say} x'
+        case_of "none named"           '%{call.say} x'
+        case_of "two of them"          '%{toolbox.box.say} %{toolbox.here.say}'
+        case_of "nobody defines it"    '%{toolbox.moon.say} x'
+        case_of "no path"              '%{toolbox.say} x'
+        case_of "a tool not stated"    '%{toolbox.box.sing} x'
+        echo "--- a handler, and a target"
+        app a/TEST/test-x.sh 'title: "X"'
+        echo 'hwut { on_exit { tools: ["say"], execute: "$( %{toolbox.box.say} exit )" }, target { t: "$( %{toolbox.box.say} target )" } }' > a/TEST/hwut.conf
+        face run --plain --deterministic --jobs=1; said
+        python3 -m hwut.services.execute -q t; said
         ;;
     started)
         root 'box: [ "cage" ]'

@@ -30,6 +30,11 @@ puts nothing before a command; it refuses with the line to write
 (STARTED_ELSEWHERE). The same for a handler's command that starts a file. Asked
 of a tool that holds the start word 'execute', and of no other: a container
 without one gives its author nothing to write.
+
+A TOOLBOX THAT IS NAMED IS THE ONE (intend/85 laws 7, 11): '%{toolbox.<box>.
+<tool>}' places its case in <box>, and nothing is searched. One test
+application names one toolbox ('named_box'), and that one promises every tool
+of the case; else it is a fault of the configuration.
 ______________________________________________________________________________
 """
 from dataclasses import dataclass, replace
@@ -40,6 +45,7 @@ from .bubble     import case_required_tuple, undefined_tuple
 from .toolbox    import (box_of, host_of, lack_tuple_of, source_list_of,
                          taken_from)
 from .wish       import LOCAL_PLATFORM
+from ..exploration            import variables
 from ..exploration.tools_conf import HERE, TOOLS_CONF_NAME, tool_db_of
 from ....auxiliary.hwucon_facade import CText, call_line, call_text
 
@@ -126,6 +132,13 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
                   tuple((decision.platform_tuple if decision else None) or ())
                   + (() if handler is None else handler.tools)))
     if decision is None or not needed: return CPlace(LOCAL_PLATFORM)
+    command = getattr(directory_spec, role, None)
+    if isinstance(command, str): command = (command,)
+    box, fault = named_box(name for call in command or ()
+                           for name, _ in CText(call).name_tuple())
+    if fault is None and box is not None:
+        fault = _box_fault_text(decision.defined_tuple, box, needed)
+    if fault is not None: return _no_box(LOCAL_PLATFORM, needed, fault)
     used_list   = [name for place in case_place_iterable
                    for name in place.source_name_tuple()]
     #  A HANDLER RUNS WHERE ITS CASES RUN: on the host that decides.
@@ -133,7 +146,8 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
     source_list = [source for source in source_list_of(
                        decision.defined_tuple, decision.specified_set,
                        {here: frozenset(dict(decision.absent_tuple))},
-                       silent_set) if source.host == here]
+                       silent_set) if source.host == here
+                                      and box in (None, source.toolbox)]
     source_list.sort(key=lambda s: used_list.index(s.name)
                                    if s.name in used_list
                                    else len(used_list))
@@ -146,8 +160,7 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
                      reason, text, _unit_tuple(found, tool_db, here),
                      host=here)
     if reason is not None: return place
-    reason, text = _handler_started_elsewhere(
-                       place, tool_db, getattr(directory_spec, role, None))
+    reason, text = _handler_started_elsewhere(place, tool_db, command, box)
     return replace(place, reason=reason, text=text)
 
 
@@ -163,23 +176,65 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
     the tools that did not answer in what was launched: no source has them.
     """
     if decision is None: return CPlace(LOCAL_PLATFORM)
-    place = place_of_tools(decision,
-                           case_required_tuple(app_set, test, choice),
-                           silent_set)
+    app    = app_set.app_db.get(test)
+    needed = case_required_tuple(app_set, test, choice)
+    #  ONE TEST APPLICATION, ONE TOOLBOX: all its choices are asked.
+    box, fault = named_box(name for text in _call_text_list(app_set, app, None)
+                           for name, _ in text.name_tuple())
+    if fault is not None: return _no_box(LOCAL_PLATFORM, needed, fault)
+    place = place_of_tools(decision, needed, silent_set, box)
     if place.reason is not None or not place.source_tuple: return place
     tool_db      = tool_db_of(decision.root)[0]
     reason, text = _call_not_used(place, tool_db, app_set, test, choice)
     if reason is None:
-        reason, text = _started_elsewhere(place, tool_db,
-                                          app_set.app_db.get(test), choice)
+        reason, text = _started_elsewhere(place, tool_db, app, choice, box)
     return replace(place, reason=reason, text=text)
 
 
-def place_of_tools(decision, tool_iterable, silent_set=frozenset()):
+def named_box(name_iterable):
+    """
+    RETURN: (str, None),  the one toolbox that the variables 'name_iterable'
+                          name: 'toolbox.linux.gcc' names 'linux';
+            (None, None), where none of them names one;
+            (None, str),  that two are named, the first of each, else.
+    """
+    name_db = {}
+    for name in name_iterable:
+        box, _tool = variables.called(name) or (None, None)
+        if box is not None: name_db.setdefault(box, name)
+    if len(name_db) < 2: return next(iter(name_db), None), None
+    return None, "names %s => one toolbox for all of it" \
+                 % " beside ".join("'%%{%s}'" % name
+                                   for name in list(name_db.values())[:2])
+
+
+def _no_box(box, needed, text):
+    """RETURN: CPlace, nowhere: 'text' says what is wrong with the toolbox
+    that is named, or that two are. A fault of the configuration."""
+    return CPlace(box, tuple((tool, None) for tool in needed),
+                  E_NoPlace.NO_ONE_TOOLBOX, text)
+
+
+def _box_fault_text(defined, box, needed):
+    """RETURN: str, why the toolbox 'box' that is named cannot serve the tools
+    'needed': nobody defines it, or it does not promise one of them; None,
+    where it promises them all."""
+    if box not in dict(defined):
+        return "names the toolbox '%s', which nobody defines => one of: %s" \
+               % (box, ", ".join(name for name, _ in defined))
+    promised = dict(defined)[box].get("tools", ())
+    lacking  = [tool for tool in needed if tool not in promised]
+    if not lacking: return None
+    return "names the toolbox '%s', which promises no %s => one of: %s" \
+           % (box, _quoted(lacking), ", ".join(promised))
+
+
+def place_of_tools(decision, tool_iterable, silent_set=frozenset(), box=None):
     """
     RETURN: CPlace that serves the tools 'tool_iterable' beside those of the
             directory that 'decision' (CBubbleDecision) is of, each from its
-            source; 'reason' says why nowhere. 'silent_set' as in 'place_of'.
+            source; 'reason' says why nowhere. 'silent_set' as in 'place_of';
+            'box' the toolbox that is named, None: none is, it is found.
             Whether who asks calls what a tool holds is not asked here.
     """
     defined, specified = decision.defined_tuple, decision.specified_set
@@ -187,12 +242,14 @@ def place_of_tools(decision, tool_iterable, silent_set=frozenset()):
                                  + tuple(tool_iterable)))
     if not needed:
         return CPlace(LOCAL_PLATFORM, host=host_of(defined, LOCAL_PLATFORM))
+    fault = None if box is None else _box_fault_text(defined, box, needed)
+    if fault is not None: return _no_box(box, needed, fault)
     absent_db = dict(decision.absent_tuple)
     lack_db   = bubble.absent_db_of(decision)
     #  ONE TOOLBOX SERVES A CASE (intend/80 F-3): its sources alone are
     #  asked. Where no toolbox promises all the tools, nobody serves any.
     source_list = source_list_of(defined, specified, lack_db, silent_set)
-    box   = box_of(needed, defined, source_list)
+    if box is None: box = box_of(needed, defined, source_list)
     found = taken_from(needed, [source for source in source_list
                                 if source.toolbox == box])
     host  = next((source.host for _, source in found if source is not None),
@@ -370,13 +427,14 @@ def _call_not_used(place, tool_db, app_set, test, choice):
     return None, None
 
 
-def _started_elsewhere(place, tool_db, app, choice):
+def _started_elsewhere(place, tool_db, app, choice, box):
     """
     RETURN: (E_NoPlace, str), STARTED_ELSEWHERE where the case 'choice' of
                               'app' is built through a tool that holds others
                               and has the start word, and its start names no
                               call of that tool; the text says both and the
-                              line to write;
+                              line to write, spelt with the toolbox 'box',
+                              where the application names one;
             (None, None), else -- also for the application of choices, which
                               is built and not started.
     """
@@ -390,12 +448,12 @@ def _started_elsewhere(place, tool_db, app, choice):
           and _entered_f(parameters.execute, holder, tool_db): return None, None
     bare = _bare_start_of(parameters, choice)
     return (E_NoPlace.STARTED_ELSEWHERE,
-            "is built inside '%s' (through '%%{call.%s}') and started on the "
+            "is built inside '%s' (through '%s') and started on the "
             "host ('%s') => write %s'execute: \"%s\"'"
-            % (holder, framework, bare,
+            % (holder, _call_word(framework, box), bare,
                "" if START_WORD in dict(place.source_tuple)
                else "'tools: [ \"%s\" ]' and " % START_WORD,
-               _start_line(bare)))
+               _start_line(bare, box)))
 
 
 def _bare_start_of(parameters, choice):
@@ -409,10 +467,11 @@ def _bare_start_of(parameters, choice):
                                   else " %{choice}")
 
 
-def _handler_started_elsewhere(place, tool_db, command):
+def _handler_started_elsewhere(place, tool_db, command, box):
     """
     RETURN: (E_NoPlace, str), STARTED_ELSEWHERE where a call of the handler
-                              'command' (tuple of '$( )', None: none) starts a
+                              'command' (tuple of '$( )', None: none) of a
+                              directory, 'box' the toolbox named, starts a
                               file -- its first word is a path from the
                               directory -- and a tool
                               of 'place' is one of a holder that has the start
@@ -423,14 +482,15 @@ def _handler_started_elsewhere(place, tool_db, command):
     holder = next((source for _, source in place.source_tuple
                    if _start_word_f(tool_db, source)), None)
     if holder is None: return None, None
-    for call in (command,) if isinstance(command, str) else command or ():
+    for call in command or ():
         line = call_line(call)
         if line is None: continue
         program = line.split()[0]
         if "/" not in program or program.startswith("/"): continue
         return (E_NoPlace.STARTED_ELSEWHERE,
                 "'%s' starts on the host, and the handler's tools are those "
-                "of '%s' => write '%s'" % (line, holder, _start_line(line)))
+                "of '%s' => write '%s'"
+                % (line, holder, _start_line(line, box)))
     return None, None
 
 
@@ -441,17 +501,31 @@ def _start_word_f(tool_db, name):
     return held is not None and held.call is not None
 
 
-def _start_line(line):
+def _call_word(tool, box):
+    """RETURN: str, the call of 'tool' as a configuration writes it: through
+    the toolbox 'box', where that is named; None: it is not."""
+    return "%%{call.%s}" % tool if box is None \
+           else "%%{toolbox.%s.%s}" % (box, tool)
+
+
+def _start_line(line, box):
     """RETURN: str, the call that starts 'line' inside the holder, as a
-    configuration writes it."""
-    return call_text("%%{call.%s} %s" % (START_WORD, line))
+    configuration writes it; 'box' as for '_call_word'."""
+    return call_text("%s %s" % (_call_word(START_WORD, box), line))
 
 
 def _entered_f(text, holder, tool_db):
     """RETURN: bool, True where the CText 'text' names the call of a tool that
     'holder' holds: it goes into the holder."""
-    return any(tool_db[holder].held(name.partition(".")[2]) is not None
-               for name, _ in text.name_tuple() if name.startswith("call."))
+    return any(tool_db[holder].held(tool) is not None
+               for _, tool in _called_list([text]))
+
+
+def _called_list(text_iterable):
+    """RETURN: list of (str, str), the toolbox (None: none is named) and the
+    tool of every call that the CTexts 'text_iterable' name."""
+    return [pair for text in text_iterable for name, _ in text.name_tuple()
+            for pair in [variables.called(name)] if pair is not None]
 
 
 def _built_f(app):
@@ -462,24 +536,31 @@ def _built_f(app):
 
 
 def _called_name_set(app_set, app, choice):
-    """RETURN: set of str, the tools whose '%{call.<tool>}' the case names:
-    in its 'execute', else in the interpreter of its language. Asked for the
-    application itself (choice None beside choices): in any of them."""
+    """RETURN: set of str, the tools whose call the case names, in what starts
+    it ('_call_text_list')."""
+    return {tool for _, tool
+            in _called_list(_call_text_list(app_set, app, choice))}
+
+
+def _call_text_list(app_set, app, choice):
+    """
+    RETURN: list of CText, what starts the case 'choice' of the application
+            'app' (None: it is none): its 'execute', else the interpreter of
+            its language, where it is not built. Asked for the application
+            itself (choice None beside choices): of each of them.
+    """
+    if app is None: return []
     setup = (getattr(app_set.directory_spec, "language_setup", None)
              or {}).get(app.language)
-    interpreter = None if setup is None else setup.interpreter
+    interpreter = None if setup is None or _built_f(app) else setup.interpreter
     if choice is None and None not in app.choice_db:
         parameters_list = list(app.choice_db.values())
     else:
         parameters_list = [app.choice_db.get(choice) or app.root]
-    called = set()
-    for parameters in parameters_list:
-        text = parameters.execute if parameters.execute is not None \
-               else None if interpreter is None else CText(interpreter)
-        if text is None: continue
-        called |= {name.partition(".")[2] for name, _ in text.name_tuple()
-                   if name.startswith("call.")}
-    return called
+    text_list = [parameters.execute if parameters.execute is not None
+                 else None if interpreter is None else CText(interpreter)
+                 for parameters in parameters_list]
+    return [text for text in text_list if text is not None]
 
 
 def place_after(place, unit_iterable, started=None):

@@ -8,6 +8,10 @@ PURPOSE: WHICH VARIABLE OF hwut HOLDS WHERE, and the refusal of every other
     written          is                              holds in
     %{choice}        the choice                      execute
     %{call.<tool>}   the words that start the tool   execute, interpreter,
+    %{toolbox.<box>.<tool>}  the same words, of      the same
+                     the tool of that toolbox:
+                     the path in the contract
+                     (intend/85 law 11)
     %{probe.<tool>}  the words that ask for it       a directory's handlers,
                                                      a target ('hwut.execute')
     %{root}          the project's root              tools.conf
@@ -20,6 +24,8 @@ PURPOSE: WHICH VARIABLE OF hwut HOLDS WHERE, and the refusal of every other
     case_fault_text(...)      '%{choice}' without choices; '%{call.<tool>}'
                               of a tool the case does not state, or that
                               nobody defines with a call
+    called(name)              the toolbox and the tool whose call a variable
+                              stands for
 ______________________________________________________________________________
 """
 _CASE_TUPLE = ("call.<tool>", "probe.<tool>")
@@ -46,6 +52,34 @@ _KIND_DB     = {"call": "call.<tool>", "probe": "probe.<tool>",
                 "script": "script.<file>"}
 
 
+def called(name):
+    """
+    RETURN: (str, str), the toolbox and the tool whose call the variable
+                        'name' stands for: 'toolbox.linux.gcc' -> ('linux',
+                        'gcc'); the toolbox None, where it names none:
+                        'call.gcc' -> (None, 'gcc');
+            None,       where it stands for no call.
+    """
+    kind, _dot, rest = name.partition(".")
+    if kind == "call": return (None, rest) if rest else None
+    if kind != "toolbox": return None
+    box, _dot, tool = rest.partition(".")
+    return (box, tool) if box and tool and "." not in tool else None
+
+
+def _spelling_of(name):
+    """RETURN: str, 'name' as the tables above spell its kind:
+    'call.gcc' -> 'call.<tool>'; 'name' itself, where it is of none.
+
+    'toolbox.linux.gcc' -> 'call.<tool>': it holds where that one holds. A
+    refusal does not list it before it takes that one's place (spec/85
+    S-5)."""
+    kind, dot, rest = name.partition(".")
+    if kind == "toolbox":
+        return name if called(name) is None else _KIND_DB["call"]
+    return _KIND_DB.get(kind, name) if dot and rest else name
+
+
 def unknown_text(key, text, name_db=None):
     """
     RETURN: str, the refusal of the first '%{<name>}' in the CText 'text'
@@ -58,9 +92,7 @@ def unknown_text(key, text, name_db=None):
         if not closed_f:
             return "'%%{%s' of '%s' is not closed: write '%%{%s}'" \
                    % (name, key, name or "<name>")
-        kind, dot, tool = name.partition(".")
-        said = _KIND_DB.get(kind, name) if dot and tool else name
-        if said in name_tuple: continue
+        if _spelling_of(name) in name_tuple: continue
         return "'%%{%s}' is no variable of '%s' => %s" \
                % (name, key,
                   ", ".join("%%{%s}" % each for each in name_tuple)
@@ -81,7 +113,8 @@ def case_fault_text(text, choice_f, stated_set, tool_db):
         if name == "choice":
             if choice_f: continue
             return "'%{choice}' stands in a test without choices"
-        kind, _dot, tool = name.partition(".")
+        kind, tool = ("call", called(name)[1]) if called(name) is not None \
+                     else name.partition(".")[::2]
         said = _tool_fault_text(kind, tool, stated_set, tool_db)
         if said is not None: return "'%%{%s}': %s" % (name, said)
     return None

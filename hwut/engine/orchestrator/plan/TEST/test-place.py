@@ -11,6 +11,7 @@
 #         one     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         started { requirements: ["engine.orchestrator.plan.call_not_used"] }
 #         started-handler { requirements: ["engine.orchestrator.plan.call_not_used"] }
+#         named   { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         here    { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
 #     }
 # }
@@ -72,6 +73,15 @@ started    BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7): the rig holds
 started-handler  the same for a handler: a file started bare; the second call
            of a chain; through the start word; a program of the host, by name
            and by its whole path; a handler whose tools are this host's.
+named      '%{toolbox.<box>.<tool>}' (intend/85 laws 7, 11): the toolbox is
+           named, nothing is searched. gcc of 'lab', though 'local' has it
+           before; the same tool without a toolbox; two toolboxes in one call,
+           and in two choices; one that nobody defines; one that does not
+           promise the tool, or another tool that the directory needs; one
+           that is not taken; one named in the interpreter, of a case that is
+           built and does not use it; a bare start beside a named toolbox: the
+           line to write names it. Then handlers: the toolbox named, two of
+           them, one without the tool.
 here       THE HOST THAT DECIDES IS SAID BY WHO ASKS (spec/63 D-74; intend/82
            H-2): a hosts file puts the toolbox 'lab' on the host r1. One
            case, placed as 'local' decides it and as r1 does, side by side in
@@ -296,6 +306,8 @@ def started(root):
          "%{call.execute} ./%.exe", None, False),
         ("through another call of the rig", rig, "%{call.ghdl} -r x", None,
          False),
+        ("through the start word, the toolbox named", rig + ["execute"],
+         "%{toolbox.linux.execute} ./%.exe", None, False),
         ("the start word handed on",       rig + ["execute"],
          "bash ./a.sh %{call.execute}", None, False),
         ("built with this host's tools",   ["gcc"], None, None, False),
@@ -329,6 +341,47 @@ def started_handler(root):
         spec = DirectorySpec(on_exit=command, handler_db={
                    "on_exit": CHandler(tool_tuple, Position(1, 1))})
         _print(title, handler_place_of(decision, spec, "on_exit", ()))
+
+
+def named(root):
+    """RETURN: None. See the head of this file."""
+    from hwut.engine.orchestrator.exploration.fault import Position
+    plain, vvp = _decision(root, ()), _decision(root, ["vvp"])
+    less       = _decision(root, (), ("local", "linux"))
+    gcc, ghdl  = "%{toolbox.lab.gcc} x.c", "%{toolbox.linux.ghdl} -r"
+    for title, decision, own, more in (
+        ("gcc of 'lab'",           plain, ["gcc"], {"execute": gcc}),
+        ("gcc, no toolbox named",  plain, ["gcc"],
+         {"execute": "%{call.gcc} x.c"}),
+        ("two toolboxes",          plain, ["gcc", "ghdl"],
+         {"execute": gcc + " " + ghdl}),
+        ("nobody defines it",      plain, ["gcc"],
+         {"execute": "%{toolbox.moon.gcc} x.c"}),
+        ("it does not promise the tool", plain, ["ghdl"],
+         {"execute": "%{toolbox.lab.ghdl} -r"}),
+        ("the directory needs vvp", vvp,  ["ghdl"], {"execute": ghdl}),
+        ("'lab' is not taken",     less,  ["gcc"], {"execute": gcc}),
+        ("in the interpreter",     plain, ["ghdl"], {"interpreter": ghdl}),
+        ("in the interpreter, and it is built", plain, ["gcc"],
+         {"interpreter": gcc, "build": BUILD})):
+        _print(title, place_of(decision, _app_set(own, **more), "test-a.x"))
+    app_set = _app_set(["gcc", "ghdl"])
+    app_set.app_db["test-a.x"].choice_db = {
+        choice: SimpleNamespace(requires=None, build=None,
+                                execute=CText(execute))
+        for choice, execute in (("one", gcc), ("two", ghdl))}
+    _print("two choices, two toolboxes", place_of(plain, app_set, "test-a.x",
+                                                  "one"))
+    for title, tool_tuple, command in (
+        ("a handler: gcc of 'lab'",     ("gcc",),
+         ("$( %{toolbox.lab.gcc} x.c )",)),
+        ("a handler: two toolboxes",    ("gcc", "ghdl"),
+         ("$( %{toolbox.lab.gcc} x.c )", "$( %{toolbox.linux.ghdl} -r )")),
+        ("a handler: 'lab' without make", ("make",),
+         ("$( %{toolbox.lab.make} )",))):
+        spec = DirectorySpec(on_exit=command, handler_db={
+                   "on_exit": CHandler(tool_tuple, Position(1, 1))})
+        _print(title, handler_place_of(plain, spec, "on_exit", ()))
 
 
 def after(root):
@@ -402,7 +455,8 @@ def main():
             fh.write(_TOOLS_STARTED if sys.argv[1].startswith("started")
                      else _TOOLS)
         {"before": before, "cast": cast, "call": call, "handler": handler,
-         "after": after, "one": one, "started": started,
+         "after": after, "one": one, "named": named,
+         "started": started,
          "started-handler": started_handler, "here": here}[sys.argv[1]](root)
     finally:
         remove_tree(root, ignore_errors=True)

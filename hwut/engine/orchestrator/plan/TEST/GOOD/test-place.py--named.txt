@@ -1,0 +1,57 @@
+## gcc of 'lab'
+    runs:    toolbox lab
+    tools:   gcc from local
+## gcc, no toolbox named
+    runs:    toolbox local
+    tools:   gcc from local
+## two toolboxes
+    runs:    nowhere
+    tools:   gcc from nobody, ghdl from nobody
+    reason:  NO_ONE_TOOLBOX
+    names '%{toolbox.lab.gcc}' beside '%{toolbox.linux.ghdl}' => one toolbox for all of it
+## nobody defines it
+    runs:    nowhere
+    tools:   gcc from nobody
+    reason:  NO_ONE_TOOLBOX
+    names the toolbox 'moon', which nobody defines => one of: local, linux, lab
+## it does not promise the tool
+    runs:    nowhere
+    tools:   ghdl from nobody
+    reason:  NO_ONE_TOOLBOX
+    names the toolbox 'lab', which promises no 'ghdl' => one of: gcc, de10
+## the directory needs vvp
+    runs:    nowhere
+    tools:   vvp from nobody, ghdl from nobody
+    reason:  NO_ONE_TOOLBOX
+    names the toolbox 'linux', which promises no 'vvp' => one of: gcc, ghdl, make, lib
+## 'lab' is not taken
+    runs:    nowhere
+    tools:   gcc from nobody
+    reason:  NOT_PROMISED
+    toolbox local does not provide tool gcc; 'lab' promises it, and is not taken
+## in the interpreter
+    runs:    toolbox linux
+    tools:   ghdl from rig
+    launch:  rig
+## in the interpreter, and it is built
+    runs:    toolbox local
+    tools:   gcc from local
+## two choices, two toolboxes
+    runs:    nowhere
+    tools:   gcc from nobody, ghdl from nobody
+    reason:  NO_ONE_TOOLBOX
+    names '%{toolbox.lab.gcc}' beside '%{toolbox.linux.ghdl}' => one toolbox for all of it
+## a handler: gcc of 'lab'
+    runs:    toolbox local
+    tools:   gcc from local
+## a handler: two toolboxes
+    runs:    nowhere
+    tools:   gcc from nobody, ghdl from nobody
+    reason:  NO_ONE_TOOLBOX
+    names '%{toolbox.lab.gcc}' beside '%{toolbox.linux.ghdl}' => one toolbox for all of it
+## a handler: 'lab' without make
+    runs:    nowhere
+    tools:   make from nobody
+    reason:  NO_ONE_TOOLBOX
+    names the toolbox 'lab', which promises no 'make' => one of: gcc, de10
+<hwut-end>
