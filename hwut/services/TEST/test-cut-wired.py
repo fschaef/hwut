@@ -61,13 +61,25 @@ from hwut.services                            import run as run_face
 from hwut.services.lib                        import hosts_word
 from hwut.services.plan                       import main as plan_main
 
-HOSTS = '''hosts {
-    r1 { kind: "loop", jobs: 1, root: "%(far)s/r1" }
-    r2 { kind: "loop", jobs: 1, root: "%(far)s/r2" }
-    r3 { kind: "loop", jobs: 1, root: "%(far)s/r3" }
-}
-toolboxes { lab: [ %(lab)s ], rig: [ "r3" ] }
-'''
+#  'r3' provides 'rig'; who provides 'lab', each scene says.
+HOST  = '    %s { kind: "loop", jobs: 1, root: "%s/%s"%s }\n'
+LOCAL = '    local { provides: [ "lab" ] }\n'
+
+
+def hosts_text(far, lab):
+    """RETURN: str, the hosts file of this page: r1, r2, r3 below 'far', then
+    this host; 'lab' is of the names of those that provide the toolbox
+    'lab', in the order of the file."""
+    provided_db = {name: "lab" for name in lab}
+    provided_db["r3"] = "rig"
+    return "hosts {\n%s%s}\n" % (
+        "".join(HOST % (name, far, name,
+                        ', provides: [ "%s" ]' % provided_db[name]
+                        if name in provided_db else "")
+                for name in ("r1", "r2", "r3")),
+        LOCAL if "local" in lab else "")
+
+
 #  WHAT THE PAGE LEAVES BEHIND, to be removed at its end.
 LEFT_LIST = []
 
@@ -76,13 +88,13 @@ os.environ["PYTHONPATH"] = os.path.dirname(config.HWUT_DIRECTORY)
 
 
 def world(lab):
-    """RETURN: (Wish, CTreePlan), the project of this page, entered, the
-    list of the toolbox 'lab' being 'lab': the wish of a run over its hosts
+    """RETURN: (Wish, CTreePlan), the project of this page, entered,
+    the toolbox 'lab' provided by the hosts 'lab': the wish of a run over its hosts
     file, and what that run determines."""
     tests = tuple(test for test in spread.TEST_TUPLE if test[3] != "lost")
     far   = tempfile.mkdtemp(prefix="hwut_loop_")
     LEFT_LIST.append(far)
-    root  = spread.framed_project(HOSTS % {"far": far, "lab": lab}, tests)
+    root  = spread.framed_project(hosts_text(far, lab), tests)
     spread.loop_trees_stood(root, far, ("r1", "r2", "r3"))
     wish, _rest = parse_wish([])
     near = dataclasses.replace(wish, hosts=hosts_word.read("ci.conf", "."))
@@ -121,13 +133,13 @@ def ran(near):
 
 
 def test_cut():
-    near, tree_plan = world('"r1", "r2"')
+    near, tree_plan = world(("r1", "r2"))
     parts_shown(tree_plan)
     ran(near)
 
 
 def test_local():
-    near, tree_plan = world('"r1", "local"')
+    near, tree_plan = world(("r1", "local"))
     parts_shown(tree_plan)
     ran(near)
     print("--- 'hwut.plan ci.conf --shares=shares'")

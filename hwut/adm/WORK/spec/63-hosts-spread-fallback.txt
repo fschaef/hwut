@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 57  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
+VERSION: 58  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,10 @@ VERSION: 57  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 58: A HOST SAYS WHAT IT PROVIDES ([D-92]; intend/85, laws
+         23 to 26). 'toolboxes { }' of a hosts file is refused. E-186 to
+         E-192. It takes back D-1 ("'provider' is no word of
+         configuration") as far as the verb goes: 'provides' is a key.
          Version 57: 'census-hosts.yml' PROVED ON GitHub, and what the proof
          found ([D-91]): the file of a share says what a wire brings.
          E-184, E-185. [D-90] ('toolbox_providers') was built and is NOT
@@ -606,6 +610,8 @@ ______________________________________________________________________________
 
 11 WHAT CLAUDE HAD DECIDED -- reviewed 2026-12-24, nothing open (H-43)
 
+  (D-1 below: TAKEN BACK IN PART 2026-12-29 -- a host 'provides', a key of
+   the hosts file; intend/85 law 24, [D-92].)
   D-1   RULED 2026-12-23: 'provider' is no word of configuration or manual
   D-2   RULED 2026-12-23: 'auxiliary/hwucon_facade.py'
   D-3   RULED 2026-12-23: it stands, CText instead of str
@@ -3893,6 +3899,97 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     NEW: 'services/TEST/test-shares.py lacking'.
     ID    HWUT-2526 'services.run.share_says_what_a_wire_brings'
           (hwurq.sync on 99b60214; the counter stands at 2527).
+
+  [D-92] A HOST SAYS WHAT IT PROVIDES: BUILT 2026-12-29. On main 99b60214,
+    on [D-91]. Ruled 2026-12-29, about 15:00 and 15:23 (intend/85, laws 23
+    to 26): "before we had providers where we would map from toolbox name
+    to host name, and I think we should go the other way around."
+
+        hosts {
+            local { provides: [ "local" ] }
+            r01   { kind: "github.action", provides: [ "linux" ] }
+            r02   { kind: "github.action", provides: [ "linux" ] }
+        }
+
+    23  'hosts { }' IS ALL THAT A HOSTS FILE HOLDS. 'toolboxes { }' is
+        refused, with the lines to write at the hosts:
+            'toolboxes' is no section of a hosts file: a host says what it
+            provides => hosts { a { provides: [ "lab", "linux" ] };
+            b { provides: [ "lab" ] } }
+    24  'provides': a list of names (or one), each a toolbox of the
+        project or 'local'; another name is refused. THE READING TAKES A
+        PATH: '_box_at(path)' is the one place that says what a path of
+        'provides' names -- today one name, a toolbox.
+    25  THE ORDER OF PREFERENCE IS THE ORDER OF THE HOSTS IN THE FILE;
+        'local' stands in it where its entry stands. Inside, nothing
+        moved: 'CHosts.toolbox_tuple' is the same table, turned round by
+        the reader ('_turned'); the cut, the parts, the fallback read it
+        as before.
+    26  WHAT NO HOST PROVIDES, NO HOST HAS. 'local' may stand in 'hosts'
+        and states 'provides', nothing else. A toolbox that no entry
+        provides is not on 'local' any more: it stays PROMISED, and no
+        source of it has a tool ('toolbox.defined_of': 'provided';
+        'source_list_of'). Its cases are UNTESTED, and the run says:
+            NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is
+            not to be had (toolbox local does not provide tool far; 'lab'
+            promises it, and is provided by no host of the hosts file);
+            1 case(s) skipped, not booked.            [exit 4]
+        A case that needs no tool runs on 'local' as before.
+    THE RULE OF ONE SORT is asked of the hosts that provide one toolbox:
+        toolbox 'lab': 'r1' answers by a report, 'pc' is reached from
+        here; the hosts of a toolbox are of one sort
+
+    MEASURED BEFORE THE CUT -- WHO RELIED ON "A TOOLBOX THAT THE FILE DOES
+    NOT NAME IS ON 'local'" (every hosts file of the tree and its pages,
+    converted WITHOUT an entry 'local', then run):
+      adm/census-hosts.conf        YES: the toolbox 'local' (iverilog,
+                                   libvterm, make). Without the entry
+                                   'hwut.plan' leaves 35 cases without a
+                                   place and moves 36 from this host.
+                                   NOW: local { provides: [ "local" ] }
+      services/TEST/spread.py      YES, one line of one GOOD ('test-
+                                   shares.py cut': why the case of 'lost'
+                                   is untested). NOW: the entry.
+      run/TEST/test-ssh-host.py    YES, 'place' (three scenes: 'local' has
+                                   tools there). NOW: the entry; a fourth
+                                   scene shows 'lab' on no host.
+      plan/TEST/test-place.py      YES, 'here' (a CHosts built by hand).
+      test-cut-wired, test-host-plan, test-plan-handed, test-reports,
+      test-hosts_conf              NO: no case of theirs needs a tool of
+                                   'local'.
+    NOTHING BROKE THAT NO LINE OF A FILE REPAIRS.
+
+    DECIDED -- TO STRIKE:
+    E-186 'provides' MAY BE MISSING: such a host gets no case, as a host
+          that stood in no list before. Not refused.
+    E-187 'local' STATES 'provides' AND NOTHING ELSE: its jobs are
+          '--jobs', nothing reaches it, nothing brings it up.
+    E-188 THE CASES OF A TOOLBOX THAT NO HOST PROVIDES ARE UNTESTED, exit
+          4 -- not "out of the run" as with '--exclude-toolbox': they were
+          asked for, and the hosts file lacks a line. Read out of law 26
+          and the results law of 2026-12-28.
+    E-189 'local' WITHOUT AN ENTRY STILL RUNS THE CASES THAT NEED NO TOOL
+          (law 26: "runs as before"), and '--exclude-host local' still
+          takes them out.
+    E-190 A FILE WITH 'toolboxes' ALONE AT ITS TOP IS STILL TAKEN FOR A
+          HOSTS FILE ('told_f'): so that the refusal is said, and not "no
+          such test".
+    E-191 THE SENTENCE OF THE UNTESTED CASE keeps its form ("toolbox local
+          does not provide tool far; 'lab' promises it, and is ..."); only
+          its end is new. "toolbox local" there is the sentence's, from
+          before intend/82.
+    E-192 THE KEY 'toolboxes' OF A REPORT'S HEAD, OF A SHARE AND OF
+          'matrix.json', AND THE WORD <toolboxes> OF 'hwut.run.remote_agent'
+          STAY: each lists what ONE host provides for its share. To strike,
+          if 'provides' is meant there too.
+    NOT BUILT: a path in 'provides' (a tool, a namespace): intend/85.
+    MOVED GOODs: 'test-hosts_conf.py' reads, faults, report; 'test-
+      platform.py gone' (the remedy of a 'platform' of before);
+      'test-ssh-host.py' words, place; 'test-census-hosts.py hosts'.
+    ID    HWUT-2527 'engine.orchestrator.plan.unprovided_is_nobodys'
+          (hwurq.sync on 99b60214 with [D-91]; the counter stands at
+          2528). 'engine.orchestrator.exploration.hosts_conf' and
+          '...host_answers_by_report' say the new form.
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:    "The hosts file: which hosts there are, which toolbox is on which"
+#     title:    "The hosts file: which hosts there are, what each provides"
 #     choices {
 #         reads   { requirements: ["engine.orchestrator.exploration.hosts_conf", "engine.orchestrator.exploration.host_kind"] }
 #         faults  { requirements: ["engine.orchestrator.exploration.hosts_conf", "engine.orchestrator.exploration.host_kind"] }
@@ -18,15 +18,17 @@ PURPOSE: 'exploration/hosts_conf.py' (spec/63 section 14, D-25 to D-31).
 CHOICES: reads, faults, report, told;
 
 reads     every key of a host, its 'kind' too; one that states none; a step of one call and of
-          a list; a file to be sent; the host of a toolbox: the first of its
-          list, 'local' where the file does not name it, 'local' sent.
+          a list; a file to be sent; what a host 'provides'; the host of a
+          toolbox: the first in the file that provides it -- 'local' has its
+          place in that order --, nobody where no host does (intend/85, law
+          26); the toolbox 'local' on another host.
 faults    everything that is refused, each with its place.
 report    THE KIND 'github.action', A HOST THAT ANSWERS BY A REPORT (spec/63
           section 15, D-41, D-55): its key 'runner'; which hosts of a file
-          answer so; a list of them is used whole, no host of it "not used
-          yet". Refused: a key of a host that is started from here ('root',
-          'jobs', a step); 'runner' on a host with a wire; a list that names
-          both sorts, 'local' among them.
+          answer so; they are used all, no host of them "not used yet".
+          Refused: a key of a host that is started from here ('root',
+          'jobs', a step); 'runner' on a host with a wire; a toolbox that
+          hosts of both sorts provide, 'local' among them.
 told      which word of a command line is a hosts file: by what it holds, or
           by '.conf' where it does not read; a 'hwut.conf', a test, a
           directory are none.
@@ -43,8 +45,8 @@ from hwut.engine.orchestrator.exploration.hosts_conf import (     # noqa E402
 
 _TEXT = '''
 hosts {
-    pc-lab1 { }
     pc-lab3 {
+        provides: [ "linux" ]
         kind: "ssh"
         user: "frank"
         port: 2222
@@ -56,18 +58,19 @@ hosts {
         launch:   "$( podman run --name x-%{run} -v %{root}:/w x )"
         teardown: "$( sh %{script.up.sh} down )"
     }
-}
-toolboxes {
-    linux: [ "pc-lab3", "local", "pc-lab1" ]
-    lab:   "pc-lab1"
-    local: [ "pc-lab1" ]
+    local   { provides: "linux" }
+    pc-lab1 { provides: [ "linux", "lab", "local", "linux" ] }
 }
 '''
 
 _FAULT_TUPLE = (
     ("another key at the top",  'hosts { a { } }, tools { }'),
     ("no object",               'hosts: [ "a" ]'),
-    ("'local' is this host",    'hosts { local { } }'),
+    ("'local' is this host: it says what it provides, no more",
+     'hosts { local { provides: [ "lab" ], jobs: 2, kind: "ssh" } }'),
+    ("the section of before",
+     'hosts { a { }, b { } }, toolboxes { lab: [ "a", "b" ], linux: "a" }'),
+    ("the section of before, nothing in it", 'toolboxes { }'),
     ("a name that ssh reads as an option", 'hosts { "-oX" { } }'),
     ("a host that is a text",   'hosts { a: "b" }'),
     ("a key no host has",       'hosts { a { password: "x" } }'),
@@ -85,13 +88,9 @@ _FAULT_TUPLE = (
     ("a file that is not there", 'hosts { a { setup: "$( sh %{script.x.sh} )" } }'),
     ("a file elsewhere",
      'hosts { a { setup: "$( sh %{script.../up.sh} )" } }'),
-    ("a host nobody defines",
-     'hosts { a { } }, toolboxes { lab: [ "a", "b" ] }'),
-    ("a toolbox nobody defines", 'hosts { a { } }, toolboxes { labb: [ "a" ] }'),
-    ("no host for a toolbox",   'toolboxes { lab: [] }'),
-    ("no list of names",        'toolboxes { lab: [ 1 ] }'),
-    ("a host with a fault is defined all the same",
-     'hosts { a { jobs: 0 } }, toolboxes { lab: [ "a" ] }'),
+    ("a toolbox nobody defines", 'hosts { a { provides: [ "labb" ] } }'),
+    ("no list of names",        'hosts { a { provides: [ 1 ] } }'),
+    ("no name at all",          'hosts { a { provides { lab: "x" } } }'),
 )
 
 
@@ -119,17 +118,20 @@ def reads():
         for step, line_tuple in host.script_db:
             for line in line_tuple: print("    %-9s %s" % (step, line.raw))
         print("    sent:     %s" % (", ".join(host.sent_file_tuple()) or "-"))
+    for host in hosts.host_tuple:
+        print("%s provides %s" % (host.name, ", ".join(host.provides)))
+    for name, name_tuple in hosts.toolbox_tuple:
+        print("toolbox %-7s provided by %s" % (name, ", ".join(name_tuple)))
     for name in ("linux", "lab", "local", "other"):
-        print("toolbox %-7s on %s" % (name, hosts.host_of(name)))
+        print("toolbox %-7s on %s" % (name, hosts.host_of(name) or "nobody"))
     print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))
 
 
 _REPORT_TEXT = """hosts {
-    r1 { kind: "github.action" }
-    r2 { kind: "github.action", runner: "macos-14" }
-    pc { }
+    r1 { kind: "github.action", provides: [ "linux" ] }
+    r2 { kind: "github.action", runner: "macos-14", provides: [ "linux" ] }
+    pc { provides: [ "lab" ] }
 }
-toolboxes { linux: [ "r1", "r2" ], lab: [ "pc" ] }
 """
 _REPORT_FAULT_TUPLE = (
     ("where the project stands there",
@@ -140,12 +142,12 @@ _REPORT_FAULT_TUPLE = (
     ("'runner' on a host with a wire", 'hosts { pc { runner: "x" } }'),
     ("a runner that is no text",
      'hosts { r1 { kind: "github.action", runner: 24 } }'),
-    ("a list of both sorts",
-     'hosts { r1 { kind: "github.action" }, pc { } }, '
-     'toolboxes { lab: [ "r1", "pc" ] }'),
-    ("this host in a list of hosts that answer by a report",
-     'hosts { r1 { kind: "github.action" } }, '
-     'toolboxes { lab: [ "local", "r1" ] }'),
+    ("a toolbox of both sorts",
+     'hosts { r1 { kind: "github.action", provides: [ "lab" ] }, '
+     'pc { provides: [ "lab" ] } }'),
+    ("this host beside hosts that answer by a report",
+     'hosts { local { provides: [ "lab" ] }, '
+     'r1 { kind: "github.action", provides: [ "lab" ] } }'),
 )
 
 
@@ -153,8 +155,9 @@ def report():
     """RETURN: None. See the head of this file."""
     hosts, fault_list = _read(_REPORT_TEXT)
     for host in hosts.host_tuple:
-        print("%-3s kind=%s runner=%s; a wire leads there: %s"
-              % (host.name, host.kind, host.runner, hosts.live_f(host.name)))
+        print("%-3s kind=%s runner=%s provides=%s; a wire leads there: %s"
+              % (host.name, host.kind, host.runner, ",".join(host.provides),
+                 hosts.live_f(host.name)))
     print("a wire leads to 'local': %s" % hosts.live_f("local"))
     print("they answer by a report: %s" % ", ".join(hosts.reported_tuple()))
     print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))

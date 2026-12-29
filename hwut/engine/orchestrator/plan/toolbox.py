@@ -63,7 +63,10 @@ def defined_of(root, hosts=None):
             definitions: per toolbox {'tools': all it promises,
             'source_tuple': ((source, (tool, ...)), ...),
             'host': the host it is on -- as the CHosts 'hosts' says; 'local',
-            where none is given}. The toolbox 'local' that 'hosts' sends
+            where none is given --, 'provided': False, where 'hosts' is
+            given and no host of it provides the toolbox: WHAT NO HOST
+            PROVIDES, NO HOST HAS (intend/85, law 26) -- it is promised, and
+            no source of it has a tool}. The toolbox 'local' that 'hosts' sends
             stands there also where the project defines none: with it go the
             cases that need no tool.
     """
@@ -76,12 +79,16 @@ def defined_of(root, hosts=None):
         box_tuple = tool_db.box_tuple()
     elif box_tuple is None:
         box_tuple = ((LOCAL_PLATFORM, tuple(tool_db)),) if tool_db else ()
-    if hosts is not None and hosts.host_of(LOCAL_PLATFORM) != LOCAL_PLATFORM \
+    if hosts is not None \
+       and hosts.host_of(LOCAL_PLATFORM) not in (None, LOCAL_PLATFORM) \
        and LOCAL_PLATFORM not in dict(box_tuple):
         box_tuple = tuple(box_tuple) + ((LOCAL_PLATFORM, ()),)
-    return tuple((name, _entry_of(name_tuple, tool_db,
-                                  LOCAL_PLATFORM if hosts is None
-                                  else hosts.host_of(name)))
+    return tuple((name, dict(_entry_of(name_tuple, tool_db,
+                                       LOCAL_PLATFORM if hosts is None
+                                       else hosts.host_of(name)
+                                            or LOCAL_PLATFORM),
+                             provided=hosts is None
+                                      or hosts.host_of(name) is not None))
                  for name, name_tuple in box_tuple)
 
 
@@ -116,12 +123,14 @@ def source_list_of(defined, taken_set, absent_db=None,
             name is in 'taken_set', in their order. 'absent_db' is host ->
             the tools that it lacks: no source of the host itself has them.
             'silent_set' is of (tool, source): what did not answer in a source
-            that was launched (H-42).
+            that was launched (H-42). A toolbox that no host provides has
+            its sources, and none of them a tool.
     """
     absent_db = absent_db or {}
     return [CSource(name, source,
                     frozenset(tool for tool in tool_tuple
-                              if (tool, source) not in silent_set
+                              if spec.get("provided", True)
+                              and (tool, source) not in silent_set
                               and not (source == HERE and tool in
                                        absent_db.get(spec["host"], ()))),
                     spec["host"])
@@ -211,7 +220,8 @@ def absent_tuple_of(defined, root, here):
 
     Each is probed as 'tools.conf' defines it, once per process and root.
     """
-    tool_list = [tool for _, spec in defined if spec["host"] == here
+    tool_list = [tool for _, spec in defined
+                 if spec["host"] == here and spec.get("provided", True)
                  for source, tool_tuple in spec["source_tuple"]
                  if source == HERE for tool in tool_tuple]
     found_list = [(tool, lacking_of(tool, root))

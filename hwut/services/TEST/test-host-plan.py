@@ -56,16 +56,14 @@ from hwut.engine.orchestrator.run.strategy              import E_RunStrategy
 from hwut.services.lib                                  import hosts_word
 
 HOSTS_ONE = '''hosts {
-    r1 { }
-    r3 { }
+    r1 { provides: [ "lab" ] }
+    r3 { provides: [ "rig" ] }
 }
-toolboxes { lab: [ "r1" ], rig: [ "r3" ] }
 '''
 HOSTS_REPORTED = '''hosts {
-    r1 { kind: "github.action", runner: "ubuntu-latest" }
-    r2 { kind: "github.action", runner: "ubuntu-latest" }
+    r1 { kind: "github.action", runner: "ubuntu-latest", provides: [ "lab" ] }
+    r2 { kind: "github.action", runner: "ubuntu-latest", provides: [ "lab" ] }
 }
-toolboxes { lab: [ "r1", "r2" ] }
 '''
 
 def plan_of(tree_plan):

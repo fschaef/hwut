@@ -142,12 +142,11 @@ from spread import (TEST_TUPLE, agent, book_shown, crafted_share, project,
                     said)
 
 HOSTS = '''hosts {
-    r1 { kind: "github.action" }
-    r2 { kind: "github.action", runner: "ubuntu-22.04" }
-    r3 { kind: "github.action" }
-    r4 { kind: "github.action" }
+    r1 { kind: "github.action", provides: [ "lab" ] }
+    r2 { kind: "github.action", runner: "ubuntu-22.04", provides: [ "lab" ] }
+    r3 { kind: "github.action", provides: [ "rig" ] }
+    r4 { kind: "github.action", provides: [ "rig" ] }
 }
-toolboxes { lab: [ "r1", "r2" ], rig: [ "r3", "r4" ] }
 '''
 TESTS = tuple(test for test in TEST_TUPLE if test[3] != "lost")
 GOOD_B = "one/TEST/GOOD/test-b.sh.txt"
@@ -433,7 +432,7 @@ def test_refused():
     """RETURN: None. See the head of this file."""
     root = cut()
     all_reported(root)
-    plain = 'hosts {\n    pc { }\n}\ntoolboxes { lab: [ "pc" ] }\n'
+    plain = 'hosts {\n    pc { provides: [ "lab" ] }\n}\n'
     written(root, "wire.conf", plain)
     collected(root, "--reports=reports", book_f=False)
     collected(root, "wire.conf", "--reports=reports", book_f=False)

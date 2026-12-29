@@ -1,14 +1,19 @@
-pc-lab1  kind=None user=None port=None key=None root=None jobs=None
-    sent:     -
 pc-lab3  kind=ssh user=frank port=2222 key=~/.ssh/lab root=/srv/work jobs=4
     setup     systemctl start hub
     setup     sh %{script.up.sh} %{revision}
     launch    podman run --name x-%{run} -v %{root}:/w x
     teardown  sh %{script.up.sh} down
     sent:     up.sh
+pc-lab1  kind=None user=None port=None key=None root=None jobs=None
+    sent:     -
+pc-lab3 provides linux
+pc-lab1 provides linux, lab, local
+toolbox linux   provided by pc-lab3, local, pc-lab1
+toolbox lab     provided by pc-lab1
+toolbox local   provided by pc-lab1
 toolbox linux   on pc-lab3
 toolbox lab     on pc-lab1
 toolbox local   on pc-lab1
-toolbox other   on local
+toolbox other   on nobody
 ## faults: none
 <hwut-end>

@@ -427,7 +427,9 @@ class Wish:
                 'local' and every name of 'defined_name_tuple' (the
                 platforms the root defines); without each name
                 '--exclude-toolbox' took out, and each on a host that
-                '--exclude-host' did.
+                '--exclude-host' did. A toolbox that no host provides
+                stands with 'local': the cases that need no tool run
+                there.
 
         A HOST THAT ANSWERS BY A REPORT TAKES NO TOOLBOX WITH IT: what
         '--exclude-host' takes out of such a host is its SHARE of the cut
@@ -440,7 +442,7 @@ class Wish:
                   - self.excluded_share_host_set()
         return frozenset(
             name for name in base if name not in self.excluded_platform_tuple
-            and self.host_of(name) not in out_set)
+            and (self.host_of(name) or LOCAL_PLATFORM) not in out_set)
 
     def excluded_share_host_set(self):
         """RETURN: frozenset of str, the hosts that '--exclude-host' takes
@@ -453,7 +455,9 @@ class Wish:
                          and not self.hosts.live_f(name))
 
     def host_of(self, toolbox):
-        """RETURN: str, the host that the toolbox 'toolbox' is on."""
+        """RETURN: str, the host that the toolbox 'toolbox' is on; None,
+        where a hosts file is given and no host of it provides the toolbox:
+        what no host provides, no host has (intend/85, law 26)."""
         return LOCAL_PLATFORM if self.hosts is None \
                else self.hosts.host_of(toolbox)
 

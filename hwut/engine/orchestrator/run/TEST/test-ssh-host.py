@@ -16,7 +16,7 @@
 #         steps     { requirements: ["engine.orchestrator.run.host_steps"] }
 #         failing   { requirements: ["engine.orchestrator.run.host_steps"] }
 #         revision  { requirements: ["engine.orchestrator.run.host_revision"] }
-#         place     { requirements: ["engine.orchestrator.plan.one_host"] }
+#         place     { requirements: ["engine.orchestrator.plan.one_host", "engine.orchestrator.plan.unprovided_is_nobodys"] }
 #         excluded  { requirements: ["engine.orchestrator.plan.wish_platform_words"] }
 #         words     { requirements: ["engine.orchestrator.run.hosts_file"] }
 #     }
@@ -92,6 +92,10 @@
 #           "no host has both"). Without that case: a tool that this host
 #           promises and lacks is taken from 'lab': BOTH SIDES choose alike.
 #           'local' sent: the case without tools goes too.
+#           WHAT NO HOST PROVIDES, NO HOST HAS (intend/85, law 26): the
+#           hosts file says 'local { provides: [ ... ] }' for what stands
+#           here. 'lab' on no host: its case is untested and the run says
+#           why; before, an unnamed toolbox was on 'local' unseen.
 # excluded  '--exclude-host pc-lab3', then 'local': the cases of the other
 #           alone, exit 0; a name the file does not hold: a NOTE.
 # words     two hosts files; a file with faults; one that does not read; the
@@ -347,11 +351,15 @@ class World:
         checkout would bring it."""
         shutil.copytree(self.root, self.work, dirs_exist_ok=True)
 
-    def hosts(self, host='', toolboxes='lab: ["pc-lab3"]', name="hosts.conf"):
-        """RETURN: str, a new hosts file: 'pc-lab3' with the keys 'host'."""
+    def hosts(self, host='', provides='"lab"', name="hosts.conf", local=None):
+        """RETURN: str, a new hosts file: 'pc-lab3' with the keys 'host', which
+        provides the toolboxes 'provides'; behind it 'local', which provides
+        'local' -- None: the file has no entry for this host."""
         with open(os.path.join(self.root, name), "w") as fh:
-            fh.write('hosts { pc-lab3 { root: "work"\n%s\n} }\n'
-                     'toolboxes { %s }\n' % (host, toolboxes))
+            fh.write('hosts { pc-lab3 { root: "work", provides: [ %s ]\n%s\n}%s }\n'
+                     % (provides, host,
+                        "" if local is None
+                        else "\nlocal { provides: [ %s ] }" % local))
         return name
 
     def shown(self, line):
@@ -473,8 +481,7 @@ def test_absent():
     """RETURN: None. See the head of this file."""
     world = World()
     with open(os.path.join(world.root, "hosts.conf"), "w") as fh:
-        fh.write('hosts { unknown { user: "ci" } }\n'
-                 'toolboxes { lab: "unknown" }\n')
+        fh.write('hosts { unknown { user: "ci", provides: "lab" } }\n')
     world.run("hosts.conf")
     world.told()
     world.close()
@@ -612,15 +619,18 @@ def test_place():
     world = World(toolboxes=box)
     world.test("c", "test-c.sh", '"far", "here"', "hwut-far")
     world.there()
-    world.run(world.hosts(),
+    world.run(world.hosts(local='"local"'),
               title="a case that needs a tool of 'lab' and one of 'local'")
     world.close()
     world = World(toolboxes=box)
     world.test("d", "test-d.sh", '"both"', "hwut-both", "both, there\n")
     world.there()
-    world.run(world.hosts(), title="'lab' on pc-lab3, 'local' here")
-    world.run(world.hosts(toolboxes='local: ["pc-lab3"]'),
+    world.run(world.hosts(local='"local"'),
+              title="'lab' on pc-lab3, 'local' here")
+    world.run(world.hosts(provides='"local"', local='"lab"'),
               title="'local' on pc-lab3, 'lab' here")
+    world.run(world.hosts(provides='"local"'),
+              title="'local' on pc-lab3, 'lab' on no host")
     world.close()
 
 
@@ -641,12 +651,12 @@ def test_words():
     world.there()
     name = world.hosts()
     world.run(name, world.hosts(name="hosts-2.conf"))
-    world.run(world.hosts('password: "x"', 'lab: ["pc-lab9"]', "hosts-3.conf"))
+    world.run(world.hosts('password: "x"', '"rig"', "hosts-3.conf"))
     with open(os.path.join(world.root, "hosts-4.conf"), "w") as fh:
         fh.write("hosts { a { \n")
     world.run("hosts-4.conf")
     world.run("test-b*", name)
-    world.run(world.hosts(toolboxes='lab: ["pc-lab3", "local"]'))
+    world.run(world.hosts(local='"lab"'))
     with fixture_root.opened(os.path.join(world.root, "HWUT_ROOT",
                                           "setup.conf")) as fh:
         fh.write('hwut {\n    platform: [ { name: "lab", kind: "ssh", host: '

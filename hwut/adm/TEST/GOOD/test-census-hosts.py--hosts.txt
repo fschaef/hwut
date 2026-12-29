@@ -2,5 +2,5 @@
   it holds hosts                                                 yes
   every host answers by a report                                 yes
   every host stands in a list                                    yes
-  the toolboxes that it gives to hosts: linux
+  the toolboxes that it gives to hosts: linux, local
 <hwut-end>

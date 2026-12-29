@@ -175,11 +175,12 @@ HELP = """hwut.run -- the tree run, rendered live
                         its sessions, its tests
     hwut.run <hosts file> ...
                         the same, over the hosts that the file states: a
-                        word that names a file with 'hosts { }' or
-                        'toolboxes { }' at its top. Each toolbox runs on the
-                        host that it names, all others here; the book is
-                        written here. A host holds the revision of this run,
-                        or nothing runs there
+                        word that names a file with 'hosts { }' at its top.
+                        A host says what it 'provides': the cases of a
+                        toolbox run on the hosts that provide it, and what
+                        no host provides does not run. The book is written
+                        here. A host holds the revision of this run, or
+                        nothing runs there
     hwut.run <hosts file> --reports=<directory> --shares=<directory> ...
                         A HOST THAT ANSWERS BY A REPORT (kind 'github.action')
                         is not started from here. Its share of the run was

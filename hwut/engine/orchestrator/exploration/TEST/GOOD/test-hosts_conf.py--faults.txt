@@ -1,12 +1,19 @@
 ## another key at the top
     | hosts { a { } }, tools { }
-    hosts.conf:1:18: VOCABULARY: a hosts file states 'hosts' and 'toolboxes', not 'tools'
+    hosts.conf:1:18: VOCABULARY: a hosts file states 'hosts' and nothing else, not 'tools'
 ## no object
     | hosts: [ "a" ]
     hosts.conf:1:1: TYPE: 'hosts' must be an object: hosts { ... }
-## 'local' is this host
-    | hosts { local { } }
-    hosts.conf:1:9: VOCABULARY: 'hosts': 'local' is this host; it is not defined
+## 'local' is this host: it says what it provides, no more
+    | hosts { local { provides: [ "lab" ], jobs: 2, kind: "ssh" } }
+    hosts.conf:1:38: VOCABULARY: host 'local': 'jobs' is no key => provides
+    hosts.conf:1:47: VOCABULARY: host 'local': 'kind' is no key => provides
+## the section of before
+    | hosts { a { }, b { } }, toolboxes { lab: [ "a", "b" ], linux: "a" }
+    hosts.conf:1:25: VOCABULARY: 'toolboxes' is no section of a hosts file: a host says what it provides => hosts { a { provides: [ "lab", "linux" ] }; b { provides: [ "lab" ] } }
+## the section of before, nothing in it
+    | toolboxes { }
+    hosts.conf:1:1: VOCABULARY: 'toolboxes' is no section of a hosts file: a host says what it provides => hosts { <host> { provides: [ "<toolbox>" ] } }
 ## a name that ssh reads as an option
     | hosts { "-oX" { } }
     hosts.conf:1:9: VOCABULARY: host '-oX': ssh takes no such name
@@ -15,7 +22,7 @@
     hosts.conf:1:9: TYPE: host 'a' must be an object: a { }
 ## a key no host has
     | hosts { a { password: "x" } }
-    hosts.conf:1:13: VOCABULARY: host 'a': 'password' is no key => kind, user, port, key, root, jobs, setup, launch, shutdown, teardown
+    hosts.conf:1:13: VOCABULARY: host 'a': 'password' is no key => provides, kind, user, port, key, root, jobs, setup, launch, shutdown, teardown
 ## a kind nobody knows
     | hosts { a { kind: "telnet", user: "u" } }
     hosts.conf:1:13: VOCABULARY: host 'a': 'kind' is one of: ssh, github.action
@@ -55,19 +62,13 @@
 ## a file elsewhere
     | hosts { a { setup: "$( sh %{script.../up.sh} )" } }
     hosts.conf:1:13: VOCABULARY: host 'a': 'setup' sends '../up.sh'; no such file stands beside the hosts file
-## a host nobody defines
-    | hosts { a { } }, toolboxes { lab: [ "a", "b" ] }
-    hosts.conf:1:30: VOCABULARY: toolbox 'lab' names the host 'b'; 'hosts { }' does not define it
 ## a toolbox nobody defines
-    | hosts { a { } }, toolboxes { labb: [ "a" ] }
-    hosts.conf:1:30: VOCABULARY: toolbox 'labb' is not defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf': linux, lab
-## no host for a toolbox
-    | toolboxes { lab: [] }
-    hosts.conf:1:13: TYPE: toolbox 'lab' names no host
+    | hosts { a { provides: [ "labb" ] } }
+    hosts.conf:1:13: VOCABULARY: host 'a' provides 'labb'; no toolbox of that name is defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf': linux, lab
 ## no list of names
-    | toolboxes { lab: [ 1 ] }
-    hosts.conf:1:13: TYPE: toolbox 'lab': a list of the names of hosts
-## a host with a fault is defined all the same
-    | hosts { a { jobs: 0 } }, toolboxes { lab: [ "a" ] }
-    hosts.conf:1:13: TYPE: host 'a': 'jobs' is a number >= 1
+    | hosts { a { provides: [ 1 ] } }
+    hosts.conf:1:13: TYPE: host 'a': 'provides' is a list of the names of toolboxes
+## no name at all
+    | hosts { a { provides { lab: "x" } } }
+    hosts.conf:1:13: TYPE: host 'a': 'provides' is a list of the names of toolboxes
 <hwut-end>

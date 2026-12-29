@@ -53,12 +53,12 @@ deep { doc: "Stands on the hosts of 'rig'.", probe: "hwut-deep" }
 lost { doc: "This host promises it and lacks it.", probe: "hwut-lost" }
 '''
 HOSTS = '''hosts {
-    r1 { }
-    r2 { }
-    r3 { }
-    r4 { }
+    r1 { provides: [ "lab" ] }
+    r2 { provides: [ "lab" ] }
+    r3 { provides: [ "rig" ] }
+    r4 { provides: [ "rig" ] }
+    local { provides: [ "local" ] }
 }
-toolboxes { lab: [ "r1", "r2" ], rig: [ "r3", "r4" ] }
 '''
 #  (directory, test, choices, tool)
 FRAME = 'hwut {\n    on_entry: "$( true )"\n    on_exit: "$( true )"\n}\n'

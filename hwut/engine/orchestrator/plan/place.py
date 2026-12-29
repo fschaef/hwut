@@ -364,6 +364,8 @@ def _no_place(decision, found, absent_db, box=None):
                 "is %s"
                 % (LOCAL_PLATFORM, out[0], name,
                    "not taken" if name not in decision.specified_set
+                   else "provided by no host of the hosts file"
+                        if not spec.get("provided", True)
                    else "on host '%s'" % spec["host"]))
     #  A LIBRARY is not looked for on PATH: the words say so.
     lacking = list(dict.fromkeys(each for tool in missing

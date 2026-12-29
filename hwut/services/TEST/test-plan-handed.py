@@ -104,10 +104,9 @@ from hwut.services.lib                               import hosts_word
 from hwut.services.lib.run                           import daemon
 
 HOSTS = '''hosts {
-    r1 { kind: "loop", jobs: 1, root: "%s/r1" }
-    r3 { kind: "loop", jobs: 1, root: "%s/r3" }
+    r1 { kind: "loop", jobs: 1, root: "%s/r1", provides: [ "lab" ] }
+    r3 { kind: "loop", jobs: 1, root: "%s/r3", provides: [ "rig" ] }
 }
-toolboxes { lab: [ "r1" ], rig: [ "r3" ] }
 '''
 #  WHAT THE PAGE LEAVES BEHIND, to be removed at its end.
 LEFT_LIST = []

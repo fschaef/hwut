@@ -500,7 +500,10 @@ def one(root):
 
 def here(root):
     """RETURN: None. See the head of this file."""
-    hosts   = CHosts("x.conf", (CHost("r1"),), (("lab", ("r1",)),))
+    #  AS THE FILE SAYS IT: r1 provides 'lab', this host 'local' -- what no
+    #  host provides, no host has (intend/85, law 26).
+    hosts   = CHosts("x.conf", (CHost("r1", provides=("lab",)),),
+                     (("lab", ("r1",)), ("local", ("local",))))
     defined = defined_of(root, hosts)
     for own in (("de10",), ("vvp",)):
         for who in ("local", "r1"):

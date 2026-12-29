@@ -6,7 +6,8 @@ PURPOSE: THE CUT OF A RUN AMONG THE HOSTS OF A TOOLBOX, BEFORE IT STARTS
          cuts the work by the tools that a case needs). A hosts file may give
          a toolbox several hosts:
 
-    toolboxes { linux: [ "r3", "r4", "r5" ] }
+    hosts { r3 { provides: [ "linux" ] }, r4 { provides: [ "linux" ] },
+            r5 { provides: [ "linux" ] } }
 
          EVERY HOST OF THE LIST HAS ITS SHARE (S-5d; until then a run with
          a wire took the first of them, D-31). A run with a wire hands each

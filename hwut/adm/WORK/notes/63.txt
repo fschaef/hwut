@@ -1571,3 +1571,31 @@ LEARNT    TWO ROADS TO ONE HOST NEED ONE MAKER OF WHAT IS HANDED OVER. The
 LEARNT    A PROOF ON GitHub IS READ FROM THE LOG. What a job writes into
           its summary cannot be fetched from here; the artifact neither.
           One run was spent to learn what r07 had said.
+
+==============================================================================
+D-92  A HOST SAYS WHAT IT PROVIDES
+      (2026-12-29; spec/63 D-92, E-186 to E-192; intend/85 laws 23 to 26)
+==============================================================================
+on main 99b60214, on D-91. HWUT-2527
+'engine.orchestrator.plan.unprovided_is_nobodys'.
+moved     'engine/orchestrator/exploration/hosts_conf.py': 'provides' at the
+            host; 'local' may stand; 'toolboxes { }' refused ('_before_text');
+            'CHosts.host_of' answers None where nobody provides.
+          'engine/orchestrator/plan/toolbox.py': 'provided' in an entry of
+            'defined_of'; 'source_list_of', 'absent_tuple_of'.
+          'engine/orchestrator/plan/wish.py', 'plan/place.py' (the end of
+            one sentence), 'exploration/validator.py' (a remedy),
+            'services/run.py' (the help), 'adm/census-hosts.conf'.
+FOR THE ROLL-OUT  'engine/orchestrator/exploration/README.txt' section 15
+          says "which toolbox is on which": it is "what each host provides"
+          now.
+LEARNT    THE TABLE INSIDE DID NOT HAVE TO TURN. toolbox -> hosts is what
+          the cut and the parts ask; host -> toolboxes is what a person
+          writes. The reader turns one into the other in six lines, and
+          nothing behind it moved.
+LEARNT    "ON 'local' UNSEEN" WAS TWO RULES IN ONE WORD. The toolbox
+          'local' is a place (cases without a tool run there) and a set of
+          tools (iverilog, make). Law 26 takes the second from a host that
+          does not say it and leaves the first. intend/85 o-12 asks for the
+          name of that place; here it showed as a case that stopped
+          running until the two were parted.

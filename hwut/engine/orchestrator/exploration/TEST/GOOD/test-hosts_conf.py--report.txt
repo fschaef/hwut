@@ -1,28 +1,28 @@
-r1  kind=github.action runner=None; a wire leads there: False
-r2  kind=github.action runner=macos-14; a wire leads there: False
-pc  kind=None runner=None; a wire leads there: True
+r1  kind=github.action runner=None provides=linux; a wire leads there: False
+r2  kind=github.action runner=macos-14 provides=linux; a wire leads there: False
+pc  kind=None runner=None provides=lab; a wire leads there: True
 a wire leads to 'local': True
 they answer by a report: r1, r2
 ## faults: none
 ## where the project stands there
     | hosts { r1 { kind: "github.action", root: "/srv/work" } }
-    hosts.conf:1:37: VOCABULARY: host 'r1': 'root' is no key => kind, runner
+    hosts.conf:1:37: VOCABULARY: host 'r1': 'root' is no key => provides, kind, runner
 ## how many jobs
     | hosts { r1 { kind: "github.action", jobs: 4 } }
-    hosts.conf:1:37: VOCABULARY: host 'r1': 'jobs' is no key => kind, runner
+    hosts.conf:1:37: VOCABULARY: host 'r1': 'jobs' is no key => provides, kind, runner
 ## a step
     | hosts { r1 { kind: "github.action", setup: "$( git pull )" } }
-    hosts.conf:1:37: VOCABULARY: host 'r1': 'setup' is no key => kind, runner
+    hosts.conf:1:37: VOCABULARY: host 'r1': 'setup' is no key => provides, kind, runner
 ## 'runner' on a host with a wire
     | hosts { pc { runner: "x" } }
-    hosts.conf:1:14: VOCABULARY: host 'pc': 'runner' is no key => kind, user, port, key, root, jobs, setup, launch, shutdown, teardown
+    hosts.conf:1:14: VOCABULARY: host 'pc': 'runner' is no key => provides, kind, user, port, key, root, jobs, setup, launch, shutdown, teardown
 ## a runner that is no text
     | hosts { r1 { kind: "github.action", runner: 24 } }
     hosts.conf:1:37: TYPE: host 'r1': 'runner' must be a text, not empty
-## a list of both sorts
-    | hosts { r1 { kind: "github.action" }, pc { } }, toolboxes { lab: [ "r1", "pc" ] }
-    hosts.conf:1:49: VOCABULARY: toolbox 'lab': 'r1' answers by a report, 'pc' is reached from here; a list holds hosts of one sort
-## this host in a list of hosts that answer by a report
-    | hosts { r1 { kind: "github.action" } }, toolboxes { lab: [ "local", "r1" ] }
-    hosts.conf:1:41: VOCABULARY: toolbox 'lab': 'r1' answers by a report, 'local' is reached from here; a list holds hosts of one sort
+## a toolbox of both sorts
+    | hosts { r1 { kind: "github.action", provides: [ "lab" ] }, pc { provides: [ "lab" ] } }
+    hosts.conf:1:65: VOCABULARY: toolbox 'lab': 'r1' answers by a report, 'pc' is reached from here; the hosts of a toolbox are of one sort
+## this host beside hosts that answer by a report
+    | hosts { local { provides: [ "lab" ] }, r1 { kind: "github.action", provides: [ "lab" ] } }
+    hosts.conf:1:68: VOCABULARY: toolbox 'lab': 'r1' answers by a report, 'local' is reached from here; the hosts of a toolbox are of one sort
 <hwut-end>
