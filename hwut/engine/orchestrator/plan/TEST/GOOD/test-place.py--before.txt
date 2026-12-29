@@ -42,5 +42,5 @@
     reason:  NOT_DEFINED
     needs the tool 'nosuch'; HWUT_ROOT/toolbox.conf does not define it
 ## the directory: rig.ghdl, the rig excluded
-    not-run: d/: needs rig.ghdl, held by rig; taken local
+    not-run: d/: left out: needs 'rig.ghdl', and 'rig' is not taken
 <hwut-end>

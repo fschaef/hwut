@@ -4,7 +4,7 @@ $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jo
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 $ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     RESULTS: 10 ok, 0 fail
-    NOTE: host 'r1' NOT AVAILABLE (check): no report 'reports/r1.report'; 0 case(s) skipped, not booked; take it out: '--exclude-host r1'.
+    NOTE: host 'r1' NOT AVAILABLE (check): no report 'reports/r1.report'; take it out: '--exclude-host r1'.
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
     shown   one/TEST test-a.sh y: ok

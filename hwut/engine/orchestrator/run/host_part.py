@@ -218,7 +218,7 @@ class CHostPart:
         left_n = self._left_n()
         if skipped_f: self.lost_f = True
         if skipped_f and not self._others_f: self._skip_n += left_n
-        said = "" if not skipped_f \
+        said = "" if not skipped_f or not left_n \
                else "; %i case(s) without a result there" % left_n \
                if self._others_f \
                else "; %i case(s) skipped, not booked" % left_n

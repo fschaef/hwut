@@ -278,4 +278,16 @@ LEFT      README texts ('exploration' 16, 'platforms', 'services',
 TAKEN IN  'main' brought 'support/remote/iverilog' into the container with bare
           names (fbce0c89): 'tools: ["dev.iverilog"]' and '%( dev.python ... )'
           now. Nobody of this tree takes the 'iverilog' of this machine any
-          more; its entry stands.
+          more.
+
+------------------------------------------------------------------------------
+FOUND WITH A REAL PODMAN  (note of 2026-12-29 to the dev team)
+------------------------------------------------------------------------------
+MOVED     A case left out by the wish says so: "left out: needs 'box.shell', and
+          'box' is not taken"; it read "held by box; taken local".
+MOVED     A tool only asked for in a place: the refusal names the cure,
+          "=> start the test in there: 'execute: ...'".
+MOVED     "0 case(s) skipped, not booked" is not said.
+GONE      'iverilog' of the outer toolbox: no case took it (placement of 3973
+          cases before and after, none moved). The two workflows no longer
+          install it.

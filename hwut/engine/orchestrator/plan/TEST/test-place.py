@@ -177,7 +177,7 @@ def _decision(root, needed, specified=_ALL_TUPLE, absent=()):
     """RETURN: CBubbleDecision of a directory needing 'needed', as the walk
     decides it, the toolboxes 'specified' taken."""
     return bubble._decided("/p/d", "d", tuple(needed), defined_of(root),
-                           set(specified), ", ".join(specified), root,
+                           set(specified), root,
                            tuple(absent))
 
 
@@ -476,8 +476,7 @@ def here(root):
     for own in (("rig.ghdl",), ("vvp",)):
         for who in ("local", "r1"):
             decision = bubble._decided("/p/d", "d", (), defined,
-                                       set(_ALL_TUPLE), ", ".join(_ALL_TUPLE),
-                                       root, (), who)
+                                       set(_ALL_TUPLE), root, (), who)
             place = place_of(decision, _app_set(own, execute="%%( %s x )"
                                                              % own[0]),
                              "test-a.x")

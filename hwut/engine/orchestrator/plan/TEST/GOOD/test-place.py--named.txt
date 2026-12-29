@@ -25,7 +25,7 @@
     tools:   dev.lib from dev
     launch:  dev
     reason:  CALL_NOT_USED
-    'dev.lib' is here only inside 'dev', and has no call
+    'dev.lib' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute ./x )"'
 ## asked for, not called
     runs:    nowhere
     tools:   dev.gcc from dev

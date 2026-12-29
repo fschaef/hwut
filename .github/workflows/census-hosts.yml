@@ -127,10 +127,10 @@ jobs:
       - run: python3 -m pip install -r hwut/adm/requirements.lock pyserial
       - name: what the cases of this host need
         #  The cases that no host has run here: those without a toolbox, and
-        #  those of the toolbox 'local' ('iverilog', 'libvterm', 'make').
+        #  those of the toolbox 'local' ('libvterm', 'make').
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends zsh libvterm0 iverilog make latexmk texlive-latex-base texlive-latex-recommended
+          sudo apt-get install -y -q --no-install-recommends zsh libvterm0 make latexmk texlive-latex-base texlive-latex-recommended
       - uses: actions/download-artifact@v4
         with:
           pattern: report-*

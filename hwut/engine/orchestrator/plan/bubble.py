@@ -128,7 +128,7 @@ def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
     defined   = defined_of(outermost, wish.hosts)
     if absent is None: absent = absent_tuple_of(defined, outermost, here)
     lacking   = local_absent_of(absent, here, wish.hosts)
-    specified, shown = _specified(wish, defined)
+    specified = _specified(wish, defined)
     #  THE PLATFORM WORDS LEAVE NOTHING (ruled 2026-11-26): every defined
     #  platform excluded is no run.
     if not specified:
@@ -157,7 +157,7 @@ def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
     #  THE ROOT'S OWN DECISION; every directory below is decided by the
     #  walk ('decider', intend/45 R-4).
     path, name, required = read_list[0]
-    return (_decided(path, name, required, defined, specified, shown,
+    return (_decided(path, name, required, defined, specified,
                      outermost, absent, here, lacking),)
 
 
@@ -204,13 +204,13 @@ def decider(top, wish, here=LOCAL_PLATFORM, absent=None):
     defined   = defined_of(outermost, wish.hosts)
     if absent is None: absent = absent_tuple_of(defined, outermost, here)
     lacking   = local_absent_of(absent, here, wish.hosts)
-    specified, shown = _specified(wish, defined)
+    specified = _specified(wish, defined)
 
     def decide(directory, required):
         """RETURN: CBubbleDecision of 'directory' requiring 'required'."""
         return _decided(directory, _name_of(directory, top),
                         tuple(dict.fromkeys(required or ())), defined,
-                        specified, shown, outermost, absent, here, lacking)
+                        specified, outermost, absent, here, lacking)
     return decide
 
 
@@ -354,15 +354,19 @@ def outside_wish_text(required, defined, specified):
             None, where the case is inside. THE CASE IS ASKED, all it needs
             in 'required' (spec/63 H-29) -- its directory cannot answer.
     """
-    taken = ", ".join([n for n in _defined_name_tuple(defined)
-                       if n in specified]) or "none"
     if not required:
         return None if LOCAL_PLATFORM in specified else \
-               "needs no tool -- runs on local; taken %s" % taken
+               "left out: needs no tool, so it runs on 'local', which is " \
+               "not taken"
     tool = tool_outside_wish(required, defined, specified)
-    return None if tool is None else \
-           "needs %s, held by %s; taken %s" \
-           % (tool, ", ".join(candidate_tuple((tool,), defined)), taken)
+    return None if tool is None else _left_out_text(tool, defined)
+
+
+def _left_out_text(tool, defined):
+    """RETURN: str, that what needs the tool 'tool' is left out: the toolbox
+    of 'defined' that has it is not taken."""
+    return "left out: needs '%s', and '%s' is not taken" \
+           % (tool, ", ".join(candidate_tuple((tool,), defined)))
 
 
 def case_candidate_set(directory_required, app_set, defined):
@@ -377,7 +381,7 @@ def case_candidate_set(directory_required, app_set, defined):
                             defined)}
 
 
-def _decided(path, name, required, defined, specified, shown, outermost,
+def _decided(path, name, required, defined, specified, outermost,
              absent=(), here=LOCAL_PLATFORM, local_absent=None):
     """
     RETURN: CBubbleDecision of one directory: RUN where the toolboxes taken
@@ -397,11 +401,11 @@ def _decided(path, name, required, defined, specified, shown, outermost,
                   here=here,
                   local_absent=local_absent_of(absent, here, None)
                                if local_absent is None else local_absent)
-    if tool_outside_wish(required, defined, specified) is not None:
+    left_out = tool_outside_wish(required, defined, specified)
+    if left_out is not None:
         return CBubbleDecision(
             state=NOT_RUN, reason="available",
-            text="%s/: needs %s, held by %s; taken %s"
-                 % (name, ", ".join(required), ", ".join(candidates), shown),
+            text="%s/: %s" % (name, _left_out_text(left_out, defined)),
             **common)
     source = _first_source(required, defined, specified)
     platform = LOCAL_PLATFORM if source is None else source.toolbox
@@ -467,17 +471,9 @@ def _defined_name_tuple(defined):
 
 
 def _specified(wish, defined):
-    """
-    RETURN: (frozenset, str), S for 'wish' over the platforms 'defined'
-            (ruled 2026-11-26), and S as the NOTE says it: in D's order,
-            'local' first, then the '-p' names D does not define.
-    """
-    name_tuple = _defined_name_tuple(defined)
-    specified  = wish.specified_platform_set(name_tuple)
-    name_list  = [n for n in name_tuple if n in specified]
-    name_list += [n for n in wish.platform_tuple
-                  if n in specified and n not in name_list]
-    return specified, ", ".join(name_list) or "none"
+    """RETURN: frozenset of str, the toolboxes that 'wish' takes over those
+    'defined' (ruled 2026-11-26)."""
+    return wish.specified_platform_set(_defined_name_tuple(defined))
 
 
 def _name_of(path, top):

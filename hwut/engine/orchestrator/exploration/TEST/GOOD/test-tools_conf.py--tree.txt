@@ -21,7 +21,6 @@
         dev.gcov       asked and called through 'podman'
         dev.lcov       asked and called through 'podman'
         dev.libvterm   asked and called through 'podman'
-    iverilog   iverilog, vvp                      iverilog
     libvterm   library:vterm                      -
     make       make                               make
 <hwut-end>

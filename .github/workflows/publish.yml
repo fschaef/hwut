@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-               libvterm0 zsh iverilog openssh-client
+               libvterm0 zsh openssh-client
           python3 -m pip install -r hwut/adm/requirements.lock pyserial
           python3 hwut/adm/lock.py --check
       - name: the census

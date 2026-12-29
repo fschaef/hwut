@@ -38,6 +38,7 @@ calls of an application, and all tools that a case states, are of ONE place
 it is made by the 'make' that stands in that place ('_with_build_tool').
 ______________________________________________________________________________
 """
+import os
 from dataclasses import dataclass, replace
 from enum        import Enum
 
@@ -51,7 +52,7 @@ from .wish       import LOCAL_PLATFORM
 from ..exploration            import variables
 from ..exploration.toolbox_tree import START_WORD
 from ..exploration.tools_conf import HERE, TOOLBOX_CONF_NAME, tool_db_of
-from ....auxiliary.hwucon_facade import call_line
+from ....auxiliary.hwucon_facade import call_line, started_line
 
 
 class E_NoPlace(Enum):
@@ -413,13 +414,28 @@ def _call_not_used(place, tool_db, app_set, test, choice):
         if held is None: continue
         if held.call is None:
             return (E_NoPlace.CALL_NOT_USED,
-                    "'%s' is here only inside '%s', and has no call"
-                    % (tool, source))
+                    "'%s' is here only inside '%s', and has no call%s"
+                    % (tool, source, "" if not _start_word_f(tool_db, source)
+                       else " => start the test in there: 'execute: \"%s\"'"
+                            % _start_line(source, _line_of(app_set, app, test,
+                                                           choice))))
         return (E_NoPlace.CALL_NOT_USED,
                 "'%s' is here only through its call => write '%s' for '%s'"
                 % (tool, _call_word(tool),
                    held.call.raw.split()[-1]))
     return None, None
+
+
+def _line_of(app_set, app, test, choice):
+    """RETURN: str, the command line that starts the case 'choice' of 'app',
+    which is not built, as an author writes it: its 'execute'; else the file
+    'test' by the interpreter of its language, or by itself."""
+    text_list  = call_text_list(app_set, app, choice)
+    parameters = app.choice_db.get(choice) or app.root
+    if parameters.execute is not None: return parameters.execute.raw
+    file = "./%" + os.path.splitext(test)[1]
+    return started_line(text_list[0].raw if text_list else "", file,
+                        choice is not None).strip()
 
 
 def _started_elsewhere(place, tool_db, app, choice):

@@ -9,6 +9,6 @@ $ hwut.run --toolbox local --toolbox linux --exclude-dir linux   [exit 0]
     the container was asked: run -d --name hwut-linux-<run>; exec in TEST: ghdl test-g.sh; rm -f hwut-linux-<run>
 $ (none/TEST) hwut.play --exclude-toolbox linux test-g.sh   [exit 3]
     nothing played: no case is inside the wish
-    NOTE  test-g.sh: needs linux.ghdl, held by linux; taken local
+    NOTE  test-g.sh: left out: needs 'linux.ghdl', and 'linux' is not taken
 SUCCESS: outside the wish silent; an application on another platform than its directory's runs here with its toolbox.
 <hwut-end>

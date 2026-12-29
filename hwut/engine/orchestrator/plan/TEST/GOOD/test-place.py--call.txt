@@ -31,7 +31,7 @@
     tools:   rig.lib from rig
     launch:  rig
     reason:  CALL_NOT_USED
-    'rig.lib' is here only inside 'rig', and has no call
+    'rig.lib' is here only inside 'rig', and has no call => start the test in there: 'execute: "%( rig.execute ./x )"'
 ## a tool of this host needs no call
     runs:    toolbox local
     tools:   gcc from local

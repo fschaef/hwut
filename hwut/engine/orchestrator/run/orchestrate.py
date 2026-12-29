@@ -1961,7 +1961,7 @@ def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
                  for path, decision in decision_db.items()}
     outermost = root_conf_directory(root)
     defined   = defined_of(outermost, far_wish.hosts)
-    specified, _shown = _specified(far_wish, defined)
+    specified = _specified(far_wish, defined)
     tree_plan, _places = _determined(
         tree, root, far_wish, far_db, name, label_view, build_interview,
         (outermost, defined, specified), frozenset(case_tuple).__contains__)
@@ -1990,7 +1990,7 @@ def _local_with_its_share(tree, root, wish, decision_db, label_view,
     own_wish  = replace(wish, hosts=turned)
     outermost = root_conf_directory(root)
     defined   = defined_of(outermost, turned)
-    specified, _shown = _specified(own_wish, defined)
+    specified = _specified(own_wish, defined)
     decide    = decider(root, own_wish, LOCAL_PLATFORM)
     own_db    = {path: decide(path, tuple(decision.platform_tuple or ()))
                  for path, decision in decision_db.items()}
@@ -2194,7 +2194,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
     #  wishlist; nothing is attributed to a test run (P-4).
     outermost = root_conf_directory(root)
     defined   = defined_of(outermost, wish.hosts)
-    specified, _shown = _specified(wish, defined)
+    specified = _specified(wish, defined)
     #  '--tools=<tool>' ASKS FOR A TOOL NO TOOLBOX THE RUN TAKES PROMISES.
     offered = {t for name, spec in defined if name in specified
                for t in spec.get("tools", ())}
