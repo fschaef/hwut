@@ -14,9 +14,8 @@ from   ..._exit import E_ExitCode, guarded
 from   ..        import hosts_word
 from   ._line   import read
 from ....engine.orchestrator.exploration.hosts_conf import HostsRefused
-from ....engine.orchestrator.exploration.tools_conf import (HERE,
-                                                            TOOLS_CONF_NAME,
-                                                            tool_db_of)
+from ....engine.orchestrator.exploration.toolbox_tree import file_name_of
+from ....engine.orchestrator.exploration.tools_conf import HERE, tool_db_of
 from ....engine.orchestrator.plan.toolbox import defined_of
 
 USAGE = "usage: hwut.tools.list [<hosts file>] [<tool>...] [--help]"
@@ -36,6 +35,9 @@ HELP = """hwut.tools.list -- the toolboxes, their tools, and who holds a tool
     Per tool: what it is, then who promises it -- 'local (here)', 'linux
     (in hwut-dev)' -- in the order they are asked, and its call at each place.
     'jobs' is how many cases use it at a time, where that is bounded.
+    WHERE 'HWUT_ROOT/toolbox.conf' STANDS it says both: a tool is named by its
+    path, 'dev.gcc'; a toolbox is this machine, 'local', or a namespace that is
+    a place of its own, 'dev'.
     Nothing is started: whether a tool answers now is 'hwut.tools.probe'; who
     needs it is 'hwut.tools.dependencies'."""
 """The page of '--help'."""
@@ -103,7 +105,8 @@ def _tool_line_list(defined, tool_db, name):
     found = promise_list(defined, name)
     if tool_db.get(name) is not None and tool_db[name].jobs is not None:
         line_list.append("%19sjobs: %i" % ("", tool_db[name].jobs))
-    if tool_db.get(name) is not None and tool_db[name].held_tuple:
+    if tool_db.get(name) is not None \
+       and (tool_db[name].held_tuple or tool_db[name].namespace_f):
         line_list += textwrap.wrap(
             "holds: " + ", ".join(held.name
                                   for held in tool_db[name].held_tuple), 78,
@@ -141,7 +144,7 @@ def main(argv=None, write=None):
     if not name_list:
         for line in _box_line_list(defined, tool_db): write(line)
         write("")
-        write("TOOLS (%s)" % TOOLS_CONF_NAME)
+        write("TOOLS (%s)" % file_name_of(tool_db))
     for name in name_list or name_tuple_of(tool_db):
         for line in _tool_line_list(defined, tool_db, name): write(line)
     return E_ExitCode.OK

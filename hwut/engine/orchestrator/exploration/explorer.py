@@ -27,6 +27,7 @@ from .configuration_tree import E_Origin
 from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
                                  caps_platform_position_db,
                             TestParameters)
+from .toolbox_tree  import CToolTree
 from .tools_conf    import tool_db_of
 from ....auxiliary.hwucon_facade import CText, CValues, call_line, call_text
 
@@ -174,6 +175,16 @@ class _VariableCheck:
                                          self.stated_set | set(tool_tuple),
                                          self.tool_db())
 
+    def stated(self, path_iterable):
+        """RETURN: str, why one of the tools 'path_iterable' that a 'tools:'
+        states is none of 'HWUT_ROOT/toolbox.conf'; None, where each is one,
+        and where that file does not stand: a name is judged at the start
+        ('plan/bubble.py')."""
+        tree = self.tool_db() if path_iterable else None
+        if not isinstance(tree, CToolTree): return None
+        said = next(filter(None, map(tree.fault_text, path_iterable)), None)
+        return None if said is None else "'tools': %s" % said
+
     def of_handlers(self):
         """RETURN: list[Fault], one per handler of the directory with a call
         that cannot be made whole."""
@@ -182,7 +193,8 @@ class _VariableCheck:
             said = next(filter(None, (self.text(call_line(call) or call,
                                                 True, handler.tools)
                                       for call in getattr(self.spec, role)
-                                                  or ())), None)
+                                                  or ())),
+                        self.stated(handler.tools))
             if said is not None:
                 fault_list.append(Fault(E_FaultKind.TYPE, finder.CONF_NAME,
                                         handler.position,
@@ -196,6 +208,12 @@ class _VariableCheck:
         own   = (() if setup is None else setup.tools) \
                 + tuple(app.root.requires or ())
         fault_list, said_set = [], set()
+        said = self.stated(own + tuple(
+            tool for parameters in app.choice_db.values()
+            for tool in parameters.requires or ()))
+        if said is not None:
+            fault_list.append(Fault(E_FaultKind.TYPE, app.source_file,
+                                    app.position, said))
         for choice, parameters in app.choice_db.items():
             if parameters.execute is None: continue
             said = self.text(parameters.execute.raw, choice is not None,

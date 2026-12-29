@@ -9,6 +9,7 @@
 #         probe     { requirements: ["services.lib.tools.probe"] }
 #         silent    { requirements: ["services.lib.tools.probe"] }
 #         refused   { requirements: ["services.lib.tools.list"] }
+#         tree      { requirements: ["services.lib.tools.list", "services.lib.tools.dependencies", "services.lib.tools.probe"] }
 #     }
 # }
 #
@@ -38,6 +39,14 @@ silent    'rasp' does not answer in 'cage': NO ANSWER, exit 4; 'cage' does not
           start: nothing in it is asked.
 refused   an unknown tool, an unknown option, a 'tools.conf' that does not
           read, no root above.
+tree      THE SAME FACES OVER A 'toolbox.conf' (intend/85; spec/85 S-5d): 'saw'
+          at this machine and in 'cave', in 'cave' the grouping 'old' and the
+          place 'deep', which has a launch of its own. The list; one tool,
+          one place, one grouping; a path that is none. Who needs what: a
+          need that a tool call states, in a test, a choice and a handler.
+          The probe of all, of 'cave.deep' alone -- 'cave' is launched around
+          it --, and where 'cave' does not start. Last, 'tools:' with a path
+          that is none.
 ______________________________________________________________________________
 """
 import os
@@ -152,6 +161,61 @@ def page_silent(root):
     face(root, "probe", "idle")
 
 
+_TOOLBOX = """
+toolbox {
+    saw  { doc: "Of this machine.", probe: "sh", call: "saw" }
+    cave {
+        doc:      "It holds tools."
+        probe:    "sh"
+        launch:   "$( sh -c 'echo cave up >> up.txt; test ! -f broken' )"
+        alive:    "$( test -f up.txt )"
+        shutdown: "$( sh -c 'echo cave down >> up.txt' )"
+        toolbox {
+            saw { probe: "$( test -f up.txt )", call: "cave saw"
+                  doc:   "Cuts wood." }
+            old { toolbox { saw { probe: "$( test -f no )", call: "old saw" } } }
+            deep { probe: "sh"
+                   launch:   "$( sh -c 'echo deep up >> up.txt' )"
+                   alive:    "$( test -f up.txt )"
+                   shutdown: "$( sh -c 'echo deep down >> up.txt' )"
+                   toolbox { pick { probe: "$( test -f up.txt )"
+                                    call:  "pick %{ore}" } } } } }
+}
+"""
+
+
+def page_tree(root):
+    """RETURN: None. See the head of this file."""
+    def written(name, text):
+        with open(os.path.join(root, name), "w") as fh: fh.write(text)
+
+    os.remove(os.path.join(root, "HWUT_ROOT", "tools.conf"))
+    fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"),
+                       "hwut { }\n")
+    written("HWUT_ROOT/toolbox.conf", _TOOLBOX)
+    written("a/hwut.conf", "hwut { }\n")
+    written("a/TEST/hwut.conf",
+            'hwut { on_entry: "%( cave.deep.pick x )" }\n')
+    written("a/TEST/test-one.sh", '# @hwut { title: "1", tools: ["saw"] }\n')
+    written("a/TEST/test-two.sh",
+            '# @hwut { title: "2", execute: "%( cave.saw %{choice} )"\n'
+            '#         choices { x { }\n'
+            '#                   y { execute: "%( cave.old.saw y )" } } }\n')
+    os.remove(os.path.join(root, "b/TEST/test-b.talk"))
+    os.remove(os.path.join(root, "b/TEST/test-i.sh"))
+    face(root, "list")
+    face(root, "list", "cave.saw", "cave.deep", "cave.old")
+    face(root, "list", "cave.axe")
+    face(root, "dependencies")
+    face(root, "dependencies", "--runs")
+    face(root, "probe")
+    face(root, "probe", "cave.deep")
+    open(os.path.join(root, "broken"), "w").close()
+    face(root, "probe", "cave.deep.pick")
+    written("a/TEST/test-one.sh", '# @hwut { title: "1", tools: ["pick"] }\n')
+    face(root, "dependencies")
+
+
 def page_refused(root):
     """RETURN: None. See the head of this file."""
     face(root, "list", "sax")
@@ -168,7 +232,7 @@ if __name__ == "__main__":
     try:
         {"list": page_list, "needs": page_needs, "runs": page_runs,
          "probe": page_probe, "silent": page_silent,
-         "refused": page_refused}[sys.argv[1]](the_root)
+         "refused": page_refused, "tree": page_tree}[sys.argv[1]](the_root)
     finally:
         remove_tree(the_root)
     print("<hwut-end>")

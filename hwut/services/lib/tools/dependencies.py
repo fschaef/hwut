@@ -16,6 +16,8 @@ from   .list    import name_tuple_of, promise_list
 from ....auxiliary.shown_path import shown_path
 from ....engine.orchestrator.exploration.task_list import SelectionError
 from ....engine.orchestrator.exploration.tools_conf import tool_db_of
+from ....engine.orchestrator.plan.need import (line_text_of, named_path_tuple,
+                                               path_tuple_of)
 from ....engine.orchestrator.plan.toolbox import box_of, defined_of
 from ....engine.orchestrator.plan.wish import parse_wish
 
@@ -30,7 +32,8 @@ HELP = """hwut.tools.dependencies -- which test runs need which tool
 
     A NEED IS STATED ('tools: [ ... ]') by a language of 'HWUT_ROOT/setup.conf',
     by a directory's 'hwut.conf' -- it holds below it --, by a test's header, by
-    one of its choices, or by a handler. A run needs the tools of all of them.
+    one of its choices, or by a handler -- and by a tool call, '%( dev.gcc ... )',
+    in what starts the test. A run needs the tools of all of them.
 
     After the tools: those that NOBODY NEEDS below here, and the test runs that
     find NO PLACE: no toolbox promises a tool they need, or no toolbox promises
@@ -54,7 +57,10 @@ def _stated_list(app_set, app, choice, file):
               for tool in getattr(app.root, "requires", None) or ()] \
            + [(tool, "choice", "%s %s" % (file, choice))
               for tool in getattr(parameters, "requires", None) or ()
-              if choice is not None]
+              if choice is not None] \
+           + [(tool, "call", file if choice is None
+                             else "%s %s" % (file, choice))
+              for tool in named_path_tuple(app_set, file, choice)]
 
 
 def need_list_of(tree_plan):
@@ -73,14 +79,17 @@ def need_list_of(tree_plan):
                 seen = {}
                 for tool, by, where in directory_list + _stated_list(
                         entry.app_set, app, choice, file):
-                    if by in ("test", "choice"):
+                    if by in ("test", "choice", "call"):
                         where = "%s/%s" % (entry.directory, where)
                     seen.setdefault(tool, CNeed(tool, by, where, run))
                 need_list += seen.values()
         need_list += [CNeed(tool, "handler", "%s %s" % (entry.directory, role),
                             None)
                       for role, handler in (spec.handler_db or {}).items()
-                      for tool in handler.tools]
+                      for tool in dict.fromkeys(
+                          tuple(handler.tools) + path_tuple_of(
+                              map(line_text_of,
+                                  getattr(spec, role, None) or ())))]
     return need_list
 
 

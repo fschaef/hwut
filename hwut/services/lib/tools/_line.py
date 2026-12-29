@@ -10,8 +10,9 @@ import os
 from   ..._exit   import E_ExitCode
 from   ..cmdline  import did_you_mean, option_tuple
 from   ..face     import write_refusal
-from ....engine.orchestrator.exploration.tools_conf import (TOOLS_CONF_NAME,
-                                                            tool_db_of)
+from ....engine.orchestrator.exploration.toolbox_tree import (CToolTree,
+                                                              file_name_of)
+from ....engine.orchestrator.exploration.tools_conf import tool_db_of
 from ....engine.orchestrator.exploration.tree_explorer import (
                                           RootConfMissing, root_conf_directory)
 
@@ -42,12 +43,23 @@ def read(argv, face, usage, help_text, write, option_set=frozenset()):
     name_list = [word for word in argv if not word.startswith("-")]
     tool_db, fault_list = tool_db_of(root)
     for fault in fault_list: write("ERROR %s" % fault)
+    if isinstance(tool_db, CToolTree):
+        #  A GROUPING STANDS FOR WHAT IS IN IT: it is no place of its own.
+        name_list = [path for name in name_list for path in (
+                     tool_db.below(name) if name not in tool_db
+                                            and name in tool_db.namespace_db
+                     else (name,))]
     known = set(tool_db) | {held.name for tool in tool_db.values()
                             for held in tool.held_tuple}
     for name in name_list:
         if name in known: continue
-        write("REFUSED: %s does not define the tool '%s'%s"
-              % (TOOLS_CONF_NAME, name, did_you_mean(name, sorted(known))))
+        if isinstance(tool_db, CToolTree):
+            write("REFUSED: %s: %s" % (file_name_of(tool_db),
+                                       tool_db.fault_text(name)))
+        else:
+            write("REFUSED: %s does not define the tool '%s'%s"
+                  % (file_name_of(tool_db), name,
+                     did_you_mean(name, sorted(known))))
         return E_ExitCode.REFUSED, None, [], set()
     if fault_list: return E_ExitCode.FAULT, None, [], set()
     return None, root, name_list, given

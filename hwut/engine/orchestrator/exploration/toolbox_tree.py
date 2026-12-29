@@ -13,6 +13,8 @@ PURPOSE: THE TREE OF A 'HWUT_ROOT/toolbox.conf' AS IT IS HANDED ON (spec/85
         'lab.dev'   a place inside another; 'outer_tuple' ('lab',)
 ______________________________________________________________________________
 """
+from ....auxiliary.no_entry import TOOLBOX_FILE_NAME, TOOLS_FILE_NAME
+
 HERE = "local"             # the source that is the host itself
 #  THE START WORD of a tool that holds others: its call starts, inside it, the
 #  program that follows (intend/85 o-1, ruled 2026-12-29).
@@ -61,6 +63,12 @@ class CToolTree(dict):
                + tuple((path, (path,)) for path, tool in self.items()
                        if tool.namespace_f)
 
+    def below(self, path):
+        """RETURN: tuple of str, the path of every tool in the namespace
+        'path', any depth."""
+        return tuple(each for each in self.path_tuple()
+                     if each.startswith(path + "."))
+
     def fault_text(self, path):
         """RETURN: str, why 'path' names no tool, and what stands there;
         None, where it names one. NOTHING IS TAKEN FOR IT (law 6): a tool of
@@ -85,3 +93,10 @@ class CToolTree(dict):
     def _names(self, path):
         """RETURN: str, the paths of what stands in the namespace 'path'."""
         return ", ".join(self.namespace_db[path]) or "nothing stands there"
+
+
+def file_name_of(tool_db):
+    """RETURN: str, the file that defines the tools 'tool_db', as a message
+    names it."""
+    return TOOLBOX_FILE_NAME if isinstance(tool_db, CToolTree) \
+           else TOOLS_FILE_NAME

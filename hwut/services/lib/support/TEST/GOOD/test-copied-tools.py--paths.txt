@@ -1,0 +1,24 @@
+8 tools
+## toolbox.conf
+#  THE TOOLS of the copied test writing support: 'probe'
+#  says how one sees that a tool is there, 'call' how it
+#  is started ('%( <tool> <argument>... )').
+
+toolbox {
+    libvterm { probe: "library:vterm", doc: "Named by the copied support." }
+    dev { doc: "The tools of this machine.", toolbox {
+        execute { probe: "env", call: "env", doc: "Named by the copied support." }
+        gcc { probe: "gcc", call: "gcc", doc: "Named by the copied support." }
+        make { probe: "make", call: "make", doc: "Named by the copied support." }
+        sh { probe: "sh", call: "sh", doc: "Named by the copied support." }
+    } }
+    lab { doc: "The tools of this machine.", toolbox {
+        dev { doc: "The tools of this machine.", toolbox {
+            execute { probe: "env", call: "env", doc: "Named by the copied support." }
+            java { probe: [ "java", "javac" ], call: "java", doc: "Named by the copied support." }
+            make { probe: "make", call: "make", doc: "Named by the copied support." }
+        } }
+    } }
+}
+## faults: none
+<hwut-end>

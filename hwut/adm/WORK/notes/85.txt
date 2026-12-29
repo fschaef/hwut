@@ -154,3 +154,19 @@ DECISION  'lab.dev' is asked, set up and launched once 'lab' stands, and goes
 ALSO      'hwut.play' and a target of 'hwut.execute' launch by themselves: both
           shut down in the other order now; the play did not, and asked the
           inner one of an outer one that does not stand. The page found it.
+
+------------------------------------------------------------------------------
+S-5d  THE FACES READ THE TREE
+------------------------------------------------------------------------------
+DECISION  'hwut.tools.list', '.probe', '.dependencies' name tools by paths. A
+          place is a toolbox; a grouping stands for what is in it. The probe of
+          a place inside another launches the outer one around it. A NEED THAT
+          A TOOL CALL STATES is a need of 'dependencies' ("call").
+          'tools:' of a header, a choice, a language, a handler: a path that is
+          no tool is a fault where it is read, with what stands there.
+          A COPIED DEMONSTRATION gets a 'toolbox.conf' where its files name
+          paths: the namespaces they name, filled with the tools of the
+          receiver's machine, so no header is re-spelt. Else 'tools.conf', as
+          before.
+NOT BUILT '--tools=<path>', a path in 'caps', '--toolbox' of a path that is no
+          place: laws 31 to 35.

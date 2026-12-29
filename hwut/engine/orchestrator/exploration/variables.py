@@ -30,7 +30,7 @@ ______________________________________________________________________________
 from ....auxiliary.command       import CommandRefused, word_list
 from ....auxiliary.hwucon_facade import (HWUT_WORD_TUPLE, argument_fault_text,
                                          argument_tuple, call_text)
-from .toolbox_tree               import CToolTree
+from .toolbox_tree               import CToolTree, file_name_of
 
 _CASE_TUPLE = ("call.<tool>", "probe.<tool>")
 NAME_DB = {
@@ -187,15 +187,9 @@ def _tool_fault_text(kind, tool, stated_set, tool_db):
     if found: return None
     if kind == "call":
         return "nothing in %s defines a 'call' of '%s'" \
-               % (_file_name(tool_db), tool)
-    return "no probe of '%s' in %s is a \"$( )\"" % (tool,
-                                                      _file_name(tool_db))
-
-
-def _file_name(tool_db):
-    """RETURN: str, the file that defines the tools 'tool_db'."""
-    return "HWUT_ROOT/%s.conf" % ("toolbox" if isinstance(tool_db, CToolTree)
-                                  else "tools")
+               % (file_name_of(tool_db), tool)
+    return "no probe of '%s' in %s is a \"$( )\"" \
+           % (tool, file_name_of(tool_db))
 
 
 def definition_list(tool_db, name):

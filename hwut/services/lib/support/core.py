@@ -443,13 +443,17 @@ TOOL_DB = {
 _TOOLS_RE = re.compile(r"(?<![\w.])tools\s*[=:]\s*\[([^\]]*)\]")
 
 
-def _tools_written(record_directory, target):
-    """
-    RETURN: int, the number of tools that the files below 'target' name,
-            each defined in the 'tools.conf' written into the
-            'record_directory' of the copy ('TOOL_DB'); 0: none, no file.
-    """
-    found = set()
+#  A TOOL CALL, '%( dev.gcc ... )'; a build, which takes 'make' of the place.
+_CALL_RE  = re.compile(r"%\(\s*([A-Za-z0-9_][\w.+-]*)")
+_BUILD_RE = re.compile(r"\bframework\s*[=:]\s*\"make\"")
+
+
+def _named_path_set(target):
+    """RETURN: set of str, the tools that the files below 'target' name, in
+    'tools:' or in a tool call, each a name or a path whose last word
+    'TOOL_DB' knows; the 'make' and the start word of each namespace named,
+    where a file builds."""
+    found, build_f = set(), False
     for directory, _, name_list in os.walk(target):
         for name in name_list:
             try:
@@ -459,23 +463,67 @@ def _tools_written(record_directory, target):
             except (OSError, UnicodeDecodeError):
                 continue
             for word_list in _TOOLS_RE.findall(text):
-                found.update(tool for tool in
-                             re.findall(r'"([^"]+)"', word_list)
-                             if tool in TOOL_DB)
+                found.update(re.findall(r'"([^"]+)"', word_list))
+            found.update(_CALL_RE.findall(text))
+            build_f = build_f or _BUILD_RE.search(text) is not None
+    found = {path for path in found if path.rpartition(".")[2] in TOOL_DB}
+    if build_f:
+        found |= {"%s.%s" % (path.rpartition(".")[0], tool)
+                  for path in found if "." in path
+                  for tool in ("make", "execute")}
+    return found
+
+
+def _tools_written(record_directory, target):
+    """
+    RETURN: int, the number of tools that the files below 'target' name,
+            each defined ('TOOL_DB') in the file written into the
+            'record_directory' of the copy: 'toolbox.conf', where one is named
+            by a path, 'dev.gcc' -- the namespace is then one of tools of this
+            machine --, 'tools.conf', else; 0: none, no file.
+    """
+    found = _named_path_set(target)
     if not found: return 0
+    tree_f    = any("." in path for path in found)
     line_list = ["#  THE TOOLS of the copied test writing support: 'probe'",
                  "#  says how one sees that a tool is there, 'call' how it",
-                 "#  is started ('%{call.<tool>}').", ""]
-    for tool in sorted(found):
-        probe, call = TOOL_DB[tool]
-        line_list.append(
-            '%s { probe: %s%s, doc: "Named by the copied support." }'
-            % (tool, probe if probe.startswith("[") else '"%s"' % probe,
-               "" if call is None else ', call: "%s"' % call))
-    with open(os.path.join(record_directory, "tools.conf"), "w",
+                 "#  is started ('%s')."
+                 % ("%( <tool> <argument>... )" if tree_f
+                    else "%{call.<tool>}"), ""]
+    line_list += _toolbox_line_list(found) if tree_f \
+                 else [_tool_line(name) for name in sorted(found)]
+    with open(os.path.join(record_directory,
+                           "toolbox.conf" if tree_f else "tools.conf"), "w",
               encoding="utf-8") as fh:
         fh.write("\n".join(line_list) + "\n")
     return len(found)
+
+
+def _tool_line(name):
+    """RETURN: str, the entry of the tool 'name' of 'TOOL_DB'."""
+    probe, call = TOOL_DB[name]
+    return '%s { probe: %s%s, doc: "Named by the copied support." }' \
+           % (name, probe if probe.startswith("[") else '"%s"' % probe,
+              "" if call is None else ', call: "%s"' % call)
+
+
+def _toolbox_line_list(path_set):
+    """RETURN: list of str, the 'toolbox { }' that holds the tools 'path_set'
+    by their paths, each namespace once, one level or more."""
+    def body(outer, depth):
+        """RETURN: list of str, what stands in the namespace 'outer'."""
+        pad  = "    " * depth
+        rest = [path[len(outer):] for path in sorted(path_set)
+                if path.startswith(outer)]
+        lines = [pad + _tool_line(name) for name in rest if "." not in name]
+        for name in dict.fromkeys(name.partition(".")[0] for name in rest
+                                  if "." in name):
+            lines += ['%s%s { doc: "The tools of this machine.", toolbox {'
+                      % (pad, name)] \
+                     + body("%s%s." % (outer, name), depth + 1) \
+                     + [pad + "} }"]
+        return lines
+    return ["toolbox {"] + body("", 1) + ["}"]
 
 
 def importable_lines(entry, target):

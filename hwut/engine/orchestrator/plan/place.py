@@ -49,9 +49,8 @@ from .toolbox    import (box_of, host_of, lack_tuple_of, source_list_of,
                          taken_from)
 from .wish       import LOCAL_PLATFORM
 from ..exploration            import variables
-from ..exploration.toolbox_tree import START_WORD, CToolTree
-from ..exploration.tools_conf import (HERE, TOOLBOX_CONF_NAME,
-                                      TOOLS_CONF_NAME, tool_db_of)
+from ..exploration.toolbox_tree import START_WORD, CToolTree, file_name_of
+from ..exploration.tools_conf import HERE, TOOLBOX_CONF_NAME, tool_db_of
 from ....auxiliary.hwucon_facade import call_line, call_text
 
 
@@ -342,7 +341,7 @@ def _no_place(decision, found, absent_db, box=None):
         return (E_NoPlace.NOT_DEFINED,
                 "needs the tool %s; %s does not define it"
                 % (_quoted(undefined),
-                   _file_name(tool_db_of(decision.root)[0])))
+                   file_name_of(tool_db_of(decision.root)[0])))
     unknown = _unpromised(decision, found)
     if unknown:
         one_f = len(unknown) == 1
@@ -374,7 +373,7 @@ def _no_place(decision, found, absent_db, box=None):
     return (E_NoPlace.PROMISE_BROKEN,
             "toolbox %s does not provide tool %s (%s: %s; %s probe)"
             % (_promising(decision, missing[0]), ", ".join(missing), where,
-               ", ".join(lacking), _file_name(tool_db_of(decision.root)[0])))
+               ", ".join(lacking), file_name_of(tool_db_of(decision.root)[0])))
 
 
 def _out_list(decision, missing, absent_db):
@@ -486,7 +485,7 @@ def _started_elsewhere(place, tool_db, app, choice):
         remedy = "'%s' has no word to start it inside: write '%s' %s in %s" \
                  % (holder, _start_entry(tool_db[holder].held(framework)),
                     "in its 'toolbox'" if tree_f else "among its 'tools'",
-                    _file_name(tool_db))
+                    file_name_of(tool_db))
     else:
         remedy = "write %s'execute: \"%s\"'" \
                  % ("" if tree_f or START_WORD in dict(place.source_tuple)
@@ -572,12 +571,6 @@ def _start_line(tool_db, holder, line):
     if isinstance(tool_db, CToolTree):
         return "%%( %s.%s %s )" % (holder, START_WORD, line)
     return call_text("%%{call.%s} %s" % (START_WORD, line))
-
-
-def _file_name(tool_db):
-    """RETURN: str, the file that defines the tools 'tool_db'."""
-    return TOOLBOX_CONF_NAME if isinstance(tool_db, CToolTree) \
-           else TOOLS_CONF_NAME
 
 
 def _entered_f(text, holder, tool_db):
