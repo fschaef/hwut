@@ -19,7 +19,7 @@
 # elaborate"; "would that not be a job for 'hwut.sanitize'"; "(a) of
 # course, we cannot run with a configuration that is not functional".
 #
-# THE TREE: toolboxes 'local' and 'far', which holds 'farcc';
+# THE TREE: the place 'far', which holds 'farcc';
 # a/TEST needs 'farcc' in its hwut.conf -- 'far' serves its tests --
 # and two headers and its hwut.conf state caps for 'fahr', mistyped, its
 # 'script_caps' some for 'local'. A third header states caps for 'local',
@@ -59,9 +59,16 @@ from hwut.support.test_writing.python import fixture_root   # noqa: E402
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
 
-ROOT_CONF = ('hwut {\n    toolboxes { local: []\n'
-             '                far:   ["farcc"] }\n}\n')
-A_CONF = ('hwut {\n    tools:       ["farcc"]\n'
+ROOT_CONF = 'hwut { }\n'
+TOOLBOX   = """toolbox {
+    far { doc: "The far cross compiler."
+          toolbox { farcc   { probe: "$( true )", call: "env" }
+                    execute { probe: "$( true )", call: "env" } } }
+}
+"""
+FAR    = 'execute: "%( far.execute ./%.sh )"'
+A_CONF = ('hwut {\n    tools:       ["far.farcc"]\n'
+          '    app_defaults { ' + FAR + ' }\n'
           '    script_caps { toolbox { local { timeout_sec: 20 } } }\n'
           '    app_defaults { caps { toolbox { fahr { timeout_sec: 30 '
           '} } } }\n}\n')
@@ -85,8 +92,9 @@ def tree():
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write(ROOT_CONF)
-    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
-        fh.write('farcc { doc: "The far cross compiler.", probe: "sh" }\n')
+    with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"),
+              "w") as fh:
+        fh.write(TOOLBOX)
     for sub, conf in (("a", A_CONF), ("b", B_CONF)):
         os.makedirs(os.path.join(root, sub, "TEST", "GOOD"))
         with open(os.path.join(root, sub, "TEST", "hwut.conf"), "w") as fh:
@@ -100,7 +108,7 @@ def tree():
               "caps { toolbox { local { memory_mb: 512 } } }")
     b = os.path.join(root, "b", "TEST")
     test_file(os.path.join(b, "test-here.sh"))
-    test_file(os.path.join(b, "test-far.sh"), 'tools: ["farcc"]')
+    test_file(os.path.join(b, "test-far.sh"), FAR)
     return root
 
 

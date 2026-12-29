@@ -65,10 +65,10 @@
 #                2026-11-03 before: '-c' died in a traceback each time
 #                (FileNotFoundError, RootConfMissing); the target was
 #                answered "no directory below 'nowhere' binds any target".
-# tool           a target names a tool of 'HWUT_ROOT/tools.conf' (intend/85
+# tool           a target names a tool of 'HWUT_ROOT/toolbox.conf' (intend/85
 #                S-1). 'box' stands for a container: each of its scripts and
 #                each call through it writes a line into 'log.txt'. Two
-#                directories start a program through '%{call.execute}': the box
+#                directories start a program through '%( box.execute ... )': the box
 #                is launched ONCE, before the first of them, and shut down at
 #                the end; the words passed through go to the program; a second
 #                call of the chain goes through it too; a target that names no
@@ -76,8 +76,8 @@
 #                MEASURED 2026-12-29 before (main 1061a727): "'%{call.execute}'
 #                is no program found".
 # tool-refused   in phase one, nothing launched, nothing run: a tool that
-#                nobody defines, one that no toolbox promises, tools of two
-#                toolboxes, a name that is no variable of a target, no root
+#                nobody defines, one that stands in a place alone, tools of
+#                two places, a name that is no variable of a target, no root
 #                above. In phase two: the box does not start -- the directory's
 #                target is not executed, and the face says so and fails.
 # ---------------------------------------------------------------------------
@@ -121,24 +121,25 @@ test_tree() {           # a root, two test directories, one without tests
     done
     mkdir -p tree/no-tests-here
 }
-tool_tree() {           # a root whose toolbox 'linux' is the tool 'box'
+tool_tree() {           # a root with the place 'box'
     mkdir -p HWUT_ROOT tree
-    printf 'hwut {\n    toolboxes { local: ["calc"], linux: ["box"] }\n}\n' \
+    printf 'hwut { }\n' \
         | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
-    cat > HWUT_ROOT/tools.conf <<CONF
-calc  { doc: "of this host",  probe: "bash", call: "bash" }
-spare { doc: "in no toolbox", probe: "bash", call: "bash" }
-box   { doc: "a stand-in for a container"
-        probe:    "bash"
-        launch:   "\$( bash $WORK/said.sh LAUNCHED )"
-        alive:    "\$( true )"
-        shutdown: "\$( bash $WORK/said.sh 'SHUT DOWN' )"
-        tools { execute { probe: "\$( true )", call: "bash $WORK/in.sh" } } }
+    cat > HWUT_ROOT/toolbox.conf <<CONF
+toolbox {
+    calc { doc: "of this host", probe: "bash", call: "bash" }
+    box  { doc: "a stand-in for a container"
+           probe:    "bash"
+           launch:   "\$( bash $WORK/said.sh LAUNCHED )"
+           alive:    "\$( true )"
+           shutdown: "\$( bash $WORK/said.sh 'SHUT DOWN' )"
+           toolbox { execute { probe: "\$( true )", call: "bash $WORK/in.sh" } } }
+}
 CONF
     echo 'echo "$*" >> '"$WORK/log.txt"'; [ ! -e '"$WORK/broken"' ]' > said.sh
     echo 'echo "IN THE BOX: $*" >> '"$WORK/log.txt"'; exec "$@"'     > in.sh
-    conf tree/alpha '        show: ["$( %{call.execute} ./show.sh )", "$( %{call.execute} ./show.sh again )"]\n        plain: "$( bash show.sh )"\n'
-    conf tree/beta  '        show: "$( %{call.execute} ./show.sh beta )"\n        plain: "$( bash show.sh )"\n'
+    conf tree/alpha '        show: ["%( box.execute ./show.sh )", "%( box.execute ./show.sh again )"]\n        plain: "$( bash show.sh )"\n'
+    conf tree/beta  '        show: "%( box.execute ./show.sh beta )"\n        plain: "$( bash show.sh )"\n'
     script tree/alpha/show.sh 'IFS="|"; echo "argv: $*"'
     script tree/beta/show.sh  'IFS="|"; echo "argv: $*"'
 }
@@ -275,15 +276,15 @@ tool)
     section "a target that names no tool launches nothing"
     face plain; log
     section "'--default' names a tool"
-    face --default='$( %{call.execute} ./show.sh default )' polish; log
+    face --default='%( box.execute ./show.sh default )' polish; log
     ;;
 tool-refused)
     tool_tree; cd tree
     one() { rm -rf ../one; conf ../one "        x: $1\n"; section "$2"
             face --directory=../one x; log; }
-    one '"$( %{call.nosuch} a )"'  "a tool that nobody defines"
-    one '"$( %{call.spare} a )"'   "a tool that no toolbox promises"
-    one '["$( %{call.calc} a )", "$( %{call.execute} b )"]' "tools of two toolboxes"
+    one '"%( nosuch a )"'  "a tool that nobody defines"
+    one '"%( execute a )"'         "a tool that stands in a place alone"
+    one '["%( calc a )", "%( box.execute b )"]' "tools of two places"
     one '"$( %{choice} a )"'       "no variable of a target"
     section "the box does not start: nothing is executed"
     touch "$WORK/broken"; face show | sed "s#$WORK#<dir>#g"; log

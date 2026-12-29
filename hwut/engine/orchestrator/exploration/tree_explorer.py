@@ -84,7 +84,6 @@ INHERITABLE_FIELD_TUPLE = ("app_defaults", "language_setup", "ignore",
                            "test_directory",
                            "free_disk_min_mb",
                            "script_caps",
-                           "toolbox_tuple",
                            "requires_tuple", "feature_name_db")
 LOCAL_FIELD_TUPLE       = ("on_entry", "on_exit", "on_before_test",
                            "on_after_test", "collision",
@@ -101,9 +100,6 @@ ROOT_CONF_ONLY_REASON_DB = {
                       "tree it stands",
     "free_disk_min_mb": "the floor is a property of the DISK, not of a "
                       "directory: every case on it shares one (D-24)",
-    "toolbox_tuple":  "the toolboxes are defined once, in the project's "
-                      "root; below it a conf says 'tools: [ <tool> ]' "
-                      "(intend/63 H-32)",
     "feature_source": "a project's requirement ids stand in ONE file, named "
                       "by its root (spec/47 1.1)",
     "get_data":       "a run names ONE revision, the root's: every "
@@ -130,7 +126,6 @@ def root_only_fault(name, conf_name, position):
 #  field sends the reader looking for a word that is not in his file.
 KEY_OF_FIELD = {"target_db":      "target",
                 "language_setup": "language-setup",
-                "toolbox_tuple":  "toolboxes",
                 "requires_tuple": "tools",
                 "feature_source": "requirements.source",
                 "get_data":       "get_data",

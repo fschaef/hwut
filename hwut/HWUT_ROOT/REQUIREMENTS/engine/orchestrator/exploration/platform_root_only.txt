@@ -1,2 +1,2 @@
-'toolboxes' stands in 'HWUT_ROOT/setup.conf' alone: in a tree level's or a test directory's 'hwut.conf' it is refused with the reason.
-adm/WORK/spec/42-platforms.txt, section 1; intend/42 rulings 3, 10.
+'toolboxes' is no section any more: in 'HWUT_ROOT/setup.conf', a tree level's or a test directory's 'hwut.conf' it is refused, and 'HWUT_ROOT/toolbox.conf' is named, which says what there is.
+adm/WORK/spec/42-platforms.txt, section 1; intend/42 rulings 3, 10; intend/85 law 17.

@@ -9,7 +9,7 @@ $ hwut.run --jobs=1 --deterministic   [exit 4]
     END   test-a.sh .................................................... [OK]
     END   deploy[test-d1.sh] ........................................... [OK]
     END   test-d1.sh ................................................... [OK]
-    NOTE: toolbox 'lab' NOT REMOVABLE (teardown): 'emu' -- 'sh steps.sh teardown' exited 3: stuck; take it out: '--exclude-toolbox lab'.
+    NOTE: toolbox 'local' NOT REMOVABLE (teardown): 'emu' -- 'sh steps.sh teardown' exited 3: stuck.
     NOTE: verdicts for revision=fixture
     RESULTS: 2 ok, 0 fail, <t>
     steps.log: setup launch shutdown teardown

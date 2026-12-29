@@ -30,7 +30,8 @@ from ...operations.configuration import (E_SourceKind,
 from ...procsitter.api    import ProcsitterConfig
 from ...operations.run.core import support_env
 from ....auxiliary.command import filled_word_list, word_list
-from ....auxiliary.hwucon_facade import CValues
+from ....auxiliary.hwucon_facade import (CValues, argument_tuple, started_line,
+                                         tool_path_of)
 
 from ...bookkeeper.api    import CAPS_FIELD_DB as _CAPS_FIELD_DB
 
@@ -46,13 +47,41 @@ def interpreter_of(language, language_setup, values=CValues()):
             the 'language-setup' entry's 'interpreter' -- the line
             inside its '$( )' (intend/65), in the words of C-1; the
             language's own name where the entry states none, or where
-            no entry stands (R-10 NOTE). '%{call.<tool>}' is what
-            'values' knows.
+            no entry stands (R-10 NOTE). A tool that names its arguments
+            gives its words as they stand: '_started_by_tool' puts the
+            arguments in.
     """
     setup = (language_setup or {}).get(language)
-    if setup is not None and setup.interpreter:
-        return filled_word_list(setup.interpreter, values)
-    return [language]
+    if setup is None or not setup.interpreter: return [language]
+    named = _naming_word_tuple(setup.interpreter, values)
+    return list(named) if named is not None \
+           else filled_word_list(setup.interpreter, values)
+
+
+def _naming_word_tuple(line, values):
+    """RETURN: tuple of str, the words of the tool that the command line
+    'line' calls, where that tool names its arguments; None, else."""
+    path = tool_path_of(line)
+    word_tuple = None if path is None else values.word_tuple("toolbox." + path)
+    return word_tuple if word_tuple and argument_tuple(" ".join(word_tuple)) \
+           else None
+
+
+def _started_by_tool(app, language_setup, values):
+    """
+    RETURN: tuple of str, the call of the case of 'app' whose variables are
+                          'values', where the interpreter of its language is a
+                          tool that names its arguments: the file and the
+                          choice at their places (spec/85 3.1d);
+            None, where there is no such tool: file and choice go behind the
+                  interpreter ('operations/run/core.application_argv').
+    """
+    setup = (language_setup or {}).get(app.language)
+    line  = None if setup is None else setup.interpreter
+    if not line or _naming_word_tuple(line, values) is None: return None
+    return tuple(filled_word_list(
+                     started_line(line, app.source_file,
+                                  values.choice is not None), values))
 
 
 def test_configuration_of(app, directory, timing_f=False, language_setup=None,
@@ -80,10 +109,10 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
     application's, each choice's, the build's, the deploy's -- is read for it
     (plan/50 PF-5): its block of 'caps.toolbox' over the general part.
 
-    'tool_word_db_of(choice)' answers the words of the calls and of the
-    probes of the tools of a case, as 'tools_conf.call_word_db' does (choice
-    None: the application's); told a directory, for calls made there. None: they are not known, a '%{call.<tool>}'
-    stays as it is written -- for whoever shows a call and starts none.
+    'tool_word_db_of(choice)' answers the words of the calls of the tools of a
+    case, as 'tools_conf.call_word_db' does (choice None: the application's);
+    told a directory, for calls made there. None: they are not known, a tool
+    call stays as it is written -- for whoever shows a call and starts none.
 
     'timing_f' asks for the RUN'S CADENCE ('--timing'): the per-line
     delta times are kept beside the candidate. It is the ONLY thing
@@ -95,10 +124,9 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
 
     def values_of(choice):
         """RETURN: CValues of the case 'choice'."""
-        call_db, probe_db = (None, None) if tool_word_db_of is None \
-                            else tool_word_db_of(choice)
         return CValues.of_source(app.source_file, choice=choice,
-                                 call_db=call_db, probe_db=probe_db)
+                                 call_db=None if tool_word_db_of is None
+                                         else tool_word_db_of(choice))
 
     build = _build_of(root, app.source_file)
     #  THE APPLICATION'S CAPS COME FROM ITS RESOLVED ROOT (O-20, O-21):
@@ -134,7 +162,11 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
                                                      toolbox_of(choice)),
                                             directory),
                                  execute=_execute_of(parameters,
-                                                     values_of(choice)),
+                                                     values_of(choice))
+                                         or interpreter
+                                         and _started_by_tool(
+                                                 app, language_setup,
+                                                 values_of(choice)) or None,
                                  interpreter=None if interpreter is None
                                      else interpreter_of(app.language,
                                                          language_setup,
@@ -195,7 +227,7 @@ def _with_build_call(configuration, tool_word_db_of):
     """
     build = configuration.build
     if build is None or tool_word_db_of is None: return configuration
-    call_db, _ = tool_word_db_of(None, configuration.build_directory)
+    call_db = tool_word_db_of(None, configuration.build_directory)
     words = (call_db or {}).get(build.build_system.value)
     if words is None: return configuration
     return replace(configuration, build=replace(build,

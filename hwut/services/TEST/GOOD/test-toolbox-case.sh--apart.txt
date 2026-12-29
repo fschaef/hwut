@@ -1,25 +1,25 @@
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh needs the tools 'shell', 'lonely'; no toolbox promises both: 'box' lacks 'lonely', 'bay' lacks 'shell' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh takes 'bay.lonely' and 'box.shell': 'bay' is one place, 'box' another => 'bay.shell'
 $ hwut.plan 
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh needs the tools 'shell', 'lonely'; no toolbox promises both: 'box' lacks 'lonely', 'bay' lacks 'shell' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh takes 'bay.lonely' and 'box.shell': 'bay' is one place, 'box' another => 'bay.shell'
 $ hwut.dependencies 
     EXIT: 0
     NO PLACE: 1 run(s)
-        a/TEST/test-x.sh: no toolbox promises 'shell', 'lonely' together
+        a/TEST/test-x.sh: no toolbox promises 'bay.lonely', 'box.shell' together
 $ hwut.play test-x.sh
     EXIT: 2
-    REFUSED: test-x.sh -- needs the tools 'shell', 'lonely'; no toolbox promises both: 'box' lacks 'lonely', 'bay' lacks 'shell'
-           => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    REFUSED: test-x.sh -- takes 'bay.lonely' and 'box.shell': 'bay' is one place, 'box' another
+           => 'bay.shell'
 $ hwut.play test-y.sh
     EXIT: 0
     RECORDED: test-y.sh.txt (digest)
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh needs the tools 'shell', 'lonely'; no toolbox promises both: 'box' lacks 'lonely', 'bay' lacks 'shell' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
-             CONFIGURATION: a/TEST/test-x1.sh needs the tools 'lonely', 'shell'; no toolbox promises both: 'box' lacks 'lonely', 'bay' lacks 'shell' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
-             CONFIGURATION: a/TEST/test-x2.sh needs the tools 'lonely', 'shell'; no toolbox promises both: 'box' lacks 'lonely', 'bay' lacks 'shell' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'; and 2 more => every one in 'hwut.tools.dependencies'
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh takes 'bay.lonely' and 'box.shell': 'bay' is one place, 'box' another => 'bay.shell'
+             CONFIGURATION: a/TEST/test-x1.sh takes 'bay.lonely' and 'box.shell': 'bay' is one place, 'box' another => 'bay.shell'
+             CONFIGURATION: a/TEST/test-x2.sh takes 'bay.lonely' and 'box.shell': 'bay' is one place, 'box' another => 'bay.shell'; and 2 more => every one in 'hwut.tools.dependencies'
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 0
     END   test-x.sh .................................................... [OK]

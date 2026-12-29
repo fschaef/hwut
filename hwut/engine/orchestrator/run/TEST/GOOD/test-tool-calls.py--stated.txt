@@ -1,6 +1,6 @@
 directory      ('sh',)
-beyond, near   ('speak', 'mute')
-beyond, far    ('speak', 'mute', 'de10')
+beyond, near   ('mute', 'speak')
+beyond, far    ('mute', 'de10', 'speak')
 $ hwut.play test-a.talk near   [exit 0]
          1 | speak was called with {3} words:
          2 | [read]
@@ -8,5 +8,5 @@ $ hwut.play test-a.talk near   [exit 0]
          4 | [near]
          5 | <hwut-end>
 $ hwut.play test-a.talk far   [exit 2]
-    REFUSED: test-a.talk far -- needs the tool 'de10'; HWUT_ROOT/tools.conf does not define it
+    ERROR: test-a.talk far -- toolbox local does not provide tool de10 (not on PATH: hwut-no-such-program; HWUT_ROOT/toolbox.conf probe)
 <hwut-end>

@@ -14,9 +14,9 @@ PURPOSE: WHERE A CASE RUNS, OR WHY NOWHERE (spec/63 sections 3, 5): the one
                                                 configuration: refused
 
 ONE TOOLBOX SERVES A CASE (intend/80 F-3; ruled 2026-12-26). The tools of a
-case are taken from the sources of one toolbox ('toolbox.box_of'). Tools that
-no single toolbox promises together (NO_ONE_TOOLBOX), and a tool that no
-toolbox promises at all (NOT_PROMISED), are faults of the configuration.
+case are taken from the sources of one toolbox ('toolbox.box_of'). Tools of
+two places (NO_ONE_TOOLBOX), and a tool that nothing defines (NOT_DEFINED), are
+faults of the configuration.
 
 A tool that is reached THROUGH ANOTHER -- held by a container -- is of use to
 a case only where the case calls it: in 'execute' or in the interpreter of its
@@ -25,14 +25,14 @@ is not (CALL_NOT_USED).
 
 BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7). What was built through a
 tool that holds others is started through THE SAME one, by a call that its
-author writes: '%{call.execute} ./x.exe', or any other call of that tool. hwut
+author writes: '%( dev.execute ./x.exe )', or any other tool of that place. hwut
 puts nothing before a command; it refuses with the line to write
 (STARTED_ELSEWHERE). A holder without the start word 'execute' is no exception:
-the line to write is then that entry, in 'HWUT_ROOT/tools.conf'. The same for a
+the line to write is then that entry, in 'HWUT_ROOT/toolbox.conf'. The same for a
 handler's command that starts a file, where its holder has the start word.
 
-WHERE 'HWUT_ROOT/toolbox.conf' STANDS a tool is named by its path, and the
-path says the place: nothing is searched (intend/85 laws 6, 20). All tool
+A TOOL IS NAMED BY ITS PATH in 'HWUT_ROOT/toolbox.conf', and the path says the
+place: nothing is searched (intend/85 laws 6, 20). All tool
 calls of an application, and all tools that a case states, are of ONE place
 ('_places_text'); else it is a fault of the configuration. THE BUILD FOLLOWS:
 it is made by the 'make' that stands in that place ('_with_build_tool').
@@ -45,21 +45,21 @@ from .           import bubble
 from .bubble     import undefined_tuple
 from .need       import (built_f, call_text_list, case_required_tuple,
                          line_text_of, path_tuple_of)
-from .toolbox    import (box_of, host_of, lack_tuple_of, source_list_of,
+from .toolbox    import (box_of, host_of, source_list_of,
                          taken_from)
 from .wish       import LOCAL_PLATFORM
 from ..exploration            import variables
-from ..exploration.toolbox_tree import START_WORD, CToolTree, file_name_of
+from ..exploration.toolbox_tree import START_WORD
 from ..exploration.tools_conf import HERE, TOOLBOX_CONF_NAME, tool_db_of
-from ....auxiliary.hwucon_facade import call_line, call_text
+from ....auxiliary.hwucon_facade import call_line
 
 
 class E_NoPlace(Enum):
     """Why a case runs nowhere (spec/63 section 3)."""
-    NOT_DEFINED    = "tools.conf does not know the tool"
+    NOT_DEFINED    = "toolbox.conf does not know the tool"
     NOT_PROMISED   = "no toolbox promises the tool"
     PROMISE_BROKEN = "promised, and its probe does not answer"
-    NO_ONE_TOOLBOX = "no toolbox promises all its tools"
+    NO_ONE_TOOLBOX = "its tools are of two places"
     PROVIDER_DOWN  = "the tool that holds it did not start"
     CALL_NOT_USED  = "there only through its call"
     STARTED_ELSEWHERE = "built inside a tool, started outside of it"
@@ -82,7 +82,7 @@ class CPlace:
     text:         str | None       = None # why nowhere, for a reader
     unit_tuple:   tuple = ()              # the names of the tools that must
                                           # be launched for the case
-    nobody_f:     bool = False            # no toolbox at all promises a tool
+    nobody_f:     bool = False            # nothing defines a tool of it
                                           # of it
     host:         str  = LOCAL_PLATFORM   # where it runs
 
@@ -178,12 +178,11 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
     app     = app_set.app_db.get(test)
     needed  = case_required_tuple(app_set, test, choice)
     tool_db = tool_db_of(decision.root)[0]
-    if isinstance(tool_db, CToolTree):
-        needed, fault = _with_build_tool(
-            tool_db, needed, app,
-            tuple(decision.platform_tuple or ())
-            + case_required_tuple(app_set, test, None))
-        if fault is not None: return _no_one_place(needed, fault)
+    needed, fault = _with_build_tool(
+        tool_db, needed, app,
+        tuple(decision.platform_tuple or ())
+        + case_required_tuple(app_set, test, None))
+    if fault is not None: return _no_one_place(needed, fault)
     place = place_of_tools(decision, needed, silent_set)
     if place.reason is not None or not place.source_tuple: return place
     reason, text = _call_not_used(place, tool_db, app_set, test, choice)
@@ -228,11 +227,9 @@ def _places_text(tool_db, path_iterable):
     RETURN: str, that the tools 'path_iterable' are of two places: the first
                  of each, and the one of the first place to take in place of
                  the second, where there is one;
-            None, where they are of one; where 'tool_db' is no CToolTree: its
-                 tools have no path. A path that is no tool's is not judged
-                 here.
+            None, where they are of one. A path that is no tool's is not
+                 judged here.
     """
-    if not isinstance(tool_db, CToolTree): return None
     place_db = {}
     for path in path_iterable:
         place = tool_db.place(path)
@@ -296,16 +293,7 @@ def place_of_tools(decision, tool_iterable, silent_set=frozenset()):
                   reason, text,
                   _unit_tuple(found, tool_db_of(decision.root)[0],
                               decision.here),
-                  bool(_unpromised(decision, found)), host)
-
-
-def _unpromised(decision, found):
-    """RETURN: list of str, the tools of the pairs (tool, CSource) 'found'
-    that no toolbox defined promises."""
-    promised = {tool for _, spec in decision.defined_tuple
-                for tool in spec.get("tools", ())}
-    return [tool for tool, source in found
-            if source is None and tool not in promised]
+                  reason is E_NoPlace.NOT_DEFINED, host)
 
 
 def _unit_tuple(found, tool_db, here):
@@ -326,10 +314,11 @@ def _unit_tuple(found, tool_db, here):
 
 def _unit_f(tool):
     """RETURN: bool, True where the CTool 'tool' is more to a run than a
-    program: it has a script; its 'jobs' bound it; its probe is a '$( )', which
-    is asked again where a case ends red (H-14)."""
+    program: it has a script; its 'jobs' bound it; its probe is a '$( )', or
+    that of a tool in it, which is asked where a case ends red (H-14)."""
     return bool(tool.script_db) or tool.jobs is not None \
-           or tool.probe_call is not None
+           or any(each.probe_call is not None
+                  for each in (tool,) + tool.held_tuple)
 
 
 def _no_place(decision, found, absent_db, box=None):
@@ -342,20 +331,8 @@ def _no_place(decision, found, absent_db, box=None):
     if undefined:
         return (E_NoPlace.NOT_DEFINED,
                 "needs the tool %s; %s does not define it"
-                % (_quoted(undefined),
-                   file_name_of(tool_db_of(decision.root)[0])))
-    unknown = _unpromised(decision, found)
-    if unknown:
-        one_f = len(unknown) == 1
-        return (E_NoPlace.NOT_PROMISED,
-                "needs the tool%s %s; no toolbox promises %s => name %s in "
-                "'toolboxes { }' of '%s'"
-                % ("" if one_f else "s", _quoted(unknown),
-                   "it" if one_f else "them", "it" if one_f else "them",
-                   bubble.ROOT_CONF_NAME))
+                % (_quoted(undefined), TOOLBOX_CONF_NAME))
     needed = [tool for tool, _ in found]
-    if box_of(needed, decision.defined_tuple, ()) is None:
-        return E_NoPlace.NO_ONE_TOOLBOX, _no_one_toolbox_text(decision, needed)
     out = _out_list(decision, missing, absent_db)
     if out:
         name, spec = next(pair for pair in decision.defined_tuple
@@ -377,7 +354,7 @@ def _no_place(decision, found, absent_db, box=None):
     return (E_NoPlace.PROMISE_BROKEN,
             "toolbox %s does not provide tool %s (%s: %s; %s probe)"
             % (_promising(decision, missing[0]), ", ".join(missing), where,
-               ", ".join(lacking), file_name_of(tool_db_of(decision.root)[0])))
+               ", ".join(lacking), TOOLBOX_CONF_NAME))
 
 
 def _out_list(decision, missing, absent_db):
@@ -393,29 +370,14 @@ def _out_list(decision, missing, absent_db):
            + [tool for tool in out if tool in taken]
 
 
-def _no_one_toolbox_text(decision, needed):
-    """RETURN: str, that no toolbox promises all of the tools 'needed' of a
-    case: every toolbox that promises one of them, with what it lacks, and
-    the remedy."""
-    return "needs the tools %s; no toolbox promises %s: %s => one toolbox " \
-           "for all tools of a case, in 'toolboxes { }' of '%s'" \
-           % (_quoted(needed), "both" if len(needed) == 2 else "them all",
-              ", ".join("'%s' lacks %s" % (name, _quoted(lack_tuple))
-                        for name, lack_tuple
-                        in lack_tuple_of(needed, decision.defined_tuple)),
-              bubble.ROOT_CONF_NAME)
-
-
 def configuration_f(place):
     """RETURN: bool, True where the CPlace 'place' has no place by a fault of
-    the configuration: a tool of it that no toolbox promises at all, or tools
-    that no single toolbox promises together (ruled 2026-12-26, 22:22: "a
-    tool that no one holds is a failed dependency"); or by a start outside
-    what built it (intend/85). Refused before anything runs; nothing is
-    attributed to a test run."""
-    return place.reason in (E_NoPlace.NO_ONE_TOOLBOX,
-                            E_NoPlace.STARTED_ELSEWHERE) \
-           or (place.reason is E_NoPlace.NOT_PROMISED and place.nobody_f)
+    the configuration: a tool of it that 'toolbox.conf' does not define (ruled
+    2026-12-26, 22:22: "a tool that no one holds is a failed dependency"), or
+    tools of two places; or by a start outside what built it (intend/85).
+    Refused before anything runs; nothing is attributed to a test run."""
+    return place.reason in (E_NoPlace.NOT_DEFINED, E_NoPlace.NO_ONE_TOOLBOX,
+                            E_NoPlace.STARTED_ELSEWHERE)
 
 
 def _quoted(name_iterable):
@@ -455,7 +417,7 @@ def _call_not_used(place, tool_db, app_set, test, choice):
                     % (tool, source))
         return (E_NoPlace.CALL_NOT_USED,
                 "'%s' is here only through its call => write '%s' for '%s'"
-                % (tool, _call_word(tool_db, source, tool),
+                % (tool, _call_word(tool),
                    held.call.raw.split()[-1]))
     return None, None
 
@@ -477,34 +439,29 @@ def _started_elsewhere(place, tool_db, app, choice):
     framework  = build.framework.raw
     holder     = next((source for tool, source in place.source_tuple
                        if source in tool_db
-                       and tool_db[source].held(framework) is not None
-                       and tool_db[source].held(framework)
-                           is tool_db[source].held(tool)), None)
+                       and tool == "%s.%s" % (source, framework)), None)
     if holder is None \
        or parameters.execute is not None \
           and _entered_f(parameters.execute, holder, tool_db): return None, None
-    bare   = _bare_start_of(parameters, choice)
-    tree_f = isinstance(tool_db, CToolTree)
+    path = "%s.%s" % (holder, framework)
+    bare = _bare_start_of(parameters, choice)
     if not _start_word_f(tool_db, holder):
-        remedy = "'%s' has no word to start it inside: write '%s' %s in %s" \
-                 % (holder, _start_entry(tool_db[holder].held(framework)),
-                    "in its 'toolbox'" if tree_f else "among its 'tools'",
-                    file_name_of(tool_db))
+        remedy = "'%s' has no word to start it inside: write '%s' in its " \
+                 "'toolbox' in %s" \
+                 % (holder, _start_entry(tool_db[holder].held(path)),
+                    TOOLBOX_CONF_NAME)
     else:
-        remedy = "write %s'execute: \"%s\"'" \
-                 % ("" if tree_f or START_WORD in dict(place.source_tuple)
-                    else "'tools: [ \"%s\" ]' and " % START_WORD,
-                    _start_line(tool_db, holder, bare))
+        remedy = "write 'execute: \"%s\"'" % _start_line(holder, bare)
     return (E_NoPlace.STARTED_ELSEWHERE,
             "is built inside '%s' (through '%s') and started on the "
             "host ('%s') => %s"
-            % (holder, _call_word(tool_db, holder, framework), bare, remedy))
+            % (holder, _call_word(path), bare, remedy))
 
 
 def _start_entry(tool):
     """
     RETURN: str, the entry of the start word for the holder of the CTool
-            'tool', as 'tools.conf' writes it: its call is that of 'tool'
+            'tool', as 'toolbox.conf' writes it: its call is that of 'tool'
             without its last word, the tool's name -- 'podman exec dev make'
             -> 'podman exec dev'. '...' stands for it, where the call of
             'tool' does not end so: it does not say what enters the holder.
@@ -550,31 +507,28 @@ def _handler_started_elsewhere(place, tool_db, command):
         return (E_NoPlace.STARTED_ELSEWHERE,
                 "'%s' starts on the host, and the handler's tools are those "
                 "of '%s' => write '%s'"
-                % (line, holder, _start_line(tool_db, holder, line)))
+                % (line, holder, _start_line(holder, line)))
     return None, None
 
 
 def _start_word_f(tool_db, name):
     """RETURN: bool, True where the tool 'name' of 'tool_db' holds the start
     word, with a call."""
-    held = tool_db[name].held(START_WORD) if name in tool_db else None
+    held = tool_db[name].held("%s.%s" % (name, START_WORD)) \
+           if name in tool_db else None
     return held is not None and held.call is not None
 
 
-def _call_word(tool_db, holder, tool):
-    """RETURN: str, the call of the 'tool' that 'holder' holds, as a
-    configuration names it: '%{call.gcc}'; where the tools have paths,
-    '%( dev.gcc ... )'."""
-    return "%%( %s ... )" % tool_db[holder].held(tool).name \
-           if isinstance(tool_db, CToolTree) else "%%{call.%s}" % tool
+def _call_word(path):
+    """RETURN: str, the call of the tool 'path', as a configuration names
+    it: '%( dev.gcc ... )'."""
+    return "%%( %s ... )" % path
 
 
-def _start_line(tool_db, holder, line):
-    """RETURN: str, the call that starts 'line' inside the holder, as a
-    configuration writes it."""
-    if isinstance(tool_db, CToolTree):
-        return "%%( %s.%s %s )" % (holder, START_WORD, line)
-    return call_text("%%{call.%s} %s" % (START_WORD, line))
+def _start_line(holder, line):
+    """RETURN: str, the call that starts 'line' inside the place 'holder', as
+    a configuration writes it."""
+    return "%%( %s.%s %s )" % (holder, START_WORD, line)
 
 
 def _entered_f(text, holder, tool_db):

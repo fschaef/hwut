@@ -11,11 +11,6 @@ $ hwut.play test-a.talk b c   [exit 0]
          3 | [{100}%]
          4 | by on_entry
          5 | <hwut-end>
-$ hwut.play test-a.talk asked   [exit 0]
-         1 | speak was called with {1} words:
-         2 | [ask]
-         3 | by on_entry
-         4 | <hwut-end>
 $ hwut.play test-a.talk both   [exit 0]
          1 | speak was called with {2} words:
          2 | [by]

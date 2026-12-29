@@ -24,12 +24,14 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: a tree of five test directories, two toolboxes in its root --
-'local: ["iverilog"]' and 'linux: ["cage"]', 'cage' a container that holds
+PURPOSE: a tree of five test directories; its 'HWUT_ROOT/toolbox.conf' has
+iverilog at this machine and the place 'linux', a container that holds
 iverilog and ghdl -- and what a wish comes to on it: which directory is
 entered, where each tool comes from, what is launched. EVERY APPLICATION
 RUNS HERE; a tool the container holds is reached by its call,
-'%{call.ghdl}' (spec/63 section 6; intend/63 H-38, H-42).
+'%( linux.ghdl ... )' (spec/63 section 6; intend/85 law 27). In 'excluded',
+'toolbox', 'gone', 'stream' and 'sigterm' both/ calls the container's iverilog,
+in the others that of this machine.
 
 Every defined toolbox is taken; '--toolbox' narrows, '--exclude-toolbox'
 takes one out (ruled 2026-11-26). MEASURED BEFORE S-1c: the same page with
@@ -41,12 +43,12 @@ local      S = {local}: '.', none/, both/ run here; linux/ and
            no specified platform: outside the wish, no line, not counted
            (platforms P-6, ruled 2026-12-01; MEASURED before: 'not-run
            ... available', '2 directories not run').
-refused    REFUSED at the call, named, nothing explored: 'toolboxes' in
-           a hwut.conf below the root (o-53); a tool 'HWUT_ROOT/tools.conf'
+refused    REFUSED, named: 'toolboxes', gone, in a hwut.conf below the root;
+           at the call, nothing explored: a tool that 'HWUT_ROOT/toolbox.conf'
            does not define (o-52).
-first      the FIRST DEFINED wins, '--toolbox' narrows and never orders (o-58):
-           '--toolbox local --toolbox linux' -- both/ runs here, 'local' defined
-           first; the definitions swapped -- both/ goes to linux.
+first      '--toolbox' narrows and never orders (o-58): '--toolbox local
+           --toolbox linux' -- both/ needs the iverilog of this machine and
+           runs here; '--toolbox local' alone.
 below      a 'hwut.conf' below none/ requires ghdl, which 'local' does
            not announce: that directory is decided on its own (intend/45
            R-4) -- for linux, not specified: outside the wish, silent
@@ -73,10 +75,10 @@ excluded   '--exclude-toolbox local --toolbox linux', S = {linux}, a podman stan
            O-59: REFUSED before, 'PLATFORM missing: linux'). A recipe
            standing: the CHECK passes, the plan stands; the SETUP is a
            task of the run (spec/50 section 4; plan/50 PF-3) -- 'hwut.run
-           --toolbox local --toolbox linux': the image not made, linux's two cases
+           --toolbox local --toolbox linux': the image not made, linux's three cases
            SKIPPED, not booked, no line (ruled 2026-12-08 (a), as NOT
-           FUNCTIONAL); local's cases run; RESULTS '3 ok, 0 fail, 2
-           skip'; the NOTE after it counts them and names the log; exit
+           FUNCTIONAL); local's cases run; RESULTS '2 ok, 0 fail, 3
+           untested'; the NOTE after it counts them and names the log; exit
            4, INCOMPLETE (spec/50 D-9). MEASURED before (07afff0 +
            bundle 22): 'PLATFORM missing: linux -- image build failed',
            the run refused; (bundle 25): the two cases red, booked, exit
@@ -119,8 +121,7 @@ play       'hwut.play' decides its directory as 'hwut.run' does
            without a platform word, and with '--exclude-toolbox local --toolbox linux',
            played HERE with the toolbox -- the container started and
            removed around the play; in both/TEST with '-p local -p
-           linux', played here on 'local' ('local' is defined first,
-           o-58); in none/TEST, as ever.
+           linux', played here on 'local', whose tool it needs; in none/TEST, as ever.
 gone       THE CONTAINER DIES DURING THE RUN (spec/50 section 6; plan/50
            PF-4b; ruled 2026-12-08: "(b), the others skipped without an
            entry in the book"). '--deterministic -p linux
@@ -139,7 +140,7 @@ gone       THE CONTAINER DIES DURING THE RUN (spec/50 section 6; plan/50
            test-b.sh '[FAIL]', its row in the book, '1 ok, 1 fail,
            1 untested'.
 probe      the declaration is the contract (intend/45 R-5, amending
-           E-226, 2026-11-15): 'HWUT_ROOT/tools.conf' gives iverilog 'probe:
+           E-226, 2026-11-15): 'HWUT_ROOT/toolbox.conf' gives iverilog 'probe:
            hwut-bubble-probe'. Not on PATH: both/ and a directory below
            none/ requiring iverilog run here as declared, their cases
            SKIPPED, never booked -- 'toolbox local does not provide tool
@@ -174,22 +175,22 @@ from hwut.support.test_writing.python import fixture_root   # noqa: E402
 from hwut.support.test_writing.python import stand_in       # noqa: E402
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
-LINUX = 'linux: ["cage"]'
-#  WHAT THE TOOLS ARE: 'cage' is a container through the 'podman' of the page;
+#  WHAT THE TOOLS ARE: 'linux' is a container through the 'podman' of the page;
 #  'iverilog' stands on this host too.
-TOOLS = """
+TOOLS = """toolbox {
 iverilog { doc: "On this host.", probe: "sh", call: "sh %{root}/say.sh" }
-cage     { doc: "The container."
+linux    { doc: "The container."
            given     { in: "podman exec -i -w %{directory} hwut-linux-%{run}" }
            probe:    "podman"
            setup:    "$( podman build -t cage . )"
            launch:   "$( podman run -d --name hwut-linux-%{run} cage )"
            alive:    "$( podman exec hwut-linux-%{run} true )"
            shutdown: "$( podman rm -f hwut-linux-%{run} )"
-           tools { iverilog { probe: $"$( {in} iverilog --version )"
+           toolbox { iverilog { probe: $"$( {in} iverilog --version )"
                               call:  $"{in} iverilog" }
                    ghdl     { probe: $"$( {in} ghdl --version )"
                               call:  $"{in} ghdl" } } }
+}
 """
 BIN   = os.path.join(config.HWUT_DIRECTORY, "bin")
 
@@ -200,10 +201,13 @@ def seconds_cut(line):
     return re.sub(r", [0-9.]+ \[sec\].*$", "", line)
 
 
-LOCAL = 'local: ["iverilog"]'
 #  WHAT A TEST CALLS, by its name; the others are shell scripts.
-CALL_DB = {"test-b.sh": "ghdl", "test-c.sh": "ghdl", "test-d.sh": "iverilog",
-           "test-g.sh": "ghdl"}
+CALL_DB = {"test-b.sh": "linux.ghdl", "test-c.sh": "linux.ghdl",
+           "test-d.sh": "iverilog", "test-g.sh": "linux.ghdl"}
+
+
+#  THE SAME PROGRAM, IN THE CONTAINER.
+IN_LINUX = "linux.iverilog"
 
 
 def called(name):
@@ -211,21 +215,20 @@ def called(name):
     title, and what its GOOD holds beside its name."""
     tool = CALL_DB.get(name)
     if tool is None: return "", ""
-    return ', execute: "$( %%{call.%s} %s )"' % (tool, name), \
-           "ghdl in TEST\n" if tool == "ghdl" else ""
+    return ', execute: "%%( %s %s )"' % (tool, name), \
+           "ghdl in TEST\n" if tool == "linux.ghdl" else ""
 
 
-def tree(definitions=None, none_text=""):
+def tree(none_text="", both="iverilog"):
     """RETURN: str, the root of a new tree as the PURPOSE draws it --
-    'definitions' the root's toolboxes where given, 'none_text'
-    what none/'s root conf says."""
+    'none_text' what the 'hwut.conf' of none/ says, 'both' the tool that
+    both/ needs and calls: 'iverilog' of this machine, or IN_LINUX."""
     root = tempfile.mkdtemp(prefix="hwut_bubble_")
-    conf_db = {"": "toolboxes { %s }"
-                   % (definitions or "%s, %s" % (LOCAL, LINUX)),
+    conf_db = {"": "",
                "none/": none_text,
-               "linux/": 'tools: ["ghdl"]',
+               "linux/": 'tools: ["linux.ghdl"]',
                "linux/inner/": "",
-               "both/": 'tools: ["iverilog"]'}
+               "both/": 'tools: ["%s"]' % both}
     test_db = {"TEST": "test-top.sh", "none/TEST": "test-a.sh",
                "linux/TEST": "test-b.sh", "linux/inner/TEST": "test-c.sh",
                "both/TEST": "test-d.sh"}
@@ -237,7 +240,7 @@ def tree(definitions=None, none_text=""):
         body = "hwut {\n    %s\n}\n" % text
         with open(os.path.join(root, where, name), "w") as fh:
             fh.write(fixture_root.text_of(body) if where == "" else body)
-    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
+    with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
         fh.write(TOOLS)
     with open(os.path.join(root, "say.sh"), "w") as fh:
         fh.write('echo "$1"\necho "<hwut-end>"\n')
@@ -246,6 +249,7 @@ def tree(definitions=None, none_text=""):
         path = os.path.join(root, where, name)
         #  A TOOL IN THE CONTAINER IS REACHED BY ITS CALL (spec/63 section 6).
         head, said = called(name)
+        if name == "test-d.sh": head = head.replace("iverilog", both)
         with open(path, "w") as fh:
             fh.write('#! /bin/sh\n# @hwut { title: "%s"%s }\necho %s\n'
                      'echo "<hwut-end>"\n' % (name, head, name))
@@ -353,15 +357,16 @@ def test_local():
 
 def test_refused():
     """RETURN: None. Confs refused at the start."""
-    root = tree(none_text="toolboxes { %s }" % LOCAL)
+    root = tree(none_text='toolboxes { local: ["iverilog"] }')
     try:
         decided(root, [])
     finally:
         remove_tree(root)
     root = tree()
     try:
-        with open(os.path.join(root, "HWUT_ROOT/tools.conf"), "w") as fh:
-            fh.write('iverilog { doc: "Icarus Verilog.", probe: "sh" }\n')
+        with open(os.path.join(root, "HWUT_ROOT/toolbox.conf"), "w") as fh:
+            fh.write('toolbox { iverilog { doc: "Icarus Verilog.", '
+                     'probe: "sh" } }\n')
         decided(root, [])
     finally:
         remove_tree(root)
@@ -369,20 +374,15 @@ def test_refused():
 
 
 def test_first():
-    """RETURN: None. The first defined, '-p' narrowing."""
+    """RETURN: None. '--toolbox' narrowing."""
     bin_dir = podman_bin(0)          # the image stands: linux/ on linux
     root = tree()
-    try:
-        decided(root, ["--toolbox", "local", "--toolbox", "linux"], first_on_path(bin_dir))
-    finally:
-        remove_tree(root)
-    root = tree(definitions="%s, %s" % (LINUX, LOCAL))
     try:
         decided(root, ["--toolbox", "local", "--toolbox", "linux"], first_on_path(bin_dir))
         decided(root, ["--toolbox", "local"])
     finally:
         remove_tree(root); remove_tree(bin_dir)
-    print("SUCCESS: the first defined of those specified.")
+    print("SUCCESS: a word narrows, and orders nothing.")
 
 
 def test_below():
@@ -397,7 +397,7 @@ def test_below():
                          'echo e\necho "<hwut-end>"\n')
             os.chmod(path, 0o755)
         with open(os.path.join(root, "none/deep/hwut.conf"), "w") as fh:
-            fh.write('hwut { tools: ["ghdl"] }\n')
+            fh.write('hwut { tools: ["linux.ghdl"] }\n')
         decided(root, ["--exclude-toolbox", "linux"])
     finally:
         remove_tree(root)
@@ -412,7 +412,7 @@ def test_header():
     try:
         where = os.path.join(root, "none", "TEST")
         for name, header, good in (
-                ("test-g.sh", 'title: "G", tools: ["ghdl"]'
+                ("test-g.sh", 'title: "G"'
                               + called("test-g.sh")[0],
                  "test-g.sh\nghdl in TEST"),
                 ("test-h.sh", 'title: "H", tools: ["iverilog"], '
@@ -474,7 +474,7 @@ def test_header():
 def test_excluded():
     """RETURN: None. S = {linux}, the image absent: no recipe, then a
     recipe from which no image is made."""
-    root, bin_dir = tree(), podman_bin(1)
+    root, bin_dir = tree(both=IN_LINUX), podman_bin(1)
     try:
         decided(root, ["--exclude-toolbox", "local", "--toolbox", "linux"],
                 first_on_path(bin_dir))
@@ -510,7 +510,7 @@ def test_excluded():
 
 def test_toolbox():
     """RETURN: None. S = {linux}, the image stands."""
-    root, bin_dir = tree(), podman_bin(0)
+    root, bin_dir = tree(both=IN_LINUX), podman_bin(0)
     try:
         decided(root, ["--exclude-toolbox", "local", "--toolbox", "linux"],
                 first_on_path(bin_dir))
@@ -625,7 +625,7 @@ def here_podman_bin(before=""):
 def test_gone():
     """RETURN: None. The container dies under a case: that case and the
     others skipped, unbooked; one NOTE."""
-    root = tree()
+    root = tree(both=IN_LINUX)
     bin_dir = here_podman_bin("    if command[0] == 'ghdl':\n"
                               "        open(os.path.join(here, 'dead'), "
                               "'w').close(); sys.exit(1)")
@@ -712,7 +712,7 @@ def verdict_list(event_list):
 def test_stream():
     """RETURN: None. The toolbox, real: the applications here, their tool
     in the container."""
-    root, bin_dir = tree(), here_podman_bin()
+    root, bin_dir = tree(both=IN_LINUX), here_podman_bin()
     environment = dict(os.environ, PATH=first_on_path(bin_dir),
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     try:
@@ -760,7 +760,7 @@ def test_sigterm():
     met the second one started or not yet (MEASURED: 8 of 25 plays differed)."""
     import signal
     import time
-    root = tree()
+    root = tree(both=IN_LINUX)
     pid_path = os.path.join(root, "tool.pid")
     bin_dir = here_podman_bin(
         "    open(%r, 'w').write(str(os.getpid())); import time; "
@@ -839,10 +839,10 @@ def test_play():
 
 
 def test_probe():
-    """RETURN: None. This host probed through 'HWUT_ROOT/tools.conf'."""
+    """RETURN: None. This host probed through 'HWUT_ROOT/toolbox.conf'."""
     root, bin_dir = tree(), tempfile.mkdtemp(prefix="hwut_bubble_probe_")
     try:
-        with open(os.path.join(root, "HWUT_ROOT/tools.conf"), "w") as fh:
+        with open(os.path.join(root, "HWUT_ROOT/toolbox.conf"), "w") as fh:
             fh.write(TOOLS.replace('probe: "sh"', 'probe: "hwut-bubble-probe"'))
         os.makedirs(os.path.join(root, "none", "deep", "TEST", "GOOD"))
         path = os.path.join(root, "none", "deep", "TEST", "test-e.sh")
@@ -881,7 +881,7 @@ def test_label():
             decided(root, argv, first_on_path(bin_dir), view_at(root))
         os.remove(labels)
         #  THE CONTAINER'S OWN PROBE answers not: its toolbox is not ready.
-        with open(os.path.join(root, "HWUT_ROOT/tools.conf"), "w") as fh:
+        with open(os.path.join(root, "HWUT_ROOT/toolbox.conf"), "w") as fh:
             fh.write(TOOLS.replace('probe:    "podman"',
                                    'probe:    "hwut-bubble-podman"'))
         environment = dict(os.environ, PATH=first_on_path(bin_dir),

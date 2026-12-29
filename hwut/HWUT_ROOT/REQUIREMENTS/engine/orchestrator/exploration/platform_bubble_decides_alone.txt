@@ -1,2 +1,2 @@
-A bubble's toolboxes reach its own test directories and stop at an inner bubble's root, which says its own or none.
+The tools that a project's root states reach its own test directories and stop at the root of an inner project, which says its own or none.
 adm/WORK/spec/42-platforms.txt, section 3; intend/42 rulings 10, 19.

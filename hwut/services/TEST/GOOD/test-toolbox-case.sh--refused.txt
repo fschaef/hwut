@@ -36,7 +36,10 @@
     ERROR test-x.sh:2:32: TYPE: 'execute': '%( dev.say a ) $( say b )': 2 calls in one string -- it takes one call, the whole string
 --- its call in a system call
     EXIT: 2
-    ERROR test-x.sh:2:23: TYPE: 'execute': '%{call.at}': the tool 'at' is not stated => call it by its path, '%( dev.at <argument>... )'
+    ERROR test-x.sh:2:32: TYPE: '%{call.at}' is gone: a tool is called by its path in 'HWUT_ROOT/toolbox.conf' => '%( at <argument>... )', or '%( <namespace>.at <argument>... )'
+--- its probe
+    EXIT: 2
+    ERROR test-x.sh:2:32: TYPE: '%{probe.at}' is gone: hwut asks the probe of 'at' itself => 'tools: [ "at" ]' for a test that needs it
 --- two places
     EXIT: 2
     REFUSED: CONFIGURATION: a/TEST/test-x.sh takes 'dev.say' and 'say': 'dev' is one place, this machine another => 'dev.say'
@@ -46,13 +49,22 @@
 --- a handler
     EXIT: 2
     REFUSED: CONFIGURATION: a/TEST/hwut.conf:1:17: TYPE: 'on_exit': '%( dev.at exit )': 'dev.at' takes kernel, log => 'log' is missing
---- an interpreter that names its arguments
+--- an interpreter that takes a choice, of a test without one
     EXIT: 2
-    ERROR test-y.say:2:10: TYPE: 'interpreter' of the language 'sayer': 'dev.at' names its arguments, kernel, log, and hwut writes the file and the choice behind an interpreter => state the test's 'execute: "%( dev.at <argument>... )"'
+    ERROR test-y.say:2:10: TYPE: 'interpreter' of the language 'sayer': '%( dev.at test-y.say )': 'dev.at' takes kernel, log => 'log' is missing
 --- in a script of a namespace
     EXIT: 2
     REFUSED: HWUT_ROOT/toolbox.conf:6:11: TYPE: namespace 'dev': 'launch' is no place for a tool call: it says how the tool, or the host, is reached => "$( ... )"
---- where 'tools.conf' stands
+--- a 'tools.conf' beside it
     EXIT: 2
-    ERROR test-x.sh:2:23: TYPE: 'execute': '%( say x )': a tool call names a path in 'HWUT_ROOT/toolbox.conf', and the file does not stand
+    REFUSED: HWUT_ROOT/tools.conf:1:1: VOCABULARY: is gone: 'HWUT_ROOT/toolbox.conf' says what the tools are => remove 'HWUT_ROOT/tools.conf'
+--- a 'tools.conf' alone
+    EXIT: 2
+    REFUSED: HWUT_ROOT/tools.conf:1:1: VOCABULARY: is gone: 'HWUT_ROOT/toolbox.conf' says what the tools are => 'toolbox { <the entries of this file> }' in it; a tool that has 'tools { }' has 'toolbox { }' there
+--- no file
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%( say x )': a tool call names a path in 'HWUT_ROOT/toolbox.conf', and nothing stands there
+--- 'toolboxes' in 'setup.conf'
+    EXIT: 2
+    REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:1:8: VOCABULARY: 'toolboxes' is gone: 'HWUT_ROOT/toolbox.conf' says what there is, and where => remove it here
 <hwut-end>

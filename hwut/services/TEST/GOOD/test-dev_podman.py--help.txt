@@ -35,7 +35,7 @@ fails is a FAULT.
 $ hwut.dev.podman.pull --help
     NAME
     hwut.dev.podman.pull -- the development container's image, had without a
-    build: what a run calls ('HWUT_ROOT/tools.conf').
+    build: what a run calls ('HWUT_ROOT/toolbox.conf').
 
 USAGE
     hwut.dev.podman.pull [--as=<name>:<run>] [--limit=<min>]

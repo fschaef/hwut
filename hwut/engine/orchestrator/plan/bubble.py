@@ -5,11 +5,10 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
          intend/26 o-50 .. o-59; spec/42 section 3) -- decided before the
          first event, from the confs alone: nothing is run to learn it.
 
-    D      the toolboxes DEFINED       the ROOT's 'HWUT_ROOT/setup.conf' -- the
-                                       one root of the project (R-1) --
-                                       'toolboxes { }', in its order, each
-                                       promising tools, on the host that a
-                                       hosts file sends it to
+    D      the toolboxes DEFINED       the project's 'HWUT_ROOT/toolbox.conf'
+                                       (R-1): 'local', the tools of this
+                                       machine, and each place in it, on the
+                                       host that a hosts file sends it to
     R(d)   the tools directory d       'tools' inherited down the
            needs                       hwut.conf files and its own, ADDED
                                        (o-57); said once for a subtree in
@@ -37,38 +36,32 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
                                    its applications' tools
                                    from that toolbox: the applications
                                    run here, the tools they call where
-                                   'HWUT_ROOT/tools.conf' says
+                                   'HWUT_ROOT/toolbox.conf' says
 
 WHERE EACH TOOL OF A CASE COMES FROM is 'place.place_of''s to say (intend/63
 H-38), which every face that starts a case asks; a directory may hold cases of
 several toolboxes.
 
 THE PROMISE IS THE CONTRACT (R-5, R-7, amending E-226): a tool that a toolbox
-promises on this host and whose probe in 'HWUT_ROOT/tools.conf' does not answer
+promises on this host and whose probe in 'HWUT_ROOT/toolbox.conf' does not answer
 stays promised; the cases needing it are skipped, never booked,
 'tool-not-provided' (run O-55).
 
-REFUSED AT THE START (PlatformRefused): 'toolboxes' in any hwut.conf
-below the root (o-53), and -- where 'HWUT_ROOT/tools.conf' stands beside the
-root (o-52) -- a tool announced or required anywhere that it does not
-explain; a toolbox that has one tool in two of its sources: A TOOL HAS ONE
-WAY OF ACCESS (intend/80 F-5, '_two_ways_tuple').
+REFUSED AT THE START (PlatformRefused): what does not read in
+'HWUT_ROOT/toolbox.conf', and a tool required anywhere that it does not
+define (o-52).
 
 A 'HWUT_ROOT/setup.conf' BELOW THE ROOT is another project, never walked from
 above (R-3). A directory is named by its path from the top, '.' for the
 top itself.
 ______________________________________________________________________________
 """
-from hwut.auxiliary.shown_path import shown_path
 import os
 from dataclasses import dataclass
 
 from ..exploration.task_list     import SelectionError
-from ..exploration.tree_explorer import (ROOT_CONF_NAME, ascended_spec,
-                                         root_conf_directory)
-from ..exploration.toolbox_conf  import CToolTree
-from ..exploration.tools_conf    import (HERE, TOOLBOX_CONF_NAME,
-                                         TOOLS_CONF_NAME, tool_db_of)
+from ..exploration.tree_explorer import ascended_spec, root_conf_directory
+from ..exploration.tools_conf    import tool_db_of
 from .need                       import (application_required_tuple,
                                          case_required_tuple,
                                          named_path_tuple)
@@ -111,8 +104,8 @@ class CBubbleDecision:
 
 
 class PlatformRefused(SelectionError):
-    """The confs refused at the start (intend/26 o-52, o-53): 'toolboxes'
-    below the root, or a tool 'HWUT_ROOT/tools.conf' does not define."""
+    """The confs refused at the start (intend/26 o-52): a tool that
+    'HWUT_ROOT/toolbox.conf' does not define."""
 
 
 def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
@@ -123,9 +116,8 @@ def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
             ('decider', R-4). 'here' is the host that decides; 'absent' as
             in 'decider'.
 
-    Raises PlatformRefused where a hwut.conf below the root says
-    'toolboxes' (o-53) or a tool announced or required anywhere in the
-    project is not defined by 'HWUT_ROOT/tools.conf' (o-52), each named;
+    Raises PlatformRefused where a tool required anywhere in the project is
+    not defined by 'HWUT_ROOT/toolbox.conf' (o-52), each named;
     RootConfMissing where no root bounds 'top'.
     """
     top       = os.path.abspath(top)
@@ -152,20 +144,13 @@ def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
     refusal_list = list(old_place_refusal_list(outermost))
     read_list    = [(outermost, _name_of(outermost, top),
                      ascended_spec(outermost)[0].requires_tuple or ())]
-    #  EVERY hwut.conf OF THE PROJECT IS ASKED (intend/45 R-1): 'toolboxes'
-    #  stands in the root alone (o-53); every tool required is explained
-    #  (o-52) -- below the root, wherever it is said.
+    #  EVERY hwut.conf OF THE PROJECT IS ASKED (intend/45 R-1): every tool
+    #  required is explained (o-52), wherever it is said.
     for path, conf_spec in _conf_spec_tuple(outermost):
         name = _name_of(path, top)
-        if conf_spec.toolbox_tuple is not None:
-            refusal_list.append(
-                "%s/hwut.conf: 'toolboxes' stands in the root alone (%s); "
-                "here say 'tools: [ <tool> ... ]' (intend/26 o-53)"
-                % (name,
-                   shown_path(os.path.join(outermost, ROOT_CONF_NAME))))
         if conf_spec.requires_tuple:
             read_list.append((path, name, conf_spec.requires_tuple))
-    refusal_list.extend(_unexplained_tuple(outermost, defined, read_list))
+    refusal_list.extend(_unexplained_tuple(outermost, read_list))
     if refusal_list:
         raise PlatformRefused(("\n" + " " * 9).join(refusal_list))
 
@@ -292,8 +277,8 @@ def configuration_refusal_f(reason):
 
 def undefined_tuple(outermost, required):
     """RETURN: tuple of str, the tools of 'required' that
-    'HWUT_ROOT/tools.conf' does not define (NOT_DEFINED)."""
-    known = defined_tool_set(outermost) or frozenset()
+    'HWUT_ROOT/toolbox.conf' does not define (NOT_DEFINED)."""
+    known = tool_db_of(outermost)[0].path_tuple()
     return tuple(t for t in dict.fromkeys(required) if t not in known)
 
 
@@ -432,21 +417,6 @@ def _first_source(required, defined, specified):
                  if source is not None), None)
 
 
-def defined_tool_set(outermost):
-    """
-    RETURN: frozenset of str, the tools that 'HWUT_ROOT/tools.conf' defines,
-            at its top level or in one that holds others; the paths of those
-            that 'HWUT_ROOT/toolbox.conf' defines, where that stands.
-            None, where the file does not stand: nothing is bound.
-    """
-    tool_db = tool_db_of(outermost)[0]
-    if isinstance(tool_db, CToolTree): return frozenset(tool_db.path_tuple())
-    if not os.path.isfile(os.path.join(outermost, TOOLS_CONF_NAME)):
-        return None
-    return frozenset(tool_db) | frozenset(
-        held.name for tool in tool_db.values() for held in tool.held_tuple)
-
-
 def local_absent_of(absent, here, hosts):
     """RETURN: frozenset of str, the tools that the host 'local' lacks, as
     the host 'here' knows it: on 'local' those of 'absent', of (tool, what
@@ -473,79 +443,18 @@ def absent_db_of(decision):
     return {LOCAL_PLATFORM: decision.local_absent}
 
 
-def _unexplained_tuple(outermost, defined, read_list):
+def _unexplained_tuple(outermost, read_list):
     """
-    RETURN: tuple of str, one refusal line per fault of 'tools.conf', and
-            per tool named in 'defined' or needed by a directory of
-            'read_list' that it does not define (NOT_DEFINED).
+    RETURN: tuple of str, one refusal line per fault of 'toolbox.conf', and one
+            per tool that a directory of 'read_list' needs and the file has
+            not: with what stands there.
     """
-    tool_db, fault_list = tool_db_of(outermost)
-    line_list = [str(fault) for fault in fault_list]
-    if isinstance(tool_db, CToolTree):
-        return tuple(line_list) \
-               + _outside_tree_tuple(outermost, tool_db, read_list)
-    explained = defined_tool_set(outermost) or frozenset()
-    line_list += ["toolbox '%s' names '%s'; %s does not define it"
-                  % (name, tool, TOOLS_CONF_NAME)
-                  for name, spec in defined for tool in spec.get("tools", ())
-                  if tool not in explained]
-    line_list += ["%s/ needs the tool '%s'; %s does not define it"
-                  % (name, tool, TOOLS_CONF_NAME)
-                  for _path, name, required in read_list for tool in required
-                  if tool not in explained]
-    return tuple(line_list) + _two_ways_tuple(defined)
-
-
-def _outside_tree_tuple(outermost, tree, read_list):
-    """
-    RETURN: tuple of str, one refusal line where 'HWUT_ROOT/setup.conf' states
-            'toolboxes' beside 'HWUT_ROOT/toolbox.conf', and one per tool that
-            a directory of 'read_list' needs and the CToolTree 'tree' has not:
-            with what stands there.
-    """
-    line_list = []
-    if ascended_spec(outermost)[0].toolbox_tuple is not None:
-        line_list.append("%s: 'toolboxes' is gone: '%s' says what there is, "
-                         "and where => remove it"
-                         % (ROOT_CONF_NAME, TOOLBOX_CONF_NAME))
-    line_list += ["%s/ needs the tool '%s': %s"
-                  % (name, tool, tree.fault_text(tool))
-                  for _path, name, required in read_list for tool in required
-                  if tree.fault_text(tool) is not None]
-    return tuple(line_list)
-
-
-def _two_ways_tuple(defined):
-    """
-    RETURN: tuple of str, one refusal line per tool that a toolbox of
-            'defined' has in more than one of its sources -- named there for
-            the host itself and held by a tool of it, or held by two.
-
-    A TOOL HAS ONE WAY OF ACCESS (ruled 2026-12-26, 22:22: "it cannot be that
-    two holders down the tree provide the same tool"; intend/80 F-5). Which of
-    two a case would get is decided by the order of a list, and a failure of
-    the tool would have two roots. Two toolboxes may each have the tool: a
-    case is served by one of them.
-    """
-    line_list = []
-    for name, spec in defined:
-        way_db = {}
-        for source, tool_tuple in spec.get("source_tuple", ()):
-            for tool in dict.fromkeys(tool_tuple):
-                way_db.setdefault(tool, []).append(source)
-        for tool, source_list in way_db.items():
-            if len(source_list) < 2: continue
-            holder_list = ["'%s'" % source for source in source_list
-                           if source != HERE]
-            holders     = " and ".join(holder_list)
-            said = "toolbox '%s': %s hold '%s'" % (name, holders, tool) \
-                   if source_list[0] != HERE else \
-                   "toolbox '%s' names '%s', and its %s hold%s it too" \
-                   % (name, tool, holders, "s" * (len(holder_list) == 1))
-            line_list.append(
-                "%s; a tool has one way of access => '%s' in one of them "
-                "alone, or in two toolboxes" % (said, tool))
-    return tuple(line_list)
+    tree, fault_list = tool_db_of(outermost)
+    return tuple(str(fault) for fault in fault_list) \
+           + tuple("%s/ needs the tool '%s': %s"
+                   % (name, tool, tree.fault_text(tool))
+                   for _path, name, required in read_list for tool in required
+                   if tree.fault_text(tool) is not None)
 
 
 def _defined_name_tuple(defined):

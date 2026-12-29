@@ -11,8 +11,7 @@
 #         nobody    { requirements: ["services.platform.words_taken"] }
 #         way       { requirements: ["services.platform.words_taken"] }
 #         apart     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
-#         ways      { requirements: ["engine.orchestrator.plan.one_way_to_a_tool"] }
-#         named     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
+#         named     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case", "engine.orchestrator.plan.one_way_to_a_tool"] }
 #         refused   { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         nested    { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         started   { requirements: ["engine.orchestrator.plan.call_not_used"] }
@@ -23,8 +22,8 @@
 #
 # THE CASE DECIDES WHERE IT RUNS (spec/63 H-29), also for the platform words of
 # the wish: what it needs is said by its directory, its header or its choice.
-# The project has one toolbox, 'box', with the tool 'shell'; what needs no tool
-# runs on 'local'. Shown per command: the notes, each case that ran, the counts
+# The project has the place 'box' with the tool 'shell'; what needs no tool runs
+# on 'local'. Shown per command: the notes, each case that ran, the counts
 # and the exit.
 #
 # header     the tool stands in the header of 'a/TEST/test-x.sh'; beside it
@@ -37,39 +36,23 @@
 #            MEASURED before: '--toolbox box' ran 'b' alone, exit 0.
 # choice     one of two choices states it.
 # play       'hwut.play' under the same words: one case, and '--all'.
-# nobody     a tool that no toolbox promises: REFUSED, a fault of the
-#            configuration, whatever the words of the command line;
+# nobody     a tool that 'toolbox.conf' does not define, in a header and in a
+#            'hwut.conf': REFUSED, whatever the words of the command line;
 #            'hwut.play' refuses with the same words (ruled 2026-12-26, 22:22:
-#            "a tool that no one holds is a failed dependency"; intend/80
-#            F-3). MEASURED before: its case was skipped with a NOTE, exit 4
-#            (book D-116 had made that NOTE name no toolbox). A tool that
-#            'tools.conf' does not define: refused, by both, with the same
-#            words, as before.
+#            "a tool that no one holds is a failed dependency").
 # way        a tool promised on this host whose probe does not answer: the
 #            NOTE advises nothing. MEASURED before: "take it out:
 #            '--exclude-toolbox local'", which is refused where 'local' stands alone,
 #            and leaves out every case that needs no tool.
-# apart      ONE TOOLBOX SERVES A CASE (intend/80 F-3; ruled 2026-12-26,
-#            21:00). Two toolboxes, 'box' with 'shell' and 'bay' with
-#            'lonely'; 'test-x.sh' needs both: REFUSED by 'hwut.run',
-#            'hwut.plan' and 'hwut.play', exit 2, each toolbox named with
-#            what it lacks -- the play of 'test-y.sh' beside it plays.
+# apart      ONE PLACE SERVES A CASE (intend/80 F-3; ruled 2026-12-26, 21:00;
+#            intend/85 law 7). 'test-x.sh' calls 'box.shell' and needs
+#            'bay.lonely': REFUSED by 'hwut.run', 'hwut.plan' and 'hwut.play',
+#            exit 2 -- the play of 'test-y.sh' beside it plays.
 #            'hwut.tools.dependencies' is not refused: it lists the run under
-#            NO PLACE. MEASURED before: 'test-x.sh' ran, 'shell' taken from
-#            'box' and 'lonely' from 'bay'. Then five such tests: the first
-#            three are named, the others counted. Then 'bay' promises both:
-#            the case runs, served by 'bay'.
-# ways       A TOOL HAS ONE WAY OF ACCESS (intend/80 F-5; ruled 2026-12-26,
-#            22:22: "it cannot be that two holders down the tree provide the
-#            same tool"). 'cage' and 'crate' each hold 'saw'. Both in the
-#            toolbox 'box': REFUSED at the start by 'hwut.run', 'hwut.plan',
-#            'hwut.play' and 'hwut.tools.dependencies', the toolbox, the tool
-#            and both holders named; 'hwut.tools.list', which reads no tree,
-#            shows both ways. 'saw' named in 'box' for the host and held by
-#            its 'cage': the same. MEASURED before: no face said a word; a
-#            case got the 'saw' of whichever stood first. One holder in
-#            'box', the other in 'bay': no fault -- one toolbox serves a
-#            case, and that is the first that promises its tools.
+#            NO PLACE. MEASURED before: 'test-x.sh' ran, one tool taken from
+#            here and one from there. Then five such tests: the first three are
+#            named, the others counted. Then with the tool of the one place:
+#            they run, served by 'bay'.
 # named      A TOOL CALL, '%( <path> <argument>... )', over a 'toolbox.conf'
 #            (intend/85 laws 20, 27 to 30; spec/85 section 3). 'dev' is a place
 #            with a 'launch'; 'say' stands in it and at this machine, and each
@@ -77,15 +60,17 @@
 #            the call is the need. The stem and the choice are arguments like
 #            any other; 'dev.at' names its arguments and has them where it
 #            names them, one of them twice. In a handler, in a target of
-#            'hwut.execute', in the interpreter of a language, in
+#            'hwut.execute', in the interpreter of a language -- also one that
+#            names its arguments: it has the file and the choice there --, in
 #            'app_defaults'; a script started inside with its pipe. 'hwut.config.show'
 #            shows the call as it is written.
 # refused    REFUSED, each with what stands there or the line to write: one
 #            argument missing, one too many; a namespace; a tool that is not
 #            there; one without a call; two places; the word 'toolbox.' inside;
-#            the variable of before; a blank instead of a path; an interpreter that names
-#            its arguments; a tool call in a script of a namespace; one where
-#            'tools.conf' stands. Nothing is launched.
+#            the variables of before; a blank instead of a path; an interpreter
+#            that takes a choice, of a test without one; a tool call in a
+#            script of a namespace; a 'tools.conf', beside 'toolbox.conf' and
+#            alone; no file; 'toolboxes' in 'setup.conf'. Nothing is launched.
 # nested     A PLACE INSIDE ANOTHER (intend/85 law 19; spec/85 5.2): 'lab.dev' in
 #            'lab', each with a 'launch'. A probe, a launch and an alive of
 #            'lab.dev' that find no 'lab' write "NO LAB". One test in
@@ -101,11 +86,10 @@
 #            built in it and started bare: REFUSED by 'hwut.run', 'hwut.plan'
 #            and 'hwut.play', nothing built, the line to write named; with
 #            that line it runs, its start inside. Then a handler that starts a
-#            file bare: the handler does not run and says the line to write;
-#            the tests run. Then with that line. MEASURED before (main
+#            file bare: REFUSED alike. Then with that line. MEASURED before (main
 #            1061a727): no face said a word, and both started on the host.
 #            Last, 'cage' without the start word: refused too, the line to
-#            write is its entry in 'tools.conf'. That entry, taken from the
+#            write is its entry in 'toolbox.conf'. That entry, taken from the
 #            message as it stands, is read, and the refusal is then the first
 #            one. MEASURED before (main f3b2b711): it ran, bare.
 # ---------------------------------------------------------------------------
@@ -117,14 +101,22 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
-root() {                # <toolboxes> -- the project's root
+root() {                # -- the project's root: two places, two tools here
     mkdir -p HWUT_ROOT
-    printf 'hwut {\n    toolboxes { %s }\n}\n' "$1" \
+    printf 'hwut { }\n' \
         | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
-    cat > HWUT_ROOT/tools.conf <<-'END'
-	shell  { doc: "a shell",   probe: "sh" }
-	absent { doc: "not there", probe: "hwut-no-such-program" }
-	lonely { doc: "in no toolbox", probe: "sh" }
+    cat > HWUT_ROOT/toolbox.conf <<-'END'
+	toolbox {
+	    here   { doc: "a shell",   probe: "sh" }
+	    absent { doc: "not there", probe: "hwut-no-such-program" }
+	    box { doc: "a place"
+	          toolbox { shell   { probe: "$( true )", call: "env" }
+	                    execute { probe: "$( true )", call: "env" } } }
+	    bay { doc: "another"
+	          toolbox { lonely  { probe: "$( true )", call: "env" }
+	                    shell   { probe: "$( true )", call: "env" }
+	                    execute { probe: "$( true )", call: "env" } } }
+	}
 	END
 }
 
@@ -158,27 +150,28 @@ three() {               # -- the run without a word, with each of the two
     face run --plain --deterministic --jobs=1 --exclude-toolbox box
 }
 
-root 'box: [ "shell" ]'
+root
+BOXED='execute: "%( box.shell ./%.sh )"'
 case "$1" in
     header)
-        app a/TEST/test-x.sh 'title: "X", tools: ["shell"]'
+        app a/TEST/test-x.sh 'title: "X", '"$BOXED"
         app a/TEST/test-y.sh 'title: "Y"'
         three
         ;;
     directory)
-        app a/TEST/test-x.sh 'title: "X", tools: ["shell"]'
+        app a/TEST/test-x.sh 'title: "X", '"$BOXED"
         app a/TEST/test-y.sh 'title: "Y"'
-        app b/TEST/test-z.sh 'title: "Z"'
-        echo 'hwut { tools: ["shell"] }' > b/TEST/hwut.conf
+        app b/TEST/test-z.sh 'title: "Z", '"$BOXED"
+        echo 'hwut { tools: ["box.execute"] }' > b/TEST/hwut.conf
         three
         ;;
     choice)
-        app a/TEST/test-x.sh 'title: "X", choices { plain { }, boxed { tools: ["shell"] } }' \
+        app a/TEST/test-x.sh 'title: "X", choices { plain { }, boxed { execute: "%( box.shell ./%.sh boxed )" } }' \
             plain boxed
         three
         ;;
     play)
-        app a/TEST/test-x.sh 'title: "X", tools: ["shell"]'
+        app a/TEST/test-x.sh 'title: "X", '"$BOXED"
         app a/TEST/test-y.sh 'title: "Y"'
         cd a/TEST
         for word in --toolbox --exclude-toolbox; do
@@ -188,28 +181,28 @@ case "$1" in
         done
         ;;
     nobody)
-        app a/TEST/test-x.sh 'title: "X", tools: ["lonely"]'
+        app a/TEST/test-x.sh 'title: "X", tools: ["nosuch"]'
         app a/TEST/test-y.sh 'title: "Y"'
         three
         cd a/TEST
         face lib.run.play test-x.sh
-        app test-x.sh 'title: "X", tools: ["nosuch"]'
+        echo 'hwut { tools: ["shell"] }' > hwut.conf
+        app test-x.sh 'title: "X"'
         face run --plain --deterministic --jobs=1
         face lib.run.play test-x.sh
         ;;
     apart)
-        root 'box: [ "shell" ], bay: [ "lonely" ]'
-        app a/TEST/test-x.sh 'title: "X", tools: ["shell", "lonely"]'
+        app a/TEST/test-x.sh 'title: "X", tools: ["bay.lonely"], '"$BOXED"
         app a/TEST/test-y.sh 'title: "Y"'
         face run --plain --deterministic --jobs=1
         face plan
         face lib.tools.dependencies
         (cd a/TEST; face lib.run.play test-x.sh; face lib.run.play test-y.sh)
         for name in 1 2 3 4; do
-            app a/TEST/test-x$name.sh 'title: "X", tools: ["lonely", "shell"]'
+            app a/TEST/test-x$name.sh 'title: "X", tools: ["bay.lonely"], '"$BOXED"
         done
         face run --plain --deterministic --jobs=1
-        root 'box: [ "shell" ], bay: [ "shell", "lonely" ]'
+        sed -i 's/box.shell/bay.shell/' a/TEST/test-x*.sh
         face run --plain --deterministic --jobs=1
         #  THE ORDER OF A PLAN IS THE TRACES' (the run before it left some):
         #  counted, not listed.
@@ -218,34 +211,7 @@ case "$1" in
                                | grep -o ' on [a-z]*$' | sort | uniq -c \
                                | sed 's/^ *//')"
         ;;
-    ways)
-        tools() {       # <line>... -- 'HWUT_ROOT/tools.conf'
-            printf '%s\n' "$@" > HWUT_ROOT/tools.conf
-        }
-        cage='cage  { doc: "holds", probe: "sh", launch: "$( true )", alive: "$( true )", tools { saw { probe: "$( true )", call: "sh" } } }'
-        crate='crate { doc: "holds too", probe: "sh", launch: "$( true )", alive: "$( true )", tools { saw { probe: "$( true )", call: "sh" } } }'
-        saw='saw   { doc: "on the host", probe: "sh", call: "sh" }'
-        app a/TEST/test-x.sh 'title: "X", tools: ["saw"], execute: "$( %{call.saw} test-x.sh )"'
-        echo "--- two holders of one toolbox hold 'saw'"
-        root 'box: [ "cage", "crate" ]'; tools "$cage" "$crate"
-        face run --plain --deterministic --jobs=1
-        face plan
-        face lib.tools.dependencies
-        (cd a/TEST; face lib.run.play test-x.sh)
-        echo "\$ hwut.list"
-        python3 -m hwut.services.lib.tools.list > "$WORK/out.txt" 2>&1
-        echo "    EXIT: $?"
-        grep -e "^    box" -e "in c" "$WORK/out.txt" | sed 's/^/    /'
-        echo "--- the toolbox names 'saw' for its host, and its holder has it too"
-        root 'box: [ "saw", "cage" ]'; tools "$saw" "$cage"
-        face run --plain --deterministic --jobs=1
-        echo "--- one holder in 'box', the other in 'bay'"
-        root 'box: [ "cage" ], bay: [ "crate" ]'; tools "$cage" "$crate"
-        face run --plain --deterministic --jobs=1
-        python3 -m hwut.services.plan | grep "test-x.sh" | sed 's/^ */    /'
-        ;;
     named|refused)
-        rm HWUT_ROOT/tools.conf
         printf 'hwut {\n language-setup { sayer { extensions: [".say"], interpreter: "%%( dev.say )" } }\n}\n' \
             | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
         tree() {        # <launch of 'dev'> -- 'HWUT_ROOT/toolbox.conf'
@@ -285,6 +251,10 @@ case "$1" in
         rm -r a; app a/TEST/test-y.say 'title: "Y", choices { one { } }' one
         printf 'hello \n<hwut-end>\n' > a/TEST/GOOD/test-y.say--one.txt
         face run --plain --deterministic --jobs=1; said
+        echo "--- an interpreter that names its arguments has file and choice there"
+        sed -i 's/dev.say/dev.at/' HWUT_ROOT/setup.conf
+        face run --plain --deterministic --jobs=1; said
+        sed -i 's/dev.at/dev.say/' HWUT_ROOT/setup.conf
         echo "--- 'app_defaults', a handler, and a target"
         rm -r a; app a/TEST/test-x.sh 'title: "X"'
         echo 'hwut { app_defaults { execute: "%( dev.say % )" }, on_exit: "%( dev.say exit )", target { t: ["%( dev.say target )", "$( sh ../../say.sh SYSTEM target )"] } }' > a/TEST/hwut.conf
@@ -314,6 +284,7 @@ case "$1" in
         case_of "nothing inside"        '%( )'
         case_of "two in one string"     '%( dev.say a ) $( say b )'
         case_of "its call in a system call" '$( %{call.at} a b )'
+        case_of "its probe"             '$( %{probe.at} )'
         echo "--- two places"
         app a/TEST/test-x.sh 'title: "X", choices { one { execute: "%( dev.say x )" }, two { execute: "%( say x )" } }' one two
         face run --plain --deterministic --jobs=1; said
@@ -325,19 +296,25 @@ case "$1" in
         echo 'hwut { on_exit: "%( dev.at exit )" }' > a/TEST/hwut.conf
         face run --plain --deterministic --jobs=1; said
         rm a/TEST/hwut.conf
-        echo "--- an interpreter that names its arguments"
+        echo "--- an interpreter that takes a choice, of a test without one"
         sed -i 's/dev.say/dev.at/' HWUT_ROOT/setup.conf
         rm -r a; app a/TEST/test-y.say 'title: "Y"'
         face run --plain --deterministic --jobs=1; said
         sed -i 's/dev.at/dev.say/' HWUT_ROOT/setup.conf; rm -r a
         tree '%( say up )'
         case_of "in a script of a namespace" '%( dev.say x )'
-        rm HWUT_ROOT/toolbox.conf
+        tree '$( true )'
         printf 'say { doc: "says", probe: "sh", call: "sh" }\n' > HWUT_ROOT/tools.conf
-        case_of "where 'tools.conf' stands"  '%( say x )'
+        case_of "a 'tools.conf' beside it"   '%( say x )'
+        rm HWUT_ROOT/toolbox.conf
+        case_of "a 'tools.conf' alone"       '%( say x )'
+        rm HWUT_ROOT/tools.conf
+        case_of "no file"                    '%( say x )'
+        printf 'hwut { toolboxes { local: [ "say" ] } }\n' \
+            | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
+        case_of "'toolboxes' in 'setup.conf'" 'x'
         ;;
     nested)
-        rm HWUT_ROOT/tools.conf
         printf 'hwut { }\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
         cat > HWUT_ROOT/toolbox.conf <<-'END'
 	toolbox {
@@ -376,15 +353,11 @@ case "$1" in
         python3 -m hwut.services.execute -q t; said
         ;;
     started)
-        root 'box: [ "cage" ]'
-        cat > HWUT_ROOT/tools.conf <<-'END'
-	cage { doc: "holds", probe: "sh"
-	       tools { make    { probe: "$( true )", call: "sh %{root}/in.sh make" }
-	               execute { probe: "$( true )", call: "sh %{root}/in.sh" } } }
-	END
+        cage_of() { printf 'toolbox { cage { doc: "holds"\n %b toolbox { make { probe: "$( true )", call: "sh %%{root}/in.sh make" }\n  %s } } }\n' "$1" "$2" > HWUT_ROOT/toolbox.conf; }
+        cage_of "" 'execute { probe: "$( true )", call: "sh %{root}/in.sh" }'
         echo 'echo "$*" >> "$(dirname "$0")/entered.txt"; exec "$@"' > in.sh
         entered() { echo "entered for:"; sort -u "$WORK/entered.txt" 2>/dev/null | sed 's/^/    /'; rm -f "$WORK/entered.txt"; }
-        head='title: "X", tools: ["make", "execute"], build { framework: "make", target: "%.exe" }, choices { one { }, two { } }'
+        head='title: "X", tools: ["cage.make"], build { framework: "make", target: "%.exe" }, choices { one { }, two { } }'
         app a/TEST/test-x.sh "$head" one two
         printf '%%.exe: %%.sh\n\tcp $< $@; chmod +x $@\n' > a/TEST/Makefile
         echo 'hwut { ignore: ["Makefile", "*.exe", "f.sh"] }' > a/TEST/hwut.conf
@@ -394,37 +367,37 @@ case "$1" in
         (cd a/TEST; face lib.run.play test-x.sh one)
         entered
         echo "--- with the line that the refusal says"
-        app a/TEST/test-x.sh "$head"', execute: "$( %{call.execute} ./%.exe %{choice} )"' one two
+        app a/TEST/test-x.sh "$head"', execute: "%( cage.execute ./%.exe %{choice} )"' one two
         face run --plain --deterministic --jobs=1
         entered
         echo "--- a handler starts a file bare"
         printf '#! /bin/sh\necho "f $*" >> ../../entered.txt\n' > a/TEST/f.sh; chmod +x a/TEST/f.sh
-        echo 'hwut { ignore: ["Makefile", "*.exe", "f.sh"], on_exit { tools: ["execute"], execute: "$( ./f.sh close )" } }' > a/TEST/hwut.conf
+        echo 'hwut { ignore: ["Makefile", "*.exe", "f.sh"], on_exit { tools: ["cage.execute"], execute: "$( ./f.sh close )" } }' > a/TEST/hwut.conf
         face run --plain --deterministic --jobs=1
         face plan
         (cd a/TEST; face lib.run.play test-x.sh one)
         entered
         echo "--- with the line that the refusal says"
-        sed -i 's#( ./f.sh#( %{call.execute} ./f.sh#' a/TEST/hwut.conf
+        sed -i 's#"$( ./f.sh#"%( cage.execute ./f.sh#' a/TEST/hwut.conf
         face run --plain --deterministic --jobs=1
         entered
         echo "--- a container without the start word"
-        rm -r a; app a/TEST/test-x.sh 'title: "X", tools: ["make"], build { framework: "make", target: "%.exe" }'
+        rm -r a; app a/TEST/test-x.sh 'title: "X", tools: ["cage.make"], build { framework: "make", target: "%.exe" }'
         printf '%%.exe: %%.sh\n\tcp $< $@; chmod +x $@\n' > a/TEST/Makefile
         echo 'hwut { ignore: ["Makefile", "*.exe"] }' > a/TEST/hwut.conf
-        cage_of() { printf 'cage { doc: "holds", probe: "sh"\n  tools { make { probe: "$( true )", call: "sh %%{root}/in.sh make" }\n  %s } }\n' "$1" > HWUT_ROOT/tools.conf; }
-        cage_of ""
+        #  A LIFE MAKES IT A PLACE, where no start word does.
+        life='probe: "sh", launch: "$( true )", alive: "$( true )"\n'
+        cage_of "$life" ""
         face run --plain --deterministic --jobs=1
         entry=$(grep -o "write 'execute {.*}'" "$WORK/out.txt" | sed "s/^write '//; s/'\$//")
         echo "--- with the entry that the refusal says"
-        cage_of "$entry"
+        cage_of "$life" "$entry"
         face run --plain --deterministic --jobs=1
         entered
         ;;
     way)
-        root 'local: [ "shell", "absent" ]'
         app a/TEST/test-x.sh 'title: "X", tools: ["absent"]'
-        app a/TEST/test-y.sh 'title: "Y", tools: ["shell"]'
+        app a/TEST/test-y.sh 'title: "Y", tools: ["here"]'
         face run --plain --deterministic --jobs=1
         ;;
 esac

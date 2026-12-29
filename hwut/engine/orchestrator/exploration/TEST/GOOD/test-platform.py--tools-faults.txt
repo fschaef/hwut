@@ -1,13 +1,9 @@
 HWUT_ROOT/setup.conf:  hwut { tools: ["", "gcc"] }
-    TEST         toolbox_tuple=None
+    TEST         requires_tuple=None
                  runs not: 1 conf fault(s)
     FAULT HWUT_ROOT/setup.conf:2:12: VOCABULARY: 'tools' names tools; a name is empty
 HWUT_ROOT/setup.conf:  hwut { toolboxes: [ "local" ] }
-    TEST         toolbox_tuple=None
+    TEST         requires_tuple=None
                  runs not: 1 conf fault(s)
-    FAULT HWUT_ROOT/setup.conf:2:16: TYPE: 'toolboxes' is an object: toolboxes { <name>: [ "<tool>" ] }
-HWUT_ROOT/setup.conf:  hwut { toolboxes { local: "gcc", linux: [""], box: ["gcc"] } }
-    TEST         toolbox_tuple=(('local', ('gcc',)), ('box', ('gcc',)))
-                 runs not: 1 conf fault(s)
-    FAULT HWUT_ROOT/setup.conf:2:38: VOCABULARY: 'linux' names tools; a name is empty
+    FAULT HWUT_ROOT/setup.conf:2:5: VOCABULARY: 'toolboxes' is gone: 'HWUT_ROOT/toolbox.conf' says what there is, and where => remove it here
 <hwut-end>

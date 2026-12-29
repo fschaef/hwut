@@ -2,7 +2,7 @@
 ______________________________________________________________________________
 
 PURPOSE: 'hwut.dev.podman.pull' -- the development container's image, had
-         without a build: what a run calls ('HWUT_ROOT/tools.conf').
+         without a build: what a run calls ('HWUT_ROOT/toolbox.conf').
 
     hwut.dev.podman.pull [--as=<name>:<run>] [--limit=<min>]
                          [--directory=<path>]

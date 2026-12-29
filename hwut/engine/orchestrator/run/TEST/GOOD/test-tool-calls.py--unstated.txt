@@ -1,17 +1,21 @@
 no choices
     test-a.talk:1: 'execute': '%{choice}' stands in a test without choices
-not stated
-    test-a.talk:1: 'execute': '%{call.sh}': the tool 'sh' is not stated => tools: [ "sh" ]
-nobody defines it
-    test-a.talk:1: 'execute': '%{call.nobody}': nothing in HWUT_ROOT/tools.conf defines a 'call' of 'nobody'
-it has no call
-    test-a.talk:1: 'execute': '%{call.mute}': nothing in HWUT_ROOT/tools.conf defines a 'call' of 'mute'
-its probe names programs
-    test-a.talk:1: 'execute': '%{probe.sh}': no probe of 'sh' in HWUT_ROOT/tools.conf is a "$( )"
-a handler
-    hwut.conf:1: 'on_exit': '%{call.sh}': the tool 'sh' is not stated => tools: [ "sh" ]
-a handler, its directory states it
+the call alone
     reads
+nobody defines it
+    test-a.talk:1: 'execute': '%( nobody x )': no 'nobody' in the outer toolbox => one of: sh, speak, mute, de10
+nobody defines what is stated
+    test-a.talk:1: 'tools': no 'nobody' in the outer toolbox => one of: sh, speak, mute, de10
+it has no call
+    test-a.talk:1: 'execute': '%( mute x )': 'mute' has no call: it is asked for => 'tools: [ "mute" ]'
+the word of before
+    test-a.talk:1: '%{call.sh}' is gone: a tool is called by its path in 'HWUT_ROOT/toolbox.conf' => '%( sh <argument>... )', or '%( <namespace>.sh <argument>... )'
+the probe of before
+    test-a.talk:1: '%{probe.sh}' is gone: hwut asks the probe of 'sh' itself => 'tools: [ "sh" ]' for a test that needs it
+a handler
+    hwut.conf:1: 'on_exit': '%( nobody )': no 'nobody' in the outer toolbox => one of: sh, speak, mute, de10
+a handler, the word of before
+    hwut.conf:1: '%{call.sh}' is gone: a tool is called by its path in 'HWUT_ROOT/toolbox.conf' => '%( sh <argument>... )', or '%( <namespace>.sh <argument>... )'
 'interpreter'
-    test-a.talk:1: 'interpreter' of the language 'talk': '%{call.speak}': the tool 'speak' is not stated => tools: [ "speak" ]
+    test-a.talk:1: 'interpreter' of the language 'talk': '%( nobody read test-a.talk )': no 'nobody' in the outer toolbox => one of: sh, speak, mute, de10
 <hwut-end>

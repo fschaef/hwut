@@ -21,9 +21,8 @@ reads     one tree: tools of this machine, one that names its arguments; a
           namespace holds two levels down.
 faults    everything that is refused, each with its place in the file.
 paths     what a path that names no tool is told.
-beside    'toolbox.conf' beside 'tools.conf', and beside 'toolboxes' of
-          'setup.conf': refused, asked of 'governing_decision' as every face
-          that plans asks it; a directory that needs what the tree has not.
+beside    'toolbox.conf' beside 'tools.conf': refused, asked of
+          'governing_decision' as every face that plans asks it; a directory that needs what the tree has not.
 ______________________________________________________________________________
 """
 import os
@@ -170,9 +169,6 @@ def beside():
             ("alone", {}),
             ("beside 'tools.conf'",
              {"HWUT_ROOT/tools.conf": 'a { doc: "x", probe: "a" }\n'}),
-            ("beside 'toolboxes'",
-             {"HWUT_ROOT/setup.conf": 'hwut { toolboxes { local: '
-                                      '["make"] } }\n'}),
             ("a directory needs what is not there",
              {"a/TEST/hwut.conf": 'hwut { tools: ["gcc", "lab"] }\n'})):
         print("## %s" % title)

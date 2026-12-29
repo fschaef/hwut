@@ -1,27 +1,32 @@
 --- local: 1 node(s), 0 link(s)
      0 TEST     four/TEST   test-g.sh      local  -
 --- made here for r1: 17 node(s), 43 link(s)
-     0 CHECK    -           check[far]     far    -
+     0 CHECK    -           check[lab]     lab    -
      1 PHONY    -           start-tests    -      -
-     2 SETUP    -           setup[far]     far    -
-     3 LAUNCH   -           launch[far 1]  far    -
-     4 SHUTDOWN -           shutdown[far 1] far    -
-     5 TEST     one/TEST    test-a.sh x    far    far
-     6 TEST     one/TEST    test-a.sh y    far    far
-     7 TEST     one/TEST    test-a.sh z    far    far
-     8 TEST     one/TEST    test-b.sh      far    far
+     2 SETUP    -           setup[lab]     lab    -
+     3 LAUNCH   -           launch[lab 1]  lab    -
+     4 SHUTDOWN -           shutdown[lab 1] lab    -
+     5 TEST     one/TEST    test-a.sh x    lab    lab
+     6 TEST     one/TEST    test-a.sh y    lab    lab
+     7 TEST     one/TEST    test-a.sh z    lab    lab
+     8 TEST     one/TEST    test-b.sh      lab    lab
      9 FRAME    three/TEST  on_entry       -      -
-    10 TEST     three/TEST  test-e.sh      far    far
+    10 TEST     three/TEST  test-e.sh      lab    lab
     11 FRAME    three/TEST  on_exit        -      -
     12 FRAME    two/TEST    on_entry       -      -
-    13 TEST     two/TEST    test-c.sh p    far    far
-    14 TEST     two/TEST    test-c.sh q    far    far
-    15 TEST     two/TEST    test-d.sh      far    far
+    13 TEST     two/TEST    test-c.sh p    lab    lab
+    14 TEST     two/TEST    test-c.sh q    lab    lab
+    15 TEST     two/TEST    test-d.sh      lab    lab
     16 FRAME    two/TEST    on_exit        -      -
     the plan that r1 makes from the wish: nodes equal, links equal, exclusion sets equal
---- made here for r3: 3 node(s), 3 link(s)
-     0 FRAME    three/TEST  on_entry       -      -
-     1 TEST     three/TEST  test-f.sh      rig    -
-     2 FRAME    three/TEST  on_exit        -      -
+--- made here for r3: 8 node(s), 11 link(s)
+     0 CHECK    -           check[rig]     rig    -
+     1 PHONY    -           start-tests    -      -
+     2 SETUP    -           setup[rig]     rig    -
+     3 LAUNCH   -           launch[rig 1]  rig    -
+     4 SHUTDOWN -           shutdown[rig 1] rig    -
+     5 FRAME    three/TEST  on_entry       -      -
+     6 TEST     three/TEST  test-f.sh      rig    rig
+     7 FRAME    three/TEST  on_exit        -      -
     the plan that r3 makes from the wish: nodes equal, links equal, exclusion sets equal
 <hwut-end>

@@ -11,7 +11,7 @@
     booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
     booked  two/TEST    test-d.sh     true   lab,r2                 ok
 === r1 lacks the tool of its toolbox; r2 has it
---- 'hwut.run ci.conf': exit 0; faults and NOTEs of hosts: ["NOTE: FALLBACK: 4 case(s) without a result on 'r1' run again on host 'r2'.", 'a tool that is not to be had (toolbox lab does not provide tool far (not on PATH: hwut-no-such-far; HWUT_ROOT/tools.conf probe)); 4 case(s) without a result there']
+--- 'hwut.run ci.conf': exit 0; faults and NOTEs of hosts: ["NOTE: FALLBACK: 4 case(s) without a result on 'r1' run again on host 'r2'.", "an interpreter or program not to be called ('hwut-no-such-far' cannot be called here); 4 case(s) without a result there"]
     booked  four/TEST   test-g.sh     true   local,local            ok
     booked  one/TEST    test-a.sh  x  true   lab,r2                 ok
     booked  one/TEST    test-a.sh  y  true   lab,r2                 ok

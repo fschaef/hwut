@@ -117,6 +117,8 @@ def _verdict_in(work, place, key):
     if place == "header" and key == "title": header = '@hwut {\n    title: "T"\n}'
     os.makedirs(os.path.join(work, "HWUT_ROOT"), exist_ok=True)
     fixture_root.write(os.path.join(work, "HWUT_ROOT/setup.conf"), root)
+    with open(os.path.join(work, "HWUT_ROOT/toolbox.conf"), "w") as fh:
+        fh.write('toolbox { iverilog { doc: "x", probe: "sh" } }\n')
     if directory is not None:
         open(os.path.join(work, "t", "TEST", "hwut.conf"), "w").write(directory)
     for name in ("test-x.sh", "test-y.sh"):

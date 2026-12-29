@@ -9,9 +9,9 @@ $ ci.conf --shares=shares   [exit 4]
 $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 4]
     REPORT: host 'r3', 0 case(s) => reports/r3.report
     NOTE: a tool did not answer: its cases are in the report as skipped
---- reports/r3.report: 8 line(s)
+--- reports/r3.report: 9 line(s)
     first: {"compare": "<compare>", "host": "r3", "kind": "report.head", "record": 3, "revision": "fixture", "toolboxes": ["rig"], "version": "<version>"}
-    run.event: dir-begun x1, dir-done x1, platform-failed x1, run-ended x1, tree-begun x1, tree-done x1
+    run.event: dir-begun x1, dir-done x1, platform-failed x1, run-begun x1, run-ended x1, tree-begun x1, tree-done x1
     last:  {"exit": 4, "kind": "plan.done"}
     records that the run that books can read: 0 of 0
 <hwut-end>

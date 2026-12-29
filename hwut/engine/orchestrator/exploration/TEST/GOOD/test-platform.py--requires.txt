@@ -4,10 +4,8 @@ bare/HWUT_ROOT/setup.conf: hwut {
 inner/HWUT_ROOT/setup.conf: hwut { tools: ["gcc"] }
 sub/TEST/hwut.conf: hwut { tools: ["ghdl", "gcc"] }
 sub/hwut.conf:   hwut { tools: ["ghdl"] }
-    TEST         toolbox_tuple=None
-                 requires_tuple=('iverilog',)
+    TEST         requires_tuple=('iverilog',)
                  runs
-    sub/TEST     toolbox_tuple=None
-                 requires_tuple=('iverilog', 'ghdl', 'gcc')
+    sub/TEST     requires_tuple=('iverilog', 'ghdl', 'gcc')
                  runs
 <hwut-end>

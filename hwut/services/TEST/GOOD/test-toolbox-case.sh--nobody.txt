@@ -1,20 +1,32 @@
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh needs the tool 'lonely'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    ERROR test-x.sh:2:10: TYPE: 'tools': no 'nosuch' in the outer toolbox => one of: here, absent, box, bay
+    END   test-y.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail, 1 untested
+    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
 $ hwut.run --plain --deterministic --jobs=1 --toolbox box
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh needs the tool 'lonely'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    NOTE  --toolbox box: no test below needs it
+    ERROR test-x.sh:2:10: TYPE: 'tools': no 'nosuch' in the outer toolbox => one of: here, absent, box, bay
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
+    RESULTS: 0 ok, 0 fail, 1 untested
+    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
 $ hwut.run --plain --deterministic --jobs=1 --exclude-toolbox box
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh needs the tool 'lonely'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    NOTE  --exclude-toolbox box: no test below needs it -- nothing is taken out
+    ERROR test-x.sh:2:10: TYPE: 'tools': no 'nosuch' in the outer toolbox => one of: here, absent, box, bay
+    END   test-y.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail, 1 untested
+    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
 $ hwut.play test-x.sh
-    EXIT: 2
-    REFUSED: test-x.sh -- needs the tool 'lonely'; no toolbox promises it
-           => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    EXIT: 1
+    nothing played: a directory that cannot be fully read cannot say what it offers
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 2
-    REFUSED: CONFIGURATION: test-x.sh needs the tool 'nosuch'; HWUT_ROOT/tools.conf does not define it
+    REFUSED: ./ needs the tool 'shell': no 'shell' in the outer toolbox; 'box.shell' or 'bay.shell' is one
 $ hwut.play test-x.sh
     EXIT: 2
-    REFUSED: test-x.sh -- needs the tool 'nosuch'; HWUT_ROOT/tools.conf does not define it
+    REFUSED: ./ needs the tool 'shell': no 'shell' in the outer toolbox; 'box.shell' or 'bay.shell' is one
 <hwut-end>

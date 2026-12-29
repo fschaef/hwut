@@ -22,6 +22,7 @@ from hwut.auxiliary.requirement_spelling import refusal_text, successor_of
 import re
 
 from .fault         import Fault, E_FaultKind
+from .toolbox_tree import HERE
 from .              import variables
 from ....auxiliary.hwucon_facade import (CText,
                                          call_line, call_text,
@@ -769,21 +770,13 @@ def _requires_gone(entry, file, fault_list):
                             _REQUIRES_GONE_TEXT))
 
 
-def _toolboxes(entry, file, fault_list):
-    """
-    RETURN: tuple of (str, tuple of str), the name of each toolbox of
-                    'toolboxes { }' that reads, and the tools it names, in
-                    their order. What does not read is a fault.
-    """
-    if not isinstance(entry.node, ObjectNode):
-        fault_list.append(Fault(
-            E_FaultKind.TYPE, file, _position_of(entry.node, entry),
-            "'toolboxes' is an object: toolboxes { <name>: [ \"<tool>\" ] }"))
-        return ()
-    found = [(inner.key, _tool_names(inner, file, fault_list))
-             for inner in entry.node.entry_list]
-    return tuple((name, tool_tuple) for name, tool_tuple in found
-                 if tool_tuple is not None)
+def _toolboxes_gone(entry, file, fault_list):
+    """RETURN: None. The section of before, a fault that names what says it
+    now."""
+    fault_list.append(Fault(
+        E_FaultKind.VOCABULARY, file, entry.key_position,
+        "'toolboxes' is gone: 'HWUT_ROOT/toolbox.conf' says what there is, "
+        "and where => remove it here"))
 
 
 _HANDLER_KEY_TUPLE = ("tools", "execute")
@@ -1488,8 +1481,9 @@ def _platform_gone(entry, file, fault_list):
     if not item_list:
         fault_list.append(Fault(
             E_FaultKind.VOCABULARY, file, entry.key_position,
-            "'platform' is gone => 'toolboxes { <name>: [ \"<tool>\" ] }'; "
-            "another host: a hosts file, 'hwut.run <file>'"))
+            "'platform' is gone => a tool, or a namespace, of "
+            "'HWUT_ROOT/toolbox.conf'; another host: a hosts file, "
+            "'hwut.run <file>'"))
 
 
 def _platform_successor(item):
@@ -1502,9 +1496,8 @@ def _platform_successor(item):
     name, kind = value_db.get("name") or "<name>", value_db.get("kind")
     if kind == "board":
         return "platform '%s': a board is a tool now => define '%s' in " \
-               "'HWUT_ROOT/tools.conf' with 'probe: \"$( %s )\"' and " \
-               "'jobs: 1', name it in 'toolboxes { }', and in 'tools:' of " \
-               "the tests that use it" \
+               "'HWUT_ROOT/toolbox.conf' with 'probe: \"$( %s )\"' and " \
+               "'jobs: 1', and name it in 'tools:' of the tests that use it" \
                % (name, name, value_db.get("check") or "<is it there?>")
     if kind == "ssh":
         user, at, machine = str(value_db.get("host")
@@ -1517,16 +1510,19 @@ def _platform_successor(item):
     if value_db.get("role") == "host":
         return "platform '%s': a container is no host now => a host of the " \
                "hosts file starts one with its 'setup' or 'launch'; one that " \
-               "holds tools is a tool of 'HWUT_ROOT/tools.conf'" % name
+               "holds tools is a namespace of 'HWUT_ROOT/toolbox.conf'" % name
     tool_list = [getattr(node, "value", None) for inner in
                  getattr(item, "entry_list", ()) if inner.key == "tools"
                  for node in getattr(inner.node, "item_list", ())]
-    return "platform '%s' is a toolbox now => toolboxes { %s: [ %s ] }%s" \
-           % (name, name, '"<the container>"' if kind == "container"
-                          else ", ".join('"%s"' % tool for tool in tool_list)
-                               or '"<tool>"',
-              "; the container is a tool that holds others, defined in "
-              "HWUT_ROOT/tools.conf" if kind == "container" else "")
+    toolbox = "toolbox { %s }" % ", ".join(
+                  "%s { probe: ..., call: ... }" % tool
+                  for tool in tool_list or ["<tool>"])
+    if name == HERE:
+        return "platform 'local': the tools of this machine stand in the " \
+               "outer toolbox of 'HWUT_ROOT/toolbox.conf' now => %s" % toolbox
+    return "platform '%s' is a namespace of 'HWUT_ROOT/toolbox.conf' now => " \
+           "%s { %s%s }" % (name, name, "launch: ..., " if kind == "container"
+                                        else "", toolbox)
 
 
 def _extensions(entry, language, claimed_db, file, fault_list):
@@ -1765,7 +1761,7 @@ def call_fault(key, text, scheme):
         return "'%s': %s" % (key, " ".join(part.strip() for part
                                            in str(refusal).splitlines()))
     if line is not None and tool_path_of(line) is not None \
-       and "call.<tool>" not in variables.NAME_DB.get(
+       and variables.TOOL_CALL not in variables.NAME_DB.get(
                "target" if key.startswith("target.") or key == "--default"
                else key, ()):
         return "'%s' takes no tool call: this machine runs it => write " \
@@ -1956,11 +1952,11 @@ def _position_of(node, entry):
 
 
 #  WHAT A 'hwut.conf' OR THE ROOT SAYS ABOUT TOOLS: key -> (field of the
-#  DirectorySpec, its reader). 'toolboxes' (intend/63 H-24, H-32) is the
-#  root's alone -- 'plan/bubble.py' refuses it below it; 'tools' holds for the subtree (o-54, o-57).
+#  DirectorySpec, its reader). 'tools' holds for the subtree (o-54, o-57); the
+#  others are words of before: refused, with what stands for them now.
 _TOOL_READER_DB = {
-    "platform":  ("toolbox_tuple",  _platform_gone),
-    "toolboxes": ("toolbox_tuple",  _toolboxes),
+    "platform":  (None,             _platform_gone),
+    "toolboxes": (None,             _toolboxes_gone),
     "tools":     ("requires_tuple", _tool_names),
     "requires":  ("requires_tuple", _requires_gone),
 }

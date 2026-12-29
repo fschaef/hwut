@@ -60,12 +60,12 @@
 #         is named: refused, a configuration error, by its place.
 # renovate 'hwut.renovate --apply' writes 'toolbox' for the old word
 #         'platform' in a header's caps; the run then reads it.
-# elsewhere (intend/85 S-12) the header needs 'farcc', which only toolbox
-#         'far' holds, and states a limit without a name: 'hwut.renovate
+# elsewhere (intend/85 S-12) the header starts its test in the place
+#         'far', and states a limit without a name: 'hwut.renovate
 #         --apply' leaves it as it stands. MEASURED before (main cbf53f21):
 #         moved under 'toolbox { far { } }'.
-# served  (ruled 2026-12-24, D-114 (a)) the header needs 'farcc', which only
-#         toolbox 'far' holds, and carries a block for 'local' and one for
+# served  (ruled 2026-12-24, D-114 (a)) the header starts its test in
+#         the place 'far', and carries a block for 'local' and one for
 #         'far': what serves the case decides, the other does not apply and
 #         is not refused. 'far' 10 s, 'local' 1 s: ok; the other way round:
 #         killed; for 'local' alone: the root's general 1 s, killed.
@@ -149,21 +149,24 @@ CASE_DB = {
     "general": "caps { timeout_sec: 5 }",
     "unknown": None,
     "renovate": "caps { platform { local { timeout_sec: 5 } } }",
-    "elsewhere": 'tools: ["farcc"]\n#   caps { timeout_sec: 5 }',
+    "elsewhere": 'execute: "%( far.execute ./%.sh )"\n#   caps { timeout_sec: 5 }',
 }
-SERVED_ROOT_CONF = ('hwut {\n    toolboxes { local: []\n'
-                    '                far:   ["farcc"] }\n'
+#  A PLACE BESIDE THIS MACHINE.
+TOOLBOX = """toolbox { far { doc: "The far cross compiler."
+                toolbox { execute { probe: "sh", call: "env" } } } }
+"""
+SERVED_ROOT_CONF = ('hwut {\n'
                     '    app_defaults { caps { timeout_sec: 1 } }\n}\n')
 
 
 def served(caps, conf_caps=None):
-    """RETURN: str, the root of a new tree whose test needs 'farcc' and
+    """RETURN: str, the root of a new tree whose test runs in 'far' and
     states 'caps' in its header, 'conf_caps' in its directory's
     'hwut.conf'."""
-    root = tree('tools: ["farcc"]%s' % (caps and "\n#   caps { toolbox { %s } }"
+    root = tree('execute: "%%( far.execute ./%%.sh )"%s' % (caps and "\n#   caps { toolbox { %s } }"
                                         % caps), SERVED_ROOT_CONF)
-    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
-        fh.write('farcc { doc: "The far cross compiler.", probe: "sh" }\n')
+    with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
+        fh.write(TOOLBOX)
     if conf_caps is not None:
         with open(os.path.join(root, "TEST", "hwut.conf"), "w") as fh:
             fh.write("hwut { app_defaults { caps { toolbox { %s } } } }\n"
@@ -183,8 +186,7 @@ def test_served(name, option_tuple, block_iterable):
         finally:
             remove_tree(root, ignore_errors=True)
 
-ELSEWHERE_ROOT_CONF = ('hwut {\n    toolboxes { local: []\n'
-                       '                far:   ["farcc"] }\n}\n')
+ELSEWHERE_ROOT_CONF = "hwut { }\n"
 GENERAL_ROOT_CONF = "hwut {\n    app_defaults { caps { timeout_sec: 1 } }\n}\n"
 UNKNOWN_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec: 10\n"
                      "        toolbox { nowhere { timeout_sec: 1 } } } }\n}\n")
@@ -198,8 +200,8 @@ ROOT = tree(CASE_DB.get(CHOICE),
              "general": GENERAL_ROOT_CONF,
              "elsewhere": ELSEWHERE_ROOT_CONF}.get(CHOICE, ROOT_CONF))
 if CHOICE == "elsewhere":
-    with open(os.path.join(ROOT, "HWUT_ROOT", "tools.conf"), "w") as fh:
-        fh.write('farcc { doc: "The far cross compiler.", probe: "sh" }\n')
+    with open(os.path.join(ROOT, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
+        fh.write(TOOLBOX)
 try:
     if CHOICE == "served":
         test_served("run", ("--plain", "--jobs=1", "--deterministic"), (

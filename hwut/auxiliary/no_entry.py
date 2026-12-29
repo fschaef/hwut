@@ -173,8 +173,8 @@ def old_place_refusal_list(root):
     for old in TOOLS_PAST_NAME_TUPLE:
         if not os.path.isfile(os.path.join(root, old)): continue
         result.append("'%s' is '%s' now => write there, one entry per tool: "
-                      "'<tool> { doc: \"...\", probe: \"<program>\" }', and "
-                      "remove it" % (old, TOOLS_FILE_NAME))
+                      "'toolbox { <tool> { doc: \"...\", probe: \"<program>\" } }', "
+                      "and remove it" % (old, TOOLBOX_FILE_NAME))
     return result
 
 

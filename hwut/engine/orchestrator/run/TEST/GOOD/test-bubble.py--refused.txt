@@ -1,9 +1,9 @@
 $ (no toolbox named)
-    REFUSED: none/hwut.conf: 'toolboxes' stands in the root alone (<root>/HWUT_ROOT/setup.conf); here say 'tools: [ <tool> ... ]' (intend/26 o-53)
-    EXPLORED: nothing
+    REFUSED: CONFIGURATION: none/hwut.conf:2:5: VOCABULARY: 'toolboxes' is gone: 'HWUT_ROOT/toolbox.conf' says what there is, and where => remove it here
+         => a configuration that does not read governs nothing: set it right ('hwut.config.show' reads it back), then call again
+    EXPLORED: ['TEST', 'both/TEST', 'linux/TEST', 'linux/inner/TEST', 'none/TEST']
 $ (no toolbox named)
-    REFUSED: toolbox 'linux' names 'cage'; HWUT_ROOT/tools.conf does not define it
-         linux/ needs the tool 'ghdl'; HWUT_ROOT/tools.conf does not define it
+    REFUSED: linux/ needs the tool 'linux.ghdl': no 'linux' in the outer toolbox => one of: iverilog
     EXPLORED: nothing
 SUCCESS: refused at the call, every such conf named.
 <hwut-end>

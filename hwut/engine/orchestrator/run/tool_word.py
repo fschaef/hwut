@@ -1,13 +1,13 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: WHAT '%{call.<tool>}' AND '%{probe.<tool>}' STAND FOR IN ONE CASE.
+PURPOSE: WHAT A TOOL CALL STANDS FOR IN ONE CASE, '%( dev.gcc ... )'.
 
-    tools.conf  --->  CToolWords(directory)  --->  'test_configuration_of'
+    toolbox.conf  --->  CToolWords(directory)  --->  'test_configuration_of'
                       .of_application(test)        'directory_script.run'
                       .of_handler(role)
 
-One per directory, for 'hwut.run' and 'hwut.play' alike. 'tools.conf' is read
+One per directory, for 'hwut.run' and 'hwut.play' alike. 'toolbox.conf' is read
 once, and only where somebody asks.
 ______________________________________________________________________________
 """
@@ -47,9 +47,9 @@ class CToolWords:
 
     def of(self, source_tuple=None, directory=None):
         """
-        RETURN: (dict, dict), as 'tools_conf.call_word_db': the words of the
-                calls and of the probes of the tools of 'source_tuple', each
-                (tool, source); None: every tool, from the host itself.
+        RETURN: dict, as 'tools_conf.call_word_db': the words of the calls of
+                the tools of 'source_tuple', each (tool, source); None: every
+                tool, from the host itself.
                 'directory' is where the call is made; None: in the test
                 directory.
         """
@@ -83,7 +83,7 @@ class CToolWords:
         directory stand for; why it cannot run, None where it can."""
         place = None if self._handler_place_of is None \
                 else self._handler_place_of(role)
-        call_db, probe_db = self.of(None if place is None
+        call_db = self.of(None if place is None
                                     else place.source_tuple)
-        return (CValues(call_db=call_db, probe_db=probe_db),
+        return (CValues(call_db=call_db),
                 None if place is None else place.text)

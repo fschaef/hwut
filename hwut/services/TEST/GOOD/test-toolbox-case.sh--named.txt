@@ -53,6 +53,15 @@ $ hwut.run --plain --deterministic --jobs=1
     said: DEV down
     said: DEV test-y.say one
     said: DEV up
+--- an interpreter that names its arguments has file and choice there
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    END   :           one .............................................. [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail
+    said: DEV -k test-y.say -Done -again=test-y.say
+    said: DEV down
+    said: DEV up
 --- 'app_defaults', a handler, and a target
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 0

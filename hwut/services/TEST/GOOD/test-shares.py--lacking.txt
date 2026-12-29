@@ -1,8 +1,9 @@
-$ ci.conf --shares=shares   [exit 0]
+$ ci.conf --shares=shares   [exit 4]
     SHARES: 8 case(s) for 2 host(s) => shares
         r1           4 case(s), lab  => shares/r1.plan.json
         r2           4 case(s), lab  => shares/r2.plan.json
-the share of r1: toolbox_host {"lab": "r1", "local": "local", "rig": "r3"}; local_absent ["far"]; 4 case(s)
+    NOTE: 1 case(s) without a place => shares/none.txt
+the share of r1: toolbox_host {"lab": "r1", "local": "local", "rig": "r3"}; local_absent ["lost"]; 4 case(s)
 $ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
 --- reports/r1.report: 18 line(s)

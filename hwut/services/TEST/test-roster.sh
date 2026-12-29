@@ -45,7 +45,7 @@
 #              'hwut-root.labels' -- refused by name; 'hwut.renovate --apply'
 #              moves them into 'HWUT_ROOT/' and begins the roster.
 #              'HWUT_ROOT/tools.rst' -- the tools in prose (intend/63,
-#              S-1c) -- refused, 'tools.conf' named: nothing moves it.
+#              S-1c) -- refused, 'toolbox.conf' named: nothing moves it.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)

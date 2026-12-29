@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:    "'%{call.<tool>}': one name for a tool, wherever it is"
+#     title:    "A tool call, '%( <tool> ... )': one name for a tool"
 #     choices {
 #         runs     { requirements: ["engine.orchestrator.exploration.variables"] }
 #         unknown  { requirements: ["engine.orchestrator.exploration.variables"] }
@@ -16,30 +16,31 @@ ______________________________________________________________________________
 
 PURPOSE: The variables of hwut and 'tools:' of a language, a choice and a
          handler, from the file to the started call (spec/63 sections 2, 5,
-         6; S-1b). 'tools.conf' says that 'speak' is started by
+         6; S-1b). 'toolbox.conf' says that 'speak' is started by
          'sh tool/speak.sh'; no page names the script.
 
-    tools.conf                 speak { call: "sh %{root}/tool/speak.sh" }
+    toolbox.conf               speak { call: "sh %{root}/tool/speak.sh" }
         |
-        +-- language 'talk'    interpreter: "$( %{call.speak} read )"
-        +-- choice             execute: "$( %{call.speak} %{choice} )"
-        +-- handler            on_entry { tools, execute }
+        +-- language 'talk'    interpreter: "%( speak read )"
+        +-- choice             execute: "%( speak %{choice} )"
+        +-- handler            on_entry
 
 CHOICES:
 
 runs      a test by its language's interpreter, two choices that call the
           tool themselves -- one with a blank in its name, which stays one
-          word --, the probe asked by name; on_entry has run before them.
+          word --, one that calls another tool; on_entry has run before them.
 unknown   an unknown name, in 'execute', 'interpreter' and a handler, and one
           that no '}' closes: refused where it stands [D-4]; '%%{' in a
           handler says '%{'.
-unstated  '%{choice}' without choices; the call of a tool that the case does
-          not state, that nobody defines, that has no call; the probe of a
-          tool whose probe names programs [D-5].
+unstated  '%{choice}' without choices; the call of a tool that nobody defines,
+          that has no call, in a test, a handler and an interpreter; the
+          words of before, '%{call.<tool>}' and '%{probe.<tool>}' [D-5;
+          intend/85 law 27]. A call alone states the need: that reads.
 equal     one 'execute' with '%{choice}' for two choices: two calls; without
           it: one call, refused (intend/66).
 stated    what a case needs: of its language, its directory, itself, its
-          choice; a choice whose tool no toolbox holds is refused, its
+          choice; a choice whose tool is not there is not played, its
           sibling runs.
 ______________________________________________________________________________
 """
@@ -59,18 +60,18 @@ from hwut.engine.orchestrator.plan.bubble import (                # noqa E402
     case_required_tuple)
 from hwut.support.test_writing.python import fixture_root         # noqa: E402
 
-_TOOLS = """
+_TOOLS = """toolbox {
 sh    { probe: "sh", call: "sh", doc: "The shell of POSIX." }
 speak { probe: "$( sh %{root}/tool/speak.sh ask )"
         call:  "sh %{root}/tool/speak.sh"
         doc:   "Says what it is called with." }
 mute  { probe: "sh", doc: "It offers no call." }
+de10  { probe: "hwut-no-such-program", doc: "It is not there." }
+}
 """
 _SETUP = """hwut {
-    toolboxes { local: ["sh", "speak", "mute"] }
     language-setup {
-        talk { extensions: [".talk"], tools: ["speak"]
-               interpreter: "$( %{call.speak} read )" }
+        talk { extensions: [".talk"], interpreter: "%( speak read )" }
     }
 }
 """
@@ -88,7 +89,7 @@ def tree(test, conf="hwut {\n}\n", setup=_SETUP):
     for name in ("HWUT_ROOT", "TEST", "tool"):
         os.makedirs(os.path.join(root, name))
     fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"), setup)
-    for name, text in (("HWUT_ROOT/tools.conf", _TOOLS),
+    for name, text in (("HWUT_ROOT/toolbox.conf", _TOOLS),
                        ("tool/speak.sh",        _SPEAK),
                        ("TEST/hwut.conf",       conf),
                        ("TEST/test-a.talk",     "# @hwut { %s }\n" % test)):
@@ -134,15 +135,13 @@ def runs():
     root = tree("""title: "A"
 # choices {
 #     plain   { }
-#     "b c"   { execute: "$( %{call.speak} %{choice} 100%% )" }
-#     asked   { execute: "$( %{probe.speak} )" }
-#     both    { tools: ["sh"], execute: "$( %{call.sh} ../tool/speak.sh by sh )" }
+#     "b c"   { execute: "%( speak %{choice} 100%% )" }
+#     both    { execute: "%( sh ../tool/speak.sh by sh )" }
 # }""", """hwut {
-    on_entry { tools: ["sh"]
-               execute: "$( %{call.sh} -c 'echo by on_entry > made.txt' )" }
+    on_entry: "%( sh -c 'echo by on_entry > made.txt' )"
 }
 """)
-    for choice in ("plain", "b c", "asked", "both"):
+    for choice in ("plain", "b c", "both"):
         face(root, "play", "test-a.talk", choice)
     remove_tree(root)
 
@@ -153,7 +152,7 @@ def unknown():
          'title: "A", choices { x { execute: "$( speak %{chioce} )" } }')
     said("'execute', a tool of a kind there is not",
          'title: "A", execute: "$( %{cal.speak} )"')
-    said("'execute', a word of 'tools.conf'",
+    said("'execute', a word of 'toolbox.conf'",
          'title: "A", execute: "$( speak %{root} )"')
     said("not closed", 'title: "A", execute: "$( speak %{choice )"')
     said("a handler", 'title: "A"',
@@ -165,24 +164,23 @@ def unknown():
     said("a handler that calls nothing", 'title: "A"',
          'hwut { on_exit { tools: ["sh"] } }\n')
     said("'interpreter'", 'title: "A"',
-         setup=_SETUP.replace("%{call.speak}", "%{speak}"))
+         setup=_SETUP.replace("%( speak", "$( %{speak}"))
 
 
 def unstated():
     """RETURN: None. See the head of this file."""
     said("no choices", 'title: "A", execute: "$( speak %{choice} )"')
-    said("not stated", 'title: "A", execute: "$( %{call.sh} )"')
-    said("nobody defines it",
-         'title: "A", tools: ["nobody"], execute: "$( %{call.nobody} )"')
-    said("it has no call",
-         'title: "A", tools: ["mute"], execute: "$( %{call.mute} )"')
-    said("its probe names programs",
-         'title: "A", tools: ["sh"], execute: "$( %{probe.sh} )"')
-    said("a handler", 'title: "A"', 'hwut { on_exit: "$( %{call.sh} )" }\n')
-    said("a handler, its directory states it", 'title: "A"',
+    said("the call alone", 'title: "A", execute: "%( sh x )"')
+    said("nobody defines it", 'title: "A", execute: "%( nobody x )"')
+    said("nobody defines what is stated", 'title: "A", tools: ["nobody"]')
+    said("it has no call", 'title: "A", execute: "%( mute x )"')
+    said("the word of before", 'title: "A", execute: "$( %{call.sh} x )"')
+    said("the probe of before", 'title: "A", execute: "$( %{probe.sh} )"')
+    said("a handler", 'title: "A"', 'hwut { on_exit: "%( nobody )" }\n')
+    said("a handler, the word of before", 'title: "A"',
          'hwut { tools: ["sh"], on_exit: "$( %{call.sh} )" }\n')
     said("'interpreter'", 'title: "A"',
-         setup=_SETUP.replace('tools: ["speak"]\n', "\n"))
+         setup=_SETUP.replace("%( speak", "%( nobody"))
 
 
 def equal():

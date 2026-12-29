@@ -1,19 +1,16 @@
-## gcc; the cases take theirs from the rig
-    runs:    toolbox linux
-    tools:   gcc from rig
+## rig.gcc
+    runs:    toolbox rig
+    tools:   rig.gcc from rig
     launch:  rig
-## gcc; the cases take theirs from this host
-    runs:    toolbox local
-    tools:   gcc from local
-## gcc; there is no case with a tool
+## gcc, of this host
     runs:    toolbox local
     tools:   gcc from local
 ## no tool
     runs:    toolbox local
     tools:   none
-## a tool promised by nobody
+## a tool defined by nobody
     runs:    nowhere
-    tools:   swipl from nobody
-    reason:  NOT_PROMISED
-    needs the tool 'swipl'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    tools:   nosuch from nobody
+    reason:  NOT_DEFINED
+    needs the tool 'nosuch'; HWUT_ROOT/toolbox.conf does not define it
 <hwut-end>

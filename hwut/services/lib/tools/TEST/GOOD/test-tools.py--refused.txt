@@ -1,13 +1,12 @@
 $ hwut.tools.list sax   [exit 2]
-    REFUSED: HWUT_ROOT/tools.conf does not define the tool 'sax' -- did you mean 'saw'?
+    REFUSED: HWUT_ROOT/toolbox.conf: no 'sax' in the outer toolbox => one of: awk, cave, idle
   up.txt: none
 $ hwut.tools.dependencies --run   [exit 2]
     REFUSED: unknown option '--run' -- did you mean '--runs'?
     usage: hwut.tools.dependencies [<tool>...] [--runs] [--help]
   up.txt: none
 $ hwut.tools.probe    [exit 1]
-    ERROR HWUT_ROOT/tools.conf:16:1: VOCABULARY: tool 'bare' states no 'probe': how does one see that it is there?
-    ERROR HWUT_ROOT/tools.conf:16:1: VOCABULARY: tool 'bare' states no 'doc': what is it?
+    ERROR HWUT_ROOT/toolbox.conf:17:1: VOCABULARY: 'bare' stands beside 'toolbox': the file holds that one word => write it inside
   up.txt: none
 $ hwut.tools.list    [exit 2]
     REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '<root>' -- the tree has no boundary (the climb ends at the transient ground 'TMP/', E-24)

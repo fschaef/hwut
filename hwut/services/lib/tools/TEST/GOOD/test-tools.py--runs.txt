@@ -1,14 +1,14 @@
 $ hwut.tools.dependencies --runs   [exit 0]
-    a/TEST/test-one.sh: saw (directory)
-    a/TEST/test-two.sh x: saw (directory)
-    a/TEST/test-two.sh y: saw (directory), rasp (choice)
-    b/TEST/test-b.talk: awk (language)
-    b/TEST/test-i.sh: idle (test)
+    a/TEST/test-one.sh: cave.saw (directory)
+    a/TEST/test-two.sh x: cave.saw (directory)
+    a/TEST/test-two.sh y: cave.saw (directory), cave.rasp (choice)
+    b/TEST/test-b.talk: awk (call)
+    b/TEST/test-i.sh: idle (test), cave.saw (test)
     NOBODY NEEDS: none
     NO PLACE: 1 run(s)
-        b/TEST/test-i.sh: no toolbox promises 'idle'
+        b/TEST/test-i.sh: no toolbox promises 'idle', 'cave.saw' together
   up.txt: none
-$ hwut.tools.dependencies --runs rasp   [exit 0]
-    a/TEST/test-two.sh y: saw (directory), rasp (choice)
+$ hwut.tools.dependencies --runs cave.rasp   [exit 0]
+    a/TEST/test-two.sh y: cave.saw (directory), cave.rasp (choice)
   up.txt: none
 <hwut-end>

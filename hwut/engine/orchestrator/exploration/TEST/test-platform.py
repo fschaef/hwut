@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "The conf key 'toolboxes', read or refused by name; 'platform' is gone"
+#     title:      "The conf key 'tools', read or refused by name; 'toolboxes' and 'platform' are gone"
 #     choices {
 #         reads           { requirements: ["engine.orchestrator.exploration.platform_list_read"] }
 #         bubble          { requirements: ["engine.orchestrator.exploration.platform_bubble_decides_alone"] }
@@ -16,19 +16,18 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: 'toolboxes { }' of a project's 'HWUT_ROOT/setup.conf' (spec/63
-         section 5): what a tree walk reads, and every fault of it by name;
-         and the words of before, each refused by what stands for it now.
+PURPOSE: 'tools' of a project's 'HWUT_ROOT/setup.conf' and of the 'hwut.conf'
+         below it: what a tree walk reads, and every fault of it by name; and
+         the words of before, each refused by what stands for it now.
 
 CHOICES: reads, bubble, root-only, requires, gone, tools-faults;
 
-reads           two toolboxes: the tuple of (name, tools) in its order; it
-                reaches the test directory.
+reads           two tools: they reach the test directory, in their order.
 bubble          an inner 'HWUT_ROOT/setup.conf' is a project of its own: not
                 walked from above (intend/45 R-3, 2026-11-15) -- only the
                 root's test directory is reached.
-root-only       'toolboxes' in a tree level's 'hwut.conf' and in a test
-                directory's own: refused, the root's alone.
+root-only       'toolboxes', gone since intend/85: refused in the root, in a
+                tree level's 'hwut.conf' and in a test directory's own.
 requires        'tools' in the root, added to by a tree level's 'hwut.conf'
                 and a test directory's own (o-57); an inner root is another
                 project, not walked (intend/45 R-3).
@@ -36,7 +35,8 @@ gone            the words of before (spec/63 sections 7, 13, 14): 'platform'
                 with 'local', a container, a board, a container as a host, an
                 ssh host, a list of nothing, a text; 'requires'; 'platform'
                 in 'caps'.
-tools-faults    'tools' and 'toolboxes' that do not read: refused by name.
+tools-faults    'tools' that do not read, and 'toolboxes' that is no object:
+                refused by name.
 ______________________________________________________________________________
 """
 import sys
@@ -52,7 +52,7 @@ def walked(root_text, file_db=None):
     """
     RETURN: None. A tree whose 'HWUT_ROOT/setup.conf' says 'root_text' inside
             'hwut { }', one test directory 'TEST' (and 'file_db' beside
-            it), walked: per test directory its 'toolbox_tuple', then
+            it), walked: per test directory the tools that it needs, then
             whether its cases run (no conf fault at it or above), its own
             faults; then every fault of the walk.
     """
@@ -72,10 +72,8 @@ def walked(root_text, file_db=None):
         tree = explore_tree(root, boundary_f=False)
         for directory, result in tree:
             spec = result.app_set.directory_spec
-            print("    %-12s toolbox_tuple=%r"
-                  % (directory, spec.toolbox_tuple))
-            if spec.requires_tuple is not None:
-                print("    %-12s requires_tuple=%r" % ("", spec.requires_tuple))
+            print("    %-12s requires_tuple=%r"
+                  % (directory, spec.requires_tuple))
             print("    %-12s %s" % ("", "runs" if not result.conf_fault_tuple
                                      else "runs not: %i conf fault(s)"
                                           % len(result.conf_fault_tuple)))
@@ -89,19 +87,19 @@ def walked(root_text, file_db=None):
 
 def test_reads():
     """RETURN: None. What reads, and where it reaches."""
-    walked('toolboxes { local: ["iverilog", "make"], box: ["hwut-dev"] }')
+    walked('tools: ["iverilog", "dev.make"]')
 
 
 def test_bubble():
     """RETURN: None. An inner root: a project of its own, not walked."""
-    walked('toolboxes { box: ["hwut-dev"] }',
+    walked('tools: ["dev.make"]',
            {"inner/HWUT_ROOT/setup.conf":     "hwut {\n}\n",
             "inner/TEST/test-b.py":     '# @hwut { title: "B" }\n'})
 
 
 def test_root_only():
-    """RETURN: None. The key below the root: refused, both places."""
-    walked("", {"sub/hwut.conf":
+    """RETURN: None. The key of before: refused, all three places."""
+    walked('toolboxes { box: ["gcc"] }', {"sub/hwut.conf":
                     'hwut { toolboxes { box: ["gcc"] } }\n',
                 "sub/TEST/test-b.py":
                     '# @hwut { title: "B" }\n',
@@ -122,10 +120,9 @@ def test_requires():
 
 
 def test_tools_faults():
-    """RETURN: None. 'tools' and 'toolboxes' that do not read."""
+    """RETURN: None. 'tools' that do not read."""
     walked('tools: ["", "gcc"]')
     walked('toolboxes: [ "local" ]')
-    walked('toolboxes { local: "gcc", linux: [""], box: ["gcc"] }')
 
 
 def test_gone():
@@ -155,5 +152,5 @@ if __name__ == "__main__":
                  "gone":      test_gone,
                  "tools-faults": test_tools_faults}
     HwutRunner(sys.argv,
-               "The conf key 'toolboxes', read or refused by name; 'platform' is gone;",
+               "The conf key 'tools', read or refused by name; 'toolboxes' and 'platform' are gone;",
                choice_db).run()

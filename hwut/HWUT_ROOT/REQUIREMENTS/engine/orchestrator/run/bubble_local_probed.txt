@@ -1,2 +1,2 @@
-A tool a toolbox promises whose probe in 'HWUT_ROOT/tools.conf' does not answer stays promised; where no other toolbox has it, the cases needing it are skipped, never booked (run O-55), 'toolbox <t> does not provide tool <x>', what the probe misses named.
+A tool a toolbox promises whose probe in 'HWUT_ROOT/toolbox.conf' does not answer stays promised, and is not taken from another place; the cases needing it are skipped, never booked (run O-55), 'toolbox <t> does not provide tool <x>', what the probe misses named.
 engine/orchestrator/plan 'bubble.py'; services RATIONALE E-226, E-228.

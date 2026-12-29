@@ -43,8 +43,8 @@ program of its first call is found ('env.path', PATH; a name with a
 separator from the directory). A later call's program is found when
 its turn comes: an earlier one may make it.
 
-A TOOL OF 'HWUT_ROOT/tools.conf' is named '%{call.<tool>}', as in an
-'execute': "$( %{call.execute} ./fixture.exe )" starts the program inside the
+A TOOL OF 'HWUT_ROOT/toolbox.conf' is called '%( <tool> ... )', as in an
+'execute': "%( dev.execute ./fixture.exe )" starts the program inside the
 container that built it. The container is launched once, and shut down at the
 end.
 

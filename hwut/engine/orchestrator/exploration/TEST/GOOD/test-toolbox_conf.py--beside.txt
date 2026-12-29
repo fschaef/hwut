@@ -5,9 +5,7 @@ runs in 'lab'
     lab.dev  lab.dev.gcc
     far      far.execute, far.gcc
 ## beside 'tools.conf'
-REFUSED: HWUT_ROOT/tools.conf:1:1: VOCABULARY: stands beside 'HWUT_ROOT/toolbox.conf' => one file says what the tools are: remove 'HWUT_ROOT/tools.conf'
-## beside 'toolboxes'
-REFUSED: HWUT_ROOT/setup.conf: 'toolboxes' is gone: 'HWUT_ROOT/toolbox.conf' says what there is, and where => remove it
+REFUSED: HWUT_ROOT/tools.conf:1:1: VOCABULARY: is gone: 'HWUT_ROOT/toolbox.conf' says what the tools are => remove 'HWUT_ROOT/tools.conf'
 ## a directory needs what is not there
 REFUSED: ./ needs the tool 'gcc': no 'gcc' in the outer toolbox; 'lab.gcc' or 'lab.old.gcc' or 'lab.dev.gcc' or 'far.gcc' is one
          ./ needs the tool 'lab': 'lab' is a namespace => one of: lab.gcc, lab.old, lab.dev

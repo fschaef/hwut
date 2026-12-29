@@ -25,7 +25,7 @@ PURPOSE: 'hwut.plan <hosts file> --shares=<directory>' (spec/63 section 15,
          MEASURED before (main 82ed9996): a share was a wishlist,
          '<host>.txt'; the host planned again from it.
 
-THE PROJECT   the toolbox 'lab' serves the tool 'far', 'rig' the tool 'deep';
+THE PROJECT   the place 'lab' has the tool 'far', 'rig' the tool 'deep';
               the hosts file puts 'lab' on r1 and r2, 'rig' on r3 and r4.
 
     one/TEST     test-a.sh x y z   far     } 'dependency' ties b to a:
@@ -77,12 +77,11 @@ not-its-own
           read r3's, found none of its own after planning, and removed the
           report it had begun.
 lacking   THE SHARE SAYS WHAT A WIRE BRINGS BESIDE THE PLAN (spec/63 D-91):
-          'local' promises the tool 'far' too, FIRST, and lacks it; so its
-          cases are cut to the hosts of 'lab'. The share of r1 says which
-          toolbox is on which host and what 'local' lacks; r1 places every
-          case of its plan as it was placed here and runs it.
+          this machine promises the tool 'lost' and lacks it. The share of r1
+          says which toolbox is on which host and what 'local' lacks; r1
+          places every case of its plan as it was placed here and runs it.
           MEASURED before (main 2d6c835a, and on GitHub, 'census-hosts' of
-          2026-12-29: 'iverilog', promised by 'local' and by 'linux'): the
+          2026-12-29: 'iverilog', promised here and in a container): the
           share said neither, the agent took 'local' to lack nothing, placed
           the case there, and REFUSED its whole share -- "the plan that was
           handed over names '...'; this tree does not hold it" --, 74 cases
@@ -216,7 +215,8 @@ def test_agent_refused():
     for node in foreign["nodes"]:
         if node["file"] == "test-b.sh": node["file"] = "test-z.sh"
     for link in foreign["links"]:
-        if link["target"][1] == "test-b.sh": link["target"][1] = "test-z.sh"
+        for end in (link["source"], link["target"]):
+            if end[1] == "test-b.sh": end[1] = "test-z.sh"
     share_written("foreign.json", plan=foreign)
     own = ("--plan", "shares/r1.plan.json", "--reports=reports")
     agent(root)
@@ -243,14 +243,8 @@ def test_not_its_own():
 
 def test_lacking():
     """RETURN: None. See the head of this file."""
-    before = spread.SETUP
-    spread.SETUP = 'hwut {\n    toolboxes { local: [ "far" ], lab: [ "far" ], ' \
-                   'rig: [ "deep" ] }\n}\n'
-    try:
-        root = project(test_tuple=tuple(test for test in TEST_TUPLE
-                                        if test[3] == "far"))
-    finally:
-        spread.SETUP = before
+    root = project(test_tuple=tuple(test for test in TEST_TUPLE
+                                    if test[3] in ("lab.far", "lost")))
     said(root, plan_main, "ci.conf", "--shares=shares")
     with open(os.path.join(root, "shares", "r1.plan.json")) as handle:
         share = json.load(handle)

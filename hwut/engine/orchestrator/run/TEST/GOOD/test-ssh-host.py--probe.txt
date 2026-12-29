@@ -1,10 +1,6 @@
 $ hwut.run hosts.conf   [exit 4]
     END   test-a.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, 1 untested, <t>
-    NOTE: toolbox 'lab' NOT PROVIDED (provide): a tool that is not to be had (toolbox lab does not provide tool far (not on PATH: hwut-far-lib; HWUT_ROOT/tools.conf probe)); 1 case(s) skipped, not booked.
-    b's record here: no row
-    b's OUT here:    False
-    b's OUT there:   False
-    sent: sent .hwut/daemon/<v>/hwut-daemon
+    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool wide (not on PATH: hwut-lib; HWUT_ROOT/toolbox.conf probe)); 1 case(s) skipped, not booked.
 SUCCESS: a host's part runs there and is booked here.
 <hwut-end>

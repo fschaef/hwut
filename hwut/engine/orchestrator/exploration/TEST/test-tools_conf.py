@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:    "'HWUT_ROOT/tools.conf': what a tool is"
+#     title:    "'HWUT_ROOT/toolbox.conf': what a tool is"
 #     choices {
 #         reads   { requirements: ["engine.orchestrator.exploration.tools_conf", "engine.orchestrator.exploration.tool_jobs"] }
 #         windows { requirements: ["engine.orchestrator.exploration.tools_conf"] }
@@ -20,14 +20,14 @@ PURPOSE: 'exploration/tools_conf.py' (spec/63 section 4, S-1a; intend/63
 CHOICES:
 
 reads     every form of a tool: a probe of one name, of a list, a library, a
-          call; a call; 'jobs'; scripts; a tool that holds tools, one of them under
-          a name that stands at the top level too. What hwut fills later
+          call; a call; 'jobs'; scripts; a place, one of its tools under a name
+          that stands at this machine too. What hwut fills later
           stands as written.
 windows   the same text read for Windows: '@OS.WINDOWS { }' adapts a tool.
 faults    everything that is refused, each with its place.
 tree      the tools of this tree: no fault; each with what its probe asks
           and its call.
-remembered  ONE 'tools.conf', READ ONCE (spec/63 D-70). A root of its own,
+remembered  ONE 'toolbox.conf', READ ONCE (spec/63 D-70). A root of its own,
           and the parses counted. Asked three times: one parse. What a
           caller does to its answer reaches nobody. The file written anew
           WITH THE SAME LENGTH, at once (no clock can tell the two apart):
@@ -47,9 +47,9 @@ import tempfile
 import config
 
 from hwut.auxiliary import command
-from hwut.engine.orchestrator.exploration import tools_conf
-from hwut.engine.orchestrator.exploration.tools_conf import (read_tools,
-                                                             tool_db_of)
+from hwut.engine.orchestrator.exploration import toolbox_conf
+from hwut.engine.orchestrator.exploration.toolbox_conf import read_toolbox
+from hwut.engine.orchestrator.exploration.tools_conf import tool_db_of
 from hwut.support.test_writing.python      import fixture_root
 
 _TEXT = '''
@@ -66,7 +66,7 @@ rig    {
     launch:   "$( podman run -d --name rig-%{run} -v %{root}:%{root} rig )"
     alive:    "$( podman exec rig-%{run} true )"
     shutdown: "$( podman rm -f rig-%{run} )"
-    tools {
+    toolbox {
         erlang { probe: $"$( {in} which escript )", call: $"{in} escript" }
         make   { probe: $"$( {in} which make )", call: $"{in} make" }
     }
@@ -82,16 +82,14 @@ _FAULT_TUPLE = (
     ("'jobs' as a word",     'a { doc: "x", probe: "a", jobs: "one" }'),
     ("'jobs' as a truth",    'a { doc: "x", probe: "a", jobs: true }'),
     ("its former name",      'a { doc: "x", probe: "a", at_once: 1 }'),
-    ("held: 'jobs'",
-     'a { doc: "x", probe: "a", tools { b { probe: "b", jobs: 1 } } }'),
     ("a pipe in a call",     'a { doc: "x", probe: "$( a | b )" }'),
     ("a variable it does not know",
-     'a { doc: "x", probe: "a", call: "a %{choice}" }'),
+     'a { doc: "x", probe: "$( a %{choice} )" }'),
     ("a variable that holds elsewhere: a launch has no directory",
      'a { doc: "x", probe: "a", launch: "$( a %{directory} )" }'),
     ("a tool that holds others and is launched, and no 'alive'",
      'a { doc: "x", probe: "a", launch: "$( a up )", '
-     'tools { b { probe: "$( a has b )" } } }'),
+     'toolbox { b { probe: "$( a has b )" } } }'),
     ("'alive' of a tool that is not launched",
      'a { doc: "x", probe: "a", alive: "$( a stands )" }'),
     ("'alive' that is no call",
@@ -107,13 +105,6 @@ _FAULT_TUPLE = (
     ("two calls in one",     'a { doc: "x", probe: "$( a ) $( b )" }'),
     ("an empty doc",         'a { doc: " ", probe: "a" }'),
     ("a name with a dot",    '"a.b" { doc: "x", probe: "a" }'),
-    ("held: no probe",
-     'a { doc: "x", probe: "a", tools { b { call: "b" } } }'),
-    ("held: a script",
-     'a { doc: "x", probe: "a", tools { b { probe: "b", setup: "$( b )" } } }'),
-    ("held: holds itself",
-     'a { doc: "x", probe: "a", tools { b { probe: "b", tools { } } } }'),
-    ("'tools' as a list",    'a { doc: "x", probe: "a", tools: ["b"] }'),
     ("one bad, one good",    'a { doc: "x" }\nb { doc: "y", probe: "b" }'),
     ("no HWUCON",            'a { doc: "x", probe: \n}'),
 )
@@ -135,8 +126,10 @@ def _shown(tool, depth=1):
 
 
 def _read(text, system="linux"):
-    """RETURN: (dict, list of Fault), 'text' read as on 'system'."""
-    return read_tools(text, "tools.conf", **command.system_reading(system))
+    """RETURN: (CToolTree, list of Fault), the entries 'text' of a toolbox read
+    as on 'system'."""
+    return read_toolbox("toolbox {\n%s\n}\n" % text, "toolbox.conf",
+                        **command.system_reading(system))
 
 
 def reads(system="linux"):
@@ -176,14 +169,14 @@ def tree():
 
 #  One tool, its call adapted for the system of this machine: the name
 #  ('saw', then 'axe': the same length) and the system are filled in.
-_REMEMBERED_TEXT = ('%s { doc: """A tool.""", probe: "sh", call: "sh",\n'
-                    '      @%s { call: "sh -e" } }\n')
+_REMEMBERED_TEXT = ('toolbox { %s { doc: """A tool.""", probe: "sh", '
+                    'call: "sh",\n      @%s { call: "sh -e" } } }\n')
 
 
 def remembered():
     """RETURN: None. See the head of this file."""
     parsed = []
-    read   = tools_conf.read_tools
+    read   = toolbox_conf.read_toolbox
 
     def counted(text, file, **reading):
         parsed.append(1)
@@ -198,10 +191,10 @@ def remembered():
         os.mkdir(os.path.join(root, "HWUT_ROOT"))
         setup = os.path.join(root, "HWUT_ROOT", "setup.conf")
         with fixture_root.opened(setup) as fh: fh.write("hwut { }\n")
-        path = os.path.join(root, "HWUT_ROOT", "tools.conf")
+        path = os.path.join(root, "HWUT_ROOT", "toolbox.conf")
         with open(path, "w") as fh:
             fh.write(_REMEMBERED_TEXT % ("saw", system))
-        tools_conf.read_tools = counted
+        toolbox_conf.read_toolbox = counted
         try:
             for i in range(3): db, _ = tool_db_of(root)
             said("asked three times", db)
@@ -223,7 +216,7 @@ def remembered():
             said("the root's 'setup.conf' moved", tool_db_of(root)[0])
             said("asked again", tool_db_of(root)[0])
         finally:
-            tools_conf.read_tools = read
+            toolbox_conf.read_toolbox = read
 
 
 if __name__ == "__main__":

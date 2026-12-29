@@ -1,8 +1,8 @@
 $ hwut.run --jobs=1   [exit 2]
-    REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:9:18: VOCABULARY: platform 'emu': a board is a tool now => define 'emu' in 'HWUT_ROOT/tools.conf' with 'probe: "$( jtagconfig )"' and 'jobs: 1', name it in 'toolboxes { }', and in 'tools:' of the tests that use it
+    REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:8:18: VOCABULARY: platform 'emu': a board is a tool now => define 'emu' in 'HWUT_ROOT/toolbox.conf' with 'probe: "$( jtagconfig )"' and 'jobs: 1', and name it in 'tools:' of the tests that use it
 $ hwut.run --jobs=1   [exit 2]
-    REFUSED: HWUT_ROOT/tools.conf:2:<n>: VOCABULARY: tool 'emu': 'at_once' is 'jobs' now => jobs: 1
+    REFUSED: HWUT_ROOT/toolbox.conf:3:<n>: VOCABULARY: tool 'emu': 'at_once' is 'jobs' now => jobs: 1
 $ hwut.run --jobs=1   [exit 2]
-    REFUSED: HWUT_ROOT/tools.conf:2:<n>: TYPE: tool 'emu': 'jobs' is a number >= 1
+    REFUSED: HWUT_ROOT/toolbox.conf:3:<n>: TYPE: tool 'emu': 'jobs' is a number >= 1
 SUCCESS: a board runs its tests here, one at a time.
 <hwut-end>

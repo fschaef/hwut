@@ -20,6 +20,7 @@ from hwut.auxiliary.shown_path import shown_path
 
 from ...engine.orchestrator.exploration.hosts_conf import (HostsRefused,
                                                            hosts_of, told_f)
+from ...engine.orchestrator.exploration.tools_conf import tool_db_of
 from ...engine.orchestrator.exploration.tree_explorer import (
                                                            root_conf_directory)
 from ...engine.orchestrator.plan.toolbox import defined_of
@@ -46,11 +47,15 @@ def split(word_iterable):
 def read(path, directory):
     """
     RETURN: CHosts, the hosts file 'path' read for the project of 'directory'.
-    Raises HostsRefused with every fault of it; RootConfMissing where no
-    project bounds 'directory'.
+    Raises HostsRefused with every fault of it -- with those of
+    'HWUT_ROOT/toolbox.conf', where that does not read: what a host provides is
+    judged by it --; RootConfMissing where no project bounds 'directory'.
     """
-    return hosts_of(path, tuple(name for name, _ in
-                                defined_of(root_conf_directory(directory))))
+    root       = root_conf_directory(directory)
+    fault_list = tool_db_of(root)[1]
+    if fault_list:
+        raise HostsRefused(("\n" + " " * 9).join(map(str, fault_list)))
+    return hosts_of(path, tuple(name for name, _ in defined_of(root)))
 
 
 def with_reports(hosts, hosts_file, reports):

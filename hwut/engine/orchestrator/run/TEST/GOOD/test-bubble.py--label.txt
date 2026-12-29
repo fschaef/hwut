@@ -1,7 +1,7 @@
 --- 'HWUT_ROOT/labels.txt' names linux/TEST/test-b.sh only
 $ -l on_linux
-    launch   cage       UNPREPARED of toolbox linux, asked for ghdl
-    on cage   linux/TEST test-b.sh
+    launch   linux      UNPREPARED of toolbox linux, asked for linux.ghdl
+    on linux  linux/TEST test-b.sh
     PLANNED: TEST, both/TEST, linux/TEST, linux/inner/TEST, none/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
@@ -9,8 +9,8 @@ $ -l on_linux
     EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
 $ -l NOT on_linux
-    launch   cage       UNPREPARED of toolbox linux, asked for ghdl
-    on cage   linux/inner/TEST test-c.sh
+    launch   linux      UNPREPARED of toolbox linux, asked for linux.ghdl
+    on linux  linux/inner/TEST test-c.sh
     PLANNED: TEST, both/TEST, linux/TEST, linux/inner/TEST, none/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
@@ -26,9 +26,9 @@ $ -l NOT on_linux
     EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
 $ -l on_linux
-    launch   cage       UNPREPARED of toolbox linux, asked for ghdl
-    on cage   linux/TEST test-b.sh
-    on cage   linux/inner/TEST test-c.sh
+    launch   linux      UNPREPARED of toolbox linux, asked for linux.ghdl
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
     PLANNED: TEST, both/TEST, linux/TEST, linux/inner/TEST, none/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
@@ -38,7 +38,7 @@ $ -l on_linux
 $ hwut.help   [exit 0]
     TOOLBOX -- not ready: the next 'hwut.run' skips its cases
     
-        linux -- 'cage': not found: hwut-bubble-podman
+        linux -- 'linux': not found: hwut-bubble-podman
             needed by 2 test directories
             => once, without them:
                    hwut.run --exclude-toolbox linux

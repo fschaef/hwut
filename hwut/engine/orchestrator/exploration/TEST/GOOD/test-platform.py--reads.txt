@@ -1,4 +1,4 @@
-HWUT_ROOT/setup.conf:  hwut { toolboxes { local: ["iverilog", "make"], box: ["hwut-dev"] } }
-    TEST         toolbox_tuple=(('local', ('iverilog', 'make')), ('box', ('hwut-dev',)))
+HWUT_ROOT/setup.conf:  hwut { tools: ["iverilog", "dev.make"] }
+    TEST         requires_tuple=('iverilog', 'dev.make')
                  runs
 <hwut-end>

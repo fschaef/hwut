@@ -6,9 +6,10 @@ $ (s/TEST) hwut.play --plain test-s.sh   [exit 0]
          2 | <hwut-end>
     the rig was told: setup; launch <run>; shutdown <run>; teardown
     standing after it: nothing
-$ hwut.tools.probe gcc   [exit 0]
+$ hwut.tools.probe rig.gcc   [exit 0]
+    rig
         rig            ready
-          gcc            ready
+          rig.gcc        ready
     the rig was told: probe; setup; launch <run>; exec <run> <root> gcc --version; shutdown <run>; teardown
     standing after it: nothing
 <hwut-end>

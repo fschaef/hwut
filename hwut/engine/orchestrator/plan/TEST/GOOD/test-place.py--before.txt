@@ -7,43 +7,40 @@
 ## the directory: gcc
     runs:    toolbox local
     tools:   gcc from local
-## the directory: ghdl
-    runs:    toolbox linux
-    tools:   ghdl from rig
+## the directory: rig.ghdl
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig, rig.execute from rig, rig.make from rig
     launch:  rig
 ## the directory: gcc; the header: gcc, vvp
     runs:    toolbox local
     tools:   gcc from local, vvp from local
-## the directory: gcc; the header: ghdl
-    runs:    toolbox linux
-    tools:   gcc from rig, ghdl from rig
-    launch:  rig
+## the directory: gcc; the header: rig.ghdl
+    runs:    nowhere
+    tools:   rig.ghdl from nobody, rig.execute from nobody
+    reason:  NO_ONE_TOOLBOX
+    takes 'rig.ghdl' and 'gcc': 'rig' is one place, this machine another => 'rig.gcc'
 ## the header: de10 -- it is launched on this host
-    runs:    toolbox lab
+    runs:    toolbox local
     tools:   de10 from local
     launch:  de10
-## the directory: vvp, promised by local, its probe silent
+## the directory: vvp, its probe silent
     runs:    nowhere
     tools:   vvp from nobody
     reason:  PROMISE_BROKEN
-    toolbox local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/tools.conf probe)
-## the directory: gcc, its probe silent here: the rig has one
-    runs:    toolbox linux
-    tools:   gcc from rig
-    launch:  rig
+    toolbox local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/toolbox.conf probe)
+## the directory: gcc, its probe silent here: that of the rig is another
+    runs:    nowhere
+    tools:   gcc from nobody
+    reason:  PROMISE_BROKEN
+    toolbox local does not provide tool gcc (not on PATH: gcc; HWUT_ROOT/toolbox.conf probe)
 ## the directory: gcc -- vvp's absence is not its affair
     runs:    toolbox local
     tools:   gcc from local
-## the header: swipl, promised by nobody
-    runs:    nowhere
-    tools:   swipl from nobody
-    reason:  NOT_PROMISED
-    needs the tool 'swipl'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
 ## the header: nosuch, defined by nobody
     runs:    nowhere
     tools:   nosuch from nobody
     reason:  NOT_DEFINED
-    needs the tool 'nosuch'; HWUT_ROOT/tools.conf does not define it
-## the directory: ghdl, linux excluded
-    not-run: d/: needs ghdl, held by linux; taken local, lab
+    needs the tool 'nosuch'; HWUT_ROOT/toolbox.conf does not define it
+## the directory: rig.ghdl, the rig excluded
+    not-run: d/: needs rig.ghdl, held by rig; taken local
 <hwut-end>

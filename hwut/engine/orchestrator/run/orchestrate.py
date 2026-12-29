@@ -54,6 +54,7 @@ from ..exploration.tree_explorer   import root_conf_directory
 from ..exploration.hosts_conf      import handed
 from ..exploration.explorer        import conf_fault_f
 from ..plan.place                  import CNoPlaceText
+from ..plan.need                   import built_f
 from .case_place                   import (CCasePlaces, lacking_text,
                                            place_faults_grouped,
                                            needed_db_of)
@@ -2459,7 +2460,8 @@ def _provided(tree_plan, places):
         of_handler = places.of_handlers(directory, entry.app_set, case_list)
         place_list += [of_case(*case) for case in case_list]
         place_list += [places.place(directory, entry.app_set, file, None)
-                       for file in dict.fromkeys(f for f, _ in case_list)]
+                       for file in dict.fromkeys(f for f, _ in case_list)
+                       if built_f(entry.app_set.app_db.get(file))]
         if case_list:
             place_list += [of_handler(role) for role in HANDLER_ROLE_TUPLE
                            if getattr(entry.app_set.directory_spec, role,

@@ -35,9 +35,9 @@ PURPOSE: 'HWUT_ROOT/toolbox.conf' READ -- the one tree of tools and namespaces
     A TOOL NAMES ITS ARGUMENTS IN ITS CALL: a '%{name}' that is no word of
     hwut is one ('auxiliary/hwucon_facade.py argument_tuple').
 
-WHAT IS HANDED ON has the form of 'tools.conf' ('toolbox_tree.py'): the tools of this
-machine under their paths, and each place under its path, its tools held by it
--- under THEIR paths. So who reads the one reads the other.
+WHAT IS HANDED ON ('toolbox_tree.py'): the tools of this machine under their
+paths, and each place under its path, its tools held by it -- under THEIR
+paths.
 ______________________________________________________________________________
 """
 from ....auxiliary.hwucon_facade import (HWUT_WORD_TUPLE, ObjectNode,
@@ -62,7 +62,8 @@ def read_toolbox(text, file, **reading):
                 fault.
             [1] list[Fault], every fault, 'file' the name they carry.
 
-    'reading' as 'tools_conf.read_tools'.
+    'reading' as 'command.project_reading' answers it: the variant of this
+    system decides what '@OS.<SYSTEM> { }' adapts.
     """
     document, parse_fault_list = read_text(text, file, **reading)
     reader = _TreeReader(file)

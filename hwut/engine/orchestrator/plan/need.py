@@ -72,8 +72,9 @@ def application_required_tuple(app_set, test):
 
 
 def built_f(app):
-    """RETURN: bool, True where the application 'app' states a build."""
-    return any(p is not None and p.build is not None
+    """RETURN: bool, True where the application 'app' states a build; False,
+    where 'app' is None: it is no application."""
+    return app is not None and any(p is not None and p.build is not None
                and p.build.framework is not None
                for p in (app.root, *app.choice_db.values()))
 

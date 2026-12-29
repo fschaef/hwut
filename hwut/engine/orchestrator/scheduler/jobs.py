@@ -2,7 +2,7 @@
 ______________________________________________________________________________
 
 PURPOSE: THE JOBS OF THE TOOLS -- who may use a tool that bounds its use
-         ('jobs' in 'HWUT_ROOT/tools.conf'; intend/63 H-28, spec/63 section
+         ('jobs' in 'HWUT_ROOT/toolbox.conf'; intend/63 H-28, spec/63 section
          13): a board, a licence.
 
     jobs = tool_jobs_of({"de10": 1}, plan)

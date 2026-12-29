@@ -29,7 +29,8 @@ from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
                             TestParameters)
 from .toolbox_tree  import CToolTree
 from .tools_conf    import tool_db_of
-from ....auxiliary.hwucon_facade import CText, CValues, call_line, call_text
+from ....auxiliary.hwucon_facade import (CText, CValues, call_line, call_text,
+                                         started_line)
 
 
 def _execute_interactive_refused(app):
@@ -40,7 +41,7 @@ def _execute_interactive_refused(app):
             where the pair does not stand.
 
     ONE PAIR STANDS (spec/63 section 6): the application's own call that goes
-    through a tool, '$( %{call.sh} ./%.exe )', the same for every choice. It
+    through a tool, '%( dev.execute ./%.exe )', the same for every choice. It
     says WHERE the runner is started, which its author can say nowhere else;
     hwut appends '--interactive' to it as to the runner.
     """
@@ -147,42 +148,39 @@ def _same_call_refused(app, spec, directory_spec):
 
 class _VariableCheck:
     """The calls of ONE directory whose variables name what is not there
-    (spec/63 D-5). 'tools.conf' is read once, and only where a call names a
+    (spec/63 D-5). 'toolbox.conf' is read once, and only where a call names a
     tool of it."""
 
     def __init__(self, directory, directory_spec):
         self.directory  = directory
         self.spec       = directory_spec
         self._tool_db   = None
-        self.stated_set = set(directory_spec.requires_tuple or ())
 
     def tool_db(self):
-        """RETURN: dict, name -> CTool of the project's 'tools.conf'; empty
+        """RETURN: CToolTree of the project's 'toolbox.conf'; an empty one
         where no root bounds the directory or nothing defines a tool."""
         if self._tool_db is None:
             from .tree_explorer import RootConfMissing, outermost_root_directory
             try:                    root = outermost_root_directory(self.directory)
             except RootConfMissing: root = None
-            self._tool_db = {} if root is None else tool_db_of(root)[0]
+            self._tool_db = CToolTree() if root is None \
+                            else tool_db_of(root)[0]
         return self._tool_db
 
-    def text(self, raw, choice_f, tool_tuple):
-        """RETURN: str, why the call 'raw' cannot be made whole, the case
-        stating 'tool_tuple' beside its directory's; None, where it can."""
+    def text(self, raw, choice_f):
+        """RETURN: str, why the call 'raw' cannot be made whole; None, where
+        it can."""
         call = CText(raw)
         if not call.name_tuple(): return None
-        return variables.case_fault_text(call, choice_f,
-                                         self.stated_set | set(tool_tuple),
-                                         self.tool_db())
+        return variables.case_fault_text(call, choice_f, self.tool_db())
 
     def stated(self, path_iterable):
         """RETURN: str, why one of the tools 'path_iterable' that a 'tools:'
-        states is none of 'HWUT_ROOT/toolbox.conf'; None, where each is one,
-        and where that file does not stand: a name is judged at the start
-        ('plan/bubble.py')."""
-        tree = self.tool_db() if path_iterable else None
-        if not isinstance(tree, CToolTree): return None
-        said = next(filter(None, map(tree.fault_text, path_iterable)), None)
+        states is none of 'HWUT_ROOT/toolbox.conf'; None, where each is
+        one."""
+        if not path_iterable: return None
+        said = next(filter(None, map(self.tool_db().fault_text,
+                                     path_iterable)), None)
         return None if said is None else "'tools': %s" % said
 
     def of_handlers(self):
@@ -191,7 +189,7 @@ class _VariableCheck:
         fault_list = []
         for role, handler in (self.spec.handler_db or {}).items():
             said = next(filter(None, (self.text(call_line(call) or call,
-                                                True, handler.tools)
+                                                True)
                                       for call in getattr(self.spec, role)
                                                   or ())),
                         self.stated(handler.tools))
@@ -216,8 +214,7 @@ class _VariableCheck:
                                     app.position, said))
         for choice, parameters in app.choice_db.items():
             if parameters.execute is None: continue
-            said = self.text(parameters.execute.raw, choice is not None,
-                             own + tuple(parameters.requires or ()))
+            said = self.text(parameters.execute.raw, choice is not None)
             if said is None or said in said_set: continue
             said_set.add(said)
             file, position = _stated_at(spec, self.spec, choice, "execute",
@@ -225,10 +222,16 @@ class _VariableCheck:
             fault_list.append(Fault(E_FaultKind.TYPE, file, position,
                                     "'execute': %s" % said))
         interpreter = None if setup is None else setup.interpreter
-        said = None if interpreter is None \
-               else variables.prefix_fault_text(CText(interpreter),
-                                                self.tool_db()) \
-                    or self.text(interpreter, True, own)
+        #  WHAT hwut MAKES OF IT is asked: the file and the choice are
+        #  arguments of the tool like any other (spec/85 3.1d).
+        said = None if interpreter is None else next(filter(None, (
+                   self.text(started_line(interpreter, app.source_file,
+                                          choice_f), choice_f)
+                   for choice_f in sorted({choice is not None
+                                           for choice, parameters
+                                           in app.choice_db.items()
+                                           if parameters.execute is None}))),
+                   None)
         if said is not None:
             fault_list.append(Fault(
                 E_FaultKind.TYPE, app.source_file, app.position,

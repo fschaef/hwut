@@ -19,7 +19,7 @@
 # }
 #
 # PURPOSE: A BOARD IS A TOOL (intend/63 H-14, spec/63 section 13): in
-# 'tools.conf' a probe that is a '$( )', and 'jobs: 1'. hwut is not on the line
+# 'toolbox.conf' a probe that is a '$( )', and 'jobs: 1'. hwut is not on the line
 # between a test and its board: the flash is the application's deploy, here;
 # the test talks to the board itself.
 #
@@ -114,7 +114,7 @@ def session_list(directory):
 
 def tree(emulator_dir, script_text="", directory_tuple=("d1",)):
     """RETURN: (str, str), a new tree's root and a bin directory holding
-    'hwut-emuflash': the toolbox 'lab' with the flash tool and the board
+    'hwut-emuflash': a toolbox with the flash tool and the board
     'emu', whose probe asks for the tty ('script_text' more keys of it); each
     directory of 'directory_tuple' needs both and holds a test deployed by
     the one onto the other; a/ needs nothing."""
@@ -127,12 +127,12 @@ def tree(emulator_dir, script_text="", directory_tuple=("d1",)):
     os.chmod(os.path.join(bin_dir, "hwut-emuflash"), 0o755)
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    toolboxes { lab: [ "emuflash", "emu" ] }\n}\n')
-    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
-        fh.write('emuflash { doc: "The emulator\'s flash.", '
+        fh.write('hwut {\n}\n')
+    with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
+        fh.write('toolbox {\nemuflash { doc: "The emulator\'s flash.", '
                  'probe: "hwut-emuflash" }\n'
                  'emu { doc: "The board.", probe: "$( test -e %s )", jobs: 1 '
-                 '%s }\n' % (tty_path, script_text))
+                 '%s }\n}\n' % (tty_path, script_text))
     for name in directory_tuple + ("a",):
         test_dir = os.path.join(root, name, "TEST")
         os.makedirs(os.path.join(test_dir, "GOOD"))
@@ -172,7 +172,7 @@ def run(root, bin_dir, argv, sort_f=False):
                    tempfile.gettempdir(), "<tmp>")
         line = re.sub(r"hwut_board_emu_\w+", "<emu>", line)
         #  THE COLUMN depends on how long the path of the tty is.
-        line = re.sub(r"(tools\.conf:\d+:)\d+", r"\1<n>", line)
+        line = re.sub(r"(toolbox\.conf:\d+:)\d+", r"\1<n>", line)
         line = re.sub(r"\s+\|\|\d+$", "", line)
         line = re.sub(r"\d+\.\d+ \[sec\].*$", "<t>", line.rstrip())
         if re.match(r"(END |SKIP |RESULTS:|NOTE: |REFUSED|ERROR |"
@@ -232,8 +232,8 @@ def test_entry():
     for name, before, after in (
             ("setup.conf", "}\n", '    platform: [ { name: "emu", kind: "board", '
              'check: "jtagconfig", tools: ["emuflash"] } ]\n}\n'),
-            ("tools.conf", "jobs: 1", "at_once: 1"),
-            ("tools.conf", "jobs: 1", "jobs: 0")):
+            ("toolbox.conf", "jobs: 1", "at_once: 1"),
+            ("toolbox.conf", "jobs: 1", "jobs: 0")):
         root, bin_dir = tree(emulator_dir)
         path = os.path.join(root, "HWUT_ROOT", name)
         head, _, tail = open(path).read().rpartition(before)
@@ -422,11 +422,11 @@ def test_red():
 def test_ready():
     """RETURN: None. A board's readiness, as 'hwut.help' asks it."""
     sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
-    from hwut.engine.orchestrator.exploration.tools_conf import read_tools
+    from hwut.engine.orchestrator.exploration.toolbox_conf import read_toolbox
     from hwut.engine.platforms import LaunchedTool
     for probe in ("$( true )", "$( ls /no/probe/attached )"):
-        tool = read_tools('emu { doc: "x", probe: "%s", jobs: 1 }' % probe,
-                          "tools.conf")[0]["emu"]
+        tool = read_toolbox('toolbox { emu { doc: "x", probe: "%s", jobs: 1 '
+                            '} }' % probe, "toolbox.conf")[0]["emu"]
         print("probe %-30s %s" % (probe, LaunchedTool(tool, ".").is_ready()))
 
 

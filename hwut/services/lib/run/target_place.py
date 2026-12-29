@@ -2,7 +2,7 @@
 ______________________________________________________________________________
 
 PURPOSE: THE TOOLS OF THE TARGETS OF ONE 'hwut.execute' (intend/85 S-1): what
-         '%{call.<tool>}' in a target stands for, by the same modules as in a
+         a tool call in a target stands for, by the same modules as in a
          case ('plan/place.py', 'exploration/tools_conf.py'), and what must be
          launched for it -- once for all directories, shut down at the end.
 
@@ -75,16 +75,15 @@ class CTargetPlaces:
             return None, " ".join(str(refusal).split())
         tool_db = tool_db_of(decision.root)[0]
         for call in call_list:
-            said = variables.case_fault_text(call, False, set(tool_tuple),
-                                             tool_db)
+            said = variables.case_fault_text(call, False, tool_db)
             if said is not None: return None, said
         place = place_of_tools(decision, tool_tuple)
         if place.reason is not None: return None, place.text
         self._place_db[directory] = decision.root, place
-        call_db, probe_db = call_word_db(
+        call_db = call_word_db(
             tool_db, place.source_tuple,
             CValues(root=decision.root, directory=directory, run=run_word()))
-        return CValues(call_db=call_db, probe_db=probe_db), None
+        return CValues(call_db=call_db), None
 
     def down_text(self, directory):
         """

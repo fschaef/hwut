@@ -1,26 +1,26 @@
 ## a file, bare
     runs:    nowhere
-    tools:   ghdl from rig
+    tools:   rig.ghdl from rig
     launch:  rig
     reason:  STARTED_ELSEWHERE
-    './f.exe close' starts on the host, and the handler's tools are those of 'rig' => write '$( %{call.execute} ./f.exe close )'
+    './f.exe close' starts on the host, and the handler's tools are those of 'rig' => write '%( rig.execute ./f.exe close )'
 ## the second call of a chain
     runs:    nowhere
-    tools:   ghdl from rig, make from rig
+    tools:   rig.ghdl from rig, rig.make from rig
     launch:  rig
     reason:  STARTED_ELSEWHERE
-    './f.exe open' starts on the host, and the handler's tools are those of 'rig' => write '$( %{call.execute} ./f.exe open )'
+    './f.exe open' starts on the host, and the handler's tools are those of 'rig' => write '%( rig.execute ./f.exe open )'
 ## through the start word
-    runs:    toolbox linux
-    tools:   make from rig, execute from rig
+    runs:    toolbox rig
+    tools:   rig.make from rig, rig.execute from rig
     launch:  rig
 ## a program of the host
-    runs:    toolbox linux
-    tools:   ghdl from rig
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig
     launch:  rig
 ## the same, by its whole path
-    runs:    toolbox linux
-    tools:   ghdl from rig
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig
     launch:  rig
 ## the tools are this host's
     runs:    toolbox local

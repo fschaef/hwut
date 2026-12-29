@@ -1,9 +1,9 @@
---- the part of r1: 4 case(s), a plan of 9 node(s); it is handed the toolboxes as: lab on r1, rig on r3, local on local
+--- the part of r1: 4 case(s), a plan of 9 node(s); it is handed the toolboxes as: local on local, lab on r1, rig on r3
         one/TEST/test-a.sh x
         one/TEST/test-a.sh y
         one/TEST/test-a.sh z
         one/TEST/test-b.sh
---- the part of r3: 1 case(s), a plan of 3 node(s); it is handed the toolboxes as: lab on r1, rig on r3, local on local
+--- the part of r3: 1 case(s), a plan of 8 node(s); it is handed the toolboxes as: local on local, lab on r1, rig on r3
         three/TEST/test-f.sh
 --- 'hwut.run ci.conf': exit 0; faults and NOTEs of hosts: none
     booked  four/TEST   test-g.sh     true   local,local            ok

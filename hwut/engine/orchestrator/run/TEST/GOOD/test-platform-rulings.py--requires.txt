@@ -1,12 +1,14 @@
-$ hwut.run --exclude-toolbox linux --exclude-dir xyz --tools=iverilog   [exit 0]
+$ hwut.run --exclude-toolbox linux --tools=iverilog   [exit 0]
     DIRECTORIES                                             1 ok, 0 fail,
        +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
-       '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
+       +--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
+       '--- xyz/inner/TEST . . . . . . . . . . . . . . . . . .       [OK]      0/0
     RESULTS: 1 ok, 0 fail
     NOTE  the selection is empty: no test case answers the wish
+    NOTE  the selection is empty: no test case answers the wish
     NOTE: verdicts for revision=fixture
-$ hwut.run --exclude-toolbox linux --exclude-dir xyz --tools=ghdl   [exit 2]
-    REFUSED: CONFIGURATION: '--tools=ghdl': no toolbox the run takes promises 'ghdl'
+$ hwut.run --exclude-toolbox linux --tools=linux.ghdl   [exit 2]
+    REFUSED: CONFIGURATION: '--tools=linux.ghdl': no toolbox the run takes promises 'linux.ghdl'
 $ hwut.run --exclude-toolbox linux --tools   [exit 2]
     REFUSED: '--tools' stands without a tool; write '--tools=<tool>[,<tool>]'
 $ hwut.run --exclude-toolbox linux --tools=a,,b   [exit 2]

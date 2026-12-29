@@ -8,7 +8,7 @@ PURPOSE: THE PLACES OF ALL CASES OF ONE RUN: each asked once
     the plan      what is to be launched before a case, a build, a handler
     the launch    'unit_tuple_of': the tools launched for the run, each with
                   what the run asks of it
-    the start     which words '%{call.<tool>}' stands for ('dispatcher.py')
+    the start     which words a tool call stands for ('dispatcher.py')
 
 A BUILD belongs to the application: it is made with the tools of the
 application, those of its choices left out, and every case of it waits for
@@ -22,17 +22,17 @@ import os
 
 from hwut.auxiliary.shown_path   import shown_path
 
-from ..exploration.tools_conf    import TOOLS_CONF_NAME, tool_db_of
+from ..exploration.tools_conf    import tool_db_of
 from ..plan.bubble               import (CONFIGURATION_OPENER,
                                          case_required_tuple,
-                                         outside_wish_text, owner_of,
-                                         undefined_tuple)
+                                         outside_wish_text, owner_of)
 from ..plan.determine            import OUTSIDE_WISH
 from ..plan                      import bubble
 from ..plan.place                import (CNoPlaceText, E_NoPlace,
                                          configuration_f,
                                          handler_place_of, place_after,
                                          place_of, with_units_of)
+from ..plan.need                 import built_f
 from ..plan.toolbox              import source_list_of
 from ...                         import platforms
 from .directory_script           import FRAME_ROLE_TUPLE, HELPER_ROLE_TUPLE
@@ -105,7 +105,7 @@ class CCasePlaces:
         IT DOES NOT MOVE ONCE THE RUN GOES (spec/63 D-61): a tool that a
         launched tool turns out not to hold is not taken from the next
         source -- 'place_after' says what is missing, and the case is
-        skipped with the NOTE. A 'tools.conf' that promises what its holder
+        skipped with the NOTE. A 'toolbox.conf' that promises what its place
         lacks is a fault to be read, not to be run around.
         """
         key = (directory, test, choice)
@@ -199,15 +199,8 @@ class CCasePlaces:
             elif place.host != self.here \
                  or place.reason not in (None, E_NoPlace.PROMISE_BROKEN):
                 return OUTSIDE_WISH
-            own       = case_required_tuple(app_set, test, choice)
-            undefined = undefined_tuple(self.outermost, own)
-            if undefined:
-                return "%s %s needs the tool %s; %s does not define it" \
-                       % (CONFIGURATION_OPENER, shown_path(name),
-                          ", ".join("'%s'" % t for t in undefined),
-                          TOOLS_CONF_NAME)
-            #  A TOOL THAT NO TOOLBOX PROMISES, TOOLS THAT NO SINGLE TOOLBOX
-            #  PROMISES TOGETHER (intend/80 F-3): the configuration's.
+            #  A TOOL THAT NOTHING DEFINES, TOOLS OF TWO PLACES, A START
+            #  OUTSIDE WHAT BUILT IT: the configuration's.
             if PLACE_FAULT_REFUSES_F and configuration_f(place):
                 return CPlaceFault("%s %s %s" % (CONFIGURATION_OPENER,
                                                  shown_path(name),
@@ -263,6 +256,16 @@ class CCasePlaces:
         return unit_tuple
 
 
+def _place_tuple(entry, file, choice):
+    """RETURN: tuple of CPlace, of what the case 'file' 'choice' of the
+    directory 'entry' needs: its own, and where it is built that of its
+    application, whose the build is. WITHOUT A BUILD what another choice calls
+    is nothing to it."""
+    return (entry.place_of(file, choice),) \
+           + ((entry.place_of(file, None),)
+              if built_f(entry.app_set.app_db.get(file)) else ())
+
+
 def lacking_text(entry, file, choice):
     """
     RETURN: str, "'hwut-dev' lacks the tool 'iverilog' (podman exec ... which
@@ -274,10 +277,9 @@ def lacking_text(entry, file, choice):
     place_of = getattr(entry, "place_of", None)
     if place_of is None: return None
     unit_iterable = (entry.unit_db or {}).values()
-    place = place_after(place_of(file, choice), unit_iterable)
-    if place.text is not None: return place.text
-    #  WHAT ITS BUILD NEEDS is the application's.
-    return place_after(place_of(file, None), unit_iterable).text
+    return next((after.text for place in _place_tuple(entry, file, choice)
+                 for after in [place_after(place, unit_iterable)]
+                 if after.text is not None), None)
 
 
 def needed_db_of(entry, file, choice):
@@ -287,7 +289,7 @@ def needed_db_of(entry, file, choice):
     place_of = getattr(entry, "place_of", None)
     if place_of is None: return {}
     needed_db = {}
-    for place in (place_of(file, choice), place_of(file, None)):
+    for place in _place_tuple(entry, file, choice):
         for tool, source in place.source_tuple:
             if source is not None and tool not in needed_db.get(source, ()):
                 needed_db[source] = needed_db.get(source, ()) + (tool,)

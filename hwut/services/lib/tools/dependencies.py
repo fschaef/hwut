@@ -170,7 +170,7 @@ def main(argv=None, write=None):
     """
     RETURN: E_ExitCode, OK where the page was written; REFUSED where a word
             of the line is not taken or the configuration refuses the tree;
-            FAULT where 'tools.conf' does not read, or a file below here.
+            FAULT where 'toolbox.conf' does not read, or a file below here.
     """
     if write is None: write = print
     code, root, name_list, given = read(

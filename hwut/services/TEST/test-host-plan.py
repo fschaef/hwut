@@ -109,7 +109,7 @@ def test_equal():
 
 def test_shares():
     tests = tuple(test for test in spread.TEST_TUPLE
-                  if test[3] == "far" or test[3] is None)
+                  if test[3] == "lab.far" or test[3] is None)
     spread.framed_project(HOSTS_REPORTED, tests)
     wish, _rest = parse_wish([])
     near = dataclasses.replace(wish, hosts=hosts_word.read("ci.conf", "."))

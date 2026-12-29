@@ -11,13 +11,13 @@ $ hwut.play --toolbox box --all
     RECORDED: test-x.sh.txt (digest)
 $ hwut.play --exclude-toolbox box test-x.sh
     EXIT: 3
-    NOTE  test-x.sh: needs shell, held by box; taken local
+    NOTE  test-x.sh: needs box.shell, held by box; taken local, bay
     nothing played: no case is inside the wish
 $ hwut.play --exclude-toolbox box test-y.sh
     EXIT: 0
     RECORDED: test-y.sh.txt (digest)
 $ hwut.play --exclude-toolbox box --all
     EXIT: 0
-    NOTE  test-x.sh: needs shell, held by box; taken local
+    NOTE  test-x.sh: needs box.shell, held by box; taken local, bay
     RECORDED: test-y.sh.txt (digest)
 <hwut-end>

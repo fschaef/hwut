@@ -1,11 +1,11 @@
-## a case needing de10, decided on 'local'
-    runs:    toolbox lab
-    tools:   de10 from local
+## a case needing rig.ghdl, decided on 'local'
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig
     host:    r1
-## a case needing de10, decided on 'r1'
-    runs:    toolbox lab
-    tools:   de10 from local
-    launch:  de10
+## a case needing rig.ghdl, decided on 'r1'
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig
+    launch:  rig
     host:    r1
 ## a case needing vvp, decided on 'local'
     runs:    toolbox local

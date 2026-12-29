@@ -25,21 +25,36 @@ $ ci.conf --shares=shares   [exit 4]
      }
     ]
 --- shares/none.txt
-    # toolbox local does not provide tool lost (not on PATH: hwut-lost; HWUT_ROOT/tools.conf probe)
+    # toolbox local does not provide tool lost (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
     four/TEST/test-h.sh
 --- shares/r1.plan.json
-    kind hwut.share, host r1, toolboxes lab; its plan: 4 node(s), 3 link(s), 0 exclusion set(s)
-      0 TEST  one/TEST test-a.sh x
-      1 TEST  one/TEST test-a.sh y
-      2 TEST  one/TEST test-a.sh z
-      3 TEST  one/TEST test-b.sh
+    kind hwut.share, host r1, toolboxes lab; its plan: 9 node(s), 15 link(s), 0 exclusion set(s)
+      0 CHECK lab
+      1 PHONY start-tests
+      2 SETUP lab
+      3 LAUNCH lab
+      4 SHUTDOWN lab
+      5 TEST  one/TEST test-a.sh x
+      6 TEST  one/TEST test-a.sh y
+      7 TEST  one/TEST test-a.sh z
+      8 TEST  one/TEST test-b.sh
 --- shares/r2.plan.json
-    kind hwut.share, host r2, toolboxes lab; its plan: 4 node(s), 0 link(s), 0 exclusion set(s)
-      0 TEST  three/TEST test-e.sh
-      1 TEST  two/TEST test-c.sh p
-      2 TEST  two/TEST test-c.sh q
-      3 TEST  two/TEST test-d.sh
+    kind hwut.share, host r2, toolboxes lab; its plan: 9 node(s), 12 link(s), 0 exclusion set(s)
+      0 CHECK lab
+      1 PHONY start-tests
+      2 SETUP lab
+      3 LAUNCH lab
+      4 SHUTDOWN lab
+      5 TEST  three/TEST test-e.sh
+      6 TEST  two/TEST test-c.sh p
+      7 TEST  two/TEST test-c.sh q
+      8 TEST  two/TEST test-d.sh
 --- shares/r3.plan.json
-    kind hwut.share, host r3, toolboxes rig; its plan: 1 node(s), 0 link(s), 0 exclusion set(s)
-      0 TEST  three/TEST test-f.sh
+    kind hwut.share, host r3, toolboxes rig; its plan: 6 node(s), 6 link(s), 0 exclusion set(s)
+      0 CHECK rig
+      1 PHONY start-tests
+      2 SETUP rig
+      3 LAUNCH rig
+      4 SHUTDOWN rig
+      5 TEST  three/TEST test-f.sh
 <hwut-end>

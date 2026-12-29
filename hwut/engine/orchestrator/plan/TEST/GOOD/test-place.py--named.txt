@@ -52,10 +52,6 @@
     tools:   dev.gcc from nobody, dev.deep.gcc from nobody
     reason:  NO_ONE_TOOLBOX
     takes 'dev.gcc' and 'dev.deep.gcc': 'dev' is one place, 'dev.deep' another => 'dev.gcc'
-## the bridge: '%{call.gcc}' beside paths
-    runs:    toolbox dev
-    tools:   dev.gcc from dev
-    launch:  dev
 ## in the interpreter
     runs:    toolbox far
     tools:   far.gcc from far

@@ -1,41 +1,35 @@
-## gcc, de10: 'lab' promises both; 'local' has gcc before it
-    runs:    toolbox lab
-    tools:   gcc from local, de10 from local
-    launch:  de10
+## gcc, vvp: this host has both
+    runs:    toolbox local
+    tools:   gcc from local, vvp from local
     a fault of the configuration: no
-## gcc, make: gcc's probe is silent here; the rig of 'linux' has both
-    runs:    toolbox linux
-    tools:   gcc from rig, make from rig
-    launch:  rig
-    a fault of the configuration: no
-## gcc, vvp: 'local' alone promises both, and vvp's probe is silent
+## gcc, vvp: vvp's probe is silent
     runs:    nowhere
     tools:   gcc from local, vvp from nobody
     reason:  PROMISE_BROKEN
-    toolbox local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/tools.conf probe)
+    toolbox local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/toolbox.conf probe)
     a fault of the configuration: no
-## gcc, de10: 'lab' is not taken
+## rig.gcc: the rig is not taken
     runs:    nowhere
-    tools:   gcc from nobody, de10 from nobody
+    tools:   rig.gcc from nobody
     reason:  NOT_PROMISED
-    toolbox local does not provide tool de10; 'lab' promises it, and is not taken
+    toolbox local does not provide tool rig.gcc; 'rig' promises it, and is not taken
     a fault of the configuration: no
-## vvp, ghdl: each is promised, by no toolbox both
+## vvp, rig.ghdl: two places
     runs:    nowhere
-    tools:   vvp from nobody, ghdl from nobody
+    tools:   vvp from nobody, rig.ghdl from nobody
     reason:  NO_ONE_TOOLBOX
-    needs the tools 'vvp', 'ghdl'; no toolbox promises both: 'local' lacks 'ghdl', 'linux' lacks 'vvp' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    takes 'rig.ghdl' and 'vvp': 'rig' is one place, this machine another => one place for all of it
     a fault of the configuration: yes
-## the directory: vvp; the header: ghdl, de10 -- three toolboxes
+## the directory: vvp; the header: rig.ghdl, old.fpc -- three places
     runs:    nowhere
-    tools:   vvp from nobody, ghdl from nobody, de10 from nobody
+    tools:   rig.ghdl from nobody, old.fpc from nobody
     reason:  NO_ONE_TOOLBOX
-    needs the tools 'vvp', 'ghdl', 'de10'; no toolbox promises them all: 'local' lacks 'ghdl', 'de10', 'linux' lacks 'vvp', 'de10', 'lab' lacks 'vvp', 'ghdl' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    takes 'rig.ghdl' and 'old.fpc': 'rig' is one place, 'old' another => one place for all of it
     a fault of the configuration: yes
-## vvp, ghdl, swipl: one of them promised by nobody
+## vvp, nosuch: one of them defined by nobody
     runs:    nowhere
-    tools:   vvp from nobody, ghdl from nobody, swipl from nobody
-    reason:  NOT_PROMISED
-    needs the tool 'swipl'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    tools:   vvp from nobody, nosuch from nobody
+    reason:  NOT_DEFINED
+    needs the tool 'nosuch'; HWUT_ROOT/toolbox.conf does not define it
     a fault of the configuration: yes
 <hwut-end>

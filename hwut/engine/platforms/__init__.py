@@ -5,7 +5,7 @@ PURPOSE: WHAT IS MADE READY FOR A RUN AND ENDED AFTER IT (spec/50 section 1;
          spec/63 sections 4 and 14): an OBJECT walked through its steps
          ('platform.py').
 
-    LaunchedTool    a tool of 'HWUT_ROOT/tools.conf' with scripts or 'jobs':
+    LaunchedTool    a tool of 'HWUT_ROOT/toolbox.conf' with scripts or 'jobs':
                     a container that holds others, a board, a server
     Host            a host of a hosts file, with hwut's daemon on it
     ReportedHost    a host of a hosts file that answers by a report: the

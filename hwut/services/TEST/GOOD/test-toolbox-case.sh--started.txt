@@ -1,14 +1,14 @@
 --- started bare
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe %{choice}') => write 'execute: "$( %{call.execute} ./%.exe %{choice} )"'
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%( cage.make ... )') and started on the host ('./%.exe %{choice}') => write 'execute: "%( cage.execute ./%.exe %{choice} )"'
 $ hwut.plan 
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe %{choice}') => write 'execute: "$( %{call.execute} ./%.exe %{choice} )"'
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%( cage.make ... )') and started on the host ('./%.exe %{choice}') => write 'execute: "%( cage.execute ./%.exe %{choice} )"'
 $ hwut.play test-x.sh one
     EXIT: 2
-    REFUSED: test-x.sh one -- is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe %{choice}')
-           => write 'execute: "$( %{call.execute} ./%.exe %{choice} )"'
+    REFUSED: test-x.sh one -- is built inside 'cage' (through '%( cage.make ... )') and started on the host ('./%.exe %{choice}')
+           => write 'execute: "%( cage.execute ./%.exe %{choice} )"'
 entered for:
 --- with the line that the refusal says
 $ hwut.run --plain --deterministic --jobs=1
@@ -25,14 +25,14 @@ entered for:
 --- a handler starts a file bare
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/hwut.conf on_exit: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '$( %{call.execute} ./f.sh close )'
+    REFUSED: CONFIGURATION: a/TEST/hwut.conf on_exit: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '%( cage.execute ./f.sh close )'
 $ hwut.plan 
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/hwut.conf on_exit: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '$( %{call.execute} ./f.sh close )'
+    REFUSED: CONFIGURATION: a/TEST/hwut.conf on_exit: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '%( cage.execute ./f.sh close )'
 $ hwut.play test-x.sh one
     EXIT: 2
     REFUSED: hwut.conf on_exit -- './f.sh close' starts on the host, and the handler's tools are those of 'cage'
-           => write '$( %{call.execute} ./f.sh close )'
+           => write '%( cage.execute ./f.sh close )'
 entered for:
 --- with the line that the refusal says
 $ hwut.run --plain --deterministic --jobs=1
@@ -51,10 +51,10 @@ entered for:
 --- a container without the start word
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe') => 'cage' has no word to start it inside: write 'execute { probe: "$( sh %{root}/in.sh true )", call: "sh %{root}/in.sh" }' among its 'tools' in HWUT_ROOT/tools.conf
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%( cage.make ... )') and started on the host ('./%.exe') => 'cage' has no word to start it inside: write 'execute { probe: "$( sh %{root}/in.sh true )", call: "sh %{root}/in.sh" }' in its 'toolbox' in HWUT_ROOT/toolbox.conf
 --- with the entry that the refusal says
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./%.exe )"'
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%( cage.make ... )') and started on the host ('./%.exe') => write 'execute: "%( cage.execute ./%.exe )"'
 entered for:
 <hwut-end>

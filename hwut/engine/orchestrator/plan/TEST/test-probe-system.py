@@ -12,7 +12,7 @@
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
-# PURPOSE: the probe of a tool of this host, from 'HWUT_ROOT/tools.conf' to the
+# PURPOSE: the probe of a tool of this host, from 'HWUT_ROOT/toolbox.conf' to the
 # run (spec/63 section 4; spec/50 D-12 before it; plan RATIONALE). What
 # differs per system is a program's NAME ('pwsh' or 'powershell'): the entry
 # says it in '@OS.<SYSTEM> { }'. A remote host's daemon probes the host's
@@ -49,14 +49,14 @@ SYSTEM = "OS." + command.system_name().upper()
 
 
 def tree(probe):
-    """RETURN: str, the root of a new tree: the toolbox 'local' promises
-    'pwsh', whose definition holds 'probe'; t/TEST needs 'pwsh'."""
+    """RETURN: str, the root of a new tree: the outer toolbox has 'pwsh',
+    whose definition holds 'probe'; t/TEST needs 'pwsh'."""
     root = tempfile.mkdtemp(prefix="hwut_probe_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    toolboxes { local: ["pwsh"] }\n}\n')
-    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
-        fh.write('pwsh { doc: "PowerShell."\n       %s }\n' % probe)
+        fh.write('hwut { }\n')
+    with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
+        fh.write('toolbox { pwsh { doc: "PowerShell."\n       %s } }\n' % probe)
     os.makedirs(os.path.join(root, "t", "TEST", "GOOD"))
     with open(os.path.join(root, "t", "hwut.conf"), "w") as fh:
         fh.write('hwut {\n    tools: ["pwsh"]\n}\n')

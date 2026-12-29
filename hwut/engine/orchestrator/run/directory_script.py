@@ -65,7 +65,7 @@ async def run(directory_spec, directory, command, env=None, place=None):
                  a line cannot be started as stated, or a tool it needs is
                  nowhere.
 
-    'place' is (CValues, str): what its '%{call.<tool>}' stand for, and why
+    'place' is (CValues, str): what its tool calls stand for, and why
     it cannot run, None where it can ('CToolWords.of_handler').
     """
     def refused(refusal):

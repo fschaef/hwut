@@ -1,18 +1,7 @@
 $ --toolbox local --toolbox linux
-    launch   cage       UNPREPARED of toolbox linux, asked for ghdl
-    on cage   linux/TEST test-b.sh
-    on cage   linux/inner/TEST test-c.sh
-    PLANNED: TEST, both/TEST, linux/TEST, linux/inner/TEST, none/TEST
-    EXPLORED TEST               1
-    EXPLORED none/TEST          1
-    EXPLORED linux/TEST         1
-    EXPLORED linux/inner/TEST   1
-    EXPLORED both/TEST          1
-$ --toolbox local --toolbox linux
-    launch   cage       UNPREPARED of toolbox linux, asked for iverilog, ghdl
-    on cage   both/TEST test-d.sh
-    on cage   linux/TEST test-b.sh
-    on cage   linux/inner/TEST test-c.sh
+    launch   linux      UNPREPARED of toolbox linux, asked for linux.ghdl
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
     PLANNED: TEST, both/TEST, linux/TEST, linux/inner/TEST, none/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
@@ -26,5 +15,5 @@ $ --toolbox local
     EXPLORED linux/TEST         0
     EXPLORED linux/inner/TEST   0
     EXPLORED both/TEST          1
-SUCCESS: the first defined of those specified.
+SUCCESS: a word narrows, and orders nothing.
 <hwut-end>

@@ -216,13 +216,13 @@ import sys
 sys.exit(9)
 """
 #  A container that holds 'ghdl'.
-TOOLS = """cage { doc: "A container."
+TOOLBOX = """toolbox { linux { doc: "A container."
        given { in: "podman exec -i -w %{directory} hwut-cage-%{run}" }
        probe:    "podman"
        launch:   "$( podman run -d --name hwut-cage-%{run} cage )"
        alive:    "$( podman exec hwut-cage-%{run} true )"
        shutdown: "$( podman rm -f hwut-cage-%{run} )"
-       tools { ghdl { probe: $"$( {in} ghdl --version )", call: $"{in} ghdl" } } }
+       toolbox { ghdl { probe: $"$( {in} ghdl --version )", call: $"{in} ghdl" } } } }
 """
 
 
@@ -237,10 +237,9 @@ def test_tree():
         os.chmod(os.path.join(bin_dir, "podman"), 0o755)
         os.makedirs(os.path.join(root, "HWUT_ROOT"))
         with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-            fh.write('hwut {\n    toolboxes { local: [], linux: ["cage"] }'
-                     '\n}\n')
-        with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
-            fh.write(TOOLS)
+            fh.write('hwut { }\n')
+        with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
+            fh.write(TOOLBOX)
         page_db = {
             "a/TEST/hwut.conf": 'hwut {\n    on_entry: "$(true)"\n}\n',
             "a/TEST/test-a.sh": '#! /bin/sh\n# @hwut { title: "a", build '
@@ -250,9 +249,9 @@ def test_tree():
             "a/TEST/test-s.sh": '#! /bin/sh\n# @hwut { title: "s", '
                                 'interactive: true, choices { x {}, y {} } '
                                 '}\n',
-            "b/hwut.conf":      'hwut {\n    tools: ["ghdl"]\n}\n',
+            "b/hwut.conf":      'hwut {\n    tools: ["linux.ghdl"]\n}\n',
             "b/TEST/test-b.sh": '#! /bin/sh\n# @hwut { title: "b", execute: '
-                                '"$( %{call.ghdl} test-b.sh )" }\n'}
+                                '"%( linux.ghdl test-b.sh )" }\n'}
         for name, text in page_db.items():
             path = os.path.join(root, name)
             os.makedirs(os.path.dirname(path), exist_ok=True)

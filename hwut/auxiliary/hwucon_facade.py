@@ -47,8 +47,6 @@ in, at the ACCESS, when what they stand for is known ('CValues'):
                      'language-setup.<language>.coverage_target'; elsewhere
                      '%' is a character like any other, and '%%{' says '%{'
     %{choice}        the choice
-    %{call.<tool>}   the words that start the tool, wherever it is defined
-    %{probe.<tool>}  the words that ask whether it is there
     %{root}          the project's root
     %{directory}     where the case runs
     %{run}           a word of this run and of no other
@@ -58,6 +56,7 @@ ______________________________________________________________________________
 """
 import os
 import re
+import shlex
 from dataclasses import dataclass, replace
 
 from .         import hwucon_head as _head
@@ -364,10 +363,8 @@ class CValues:
     root:      str  | None = None     # the project's root
     directory: str  | None = None     # where the case runs
     run:       str  | None = None     # a word of this run and no other
-    call_db:   dict | None = None     # tool, or its path -> tuple of str, the
+    call_db:   dict | None = None     # path of a tool -> tuple of str, the
                                       # words that start it
-    probe_db:  dict | None = None     # tool -> tuple of str, the words that
-                                      # ask for it
 
     @classmethod
     def of_source(cls, source_file, **more):
@@ -377,22 +374,18 @@ class CValues:
                    **more)
 
     def of(self, name):
-        """RETURN: str, what '%{<name>}' stands for: the words of a call or
-        a probe with a blank between them; None, where it is not known."""
+        """RETURN: str, what '%{<name>}' stands for: the words of a call with
+        a blank between them; None, where it is not known."""
         word_tuple = self.word_tuple(name)
         if word_tuple is not None: return " ".join(word_tuple)
         return getattr(self, name) if name in _PLAIN_NAME_TUPLE else None
 
     def word_tuple(self, name):
-        """RETURN: tuple of str, the words that '%{call.<tool>}',
-        '%{probe.<tool>}', or the first word of a tool call,
-        '%{toolbox.<path>}', stands for; None, where 'name' is none of them,
-        or is not known."""
-        kind, dot, tool = name.partition(".")
-        if not dot: return None
-        if kind == "toolbox": kind = "call"
-        if kind not in ("call", "probe"): return None
-        return (getattr(self, kind + "_db") or {}).get(tool)
+        """RETURN: tuple of str, the words that the first word of a tool call,
+        '%{toolbox.<path>}', stands for; None, where 'name' is none, or is not
+        known."""
+        kind, _dot, path = name.partition(".")
+        return (self.call_db or {}).get(path) if kind == "toolbox" else None
 
 
 _PLAIN_NAME_TUPLE = ("choice", "root", "directory", "run")
@@ -482,6 +475,14 @@ def argument_fault_text(path, name_tuple, given_tuple):
                                      "is one" if len(more) == 1
                                      else "are %i" % len(more))
     return "'%s' takes %s => %s" % (path, ", ".join(name_tuple), said)
+
+
+def started_line(interpreter, source_file, choice_f):
+    """RETURN: str, the command line that starts the test 'source_file' by the
+    line 'interpreter' of its language: the file behind it, and where the test
+    has choices ('choice_f') the choice."""
+    return "%s %s%s" % (interpreter, shlex.quote(source_file),
+                        " %{choice}" if choice_f else "")
 
 
 def argument_placed(path, word_tuple, given_list):

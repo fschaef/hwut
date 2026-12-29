@@ -1,3 +1,16 @@
+    rig
+        doc:      A container.
+        probe:    podman
+        call:     -
+        setup:    $( podman build -t rig . )
+        launch:   $( podman run -d --name rig-%{run} -v %{root}:%{root} rig )
+        shutdown: $( podman rm -f rig-%{run} )
+        rig.erlang
+            probe:    $( podman exec -i -w %{directory} rig-%{run} which escript )
+            call:     podman exec -i -w %{directory} rig-%{run} escript
+        rig.make
+            probe:    $( podman exec -i -w %{directory} rig-%{run} which make )
+            call:     podman exec -i -w %{directory} rig-%{run} make
     erlang
         doc:      Erlang/OTP.
         probe:    escript, erlc
@@ -15,18 +28,5 @@
         probe:    $( jtagconfig --enum )
         call:     -
         jobs:     1
-    rig
-        doc:      A container.
-        probe:    podman
-        call:     -
-        setup:    $( podman build -t rig . )
-        launch:   $( podman run -d --name rig-%{run} -v %{root}:%{root} rig )
-        shutdown: $( podman rm -f rig-%{run} )
-        erlang
-            probe:    $( podman exec -i -w %{directory} rig-%{run} which escript )
-            call:     podman exec -i -w %{directory} rig-%{run} escript
-        make
-            probe:    $( podman exec -i -w %{directory} rig-%{run} which make )
-            call:     podman exec -i -w %{directory} rig-%{run} make
 ## faults: none
 <hwut-end>

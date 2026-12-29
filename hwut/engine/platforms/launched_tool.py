@@ -3,7 +3,7 @@ ______________________________________________________________________________
 
 PURPOSE: A TOOL THAT IS MADE READY FOR A RUN AND ENDED AFTER IT (spec/63
          section 4): one with a 'setup', a 'launch', a 'shutdown' or a
-         'teardown' in 'HWUT_ROOT/tools.conf' -- a container that holds other
+         'teardown' in 'HWUT_ROOT/toolbox.conf' -- a container that holds other
          tools, a server, a board. hwut runs its scripts and its probes as
          they are written; what they start it does not know.
 
@@ -64,7 +64,7 @@ def run_word():
 
 
 class LaunchedTool(Platform):
-    """The tool 'tool' (a CTool of 'tools.conf') on the LocalHost 'host' -- one
+    """The tool 'tool' (a CTool of 'toolbox.conf') on the LocalHost 'host' -- one
     of the project's 'root', where none is given --, for one run. 'asked_tuple' names the held
     tools that the run needs of it."""
     KIND = "tool"

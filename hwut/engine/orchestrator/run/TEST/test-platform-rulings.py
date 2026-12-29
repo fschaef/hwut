@@ -15,17 +15,17 @@
 # PURPOSE: the platform rulings of 2026-12-01 (platforms P-1..P-8,
 # RATIONALE of engine/orchestrator/plan; supersede intend/45 R-6 here).
 #
-#     .            toolboxes { local: [iverilog]
-#                              linux: [iverilog, ghdl] }
+#     .            iverilog at this machine; the place 'linux' with
+#                  iverilog and ghdl
 #     none/TEST    test-a.sh
 #     both/        tools = [ iverilog ]          test-d.sh
-#     linux/       tools = [ ghdl ]              test-b.sh
-#     xyz/         tools = [ xyz ]   -- no toolbox holds it
+#     linux/       tools = [ linux.ghdl ]        test-b.sh
+#     xyz/         tools = [ xyz ]   -- nobody defines it
 #     xyz/inner/   hwut.conf, inherits xyz
 #
 # Every run is '--exclude-toolbox linux': S = {local}.
 #
-# A TOOL THAT NO TOOLBOX PROMISES REFUSES THE RUN, as one that nobody defines
+# A TOOL THAT NOBODY DEFINES REFUSES THE RUN WHERE A DIRECTORY STATES IT
 # (ruled 2026-12-26, 22:22: "a tool that no one holds is a failed
 # dependency"; intend/80 F-3). So it was before S-1c (P-2, P-5: 'no platform
 # offers it'); between S-1c and F-3 it skipped what needs it, exit 4, "NOTE:
@@ -34,15 +34,16 @@
 #
 # CHOICES: directory, header, tools, requires, play;
 #
-# directory  xyz/ needs xyz, promised by no defined toolbox: REFUSED, exit
-#            2, the case and the tool named -- xyz/inner/ inherits it;
-#            nothing is written; '--exclude-dir xyz' runs the rest, exit 0;
-#            linux/, whose toolbox is not taken, is silent (P-6).
-# header     two test applications' headers each need a tool no toolbox
-#            promises: REFUSED, one line per case; '--exclude <test>' runs
-#            the rest.
-# tools      'HWUT_ROOT/tools.conf' defines iverilog, ghdl, xyz; a header
-#            needing vcs: REFUSED, nobody defines it (P-8).
+# directory  xyz/ needs xyz, which nobody defines: REFUSED, exit 2, the
+#            directory and the tool named; nothing is written, also with
+#            '--exclude-dir xyz': a configuration that does not read governs
+#            many. Defined, and linux/, whose toolbox is not taken, silent
+#            (P-6): the rest runs.
+# header     two test applications' headers each need a tool that nobody
+#            defines: each header is an ERROR, its cases untested, the rest
+#            runs, exit 2.
+# tools      the tool that a header names stands in 'linux' alone: said, and
+#            not taken (intend/85 law 6).
 # requires   '--tools=iverilog' selects the runs that need it --
 #            both/TEST only (P-7); '--tools=ghdl' asks a tool no
 #            toolbox taken holds: REFUSED; '--tools' bare and
@@ -58,19 +59,25 @@ import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
-LOCAL = 'local: ["iverilog"]'
-LINUX = 'linux: ["iverilog", "ghdl"]'
 #  What the tools are; 'sh' answers for each of them.
-TOOL_NAMES = ("iverilog", "ghdl", "xyz", "qwe")
+TOOLBOX = """toolbox {
+    iverilog { doc: "Of this machine.", probe: "sh" }
+    linux { doc: "A place."
+            toolbox { iverilog { probe: "sh", call: "env" }
+                      ghdl     { probe: "sh", call: "env" }
+                      execute  { probe: "sh", call: "env" } } }
+}
+"""
+XYZ      = 'xyz { doc: "Tool xyz.", probe: "sh" }\n'
 NO_LINUX = ["--exclude-toolbox", "linux"]
 
 
 def tree():
     """RETURN: str, the root of a new tree as the PURPOSE draws it."""
     root = tempfile.mkdtemp(prefix="hwut_rulings_")
-    conf_db = {"": "toolboxes { %s, %s }" % (LOCAL, LINUX),
+    conf_db = {"": "",
                "none/": "", "both/": 'tools: ["iverilog"]',
-               "linux/": 'tools: ["ghdl"]',
+               "linux/": 'tools: ["linux.ghdl"]',
                "xyz/": 'tools: ["xyz"]', "xyz/inner/": ""}
     test_db = {"none/TEST": "test-a.sh", "both/TEST": "test-d.sh",
                "linux/TEST": "test-b.sh", "xyz/inner/TEST": "test-x.sh"}
@@ -81,17 +88,19 @@ def tree():
         body = "hwut {\n    %s\n}\n" % text
         with open(path, "w") as fh:
             fh.write(fixture_root.text_of(body) if where == "" else body)
-    defined(root, TOOL_NAMES)
+    defined(root)
     for where, name in test_db.items():
-        test(root, where, name, 'title: "%s"' % name)
+        test(root, where, name, 'title: "%s"%s' % (
+             name, ', execute: "%( linux.ghdl ./%.sh )"'
+                   if where == "linux/TEST" else ""))
     return root
 
 
-def defined(root, name_tuple):
-    """RETURN: None. 'HWUT_ROOT/tools.conf' defining 'name_tuple'."""
-    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
-        for name in name_tuple:
-            fh.write('%s { doc: "Tool %s.", probe: "sh" }\n' % (name, name))
+def defined(root, more=""):
+    """RETURN: None. 'HWUT_ROOT/toolbox.conf' as TOOLBOX, with the entries
+    'more'."""
+    with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
+        fh.write(TOOLBOX.replace("toolbox {\n", "toolbox {\n" + more, 1))
 
 
 def test(root, where, name, header, choice_tuple=()):
@@ -149,31 +158,33 @@ def test_directory(root):
     run(root, NO_LINUX)
     written(root)
     run(root, NO_LINUX + ["--exclude-dir", "xyz"])
+    defined(root, XYZ)
+    run(root, NO_LINUX)
 
 
 def test_header(root):
-    """RETURN: None. Two applications' headers requiring a tool no
-    platform offers."""
-    test(root, "none/TEST", "test-h.sh", 'title: "H", tools: ["xyz"]')
+    """RETURN: None. Two applications' headers requiring a tool that nobody
+    defines."""
+    defined(root, XYZ)
+    test(root, "none/TEST", "test-h.sh", 'title: "H", tools: ["qwe"]')
     test(root, "none/TEST", "test-k.sh",
          'title: "K", tools: ["qwe"], choices: ["one", "two"]',
          ("one", "two"))
-    run(root, NO_LINUX + ["--exclude-dir", "xyz"])
-    written(root)
-    run(root, NO_LINUX + ["--exclude-dir", "xyz", "--exclude", "test-h.sh",
-                          "--exclude", "test-k.sh"])
+    run(root, NO_LINUX)
 
 
 def test_tools(root):
-    """RETURN: None. 'HWUT_ROOT/tools.conf' binds a header's 'tools'."""
-    test(root, "none/TEST", "test-v.sh", 'title: "V", tools: ["vcs"]')
-    run(root, NO_LINUX + ["--exclude-dir", "xyz"])
+    """RETURN: None. A header needing a tool of a place by its bare name."""
+    defined(root, XYZ)
+    test(root, "none/TEST", "test-v.sh", 'title: "V", tools: ["ghdl"]')
+    run(root, NO_LINUX)
 
 
 def test_requires(root):
     """RETURN: None. '--tools=<tool>' as a wish word."""
-    run(root, NO_LINUX + ["--exclude-dir", "xyz", "--tools=iverilog"])
-    run(root, NO_LINUX + ["--exclude-dir", "xyz", "--tools=ghdl"])
+    defined(root, XYZ)
+    run(root, NO_LINUX + ["--tools=iverilog"])
+    run(root, NO_LINUX + ["--tools=linux.ghdl"])
     run(root, NO_LINUX + ["--tools"])
     run(root, NO_LINUX + ["--tools=a,,b"])
     run(root, NO_LINUX + ["--requires=iverilog"])

@@ -1,11 +1,14 @@
 $ hwut.run --exclude-toolbox linux   [exit 2]
-    REFUSED: CONFIGURATION: xyz/inner/TEST/test-x.sh needs the tool 'xyz'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    REFUSED: xyz/ needs the tool 'xyz': no 'xyz' in the outer toolbox => one of: iverilog, linux
     written: nothing
-$ hwut.run --exclude-toolbox linux --exclude-dir xyz   [exit 0]
-    DIRECTORIES                                             2 ok, 0 fail,
+$ hwut.run --exclude-toolbox linux --exclude-dir xyz   [exit 2]
+    REFUSED: xyz/ needs the tool 'xyz': no 'xyz' in the outer toolbox => one of: iverilog, linux
+$ hwut.run --exclude-toolbox linux   [exit 0]
+    DIRECTORIES                                             3 ok, 0 fail,
        +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
-       '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
-    RESULTS: 2 ok, 0 fail
+       +--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+       '--- xyz/inner/TEST . . . . . . . . . . . . . . . . . .       [OK]      1/1
+    RESULTS: 3 ok, 0 fail
     NOTE: verdicts for revision=fixture
 SUCCESS: said, the tool named; outside the wish silent.
 <hwut-end>

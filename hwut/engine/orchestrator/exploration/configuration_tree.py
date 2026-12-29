@@ -402,10 +402,6 @@ class DirectorySpec:
     inherited. 'on_entry'/'on_exit' are standard targets with their own
     keys and are refused inside it by name.
 
-    'toolbox_tuple' holds the TOOLBOXES DEFINED, 'toolboxes { }' as read:
-    one (name, tuple of tools) pair each, None where none are stated.
-    Only the OUTERMOST 'HWUT_ROOT/setup.conf' may state them.
-
     'requires_tuple' names the TOOLS the subtree needs (o-51, o-57): a
     'hwut.conf' adds to what it inherits; an inner 'HWUT_ROOT/setup.conf'
     replaces it, nothing being inherited into a root (o-54). None where
@@ -444,7 +440,6 @@ class DirectorySpec:
     app_defaults_file_db:     dict = None # key -> the conf that stated it
     language_setup:  dict       = None
     free_disk_min_mb: int       = None   # every disk's free-space floor
-    toolbox_tuple:   tuple      = None   # of (name, tool names): intend/63
     requires_tuple:  tuple      = None   # tool names: intend/26 o-57
     feature_name_db: dict       = None   # '$<name>' -> id: spec/46 4.2
     feature_source:  str | None = None   # 'requirements.source': spec/47 1.1

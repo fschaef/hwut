@@ -18,28 +18,27 @@ ______________________________________________________________________________
 
 PURPOSE: the three faces of intend/63 H-39 on one small tree.
 
-    toolboxes    local: [ awk ]      cave: [ cage ]
-    tools.conf   awk, cage (it holds awk, saw and rasp), idle
-    a/TEST       'hwut.conf' needs saw; two tests, one with two choices, one
-                 of which needs rasp; 'on_entry' needs awk
-    b/TEST       a test of the language 'talk', which needs awk, and one that
-                 needs idle, which no toolbox promises
+    toolbox.conf  awk, idle; the place 'cave' with awk, saw and rasp
+    a/TEST        'hwut.conf' needs cave.saw; two tests, one with two choices,
+                  one of which needs cave.rasp; 'on_entry' needs cave.awk
+    b/TEST        a test of the language 'talk', which needs awk, and one that
+                  needs idle and cave.saw, of two places
 
 CHOICES:
 
 list      the toolboxes, then every tool: what it is, who promises it, its
           call at each place; one tool alone. Nothing is started: 'up.txt',
-          which the launch of 'cage' writes, does not stand after it.
+          which the launch of 'cave' writes, does not stand after it.
 needs     per tool the runs that need it and who states the need; whom nobody
           needs; the run without a place; the same below a/ for one tool.
 runs      '--runs': per test run its tools, each with who states it.
-probe     each promised tool asked, those in 'cage' while it stands: launched
+probe     each promised tool asked, those in 'cave' while it stands: launched
           once, shut down after it; 'saw' alone: 'awk' is not asked.
-silent    'rasp' does not answer in 'cage': NO ANSWER, exit 4; 'cage' does not
+silent    'rasp' does not answer in 'cave': NO ANSWER, exit 4; 'cave' does not
           start: nothing in it is asked.
-refused   an unknown tool, an unknown option, a 'tools.conf' that does not
+refused   an unknown tool, an unknown option, a 'toolbox.conf' that does not
           read, no root above.
-tree      THE SAME FACES OVER A 'toolbox.conf' (intend/85; spec/85 S-5d): 'saw'
+tree      ANOTHER TREE (intend/85; spec/85 S-5d): 'saw'
           at this machine and in 'cave', in 'cave' the grouping 'old' and the
           place 'deep', which has a launch of its own. The list; one tool,
           one place, one grouping; a path that is none. Who needs what: a
@@ -60,40 +59,39 @@ from hwut.auxiliary.shown_path import root_masked                 # noqa E402
 from hwut.support.test_writing.python import fixture_root         # noqa: E402
 
 _SETUP = """hwut {
-    toolboxes { local: ["awk"], cave: ["cage"] }
     language-setup { bash { extensions: [".sh"] }
-                     talk { extensions: [".talk"], tools: ["awk"]
-                            interpreter: "$( %{call.awk} )" } }
+                     talk { extensions: [".talk"], interpreter: "%( awk )" } }
 }
 """
-_TOOLS = """
+_TOOLS = """toolbox {
 awk  { doc:   \"\"\"Cuts lines
               into words.\"\"\"
        probe: "sh"
        call:  "awk" }
-cage { doc:      "It holds tools."
+cave { doc:      "It holds tools."
        probe:    "sh"
        launch:   "$( sh -c 'echo up >> up.txt; test ! -f broken' )"
        alive:    "$( test -f up.txt )"
        shutdown: "$( sh -c 'echo down >> up.txt' )"
-       tools { awk  { probe: "$( test -f up.txt )", call: "cage awk" }
-               saw  { probe: "$( test -f up.txt )", call: "cage saw"
-                      doc:   "Cuts wood." }
-               rasp { probe: "$( test ! -f dull )", call: "cage rasp" } } }
-idle { doc: "In no toolbox.", probe: "sh", call: "sh", jobs: 2 }
+       toolbox { awk  { probe: "$( test -f up.txt )", call: "cave awk" }
+                 saw  { probe: "$( test -f up.txt )", call: "cave saw"
+                        doc:   "Cuts wood." }
+                 rasp { probe: "$( test ! -f dull )", call: "cave rasp" } } }
+idle { doc: "Nobody needs it alone.", probe: "sh", call: "sh", jobs: 2 }
+}
 """
 _PAGE_DB = {
-    "a/hwut.conf":        'hwut { tools: ["saw"] }\n',
-    "a/TEST/hwut.conf":   'hwut { on_entry { tools: ["awk"], execute: '
-                          '"$( %{call.awk} )" } }\n',
+    "a/hwut.conf":        'hwut { tools: ["cave.saw"] }\n',
+    "a/TEST/hwut.conf":   'hwut { on_entry { tools: ["cave.awk"], execute: '
+                          '"%( cave.awk )" } }\n',
     "a/TEST/test-one.sh": '# @hwut { title: "one", execute: '
-                          '"$( %{call.saw} )" }\n',
+                          '"%( cave.saw )" }\n',
     "a/TEST/test-two.sh": '# @hwut { title: "two", execute: '
-                          '"$( %{call.saw} %{choice} )"\n'
+                          '"%( cave.saw %{choice} )"\n'
                           '#         choices { x { }\n'
-                          '#                   y { tools: ["rasp"] } } }\n',
+                          '#                   y { tools: ["cave.rasp"] } } }\n',
     "b/TEST/test-b.talk": '# @hwut { title: "b" }\n',
-    "b/TEST/test-i.sh":   '# @hwut { title: "i", tools: ["idle"] }\n'}
+    "b/TEST/test-i.sh":   '# @hwut { title: "i", tools: ["idle", "cave.saw"] }\n'}
 
 
 def tree():
@@ -101,7 +99,7 @@ def tree():
     root = tempfile.mkdtemp(prefix="hwut_tools_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"), _SETUP)
-    for name, text in {"HWUT_ROOT/tools.conf": _TOOLS, **_PAGE_DB}.items():
+    for name, text in {"HWUT_ROOT/toolbox.conf": _TOOLS, **_PAGE_DB}.items():
         os.makedirs(os.path.dirname(os.path.join(root, name)), exist_ok=True)
         with open(os.path.join(root, name), "w") as fh: fh.write(text)
     return root
@@ -109,7 +107,7 @@ def tree():
 
 def face(root, name, *word_tuple, where="."):
     """RETURN: None. 'hwut.tools.<name>' called in 'where': its exit and its
-    lines; then what the launch and the shutdown of 'cage' left."""
+    lines; then what the launch and the shutdown of 'cave' left."""
     done = subprocess.run([os.path.join(config.HWUT_DIRECTORY, "bin",
                                         "hwut.tools.%s" % name), *word_tuple],
                           cwd=os.path.join(root, where),
@@ -137,19 +135,19 @@ def page_list(root):
 def page_needs(root):
     """RETURN: None. See the head of this file."""
     face(root, "dependencies")
-    face(root, "dependencies", "saw", where="a")
+    face(root, "dependencies", "cave.saw", where="a")
 
 
 def page_runs(root):
     """RETURN: None. See the head of this file."""
     face(root, "dependencies", "--runs")
-    face(root, "dependencies", "--runs", "rasp")
+    face(root, "dependencies", "--runs", "cave.rasp")
 
 
 def page_probe(root):
     """RETURN: None. See the head of this file."""
     face(root, "probe")
-    face(root, "probe", "saw")
+    face(root, "probe", "cave.saw")
 
 
 def page_silent(root):
@@ -157,7 +155,7 @@ def page_silent(root):
     open(os.path.join(root, "dull"), "w").close()
     face(root, "probe")
     open(os.path.join(root, "broken"), "w").close()
-    face(root, "probe", "cage")
+    face(root, "probe", "cave")
     face(root, "probe", "idle")
 
 
@@ -189,7 +187,6 @@ def page_tree(root):
     def written(name, text):
         with open(os.path.join(root, name), "w") as fh: fh.write(text)
 
-    os.remove(os.path.join(root, "HWUT_ROOT", "tools.conf"))
     fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"),
                        "hwut { }\n")
     written("HWUT_ROOT/toolbox.conf", _TOOLBOX)
@@ -220,7 +217,7 @@ def page_refused(root):
     """RETURN: None. See the head of this file."""
     face(root, "list", "sax")
     face(root, "dependencies", "--run")
-    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "a") as fh:
+    with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "a") as fh:
         fh.write("bare { }\n")
     face(root, "probe")
     os.remove(os.path.join(root, "HWUT_ROOT", "setup.conf"))

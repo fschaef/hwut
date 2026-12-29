@@ -22,7 +22,7 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: From 'HWUT_ROOT/tools.conf' to the end of the run: a tool that is
+PURPOSE: From 'HWUT_ROOT/toolbox.conf' to the end of the run: a tool that is
          launched, and what it holds (spec/63 sections 4 to 6; intend/63 H-15,
          H-30, H-41, H-42; D-61: NO PROBE AT THE LAUNCH, the probe is the
          error checker's -- ruled 2026-12-26, 12:45).
@@ -32,8 +32,8 @@ the name of the run, 'exec' runs a program of 'rig/' only while the mark
 stands, 'shutdown' removes it. It writes every call it gets to 'rig.log',
 with '%{run}' shown as '<run>'.
 
-    rig { gcc, ghdl, make }      gcc/TEST   needs gcc, calls it
-                                 vhd/TEST   needs ghdl, calls it
+    rig { gcc, ghdl, make }      gcc/TEST   calls rig.gcc
+                                 vhd/TEST   calls rig.ghdl
                                  none/TEST  needs nothing
 
 CHOICES:
@@ -75,20 +75,20 @@ gone      the rig is lost while its first case runs: the case ends red; its
           holds answers any more (gcc, ghdl)".
 build-red A BUILD THAT ENDS RED IS ASKED AS A CASE IS (intend/80 F-4, o-5;
           ruled 2026-12-27, 12:19). The rig's make fails. 'dec/TEST': two
-          tests DECLARE ghdl, and the rig holds none -- the way of the first
+          tests DECLARE rig.ghdl, and the rig holds none -- the way of the first
           build is asked: the rig's 'alive' (it stands), make (it answers),
           ghdl (no answer): the root is the tool. That build is closed
           '[SKIP]', its case skipped; THE SECOND BUILD IS NOT RUN, its case
           skipped; one NOTE counts both, nothing is booked. 'und/TEST': a
-          test declares make alone, the same make fails: every tool on its
+          test declares nothing, the same make fails: every tool on its
           way answers -- THE FAILURE IS THE TEST'S, build and case '[FAIL]'.
           Exit 4. MEASURED before, in the development container on main
           8cf5ac59: both read 'no-build [FAIL]', counted as failures of the
           test, exit 1; nobody was asked, and the second build ran and
           failed as the first.
 build     a case that is built takes 'make' from the rig by its call; its
-          handler and the case call the rig too. Both tools come from one
-          cast though 'make' stands on this host. 'make' is called where the
+          handler and the case call the rig too. 'make' is the rig's,
+          though one stands on this host. 'make' is called where the
           build runs: 'BUILD/<file>', for no Makefile stands beside the test.
 play      'hwut.play': where each tool is taken from, the call as it runs; a
           tool that is silent, and a rig that does not start: ERROR, exit 2,
@@ -133,7 +133,7 @@ case $word in
               here=$(pwd); cd "$where" && exec sh "$here/rig/$program" "$@" ;;
 esac
 """
-_TOOLS = """
+_TOOLS = """toolbox {
 make   { doc: "This host's.", probe: "make", call: "make" }
 server { doc: "A server on this host.", probe: "sh"
          setup:    "$( sh %{root}/rig.sh setup )"
@@ -147,10 +147,11 @@ rig    { doc:      "Holds three."
          launch:   "$( sh %{root}/rig.sh launch %{run} )"
          alive:    "$( sh %{root}/rig.sh alive %{run} )"
          shutdown: "$( sh %{root}/rig.sh shutdown %{run} )"
-         tools { gcc  { probe: $"$( {in} gcc --version )",  call: $"{in} gcc" }
+         toolbox { gcc  { probe: $"$( {in} gcc --version )",  call: $"{in} gcc" }
                  ghdl { probe: $"$( {in} ghdl --version )", call: $"{in} ghdl" }
                  make { probe: $"$( {in} make --version )", call: $"{in} make" }
          } }
+}
 """
 _SAY = """echo "%s called with [$*]"\necho "<hwut-end>"\n"""
 
@@ -171,16 +172,15 @@ def _test(root, directory, name, head, said):
              said + "\n<hwut-end>\n")
 
 
-def tree(boxes='linux: ["rig"]'):
-    """RETURN: str, the root of a new tree with the toolboxes 'boxes', the
-    rig and its programs, and none/TEST."""
+def tree():
+    """RETURN: str, the root of a new tree with the rig and its programs, and
+    none/TEST."""
     root = tempfile.mkdtemp(prefix="hwut_launched_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"),
-                       "hwut {\n    toolboxes { %s }\n"
-                       "    language-setup { sh { extensions: [\".sh\"]\n"
-                       "        interpreter: \"$( sh )\" } }\n}\n" % boxes)
-    _written(root, "HWUT_ROOT/tools.conf", _TOOLS)
+                       "hwut {\n    language-setup { sh { extensions: [\".sh\"]\n"
+                       "        interpreter: \"$( sh )\" } }\n}\n")
+    _written(root, "HWUT_ROOT/toolbox.conf", _TOOLS)
     _written(root, "rig.sh", _RIG)
     for name in ("gcc", "ghdl"):
         _written(root, "rig/" + name, _SAY % name)
@@ -194,10 +194,10 @@ def tree(boxes='linux: ["rig"]'):
 def two(root):
     """RETURN: None. gcc/TEST and vhd/TEST, each calling its tool."""
     _test(root, "gcc", "test-g.sh",
-          'tools: ["gcc"], execute: "$( %{call.gcc} x.c )"',
+          'execute: "%( rig.gcc x.c )"',
           "gcc called with [x.c]")
     _test(root, "vhd", "test-v.sh",
-          'tools: ["ghdl"], execute: "$( %{call.ghdl} -r x )"',
+          'execute: "%( rig.ghdl -r x )"',
           "ghdl called with [-r x]")
 
 
@@ -241,7 +241,7 @@ def face(root, name, *word_tuple, where="", keep_re=None, slow_f=False):
 
 
 #  What a play says of the tools.
-_PLAY_RE = r"(=+ TOOLS|    [a-z]+ +from|    \$ |ERROR|REFUSED|SETUP" \
+_PLAY_RE = r"(=+ TOOLS|    [a-z.]+ +from|    \$ |ERROR|REFUSED|SETUP" \
            r"| +=> | +\d+ \| )"
 _RUN = ("--plain", "--jobs=1", "--deterministic")
 
@@ -262,11 +262,12 @@ def red(root):
 
 def wrong_probe(_root):
     """RETURN: None. See the head of this file."""
-    root = tree('linux: ["rig"], local: ["ghdl"]')
-    _written(root, "HWUT_ROOT/tools.conf",
-             _TOOLS.replace("{in} ghdl --version", "{in} ghdl-gone")
-             + 'ghdl { doc: "This host\'s.", probe: "sh"\n'
-               '       call: "sh %{root}/rig/ghdl" }\n')
+    root = tree()
+    _written(root, "HWUT_ROOT/toolbox.conf",
+             _TOOLS.replace("{in} ghdl --version", "{in} ghdl-gone").replace(
+                 "toolbox {\n",
+                 'toolbox {\nghdl { doc: "This host\'s.", probe: "sh"\n'
+                 '       call: "sh %{root}/rig/ghdl" }\n', 1))
     two(root)
     face(root, "run", *_RUN)
     face(root, "play", "--plain", "test-v.sh", where="vhd/TEST",
@@ -276,7 +277,7 @@ def wrong_probe(_root):
 
 def here(_root):
     """RETURN: None. See the head of this file."""
-    root = tree('local: ["server"]')
+    root = tree()
     _test(root, "s", "test-s.sh", 'tools: ["server"]', "here")
     face(root, "run", *_RUN)
     remove_tree(root)
@@ -293,8 +294,7 @@ def failing(root):
     """RETURN: None. See the head of this file."""
     two(root)
     _written(root, "gcc/TEST/hwut.conf",
-             'hwut { on_entry { tools: ["gcc"], '
-             'execute: "$( %{call.gcc} --entry )" } }\n')
+             'hwut { on_entry: "%( rig.gcc --entry )" }\n')
     for name in ("no-setup", "no-launch", "no-rig"):
         print("## %s" % name)
         _written(root, name, "")
@@ -327,24 +327,22 @@ def build_red(root):
     _written(root, "rig/make", 'test "$1" = --version && exit 0\n'
                                'echo "make: cannot make $*" >&2\nexit 2\n')
     head = 'build { framework: "make", target: "%.exe" }, ' \
-           'execute: "$( %{call.make} ./%.exe )"'
+           'execute: "%( rig.make ./%.exe )"'
     for name in ("test-d.sh", "test-e.sh"):
-        _test(root, "dec", name, 'tools: ["make", "ghdl"], ' + head, "here")
-    _test(root, "und", "test-u.sh", 'tools: ["make"], ' + head, "here")
+        _test(root, "dec", name, 'tools: ["rig.ghdl"], ' + head, "here")
+    _test(root, "und", "test-u.sh", head, "here")
     face(root, "run", *_RUN)
 
 
 def build(_root):
     """RETURN: None. See the head of this file."""
-    root = tree('local: ["make"], linux: ["rig"]')
+    root = tree()
     _test(root, "gcc", "test-b.sh",
-          'tools: ["gcc", "make"], '
           'build { framework: "make", target: "%.exe" }, '
-          'execute: "$( %{call.gcc} ./%.exe )"',
+          'execute: "%( rig.gcc ./%.exe )"',
           "gcc called with [./test-b.exe]")
     _written(root, "gcc/TEST/hwut.conf",
-             'hwut { on_entry { tools: ["make"], '
-             'execute: "$( %{call.make} helper.exe )" } }\n')
+             'hwut { on_entry: "%( rig.make helper.exe )" }\n')
     face(root, "run", *_RUN)
     for name in ("BUILD/test-b.sh/test-b.exe", "helper.exe"):
         print("    gcc/TEST/%s: %s" % (name, open(os.path.join(
@@ -376,17 +374,17 @@ def slow(root):
 
 def by_hand(_root):
     """RETURN: None. See the head of this file."""
-    root = tree('local: ["server"]')
+    root = tree()
     _test(root, "s", "test-s.sh", 'tools: ["server"]', "here")
     face(root, "play", "--plain", "test-s.sh", where="s/TEST",
          keep_re=_PLAY_RE)
     remove_tree(root)
     root = tree()
-    _written(root, "HWUT_ROOT/tools.conf", _TOOLS.replace(
-        "shutdown %{run} )\"\n         tools", "shutdown %{run} )\"\n"
+    _written(root, "HWUT_ROOT/toolbox.conf", _TOOLS.replace(
+        "shutdown %{run} )\"\n         toolbox", "shutdown %{run} )\"\n"
         "         teardown: \"$( sh %{root}/rig.sh teardown )\"\n"
-        "         tools"))
-    face(root, "tools.probe", "gcc", keep_re=r".*(rig|gcc)")
+        "         toolbox"))
+    face(root, "tools.probe", "rig.gcc", keep_re=r".*(rig|gcc)")
     remove_tree(root)
 
 

@@ -13,7 +13,7 @@ $ hwut.run.remote_agent r1 lab --reports=reports   [exit 2]
     REFUSED: '--plan' is not stated
     usage: hwut.run.remote_agent <host> <toolbox>[,<toolbox>]... --plan <file> --reports=<directory> [--jobs=<n>] | --help
 $ hwut.run.remote_agent r1 labb --plan shares/r1.plan.json --reports=reports   [exit 2]
-    REFUSED: toolbox 'labb' is not defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf': lab, rig, local
+    REFUSED: toolbox 'labb' is not defined => one of 'HWUT_ROOT/toolbox.conf': local, lab, rig
 $ hwut.run.remote_agent r1 lab --plan none.json --reports=reports   [exit 2]
     REFUSED: the share 'none.json' cannot be read: No such file or directory => 'hwut.plan <hosts file> --shares=<directory>' writes '<host>.plan.json'
 $ hwut.run.remote_agent r1 lab --plan empty.txt --reports=reports   [exit 2]

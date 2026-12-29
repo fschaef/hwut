@@ -5,8 +5,8 @@ PURPOSE: THE PROJECT OF THE PAGES ON A RUN THAT IS SPREAD OVER HOSTS
          ('test-shares.py', 'test-reports.py'; spec/63 section 15), and how
          they call the faces in it.
 
-    toolboxes   lab (tool 'far') on r1, r2; rig (tool 'deep') on r3, r4;
-                local (tool 'lost'), this host
+    toolbox     'lab' (tool 'lab.far') on r1, r2; 'rig' (tool 'rig.deep') on r3,
+                r4; the tool 'lost' of this machine
     one/TEST    test-a.sh x, y, z; test-b.sh after it ('dependency')   far
     two/TEST    test-c.sh p, q; test-d.sh                              far
     three/TEST  test-e.sh  far;   test-f.sh  deep
@@ -46,11 +46,17 @@ from hwut.engine.orchestrator.run     import host_record
 from hwut.engine.platforms.link       import Link
 from hwut.support.test_writing.python import fixture_root
 
-SETUP = 'hwut {\n    toolboxes { lab: [ "far" ], rig: [ "deep" ], ' \
-        'local: [ "lost" ] }\n}\n'
-TOOLS = '''far  { doc: "Stands on the hosts of 'lab'.", probe: "hwut-far" }
-deep { doc: "Stands on the hosts of 'rig'.", probe: "hwut-deep" }
-lost { doc: "This host promises it and lacks it.", probe: "hwut-lost" }
+SETUP = 'hwut { }\n'
+#  A PLACE WITHOUT A LIFE: it has the start word, and nothing is launched.
+TOOLBOX = '''toolbox {
+    lost { doc: "This host promises it and lacks it.", probe: "hwut-lost" }
+    lab { doc: "The laboratory."
+          toolbox { far     { probe: "$( hwut-far )", call: "hwut-far" }
+                    execute { probe: "$( hwut-far )", call: "env" } } }
+    rig { doc: "The rig."
+          toolbox { deep    { probe: "$( hwut-deep )", call: "hwut-deep" }
+                    execute { probe: "$( hwut-deep )", call: "env" } } }
+}
 '''
 HOSTS = '''hosts {
     r1 { provides: [ "lab" ] }
@@ -62,12 +68,12 @@ HOSTS = '''hosts {
 '''
 #  (directory, test, choices, tool)
 FRAME = 'hwut {\n    on_entry: "$( true )"\n    on_exit: "$( true )"\n}\n'
-TEST_TUPLE = (("one",   "test-a.sh", ("x", "y", "z"), "far"),
-              ("one",   "test-b.sh", (),              "far"),
-              ("two",   "test-c.sh", ("p", "q"),      "far"),
-              ("two",   "test-d.sh", (),              "far"),
-              ("three", "test-e.sh", (),              "far"),
-              ("three", "test-f.sh", (),              "deep"),
+TEST_TUPLE = (("one",   "test-a.sh", ("x", "y", "z"), "lab.far"),
+              ("one",   "test-b.sh", (),              "lab.far"),
+              ("two",   "test-c.sh", ("p", "q"),      "lab.far"),
+              ("two",   "test-d.sh", (),              "lab.far"),
+              ("three", "test-e.sh", (),              "lab.far"),
+              ("three", "test-f.sh", (),              "rig.deep"),
               ("four",  "test-g.sh", (),              None),
               ("four",  "test-h.sh", (),              "lost"))
 
@@ -81,14 +87,17 @@ def project(hosts=None, test_tuple=None):
     root = tempfile.mkdtemp(prefix="hwut_shares_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"), SETUP)
-    for name, text in (("HWUT_ROOT/tools.conf", TOOLS), ("ci.conf", hosts)):
+    for name, text in (("HWUT_ROOT/toolbox.conf", TOOLBOX), ("ci.conf", hosts)):
         with open(os.path.join(root, name), "w") as handle:
             handle.write(text)
     for directory, test, choice_tuple, tool in test_tuple:
         place = os.path.join(root, directory, "TEST")
         os.makedirs(place, exist_ok=True)
         head = 'title: "%s"' % test
-        if tool:         head += ', tools: ["%s"]' % tool
+        if tool == "lost": head += ', tools: ["lost"]'
+        elif tool:         head += ', execute: "%%( %s ./%s%s )"' % (
+                                   tool, test,
+                                   " %{choice}" if choice_tuple else "")
         if choice_tuple: head += ", choices: [%s]" % ", ".join(
                                      '"%s"' % c for c in choice_tuple)
         with open(os.path.join(place, test), "w") as handle:
@@ -125,33 +134,35 @@ def said(root, face, *word_tuple):
 
 def tool_directory(root, tool_tuple):
     """RETURN: str, a directory in 'root' that holds the tools 'tool_tuple'
-    of a host as programs ('hwut-<tool>', which answer their probe): on a
-    PATH, that host has its tools."""
+    of a host as programs ('hwut-<tool>', which answer their probe, and start
+    what follows them): on a PATH, that host has its tools."""
     tool_dir = os.path.join(root, "host-tools-" + "-".join(tool_tuple))
     if not os.path.isdir(tool_dir):
         os.makedirs(tool_dir)
         for tool in tool_tuple:
             with open(os.path.join(tool_dir, "hwut-" + tool), "w") as handle:
-                handle.write("#! /bin/sh\necho %s\n" % tool)
+                handle.write("#! /bin/sh\n[ $# = 0 ] || exec \"$@\"\n"
+                             "echo %s\n" % tool)
             os.chmod(os.path.join(tool_dir, "hwut-" + tool), 0o755)
     return tool_dir
 
 
 def framed_project(hosts, test_tuple):
     """RETURN: str, the root of a project as 'project' makes it, ENTERED,
-    and: the tool 'far' is LAUNCHED (it has a 'launch'), 'two/TEST' and
+    and: the place 'lab' is LAUNCHED (it has a 'launch'), 'two/TEST' and
     'three/TEST' have a frame, and the tools 'far' and 'deep' stand on the
     PATH -- this machine is a host of 'lab' and of 'rig'."""
-    global TOOLS
-    before = TOOLS
-    TOOLS  = before.replace(
-        'probe: "hwut-far" }',
-        'probe: "hwut-far", launch: "$( true )", alive: "$( true )" }')
-    assert TOOLS != before
+    global TOOLBOX
+    before  = TOOLBOX
+    TOOLBOX = before.replace(
+        'doc: "The laboratory."',
+        'doc: "The laboratory.", probe: "sh"\n'
+        '          launch: "$( true )", alive: "$( true )"')
+    assert TOOLBOX != before
     try:
         root = project(hosts, test_tuple)
     finally:
-        TOOLS = before
+        TOOLBOX = before
     for directory in ("two", "three"):
         if not os.path.isdir(os.path.join(root, directory, "TEST")): continue
         with open(os.path.join(root, directory, "TEST", "hwut.conf"),

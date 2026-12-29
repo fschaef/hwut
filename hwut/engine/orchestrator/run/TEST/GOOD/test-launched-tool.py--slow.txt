@@ -6,7 +6,7 @@ $ hwut.run --plain --jobs=1 --deterministic   [exit 0]
 $ (gcc/TEST) hwut.play --plain test-g.sh   [exit 0]
     SETUP: tool 'rig': fetching image 'rig'
     ===== TOOLS ==================================================
-        gcc  from 'rig'
+        rig.gcc  from 'rig'
         $ sh <root>/rig.sh exec <run> <root>/gcc/TEST gcc x.c
          1 | gcc called with [x.c]
          2 | <hwut-end>

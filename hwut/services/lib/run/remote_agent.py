@@ -118,8 +118,8 @@ def refusal_of(asked, root):
     known_tuple = tuple(name for name, _ in defined_of(root))
     for box in asked.toolbox_tuple:
         if box != LOCAL_PLATFORM and box not in known_tuple:
-            return "toolbox '%s' is not defined => 'toolboxes { }' of " \
-                   "'HWUT_ROOT/setup.conf': %s" \
+            return "toolbox '%s' is not defined => one of " \
+                   "'HWUT_ROOT/toolbox.conf': %s" \
                    % (box, ", ".join(known_tuple) or "none")
     if not asked.toolbox_tuple: return "the host provides no toolbox"
     if os.path.exists(asked.report_path()):

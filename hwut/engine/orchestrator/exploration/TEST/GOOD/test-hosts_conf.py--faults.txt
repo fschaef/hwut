@@ -64,7 +64,7 @@
     hosts.conf:1:13: VOCABULARY: host 'a': 'setup' sends '../up.sh'; no such file stands beside the hosts file
 ## a toolbox nobody defines
     | hosts { a { provides: [ "labb" ] } }
-    hosts.conf:1:13: VOCABULARY: host 'a' provides 'labb'; no toolbox of that name is defined => 'toolboxes { }' of 'HWUT_ROOT/setup.conf': linux, lab
+    hosts.conf:1:13: VOCABULARY: host 'a' provides 'labb'; no toolbox of that name is defined => one of 'HWUT_ROOT/toolbox.conf': linux, lab
 ## no list of names
     | hosts { a { provides: [ 1 ] } }
     hosts.conf:1:13: TYPE: host 'a': 'provides' is a list of the names of toolboxes

@@ -3,15 +3,9 @@ ______________________________________________________________________________
 
 PURPOSE: THE TOOLBOXES, AND WHERE A TOOL COMES FROM (spec/63 section 5).
 
-    # HWUT_ROOT/setup.conf
-    toolboxes { local: [ "iverilog", "libvterm" ]
-                linux: [ "hwut-dev" ] }
-
-A TOOLBOX IS A PROMISE: its tools are there. A tool that holds others
-('hwut-dev') promises what it holds. Without 'toolboxes' the one named
-'local' promises every tool of 'HWUT_ROOT/tools.conf' (H-24). Where
-'HWUT_ROOT/toolbox.conf' stands, the toolboxes are read out of it: 'local', the
-tools of this machine, and one per place, under its path (intend/85).
+A TOOLBOX IS A PROMISE: its tools are there. They are read out of
+'HWUT_ROOT/toolbox.conf': 'local', the tools of this machine, and one per place,
+under its path (intend/85).
 
 A SOURCE serves tools to a case: the host itself with the tools that a toolbox
 names, or one tool that holds others. The sources stand in the order of the
@@ -23,13 +17,12 @@ EVERY TOOLBOX IS ON ONE HOST: 'local', unless a hosts file sends it
 ONE TOOLBOX SERVES A CASE (ruled 2026-12-26, 21:00: "a test case must be,
 obviously be servable by a single toolbox"; intend/80 F-3). All its tools are
 taken from the sources of one toolbox -- so from one host. A case whose tools
-no single toolbox promises is a fault of the configuration ('lack_tuple_of').
+are of two places is a fault of the configuration ('place.py').
 
     defined_of(root, hosts)       the toolboxes, each with its host
     host_of(defined, name)        the host that a toolbox is on
     source_list_of(defined, ...)  the sources of the toolboxes taken
     box_of(tools, defined, ...)   the one toolbox that serves a case
-    lack_tuple_of(tools, defined) where none does: what each toolbox lacks
     taken_from(tools, sources)    which source serves which tool (H-38)
     absent_tuple_of(defined, ..)  the tools promised on this host whose probe
                                   does not answer
@@ -41,9 +34,7 @@ from dataclasses import dataclass
 
 from ...                         import platforms
 from ....auxiliary.hwucon_facade import CValues
-from ..exploration.toolbox_conf  import CToolTree
 from ..exploration.tools_conf    import HERE, tool_db_of
-from ..exploration.tree_explorer import ascended_spec
 from .wish                       import LOCAL_PLATFORM
 
 
@@ -66,30 +57,17 @@ def defined_of(root, hosts=None):
             where none is given --, 'provided': False, where 'hosts' is
             given and no host of it provides the toolbox: WHAT NO HOST
             PROVIDES, NO HOST HAS (intend/85, law 26) -- it is promised, and
-            no source of it has a tool}. The toolbox 'local' that 'hosts' sends
-            stands there also where the project defines none: with it go the
-            cases that need no tool.
+            no source of it has a tool}. With 'local' go the cases that need
+            no tool.
     """
-    spec    = ascended_spec(root)[0]
-    tool_db = tool_db_of(root)[0]
-    box_tuple = spec.toolbox_tuple
-    if isinstance(tool_db, CToolTree):
-        #  'toolbox.conf' SAYS IT ITSELF (intend/85 law 17): this machine, and
-        #  each place of its own.
-        box_tuple = tool_db.box_tuple()
-    elif box_tuple is None:
-        box_tuple = ((LOCAL_PLATFORM, tuple(tool_db)),) if tool_db else ()
-    if hosts is not None \
-       and hosts.host_of(LOCAL_PLATFORM) not in (None, LOCAL_PLATFORM) \
-       and LOCAL_PLATFORM not in dict(box_tuple):
-        box_tuple = tuple(box_tuple) + ((LOCAL_PLATFORM, ()),)
-    return tuple((name, dict(_entry_of(name_tuple, tool_db,
+    tree = tool_db_of(root)[0]
+    return tuple((name, dict(_entry_of(name_tuple, tree,
                                        LOCAL_PLATFORM if hosts is None
                                        else hosts.host_of(name)
                                             or LOCAL_PLATFORM),
                              provided=hosts is None
                                       or hosts.host_of(name) is not None))
-                 for name, name_tuple in box_tuple)
+                 for name, name_tuple in tree.box_tuple())
 
 
 def host_of(defined, name):
@@ -102,9 +80,7 @@ def _entry_of(name_tuple, tool_db, host):
     """RETURN: dict, the entry of the toolbox on 'host' that names the tools
     'name_tuple', as 'defined_of' says."""
     source_list = []
-    holder_f    = lambda name: name in tool_db \
-                               and (tool_db[name].namespace_f
-                                    or bool(tool_db[name].held_tuple))
+    holder_f    = lambda name: tool_db[name].namespace_f
     here = tuple(name for name in name_tuple if not holder_f(name))
     if here: source_list.append((HERE, here))
     source_list += [(name, tuple(held.name
@@ -162,20 +138,6 @@ def box_of(tool_iterable, defined, source_list):
     return None
 
 
-def lack_tuple_of(tool_iterable, defined):
-    """
-    RETURN: tuple of (str, tuple of str), per toolbox of 'defined' that
-            promises one of the tools 'tool_iterable' at least, in the order
-            of the definitions: its name, and the tools of them that it does
-            not promise. What a refusal says where no toolbox serves a case.
-    """
-    tool_tuple = tuple(dict.fromkeys(tool_iterable))
-    return tuple((name, tuple(tool for tool in tool_tuple
-                              if tool not in spec.get("tools", ())))
-                 for name, spec in defined
-                 if set(tool_tuple) & set(spec.get("tools", ())))
-
-
 def taken_from(tool_iterable, source_list):
     """
     RETURN: list of (str, CSource), every tool of 'tool_iterable' once, in
@@ -218,7 +180,7 @@ def absent_tuple_of(defined, root, here):
             'defined' promises on the host 'here', the one this process stands
             on, and whose probe does not answer, with what the probe misses.
 
-    Each is probed as 'tools.conf' defines it, once per process and root.
+    Each is probed as 'toolbox.conf' defines it, once per process and root.
     """
     tool_list = [tool for _, spec in defined
                  if spec["host"] == here and spec.get("provided", True)
@@ -232,7 +194,7 @@ def absent_tuple_of(defined, root, here):
 def lacking_of(name, root):
     """
     RETURN: tuple of str, what the probe of the tool 'name' of the top level
-            of 'tools.conf' does not find on this host: programs, libraries,
+            of 'toolbox.conf' does not find on this host: programs, libraries,
             or the call that does not end with 0; empty where it answers, and
             where nobody defines the tool.
     """

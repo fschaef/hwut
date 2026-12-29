@@ -134,7 +134,7 @@ def main(argv=None, write=None):
                                wanted_f, write) and ready_f
     for name in name_list:
         if promise_list(defined, name) or tool_db.get(name) is not None \
-           and (tool_db[name].held_tuple or tool_db[name].namespace_f):
+           and tool_db[name].namespace_f:
             continue
         write("%s: no toolbox promises it" % name)
         ready_f = False

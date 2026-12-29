@@ -32,9 +32,9 @@ program is found when its turn comes: an earlier one may make it.
 A refusal refuses the COMPLETE target execution, except under '-i,
 --ignore', which skips the directory.
 
-A TARGET MAY NAME A TOOL OF 'HWUT_ROOT/tools.conf', '%{call.<tool>}', as an
+A TARGET MAY CALL A TOOL OF 'HWUT_ROOT/toolbox.conf', '%( <tool> ... )', as an
 'execute' or a handler does (intend/85 S-1): what was built in a container is
-started in it, '$( %{call.execute} ./fixture.exe )'. It states no 'tools:';
+started in it, '%( dev.execute ./fixture.exe )'. It states no 'tools:';
 the name is the need. What must be launched for it is launched before the
 first directory that needs it, once ('lib/run/target_place.py').
 
@@ -133,8 +133,8 @@ program of its first call is found ('env.path', PATH; a name with a
 separator from the directory). A later call's program is found when
 its turn comes: an earlier one may make it.
 
-A TOOL OF 'HWUT_ROOT/tools.conf' is named '%{call.<tool>}', as in an
-'execute': "$( %{call.execute} ./fixture.exe )" starts the program inside the
+A TOOL OF 'HWUT_ROOT/toolbox.conf' is called '%( <tool> ... )', as in an
+'execute': "%( dev.execute ./fixture.exe )" starts the program inside the
 container that built it. The container is launched once, and shut down at the
 end.
 

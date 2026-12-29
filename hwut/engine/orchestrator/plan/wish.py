@@ -244,11 +244,9 @@ _GONE_WORD_DB = {
                           "--tools=<tool>[,<tool>]",
 }
 PLATFORM_HELP = """TOOLBOX -- where the selected runs take their tools from
-    EVERY TOOLBOX DEFINED is taken: each one that 'HWUT_ROOT/setup.conf'
-    names in 'toolboxes { }'. A case takes the tools it needs from as few
-    places as it can, in the order of the toolboxes: first this host, then a
-    tool that holds others, as a container does ('hwut.tools.list' shows
-    them). One that cannot be had -- its setup fails, a tool in it does not
+    EVERY TOOLBOX DEFINED is taken: this machine, 'local', and each place of
+    'HWUT_ROOT/toolbox.conf', as a container is one ('hwut.tools.list' shows
+    them). A case names its tools by their paths: they say the place. One that cannot be had -- its setup fails, a tool in it does not
     answer -- is the machine's state, not the author's fault: its cases are
     SKIPPED, not booked, one NOTE after RESULTS names the reason, exit 4;
     the rest of the tree runs (run O-59).

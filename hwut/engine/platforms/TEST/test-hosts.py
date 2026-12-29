@@ -75,7 +75,7 @@ import tempfile
 import config                                                     # noqa F401
 from   config import HwutRunner                                   # noqa E402
 from hwut.auxiliary.remove_tree import remove_tree                # noqa E402
-from hwut.engine.orchestrator.exploration.tools_conf import read_tools  # noqa E402
+from hwut.engine.orchestrator.exploration.toolbox_conf import read_toolbox  # noqa E402
 from hwut.engine.platforms import LaunchedTool                    # noqa E402
 from hwut.engine.orchestrator.exploration import hosts_conf       # noqa E402
 from hwut.engine.platforms import (CRevisionAsked, Host,          # noqa E402
@@ -372,7 +372,8 @@ def test_stages():
 
     def made(text):
         """RETURN: LaunchedTool, a new one of the tool 'text' defines."""
-        return LaunchedTool(read_tools(text, "tools.conf")[0]["x"], rig.root)
+        return LaunchedTool(read_toolbox("toolbox { %s }" % text,
+                                         "toolbox.conf")[0]["x"], rig.root)
 
     def refused(title, step):
         """RETURN: bool, 'step' raises AssertionError; its words shown."""

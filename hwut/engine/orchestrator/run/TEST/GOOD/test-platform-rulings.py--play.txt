@@ -1,6 +1,4 @@
 $ (xyz/inner/TEST) hwut.play --exclude-toolbox linux test-x.sh   [exit 2]
-    NOTE  --exclude-toolbox linux: no test below needs it -- nothing is taken out
-    REFUSED: test-x.sh -- needs the tool 'xyz'; no toolbox promises it
-           => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+    REFUSED: ../../ needs the tool 'xyz': no 'xyz' in the outer toolbox => one of: iverilog, linux
 SUCCESS: said, the tool named; outside the wish silent.
 <hwut-end>

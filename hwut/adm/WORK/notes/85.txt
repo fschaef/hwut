@@ -242,3 +242,40 @@ MOVED     'CCasePlaces.gate' refuses the cases of a directory with a handler
           ('local' before, whatever it was).
           Asked of 'configuration_f', as a case is: a tool that nobody promises
           refuses in a handler too.
+
+------------------------------------------------------------------------------
+S-8   THE OLD WORDS ARE REFUSED
+------------------------------------------------------------------------------
+MOVED     Each with the line to write, before anything runs:
+            'HWUT_ROOT/tools.conf'     alone or beside 'toolbox.conf'
+            'toolboxes { }'            wherever it stands; 'platform' names
+                                       the new file
+            '%{call.<tool>}'           => '%( <tool> <argument>... )'
+            '%{probe.<tool>}'          => 'tools: [ "<tool>" ]'
+          'tool_db_of' answers a CToolTree always, an empty one without a file.
+          GONE with the old file: its reader, 'toolbox_tuple' of a directory,
+          the bare names of tools, the refusal of two ways to a tool (F-5: a
+          path is one tool), of a tool in no toolbox, of tools that no single
+          toolbox promises.
+MOVED     AN INTERPRETER WHOSE TOOL NAMES ITS ARGUMENTS has the file and the
+          choice at their places (3.1d); it was refused.
+MENDED    WHAT ANOTHER CHOICE CALLS IS NOTHING TO THIS ONE. '--exclude-toolbox
+          box' skipped the choice without a tool too, where a sibling calls
+          one; and its container was launched for it. The place of the
+          application counts for a case only where it is BUILT.
+MENDED    A PLACE WITHOUT A SCRIPT, with the start word alone: where a case in it
+          ended red, nobody asked whether its tools are there: the test was
+          told to have failed. They are asked now ('place._unit_f').
+MENDED    A 'toolbox.conf' that does not read, beside a hosts file: the hosts
+          were blamed, "no toolbox of that name". Its own faults are said.
+PAGES     22 pages write roots with a 'toolbox.conf' now. Where the subject of a
+          page was the search -- a tool in two toolboxes, the first that has
+          it --, the choice went or shows what a path does instead:
+          'test-toolbox-case.sh ways', the second half of 'test-bubble.py
+          first'.
+LEFT      README texts ('exploration' 16, 'platforms', 'services',
+          'support/remote'): S-11.
+TAKEN IN  'main' brought 'support/remote/iverilog' into the container with bare
+          names (fbce0c89): 'tools: ["dev.iverilog"]' and '%( dev.python ... )'
+          now. Nobody of this tree takes the 'iverilog' of this machine any
+          more; its entry stands.

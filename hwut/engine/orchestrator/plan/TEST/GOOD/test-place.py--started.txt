@@ -1,77 +1,76 @@
 ## bare, no 'execute'
     runs:    nowhere
-    tools:   ghdl from rig, make from rig
+    tools:   rig.ghdl from rig, rig.make from rig
     launch:  rig
     reason:  STARTED_ELSEWHERE
-    is built inside 'rig' (through '%{call.make}') and started on the host ('./%.exe') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./%.exe )"'
+    is built inside 'rig' (through '%( rig.make ... )') and started on the host ('./%.exe') => write 'execute: "%( rig.execute ./%.exe )"'
     a fault of the configuration: yes
 ## bare, a choice
     runs:    nowhere
-    tools:   ghdl from rig, make from rig
+    tools:   rig.ghdl from rig, rig.make from rig
     launch:  rig
     reason:  STARTED_ELSEWHERE
-    is built inside 'rig' (through '%{call.make}') and started on the host ('./%.exe %{choice}') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./%.exe %{choice} )"'
+    is built inside 'rig' (through '%( rig.make ... )') and started on the host ('./%.exe %{choice}') => write 'execute: "%( rig.execute ./%.exe %{choice} )"'
     a fault of the configuration: yes
 ## bare, a choice told over stdin
     runs:    nowhere
-    tools:   ghdl from rig, make from rig
+    tools:   rig.ghdl from rig, rig.make from rig
     launch:  rig
     reason:  STARTED_ELSEWHERE
-    is built inside 'rig' (through '%{call.make}') and started on the host ('./%.exe') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./%.exe )"'
+    is built inside 'rig' (through '%( rig.make ... )') and started on the host ('./%.exe') => write 'execute: "%( rig.execute ./%.exe )"'
     a fault of the configuration: yes
 ## bare, an 'execute' of its own
     runs:    nowhere
-    tools:   ghdl from rig, make from rig
+    tools:   rig.ghdl from rig, rig.make from rig
     launch:  rig
     reason:  STARTED_ELSEWHERE
-    is built inside 'rig' (through '%{call.make}') and started on the host ('./b.exe deliver') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./b.exe deliver )"'
+    is built inside 'rig' (through '%( rig.make ... )') and started on the host ('./b.exe deliver') => write 'execute: "%( rig.execute ./b.exe deliver )"'
     a fault of the configuration: yes
 ## a program of the host
     runs:    nowhere
-    tools:   ghdl from rig, make from rig
+    tools:   rig.ghdl from rig, rig.make from rig
     launch:  rig
     reason:  STARTED_ELSEWHERE
-    is built inside 'rig' (through '%{call.make}') and started on the host ('bash ./a.sh') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} bash ./a.sh )"'
+    is built inside 'rig' (through '%( rig.make ... )') and started on the host ('bash ./a.sh') => write 'execute: "%( rig.execute bash ./a.sh )"'
     a fault of the configuration: yes
 ## bare, the start word stated
     runs:    nowhere
-    tools:   ghdl from rig, make from rig, execute from rig
+    tools:   rig.ghdl from rig, rig.execute from rig, rig.make from rig
     launch:  rig
     reason:  STARTED_ELSEWHERE
-    is built inside 'rig' (through '%{call.make}') and started on the host ('./%.exe') => write 'execute: "$( %{call.execute} ./%.exe )"'
+    is built inside 'rig' (through '%( rig.make ... )') and started on the host ('./%.exe') => write 'execute: "%( rig.execute ./%.exe )"'
     a fault of the configuration: yes
 ## through the start word
-    runs:    toolbox linux
-    tools:   ghdl from rig, make from rig, execute from rig
+    runs:    toolbox rig
+    tools:   rig.execute from rig, rig.make from rig
     launch:  rig
 ## through another call of the rig
-    runs:    toolbox linux
-    tools:   ghdl from rig, make from rig
-    launch:  rig
-## the start word handed on
-    runs:    toolbox linux
-    tools:   ghdl from rig, make from rig, execute from rig
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig, rig.make from rig
     launch:  rig
 ## built with this host's tools
     runs:    toolbox local
     tools:   gcc from local
 ## a holder without the start word
     runs:    nowhere
-    tools:   fpc from old, make from old
+    tools:   old.fpc from old, old.make from old
+    launch:  old
     reason:  STARTED_ELSEWHERE
-    is built inside 'old' (through '%{call.make}') and started on the host ('./%.exe') => 'old' has no word to start it inside: write 'execute { probe: "$( in old true )", call: "in old" }' among its 'tools' in HWUT_ROOT/tools.conf
+    is built inside 'old' (through '%( old.make ... )') and started on the host ('./%.exe') => 'old' has no word to start it inside: write 'execute { probe: "$( in old true )", call: "in old" }' in its 'toolbox' in HWUT_ROOT/toolbox.conf
     a fault of the configuration: yes
 ## the same, entered by another call
-    runs:    toolbox past
-    tools:   fpc from old, make from old
+    runs:    toolbox old
+    tools:   old.fpc from old, old.make from old
+    launch:  old
 ## one whose call does not say what enters it
     runs:    nowhere
-    tools:   adb from odd, make from odd
+    tools:   odd.adb from odd, odd.make from odd
+    launch:  odd
     reason:  STARTED_ELSEWHERE
-    is built inside 'odd' (through '%{call.make}') and started on the host ('./%.exe') => 'odd' has no word to start it inside: write 'execute { probe: "$( ... true )", call: "..." }' among its 'tools' in HWUT_ROOT/tools.conf
+    is built inside 'odd' (through '%( odd.make ... )') and started on the host ('./%.exe') => 'odd' has no word to start it inside: write 'execute { probe: "$( ... true )", call: "..." }' in its 'toolbox' in HWUT_ROOT/toolbox.conf
     a fault of the configuration: yes
 ## the application of choices: built, not started
-    runs:    toolbox linux
-    tools:   ghdl from rig, make from rig
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig, rig.make from rig
     launch:  rig
 <hwut-end>

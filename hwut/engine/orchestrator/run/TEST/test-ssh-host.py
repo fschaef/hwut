@@ -40,7 +40,7 @@
 # CHOICES: ssh, resend, absent, nodaemon, foreign, silent, hostile, finding,
 #          older, probe, steps, failing, revision, place, excluded, words;
 #
-# ssh       a/ needs nothing and runs here, b/ needs 'far' and runs on the
+# ssh       a/ needs nothing and runs here, b/ needs 'lab.far' and runs on the
 #           host -- its 'kind' stated, "ssh" --, in 'root' there: both END [OK], b booked here as
 #           'lab,pc-lab3'; its OUT stands THERE; exit 0. THE HOST IS TOLD ITS
 #           PLAN (intend/82 H-2; spec/63 D-77): the nodes of its part, and
@@ -72,8 +72,9 @@
 # older     a daemon that answers with this hwut's version and compare, and
 #           whose records are of another form: NOT PROVIDED, the remedy
 #           names 'hwut.daemon.build' (spec/63 D-59).
-# probe     the host's tools are probed ON THE HOST, by its daemon (D-12): one
-#           it lacks -- b is skipped there, never booked, the NOTE, exit 4.
+# probe     the toolbox 'local' is the host's: its tools are probed ON THE HOST,
+#           by its daemon (D-12): one it lacks -- b is skipped there, never
+#           booked, the NOTE, exit 4.
 # steps     each script once, there, in 'root', in order: 'setup' (a list),
 #           'launch', the part, 'shutdown', 'teardown'; a file beside the
 #           hosts file is sent and called by '%{script.<file>}'; '%{revision}',
@@ -86,11 +87,10 @@
 #           a file changed there: nothing runs there, the NOTE names both.
 #           Local changes here: the host is not asked at all.
 # place     TOOLS, THEN TOOLBOX, THEN HOST (D-29): 'lab' on one host and
-#           'local' here. A case that needs a tool of each is served by no
-#           toolbox: REFUSED, a fault of the configuration, whatever the
-#           hosts (intend/80 F-3, ruled 2026-12-26; before, it was skipped:
-#           "no host has both"). Without that case: a tool that this host
-#           promises and lacks is taken from 'lab': BOTH SIDES choose alike.
+#           'local' here. A case that needs a tool of each is of two places:
+#           REFUSED, a fault of the configuration, whatever the hosts
+#           (intend/80 F-3, ruled 2026-12-26; before, it was skipped: "no
+#           host has both"). Without that case: each side serves its own.
 #           'local' sent: the case without tools goes too.
 #           WHAT NO HOST PROVIDES, NO HOST HAS (intend/85, law 26): the
 #           hosts file says 'local { provides: [ ... ] }' for what stands
@@ -226,11 +226,16 @@ for line in sys.stdin:
         print(json.dumps(dict({"kind": "platform.ready", "jobs": 1},
                               **identity())), flush=True)
 """
-#  THE TOOLS: what each prints. 'far' stands on the host alone, 'here' on
+#  THE TOOLS: what each prints. 'lab.far' stands on the host alone, 'here' on
 #  this one alone.
-TOOLS = '''far  { doc: "Stands on the host.", probe: "hwut-far" }
-here { doc: "Stands on this host.", probe: "hwut-here" }
-both { doc: "Promised twice.", probe: "hwut-both" }
+TOOLBOX = '''toolbox {
+    here { doc: "Stands on this host.", probe: "hwut-here" }
+    wide { doc: "Stands on the host alone.", probe: ["hwut-far", "hwut-lib"] }
+    lab  { doc: "Stands on the host."
+           toolbox { far     { probe: "$( hwut-far )",  call: "hwut-far" }
+                     both    { probe: "$( hwut-both )", call: "hwut-both" }
+                     execute { probe: "$( hwut-far )",  call: "env" } } }
+}
 '''
 
 
@@ -256,11 +261,9 @@ def program(directory, name, text):
 class World:
     """This host with a project, and the stand-in 'pc-lab3'."""
 
-    def __init__(self, daemon=None, toolboxes='lab: ["far"]', tools=TOOLS,
-                 git_f=False):
-        """RETURN: None. A project of the toolboxes 'toolboxes' and the tools
-        'tools'; 'daemon' the text of the packed daemon, hwut's own where
-        None; 'git_f': a git repository."""
+    def __init__(self, daemon=None, git_f=False):
+        """RETURN: None. A project; 'daemon' the text of the packed daemon,
+        hwut's own where None; 'git_f': a git repository."""
         sys.path.insert(0, PARENT)
         import hwut.adm.version as version
         from hwut.engine.platforms import daemon_cache
@@ -282,7 +285,7 @@ class World:
         with open(path, "w") as fh:
             fh.write(daemon or DAEMON % (PARENT, sys.executable))
         os.chmod(path, 0o755)
-        self._project(toolboxes, tools)
+        self._project()
         self.environment = dict(
             os.environ, PATH=self.bin + os.pathsep + os.environ["PATH"],
             PYTHONPATH=PARENT, HWUT_DAEMON_CACHE=self.cache,
@@ -297,23 +300,25 @@ class World:
             GIT_COMMITTER_EMAIL="t@t")
         if git_f: self._repository()
 
-    def _project(self, toolboxes, tools):
-        """RETURN: None. a/ needs nothing, b/ the tool 'far'."""
+    def _project(self):
+        """RETURN: None. a/ needs nothing, b/ the tool 'lab.far'."""
         os.makedirs(os.path.join(self.root, "HWUT_ROOT"))
-        self.setup = "hwut {\n    toolboxes { %s }\n}\n" % toolboxes
+        self.setup = "hwut { }\n"
         with fixture_root.opened(os.path.join(self.root, "HWUT_ROOT",
                                               "setup.conf")) as fh:
             fh.write(self.setup)
-        with open(os.path.join(self.root, "HWUT_ROOT", "tools.conf"),
+        with open(os.path.join(self.root, "HWUT_ROOT", "toolbox.conf"),
                   "w") as fh:
-            fh.write(tools)
+            fh.write(TOOLBOX)
         self.test("a", "test-a.sh")
-        self.test("b", "test-b.sh", '"far"', "hwut-far", "far in b\n")
+        self.test("b", "test-b.sh", '"lab.far"', "hwut-far", "far in b\n")
 
     def test(self, where, name, tools="", call="", said="", more=""):
         """RETURN: None. The test 'name' of the directory 'where' that needs
         'tools', calls 'call', which says 'said'; 'more' stands in its head
-        beside them."""
+        beside them. One that needs a tool of 'lab' starts there."""
+        if '"lab.' in tools:
+            more += ', execute: "%( lab.execute ./%.sh )"'
         directory = os.path.join(self.root, where, "TEST")
         os.makedirs(os.path.join(directory, "GOOD"), exist_ok=True)
         with open(os.path.join(directory, name), "w") as fh:
@@ -519,7 +524,7 @@ def test_hostile():
 def test_finding():
     """RETURN: None. See the head of this file."""
     world = World()
-    world.test("b", "test-b.sh", '"far"', 'echo "load ((load: 12))"',
+    world.test("b", "test-b.sh", '"lab.far"', 'echo "load ((load: 12))"',
                "load ((load: 5))\n",
                ', tolerance { constraints: ["load < 10"] }')
     simple(world)
@@ -528,9 +533,10 @@ def test_finding():
 
 def test_probe():
     """RETURN: None. See the head of this file."""
-    world = World(tools=TOOLS.replace('probe: "hwut-far"',
-                                      'probe: ["hwut-far", "hwut-far-lib"]'))
-    simple(world)
+    world = World()
+    world.test("b", "test-b.sh", '"wide"', "hwut-far", "far in b\n")
+    world.there()
+    world.run(world.hosts(provides='"local"'))
     world.close()
 
 
@@ -615,15 +621,14 @@ def test_revision():
 
 def test_place():
     """RETURN: None. See the head of this file."""
-    box = 'local: ["here", "both"], lab: ["far", "both"]'
-    world = World(toolboxes=box)
-    world.test("c", "test-c.sh", '"far", "here"', "hwut-far")
+    world = World()
+    world.test("c", "test-c.sh", '"lab.far", "here"', "hwut-far")
     world.there()
     world.run(world.hosts(local='"local"'),
               title="a case that needs a tool of 'lab' and one of 'local'")
     world.close()
-    world = World(toolboxes=box)
-    world.test("d", "test-d.sh", '"both"', "hwut-both", "both, there\n")
+    world = World()
+    world.test("d", "test-d.sh", '"lab.both"', "hwut-both", "both, there\n")
     world.there()
     world.run(world.hosts(local='"local"'),
               title="'lab' on pc-lab3, 'local' here")

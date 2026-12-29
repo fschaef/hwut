@@ -17,14 +17,14 @@ PURPOSE: THE CONSOLE OF adm/WORK/spec/42-platforms.txt section 6 (plan/42
          tree, of a bubble not run and of a directory measured on a
          toolbox; RESULTS untouched. The tree (as P-4's):
 
-    .                 toolboxes { local: [iverilog]
-                                  linux: [cage] }  -- it holds both
+    .                 'HWUT_ROOT/toolbox.conf': iverilog at this machine;
+                      the place 'linux', a container, holds both
                       no 'tools'                             C = {local}
     ./TEST            test-top.sh
     none/             hwut.conf, no 'tools'                  C = {local}
-    linux/            tools = [ ghdl ]                       C = {linux}
+    linux/            tools = [ linux.ghdl ]                   C = {linux}
     linux/inner/      hwut.conf, inherits ghdl (o-57)        C = {linux}
-    both/             tools = [ iverilog ]                   C = {local, linux}
+    both/             tools = [ iverilog ]                   C = {local}
 
 CHOICES: available, reachable, toolbox;
 
@@ -59,17 +59,16 @@ import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
-LINUX = 'linux: ["cage"]'
-LOCAL = 'local: ["iverilog"]'
-TOOLS = """iverilog { doc: "On this host.", probe: "sh", call: "sh" }
-cage { doc: "A container."
+TOOLBOX = """toolbox {
+iverilog { doc: "On this host.", probe: "sh", call: "sh" }
+linux { doc: "A container."
        given { in: "podman exec -i -w %{directory} hwut-cage-%{run}" }
        probe:    "podman"
        launch:   "$( podman run -d --name hwut-cage-%{run} cage )"
        alive:    "$( podman exec hwut-cage-%{run} true )"
        shutdown: "$( podman rm -f hwut-cage-%{run} )"
-       tools { iverilog { probe: $"$( {in} true )", call: $"{in} iverilog" }
-               ghdl     { probe: $"$( {in} true )", call: $"{in} ghdl" } } }
+       toolbox { iverilog { probe: $"$( {in} true )", call: $"{in} iverilog" }
+                 ghdl     { probe: $"$( {in} true )", call: $"{in} ghdl" } } } }
 """
 
 _HERE_PODMAN = """#! %s
@@ -92,9 +91,9 @@ os.execvp("sh", ["sh"] + argv[i + 2:])
 def tree():
     """RETURN: str, the root of a new tree as the PURPOSE draws it."""
     root = tempfile.mkdtemp(prefix="hwut_console_")
-    conf_db = {"": "toolboxes { %s, %s }" % (LOCAL, LINUX),
+    conf_db = {"": "",
                "none/": "",
-               "linux/": 'tools: ["ghdl"]',
+               "linux/": 'tools: ["linux.ghdl"]',
                "linux/inner/": "",
                "both/": 'tools: ["iverilog"]'}
     test_db = {"TEST": "test-top.sh", "none/TEST": "test-a.sh",
@@ -108,15 +107,15 @@ def tree():
         body = "hwut {\n    %s\n}\n" % text
         with open(os.path.join(root, where, name), "w") as fh:
             fh.write(fixture_root.text_of(body) if where == "" else body)
-    with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
-        fh.write(TOOLS)
+    with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
+        fh.write(TOOLBOX)
     for where, name in test_db.items():
         os.makedirs(os.path.join(root, where, "GOOD"))
         path = os.path.join(root, where, name)
         tool = {"both/TEST": "iverilog"}.get(where) \
-               or (where.startswith("linux") and "ghdl")
+               or (where.startswith("linux") and "linux.ghdl")
         head = "" if not tool \
-               else ', execute: "$( %%{call.%s} %s )"' % (tool, name)
+               else ', execute: "%%( %s %s )"' % (tool, name)
         with open(path, "w") as fh:
             fh.write('#! /bin/sh\n# @hwut { title: "%s"%s }\necho %s\n'
                      'echo "<hwut-end>"\n' % (name, head, name))

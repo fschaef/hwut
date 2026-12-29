@@ -1,8 +1,8 @@
 $ --exclude-toolbox local --toolbox linux
-    launch   cage       UNPREPARED of toolbox linux, asked for iverilog, ghdl
-    on cage   both/TEST test-d.sh
-    on cage   linux/TEST test-b.sh
-    on cage   linux/inner/TEST test-c.sh
+    launch   linux      UNPREPARED of toolbox linux, asked for linux.iverilog, linux.ghdl
+    on linux  both/TEST test-d.sh
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
     PLANNED: both/TEST, linux/TEST, linux/inner/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
@@ -10,10 +10,10 @@ $ --exclude-toolbox local --toolbox linux
     EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
 $ --exclude-toolbox local --toolbox linux
-    launch   cage       UNPREPARED of toolbox linux, asked for iverilog, ghdl
-    on cage   both/TEST test-d.sh
-    on cage   linux/TEST test-b.sh
-    on cage   linux/inner/TEST test-c.sh
+    launch   linux      UNPREPARED of toolbox linux, asked for linux.iverilog, linux.ghdl
+    on linux  both/TEST test-d.sh
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
     PLANNED: both/TEST, linux/TEST, linux/inner/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
@@ -22,10 +22,9 @@ $ --exclude-toolbox local --toolbox linux
     EXPLORED both/TEST          1
 $ hwut.run --toolbox local --toolbox linux   [exit 4]
     END   test-top.sh .................................................. [OK]
-    END   test-d.sh .................................................... [OK]
     END   test-a.sh .................................................... [OK]
-    RESULTS: 3 ok, 0 fail, 2 untested
-    NOTE: toolbox 'linux' NOT PROVIDED (setup): 'cage' -- 'podman build -t cage .' exited 1: no output; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
-          See TMP/platform-cage.log
+    RESULTS: 2 ok, 0 fail, 3 untested
+    NOTE: toolbox 'linux' NOT PROVIDED (setup): 'podman build -t cage .' exited 1: no output; 3 case(s) skipped, not booked; take it out: '--exclude-toolbox linux'.
+          See TMP/platform-linux.log
 SUCCESS: a platform not available refused before the run; one whose setup fails leaves its cases skipped, unbooked, the others run.
 <hwut-end>

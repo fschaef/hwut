@@ -21,8 +21,8 @@ import shlex
 from hwut.auxiliary.shown_path import shown_path
 from ....engine.operations.run.core                 import application_argv
 from ....engine.orchestrator.exploration.tools_conf import HERE
-from ....engine.orchestrator.plan.place             import (CPlace, E_NoPlace,
-                                                           configuration_f,
+from ....engine.orchestrator.plan.need              import built_f
+from ....engine.orchestrator.plan.place             import (CPlace, configuration_f,
                                                            place_after)
 from ....engine.orchestrator.run                    import directory_script
 from ....engine.orchestrator.run.case_place         import CCasePlaces
@@ -72,7 +72,8 @@ class CPlayPlaces:
         self._handler_place_of = self._places.of_handlers(
                                  self.directory, self.app_set, case_list)
         place_list = [of_case(test, choice) for test, choice in case_list] \
-                     + [self.place(test, None) for test, _ in case_list] \
+                     + [self.place(test, None) for test, _ in case_list
+                        if self._built_f(test)] \
                      + [self._handler_place_of(role)
                         for role in directory_script.FRAME_ROLE_TUPLE
                                     + directory_script.HELPER_ROLE_TUPLE
@@ -93,6 +94,11 @@ class CPlayPlaces:
                 self._unit_db[unit.name] = unit
             else:
                 self._down_db[unit.name] = (unit, started)
+
+    def _built_f(self, test):
+        """RETURN: bool, True where 'test' is built: then the place of its
+        application counts, the build is there."""
+        return built_f(self.app_set.app_db.get(test))
 
     def outside_wish_text(self, test, choice):
         """RETURN: str, why the case is outside the wish; None, where it is
@@ -115,13 +121,13 @@ class CPlayPlaces:
             return ["ERROR: %s" % text] \
                    + (["       See %s" % shown_path(started.log_path)]
                       if started.log_path else [])
-        for place in (whole, self.place(test, None)):
+        for place in (whole,) + ((self.place(test, None),)
+                                 if self._built_f(test) else ()):
             after = place_after(place, self._unit_db.values())
             if after.reason is None: continue
             head, _, remedy = after.text.partition(" => ")
             return ["%s: %s -- %s"
-                    % ("REFUSED" if after.reason is E_NoPlace.NOT_DEFINED
-                                    or configuration_f(after)
+                    % ("REFUSED" if configuration_f(after)
                        else "ERROR", name, head)] \
                    + (["       => %s" % remedy] if remedy else [])
         fault = self._places.handler_fault_of(self.directory, self.app_set)

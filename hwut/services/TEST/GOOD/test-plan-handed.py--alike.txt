@@ -33,7 +33,7 @@
         every such NOTE right after the 'run-ended' of its case: True
     HANDED TO THIS HOST'S OWN RUN: exit 1; the events of the kinds that pass a proxy: 20, the same one for one: yes
         beside them its stream holds: dir-begun 3, dir-done 3, tree-begun 1, tree-done 1
---- host r3: its plan, made here: 3 node(s), 3 link(s)
+--- host r3: its plan, made here: 8 node(s), 11 link(s)
     THROUGH ITS PROXY (the order 'plan.run' holds: local_absent, plan, run, toolbox_host):
         frame      three/TEST  on_entry     good
         run-begun  three/TEST  test-f.sh    

@@ -5,16 +5,13 @@ PURPOSE: THE TREE OF A 'HWUT_ROOT/toolbox.conf' AS IT IS HANDED ON (spec/85
          section 3): which path is a tool, in which place, and what is said of
          one that is none. 'toolbox_conf.py' reads the file into it.
 
-    CToolTree   a dict, key -> CTool, in the form of 'tools.conf': whoever
-                reads that reads this
+    CToolTree   a dict, key -> CTool
         'make'      a tool of this machine, under its path
         'lab'       a PLACE under its path; 'held_tuple' the tools at it, each
                     under ITS path: 'lab.gcc', 'lab.old.gcc'
         'lab.dev'   a place inside another; 'outer_tuple' ('lab',)
 ______________________________________________________________________________
 """
-from ....auxiliary.no_entry import TOOLBOX_FILE_NAME, TOOLS_FILE_NAME
-
 HERE = "local"             # the source that is the host itself
 #  THE START WORD of a tool that holds others: its call starts, inside it, the
 #  program that follows (intend/85 o-1, ruled 2026-12-29).
@@ -55,9 +52,8 @@ class CToolTree(dict):
                        if tool.namespace_f for held in tool.held_tuple)
 
     def box_tuple(self):
-        """RETURN: tuple of (str, tuple of str), what 'toolboxes { }' of
-        'setup.conf' says for a 'tools.conf': 'local' and the tools of this
-        machine, then each place."""
+        """RETURN: tuple of (str, tuple of str), the toolboxes: 'local' and
+        the tools of this machine, then each place."""
         return ((HERE, tuple(path for path, tool in self.items()
                              if not tool.namespace_f)),) \
                + tuple((path, (path,)) for path, tool in self.items()
@@ -93,10 +89,3 @@ class CToolTree(dict):
     def _names(self, path):
         """RETURN: str, the paths of what stands in the namespace 'path'."""
         return ", ".join(self.namespace_db[path]) or "nothing stands there"
-
-
-def file_name_of(tool_db):
-    """RETURN: str, the file that defines the tools 'tool_db', as a message
-    names it."""
-    return TOOLBOX_FILE_NAME if isinstance(tool_db, CToolTree) \
-           else TOOLS_FILE_NAME

@@ -1,33 +1,35 @@
 ## as found
-    runs:    toolbox linux
-    tools:   ghdl from rig, vvp from local
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig, rig.execute from rig, rig.make from rig
     launch:  rig
 ## the rig stands, all answer
-    runs:    toolbox linux
-    tools:   ghdl from rig, vvp from local
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig, rig.execute from rig, rig.make from rig
     launch:  rig
 ## make is silent in it
-    runs:    toolbox linux
-    tools:   ghdl from rig, vvp from local
-    launch:  rig
-## ghdl is silent in it
     runs:    nowhere
-    tools:   ghdl from nobody, vvp from local
+    tools:   rig.ghdl from rig, rig.execute from rig, rig.make from nobody
     launch:  rig
     reason:  PROMISE_BROKEN
-    'rig' lacks the tool 'ghdl' (which)
-## vvp is silent in it -- it is taken from this host
-    runs:    toolbox linux
-    tools:   ghdl from rig, vvp from local
+    'rig' lacks the tool 'rig.make' (which)
+## ghdl is silent in it
+    runs:    nowhere
+    tools:   rig.ghdl from nobody, rig.execute from rig, rig.make from rig
+    launch:  rig
+    reason:  PROMISE_BROKEN
+    'rig' lacks the tool 'rig.ghdl' (which)
+## lib is silent in it -- the case does not need it
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig, rig.execute from rig, rig.make from rig
     launch:  rig
 ## the rig did not start
     runs:    nowhere
-    tools:   ghdl from rig, vvp from local
+    tools:   rig.ghdl from rig, rig.execute from rig, rig.make from rig
     launch:  rig
     reason:  PROVIDER_DOWN
     'rig' did not start: no podman
 ## a tool that holds none
-    runs:    toolbox linux
-    tools:   ghdl from rig, vvp from local
+    runs:    toolbox rig
+    tools:   rig.ghdl from rig, rig.execute from rig, rig.make from rig
     launch:  rig
 <hwut-end>

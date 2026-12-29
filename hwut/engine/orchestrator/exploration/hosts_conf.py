@@ -53,8 +53,8 @@ from ....auxiliary.shown_path    import shown_path
 from ...platforms                import KIND_DEFAULT, kind_key_db, live_f
 from .                           import variables
 from .fault                      import E_FaultKind
-from .tools_conf                 import SCRIPT_KEY_TUPLE, Reader
-from .tree_explorer              import ROOT_CONF_NAME
+from .tools_conf                 import (SCRIPT_KEY_TUPLE,
+                                         TOOLBOX_CONF_NAME, Reader)
 
 #  THE HOST ITSELF: the reserved name.
 LOCAL        = "local"
@@ -397,10 +397,9 @@ class _HostsReader(Reader):
         if path in self.defined or path == LOCAL: return path
         return self.fault(
             E_FaultKind.VOCABULARY, entry.key_position,
-            "%s provides '%s'; no toolbox of that name is defined => "
-            "'toolboxes { }' of '%s': %s"
-            % (said, path, ROOT_CONF_NAME,
-               ", ".join(self.defined) or "none is defined"))
+            "%s provides '%s'; no toolbox of that name is defined => one of "
+            "'%s': %s" % (said, path, TOOLBOX_CONF_NAME,
+                          ", ".join(self.defined) or "none is defined"))
 
 
 def _turned(provide_list):

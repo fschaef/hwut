@@ -149,11 +149,10 @@ def world(lab, broken=(), toolless=(), whole_f=False):
     #  A HOST OF 'toolless' LACKS THE TOOL 'far' THAT ITS TOOLBOX PROMISES:
     #  in its own tree the probe names a program that is nowhere.
     for name in toolless:
-        path = os.path.join(far, name, "HWUT_ROOT", "tools.conf")
+        path = os.path.join(far, name, "HWUT_ROOT", "toolbox.conf")
         with open(path) as handle: text = handle.read()
         with open(path, "w") as handle:
-            handle.write(text.replace('probe: "hwut-far"',
-                                      'probe: "hwut-no-such-far"'))
+            handle.write(text.replace("hwut-far", "hwut-no-such-far"))
     wish, _rest = parse_wish([])
     near = dataclasses.replace(wish, hosts=hosts_word.read("ci.conf", "."))
     return near, orchestrate(".", near)

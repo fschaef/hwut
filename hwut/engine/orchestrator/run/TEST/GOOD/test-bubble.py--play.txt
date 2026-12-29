@@ -1,5 +1,5 @@
 $ (linux/TEST) hwut.play --exclude-toolbox linux test-b.sh   [exit 3]
-    NOTE  linux/TEST/: needs ghdl, held by linux; taken local
+    NOTE  linux/TEST/: needs linux.ghdl, held by linux; taken local
     nothing played: the directory is not run here
     OUT here: -
     the container was asked: nothing
@@ -14,6 +14,7 @@ $ (linux/TEST) hwut.play --toolbox linux test-b.sh   [exit 0]
     OUT here: ['test-b.sh.txt']
     the container was asked: run -d --name hwut-linux-<run>; exec in TEST: ghdl test-b.sh; rm -f hwut-linux-<run>
 $ (both/TEST) hwut.play --toolbox local --toolbox linux test-d.sh   [exit 0]
+    NOTE  --toolbox linux: no test below needs it
          1 | test-d.sh
     RECORDED: test-d.sh.txt (digest)
     OUT here: ['test-d.sh.txt']
