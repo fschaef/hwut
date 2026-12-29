@@ -1,0 +1,58 @@
+--- one missing
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%( dev.at ./%.elf )': 'dev.at' takes kernel, log => 'log' is missing
+--- both missing
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%( dev.at )': 'dev.at' takes kernel, log => 'kernel', 'log' are missing
+--- one too many
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%( dev.at a b c )': 'dev.at' takes kernel, log => 'c' is one too many
+--- a namespace
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%( dev x )': 'dev' is a namespace => one of: dev.say, dev.at, dev.execute
+--- not in the place
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%( dev.lib x )': 'dev' has no 'lib'; 'lib' is one
+--- not at this machine
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%( at a b )': no 'at' in the outer toolbox; 'dev.at' is one
+--- it has no call
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%( lib x )': 'lib' has no call: it is asked for => 'tools: [ "lib" ]'
+--- 'toolbox.' inside
+    EXIT: 2
+    ERROR test-x.sh:2:32: TYPE: 'execute': '%( toolbox.dev.say x )': 'toolbox.' is not written in a tool call => '%( dev.say ... )'
+--- the variable
+    EXIT: 2
+    ERROR test-x.sh:2:32: TYPE: '%{toolbox.dev.say}' is no variable: a tool is called => '%( dev.say <argument>... )'
+--- no path
+    EXIT: 2
+    ERROR test-x.sh:2:32: TYPE: 'execute': '%( ./x.sh a )': './x.sh' is no path of a tool => '%( <tool> <argument>... )', as in '%( dev.gcc -c a.c )'
+--- nothing inside
+    EXIT: 2
+    ERROR test-x.sh:2:32: TYPE: 'execute': '%( )': a '%( )' with nothing inside
+--- two in one string
+    EXIT: 2
+    ERROR test-x.sh:2:32: TYPE: 'execute': '%( dev.say a ) $( say b )': 2 calls in one string -- it takes one call, the whole string
+--- its call in a system call
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%{call.at}': the tool 'at' is not stated => call it by its path, '%( dev.at <argument>... )'
+--- two places
+    EXIT: 2
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh takes 'dev.say' and 'say': 'dev' is one place, this machine another => 'dev.say'
+--- a call, and 'tools:' of another place
+    EXIT: 2
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh takes 'dev.say' and 'lib': 'dev' is one place, this machine another => one place for all of it
+--- a handler
+    EXIT: 2
+    REFUSED: CONFIGURATION: a/TEST/hwut.conf:1:17: TYPE: 'on_exit': '%( dev.at exit )': 'dev.at' takes kernel, log => 'log' is missing
+--- an interpreter that names its arguments
+    EXIT: 2
+    ERROR test-y.say:2:10: TYPE: 'interpreter' of the language 'sayer': 'dev.at' names its arguments, kernel, log, and hwut writes the file and the choice behind an interpreter => state the test's 'execute: "%( dev.at <argument>... )"'
+--- in a script of a namespace
+    EXIT: 2
+    REFUSED: HWUT_ROOT/toolbox.conf:6:11: TYPE: namespace 'dev': 'launch' is no place for a tool call: it says how the tool, or the host, is reached => "$( ... )"
+--- where 'tools.conf' stands
+    EXIT: 2
+    ERROR test-x.sh:2:23: TYPE: 'execute': '%( say x )': a tool call names a path in 'HWUT_ROOT/toolbox.conf', and the file does not stand
+<hwut-end>

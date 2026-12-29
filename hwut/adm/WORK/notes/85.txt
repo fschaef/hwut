@@ -113,3 +113,30 @@ DECISION  One tree, any depth ('exploration/toolbox_conf.py'). An entry with a
           '{root}' in a $"..." -- the remedy, '%{{root}}', is added by the
           reader of this file, not by hwucon, which knows no word of hwut.
 OUTSIDE   nothing: no root has the file.
+
+------------------------------------------------------------------------------
+S-5b  A TOOL CALL, '%( dev.gcc -c a.c )', AND THE PLACE ITS PATH SAYS
+------------------------------------------------------------------------------
+DECISION  THE BRACKET FALLS WHERE THE CONFIGURATION IS READ. '%' alone is the
+          stem of the test's source: filled in first, '%( x )' of 'hello.c'
+          reads 'hello( x )' (measured). 'call_line' answers a line whose first
+          word is the variable '%{toolbox.<path>}', 'call_text' writes the
+          bracket back; no author writes the variable, it is refused. So every
+          reader of a line -- the run among them -- reads on unchanged.
+          THE NEED IS THE CALL'S ('plan/need.py'): 'tools:' is for what is not
+          called.
+          ONE PLACE for all calls of an application and all tools a case
+          states. A place inside another is another place.
+          THE BUILD FOLLOWS: 'make' of the place; at this machine the outer
+          one; where that is not defined, the bare word.
+          ARGUMENTS are placed where the call of the tool names them, inside
+          the word; one too few or too many is refused where the test is read.
+          The bridge '%{call.<tool>}' stays: the tool of that name in the place
+          of the case, which states it by its path.
+GONE      '%{toolbox.<box>.<tool>}' of S-4, two parts, over 'setup.conf'.
+NOT BUILT an 'interpreter' whose tool NAMES its arguments: hwut writes the file
+          and the choice behind it, in 'run/adapter.py' (intend/63). Refused,
+          with 'execute' as the line to write.
+          Words given behind a target on the command line go behind its first
+          call, also where the tool names its arguments.
+OUTSIDE   nothing in a root with 'tools.conf': '%( )' is refused there.

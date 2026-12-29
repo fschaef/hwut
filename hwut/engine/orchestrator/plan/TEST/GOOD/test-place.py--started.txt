@@ -48,10 +48,6 @@
     runs:    toolbox linux
     tools:   ghdl from rig, make from rig
     launch:  rig
-## through the start word, the toolbox named
-    runs:    toolbox linux
-    tools:   ghdl from rig, make from rig, execute from rig
-    launch:  rig
 ## the start word handed on
     runs:    toolbox linux
     tools:   ghdl from rig, make from rig, execute from rig

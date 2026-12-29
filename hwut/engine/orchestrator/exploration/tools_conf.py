@@ -51,10 +51,12 @@ from dataclasses import dataclass
 
 from ....auxiliary               import command
 from ....auxiliary.hwucon_facade import (CText, ListNode, ObjectNode,
-                                         ScalarNode, call_line, read_text)
+                                         ScalarNode, call_f, call_line,
+                                         read_text, tool_path_of)
 from ....auxiliary.no_entry      import TOOLBOX_FILE_NAME, TOOLS_FILE_NAME
 from .              import variables
 from .fault                      import E_FaultKind, Fault, Position
+from .toolbox_tree               import HERE
 
 TOOLS_CONF_NAME   = TOOLS_FILE_NAME
 TOOLBOX_CONF_NAME = TOOLBOX_FILE_NAME
@@ -68,9 +70,6 @@ HELD_KEY_TUPLE   = ("probe", "doc", "call")
 
 #  A TOOL'S NAME stands in '%{call.<name>}' and in lists: one bare word.
 _NAME_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_+-]*\Z")
-
-
-HERE = "local"             # the source that is the host itself
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,6 +183,10 @@ def call_word_db(tool_db, source_tuple, values):
     RETURN: [0] dict, tool -> tuple of str, the words that start it.
             [1] dict, tool -> tuple of str, the words that ask for it, where
                 its probe is a call.
+            A tool of 'toolbox.conf' stands under its path, and under its bare
+            name too: so '%{call.<tool>}' and the framework of a build find it
+            in the place of the case. Of two of one name the one that stands
+            directly in the place.
 
     'source_tuple' is of (tool, source): 'source' the name of the tool of
     'tool_db' that holds it, HERE where it is that of the top level. A tool
@@ -191,6 +194,7 @@ def call_word_db(tool_db, source_tuple, values):
     knows root, directory and run.
     """
     call_db, probe_db = {}, {}
+    direct_list = []           # names; those directly in their place last
     for name, source in source_tuple:
         holder = tool_db.get(source)
         tool   = tool_db.get(name) if source == HERE \
@@ -199,6 +203,12 @@ def call_word_db(tool_db, source_tuple, values):
         for db, text in ((call_db, tool.call), (probe_db, tool.probe_call)):
             if text is not None:
                 db[name] = tuple(command.filled_word_list(text.raw, values))
+        outer, _dot, _bare = name.rpartition(".")
+        direct_list.insert(0 if outer != ("" if source == HERE else source)
+                           else len(direct_list), name)
+    for name in direct_list:
+        for db in (call_db, probe_db):
+            if name in db: db[name.rpartition(".")[2]] = db[name]
     return call_db, probe_db
 
 
@@ -352,6 +362,11 @@ class Reader:
         except command.CommandRefused as refusal:
             return self.fault(E_FaultKind.TYPE, entry.key_position,
                               "%s: '%s': %s" % (said, entry.key, refusal))
+        if line is not None and tool_path_of(line) is not None:
+            return self.fault(E_FaultKind.TYPE, entry.key_position,
+                              "%s: '%s' is no place for a tool call: it says "
+                              "how the tool, or the host, is reached => "
+                              "\"$( ... )\"" % (said, entry.key))
         if line is not None: return self._checked(entry, said, line)
         return self.fault(E_FaultKind.TYPE, entry.key_position,
                           "%s: '%s' is a call -- write \"$( %s )\""
@@ -375,7 +390,7 @@ class Reader:
         where they are none or stand in '$( )'."""
         text = self._text(entry, said)
         if text is None: return None
-        if "$(" not in text: return self._checked(entry, said, text.strip())
+        if not call_f(text): return self._checked(entry, said, text.strip())
         return self.fault(E_FaultKind.TYPE, entry.key_position,
                           "%s: 'call' is the words before the arguments, "
                           "without '$( )': whoever calls writes that"
@@ -387,13 +402,13 @@ class Reader:
                    ((), None), a fault."""
         node = entry.node
         if isinstance(node, ScalarNode) and isinstance(node.value, str) \
-           and "$(" in node.value:
+           and call_f(node.value):
             return (), self._line(entry, said)
         item_list = node.item_list if isinstance(node, ListNode) else [node]
         name_list = [getattr(item, "value", None) for item in item_list]
         if name_list and all(isinstance(name, str)
                              and name and not re.search(r"[\s,]", name)
-                             and "$(" not in name for name in name_list):
+                             and not call_f(name) for name in name_list):
             return tuple(name_list), None
         self.fault(E_FaultKind.TYPE, entry.key_position,
                    "%s: 'probe' is a program's name, a list of names, or "

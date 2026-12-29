@@ -155,16 +155,28 @@ def filled_word_list(line, values):
     RETURN: list[str], the words of the command line 'line' with the
                  variables of hwut put in ('CValues'), AFTER the line was
                  split: a value with a blank stays one word, a word that is
-                 '%{call.<tool>}' becomes the words of the call.
-            raises CommandRefused, as 'word_list'.
+                 '%{call.<tool>}' becomes the words of the call. Of a tool
+                 call: the words of its tool, the others at the places that
+                 it names ('hwucon.argument_placed').
+            raises CommandRefused, as 'word_list'; where a tool that names its
+                 arguments is given one too few or one too many.
     """
+    path = hwucon.tool_path_of(line)
+    word_iterable = word_list(line)
+    start = None if path is None else values.word_tuple("toolbox." + path)
+    if start is not None: word_iterable = word_iterable[1:]
     answer = []
-    for word in word_list(line):
+    for word in word_iterable:
         call = values.word_tuple(word[2:-1]) \
                if word.startswith("%{") and word.endswith("}") else None
-        if call is not None: answer.extend(call)
-        else:                answer.append(hwucon.CText(word).filled(values))
-    return answer
+        if call is None:
+            answer.append(hwucon.CText(word).filled(values))
+        elif hwucon.argument_tuple(" ".join(call)):
+            raise CommandRefused("'%s' names its arguments => call it, '%%( "
+                                 "<tool> <argument>... )'" % word)
+        else: answer.extend(call)
+    return answer if start is None \
+           else hwucon.argument_placed(path, start, answer)
 
 
 def _candidate_list(path):

@@ -23,15 +23,16 @@ ______________________________________________________________________________
 """
 import os
 
-from ....auxiliary.hwucon_facade                    import CText, CValues
+from ....auxiliary.hwucon_facade                    import (CValues, call_text,
+                                                            tool_path_of)
 from ....engine.orchestrator.exploration            import variables
 from ....engine.orchestrator.exploration.task_list  import SelectionError
 from ....engine.orchestrator.exploration.tools_conf import (call_word_db,
                                                             tool_db_of)
 from ....engine.orchestrator.exploration.tree_explorer import RootConfMissing
 from ....engine.orchestrator.plan.bubble            import governing_decision
-from ....engine.orchestrator.plan.place             import (named_box,
-                                                            place_of_tools)
+from ....engine.orchestrator.plan.need              import line_text_of
+from ....engine.orchestrator.plan.place             import place_of_tools
 from ....engine.orchestrator.run.case_place         import unit_of
 from ....engine.platforms                           import run_word
 
@@ -54,21 +55,22 @@ class CTargetPlaces:
                 name none;
                 (None, str), why they cannot be made whole, else.
         """
-        call_list = [CText(call) for call in chain]
+        call_list = [line_text_of(call) for call in chain]
         name_list = [name for call in call_list
                      for name, _ in call.name_tuple()]
         if not name_list: return None, None
+        shown      = [call_text(call.raw) for call in call_list
+                      if tool_path_of(call.raw) is not None]
         directory  = os.path.abspath(directory)
         tool_tuple = tuple(dict.fromkeys(
-                         (variables.called(name)
-                          or name.partition("."))[-1] for name in name_list))
-        box, fault = named_box(name_list)
-        if fault is not None: return None, fault
+                         variables.called(name) or name.partition(".")[2]
+                         for name in name_list))
         try:
             decision = governing_decision(directory, self.wish)
         except RootConfMissing:
-            return None, "'%%{%s}': no 'HWUT_ROOT/setup.conf' stands at or " \
-                         "above the directory" % name_list[0]
+            return None, "'%s': no 'HWUT_ROOT/setup.conf' stands at or " \
+                         "above the directory" \
+                         % (shown[0] if shown else "%%{%s}" % name_list[0])
         except SelectionError as refusal:
             return None, " ".join(str(refusal).split())
         tool_db = tool_db_of(decision.root)[0]
@@ -76,7 +78,7 @@ class CTargetPlaces:
             said = variables.case_fault_text(call, False, set(tool_tuple),
                                              tool_db)
             if said is not None: return None, said
-        place = place_of_tools(decision, tool_tuple, box=box)
+        place = place_of_tools(decision, tool_tuple)
         if place.reason is not None: return None, place.text
         self._place_db[directory] = decision.root, place
         call_db, probe_db = call_word_db(
@@ -114,7 +116,8 @@ class CTargetPlaces:
     def shut(self):
         """RETURN: None. What was launched is shut down; a failure is said as
         a NOTE."""
-        for name, (unit, down) in self._unit_db.items():
+        #  A PLACE INSIDE ANOTHER goes before the one it stands on.
+        for name, (unit, down) in reversed(self._unit_db.items()):
             if down is not None: continue
             ended = unit.ended()
             if not ended.good_f:

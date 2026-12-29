@@ -77,15 +77,18 @@ started    BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7): the rig holds
 started-handler  the same for a handler: a file started bare; the second call
            of a chain; through the start word; a program of the host, by name
            and by its whole path; a handler whose tools are this host's.
-named      '%{toolbox.<box>.<tool>}' (intend/85 laws 7, 11): the toolbox is
-           named, nothing is searched. gcc of 'lab', though 'local' has it
-           before; the same tool without a toolbox; two toolboxes in one call,
-           and in two choices; one that nobody defines; one that does not
-           promise the tool, or another tool that the directory needs; one
-           that is not taken; one named in the interpreter, of a case that is
-           built and does not use it; a bare start beside a named toolbox: the
-           line to write names it. Then handlers: the toolbox named, two of
-           them, one without the tool.
+named      A TOOL CALL NAMES A PATH, AND THE PATH SAYS THE PLACE (intend/85
+           laws 6, 7, 20; spec/85 3.3 to 3.6), over a 'toolbox.conf': the need
+           is stated by the call alone; a grouping is at the place around it;
+           a place inside another, both to be launched; what is asked for
+           and not called; two places: in one case, in two choices, between a
+           call and 'tools:'; the tool to take instead, where there is one.
+           THE BUILD FOLLOWS: by the 'make' of the place, by the outer one, by
+           the bare word where neither is; a place without one. Built there
+           and started bare, in a place with the start word and in one
+           without. '%{call.<tool>}' beside paths. Then handlers. MEASURED
+           before (main 2d6c835a): '%{toolbox.<box>.<tool>}', of two parts
+           and no more.
 here       THE HOST THAT DECIDES IS SAID BY WHO ASKS (spec/63 D-74; intend/82
            H-2): a hosts file puts the toolbox 'lab' on the host r1. One
            case, placed as 'local' decides it and as r1 does, side by side in
@@ -107,7 +110,7 @@ from types import SimpleNamespace
 
 import config                                                    # noqa: F401
 
-from hwut.auxiliary.hwucon_facade       import CText
+from hwut.auxiliary.hwucon_facade       import CText, call_line
 from hwut.auxiliary.remove_tree         import remove_tree
 from hwut.engine.orchestrator.exploration.configuration_tree import (
     CHandler, DirectorySpec, LanguageSetup)
@@ -138,6 +141,7 @@ rig  { probe: "podman", launch: "$( podman run )", doc: "d"
                make { probe: "$( in rig which make )", call: "in rig make" }
                lib  { probe: "$( in rig which lib )" } } }
 """
+_SETUP_TREE  = "hwut { }\n"
 _SETUP_AFTER = """hwut {
     toolboxes { local: ["gcc"], linux: ["rig", "vvp"], lab: ["gcc", "de10"] }
 }
@@ -158,6 +162,37 @@ odd  { probe: "podman", doc: "d"
        tools { adb  { probe: "$( in-odd which adb )",  call: "odd-adb" }
                make { probe: "$( in-odd which make )", call: "in-odd make -s" } } }
 """
+#  A TREE: 'dev' has a life and the start word, in it the grouping 'old' and
+#  the place 'deep'; 'far' a start word and no life, no 'make'; 'bare' a life
+#  and no start word; 'text' is a name and no more.
+_TOOLBOX = """toolbox {
+    make { doc: "d", probe: "make", call: "make" }
+    gcc  { doc: "d", probe: "gcc", call: "gcc" }
+    text { doc: "d", toolbox { awk { probe: "awk", call: "awk" } } }
+    dev  {
+        doc: "d", probe: "podman", launch: "$( podman run )"
+        alive: "$( podman exec dev true )"
+        toolbox {
+            gcc     { probe: "$( in dev which gcc )",  call: "in dev gcc" }
+            make    { probe: "$( in dev which make )", call: "in dev make" }
+            lib     { probe: "$( in dev which lib )" }
+            execute { probe: "$( in dev true )",       call: "in dev" }
+            old { toolbox { gcc { probe: "gcc-3", call: "in dev gcc-3" } } }
+            deep { probe: "mount", launch: "$( in dev mount )"
+                   alive: "$( in dev test -d /deep )"
+                   toolbox { gcc { probe: "gcc", call: "in dev deep gcc" } } }
+        }
+    }
+    far  { doc: "d", toolbox { execute { probe: "ssh", call: "ssh far" }
+                               gcc { probe: "ssh", call: "ssh far gcc" } } }
+    bare { doc: "d", probe: "podman", launch: "$( podman run )"
+           alive: "$( podman exec bare true )"
+           toolbox { make { probe: "$( in bare which make )"
+                            call: "in bare make" } } }
+}
+"""
+_TOOLBOX_WITHOUT_MAKE = "toolbox { gcc { doc: \"d\", probe: \"gcc\", " \
+                        "call: \"gcc\" } }\n"
 _ALL_TUPLE = ("local", "linux", "lab")
 
 
@@ -314,8 +349,6 @@ def started(root):
          "%{call.execute} ./%.exe", None, False),
         ("through another call of the rig", rig, "%{call.ghdl} -r x", None,
          False),
-        ("through the start word, the toolbox named", rig + ["execute"],
-         "%{toolbox.linux.execute} ./%.exe", None, False),
         ("the start word handed on",       rig + ["execute"],
          "bash ./a.sh %{call.execute}", None, False),
         ("built with this host's tools",   ["gcc"], None, None, False),
@@ -358,42 +391,64 @@ def started_handler(root):
 def named(root):
     """RETURN: None. See the head of this file."""
     from hwut.engine.orchestrator.exploration.fault import Position
-    plain, vvp = _decision(root, ()), _decision(root, ["vvp"])
-    less       = _decision(root, (), ("local", "linux"))
-    gcc, ghdl  = "%{toolbox.lab.gcc} x.c", "%{toolbox.linux.ghdl} -r"
-    for title, decision, own, more in (
-        ("gcc of 'lab'",           plain, ["gcc"], {"execute": gcc}),
-        ("gcc, no toolbox named",  plain, ["gcc"],
-         {"execute": "%{call.gcc} x.c"}),
-        ("two toolboxes",          plain, ["gcc", "ghdl"],
-         {"execute": gcc + " " + ghdl}),
-        ("nobody defines it",      plain, ["gcc"],
-         {"execute": "%{toolbox.moon.gcc} x.c"}),
-        ("it does not promise the tool", plain, ["ghdl"],
-         {"execute": "%{toolbox.lab.ghdl} -r"}),
-        ("the directory needs vvp", vvp,  ["ghdl"], {"execute": ghdl}),
-        ("'lab' is not taken",     less,  ["gcc"], {"execute": gcc}),
-        ("in the interpreter",     plain, ["ghdl"], {"interpreter": ghdl}),
-        ("in the interpreter, and it is built", plain, ["gcc"],
-         {"interpreter": gcc, "build": BUILD})):
-        _print(title, place_of(decision, _app_set(own, **more), "test-a.x"))
-    app_set = _app_set(["gcc", "ghdl"])
+    every  = ("local", "dev", "dev.deep", "far", "bare")
+    line   = lambda call: None if call is None else call_line(call)
+    plain  = _decision(root, (), every)
+
+    def shown(title, own, call=None, decision=plain, **more):
+        app_set = _app_set(own, execute=line(call), **more)
+        _print(title, place_of(decision, app_set, "test-a.x"))
+
+    shown("the call alone",            (), "%( dev.gcc x.c )")
+    shown("this machine's",            (), "%( gcc x.c )")
+    shown("a grouping of this machine", (), "%( text.awk x )")
+    shown("a grouping in a place",     (), "%( dev.old.gcc x.c )")
+    shown("a place inside another",    (), "%( dev.deep.gcc x.c )")
+    shown("a library beside a call",   ("dev.lib",), "%( dev.gcc x.c )")
+    shown("a library, and no call",    ("dev.lib",), "$( ./x )")
+    shown("asked for, not called",     ("dev.gcc",), "$( gcc x.c )")
+    shown("'dev' is not taken",        (), "%( dev.gcc x.c )",
+          _decision(root, (), ("local", "far")))
+    shown("a call, and another place stated", ("gcc",), "%( dev.gcc x.c )")
+    shown("the directory's place is another", (), "%( gcc x.c )",
+          _decision(root, ("dev.lib",), every))
+    shown("a place, and one inside it", ("dev.gcc",), "%( dev.deep.gcc x.c )")
+    shown("the bridge: '%{call.gcc}' beside paths", ("dev.gcc",),
+          "$( %{call.gcc} x.c )")
+    shown("in the interpreter",        (), None,
+          interpreter=line("%( far.gcc )"))
+    app_set = _app_set(())
     app_set.app_db["test-a.x"].choice_db = {
         choice: SimpleNamespace(requires=None, build=None,
-                                execute=CText(execute))
-        for choice, execute in (("one", gcc), ("two", ghdl))}
-    _print("two choices, two toolboxes", place_of(plain, app_set, "test-a.x",
-                                                  "one"))
+                                execute=CText(line(call)))
+        for choice, call in (("one", "%( gcc x.c )"),
+                             ("two", "%( far.gcc x.c )"),
+                             ("three", "$( ./x )"))}
+    for choice in ("one", "three"):
+        _print("choice '%s'; two choices, two places" % choice,
+               place_of(plain, app_set, "test-a.x", choice))
+    shown("built, started there",      (), "%( dev.execute ./%.exe )",
+          build=BUILD)
+    shown("built, the compiler stated, started bare", ("dev.gcc",), None,
+          build=BUILD)
+    shown("built where there is no make", (), "%( far.execute ./%.exe )",
+          build=BUILD)
+    shown("built where there is no start word", ("bare.make",), None,
+          build=BUILD)
+    shown("built here",                (), "$( ./%.exe )", build=BUILD)
     for title, tool_tuple, command in (
-        ("a handler: gcc of 'lab'",     ("gcc",),
-         ("$( %{toolbox.lab.gcc} x.c )",)),
-        ("a handler: two toolboxes",    ("gcc", "ghdl"),
-         ("$( %{toolbox.lab.gcc} x.c )", "$( %{toolbox.linux.ghdl} -r )")),
-        ("a handler: 'lab' without make", ("make",),
-         ("$( %{toolbox.lab.make} )",))):
+        ("a handler: the call alone", (), ("%( dev.make -s f.exe )",
+                                           "%( dev.execute ./f.exe open )")),
+        ("a handler: the second call bare", (), ("%( dev.make -s f.exe )",
+                                                 "$( ./f.exe open )")),
+        ("a handler: two places",     ("gcc",), ("%( dev.make -s f.exe )",))):
         spec = DirectorySpec(on_exit=command, handler_db={
                    "on_exit": CHandler(tool_tuple, Position(1, 1))})
         _print(title, handler_place_of(plain, spec, "on_exit", ()))
+    with open(os.path.join(root, "HWUT_ROOT", "toolbox.conf"), "w") as fh:
+        fh.write(_TOOLBOX_WITHOUT_MAKE)
+    shown("built here, and no make in the outer toolbox", (), "$( ./%.exe )",
+          _decision(root, ()), build=BUILD)
 
 
 def after(root):
@@ -466,9 +521,14 @@ def main():
         fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"),
                            _SETUP_AFTER if sys.argv[1] == "after" else
                            _SETUP_STARTED if sys.argv[1].startswith("started")
+                           else _SETUP_TREE if sys.argv[1] == "named"
                            else _SETUP)
-        with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
-            fh.write(_TOOLS_STARTED if sys.argv[1].startswith("started")
+        named_f = sys.argv[1] == "named"
+        with open(os.path.join(root, "HWUT_ROOT",
+                               "toolbox.conf" if named_f else "tools.conf"),
+                  "w") as fh:
+            fh.write(_TOOLBOX if named_f else
+                     _TOOLS_STARTED if sys.argv[1].startswith("started")
                      else _TOOLS)
         {"before": before, "cast": cast, "call": call, "handler": handler,
          "after": after, "one": one, "named": named,

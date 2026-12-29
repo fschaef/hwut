@@ -28,7 +28,7 @@ from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
                                  caps_platform_position_db,
                             TestParameters)
 from .tools_conf    import tool_db_of
-from ....auxiliary.hwucon_facade import CText, CValues, call_text
+from ....auxiliary.hwucon_facade import CText, CValues, call_line, call_text
 
 
 def _execute_interactive_refused(app):
@@ -179,7 +179,8 @@ class _VariableCheck:
         that cannot be made whole."""
         fault_list = []
         for role, handler in (self.spec.handler_db or {}).items():
-            said = next(filter(None, (self.text(call, True, handler.tools)
+            said = next(filter(None, (self.text(call_line(call) or call,
+                                                True, handler.tools)
                                       for call in getattr(self.spec, role)
                                                   or ())), None)
             if said is not None:
@@ -207,7 +208,9 @@ class _VariableCheck:
                                     "'execute': %s" % said))
         interpreter = None if setup is None else setup.interpreter
         said = None if interpreter is None \
-               else self.text(interpreter, True, own)
+               else variables.prefix_fault_text(CText(interpreter),
+                                                self.tool_db()) \
+                    or self.text(interpreter, True, own)
         if said is not None:
             fault_list.append(Fault(
                 E_FaultKind.TYPE, app.source_file, app.position,

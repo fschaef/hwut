@@ -33,97 +33,27 @@ PURPOSE: 'HWUT_ROOT/toolbox.conf' READ -- the one tree of tools and namespaces
     and a scope for its variables; its tools are where it is.
 
     A TOOL NAMES ITS ARGUMENTS IN ITS CALL: a '%{name}' that is no word of
-    hwut is one ('variables.argument_name_tuple').
+    hwut is one ('auxiliary/hwucon_facade.py argument_tuple').
 
-WHAT IS HANDED ON has the form of 'tools.conf' (CToolTree): the tools of this
+WHAT IS HANDED ON has the form of 'tools.conf' ('toolbox_tree.py'): the tools of this
 machine under their paths, and each place under its path, its tools held by it
 -- under THEIR paths. So who reads the one reads the other.
 ______________________________________________________________________________
 """
-from ....auxiliary.hwucon_facade import ObjectNode, read_text
-from .              import variables
+from ....auxiliary.hwucon_facade import (HWUT_WORD_TUPLE, ObjectNode,
+                                         argument_tuple, read_text)
 from .fault         import E_FaultKind, Position
-from .tools_conf    import (ALIVE_KEY, HERE, SCRIPT_KEY_TUPLE,
-                            _KEY_READER_DB, _NAME_RE, Reader)
+from .toolbox_tree  import HERE, START_WORD, CToolTree
+from .tools_conf    import (ALIVE_KEY, SCRIPT_KEY_TUPLE, _KEY_READER_DB,
+                            _NAME_RE, Reader)
 
 OUTER_WORD = "toolbox"
-#  THE START WORD of a namespace: its call starts, inside it, the program that
-#  follows (intend/85 o-1, ruled 2026-12-29).
-START_WORD = "execute"
 
 _TOOL_KEY_TUPLE      = ("probe", "doc", "call")
 _HERE_KEY_TUPLE      = _TOOL_KEY_TUPLE + ("jobs",) + SCRIPT_KEY_TUPLE \
                        + (ALIVE_KEY,)
 _NAMESPACE_KEY_TUPLE = (OUTER_WORD, "doc", "probe", "jobs") \
                        + SCRIPT_KEY_TUPLE + (ALIVE_KEY,)
-
-
-class CToolTree(dict):
-    """The tools of a 'toolbox.conf', key -> CTool: a tool of this machine
-    under its path, a place under its path. 'namespace_db' is path of a
-    namespace -> tuple of str, the paths of what stands directly in it; ''
-    is the outer toolbox."""
-
-    def __init__(self, *argument):
-        dict.__init__(self, *argument)
-        self.namespace_db = {"": ()}
-
-    def place(self, path):
-        """RETURN: str, the place of the tool 'path': the path of a
-        namespace, HERE for this machine; None, where no tool has the path."""
-        if path in self: return None if self[path].namespace_f else HERE
-        return next((name for name, tool in self.items()
-                     if tool.namespace_f
-                     and any(held.name == path for held in tool.held_tuple)),
-                    None)
-
-    def tool(self, path):
-        """RETURN: CTool, the tool 'path'; None, where there is none."""
-        place = self.place(path)
-        return None if place is None else self[path] if place == HERE \
-               else self[place].held(path)
-
-    def path_tuple(self):
-        """RETURN: tuple of str, the path of every tool: those of this
-        machine, then those of each place."""
-        return tuple(path for path, tool in self.items()
-                     if not tool.namespace_f) \
-               + tuple(held.name for tool in self.values()
-                       if tool.namespace_f for held in tool.held_tuple)
-
-    def box_tuple(self):
-        """RETURN: tuple of (str, tuple of str), what 'toolboxes { }' of
-        'setup.conf' says for a 'tools.conf': 'local' and the tools of this
-        machine, then each place."""
-        return ((HERE, tuple(path for path, tool in self.items()
-                             if not tool.namespace_f)),) \
-               + tuple((path, (path,)) for path, tool in self.items()
-                       if tool.namespace_f)
-
-    def fault_text(self, path):
-        """RETURN: str, why 'path' names no tool, and what stands there;
-        None, where it names one. NOTHING IS TAKEN FOR IT (law 6): a tool of
-        its name elsewhere is said."""
-        if self.place(path) is not None: return None
-        if path in self.namespace_db:
-            return "'%s' is a namespace => one of: %s" \
-                   % (path, self._names(path))
-        outer, _dot, name = path.rpartition(".")
-        while outer not in self.namespace_db:
-            #  THE FIRST PART THAT IS NOT THERE is what is wrong.
-            outer, _dot, name = outer.rpartition(".")
-        said = "'%s' has no '%s'" % (outer, name) if outer \
-               else "no '%s' in the outer toolbox" % name
-        last = path.rpartition(".")[2]
-        near = [each for each in self.path_tuple()
-                if each.rpartition(".")[2] == last]
-        if near:
-            return "%s; '%s' is one" % (said, "' or '".join(near))
-        return "%s => one of: %s" % (said, self._names(outer))
-
-    def _names(self, path):
-        """RETURN: str, the paths of what stands in the namespace 'path'."""
-        return ", ".join(self.namespace_db[path]) or "nothing stands there"
 
 
 def read_toolbox(text, file, **reading):
@@ -157,7 +87,7 @@ def read_toolbox(text, file, **reading):
 def _doubled_brace_text(message):
     """RETURN: str, the remedy to add to the 'message' of the parser where it
     looked for a word of hwut among the keys of the file; '', else."""
-    for name in variables.HWUT_WORD_TUPLE:
+    for name in HWUT_WORD_TUPLE:
         if message.startswith("'{%s}': no key" % name):
             return " => hwut's own word is written '%%{{%s}}' in a $\"...\"" \
                    % name
@@ -307,8 +237,8 @@ class _TreeReader(Reader):
         """RETURN: CText, the words that start the tool, an argument at each
         '%{name}' that is no word of hwut; None, a fault, else."""
         known, value = self.NAME_DB, getattr(entry.node, "value", None)
-        self.NAME_DB = dict(known, call=variables.HWUT_WORD_TUPLE
-                                        + variables.argument_name_tuple(value))
+        more = argument_tuple(value) if isinstance(value, str) else ()
+        self.NAME_DB = dict(known, call=HWUT_WORD_TUPLE + more)
         try:     return self._call(entry, said)
         finally: self.NAME_DB = known
 

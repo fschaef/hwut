@@ -1,46 +1,79 @@
---- the toolbox named
+--- in the place
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 0
     END   test-x.sh .................................................... [OK]
        a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
     RESULTS: 1 ok, 0 fail
-    said: BOX x
---- none named
+    said: DEV down
+    said: DEV up
+    said: DEV x
+--- at this machine
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 0
     END   test-x.sh .................................................... [OK]
        a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
     RESULTS: 1 ok, 0 fail
     said: HERE x
---- two of them
-$ hwut.run --plain --deterministic --jobs=1
-    EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh names '%{toolbox.box.say}' beside '%{toolbox.here.say}' => one toolbox for all of it
---- nobody defines it
-$ hwut.run --plain --deterministic --jobs=1
-    EXIT: 2
-    REFUSED: CONFIGURATION: a/TEST/test-x.sh names the toolbox 'moon', which nobody defines => one of: here, box
---- no path
-$ hwut.run --plain --deterministic --jobs=1
-    EXIT: 2
-    ERROR test-x.sh:2:48: TYPE: '%{toolbox.say}' is no variable of 'execute' => %{choice}, %{call.<tool>}, %{probe.<tool>}
-       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
-    RESULTS: 0 ok, 0 fail, 1 untested
-    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
---- a tool not stated
-$ hwut.run --plain --deterministic --jobs=1
-    EXIT: 2
-    ERROR test-x.sh:2:39: TYPE: 'execute': '%{toolbox.box.sing}': the tool 'sing' is not stated => tools: [ "sing" ]
-       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
-    RESULTS: 0 ok, 0 fail, 1 untested
-    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
---- a handler, and a target
+--- the stem, and a blank in an argument
 $ hwut.run --plain --deterministic --jobs=1
     EXIT: 0
     END   test-x.sh .................................................... [OK]
        a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
     RESULTS: 1 ok, 0 fail
-    said: BOX exit
+    said: DEV ./test-x.exe 100% a b
+    said: DEV down
+    said: DEV up
+--- the tool places them
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    END   test-x.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail
+    said: DEV -k ./test-x.elf -Drun log -again=./test-x.elf
+    said: DEV down
+    said: DEV up
+            execute: "%( dev.at ./%.elf 'run log' )"  # app  => "%( dev.at ./test-x.elf 'run log' )"
+--- choices
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    END   :          one ............................................... [OK]
+    END   :          two ............................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
+    RESULTS: 2 ok, 0 fail
+    said: DEV -k one -Dlog -again=one
+    said: DEV -k two -Dlog -again=two
+    said: DEV down
+    said: DEV up
+--- the interpreter of a language, with a choice
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    END   :           one .............................................. [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail
+    said: DEV down
+    said: DEV test-y.say one
+    said: DEV up
+--- 'app_defaults', a handler, and a target
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    END   test-x.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail
+    said: DEV down
+    said: DEV exit
+    said: DEV test-x
+    said: DEV up
 directories: 1  executed: 1  skipped: 0
-    said: BOX target
+    said: DEV down
+    said: DEV target
+    said: DEV up
+    said: SYSTEM target
+--- a script inside, with its pipe
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    END   test-x.sh .................................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 1 ok, 0 fail
+    said: DEV down
+    said: DEV up
 <hwut-end>

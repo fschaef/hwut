@@ -69,6 +69,9 @@ from ..exploration.tree_explorer import (ROOT_CONF_NAME, ascended_spec,
 from ..exploration.toolbox_conf  import CToolTree
 from ..exploration.tools_conf    import (HERE, TOOLBOX_CONF_NAME,
                                          TOOLS_CONF_NAME, tool_db_of)
+from .need                       import (application_required_tuple,
+                                         case_required_tuple,
+                                         named_path_tuple)
 from .toolbox                    import (absent_tuple_of, defined_of,
                                          source_list_of, taken_from)
 from .wish                       import LOCAL_PLATFORM
@@ -242,37 +245,6 @@ def governing_decision(directory, wish):
                _directory_required_tuple(directory))
 
 
-def case_required_tuple(app_set, test, choice):
-    """
-    RETURN: tuple of str, the tools the case 'test' 'choice' of 'app_set'
-            needs beyond its directory's: its application's, and those the
-            choice states itself (intend/63 H-25); empty where there are
-            none, or 'test' is no application of 'app_set'.
-    """
-    own = application_required_tuple(app_set, test)
-    app = app_set.app_db.get(test)
-    parameters = None if app is None else app.choice_db.get(choice)
-    return tuple(dict.fromkeys(own + (getattr(parameters, "requires", None)
-                                      or ())))
-
-
-def application_required_tuple(app_set, test):
-    """
-    RETURN: tuple of str, the tools the APPLICATION 'test' of 'app_set'
-            needs: those of its language ('language-setup') and those of
-            its header, its choices' own left out; empty where there are
-            none, or 'test' is no application of 'app_set'.
-    """
-    app = app_set.app_db.get(test)
-    if app is None: return ()
-    language_db = getattr(getattr(app_set, "directory_spec", None),
-                          "language_setup", None) or {}
-    setup = language_db.get(app.language)
-    return tuple(dict.fromkeys((() if setup is None else setup.tools)
-                               + tuple(getattr(app.root, "requires", None)
-                                       or ())))
-
-
 def declared_platform_of(directory, app_set, test):
     """
     RETURN: str, the platform the test application 'test' of 'directory'
@@ -284,8 +256,9 @@ def declared_platform_of(directory, app_set, test):
             reachability is asked.
             None, where no definition announces them all.
     """
-    return required_platform_of(directory,
-                                application_required_tuple(app_set, test))
+    return required_platform_of(
+               directory, application_required_tuple(app_set, test)
+                          + named_path_tuple(app_set, test, None))
 
 
 def required_platform_of(directory, own_required=()):

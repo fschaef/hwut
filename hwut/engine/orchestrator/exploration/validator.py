@@ -29,7 +29,8 @@ from ....auxiliary.hwucon_facade import (CText,
                                          ScalarNode,
                                          ListNode,
                                          ObjectNode,
-                                         key_place, path_written)
+                                         key_place, path_written,
+                                         tool_path_of)
 from ...bookkeeper.api import BOOK_FORBIDDEN_IN_NAME
 from ...compare.api import constraint_fault_of
 from .configuration_tree import (NO_LIMIT, TestParameters, TestAppSpec, DirectorySpec,
@@ -1784,6 +1785,12 @@ def call_fault(key, text, scheme):
     except command_line.CommandRefused as refusal:
         return "'%s': %s" % (key, " ".join(part.strip() for part
                                            in str(refusal).splitlines()))
+    if line is not None and tool_path_of(line) is not None \
+       and "call.<tool>" not in variables.NAME_DB.get(
+               "target" if key.startswith("target.") or key == "--default"
+               else key, ()):
+        return "'%s' takes no tool call: this machine runs it => write " \
+               "\"$( <program> <argument>... )\"" % key
     if line is None and scheme != CAPTURE:
         return ("'%s' is a call: write \"%s\" (intend/65)"
                 % (key, call_text(text.strip()

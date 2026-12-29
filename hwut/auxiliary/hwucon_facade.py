@@ -30,10 +30,12 @@ THREE QUESTIONS, and a caller knows no more of how HWUCON is given its text:
     spec/67 S-1 changes the parser's interface, and here nothing but the
     bodies of 'read_text' and 'read_file'.
 
-THE '$( )' CALLS; NOTHING ELSE DOES (intend/65). To HWUCON it is a string
-like any other. 'call_line' takes the command line out of it, 'call_text'
-writes it back. What the line then means -- its words, the program, the
-start -- is 'command.py'.
+TWO BRACKETS CALL, NOTHING ELSE DOES (intend/65, intend/85 law 27): '$( )'
+this machine, '%( )' a tool of 'HWUT_ROOT/toolbox.conf'. To HWUCON each is a
+string like any other. 'call_line' takes the command line out of it,
+'call_text' writes it back. What the line then means -- its words, the
+program, the start -- is 'command.py'; where the arguments of a tool go,
+'argument_placed'.
 
 THE VARIABLES OF HWUT. HWUCON knows none: to it '%' is a character like any
 other. A text that may name one is a 'CText'; 'filled' puts the variables
@@ -46,7 +48,6 @@ in, at the ACCESS, when what they stand for is known ('CValues'):
                      '%' is a character like any other, and '%%{' says '%{'
     %{choice}        the choice
     %{call.<tool>}   the words that start the tool, wherever it is defined
-    %{toolbox.<box>.<tool>}  the same words: the tool of that toolbox
     %{probe.<tool>}  the words that ask whether it is there
     %{root}          the project's root
     %{directory}     where the case runs
@@ -211,7 +212,19 @@ def _below(node):
            + ([] if node.given is None else [node.given])
 
 
-_COMMAND_OPEN = "$("
+#  TWO BRACKETS, EACH SAYS WHO RUNS WHAT STANDS IN IT (intend/85 law 27):
+#      $( ... )   a system call: this machine, as written
+#      %( ... )   a tool call: the first word is a path in the toolbox, the
+#                 rest its arguments
+#  '%%' is one '%' of a text, and opens nothing.
+_CALL_OPEN_RE  = re.compile(r"(?<!%)%\(|\$\(")
+_TOOL_PATH_RE  = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_+-]*"
+                            r"(?:\.[A-Za-z0-9_][A-Za-z0-9_+-]*)*\Z")
+#  A TOOL CALL ONCE IT IS READ is a line whose first word is this variable.
+#  THE BRACKET FALLS WHERE THE CONFIGURATION IS READ: '%' alone is the stem of
+#  the test's source, and '%( ' would be filled in as such. No author writes
+#  the variable ('variables.unknown_text' refuses it).
+_TOOL_WORD_RE  = re.compile(r"%\{toolbox\.([^{}\s]+)\}(?=\s|\Z)")
 
 
 class CommandRefused(Exception):
@@ -219,30 +232,47 @@ class CommandRefused(Exception):
     is wrong and the remedy, ready to stand behind 'REFUSED: '."""
 
 
+def call_f(text):
+    """RETURN: bool, True where a call opens in 'text': '$(' or '%('."""
+    return _CALL_OPEN_RE.search(text) is not None
+
+
+def tool_path_of(line):
+    """RETURN: str, the path of the tool that the command line 'line' calls,
+    as 'call_line' answers it: 'dev.gcc'; None, where it is a system call."""
+    match = _TOOL_WORD_RE.match(line)
+    return None if match is None else match.group(1)
+
+
 def call_text(line):
     """RETURN: str, the command line 'line' as a configuration writes its
-    call: 'make all' -> '$( make all )'."""
-    return "$( %s )" % line
+    call: 'make all' -> '$( make all )'; the line of a tool call ('call_line')
+    -> '%( dev.make all )'."""
+    match = _TOOL_WORD_RE.match(line)
+    if match is None: return "$( %s )" % line
+    return "%%( %s )" % (match.group(1) + line[match.end():])
 
 
 def _piece_list(text):
     """
-    RETURN: list[(bool, str)], the string value 'text' cut at its
-                 '$( <command line> )': (True, <command line>) for each,
-                 in order, (False, <text>) for what stands between
-            raises CommandRefused, where a '$(' is never closed.
-    A ')' inside quotes belongs to the command line, not to the '$( )'.
+    RETURN: list[(str, str)], the string value 'text' cut at its calls:
+                 ('$', <command line>) for each '$( )', ('%', <what stands
+                 inside>) for each '%( )', in order, ('', <text>) for what
+                 stands between
+            raises CommandRefused, where a call is never closed.
+    A ')' inside quotes belongs to the command line, not to the call.
     """
     answer, i = [], 0
     while True:
-        begin = text.find(_COMMAND_OPEN, i)
-        if begin == -1:
-            if text[i:]: answer.append((False, text[i:]))
+        match = _CALL_OPEN_RE.search(text, i)
+        if match is None:
+            if text[i:]: answer.append(("", text[i:]))
             return answer
+        begin = match.start()
         #  THE ')' THAT CLOSES stands outside quotes: a quoted one is
         #  the command's own ("... -c 'f(x)'").
         end, quote = -1, None
-        for k in range(begin + len(_COMMAND_OPEN), len(text)):
+        for k in range(match.end(), len(text)):
             c = text[k]
             if quote is not None:
                 if c == quote: quote = None
@@ -251,30 +281,52 @@ def _piece_list(text):
                 end = k
                 break
         if end == -1:
-            raise CommandRefused("'%s': a '$(' is never closed" % text)
-        if text[i:begin]: answer.append((False, text[i:begin]))
-        answer.append((True, text[begin + len(_COMMAND_OPEN):end].strip()))
+            raise CommandRefused("'%s': a '%s' is never closed"
+                                 % (text, match.group(0)))
+        if text[i:begin]: answer.append(("", text[i:begin]))
+        answer.append((text[begin], text[match.end():end].strip()))
         i = end + 1
+
+
+def _tool_line(inside, text):
+    """
+    RETURN: str, the command line of the tool call '%( <inside> )', its first
+                 word the variable of the tool: 'dev.gcc -c a.c' ->
+                 '%{toolbox.dev.gcc} -c a.c'
+            raises CommandRefused, where its first word is no path.
+    """
+    path = inside.split()[0]
+    if path.startswith("toolbox."):
+        raise CommandRefused("'%s': 'toolbox.' is not written in a tool call "
+                             "=> '%%( %s ... )'" % (text, path[8:]))
+    if not _TOOL_PATH_RE.match(path):
+        raise CommandRefused("'%s': '%s' is no path of a tool => '%%( <tool> "
+                             "<argument>... )', as in '%%( dev.gcc -c a.c )'"
+                             % (text, path))
+    return "%%{toolbox.%s}%s" % (path, inside[len(path):])
 
 
 def call_line(text, chain_f=True):
     """
     RETURN: str,  the command line of 'text' where 'text' is ONE call as a
                   whole -- '$( <command line> )', blanks around allowed
-                  (intend/65 CmdScheme, ELEMENT);
-            None, where 'text' states no '$(' -- a string, nothing runs;
-            raises CommandRefused, where it holds a '$(' but is not one
-                  call as a whole: several in one string, text around
+                  (intend/65 CmdScheme, ELEMENT); that of a tool call,
+                  '%( <tool> <argument>... )', names the tool by its first
+                  word ('tool_path_of');
+            None, where 'text' states no call -- a string, nothing runs;
+            raises CommandRefused, where it holds a call but is not one
+                  as a whole: several in one string, text around
                   one, one never closed, or one with nothing inside.
-    '$( )' CALLS; NOTHING ELSE DOES (intend/65). A chain is a list of
-    such strings, one call each -- never several in one. 'chain_f' says
-    whether the key takes a chain: the remedy names the list, or not.
+    '$( )' AND '%( )' CALL; NOTHING ELSE DOES (intend/65, intend/85). A chain
+    is a list of such strings, one call each -- never several in one.
+    'chain_f' says whether the key takes a chain: the remedy names the list,
+    or not.
     """
-    if _COMMAND_OPEN not in text: return None
+    if not call_f(text): return None
     piece_list = _piece_list(text)
-    call_list  = [piece for call_f, piece in piece_list if call_f]
-    text_list  = [piece for call_f, piece in piece_list
-                  if not call_f and piece.strip()]
+    call_list  = [(sign, piece) for sign, piece in piece_list if sign]
+    text_list  = [piece for sign, piece in piece_list
+                  if not sign and piece.strip()]
     if len(call_list) > 1 and not chain_f:
         raise CommandRefused(
             "'%s': %i calls in one string -- it takes one call, the "
@@ -282,17 +334,18 @@ def call_line(text, chain_f=True):
     if len(call_list) > 1:
         raise CommandRefused(
             "'%s': %i calls in one string -- a chain is a list, one "
-            "'$( )' per element: [%s]"
-            % (text, len(call_list),
-               ", ".join('"%s"' % call_text(line)
-                         for line in call_list)))
+            "'%s( )' per element: [%s]"
+            % (text, len(call_list), call_list[0][0],
+               ", ".join('"%s( %s )"' % pair for pair in call_list)))
+    sign, inside = call_list[0]
     if text_list:
         raise CommandRefused(
-            "'%s': text around its '$( )' -- a call is the whole string"
-            % text)
-    if not call_list[0]:
-        raise CommandRefused("'%s': a '$( )' with nothing inside" % text)
-    return call_list[0]
+            "'%s': text around its '%s( )' -- a call is the whole string"
+            % (text, sign))
+    if not inside:
+        raise CommandRefused("'%s': a '%s( )' with nothing inside"
+                             % (text, sign))
+    return inside if sign == "$" else _tool_line(inside, text)
 
 
 #  A VARIABLE OF hwut AS IT IS WRITTEN: '%%', '%{<name>}', '%'. An opening
@@ -311,8 +364,8 @@ class CValues:
     root:      str  | None = None     # the project's root
     directory: str  | None = None     # where the case runs
     run:       str  | None = None     # a word of this run and no other
-    call_db:   dict | None = None     # tool -> tuple of str, the words that
-                                      # start it
+    call_db:   dict | None = None     # tool, or its path -> tuple of str, the
+                                      # words that start it
     probe_db:  dict | None = None     # tool -> tuple of str, the words that
                                       # ask for it
 
@@ -332,13 +385,12 @@ class CValues:
 
     def word_tuple(self, name):
         """RETURN: tuple of str, the words that '%{call.<tool>}',
-        '%{toolbox.<box>.<tool>}' or '%{probe.<tool>}' stands for; None, where
-        'name' is none of them, or is not known. THE BOX IS NOT ASKED: the
-        calls known here are of the one toolbox that serves the case, and that
-        it is the box named, its place has seen to ('plan/place.py')."""
+        '%{probe.<tool>}', or the first word of a tool call,
+        '%{toolbox.<path>}', stands for; None, where 'name' is none of them,
+        or is not known."""
         kind, dot, tool = name.partition(".")
         if not dot: return None
-        if kind == "toolbox": kind, tool = "call", tool.partition(".")[2]
+        if kind == "toolbox": kind = "call"
         if kind not in ("call", "probe"): return None
         return (getattr(self, kind + "_db") or {}).get(tool)
 
@@ -390,3 +442,61 @@ class CText:
         """RETURN: str, the text as written, in quotes -- for whoever looks
         at a record: "Build(framework='make', target='%.exe', ...)"."""
         return repr(self.raw)
+
+
+#  THE WORDS OF hwut IN THE CALL OF A TOOL. Every other '%{<name>}' in a call
+#  of 'HWUT_ROOT/toolbox.conf' is an ARGUMENT that the tool names (intend/85
+#  law 29).
+HWUT_WORD_TUPLE = ("root", "directory", "run")
+
+
+def argument_tuple(text):
+    """
+    RETURN: tuple of str, the arguments that the call 'text' of a tool names,
+                          in the order of their first appearance, each once:
+                          '-kernel %{kernel} -D %{log}' -> ('kernel', 'log');
+                          empty, where it names none.
+    """
+    return tuple(dict.fromkeys(
+        name for name, closed_f in CText(text).name_tuple()
+        if closed_f and name and "." not in name
+        and name not in HWUT_WORD_TUPLE))
+
+
+def argument_fault_text(path, name_tuple, given_tuple):
+    """
+    RETURN: str, why the tool 'path', whose call names the arguments
+                 'name_tuple', cannot take the words 'given_tuple': which one
+                 is missing, or is one too many;
+            None, where it can -- also where it names none: it takes all that
+                 is given behind its call (intend/85 law 30).
+    """
+    if not name_tuple or len(name_tuple) == len(given_tuple): return None
+    if len(given_tuple) < len(name_tuple):
+        missing = name_tuple[len(given_tuple):]
+        said    = "'%s' %s missing" % ("', '".join(missing),
+                                       "is" if len(missing) == 1 else "are")
+    else:
+        more = given_tuple[len(name_tuple):]
+        said = "'%s' %s too many" % ("', '".join(more),
+                                     "is one" if len(more) == 1
+                                     else "are %i" % len(more))
+    return "'%s' takes %s => %s" % (path, ", ".join(name_tuple), said)
+
+
+def argument_placed(path, word_tuple, given_list):
+    """
+    RETURN: list[str], the words 'word_tuple' that start the tool 'path' with
+                 the arguments 'given_list': each at the place where the call
+                 names it, inside its word; behind them all, where it names
+                 none
+            raises CommandRefused, as 'argument_fault_text'.
+    """
+    name_tuple = argument_tuple(" ".join(word_tuple))
+    said       = argument_fault_text(path, name_tuple, tuple(given_list))
+    if said is not None: raise CommandRefused(said)
+    if not name_tuple: return list(word_tuple) + list(given_list)
+    value_db = dict(zip(name_tuple, given_list))
+    return [_VARIABLE_RE.sub(lambda match: value_db.get(match.group(1),
+                                                        match.group(0)), word)
+            for word in word_tuple]

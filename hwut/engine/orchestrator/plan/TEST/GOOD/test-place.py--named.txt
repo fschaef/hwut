@@ -1,57 +1,114 @@
-## gcc of 'lab'
-    runs:    toolbox lab
-    tools:   gcc from local
-## gcc, no toolbox named
+## the call alone
+    runs:    toolbox dev
+    tools:   dev.gcc from dev
+    launch:  dev
+## this machine's
     runs:    toolbox local
     tools:   gcc from local
-## two toolboxes
+## a grouping of this machine
+    runs:    toolbox local
+    tools:   text.awk from local
+## a grouping in a place
+    runs:    toolbox dev
+    tools:   dev.old.gcc from dev
+    launch:  dev
+## a place inside another
+    runs:    toolbox dev.deep
+    tools:   dev.deep.gcc from dev.deep
+    launch:  dev, dev.deep
+## a library beside a call
+    runs:    toolbox dev
+    tools:   dev.lib from dev, dev.gcc from dev
+    launch:  dev
+## a library, and no call
     runs:    nowhere
-    tools:   gcc from nobody, ghdl from nobody
-    reason:  NO_ONE_TOOLBOX
-    names '%{toolbox.lab.gcc}' beside '%{toolbox.linux.ghdl}' => one toolbox for all of it
-## nobody defines it
+    tools:   dev.lib from dev
+    launch:  dev
+    reason:  CALL_NOT_USED
+    'dev.lib' is here only inside 'dev', and has no call
+## asked for, not called
     runs:    nowhere
-    tools:   gcc from nobody
-    reason:  NO_ONE_TOOLBOX
-    names the toolbox 'moon', which nobody defines => one of: local, linux, lab
-## it does not promise the tool
+    tools:   dev.gcc from dev
+    launch:  dev
+    reason:  CALL_NOT_USED
+    'dev.gcc' is here only through its call => write '%( dev.gcc ... )' for 'gcc'
+## 'dev' is not taken
     runs:    nowhere
-    tools:   ghdl from nobody
-    reason:  NO_ONE_TOOLBOX
-    names the toolbox 'lab', which promises no 'ghdl' => one of: gcc, de10
-## the directory needs vvp
-    runs:    nowhere
-    tools:   vvp from nobody, ghdl from nobody
-    reason:  NO_ONE_TOOLBOX
-    names the toolbox 'linux', which promises no 'vvp' => one of: gcc, ghdl, make, lib
-## 'lab' is not taken
-    runs:    nowhere
-    tools:   gcc from nobody
+    tools:   dev.gcc from nobody
     reason:  NOT_PROMISED
-    toolbox local does not provide tool gcc; 'lab' promises it, and is not taken
+    toolbox local does not provide tool dev.gcc; 'dev' promises it, and is not taken
+## a call, and another place stated
+    runs:    nowhere
+    tools:   gcc from nobody, dev.gcc from nobody
+    reason:  NO_ONE_TOOLBOX
+    takes 'dev.gcc' and 'gcc': 'dev' is one place, this machine another => 'dev.gcc'
+## the directory's place is another
+    runs:    nowhere
+    tools:   gcc from nobody
+    reason:  NO_ONE_TOOLBOX
+    takes 'dev.lib' and 'gcc': 'dev' is one place, this machine another => 'dev.gcc'
+## a place, and one inside it
+    runs:    nowhere
+    tools:   dev.gcc from nobody, dev.deep.gcc from nobody
+    reason:  NO_ONE_TOOLBOX
+    takes 'dev.gcc' and 'dev.deep.gcc': 'dev' is one place, 'dev.deep' another => 'dev.gcc'
+## the bridge: '%{call.gcc}' beside paths
+    runs:    toolbox dev
+    tools:   dev.gcc from dev
+    launch:  dev
 ## in the interpreter
-    runs:    toolbox linux
-    tools:   ghdl from rig
-    launch:  rig
-## in the interpreter, and it is built
+    runs:    toolbox far
+    tools:   far.gcc from far
+## choice 'one'; two choices, two places
+    runs:    nowhere
+    tools:   gcc from nobody
+    reason:  NO_ONE_TOOLBOX
+    takes 'far.gcc' and 'gcc': 'far' is one place, this machine another => 'far.gcc'
+## choice 'three'; two choices, two places
+    runs:    nowhere
+    tools:   none
+    reason:  NO_ONE_TOOLBOX
+    takes 'far.gcc' and 'gcc': 'far' is one place, this machine another => 'far.gcc'
+## built, started there
+    runs:    toolbox dev
+    tools:   dev.execute from dev, dev.make from dev
+    launch:  dev
+## built, the compiler stated, started bare
+    runs:    nowhere
+    tools:   dev.gcc from dev, dev.make from dev
+    launch:  dev
+    reason:  STARTED_ELSEWHERE
+    is built inside 'dev' (through '%( dev.make ... )') and started on the host ('./%.exe') => write 'execute: "%( dev.execute ./%.exe )"'
+## built where there is no make
+    runs:    nowhere
+    tools:   far.execute from nobody
+    reason:  NO_ONE_TOOLBOX
+    is built in 'far', which has no 'make' => write 'make { probe: "$( ... )", call: "..." }' in its 'toolbox' in HWUT_ROOT/toolbox.conf
+## built where there is no start word
+    runs:    nowhere
+    tools:   bare.make from bare
+    launch:  bare
+    reason:  STARTED_ELSEWHERE
+    is built inside 'bare' (through '%( bare.make ... )') and started on the host ('./%.exe') => 'bare' has no word to start it inside: write 'execute { probe: "$( in bare true )", call: "in bare" }' in its 'toolbox' in HWUT_ROOT/toolbox.conf
+## built here
     runs:    toolbox local
-    tools:   gcc from local
-## two choices, two toolboxes
-    runs:    nowhere
-    tools:   gcc from nobody, ghdl from nobody
-    reason:  NO_ONE_TOOLBOX
-    names '%{toolbox.lab.gcc}' beside '%{toolbox.linux.ghdl}' => one toolbox for all of it
-## a handler: gcc of 'lab'
+    tools:   make from local
+## a handler: the call alone
     runs:    toolbox local
-    tools:   gcc from local
-## a handler: two toolboxes
+    tools:   dev.make from dev, dev.execute from dev
+    launch:  dev
+## a handler: the second call bare
     runs:    nowhere
-    tools:   gcc from nobody, ghdl from nobody
-    reason:  NO_ONE_TOOLBOX
-    names '%{toolbox.lab.gcc}' beside '%{toolbox.linux.ghdl}' => one toolbox for all of it
-## a handler: 'lab' without make
+    tools:   dev.make from dev
+    launch:  dev
+    reason:  STARTED_ELSEWHERE
+    './f.exe open' starts on the host, and the handler's tools are those of 'dev' => write '%( dev.execute ./f.exe open )'
+## a handler: two places
     runs:    nowhere
-    tools:   make from nobody
+    tools:   gcc from nobody, dev.make from nobody
     reason:  NO_ONE_TOOLBOX
-    names the toolbox 'lab', which promises no 'make' => one of: gcc, de10
+    takes 'dev.make' and 'gcc': 'dev' is one place, this machine another => 'dev.gcc'
+## built here, and no make in the outer toolbox
+    runs:    toolbox local
+    tools:   none
 <hwut-end>

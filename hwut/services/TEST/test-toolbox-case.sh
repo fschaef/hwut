@@ -13,6 +13,7 @@
 #         apart     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         ways      { requirements: ["engine.orchestrator.plan.one_way_to_a_tool"] }
 #         named     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
+#         refused   { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         started   { requirements: ["engine.orchestrator.plan.call_not_used"] }
 #     }
 # }
@@ -68,12 +69,22 @@
 #            case got the 'saw' of whichever stood first. One holder in
 #            'box', the other in 'bay': no fault -- one toolbox serves a
 #            case, and that is the first that promises its tools.
-# named      '%{toolbox.<box>.<tool>}' (intend/85 laws 7, 11). 'here' and 'box'
-#            both promise 'say'; 'here' stands first. The test names the one of
-#            'box' and gets it; without a toolbox it gets the first. A handler
-#            and a target of 'hwut.execute' name it alike. REFUSED: two
-#            toolboxes, one that nobody defines, a name that is no path
-#            '<box>.<tool>', a tool that the test does not state.
+# named      A TOOL CALL, '%( <path> <argument>... )', over a 'toolbox.conf'
+#            (intend/85 laws 20, 27 to 30; spec/85 section 3). 'dev' is a place
+#            with a 'launch'; 'say' stands in it and at this machine, and each
+#            writes down what it was called with. The header states no 'tools:':
+#            the call is the need. The stem and the choice are arguments like
+#            any other; 'dev.at' names its arguments and has them where it
+#            names them, one of them twice. In a handler, in a target of
+#            'hwut.execute', in the interpreter of a language, in
+#            'app_defaults'; a script started inside with its pipe. 'hwut.config.show'
+#            shows the call as it is written.
+# refused    REFUSED, each with what stands there or the line to write: one
+#            argument missing, one too many; a namespace; a tool that is not
+#            there; one without a call; two places; the word 'toolbox.' inside;
+#            the variable of before; a blank instead of a path; an interpreter that names
+#            its arguments; a tool call in a script of a namespace; one where
+#            'tools.conf' stands. Nothing is launched.
 # started    BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7). 'cage' stands
 #            for a container: it holds 'make' and the start word 'execute',
 #            and says when it is entered. 'test-x.sh' has two choices, is
@@ -223,29 +234,97 @@ case "$1" in
         face run --plain --deterministic --jobs=1
         python3 -m hwut.services.plan | grep "test-x.sh" | sed 's/^ */    /'
         ;;
-    named)
-        root 'here: [ "say" ], box: [ "cage" ]'
-        cat > HWUT_ROOT/tools.conf <<-'END'
-	say  { doc: "says",  probe: "sh", call: "sh %{root}/say.sh HERE" }
-	cage { doc: "holds", probe: "sh"
-	       tools { say { probe: "$( true )", call: "sh %{root}/say.sh BOX" } } }
+    named|refused)
+        rm HWUT_ROOT/tools.conf
+        printf 'hwut {\n language-setup { sayer { extensions: [".say"], interpreter: "%%( dev.say )" } }\n}\n' \
+            | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
+        tree() {        # <launch of 'dev'> -- 'HWUT_ROOT/toolbox.conf'
+            cat > HWUT_ROOT/toolbox.conf <<-END
+	toolbox {
+	    say { doc: "says", probe: "sh", call: "sh %{root}/say.sh HERE" }
+	    lib { doc: "a library", probe: "sh" }
+	    dev { doc: "a place", probe: "sh"
+	          given { in: \$"sh %{{root}}/say.sh DEV" }
+	          launch: "$1", alive: "\$( true )"
+	          shutdown: "\$( sh %{root}/say.sh DEV down )"
+	          toolbox {
+	              say     { probe: "sh", call: \$"{in}" }
+	              at      { probe: "sh", call: \$"{in} -k %{{kernel}} -D%{{log}} -again=%{{kernel}}" }
+	              execute { probe: "sh", call: "env" } } }
+	}
 	END
+        }
+        tree '$( sh %{root}/say.sh DEV up )'
         echo 'echo "$*" >> "$(dirname "$0")/said.txt"; echo "hello "; echo "<hwut-end>"' > say.sh
         said() { sort -u "$WORK/said.txt" 2>/dev/null | sed 's/^/    said: /'; rm -f "$WORK/said.txt"; }
-        case_of() { echo "--- $1"; app a/TEST/test-x.sh "title: \"X\", tools: [\"say\"], execute: \"\$( $2 )\""
-                    face run --plain --deterministic --jobs=1
-                    grep -h "test-x.sh:1:" "$WORK/out.txt" | sort -u | sed 's/^/    /'; said; }
-        case_of "the toolbox named"    '%{toolbox.box.say} x'
-        case_of "none named"           '%{call.say} x'
-        case_of "two of them"          '%{toolbox.box.say} %{toolbox.here.say}'
-        case_of "nobody defines it"    '%{toolbox.moon.say} x'
-        case_of "no path"              '%{toolbox.say} x'
-        case_of "a tool not stated"    '%{toolbox.box.sing} x'
-        echo "--- a handler, and a target"
-        app a/TEST/test-x.sh 'title: "X"'
-        echo 'hwut { on_exit { tools: ["say"], execute: "$( %{toolbox.box.say} exit )" }, target { t: "$( %{toolbox.box.say} target )" } }' > a/TEST/hwut.conf
+        case_of() { echo "--- $1"; app a/TEST/test-x.sh "title: \"X\", execute: \"$2\""
+                    face run --plain --deterministic --jobs=1; said; }
+        ;;&
+    named)
+        case_of "in the place"          '%( dev.say x )'
+        case_of "at this machine"       '%( say x )'
+        case_of "the stem, and a blank in an argument"  "%( dev.say ./%.exe 100%% 'a b' )"
+        case_of "the tool places them"  "%( dev.at ./%.elf 'run log' )"
+        python3 -m hwut.services.lib.config.show a/TEST/test-x.sh | grep "execute"
+        echo "--- choices"; rm -r a
+        app a/TEST/test-x.sh 'title: "X", execute: "%( dev.at %{choice} log )", choices { one { }, two { } }' one two
+        cp a/TEST/GOOD/test-x.sh--one.txt a/TEST/GOOD/test-x.sh--two.txt
+        printf 'hello \n<hwut-end>\n' | tee a/TEST/GOOD/test-x.sh--one.txt > a/TEST/GOOD/test-x.sh--two.txt
+        face run --plain --deterministic --jobs=1; said
+        echo "--- the interpreter of a language, with a choice"
+        rm -r a; app a/TEST/test-y.say 'title: "Y", choices { one { } }' one
+        printf 'hello \n<hwut-end>\n' > a/TEST/GOOD/test-y.say--one.txt
+        face run --plain --deterministic --jobs=1; said
+        echo "--- 'app_defaults', a handler, and a target"
+        rm -r a; app a/TEST/test-x.sh 'title: "X"'
+        echo 'hwut { app_defaults { execute: "%( dev.say % )" }, on_exit: "%( dev.say exit )", target { t: ["%( dev.say target )", "$( sh ../../say.sh SYSTEM target )"] } }' > a/TEST/hwut.conf
         face run --plain --deterministic --jobs=1; said
         python3 -m hwut.services.execute -q t; said
+        echo "--- a script inside, with its pipe"
+        rm a/TEST/hwut.conf
+        app a/TEST/test-x.sh 'title: "X", execute: "%( dev.execute sh ./f.sh x )"'
+        echo 'hwut { ignore: ["f.sh"] }' > a/TEST/hwut.conf
+        echo 'echo "HELLO " | tr A-Z a-z; echo "<hwut-end>"' > a/TEST/f.sh
+        face run --plain --deterministic --jobs=1; said
+        ;;
+    refused)
+        eval "$(declare -f face | sed '1s/face/whole/')"
+        #  WHAT IS REFUSED, AND HOW IT ENDS: the rest is the same each time.
+        face() { whole "$@" | grep -E "^ +(EXIT|REFUSED|ERROR)"; }
+        case_of "one missing"           '%( dev.at ./%.elf )'
+        case_of "both missing"          '%( dev.at )'
+        case_of "one too many"          '%( dev.at a b c )'
+        case_of "a namespace"           '%( dev x )'
+        case_of "not in the place"      '%( dev.lib x )'
+        case_of "not at this machine"   '%( at a b )'
+        case_of "it has no call"        '%( lib x )'
+        case_of "'toolbox.' inside"     '%( toolbox.dev.say x )'
+        case_of "the variable"          '$( %{toolbox.dev.say} x )'
+        case_of "no path"               '%( ./x.sh a )'
+        case_of "nothing inside"        '%( )'
+        case_of "two in one string"     '%( dev.say a ) $( say b )'
+        case_of "its call in a system call" '$( %{call.at} a b )'
+        echo "--- two places"
+        app a/TEST/test-x.sh 'title: "X", choices { one { execute: "%( dev.say x )" }, two { execute: "%( say x )" } }' one two
+        face run --plain --deterministic --jobs=1; said
+        echo "--- a call, and 'tools:' of another place"
+        app a/TEST/test-x.sh 'title: "X", tools: ["lib"], execute: "%( dev.say x )"'
+        face run --plain --deterministic --jobs=1; said
+        echo "--- a handler"
+        app a/TEST/test-x.sh 'title: "X"'
+        echo 'hwut { on_exit: "%( dev.at exit )" }' > a/TEST/hwut.conf
+        face run --plain --deterministic --jobs=1; said
+        rm a/TEST/hwut.conf
+        echo "--- an interpreter that names its arguments"
+        sed -i 's/dev.say/dev.at/' HWUT_ROOT/setup.conf
+        rm -r a; app a/TEST/test-y.say 'title: "Y"'
+        face run --plain --deterministic --jobs=1; said
+        sed -i 's/dev.at/dev.say/' HWUT_ROOT/setup.conf; rm -r a
+        tree '%( say up )'
+        case_of "in a script of a namespace" '%( dev.say x )'
+        rm HWUT_ROOT/toolbox.conf
+        printf 'say { doc: "says", probe: "sh", call: "sh" }\n' > HWUT_ROOT/tools.conf
+        case_of "where 'tools.conf' stands"  '%( say x )'
         ;;
     started)
         root 'box: [ "cage" ]'
