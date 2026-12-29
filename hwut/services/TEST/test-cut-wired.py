@@ -6,6 +6,7 @@
 #         cut   { requirements: ["engine.orchestrator.run.wired_hosts_share"] }
 #         local { requirements: ["engine.orchestrator.run.wired_hosts_share", "services.run.cut_read"] }
 #         fallback { requirements: ["engine.orchestrator.run.fallback"] }
+#         equal    { requirements: ["engine.orchestrator.run.hosts_equal_books"] }
 #     }
 # }
 #
@@ -22,7 +23,7 @@ THE PROJECT   that of 'spread.framed_project'. THE HOSTS are of the kind
               'loop' ('spread.Loop'): hwut's daemon on this machine, each
               host its own tree. No ssh.
 
-CHOICES: cut, local, fallback;
+CHOICES: cut, local, fallback, equal;
 
 cut      'lab' on r1 AND r2, 'rig' on r3. What the run determines: the part
          of each host and the nodes of its plan. Then 'hwut.run ci.conf':
@@ -64,8 +65,18 @@ fallback THE FALLBACK (spec/63 S-6, D-93): WHAT IS NOT THE TEST'S FAULT GOES
          MEASURED before (main e8e0f1a3): with r1 broken and r2 in the
          list, "4 case(s) skipped, not booked", exit 4; with
          '--exclude-host r1' the toolbox 'lab' went whole, eight cases out.
+equal    S-7, THE PROOF (spec/63 D-94): WITH AND WITHOUT A HOSTS FILE, EQUAL
+         BOOKS. The whole project -- nine cases that are ok, one that is
+         red, one whose tool nobody has -- is run twice: by this host
+         alone, which has every tool; and over the hosts file, where r1 and
+         r2 provide 'lab', r3 'rig' and this host 'local'. Shown: each run's
+         exit, what it says of the tool that is not to be had, its book.
+         Then the two books: the same cases, for each the same verdict,
+         the same report, the same toolbox; WHAT DIFFERS IS THE HOST, and
+         nothing else.
 ______________________________________________________________________________
 """
+import csv
 import dataclasses
 import json
 import os
@@ -85,22 +96,25 @@ from hwut.services.plan                       import main as plan_main
 
 #  'r3' provides 'rig'; who provides 'lab', each scene says.
 HOST  = '    %s { kind: "loop", jobs: 1, root: "%s/%s"%s }\n'
-LOCAL = '    local { provides: [ "lab" ] }\n'
+LOCAL = '    local { provides: [ %s ] }\n'
 
 
-def hosts_text(far, lab):
+def hosts_text(far, lab, own=()):
     """RETURN: str, the hosts file of this page: r1, r2, r3 below 'far', then
     this host; 'lab' is of the names of those that provide the toolbox
-    'lab', in the order of the file."""
+    'lab', in the order of the file; 'own' the toolboxes that this host
+    provides beside."""
     provided_db = {name: ["lab"] for name in lab}
     provided_db.setdefault("r3", []).append("rig")
+    if own: provided_db.setdefault("local", []).extend(own)
     return "hosts {\n%s%s}\n" % (
         "".join(HOST % (name, far, name,
                         ', provides: [ %s ]'
                         % ", ".join('"%s"' % box for box in provided_db[name])
                         if name in provided_db else "")
                 for name in ("r1", "r2", "r3")),
-        LOCAL if "local" in lab else "")
+        LOCAL % ", ".join('"%s"' % box for box in provided_db["local"])
+        if "local" in provided_db else "")
 
 
 #  WHAT THE PAGE LEAVES BEHIND, to be removed at its end.
@@ -110,20 +124,27 @@ spread.loop_kind_stood()
 os.environ["PYTHONPATH"] = os.path.dirname(config.HWUT_DIRECTORY)
 
 
-def world(lab, broken=(), toolless=()):
+def world(lab, broken=(), toolless=(), whole_f=False):
     """RETURN: (Wish, CTreePlan), the project of this page, entered,
     the toolbox 'lab' provided by the hosts 'lab': the wish of a run over its hosts
-    file, and what that run determines."""
-    tests = tuple(test for test in spread.TEST_TUPLE if test[3] != "lost")
+    file, and what that run determines. 'whole_f': THE WHOLE PROJECT -- the
+    case of the tool 'lost' too, this host providing its toolbox 'local',
+    and one case that is red ('one/TEST test-b.sh')."""
+    tests = tuple(test for test in spread.TEST_TUPLE
+                  if whole_f or test[3] != "lost")
     far   = tempfile.mkdtemp(prefix="hwut_loop_")
     LEFT_LIST.append(far)
-    hosts = hosts_text(far, lab)
+    hosts = hosts_text(far, lab, ("local",) if whole_f else ())
     #  A HOST OF 'broken' FAILS AT ITS BRING-UP: its 'setup' ends 1.
     for name in broken:
         hosts = hosts.replace('    %s { kind: "loop", ' % name,
                               '    %s { setup: "$( false )", kind: "loop", '
                               % name)
     root  = spread.framed_project(hosts, tests)
+    if whole_f:
+        with open(os.path.join(root, "one", "TEST", "GOOD",
+                               "test-b.sh.txt"), "w") as handle:
+            handle.write("another line\n<hwut-end>\n")
     spread.loop_trees_stood(root, far, ("r1", "r2", "r3"))
     #  A HOST OF 'toolless' LACKS THE TOOL 'far' THAT ITS TOOLBOX PROMISES:
     #  in its own tree the probe names a program that is nowhere.
@@ -217,11 +238,56 @@ def test_fallback():
         os.chdir(HERE)
 
 
+def book_of(root):
+    """RETURN: dict, the book of the tree at 'root': (directory, test,
+    choice) -> (verdict, report, toolbox, host)."""
+    book_db = {}
+    for directory, _, name_list in sorted(os.walk(root)):
+        if "hwut-verdicts.csv" not in name_list \
+           or os.path.basename(directory) != "BOOK": continue
+        with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
+            for row in csv.DictReader(handle, delimiter=";"):
+                toolbox, _, host = row["env"].partition(",")
+                book_db[(os.path.relpath(os.path.dirname(directory), root),
+                         row["test"], row["choice"])] \
+                    = (row["verdict"], row["report"], toolbox, host)
+    return book_db
+
+
+def test_equal():
+    book_list = []
+    for title, hosts_f in (("without a hosts file: this host has every tool",
+                            False),
+                           ("with the hosts file: r1, r2 provide 'lab', r3 "
+                            "'rig', this host 'local'", True)):
+        print("=== %s" % title)
+        near, _plan = world(("r1", "r2"), whole_f=True)
+        if not hosts_f: near = dataclasses.replace(near, hosts=None)
+        ran(near)
+        book_list.append(book_of("."))
+        os.chdir(HERE)
+    without, with_ = book_list
+    print("=== the two books")
+    print("    cases: %i and %i; the same cases: %s"
+          % (len(without), len(with_), sorted(without) == sorted(with_)))
+    same = sorted(set(without) & set(with_))
+    print("    the same verdict, report and toolbox for each: %s"
+          % all(without[case][:3] == with_[case][:3] for case in same))
+    moved_db = {}
+    for case in same:
+        pair = (without[case][3], with_[case][3])
+        moved_db[pair] = moved_db.get(pair, 0) + 1
+    print("    what differs is the host: %s"
+          % ", ".join("%i case(s) %s -> %s" % (n, a, b)
+                      for (a, b), n in sorted(moved_db.items()) if a != b))
+
+
 HERE = os.getcwd()
 if __name__ == "__main__":
     before = os.getcwd()
     try:
-        {"cut": test_cut, "local": test_local, "fallback": test_fallback}[sys.argv[1]]()
+        {"cut": test_cut, "local": test_local, "fallback": test_fallback,
+         "equal": test_equal}[sys.argv[1]]()
     finally:
         root = os.getcwd()
         os.chdir(before)

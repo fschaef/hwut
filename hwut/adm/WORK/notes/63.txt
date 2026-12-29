@@ -1624,3 +1624,17 @@ LEARNT    "NO RECORD" IS THE WHOLE TEST OF WHAT MAY GO ELSEWHERE. A FAIL
 LEARNT    THE ORDER OF THE FILE IS THE ORDER OF THE FALLBACK TOO. Since a
           host says what it provides ([D-92]), "next" needs no list of its
           own: the hosts that provide what the case needs, as they stand.
+
+==============================================================================
+D-94 (S-7)  THE PROOF: WITH AND WITHOUT A HOSTS FILE, EQUAL BOOKS
+      (2026-12-29; spec/63 D-94)
+==============================================================================
+on main 99b60214, on D-93. HWUT-2529
+'engine.orchestrator.run.hosts_equal_books'. A page; no code.
+LEARNT    THE PROOF NEEDED LAW 26 TO BE SAYABLE. "Without a hosts file"
+          and "with one" compare only where the file says what this host
+          has: before, the toolbox 'local' came along unseen, and a page
+          could not have shown that it was the file that put it there.
+LEARNT    EQUAL BOOKS MEANS EQUAL BUT FOR ONE COLUMN, and the page says
+          which: the host in 'env'. A proof that hid the column would
+          have proved less than it showed.

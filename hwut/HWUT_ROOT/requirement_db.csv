@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2529
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2530
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2497,3 +2497,4 @@ HWUT-2525 ; adm.gh_take_branch
 HWUT-2526 ; services.run.share_says_what_a_wire_brings
 HWUT-2527 ; engine.orchestrator.plan.unprovided_is_nobodys
 HWUT-2528 ; engine.orchestrator.run.fallback
+HWUT-2529 ; engine.orchestrator.run.hosts_equal_books

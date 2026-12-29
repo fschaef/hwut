@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 59  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
+VERSION: 60  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,9 @@ VERSION: 59  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 60: S-7, THE PROOF ([D-94]): with and without a hosts
+         file, equal books. WITH IT intend/63 IS BUILT; what stays open is
+         in section "NOT BUILT, AND WHAT WAITS FOR A WORD" below [D-94].
          Version 59: S-6, THE FALLBACK ([D-93]). E-193 to E-199; E-181 is
          mended for a host with a wire.
          Version 58: A HOST SAYS WHAT IT PROVIDES ([D-92]; intend/85, laws
@@ -4075,6 +4078,53 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
       signature), 'services'.
     ID    HWUT-2528 'engine.orchestrator.run.fallback' (hwurq.sync on
           99b60214 with [D-91], [D-92]; the counter stands at 2529).
+
+  [D-94] S-7, THE PROOF: WITH AND WITHOUT A HOSTS FILE, EQUAL BOOKS. BUILT
+    2026-12-29. On main 99b60214, on [D-93]. A page and its requirement;
+    no line of hwut moved.
+    'services/TEST/test-cut-wired.py equal': the whole project of the
+    pages on the spread, run twice.
+                      this host alone        over the hosts file
+        ok            9                      9
+        red           1 (one/TEST test-b.sh) 1, the same
+        tool nobody   1, not booked, said    1, not booked, said alike
+        has
+        exit          4                      4
+        host          'local', all ten       r1: 4, r2: 4, r3: 1, local: 1
+    The two books, compared by the page: the same cases; for each the same
+    verdict, report and toolbox; the host differs, and nothing else.
+    ON GitHub, hwut's own tree, two workflows -- NOT EQUAL, AND WHY:
+        census        (20 shares by 'adm/census-shares.py', no hosts file)
+                      3258 ok, 6 red, 10 untested          of 3274
+        census-hosts  (19 hosts by hwut's cut; 8c74aa74, [D-91])
+                      3270 ok, 4 red, 0 untested           of 3274
+    The four reds of 'census-hosts' are four of the six of 'census'
+    (verilog x3, test-plugin). 'support/remote/iverilog/TEST test-sim.py
+    adder' is red in 'census' and ok in 'census-hosts': hwut places it in
+    the container, which has the tool. The ten that 'census' leaves
+    untested are tested. The difference is the cut of 'census' -- a
+    script beside hwut --, not a hosts file: the two workflows do not ask
+    the same question. NOT READ case by case; that would be the comparison
+    to make before 'census.yml' is retired for 'census-hosts.yml'.
+    ID    HWUT-2529 'engine.orchestrator.run.hosts_equal_books'
+          (hwurq.sync on 99b60214 with [D-91] to [D-93]; the counter
+          stands at 2530).
+
+  NOT BUILT, AND WHAT WAITS FOR A WORD (intend/63 at its end)
+    NOT BUILT, each said where it was decided:
+      - "probed again" for a host that failed (E-195; intend/63 step 6)
+      - the host of a case on its own line after a fallback ([D-93])
+      - a path in 'provides' ([D-92]; intend/85)
+      - 'local' and a host that answers by a report as takers of a
+        fallback (E-194)
+    FREE FOR intend/85 (63 holds no cut on them any more):
+      'engine/orchestrator/exploration/hosts_conf.py', 'tools_conf.py',
+      'engine/orchestrator/plan/toolbox.py', 'place.py', 'bubble.py',
+      'wish.py', 'share.py', 'engine/orchestrator/run/orchestrate.py',
+      'host_part.py', 'case_place.py', 'services/lib/share_file.py',
+      'services/lib/run/remote_agent.py', 'services/plan.py',
+      'services/run.py', 'adm/census-hosts.conf',
+      '.github/workflows/census-hosts.yml', and the pages of 63.
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

@@ -1,0 +1,2 @@
+A run over the hosts of a hosts file books what the same run books on one host that has every tool: the same cases, for each the same verdict, the same report and the same toolbox; a case that is red is red in both, a case whose tool nobody has is booked in neither and said alike, and the exit status is the same. What differs is the host of a case, and nothing else.
+intend/63 S-7 ("the proof: with and without a hosts file, equal books"; ordered 2026-12-29, 13:02); spec/63 D-94.
