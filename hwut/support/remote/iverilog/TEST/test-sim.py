@@ -3,7 +3,7 @@
 # @hwut {
 #     title:   "Adder in simulation"
 #     build   { framework: "make", target: "TMP/uut.vvp" }
-#     choices { adder { execute: "$( python3 test-sim.py adder )" } }
+#     choices { adder { execute: "$( %{call.python} test-sim.py adder )" } }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -17,15 +17,11 @@ The writer never sees a token, a CRC, a byte order or a recovery. The wait
 contract is a row; everything else the session knows is a '##' line.
 ______________________________________________________________________________
 """
-import os
 import sys
 
-#  The writer puts support/remote/host on PYTHONPATH; the prototype, standing
-#  in the tree, finds it two directories up.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                "..", "..", "host"))
-
-from hwut.support.test_writing.python.hwut_runner import HwutRunner  # noqa
+#  The writer puts support/remote/host on PYTHONPATH; here 'config.py' finds
+#  it, and hwut itself, in the tree.
+from config      import HwutRunner                                   # noqa
 from hwut_remote import create_hub                                   # noqa
 
 VECTORS = [(0x03, 0x04), (0xff, 0x01), (0xff, 0xff)]
