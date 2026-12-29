@@ -14,6 +14,7 @@
 #         named     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case", "engine.orchestrator.plan.one_way_to_a_tool"] }
 #         refused   { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         nested    { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
+#         prepared  { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
 #         started   { requirements: ["engine.orchestrator.plan.call_not_used"] }
 #     }
 # }
@@ -80,6 +81,14 @@
 #            one that is said, 'lab.dev' is not asked, the other test runs.
 #            Then 'lab.dev' does not start: 'lab' is shut down. MEASURED
 #            before (main 2d6c835a): both launched at once.
+# prepared   WHAT PREPARES A CASE, IT NEEDS (ruled 2026-12-28, 10:01: a dependency
+#            failure is no result; book D-121). 'a' has an 'on_entry' whose
+#            tool is not there, 'b' an 'on_before_test' in a place that does
+#            not start, 'c' an 'on_exit' whose tool is not there; the tests need
+#            nothing themselves. Those of 'a' and 'b' are untested, and the
+#            handler is named; that of 'c' has its result. '--exclude-toolbox'
+#            of the place leaves 'b' out. 'hwut.play' says the same. MEASURED
+#            before (main 21e7c726): 'a' and 'b' [FAIL], booked, exit 1.
 # started    BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7). 'cage' stands
 #            for a container: it holds 'make' and the start word 'execute',
 #            and says when it is entered. 'test-x.sh' has two choices, is
@@ -351,6 +360,17 @@ case "$1" in
         python3 -m hwut.services.execute -q t; said
         echo "--- 'lab.dev' does not start"; mv broken.lab broken.dev; many
         python3 -m hwut.services.execute -q t; said
+        ;;
+    prepared)
+        sed -i 's/box { doc: "a place"/box { doc: "a place", probe: "sh", launch: "$( false )", alive: "$( true )"/' HWUT_ROOT/toolbox.conf
+        for d in a b c; do app $d/TEST/test-$d.sh 'title: "T"'; done
+        echo 'hwut { on_entry: "%( absent x )" }' > a/TEST/hwut.conf
+        echo 'hwut { on_before_test: "%( box.shell true )" }' > b/TEST/hwut.conf
+        echo 'hwut { on_exit: "%( absent x )" }' > c/TEST/hwut.conf
+        sed -i 's/probe: "hwut-no-such-program" }/probe: "hwut-no-such-program", call: "hwut-no-such-program" }/' HWUT_ROOT/toolbox.conf
+        face run --plain --deterministic --jobs=1
+        face run --plain --deterministic --jobs=1 --exclude-toolbox box
+        for d in a b c; do (cd $d/TEST; face lib.run.play test-$d.sh); done
         ;;
     started)
         cage_of() { printf 'toolbox { cage { doc: "holds"\n %b toolbox { make { probe: "$( true )", call: "sh %%{root}/in.sh make" }\n  %s } } }\n' "$1" "$2" > HWUT_ROOT/toolbox.conf; }

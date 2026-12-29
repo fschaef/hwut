@@ -1,0 +1,29 @@
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 4
+    END   test-c.sh .................................................... [OK]
+       +--- a/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
+       +--- b/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
+       '--- c/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
+    NOTE  frame scripts that did not end well (helpers, no verdict):
+    RESULTS: 1 ok, 0 fail, 2 untested
+    NOTE: toolbox 'box' NOT LAUNCHABLE (launch): 'false' exited 1: no output; 1 case(s) skipped, not booked; take it out: '--exclude-toolbox box'.
+    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had ('on_entry': toolbox local does not provide tool absent (not on PATH: hwut-no-such-program; HWUT_ROOT/toolbox.conf probe)); 1 case(s) skipped, not booked.
+$ hwut.run --plain --deterministic --jobs=1 --exclude-toolbox box
+    EXIT: 4
+    END   test-c.sh .................................................... [OK]
+       +--- a/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
+       '--- c/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
+    NOTE  frame scripts that did not end well (helpers, no verdict):
+    RESULTS: 1 ok, 0 fail, 1 untested
+    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had ('on_entry': toolbox local does not provide tool absent (not on PATH: hwut-no-such-program; HWUT_ROOT/toolbox.conf probe)); 1 case(s) skipped, not booked.
+$ hwut.play test-a.sh
+    EXIT: 2
+    ERROR: hwut.conf on_entry -- toolbox local does not provide tool absent (not on PATH: hwut-no-such-program; HWUT_ROOT/toolbox.conf probe)
+$ hwut.play test-b.sh
+    EXIT: 2
+    ERROR: 'box' did not start: 'false' exited 1: no output
+$ hwut.play test-c.sh
+    EXIT: 0
+    NOTE  on_exit refused: toolbox local does not provide tool absent (not on PATH: hwut-no-such-program; HWUT_ROOT/toolbox.conf probe): %( absent x )
+    RECORDED: test-c.sh.txt (digest)
+<hwut-end>

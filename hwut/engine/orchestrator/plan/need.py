@@ -6,6 +6,8 @@ PURPOSE: WHAT A CASE NEEDS, as it is written: the tools it states, and those
 
     case_required_tuple(...)          a case, beyond its directory
     application_required_tuple(...)   what all its choices share
+    handler_required_tuple(...)       a handler, beyond its directory
+    preparing_required_tuple(...)     the handlers that run before a case
     call_text_list(...)               what starts the case
     path_tuple_of(texts)              the tools that tool calls name
     line_text_of(call)                the line inside a call of a handler
@@ -36,6 +38,32 @@ def named_path_tuple(app_set, test, choice):
     case 'test' 'choice' name ('call_text_list')."""
     return path_tuple_of(call_text_list(app_set, app_set.app_db.get(test),
                                         choice))
+
+
+#  THE HANDLERS THAT RUN BEFORE A CASE.
+PREPARING_ROLE_TUPLE = ("on_entry", "on_before_test")
+
+
+def handler_required_tuple(directory_spec, role):
+    """RETURN: tuple of str, the tools that the handler 'role' needs beyond
+    its directory's: those it states, and those that its tool calls name;
+    empty, where 'directory_spec' states no such handler."""
+    handler = (directory_spec.handler_db or {}).get(role)
+    command = getattr(directory_spec, role, None)
+    if isinstance(command, str): command = (command,)
+    return tuple(dict.fromkeys(
+        (() if handler is None else tuple(handler.tools))
+        + path_tuple_of(map(line_text_of, command or ()))))
+
+
+def preparing_required_tuple(app_set):
+    """RETURN: tuple of str, the tools of the handlers of the directory of
+    'app_set' that run before a case: WHAT PREPARES A CASE, IT NEEDS (ruled
+    2026-12-28, 10:01: a dependency failure is no result; book D-121)."""
+    spec = getattr(app_set, "directory_spec", None)
+    return () if spec is None else tuple(dict.fromkeys(
+        tool for role in PREPARING_ROLE_TUPLE
+        for tool in handler_required_tuple(spec, role)))
 
 
 def path_tuple_of(text_iterable):

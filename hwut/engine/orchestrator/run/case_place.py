@@ -19,6 +19,7 @@ refuses the run, as a case does (intend/85 law 2; spec/85 S-3b).
 ______________________________________________________________________________
 """
 import os
+from dataclasses import replace
 
 from hwut.auxiliary.shown_path   import shown_path
 
@@ -32,7 +33,8 @@ from ..plan.place                import (CNoPlaceText, E_NoPlace,
                                          configuration_f,
                                          handler_place_of, place_after,
                                          place_of, with_units_of)
-from ..plan.need                 import built_f
+from ..plan.need                 import (PREPARING_ROLE_TUPLE, built_f,
+                                         preparing_required_tuple)
 from ..plan.toolbox              import source_list_of
 from ...                         import platforms
 from .directory_script           import FRAME_ROLE_TUPLE, HELPER_ROLE_TUPLE
@@ -95,6 +97,7 @@ class CCasePlaces:
                                        # 'root' -> its 'dependency'
         self._place_db    = {}         # (directory, test, choice) -> CPlace
         self._handler_fault_db = {}    # directory -> 'handler_fault_of'
+        self._preparing_db = {}        # directory -> 'preparing_tuple'
         self._unit_list   = []         # what was made to be launched
 
     def place(self, directory, app_set, test, choice):
@@ -116,13 +119,40 @@ class CCasePlaces:
 
     def of_directory(self, directory, app_set):
         """RETURN: callable, 'place_of(test, choice)' -> CPlace of a case of
-        'directory', what its build needs launched among its units."""
+        'directory', what its build needs launched among its units; in
+        'frame_unit_tuple' what the handlers that prepare it need."""
         def place_of_case(test, choice):
-            return with_units_of(
+            place = with_units_of(
                 self.place(directory, app_set, test, choice),
                 app_set.app_db.get(test),
                 lambda: self.place(directory, app_set, test, None))
+            return replace(place, frame_unit_tuple=tuple(dict.fromkeys(
+                unit for _, each in self.preparing_tuple(directory, app_set)
+                for unit in each.unit_tuple if unit not in place.unit_tuple)))
         return place_of_case
+
+    def preparing_tuple(self, directory, app_set):
+        """RETURN: tuple of (str, CPlace), the handlers that the absolute
+        'directory' states and that run BEFORE a case, 'on_entry' and
+        'on_before_test', each with its place. WHAT PREPARES A CASE, IT NEEDS:
+        without it a red case would say nothing of the test (ruled 2026-12-28,
+        10:01: a dependency failure is no result; book D-121)."""
+        if directory not in self._preparing_db:
+            of_handler = self.of_handlers(directory, app_set, ())
+            self._preparing_db[directory] = tuple(
+                (role, of_handler(role)) for role in PREPARING_ROLE_TUPLE
+                if getattr(app_set.directory_spec, role, None))
+        return self._preparing_db[directory]
+
+    def unprepared_text(self, directory, app_set):
+        """RETURN: CNoPlaceText, why no case of the absolute 'directory' can
+        be prepared: the handler, and why it has no place; None, where every
+        such handler has one."""
+        for role, place in self.preparing_tuple(directory, app_set):
+            if place.reason is not None:
+                return CNoPlaceText.of(replace(
+                    place, text="'%s': %s" % (role, place.text)))
+        return None
 
     def of_handlers(self, directory, app_set, case_iterable):
         """RETURN: callable, 'handler_place_of(role)' -> CPlace of a handler
@@ -167,12 +197,13 @@ class CCasePlaces:
     def outside_wish_text(self, directory, app_set, test, choice):
         """RETURN: str, why the case 'test' 'choice' of the absolute
         'directory' is outside the wish; None, where it is not: decided over
-        all that it needs, its directory's tools and its own (spec/63
-        H-29)."""
+        all that it needs, its directory's tools, its own (spec/63
+        H-29) and those of the handlers that prepare it."""
         owner = owner_of(self.decision_db, directory)
         return outside_wish_text(
                    tuple((owner.platform_tuple if owner else None) or ())
-                   + case_required_tuple(app_set, test, choice),
+                   + case_required_tuple(app_set, test, choice)
+                   + preparing_required_tuple(app_set),
                    self.defined, self.specified)
 
     def gate(self, directory, app_set):
@@ -210,7 +241,8 @@ class CCasePlaces:
             return caps_toolbox_refusal(app_set.app_db.get(test), name,
                                         self.defined) \
                    or CNoPlaceText.of(place) \
-                   or self._handler_refusal(directory, app_set)
+                   or self._handler_refusal(directory, app_set) \
+                   or self.unprepared_text(directory, app_set)
         return admit
 
     def part_gate(self, in_part_f):
@@ -258,12 +290,16 @@ class CCasePlaces:
 
 def _place_tuple(entry, file, choice):
     """RETURN: tuple of CPlace, of what the case 'file' 'choice' of the
-    directory 'entry' needs: its own, and where it is built that of its
-    application, whose the build is. WITHOUT A BUILD what another choice calls
-    is nothing to it."""
+    directory 'entry' needs: its own, where it is built that of its
+    application, whose the build is, and those of the handlers that prepare
+    it. WITHOUT A BUILD what another choice calls is nothing to it."""
+    of_handler = getattr(entry, "handler_place_of", None)
     return (entry.place_of(file, choice),) \
            + ((entry.place_of(file, None),)
-              if built_f(entry.app_set.app_db.get(file)) else ())
+              if built_f(entry.app_set.app_db.get(file)) else ()) \
+           + (() if of_handler is None else tuple(
+              of_handler(role) for role in PREPARING_ROLE_TUPLE
+              if getattr(entry.app_set.directory_spec, role, None)))
 
 
 def lacking_text(entry, file, choice):

@@ -45,7 +45,7 @@ from enum        import Enum
 from .           import bubble
 from .bubble     import undefined_tuple
 from .need       import (built_f, call_text_list, case_required_tuple,
-                         line_text_of, path_tuple_of)
+                         handler_required_tuple)
 from .toolbox    import (box_of, host_of, source_list_of,
                          taken_from)
 from .wish       import LOCAL_PLATFORM
@@ -83,6 +83,8 @@ class CPlace:
     text:         str | None       = None # why nowhere, for a reader
     unit_tuple:   tuple = ()              # the names of the tools that must
                                           # be launched for the case
+    frame_unit_tuple: tuple = ()          # those that must be launched for
+                                          # the handlers that prepare it
     nobody_f:     bool = False            # nothing defines a tool of it
                                           # of it
     host:         str  = LOCAL_PLATFORM   # where it runs
@@ -129,13 +131,11 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
             It has none, where a command of it starts outside what it was
             built in (STARTED_ELSEWHERE).
     """
-    handler = (directory_spec.handler_db or {}).get(role)
     command = getattr(directory_spec, role, None)
     if isinstance(command, str): command = (command,)
     needed  = tuple(dict.fromkeys(
                   tuple((decision.platform_tuple if decision else None) or ())
-                  + (() if handler is None else handler.tools)
-                  + path_tuple_of(map(line_text_of, command or ()))))
+                  + handler_required_tuple(directory_spec, role)))
     if decision is None or not needed: return CPlace(LOCAL_PLATFORM)
     tool_db = tool_db_of(decision.root)[0]
     fault   = _places_text(tool_db, needed)
@@ -294,7 +294,7 @@ def place_of_tools(decision, tool_iterable, silent_set=frozenset()):
                   reason, text,
                   _unit_tuple(found, tool_db_of(decision.root)[0],
                               decision.here),
-                  reason is E_NoPlace.NOT_DEFINED, host)
+                  nobody_f=reason is E_NoPlace.NOT_DEFINED, host=host)
 
 
 def _unit_tuple(found, tool_db, here):

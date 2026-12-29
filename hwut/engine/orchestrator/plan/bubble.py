@@ -64,7 +64,8 @@ from ..exploration.tree_explorer import ascended_spec, root_conf_directory
 from ..exploration.tools_conf    import tool_db_of
 from .need                       import (application_required_tuple,
                                          case_required_tuple,
-                                         named_path_tuple)
+                                         named_path_tuple,
+                                         preparing_required_tuple)
 from .toolbox                    import (absent_tuple_of, defined_of,
                                          source_list_of, taken_from)
 from .wish                       import LOCAL_PLATFORM
@@ -377,7 +378,8 @@ def case_candidate_set(directory_required, app_set, defined):
             for choice in app.choice_db
             for name in candidate_tuple(
                             tuple(directory_required or ())
-                            + case_required_tuple(app_set, test, choice),
+                            + case_required_tuple(app_set, test, choice)
+                            + preparing_required_tuple(app_set),
                             defined)}
 
 

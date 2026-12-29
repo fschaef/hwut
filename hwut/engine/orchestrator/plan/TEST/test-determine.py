@@ -143,6 +143,7 @@ def test_platform():
                 ("'%s' on linux, the others local" % first,
                  lambda file, _choice: SimpleNamespace(
                      name="linux" if file == first else "local",
+                     frame_unit_tuple=(),
                      unit_tuple=("rig",) if file == first else ()))):
             plan, _report, _refused = determine(
                 app_set, CTestTaskListQuery(Wish()), place_of=place_of)

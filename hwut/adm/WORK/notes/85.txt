@@ -291,3 +291,15 @@ MOVED     "0 case(s) skipped, not booked" is not said.
 GONE      'iverilog' of the outer toolbox: no case took it (placement of 3973
           cases before and after, none moved). The two workflows no longer
           install it.
+
+------------------------------------------------------------------------------
+D-121  WHAT PREPARES A CASE, IT NEEDS
+------------------------------------------------------------------------------
+MOVED     A tool of 'on_entry' or 'on_before_test' that is not to be had, or
+          whose place does not start: the cases of the directory are UNTESTED
+          and the handler is named. Before: the handler did not run, the case
+          did, and was booked [FAIL]. Read out of the ruling of 2026-12-28,
+          10:01 (a dependency failure is no result).
+          '--exclude-toolbox', '--toolbox' ask the handlers' tools too.
+          'hwut.play' refuses with the same words.
+KEPT      'on_exit', 'on_after_test': a line, no verdict moves.

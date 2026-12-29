@@ -114,21 +114,25 @@ class CPlayPlaces:
         name  = test if choice is None else "%s %s" % (test, choice)
         whole = self._places.of_directory(self.directory,
                                           self.app_set)(test, choice)
-        for unit_name in whole.unit_tuple:
+        for unit_name in whole.unit_tuple + whole.frame_unit_tuple:
             if unit_name not in self._down_db: continue
             unit, started = self._down_db[unit_name]
             text = place_after(whole, (unit,), started).text
             return ["ERROR: %s" % text] \
                    + (["       See %s" % shown_path(started.log_path)]
                       if started.log_path else [])
-        for place in (whole,) + ((self.place(test, None),)
-                                 if self._built_f(test) else ()):
+        for who, place in ((name, whole),) \
+                + (((name, self.place(test, None)),)
+                   if self._built_f(test) else ()) \
+                + tuple(("hwut.conf %s" % role, place) for role, place
+                        in self._places.preparing_tuple(self.directory,
+                                                        self.app_set)):
             after = place_after(place, self._unit_db.values())
             if after.reason is None: continue
             head, _, remedy = after.text.partition(" => ")
             return ["%s: %s -- %s"
                     % ("REFUSED" if configuration_f(after)
-                       else "ERROR", name, head)] \
+                       else "ERROR", who, head)] \
                    + (["       => %s" % remedy] if remedy else [])
         fault = self._places.handler_fault_of(self.directory, self.app_set)
         if fault is None: return []

@@ -121,7 +121,7 @@ def determine(app_set, task_list, build_interview=None, admit=None,
         if place_of is None: return {}
         place = place_of(case.source_file, case.choice)
         return {"platform":   (place.unit_tuple or (place.name,))[0],
-                "unit_tuple": place.unit_tuple}
+                "unit_tuple": place.unit_tuple + place.frame_unit_tuple}
 
     test_node_list = [
         CTask.test(file       = case.source_file,
