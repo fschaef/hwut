@@ -83,6 +83,10 @@
 #            file bare: the handler does not run and says the line to write;
 #            the tests run. Then with that line. MEASURED before (main
 #            1061a727): no face said a word, and both started on the host.
+#            Last, 'cage' without the start word: refused too, the line to
+#            write is its entry in 'tools.conf'. That entry, taken from the
+#            message as it stands, is read, and the refusal is then the first
+#            one. MEASURED before (main f3b2b711): it ran, bare.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 export PYTHONPATH=$(cd "$HERE/../../.." && pwd)
@@ -275,6 +279,18 @@ case "$1" in
         sed -i 's#( ./f.sh#( %{call.execute} ./f.sh#' a/TEST/hwut.conf
         face run --plain --deterministic --jobs=1
         grep -h "on_exit" "$WORK/out.txt" | sed 's/^ */    /' | sort -u
+        entered
+        echo "--- a container without the start word"
+        rm -r a; app a/TEST/test-x.sh 'title: "X", tools: ["make"], build { framework: "make", target: "%.exe" }'
+        printf '%%.exe: %%.sh\n\tcp $< $@; chmod +x $@\n' > a/TEST/Makefile
+        echo 'hwut { ignore: ["Makefile", "*.exe"] }' > a/TEST/hwut.conf
+        cage_of() { printf 'cage { doc: "holds", probe: "sh"\n  tools { make { probe: "$( true )", call: "sh %%{root}/in.sh make" }\n  %s } }\n' "$1" > HWUT_ROOT/tools.conf; }
+        cage_of ""
+        face run --plain --deterministic --jobs=1
+        entry=$(grep -o "write 'execute {.*}'" "$WORK/out.txt" | sed "s/^write '//; s/'\$//")
+        echo "--- with the entry that the refusal says"
+        cage_of "$entry"
+        face run --plain --deterministic --jobs=1
         entered
         ;;
     way)

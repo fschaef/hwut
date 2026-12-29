@@ -60,8 +60,20 @@
     runs:    toolbox local
     tools:   gcc from local
 ## a holder without the start word
+    runs:    nowhere
+    tools:   fpc from old, make from old
+    reason:  STARTED_ELSEWHERE
+    is built inside 'old' (through '%{call.make}') and started on the host ('./%.exe') => 'old' has no word to start it inside: write 'execute { probe: "$( in old true )", call: "in old" }' among its 'tools' in HWUT_ROOT/tools.conf
+    a fault of the configuration: yes
+## the same, entered by another call
     runs:    toolbox past
     tools:   fpc from old, make from old
+## one whose call does not say what enters it
+    runs:    nowhere
+    tools:   adb from odd, make from odd
+    reason:  STARTED_ELSEWHERE
+    is built inside 'odd' (through '%{call.make}') and started on the host ('./%.exe') => 'odd' has no word to start it inside: write 'execute { probe: "$( ... true )", call: "..." }' among its 'tools' in HWUT_ROOT/tools.conf
+    a fault of the configuration: yes
 ## the application of choices: built, not started
     runs:    toolbox linux
     tools:   ghdl from rig, make from rig

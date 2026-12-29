@@ -67,9 +67,13 @@ started    BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7): the rig holds
            that states the start word already and one that does not; the same
            started through the rig: by the start word, by another call of it,
            by a word that hands the call on. What is not asked: the
-           application of choices, a build with a tool of this host, a holder
-           without the start word. MEASURED before (main 1061a727): each ran,
-           the program on the host; 91 of GitHub's 97 reds were such cases.
+           application of choices, a build with a tool of this host. MEASURED
+           before (main 1061a727): each ran, the program on the host; 91 of
+           GitHub's 97 reds were such cases. Then two holders WITHOUT the
+           start word: 'old', and 'odd', whose call of 'make' does not end with
+           that word -- the line to write is the entry in 'tools.conf'; and 'old' entered
+           by another call. MEASURED before (main f3b2b711): such a holder was
+           not asked.
 started-handler  the same for a handler: a file started bare; the second call
            of a chain; through the start word; a program of the host, by name
            and by its whole path; a handler whose tools are this host's.
@@ -140,7 +144,8 @@ _SETUP_AFTER = """hwut {
 """
 #  THE RIG WITH THE START WORD; 'old', a holder without it.
 _SETUP_STARTED = """hwut {
-    toolboxes { local: ["gcc"], linux: ["rig"], past: ["old"] }
+    toolboxes { local: ["gcc"], linux: ["rig"], past: ["old"],
+                strange: ["odd"] }
 }
 """
 _TOOLS_STARTED = _TOOLS.replace("tools { gcc", """tools {
@@ -149,6 +154,9 @@ _TOOLS_STARTED = _TOOLS.replace("tools { gcc", """tools {
 old  { probe: "podman", doc: "d"
        tools { fpc  { probe: "$( in old which fpc )",  call: "in old fpc" }
                make { probe: "$( in old which make )", call: "in old make" } } }
+odd  { probe: "podman", doc: "d"
+       tools { adb  { probe: "$( in-odd which adb )",  call: "odd-adb" }
+               make { probe: "$( in-odd which make )", call: "in-odd make -s" } } }
 """
 _ALL_TUPLE = ("local", "linux", "lab")
 
@@ -292,7 +300,7 @@ def _started_app_set(own, execute, choice_tuple=(), interactive=False):
 
 def started(root):
     """RETURN: None. See the head of this file."""
-    decision = _decision(root, (), ("local", "linux", "past"))
+    decision = _decision(root, (), ("local", "linux", "past", "strange"))
     rig      = ["ghdl", "make"]
     for title, own, execute, choice, interactive in (
         ("bare, no 'execute'",             rig, None, None, False),
@@ -312,7 +320,11 @@ def started(root):
          "bash ./a.sh %{call.execute}", None, False),
         ("built with this host's tools",   ["gcc"], None, None, False),
         ("a holder without the start word", ["fpc", "make"], None, None,
-         False)):
+         False),
+        ("the same, entered by another call", ["fpc", "make"],
+         "%{call.fpc} -r x", None, False),
+        ("one whose call does not say what enters it", ["adb", "make"], None,
+         None, False)):
         app_set = _started_app_set(own, execute, choice and (choice,),
                                    interactive)
         place   = place_of(decision, app_set, "test-a.x", choice)
@@ -421,7 +433,11 @@ def one(root):
          _decision(root, ["vvp"]), ("ghdl", "de10")),
         ("vvp, ghdl, swipl: one of them promised by nobody",
          _decision(root, ()), ("vvp", "ghdl", "swipl"))):
-        place = place_of(decision, _app_set(own, build=BUILD), "test-a.x")
+        #  Each is started by a call of its own tools: where it is started is
+        #  not asked here ('started').
+        place = place_of(decision, _app_set(own, build=BUILD, execute=" ".join(
+                             "%%{call.%s}" % tool for tool in own)),
+                         "test-a.x")
         _print(title, place)
         print("    a fault of the configuration: %s"
               % ("yes" if configuration_f(place) else "no"))

@@ -51,4 +51,13 @@ entered for:
     ./test-x.exe two
     f close
     make test-x.exe
+--- a container without the start word
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 2
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe') => 'cage' has no word to start it inside: write 'execute { probe: "$( sh %{root}/in.sh true )", call: "sh %{root}/in.sh" }' among its 'tools' in HWUT_ROOT/tools.conf
+--- with the entry that the refusal says
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 2
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./%.exe )"'
+entered for:
 <hwut-end>

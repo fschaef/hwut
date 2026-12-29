@@ -54,9 +54,24 @@ DECISION  'plan/place.py STARTED_ELSEWHERE'. A case whose build goes through
           write. Its first word goes by its form: a relative path.
 LEFT OPEN - a handler's fault is a FRAME line, exit 0. To refuse the run, the
             gate must ask it: 'run/case_place.py', of intend/63.
-          - a holder WITHOUT the start word is not asked: a project with a
-            container of its own keeps the hole until it writes the word.
+          - a HANDLER of a holder without the start word is not asked (S-3a
+            closed this for tests).
           - what a script starts, hwut does not see ('protocol.sh').
+
+------------------------------------------------------------------------------
+S-3a  A CONTAINER WITHOUT THE START WORD IS NO EXCEPTION (2026-12-29)
+------------------------------------------------------------------------------
+On main f3b2b711. Read out of law 2, which has none.
+DECISION  a test built through a holder that has no 'execute' and started
+          bare is refused like the others; the line to write is the entry in
+          'tools.conf', its prefix taken from the call of the build's tool.
+          With that entry the next refusal says the line of the test: one
+          thing to write at a time.
+MEASURED  before it was built, in a copy that logged each place reached: two
+          choices of 'plan/TEST/test-place.py', no page of 'run/TEST', no
+          case of the tree.
+COST      a project with a container of its own is refused at the next run
+          until it writes the entry. No release stands.
 
 ------------------------------------------------------------------------------
 S-4  THE REFERENCE '%{toolbox.<box>.<tool>}' BESIDE '%{call.<tool>}'

@@ -27,9 +27,9 @@ BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7). What was built through a
 tool that holds others is started through THE SAME one, by a call that its
 author writes: '%{call.execute} ./x.exe', or any other call of that tool. hwut
 puts nothing before a command; it refuses with the line to write
-(STARTED_ELSEWHERE). The same for a handler's command that starts a file. Asked
-of a tool that holds the start word 'execute', and of no other: a container
-without one gives its author nothing to write.
+(STARTED_ELSEWHERE). A holder without the start word 'execute' is no exception:
+the line to write is then that entry, in 'HWUT_ROOT/tools.conf'. The same for a
+handler's command that starts a file, where its holder has the start word.
 
 A TOOLBOX THAT IS NAMED IS THE ONE (intend/85 laws 7, 11): '%{toolbox.<box>.
 <tool>}' places its case in <box>, and nothing is searched. One test
@@ -430,11 +430,12 @@ def _call_not_used(place, tool_db, app_set, test, choice):
 def _started_elsewhere(place, tool_db, app, choice, box):
     """
     RETURN: (E_NoPlace, str), STARTED_ELSEWHERE where the case 'choice' of
-                              'app' is built through a tool that holds others
-                              and has the start word, and its start names no
-                              call of that tool; the text says both and the
-                              line to write, spelt with the toolbox 'box',
-                              where the application names one;
+                              'app' is built through a tool that holds others,
+                              and its start names no call of that tool; the
+                              text says both and the line to write, spelt with
+                              the toolbox 'box', where the application names
+                              one -- or, where that tool has no start word,
+                              the entry that gives it one;
             (None, None), else -- also for the application of choices, which
                               is built and not started.
     """
@@ -443,17 +444,40 @@ def _started_elsewhere(place, tool_db, app, choice, box):
     if build is None or build.framework is None: return None, None
     framework  = build.framework.raw
     holder     = dict(place.source_tuple).get(framework)
-    if not _start_word_f(tool_db, holder) \
+    if holder not in tool_db \
        or parameters.execute is not None \
           and _entered_f(parameters.execute, holder, tool_db): return None, None
     bare = _bare_start_of(parameters, choice)
+    if not _start_word_f(tool_db, holder):
+        remedy = "'%s' has no word to start it inside: write '%s' among its " \
+                 "'tools' in %s" \
+                 % (holder, _start_entry(tool_db[holder].held(framework)),
+                    TOOLS_CONF_NAME)
+    else:
+        remedy = "write %s'execute: \"%s\"'" \
+                 % ("" if START_WORD in dict(place.source_tuple)
+                    else "'tools: [ \"%s\" ]' and " % START_WORD,
+                    _start_line(bare, box))
     return (E_NoPlace.STARTED_ELSEWHERE,
             "is built inside '%s' (through '%s') and started on the "
-            "host ('%s') => write %s'execute: \"%s\"'"
-            % (holder, _call_word(framework, box), bare,
-               "" if START_WORD in dict(place.source_tuple)
-               else "'tools: [ \"%s\" ]' and " % START_WORD,
-               _start_line(bare, box)))
+            "host ('%s') => %s"
+            % (holder, _call_word(framework, box), bare, remedy))
+
+
+def _start_entry(tool):
+    """
+    RETURN: str, the entry of the start word for the holder of the CTool
+            'tool', as 'tools.conf' writes it: its call is that of 'tool'
+            without its last word, the tool's name -- 'podman exec dev make'
+            -> 'podman exec dev'. '...' stands for it, where the call of
+            'tool' does not end so: it does not say what enters the holder.
+    """
+    word_list = [] if tool.call is None else tool.call.raw.split()
+    if word_list[-1:] != [tool.name]: word_list = []
+    enter = " ".join(word_list[:-1]).replace("\\", "\\\\") \
+                                    .replace('"', '\\"') or "..."
+    return '%s { probe: "$( %s true )", call: "%s" }' \
+           % (START_WORD, enter, enter)
 
 
 def _bare_start_of(parameters, choice):
