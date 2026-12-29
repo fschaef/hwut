@@ -1599,3 +1599,28 @@ LEARNT    "ON 'local' UNSEEN" WAS TWO RULES IN ONE WORD. The toolbox
           does not say it and leaves the first. intend/85 o-12 asks for the
           name of that place; here it showed as a case that stopped
           running until the two were parted.
+
+==============================================================================
+D-93 (S-6)  THE FALLBACK
+      (2026-12-29; spec/63 D-93, E-193 to E-199)
+==============================================================================
+on main 99b60214, on D-92. HWUT-2528 'engine.orchestrator.run.fallback'.
+moved     'engine/orchestrator/run/orchestrate.py': 'CTreeRun' runs the
+            parts of the other hosts in rounds; the cut without a host
+            that is taken out.
+          'engine/orchestrator/run/host_part.py': a part knows whether
+            another host could take over, what it left, what it handed on.
+          'engine/orchestrator/plan/share.py', 'tree.py', 'wish.py'.
+          'engine/protocol/vocabulary.py': 'platform-failed.taken_over'.
+          'services/run.py': such a failure does not make the run
+            incomplete.
+LEARNT    THE FALLBACK FELL OUT OF "A HOST TAKES A PLAN". Bound at the
+          start, a case needed a scheduler above the hosts to move it.
+          Handed over as a plan, what is left is one more plan: the cut,
+          the part and the proxy were all there.
+LEARNT    "NO RECORD" IS THE WHOLE TEST OF WHAT MAY GO ELSEWHERE. A FAIL
+          has a record; so does an OK. Nothing had to be written to keep a
+          red case from being washed green.
+LEARNT    THE ORDER OF THE FILE IS THE ORDER OF THE FALLBACK TOO. Since a
+          host says what it provides ([D-92]), "next" needs no list of its
+          own: the hosts that provide what the case needs, as they stand.

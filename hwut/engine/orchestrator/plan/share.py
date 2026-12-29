@@ -39,7 +39,7 @@ written, where it is told where the shares stand ('--shares').
 ______________________________________________________________________________
 """
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 
@@ -81,6 +81,8 @@ def share_tuple_of(box_db, tie_db, hosts):
     unit_db = {}                           # (who may take it, unit) -> cases
     for case, box_tuple in box_db.items():
         may_tuple = _may_take(box_tuple, list_db)
+        #  NOBODY IS LEFT TO TAKE IT: it is in no share; who cuts says so.
+        if not may_tuple: continue
         unit_db.setdefault((may_tuple, _unit_of(case, tie_db)),
                            []).append(case)
     case_db = {name: [] for name in _named(box_db, list_db)}
@@ -119,6 +121,21 @@ def share_tuple_read(cut, box_db):
     return share_tuple, tuple(sorted((case for case in box_db
                                       if case not in held_set),
                                      key=_case_key))
+
+
+def without_hosts(hosts, out_set):
+    """RETURN: CHosts, 'hosts' with the hosts 'out_set' in no list of a
+    toolbox: who cuts with it hands them nothing."""
+    return replace(hosts, toolbox_tuple=tuple(
+        (box, tuple(name for name in name_tuple if name not in out_set))
+        for box, name_tuple in hosts.toolbox_tuple))
+
+
+def may_take_tuple(box_tuple, hosts):
+    """RETURN: tuple of str, the hosts of 'hosts' that may take a case whose
+    tools are taken from the toolboxes 'box_tuple': those that stand in
+    the list of every one of them."""
+    return _may_take(box_tuple, dict(hosts.toolbox_tuple))
 
 
 def _case_key(case):

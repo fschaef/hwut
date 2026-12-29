@@ -1141,7 +1141,7 @@ class CPlainFlow(CRunReportReceiver):
         self._flow(text, text)
 
     def on_platform_failed(self, when, name, step, failure, text, log=None,
-                           host=False):
+                           host=False, taken_over=False):
         """RETURN: None. A platform's step that failed: held for the NOTE
         after RESULTS (spec/50 section 6; U-77), one per platform."""
         self.platform_failure_list.append((name, step, failure, text, log,

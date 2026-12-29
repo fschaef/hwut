@@ -30,6 +30,7 @@ import os
 
 from ...                import platforms
 from ...platforms.report import task_of
+from ...protocol.failure_class import E_FailureClass, class_of
 from ....auxiliary      import revision
 from ..plan.bubble      import lacking_tuple_of
 from ..plan.wish        import LOCAL_PLATFORM
@@ -123,8 +124,19 @@ class CHostPart:
     another host sent; 'book' is the bookkeeper's side of the run, to which
     the host's records are handed ('run_book.CRunBook')."""
 
-    def __init__(self, part, tree_plan, emit, put, book):
+    def __init__(self, part, tree_plan, emit, put, book, others_f=False):
         self.name, self.host, self.case_tuple, self.order = part
+        #  THE FALLBACK (spec/63 S-6): 'others_f' -- another host could
+        #  take over what this one leaves; then the run says where the
+        #  cases went, and this part counts none as skipped. 'lost_f': a
+        #  step of the host failed; the cases with a record.
+        self._others_f    = others_f
+        self.lost_f       = False
+        self._record_set  = set()
+        #  (directory, task) of the cases that the host left untested by
+        #  what it did not PROVIDE -- a tool, a toolbox --: not shown, not
+        #  counted here; another host is asked.
+        self._handed_on_set = set()
         self._tree_plan   = tree_plan
         self._emit        = emit
         self._put         = put
@@ -204,13 +216,41 @@ class CHostPart:
                      None, function or getattr(self.host, step), *word_tuple)
         if result.good_f: return True
         left_n = self._left_n()
-        if skipped_f: self._skip_n += left_n
+        if skipped_f: self.lost_f = True
+        if skipped_f and not self._others_f: self._skip_n += left_n
+        said = "" if not skipped_f \
+               else "; %i case(s) without a result there" % left_n \
+               if self._others_f \
+               else "; %i case(s) skipped, not booked" % left_n
         self._emit("platform-failed", name=self.name, step=step, host=True,
                    failure=result.failure.value,
-                   text="%s%s" % (result.remedy,
-                                  "; %i case(s) skipped, not booked" % left_n
-                                  if skipped_f else ""))
+                   text="%s%s" % (result.remedy, said),
+                   **({"taken_over": True}
+                      if skipped_f and self._others_f else {}))
         return False
+
+    def _handed_on_f(self, event):
+        """RETURN: bool, True where 'event' ends a case WITHOUT A RESULT BY
+        WHAT THE HOST DID NOT PROVIDE ('failure_class' PROVISION) and
+        another host could take it: the case is asked elsewhere, and this
+        end of it is not said."""
+        return self._others_f and event.get("kind") == "run-ended" \
+               and bool(event.get("skipped")) \
+               and class_of(event.get("report")) is E_FailureClass.PROVISION
+
+    def left_case_tuple(self):
+        """RETURN: tuple, the cases of the part for another host to take
+        over -- (test below the root, choice) --: those without a record,
+        where the host failed; those that it left untested by what it did
+        not provide, else. Empty where no other host could."""
+        if not self._others_f: return ()
+        if self.lost_f:
+            return tuple(case for case in self.case_tuple
+                         if case not in self._record_set)
+        return tuple(
+            (test, choice) for test, choice in self.case_tuple
+            if (os.path.dirname(test), task_of(os.path.basename(test),
+                                               choice)) in self._handed_on_set)
 
     def _left_n(self):
         """RETURN: int, the cases of the part that nothing was said of: by
@@ -236,11 +276,22 @@ class CHostPart:
             #  its 'skip_n' is none of today's; a host of the build before
             #  2026-12-28 said its untested cases under that key.
             self._skip_n += int(event.get("untested_n") or 0) \
-                            + int(event.get("skip_n") or 0)
+                            + int(event.get("skip_n") or 0) \
+                            - len(self._handed_on_set)
             self._good_f &= bool(event.get("good"))
         elif event.get("kind") not in HOST_FORWARD_KIND_SET:
             return
+        elif self._handed_on_f(event):
+            self._handed_on_set.add((event.get("directory"),
+                                     event.get("task")))
         else:
+            if event.get("kind") == "platform-failed" and self._others_f:
+                #  WHAT THE HOST DID NOT PROVIDE IS ASKED ELSEWHERE: the
+                #  run is not incomplete by it; where nobody is left, the
+                #  run says so itself.
+                event["taken_over"] = True
+                event["text"] = str(event.get("text", "")).replace(
+                    "skipped, not booked", "without a result there")
             if self._shown_f(event):
                 self._loop.call_soon_threadsafe(self._put, event)
             if event.get("kind") == "run-ended": self._ended_heard(event)
@@ -258,6 +309,10 @@ class CHostPart:
         It was "booked when the part has ended" (O-48 amended).
         """
         self._record_n += 1
+        self._record_set.add((os.path.normpath(os.path.join(
+                                  str(message.get("directory")),
+                                  str(message.get("test")))),
+                              message.get("choice")))
         key = (message.get("directory"),
                task_of(message.get("test"), message.get("choice")))
         if key in self._ended_set:

@@ -5,6 +5,7 @@
 #     choices {
 #         cut   { requirements: ["engine.orchestrator.run.wired_hosts_share"] }
 #         local { requirements: ["engine.orchestrator.run.wired_hosts_share", "services.run.cut_read"] }
+#         fallback { requirements: ["engine.orchestrator.run.fallback"] }
 #     }
 # }
 #
@@ -21,7 +22,7 @@ THE PROJECT   that of 'spread.framed_project'. THE HOSTS are of the kind
               'loop' ('spread.Loop'): hwut's daemon on this machine, each
               host its own tree. No ssh.
 
-CHOICES: cut, local;
+CHOICES: cut, local, fallback;
 
 cut      'lab' on r1 AND r2, 'rig' on r3. What the run determines: the part
          of each host and the nodes of its plan. Then 'hwut.run ci.conf':
@@ -42,6 +43,27 @@ local    'lab' on r1 and, behind it, on 'local': THIS HOST TAKES ITS SHARE
          job for 'local' in 'matrix.json'; 'hwut.run ci.conf
          --shares=shares' reads the cut -- for the hosts with a wire and
          for this one -- and books as before.
+fallback THE FALLBACK (spec/63 S-6, D-93): WHAT IS NOT THE TEST'S FAULT GOES
+         TO ANOTHER HOST -- THE NEXT ONE IN THE FILE THAT PROVIDES WHAT THE
+         CASE NEEDS. Per scene: the exit of 'hwut.run ci.conf', what
+         the hosts and the fallback said, the book.
+           r1 fails at its bring-up ('setup' ends 1), r2 provides 'lab'
+             too: the four cases of r1 run again on r2, said in a NOTE;
+             eight lines 'lab,r2'; exit 0 -- every case has a result.
+           r1 LACKS THE TOOL that its toolbox promises: its four cases are
+             left untested there by what the host did not provide, and run
+             on r2.
+           r2 of r1, r2, r3 fails: its three cases run on r3, the next
+             in the file -- not on r1, not cut among the two.
+           r1 and r2 fail: nobody is left; eight cases skipped, not
+             booked, exit 4.
+           r1 fails and provides 'lab' alone: as before -- "8 case(s)
+             skipped, not booked", exit 4.
+           '--exclude-host r1': the cut is made WITHOUT r1; r2 has the
+             eight (E-181 mended for a host with a wire).
+         MEASURED before (main e8e0f1a3): with r1 broken and r2 in the
+         list, "4 case(s) skipped, not booked", exit 4; with
+         '--exclude-host r1' the toolbox 'lab' went whole, eight cases out.
 ______________________________________________________________________________
 """
 import dataclasses
@@ -70,11 +92,12 @@ def hosts_text(far, lab):
     """RETURN: str, the hosts file of this page: r1, r2, r3 below 'far', then
     this host; 'lab' is of the names of those that provide the toolbox
     'lab', in the order of the file."""
-    provided_db = {name: "lab" for name in lab}
-    provided_db["r3"] = "rig"
+    provided_db = {name: ["lab"] for name in lab}
+    provided_db.setdefault("r3", []).append("rig")
     return "hosts {\n%s%s}\n" % (
         "".join(HOST % (name, far, name,
-                        ', provides: [ "%s" ]' % provided_db[name]
+                        ', provides: [ %s ]'
+                        % ", ".join('"%s"' % box for box in provided_db[name])
                         if name in provided_db else "")
                 for name in ("r1", "r2", "r3")),
         LOCAL if "local" in lab else "")
@@ -87,15 +110,29 @@ spread.loop_kind_stood()
 os.environ["PYTHONPATH"] = os.path.dirname(config.HWUT_DIRECTORY)
 
 
-def world(lab):
+def world(lab, broken=(), toolless=()):
     """RETURN: (Wish, CTreePlan), the project of this page, entered,
     the toolbox 'lab' provided by the hosts 'lab': the wish of a run over its hosts
     file, and what that run determines."""
     tests = tuple(test for test in spread.TEST_TUPLE if test[3] != "lost")
     far   = tempfile.mkdtemp(prefix="hwut_loop_")
     LEFT_LIST.append(far)
-    root  = spread.framed_project(hosts_text(far, lab), tests)
+    hosts = hosts_text(far, lab)
+    #  A HOST OF 'broken' FAILS AT ITS BRING-UP: its 'setup' ends 1.
+    for name in broken:
+        hosts = hosts.replace('    %s { kind: "loop", ' % name,
+                              '    %s { setup: "$( false )", kind: "loop", '
+                              % name)
+    root  = spread.framed_project(hosts, tests)
     spread.loop_trees_stood(root, far, ("r1", "r2", "r3"))
+    #  A HOST OF 'toolless' LACKS THE TOOL 'far' THAT ITS TOOLBOX PROMISES:
+    #  in its own tree the probe names a program that is nowhere.
+    for name in toolless:
+        path = os.path.join(far, name, "HWUT_ROOT", "tools.conf")
+        with open(path) as handle: text = handle.read()
+        with open(path, "w") as handle:
+            handle.write(text.replace('probe: "hwut-far"',
+                                      'probe: "hwut-no-such-far"'))
     wish, _rest = parse_wish([])
     near = dataclasses.replace(wish, hosts=hosts_word.read("ci.conf", "."))
     return near, orchestrate(".", near)
@@ -126,7 +163,9 @@ def ran(near):
                              worker_max_n=1, strategy=E_RunStrategy.LINEAR)),
         sink=event_list.append)
     note_list = sorted(event["text"] for event in event_list
-                       if event.get("kind") in ("fault", "platform-failed"))
+                       if event.get("kind") in ("fault", "platform-failed")
+                       or str(event.get("text", "")).startswith(
+                              "NOTE: FALLBACK"))
     print("--- 'hwut.run ci.conf': exit %i; faults and NOTEs of hosts: %s"
           % (run_face.exit_code_of(tally), note_list or "none"))
     spread.book_shown(".")
@@ -154,10 +193,35 @@ def test_local():
                                       near.hosts, "ci.conf", "shares")))
 
 
+def test_fallback():
+    for title, lab, broken, word_tuple in (
+            ("r1 fails at its bring-up; r2 provides 'lab' too",
+             ("r1", "r2"), ("r1",), ()),
+            ("r1 lacks the tool of its toolbox; r2 has it",
+             ("r1", "r2"), "TOOL", ()),
+            ("r2 of r1, r2, r3 fails: r3 is the next in the file",
+             ("r1", "r2", "r3"), ("r2",), ()),
+            ("r1 and r2 fail: nobody is left",
+             ("r1", "r2"), ("r1", "r2"), ()),
+            ("r1 fails and provides 'lab' alone",
+             ("r1",), ("r1",), ()),
+            ("r1 is taken out by '--exclude-host r1': the cut is made "
+             "without it", ("r1", "r2"), (), ("--exclude-host", "r1"))):
+        print("=== %s" % title)
+        near, _plan = world(lab, toolless=("r1",)) if broken == "TOOL" \
+                      else world(lab, broken)
+        if word_tuple:
+            near = dataclasses.replace(near,
+                                       excluded_host_tuple=word_tuple[1:])
+        ran(near)
+        os.chdir(HERE)
+
+
+HERE = os.getcwd()
 if __name__ == "__main__":
     before = os.getcwd()
     try:
-        {"cut": test_cut, "local": test_local}[sys.argv[1]]()
+        {"cut": test_cut, "local": test_local, "fallback": test_fallback}[sys.argv[1]]()
     finally:
         root = os.getcwd()
         os.chdir(before)

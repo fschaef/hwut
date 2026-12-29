@@ -431,28 +431,37 @@ class Wish:
                 stands with 'local': the cases that need no tool run
                 there.
 
-        A HOST THAT ANSWERS BY A REPORT TAKES NO TOOLBOX WITH IT: what
-        '--exclude-host' takes out of such a host is its SHARE of the cut
-        ('excluded_share_host_set'); the other hosts of the list keep
-        theirs.
+        A HOST TAKES NO TOOLBOX WITH IT WHILE ANOTHER HOST OF THE LIST
+        STANDS (spec/63 D-93, E-181 mended): what '--exclude-host' takes
+        out is the HOST -- of the cut, where the run makes it; its share,
+        where the run reads it. A toolbox is out where EVERY host of its
+        list is.
         """
         base = frozenset(self.platform_tuple) if self.platform_tuple \
                else frozenset((LOCAL_PLATFORM,) + tuple(defined_name_tuple))
-        out_set = frozenset(self.excluded_host_tuple) \
-                  - self.excluded_share_host_set()
+        out_set = frozenset(self.excluded_host_tuple)
         return frozenset(
             name for name in base if name not in self.excluded_platform_tuple
-            and (self.host_of(name) or LOCAL_PLATFORM) not in out_set)
+            and not all(host in out_set
+                        for host in self.host_tuple_of(name)))
+
+    def host_tuple_of(self, toolbox):
+        """RETURN: tuple of str, the hosts that provide the toolbox
+        'toolbox', in the order of the hosts file; 'local' alone, where no
+        hosts file is given, and where no host of it provides the toolbox:
+        the cases that need no tool run there."""
+        if self.hosts is None: return (LOCAL_PLATFORM,)
+        return dict(self.hosts.toolbox_tuple).get(toolbox, (LOCAL_PLATFORM,))
 
     def excluded_share_host_set(self):
-        """RETURN: frozenset of str, the hosts that '--exclude-host' takes
-        out and that answer by a report: their share of the cut is out of
-        the run -- cases that are not asked for, no result and not counted
-        (ruled 2026-12-28, 10:10; 2026-12-29)."""
+        """RETURN: frozenset of str, the hosts of the hosts file that
+        '--exclude-host' takes out. Where the run READS the cut, the share
+        of such a host is out of the run -- cases that are not asked for,
+        no result and not counted (ruled 2026-12-28, 10:10; 2026-12-29);
+        where the run MAKES the cut, it is made without the host."""
         if self.hosts is None: return frozenset()
         return frozenset(name for name in self.excluded_host_tuple
-                         if self.hosts.host(name) is not None
-                         and not self.hosts.live_f(name))
+                         if self.hosts.host(name) is not None)
 
     def host_of(self, toolbox):
         """RETURN: str, the host that the toolbox 'toolbox' is on; None,

@@ -135,6 +135,12 @@ class CTreePlan:
     #  spec/63 D-43): a CShare per host -- what 'hwut.plan --shares' writes,
     #  and the cases of every part of 'host_part_tuple' (S-5d).
     share_tuple:     tuple = ()
+    #  WHAT A CUT IS MADE FROM, kept for the FALLBACK (spec/63 S-6): case ->
+    #  its toolboxes, directory -> its 'dependency', and the hosts file of
+    #  the run (a CHosts; None: none); and 'part_of(name, case_tuple)' ->
+    #  the part of a host for cases that it takes over.
+    cut_tuple:       tuple = ({}, {}, None)
+    part_of:         object = None
     #  WHAT THE REPORTS OF THE HOSTS SAY, BY CASE ('run/report_fold.py'), read
     #  before the run starts; None: the run reads no reports.
     report_fold:     object = None

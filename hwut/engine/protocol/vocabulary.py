@@ -97,7 +97,11 @@ KIND_DB = {
     #  the file holding the step's raw output, where one was written; 'host'
     #  true, where 'name' is a host of the hosts file (spec/63 section 14).
     "platform-failed": ({"name": str, "step": str, "failure": str,
-                         "text": str}, {"log": str, "host": bool}),
+                         "text": str}, {"log": str, "host": bool,
+                                        #  its cases went to other hosts
+                                        #  (spec/63 S-6): the run is not
+                                        #  incomplete by this failure
+                                        "taken_over": bool}),
 }
 
 #  THE ONE 'failure' OF 'platform-failed' AFTER WHICH THE CASES RUN: a setup
@@ -117,6 +121,10 @@ _FIELD_TEXT_DB = {
                       "the host",
     "host":           "on 'platform-failed': true where 'name' is a host of "
                       "the hosts file; absent else",
+    "taken_over":     "on 'platform-failed': true where every case that the "
+                      "failure left without a result may still get one from "
+                      "another host (the fallback): the run is not "
+                      "incomplete by this failure",
     "step":           "on 'platform-failed': the step it stopped at -- "
                       "'check', 'setup', 'launch', 'shutdown', 'teardown'",
     "failure":        "on 'platform-failed': the failure's name -- 'NOT "

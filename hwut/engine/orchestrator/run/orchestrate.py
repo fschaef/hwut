@@ -61,7 +61,9 @@ from .host_part                    import (CHostPart, handed_db_of,
                                            host_part_tuple)
 from .run_book                     import CRunBook
 from .report_fold                  import report_fold_of
-from ..plan.share                  import share_tuple_of, share_tuple_read
+from ..plan.share                  import (CShare, may_take_tuple,
+                                           share_tuple_of, share_tuple_read,
+                                           without_hosts)
 from ...platforms                  import E_PlatformStage
 from ..plan.form                   import (CTask,
                                            PLATFORM_STEP_KIND_SET)
@@ -1319,20 +1321,117 @@ class CTreeRun:
         #  THE PARTS OF THE REMOTE HOSTS run beside the plan of this host,
         #  each by its daemon; their cases end in this stream, booked here
         #  (spec/50 s.9; U-62, U-37).
-        host_task_list = [asyncio.ensure_future(
-                              CHostPart(part, tree_plan, self.emit,
-                                        self.queue.put_nowait,
-                                        self.book).run(
-                                  self._order_of(part)))
-                          for part in tree_plan.host_part_tuple]
+        far_task = asyncio.ensure_future(self._far_parts_run())
         local = CLocalPart(self.owner, tree_plan, self.emit, self.book)
         done_list = [await local.run(self.plan)]
-        done_list += await asyncio.gather(*host_task_list)
+        done_list += await far_task
         #  WHAT THE BOOK IS STILL OWED: a case that only a report has, of
         #  those that this run was to run (intend/82 H-4c).
         self.book.closed()
         self._ended(local, done_list)
         self.queue.put_nowait(None)
+
+    async def _far_parts_run(self):
+        """
+        RETURN: list of (bool, int, int), per part of another host what it
+                came to ('CHostPart.run'), and one entry for the cases that
+                were left to nobody.
+
+        THE FALLBACK (spec/63 S-6): WHAT IS NOT THE TEST'S FAULT GOES TO
+        ANOTHER HOST. A host with a wire that fails leaves cases without a
+        record; they are cut again among the hosts with a wire that stand
+        in the lists of their toolboxes and have not failed in this run,
+        and those hosts are handed a plan of them. A case with a record --
+        OK or FAIL -- is a result and goes nowhere. Said, never silent: one
+        NOTE per host that takes cases over, one for those left to nobody.
+        """
+        tree_plan = self.tree_plan
+        done_list, lost_set = [], set()
+        part_tuple = tree_plan.host_part_tuple
+        while part_tuple:
+            unit_list = [CHostPart(part, tree_plan, self.emit,
+                                   self.queue.put_nowait, self.book,
+                                   self._others_f(part, lost_set))
+                         for part in part_tuple]
+            done_list += await asyncio.gather(
+                *(unit.run(self._order_of(part))
+                  for unit, part in zip(unit_list, part_tuple)))
+            left_db = {unit.name: unit.left_case_tuple()
+                       for unit in unit_list if unit.left_case_tuple()}
+            lost_set |= set(left_db) | {unit.name for unit in unit_list
+                                        if unit.lost_f}
+            part_tuple, nobody_n = self._taken_over(left_db, lost_set)
+            if nobody_n: done_list.append((False, 0, nobody_n))
+        return done_list
+
+    def _candidate_hosts(self, lost_set):
+        """RETURN: CHosts, the hosts file of the run with only the hosts in
+        its lists that may take a case over: reached by a wire, not this
+        host, not lost in this run."""
+        hosts = self.tree_plan.cut_tuple[2]
+        out_set = {name for _, name_tuple in hosts.toolbox_tuple
+                   for name in name_tuple
+                   if name in lost_set or name == LOCAL_PLATFORM
+                   or not hosts.live_f(name)}
+        return without_hosts(hosts, out_set)
+
+    def _others_f(self, part, lost_set):
+        """RETURN: bool, True where another host could take a case of
+        'part' over, should its host fail: the part then says only that its
+        cases have no result THERE."""
+        if hasattr(part[1], "record_tuple"): return False
+        hosts  = self._candidate_hosts(lost_set | {part[0]})
+        box_db = self.tree_plan.cut_tuple[0]
+        if self.tree_plan.cut_tuple[2] is None: return False
+        return any(may_take_tuple(box_db[case], hosts)
+                   for case in part[2] if case in box_db)
+
+    def _next_host(self, lost, case, view):
+        """RETURN: str, the host that takes the case 'case' over from the
+        host 'lost': THE NEXT ONE IN THE HOSTS FILE THAT PROVIDES WHAT THE
+        CASE NEEDS (ruled 2026-12-29) -- after the last the first --, of
+        those that may still take one ('view', '_candidate_hosts');
+        None, where there is none."""
+        box_db, _tie_db, hosts = self.tree_plan.cut_tuple
+        if case not in box_db: return None
+        every = may_take_tuple(box_db[case], hosts)
+        at    = every.index(lost) + 1 if lost in every else 0
+        good  = may_take_tuple(box_db[case], view)
+        return next((name for name in every[at:] + every[:at]
+                     if name in good), None)
+
+    def _taken_over(self, left_db, lost_set):
+        """
+        RETURN: (tuple, int), the parts of the hosts that take over the
+                cases 'left_db' -- lost host -> its cases without a record
+                --, and the number of cases left to nobody. Each is said.
+        """
+        if not left_db: return (), 0
+        view     = self._candidate_hosts(lost_set)
+        taker_db, nobody_n = {}, 0
+        for lost, case_tuple in left_db.items():
+            for case in case_tuple:
+                taker = self._next_host(lost, case, view)
+                if taker is None: nobody_n += 1
+                else:             taker_db.setdefault(taker, []).append(case)
+        share_tuple = tuple(CShare(name, (), tuple(case_list))
+                            for name, case_list in taker_db.items())
+        lost_said = ", ".join("'%s'" % name for name in sorted(left_db))
+        for share in share_tuple:
+            self.emit("warning",
+                      text="NOTE: FALLBACK: %i case(s) without a result on "
+                           "%s run again on host '%s'."
+                           % (len(share.case_tuple), lost_said, share.host))
+        if nobody_n:
+            self.emit("platform-failed", name="", step="fallback",
+                      failure="NOT AVAILABLE",
+                      text="FALLBACK: %i case(s) without a result on %s: "
+                           "no other host is left for them; skipped, not "
+                           "booked"
+                           % (nobody_n, lost_said))
+        return tuple(filter(None, (self.tree_plan.part_of(
+                                       share.host, share.case_tuple)
+                                   for share in share_tuple))), nobody_n
 
     def _order_of(self, part):
         """
@@ -1346,7 +1445,7 @@ class CTreeRun:
         """
         name, host = part[0], part[1]
         if hasattr(host, "record_tuple"): return dict(self.owner.far_db)
-        plan = self.owner.plan_of(self.tree_plan.host_plan_of(name))
+        plan = self.owner.plan_of(self.tree_plan.host_plan_of(name, part[2]))
         return dict(self.owner.far_db, plan=plan_data.data_of(plan))
 
     def _ended(self, local, done_list):
@@ -2166,6 +2265,12 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
                    gone_tuple    = roster_gone_tuple(root, wish),
                    host_part_tuple = part_tuple,
                    share_tuple     = share_tuple,
+                   cut_tuple       = (dict(places.host_box_db),
+                                      dict(places.host_tie_db), wish.hosts),
+                   part_of         = lambda name, case_tuple: next(iter(
+                       host_part_tuple(places, wish,
+                                       (CShare(name, (), case_tuple),))),
+                       None),
                    report_fold     = report_fold_of(
                        part_tuple, wish.hosts,
                        ((entry.directory, node.name())
@@ -2197,6 +2302,12 @@ def _share_tuple(places, wish):
     hosts = wish.hosts
     if hosts is None: return ()
     out_set = wish.excluded_share_host_set()
+    #  THE CUT IS MADE WITHOUT A HOST THAT IS TAKEN OUT: the others that
+    #  provide its toolboxes have its cases (spec/63 D-93). Where it is
+    #  READ, the share of such a host is out.
+    if hosts.cut is None:
+        return tuple(_share_handed(places, hosts, share)
+                     for share in _cut(places, without_hosts(hosts, out_set)))
     return tuple(_share_handed(places, hosts,
                                replace(share, case_tuple=())
                                if share.host in out_set else share)

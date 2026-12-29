@@ -119,6 +119,7 @@ platform-failed
     text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
     log              str    (optional) on 'platform-failed': the file holding the step's raw output, relative to the project's root; absent where none was written
     host             bool   (optional) on 'platform-failed': true where 'name' is a host of the hosts file; absent else
+    taken_over       bool   (optional) on 'platform-failed': true where every case that the failure left without a result may still get one from another host (the fallback): the run is not incomplete by this failure
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 <hwut-end>

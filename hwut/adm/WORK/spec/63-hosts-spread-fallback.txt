@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 58  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
+VERSION: 59  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,8 @@ VERSION: 58  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 59: S-6, THE FALLBACK ([D-93]). E-193 to E-199; E-181 is
+         mended for a host with a wire.
          Version 58: A HOST SAYS WHAT IT PROVIDES ([D-92]; intend/85, laws
          23 to 26). 'toolboxes { }' of a hosts file is refused. E-186 to
          E-192. It takes back D-1 ("'provider' is no word of
@@ -3990,6 +3992,89 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
           (hwurq.sync on 99b60214 with [D-91]; the counter stands at
           2528). 'engine.orchestrator.exploration.hosts_conf' and
           '...host_answers_by_report' say the new form.
+
+  [D-93] S-6, THE FALLBACK: BUILT 2026-12-29. On main 99b60214, on [D-92].
+    Ordered 2026-12-29, 13:02: "Only what is NOT the test's fault goes to
+    another host: a host, toolbox or tool that fails. A FAIL is a result
+    and is never tried again elsewhere. With it, your E-181: '--exclude-host'
+    takes out a host with a wire too, not the whole toolbox and not
+    silently nothing." And 15:22: "the other host for a case is the next
+    one in the file that provides what the case needs."
+
+    intend/63 section 6 bound a case to a host when it started. intend/82
+    took that away: a host takes a PLAN. So the fallback is a plan too:
+
+        round 1   every host its share
+        a host fails (a step of it), or leaves cases untested by what it
+        did not PROVIDE (class PROVISION: a tool, a toolbox)
+        round 2   each of those cases -- none has a record -- to THE NEXT
+                  HOST IN THE FILE that provides what it needs and is
+                  still good; each such host is handed a plan of what it
+                  takes over
+        ...       until nothing is left, or nobody
+
+    MEASURED ('services/TEST/test-cut-wired.py fallback'; 'lab' provided
+    by r1, r2):
+                                  before (e8e0f1a3)       now
+      r1 fails at 'setup'         4 skipped, exit 4       4 run on r2, exit 0
+      r1 lacks the tool           4 untested, exit 4      4 run on r2, exit 0
+      r2 of r1, r2, r3 fails      3 skipped, exit 4       3 run on r3, exit 0
+      r1 and r2 fail              8 skipped, exit 4       the same, one NOTE
+      r1 alone provides           8 skipped, exit 4       the same
+      '--exclude-host r1'         'lab' out, 8 cases out  r2 has the 8
+    WHAT IS SAID:
+      NOTE: host 'r1' ... (setup): ...; 4 case(s) without a result there; ...
+      NOTE: FALLBACK: 4 case(s) without a result on 'r1' run again on host
+            'r2'.
+      NOTE: FALLBACK: 8 case(s) without a result on 'r1', 'r2': no other
+            host is left for them; skipped, not booked.
+
+    BUILT: 'CTreeRun._far_parts_run', '_taken_over', '_next_host',
+    '_candidate_hosts', '_others_f'; 'CHostPart' ('others_f', 'lost_f',
+    'left_case_tuple', '_handed_on_f'); 'share.without_hosts',
+    'may_take_tuple'; 'CTreePlan.cut_tuple', 'part_of';
+    'platform-failed.taken_over'; 'Wish.host_tuple_of'.
+
+    DECIDED -- TO STRIKE:
+    E-193 IN ROUNDS, NOT CASE BY CASE. Cases go on when the parts of a
+          round have ended. A host that takes cases over is brought up a
+          second time for them (check, setup, launch, shutdown, teardown).
+    E-194 WHO MAY TAKE OVER: a host WITH A WIRE. Not 'local' -- its plan is
+          made before the run, a share that arrives in the middle would
+          be a third determination --, not a host that answers by a
+          report: nobody can start it from here.
+    E-195 A HOST THAT FAILED OR LEFT CASES IS NO CANDIDATE FOR THE REST OF
+          THE RUN. "Probed again" (intend/63 step 6, O-69) is not built.
+    E-196 A FAILURE WHOSE CASES ALL GOT A RESULT DOES NOT MAKE THE RUN
+          INCOMPLETE: the run ends by its results (0 or 1). The NOTE of
+          the host stands. Where cases are left to nobody: exit 4.
+    E-197 WHAT A HOST LEFT UNTESTED AND ANOTHER TAKES IS NOT SHOWN TWICE:
+          the first host's '[UNTESTED]' line of such a case is not passed
+          on. Where nobody is left for it, the why stands in the host's
+          NOTE, not on a line of the case.
+    E-198 '--exclude-host' (E-181 mended): where the run MAKES the cut, it
+          is made without the host; where it READS the cut ('--shares'),
+          the host's share is out, with a wire as by a report ([D-89]). A
+          toolbox is out only where every host that provides it is.
+    E-199 "THE NEXT ONE IN THE FILE": of the hosts that provide EVERY
+          toolbox of the case, in the order of the file, the first after
+          the one that lost it; AFTER THE LAST THE FIRST. All cases of one
+          lost host go to one next host where their toolboxes are the
+          same: the left-overs are not cut again among several.
+    NOT BUILT: the host of a case on its own line ("(pc-lab5; pc-lab3
+      lost)", intend/63): the book's 'env' says the host, the NOTE the
+      fallback. A FAIL that is "never tried again" has no scene of its
+      own: a case with a record is in no host's left-overs, by
+      construction.
+    NEW: 'services/TEST/test-cut-wired.py fallback', six scenes.
+    MOVED GOODs, each by the one new field 'taken_over' of
+      'platform-failed': 'engine/protocol/TEST/test-line.py roundtrip',
+      'engine/orchestrator/run/TEST/test-receiver.py format'.
+    REACHES: 'engine/orchestrator/plan', 'engine/orchestrator/run',
+      'engine/protocol' (one optional field), 'engine/display' (a
+      signature), 'services'.
+    ID    HWUT-2528 'engine.orchestrator.run.fallback' (hwurq.sync on
+          99b60214 with [D-91], [D-92]; the counter stands at 2529).
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

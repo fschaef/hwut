@@ -639,6 +639,7 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None,
                  incomplete_f = any(
                      (item.get("kind") == "platform-failed"
                       and item.get("step") != "shutdown"
+                      and not item.get("taken_over")
                       and item.get("failure") != NOT_RENEWED)
                      or (item.get("kind") == "tree-done"
                          and item.get("unrun_n"))
