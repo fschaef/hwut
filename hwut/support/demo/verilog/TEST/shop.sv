@@ -123,7 +123,7 @@ module shop;
         chandle    db;
         read_lines(path, text_list);
         foreach (text_list[i])
-            line_list.push_back(SourceLine::make(i == 0 ? {"delivery = ", text_list[i]} : text_list[i], i + 1, 0));
+            line_list.push_back(SourceLine::make(i == 0 ? {"delivery: ", text_list[i]} : text_list[i], i + 1, 0));
         document = parse(line_list, path, fault_list);
         foreach (fault_list[i]) $fdisplay(32'h8000_0002, "%s", fault_list[i].to_string());
         if (document == null || fault_list.size() || !$cast(note, document.get("delivery"))) begin

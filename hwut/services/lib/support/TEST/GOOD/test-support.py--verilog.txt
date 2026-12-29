@@ -9,9 +9,10 @@
    A TEST THEN WRITES:
        import hwut_runner::*;
    NOTE:    built by the '%.exe' rule of the demonstration's Makefile (Verilator, DPI-C into <dir>/c)
-   <dir>: TEST c hwut-root.conf verilog
+   <dir>: HWUT_ROOT TEST c verilog
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_VERILOG; then only the MAKE IT IMPORTABLE lines
-   RESULTS: 27 ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 <hwut-end>
