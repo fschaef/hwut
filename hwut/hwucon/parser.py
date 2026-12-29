@@ -46,7 +46,7 @@ brace that closes, on the fault's line, the object it stands in; it never
 raises. It KEEPS ITS OWN STACK (ruled 2026-12-20): nesting is bounded by
 memory, not by Python's recursion limit ('_driven'). Every line end is
 one, a byte order mark is no part of the text, a file is read as its mark
-says ('source_lines', 'decoded', 'read_text'). A text declares its
+says, and 'parse' takes a text, bytes or a stream. A text declares its
 VARIANTS ('variants [ @OS [ WINDOWS, LINUX ] ]'); the caller names the
 variants it reads for, and an object's '@OS.WINDOWS { }' then applies to it
 -- no section reaches the tree ('parse', README section 16). The annotated
@@ -146,7 +146,7 @@ class ParseFault:
 
 
 @dataclass(frozen=True, slots=True)
-class SourceLine:
+class _SourceLine:
     """One line as the parser reads it, tied to where it stands on disk.
     'column_offset' counts what was removed before 'text' begins."""
     text:          str
@@ -513,7 +513,7 @@ class _Cursor:
         return Position(line.line, line.column_offset + self.i_col + 1)
 
 
-def parse(line_list, file, variant_set=None, seen=None, given=None,
+def parse(source, file, variant_set=None, seen=None, given=None,
           triggered=None):
     """
     RETURN: [0] ObjectNode, the document -- every entry of the outermost
@@ -522,10 +522,24 @@ def parse(line_list, file, variant_set=None, seen=None, given=None,
     RAISES: ValueError, 'variant_set' names no variant, two of one
                         namespace, or one that neither the text nor a
                         symbol table handed in declares.
+            TypeError,  'source' is no text, no bytes and no stream.
 
-    'line_list' are SourceLines; 'file' names the file for faults. A
-    BYTE ORDER MARK before the first line's text is no part of it (ruled
-    2026-12-20): the first key is the key as written.
+    'source' IS WHAT IS READ (ruled 2026-12-23, README H-67, H-84):
+
+        str      the text
+        bytes    read as their first bytes say: UTF-16 behind FF FE or
+                 FE FF, else UTF-8, with or without its mark
+        a stream an object with 'read()': read from where it stands to its
+                 end and not closed; what it gives is a str or bytes
+
+    The mark is no part of the text; every line end is one -- CR LF, CR,
+    LF; lines and columns count from 1. BYTES THAT ARE NO TEXT are one
+    fault, at the first byte that does not fit, and the document is empty.
+    A stream that cannot be read raises what it raises: no fault.
+    'file' names the file for faults; nothing is opened by it.
+
+    The four that follow are THE READING: what the text is read for, and
+    what came of it.
 
     'variant_set' names the VARIANTS the caller reads the text for (ruled
     2026-12-20, README section 16): paths without '@', at most one per
@@ -546,6 +560,57 @@ def parse(line_list, file, variant_set=None, seen=None, given=None,
     before the text; a key of the text itself, at any level, stands
     before them. They are no part of the tree.
     """
+    line_list, fault = _lines_of(source, file)
+    if fault is not None:
+        return ObjectNode(Position(1, 1)), [fault]
+    return _parse_lines(line_list, file, variant_set, seen, given, triggered)
+
+
+def _lines_of(source, file):
+    """RETURN: [0] list[_SourceLine], the lines of 'source'; None where its
+                bytes are no text.
+            [1] ParseFault, that fault; None where the lines stand.
+    Raises TypeError where 'source' is no text, no bytes and no stream."""
+    if hasattr(source, "read"): source = source.read()
+    if isinstance(source, (bytes, bytearray, memoryview)):
+        data = bytes(source)
+        try:
+            source = _decoded(data)
+        except UnicodeDecodeError as error:
+            return None, _no_text_fault(data, error, file)
+    if not isinstance(source, str):
+        raise TypeError("'parse' reads a text, bytes or a stream; it was "
+                        "handed %s" % type(source).__name__)
+    return _source_lines(source), None
+
+
+def _no_text_fault(data, error, file):
+    """RETURN: ParseFault, 'no UTF-8 stands here' (or UTF-16) at the first
+    byte of 'data' that does not fit, as 'error' names it."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        name, skip, unit = "UTF-16", 2, 2
+        codec = "utf-16-le" if data[:2] == b"\xff\xfe" else "utf-16-be"
+    else:
+        name, unit, codec = "UTF-8", 1, "utf-8"
+        skip = 3 if data.startswith(b"\xef\xbb\xbf") else 0
+    stop   = error.start - error.start % unit
+    before = data[skip:skip + stop].decode(codec, "replace")
+    line_list = _LINE_END_RE.split(before)
+    return ParseFault(E_ParseFault.SYNTAX, file,
+                      Position(len(line_list), len(line_list[-1]) + 1),
+                      "no %s stands here" % name)
+
+
+def _parse_lines(line_list, file, variant_set=None, seen=None, given=None,
+                 triggered=None):
+    """
+    RETURN: as 'parse'; 'line_list' are _SourceLines, each tied to its line
+            and to the columns removed before it. The inner reader: 'parse'
+            makes the lines of its source and calls it.
+
+    A BYTE ORDER MARK before the first line's text is no part of it (ruled
+    2026-12-20): the first key is the key as written.
+    """
     name_list = sorted(variant_set or ())
     namespace_db = {}
     for name in name_list:
@@ -560,7 +625,7 @@ def parse(line_list, file, variant_set=None, seen=None, given=None,
         namespace_db[namespace] = name
     if line_list and line_list[0].text.startswith(_BYTE_ORDER_MARK):
         first     = line_list[0]
-        line_list = [SourceLine(first.text[1:], first.line,
+        line_list = [_SourceLine(first.text[1:], first.line,
                                 first.column_offset)] + list(line_list[1:])
 
     table_list = [] if given is None else \
@@ -736,17 +801,17 @@ class _Section:
     apply_f:    bool
 
 
-def source_lines(text, line_offset=0, column_offset=0):
-    """RETURN: list[SourceLine], 'text' parted into its lines, numbered from
+def _source_lines(text, line_offset=0, column_offset=0):
+    """RETURN: list[_SourceLine], 'text' parted into its lines, numbered from
     1 + 'line_offset'. EVERY LINE END IS ONE (ruled 2026-12-20): CR LF, CR
     alone and LF alone -- a text from Windows or an old Mac reads as from
     Linux. A byte order mark before the text is dropped."""
     if text.startswith(_BYTE_ORDER_MARK): text = text[1:]
-    return [SourceLine(line, i + line_offset, column_offset)
+    return [_SourceLine(line, i + line_offset, column_offset)
             for i, line in enumerate(_LINE_END_RE.split(text), start=1)]
 
 
-def decoded(data):
+def _decoded(data):
     """RETURN: str, the bytes of a text file read as their byte order mark
     says -- UTF-16 (little or big endian) where it begins with one, else
     UTF-8, a UTF-8 mark dropped (ruled 2026-12-20: "read utf8 and windows
@@ -757,12 +822,12 @@ def decoded(data):
     return data.decode("utf-8")
 
 
-def read_text(path):
-    """RETURN: str, the text of the file 'path', decoded as 'decoded' says.
+def _read_text(path):
+    """RETURN: str, the text of the file 'path', decoded as '_decoded' says.
     Raises OSError where it cannot be read, UnicodeDecodeError where it
     holds no text."""
     with open(path, "rb") as handle:
-        return decoded(handle.read())
+        return _decoded(handle.read())
 
 
 def _driven(generator):

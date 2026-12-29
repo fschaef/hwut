@@ -266,10 +266,18 @@ H-67 EVERY LINE END IS ONE: CR LF, CR alone, LF -- a text from Windows or
      else UTF-8. Ruled 2026-12-20 ("BOM should not become part of the
      key ... read utf8 and windows utf16"; "simply treat any newline
      representation as newline").
-     Every parser drops the mark; the reference also parts the lines and
-     decodes the file ('source_lines', 'decoded', 'read_text') -- a port
-     takes lines its caller has parted.
+     Every parser drops the mark. THE REFERENCE READS A TEXT, BYTES OR A
+     STREAM by its one 'parse' and does all of this itself (ruled
+     2026-12-23, built 2026-12-29); a port still takes lines its caller
+     has parted, until it follows (spec/67 S-2).
      shown by: structure; TEST/test-parser-stress.py line-ends, blanks
+
+H-84 BYTES THAT ARE NO TEXT ARE ONE FAULT, and the document is empty:
+     'f.conf:2:5: SYNTAX: no UTF-8 stands here' ('no UTF-16' behind that
+     mark), at the first byte that does not fit. A stream that cannot be
+     read is the language's own error, never a fault. In the reference
+     since 2026-12-29; a port follows with spec/67 S-2.
+     shown by: TEST/test-parser-stress.py line-ends
 
 H-83 A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM.
      A blank is a space or a tab. A no-break space, a zero-width space, a
@@ -690,11 +698,10 @@ USING IT. One call reads a text; the caller then walks the tree. In the
 reference (Python); every other implementation offers the same under its
 own names:
 
-    from hwut.hwucon import parse, SourceLine, as_unsigned64
+    from hwut.hwucon import parse, as_unsigned64
 
-    line_list:            [SourceLine(text, line, 0)
-                            for line, text in enumerate(lines, start=1)]
-    document, fault_list: parse(line_list, "rig.conf")
+    with open("rig.conf", "rb") as stream:
+        document, fault_list = parse(stream, "rig.conf")
 
     for fault in fault_list: print(fault)        # 'rig.conf:3:10: SYNTAX: ...'
     entry: document.get("adr_hsync")            # None, the key is absent

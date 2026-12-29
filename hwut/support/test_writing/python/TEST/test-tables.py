@@ -48,8 +48,8 @@ ______________________________________________________________________________
 import sys
 from config import HwutRunner                                # noqa: F401
 
-from hwut.support.test_writing.python.hwucon import (parse, SourceLine,
-                                                  ListNode, ObjectNode)
+from hwut.support.test_writing.python.hwucon import (parse,
+                                                     ListNode, ObjectNode)
 
 
 def banner(label):
@@ -59,9 +59,8 @@ def banner(label):
 
 
 def lines(text):
-    """RETURN: list[SourceLine], 'text' split."""
-    return [SourceLine(line, i, 0)
-            for i, line in enumerate(text.split("\n"), start=1)]
+    """RETURN: str, 'text' itself -- 'parse' parts it."""
+    return text
 
 
 def show(node, indent=0):

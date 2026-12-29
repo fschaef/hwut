@@ -75,8 +75,8 @@ ______________________________________________________________________________
 import sys
 from config import HwutRunner                                # noqa: F401
 
-from hwut.support.test_writing.python.hwucon import (parse, SourceLine,
-                                                     ListNode, ObjectNode,
+from hwut.support.test_writing.python import hwucon as _module
+from hwut.support.test_writing.python.hwucon import (ListNode, ObjectNode,
                                                      as_unsigned64)
 
 
@@ -86,10 +86,21 @@ def banner(label):
     print("--- %s ---" % label)
 
 
+def parse(source, file, *argument_list, **reading):
+    """RETURN: what 'parse' of the port returns. A text goes to it as it
+    stands; lines that stand elsewhere in their file ('lines' with an
+    offset) go to the inner reader, until no port knows such lines any
+    more (spec/67 S-2)."""
+    if isinstance(source, str):
+        return _module.parse(source, file, *argument_list, **reading)
+    return _module._parse_lines(source, file, *argument_list, **reading)
+
+
 def lines(text, line_offset=0, column_offset=0):
-    """RETURN: list[SourceLine], 'text' split, offsets applied
-    uniformly."""
-    return [SourceLine(line, i + line_offset, column_offset)
+    """RETURN: str, 'text' itself -- 'parse' parts it; with an offset
+    list[_SourceLine], its lines numbered and shifted by it."""
+    if not line_offset and not column_offset: return text
+    return [_module._SourceLine(line, i + line_offset, column_offset)
             for i, line in enumerate(text.split("\n"), start=1)]
 
 

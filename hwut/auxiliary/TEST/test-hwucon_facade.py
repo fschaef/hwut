@@ -233,7 +233,8 @@ def bottleneck():
     for shown in head_list: print("    %s" % shown)
     print("## how a text becomes lines is not handed on: %s"
           % (not any(hasattr(facade, name) for name in
-                     ("parse", "source_lines", "decoded", "SourceLine"))))
+                     ("parse", "_parse_lines", "_source_lines", "_decoded",
+                      "_SourceLine"))))
     taken_list = _taken_name_list()
     import hwut.hwucon as contract
     print("## the door takes %d names of the package" % len(taken_list))

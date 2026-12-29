@@ -115,10 +115,8 @@ def read_space(path):
             the order written: (name, values).
     Every fault the HWUCON reader found is printed with '!!' first.
     """
-    with open(path) as fh:
-        line_list = [hwucon.SourceLine(text.rstrip("\n"), i + 1, 0)
-                     for i, text in enumerate(fh)]
-    document, fault_list = hwucon.parse(line_list, os.path.basename(path))
+    with open(path, "rb") as fh:
+        document, fault_list = hwucon.parse(fh, os.path.basename(path))
     for fault in fault_list:
         print("!! %s" % fault)
     space = document.get("space").node

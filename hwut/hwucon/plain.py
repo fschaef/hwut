@@ -87,13 +87,6 @@ class Refused(Exception):
         self.message, self.hint = message, hint
 
 
-def source_lines(text):
-    """RETURN: list[SourceLine], 'text' line by line as the parser takes it:
-    numbered from 1, no column removed; every line end one -- CR LF, CR,
-    LF -- and a byte order mark dropped ('hwucon.source_lines')."""
-    return hwucon.source_lines(text)
-
-
 def cooked(text, file, variant_set=None, seen=None, triggered=None):
     """
     RETURN: [0] Obj, the cooked tree of the HWUCON 'text'; None where the
@@ -104,7 +97,7 @@ def cooked(text, file, variant_set=None, seen=None, triggered=None):
     'variant_set', 'seen' and 'triggered' as 'hwucon.parse'.
     RAISES: ValueError, as 'hwucon.parse'.
     """
-    document, fault_list = hwucon.parse(source_lines(text), file,
+    document, fault_list = hwucon.parse(text, file,
                                             variant_set, seen,
                                             triggered=triggered)
     if fault_list: return None, [str(fault) for fault in fault_list]

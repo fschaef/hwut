@@ -116,8 +116,8 @@ import re                                                         # noqa: E402
 import signal                                                     # noqa: E402
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner  # noqa: E402
-from hwut.hwucon.parser import (parse, SourceLine, ObjectNode,     # noqa: E402
-                                ListNode, source_lines, decoded)
+from hwut.hwucon import parser as _parser                         # noqa: E402
+from hwut.hwucon.parser import ObjectNode, ListNode               # noqa: E402
 from hwut.hwucon import plain                                     # noqa: E402
 
 #  A SAFETY NET, NO STATEMENT (ruled 2026-12-25, 2026-12-26): the wall clock
@@ -135,9 +135,20 @@ def _alarmed(*_):
 
 
 def lines(text):
-    """RETURN: list[SourceLine], 'text' line by line, numbered from 1."""
-    return [SourceLine(line, i, 0)
+    """RETURN: list[_SourceLine], 'text' parted at LF alone, numbered from 1:
+    the lines as the INNER reader takes them. A CR then stays in its line,
+    which no text handed to 'parse' can do -- the choices that ask what the
+    reader does with one need it."""
+    return [_parser._SourceLine(line, i, 0)
             for i, line in enumerate(text.split("\n"), start=1)]
+
+
+def parse(source, file, *argument_list, **reading):
+    """RETURN: what 'parse' returns. A text, bytes or a stream goes to it;
+    lines made by 'lines' go to the inner reader."""
+    if isinstance(source, list):
+        return _parser._parse_lines(source, file, *argument_list, **reading)
+    return _parser.parse(source, file, *argument_list, **reading)
 
 
 def bounded_parse(text, bound_s, variant_set=None):
@@ -714,7 +725,7 @@ PLACE_DB = {
 def test_blanks():
     """RETURN: None. A blank is ' ' or TAB: every other character is a
     string's, or named in a fault, or a letter of a key -- never dropped
-    unsaid. None of them ends a line ('source_lines' parts the text)."""
+    unsaid. None of them ends a line ('parse' parts the text)."""
     for name, c in FOREIGN_DB.items():
         print("%s:" % name)
         for place, pattern in PLACE_DB.items():
@@ -725,7 +736,7 @@ def test_blanks():
             else:
                 said = repr(plain_of(document)).replace(c, "<%s>" % name)
             print("    %-16s %s" % (place, said))
-        document, _ = parse(source_lines("a: 1%s\nb: 2" % c), "f.hocon")
+        document, _ = parse("a: 1%s\nb: 2" % c, "f.hocon")
         print("    %-16s at line %d" % ("the next key",
               document.get("b").key_position.line))
 
@@ -741,7 +752,7 @@ def test_line_ends():
         ("all three",     "a: 1\nb {\r\n  c: 2\r}\n"),
         ("a mark, CR LF", "\ufeffa: 1\r\nb {\r\n  c: 2\r\n}\r\n"),
     ]:
-        document, fault_list = parse(source_lines(text), "f.hocon")
+        document, fault_list = parse(text, "f.hocon")
         print("%-14s %r; 'c' on line %d; %d faults"
               % (label, plain_of(document),
                  document.get("b").node.get("c").key_position.line,
@@ -753,11 +764,9 @@ def test_line_ends():
         ("UTF-16 BE, mark",  b"\xfe\xff" + "a: 1\r\nb: \"\u00e4\"\r\n".encode("utf-16-be")),
         ("no text",          b"a: \xff\xfe\x00"),
     ]:
-        try:
-            document, fault_list = parse(source_lines(decoded(data)), "f.hocon")
-            print("%-16s %r; %d faults" % (label, plain_of(document), len(fault_list)))
-        except UnicodeDecodeError:
-            print("%-16s UnicodeDecodeError" % label)
+        document, fault_list = parse(data, "f.hocon")
+        print("%-16s %r; %d faults" % (label, plain_of(document), len(fault_list)))
+        for fault in fault_list: print("    %s" % fault)
 
 
 if __name__ == "__main__":

@@ -1002,3 +1002,26 @@ DECISION  Ruled 2026-12-27: "remove it for good". The file, its place in
 COST      A text of the old spelling is rewritten by hand.
 GRAVEYARD Teaching it to leave a key that starts with '@': a tool kept
           alive for no user.
+
+T-46  THE REFERENCE HAS ONE 'parse', AND IT READS A TEXT, BYTES OR A STREAM (2026-12-29)
+PROBLEM   'parse' took a list of 'SourceLine'; whoever read a file parted
+          and decoded it first ('source_lines', 'decoded', 'read_text').
+          Three names of the contract of T-43 existed for that alone, and
+          ten of sixteen ports read a CR LF file wrongly, for their caller
+          parted the lines (spec/67, measured 2026-12-23).
+DECISION  Ruled 2026-12-23, ordered 2026-12-29: parse(text or stream, file
+          name [, reading]) in all seventeen, and no other name for
+          reading -- no 'parse_lines' either, as spec/67 section 3 had it.
+          Built in the reference (spec/67 S-1): bytes are read by their
+          mark, the mark goes, every line end is one; bytes that are no
+          text are one fault (README H-84). The contract has twelve names.
+          The head of a source file is hwut's: its facade cuts the text
+          out and brings the places back, and did so before.
+COST      Until the ports follow (S-2) their pages and the reference's
+          print one case, "stripped", through the reference's inner
+          reader. hwut itself still raises for a file that is no text
+          (intend/67 o-13).
+GRAVEYARD A public 'parse_lines' for hwut alone: hwut does not need it.
+          Blanking out what is no HWUCON in a source file, so that places
+          come out right without a table: the table stands already, and a
+          text of several lines counts its blanks.

@@ -10,7 +10,7 @@ the PACKAGE NAME, not by a path, so a moved directory cannot silently
 bind another copy -- a wrong installation fails loudly at the import.
 
     from hwut.support.test_writing.python import hwucon
-    document, fault_list = hwucon.parse(line_list, "x.conf")
+    document, fault_list = hwucon.parse(text, "x.conf")
 
 The one module object stands under both names: a 'ScalarNode' made by one
 is a 'ScalarNode' to the other.

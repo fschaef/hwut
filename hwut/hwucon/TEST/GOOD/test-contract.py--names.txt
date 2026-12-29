@@ -1,8 +1,5 @@
-## the contract of 'hwucon': 15 names
-    parse          function(line_list, file, variant_set=None, seen=None, given=None, triggered=None)
-    source_lines   function(text, line_offset=0, column_offset=0)
-    read_text      function(path)
-    SourceLine     class
+## the contract of 'hwucon': 12 names
+    parse          function(source, file, variant_set=None, seen=None, given=None, triggered=None)
     ObjectNode     class
     Entry          class
     ScalarNode     class

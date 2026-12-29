@@ -39,7 +39,7 @@ while os.path.basename(_cur) != "hwut":
 sys.path.insert(0, os.path.dirname(_cur))
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner  # noqa: E402
-from hwut.hwucon.parser import parse, source_lines, read_text  # noqa: E402
+from hwut.hwucon.parser import parse                           # noqa: E402
 from hwut.hwucon import plain                                      # noqa: E402
 
 README = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
@@ -61,7 +61,8 @@ def example_text():
             raises SystemExit, where the block does not stand there -- the
             section was reworded, and this page must follow it.
     """
-    whole = read_text(README)
+    with open(README, encoding="utf-8") as handle:
+        whole = handle.read()
     begin = whole.find(BEGIN)
     end   = whole.find(END)
     if begin < 0 or end < 0 or end < begin:
@@ -81,7 +82,7 @@ def declared_tuple(text):
             grammar of this page. A namespace alone carries no dot and is
             no variant to read for.
     """
-    document, _ = parse(source_lines(text), "README section 0")
+    document, _ = parse(text, "README section 0")
     return tuple(name for name in (document.variants or ()) if "." in name)
 
 
@@ -96,7 +97,7 @@ def test_glance():
         print("\n--- read for %s ---"
               % (", ".join(name_set) if name_set else "no variant"))
         triggered = set()
-        document, fault_list = parse(source_lines(text), "rig.conf",
+        document, fault_list = parse(text, "rig.conf",
                                      set(name_set), triggered=triggered)
         for key, value in plain._plain(document).items():
             print("    %-18s %r" % (key, value))

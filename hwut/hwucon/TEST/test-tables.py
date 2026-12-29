@@ -66,7 +66,7 @@ while os.path.basename(_cur) != "hwut":
 sys.path.insert(0, os.path.dirname(_cur))
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner  # noqa: E402
-from hwut.hwucon.parser import (parse, source_lines, ObjectNode,   # noqa: E402
+from hwut.hwucon.parser import (parse, ObjectNode,                 # noqa: E402
                                 ListNode)
 from hwut.hwucon import plain                                     # noqa: E402
 
@@ -82,7 +82,7 @@ def read(text, name_set=None):
     """RETURN: (object, list[str], set[str]), the text's tree as dicts, lists
     and values; its faults; the variants that applied."""
     triggered = set()
-    document, fault_list = parse(source_lines(text), "f.conf", name_set,
+    document, fault_list = parse(text, "f.conf", name_set,
                                  triggered=triggered)
     return plain_of(document), [str(x) for x in fault_list], triggered
 
@@ -263,7 +263,7 @@ def test_positions():
     """RETURN: None. Line and column of every key and value of a table."""
     text = ADDRESS + 'p [ a, b ]: [\n    [ 1,\n      "ü" ], [ 3, 4 ]\n]\n'
     for i, line in enumerate(text.splitlines(), 1): print("%3i | %s" % (i, line))
-    document, _ = parse(source_lines(text), "f.conf")
+    document, _ = parse(text, "f.conf")
 
     def walk(node, indent):
         if isinstance(node, ListNode):

@@ -7,5 +7,6 @@ UTF-8            {'a': 1, 'b': 'ä'}; 0 faults
 UTF-8 with mark  {'a': 1, 'b': 'ä'}; 0 faults
 UTF-16 LE, mark  {'a': 1, 'b': 'ä'}; 0 faults
 UTF-16 BE, mark  {'a': 1, 'b': 'ä'}; 0 faults
-no text          UnicodeDecodeError
+no text          {}; 1 faults
+    f.hocon:1:4: SYNTAX: no UTF-8 stands here
 <hwut-end>

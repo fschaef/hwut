@@ -88,7 +88,7 @@ def read_text(text, file, **reading):
     ValueError where 'reading' names a variant that nobody declares, or two
     of one namespace.
     """
-    return _hwucon.parse(_hwucon.source_lines(text), file, **reading)
+    return _hwucon.parse(text, file, **reading)
 
 
 def read_file(path, file=None, **reading):
@@ -101,8 +101,15 @@ def read_file(path, file=None, **reading):
     the file cannot be read, UnicodeDecodeError where it holds no text;
     ValueError as 'read_text'.
     """
-    return read_text(_hwucon.read_text(path), path if file is None else file,
-                     **reading)
+    with open(path, "rb") as handle:
+        data = handle.read()
+    #  BYTES THAT ARE NO TEXT STAY AN EXCEPTION HERE, as hwut's callers
+    #  expect it; handed to 'parse' as bytes they would be a fault of the
+    #  text (HWUCON README H-84). Which of the two hwut wants is open
+    #  (intend/67 o-13).
+    mark_f = data[:2] in (b"\xff\xfe", b"\xfe\xff")
+    return read_text(data.decode("utf-16" if mark_f else "utf-8-sig"),
+                     path if file is None else file, **reading)
 
 
 def read_head(extract, file, **reading):

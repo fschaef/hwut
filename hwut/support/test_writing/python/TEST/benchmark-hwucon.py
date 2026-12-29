@@ -23,7 +23,7 @@ import platform
 
 import config                                                   # noqa: F401
 
-from hwut.support.test_writing.python.hwucon import parse, SourceLine
+from hwut.support.test_writing.python.hwucon import parse
 
 
 HEADER = "@" + '''hwut {
@@ -57,9 +57,8 @@ SHORT = "# @" + '''hwut {
 
 
 def line_list_of(text):
-    """RETURN: list[SourceLine], the text as the parser reads it."""
-    return [SourceLine(line, i, 0)
-            for i, line in enumerate(text.split("\n"), start=1)]
+    """RETURN: str, the text as the parser reads it."""
+    return text
 
 
 def measure(line_list, round_n):

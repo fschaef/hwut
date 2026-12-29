@@ -258,10 +258,10 @@ the next line, and completes: a file with four mistakes reports four, not
 the first.
 
 Every fault carries a position -- the line and column an editor shows. The
-positions are FILE-RELATIVE even when the specification lives inside a
-comment block of another language: the caller hands the parser lines that
-carry their own offsets ('SourceLine'), and the parser adds them to
-everything it reports.
+positions are those of the text handed in, lines and columns from 1.
+Where a specification lives inside a comment block of another language,
+hwut reads it out and brings every place back to the file's; that is
+hwut's affair ('auxiliary/hwucon_facade.py'), none of the parser's.
 
     ParseFault(kind, file, position, message)
     E_ParseFault.SYNTAX     the text does not parse
@@ -274,7 +274,9 @@ nothing of that record.
 8  WHAT THE PARSER HANDS BACK
 ______________________________________________________________________________
 
-    parse(line_list, file) -> (ObjectNode, [ParseFault])
+    parse(source, file) -> (ObjectNode, [ParseFault])
+
+    source          a text, bytes, or a stream ('read()')
 
     ObjectNode      position, entry_list
     Entry           key, key_position, node
@@ -283,5 +285,5 @@ ______________________________________________________________________________
                                              expression's text, else None
     ListNode        item_list, position
 
-'SourceLine(text, line, column_offset)' is the parser's input record: one
-line as the parser reads it, tied to where it stands on disk.
+The parser has 'parse' alone for reading (ruled 2026-12-23): it parts the
+lines, drops a byte order mark and reads bytes as their mark says.

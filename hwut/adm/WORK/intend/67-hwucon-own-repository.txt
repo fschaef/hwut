@@ -261,3 +261,37 @@ o-12 TWO PORTS REST ON MORE THAN THE TEXT MODULE. Measured 2026-12-27:
      Neither is Python's text; both are the port's foundation.
      RULED 2026-12-27, 16:58: "of course they are needed" -- both go along
      with HWUCON at the split, as they stand. Nothing to do before stage 3.
+------------------------------------------------------------------------------
+S-1  'parse' AS RULED, IN THE REFERENCE. BUILT 2026-12-29 on a4a23768.
+     parse(source, file [, the reading]) --> document, faults; 'source' a
+     text, bytes or a stream. 'source_lines', 'read_text' and 'SourceLine'
+     left the contract ('hwucon/__init__.py': twelve names, hwut takes
+     ten); in 'parser.py' they are inner names. H-84 is in the README:
+     bytes that are no text are one fault.
+     MEASURED FIRST: the head of a source file needs no lines with
+     offsets. 'read_head' of the facade hands the parser the text
+     'extract_hwucon_code' cut out and brings every place back by its own
+     table ('_WayBack'); it did so before S-1. The proposal to blank out
+     what is no HWUCON is therefore not needed.
+     UNTIL S-2 the pages of the Python port hand lines with an offset to
+     the inner reader ('_parse_lines'): 'positions' and its case
+     "stripped" print what sixteen ports still print. The stress page
+     does the same for a CR left inside a line, for good: no text handed
+     to 'parse' can hold one.
+     GOOD FILES MOVED, three, each as meant: 'test-parser-stress.py
+     line-ends' (the fault of H-84 in place of 'UnicodeDecodeError'),
+     'test-contract.py names' (twelve, 'parse(source, ...)'),
+     'test-hwucon_facade.py bottleneck' (the door takes ten).
+o-13 WHAT HWUT DOES WITH A FILE THAT HOLDS NO TEXT. Measured 2026-12-29:
+     handed to 'parse' as bytes, such a file is a fault at its place
+     (H-84). 'read_file' of the facade raises 'UnicodeDecodeError' today,
+     its callers catch it, and 'test-hwucon_facade.py file' records
+     'RAISED UnicodeDecodeError'. S-1 left that as it is: the facade
+     decodes by one line of its own.
+     (a) the facade hands the bytes on: one fault like every other, with
+         line and column; the GOOD named moves by one line; what
+         'hosts_conf', 'revision', 'command' say of such a file becomes
+         the parser's sentence                           <- recommended
+     (b) it stays an exception in hwut: nothing moves; the rule H-84 then
+         holds for every user of HWUCON but hwut
+     NOT RULED.
