@@ -1,0 +1,29 @@
+--- --check
+    == census/85 on <hash>, tree <hash>
+       first step
+       second step
+    == --check: nothing touched
+    exit 0
+    origin: base|
+    here:   base|
+--- taken, the tree named by 12 characters
+    == census/85 on <hash>, tree <hash>
+       first step
+       second step
+    OK: 'main' is <hash>
+    exit 0
+    origin: second step|first step|base|
+    here:   second step|first step|base|
+    same tree: yes
+    signed:    2 of 2
+--- once more
+    OK: 'main' holds this tree already
+    exit 0
+--- 'main' here lags behind
+    == census/63 on <hash>, tree <hash>
+       third step
+    OK: 'main' is <hash>
+    exit 0
+    origin: third step|second step|first step|base|
+    here:   third step|second step|first step|base|
+<hwut-end>

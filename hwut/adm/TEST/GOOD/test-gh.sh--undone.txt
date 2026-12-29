@@ -1,0 +1,6 @@
+    STOP: 'origin' does not take it; 'main' stands as before
+    exit 1
+    origin: base|
+    here:   base|
+    changes left: 0
+<hwut-end>

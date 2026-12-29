@@ -1,0 +1,42 @@
+--- another tree
+    STOP: 'census/85' holds the tree <hash>, not <hash>
+    exit 1
+--- too short
+    STOP: '7c73b5' is too short: 8 characters or more
+    exit 1
+--- no tree hash
+    STOP: 'main' is no tree hash
+    exit 1
+--- no such branch
+    STOP: cannot fetch 'census/none'
+    exit 1
+--- the command line
+    usage: sh hwut/adm/gh/take-branch.sh <branch> <tree> [--check]
+    exit 2
+--- signing is off
+    == census/85 on <hash>, tree <hash>
+       first step
+       second step
+    STOP: signing is off: 'commit.gpgsign'
+    exit 1
+--- uncommitted changes
+    == census/85 on <hash>, tree <hash>
+       first step
+       second step
+    STOP: uncommitted changes here
+    exit 1
+--- a commit of one's own in 'main'
+    == census/85 on <hash>, tree <hash>
+       first step
+       second step
+    STOP: 'main' here holds commits that 'origin' has not
+    exit 1
+--- a merge in the branch
+    STOP: 'census/merge' holds a merge
+    exit 1
+--- cut on an older 'main'
+    STOP: 'census/85' is not cut on the 'main' of now (<hash>)
+    exit 1
+    origin: main went on|base|
+    here:   base|
+<hwut-end>
