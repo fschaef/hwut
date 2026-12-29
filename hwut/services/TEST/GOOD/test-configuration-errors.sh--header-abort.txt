@@ -12,6 +12,6 @@ DIRECTORIES                                             0 ok, 0 fail, <t>
 RESULTS: 0 ok, 0 fail, 4 untested, <t> [sec], <t> [sec] total
 |                                  untested                                  |
 NOTE: the run ended at its first failure ('--abort-on-first-fail'): 2 case(s) not run, not booked.
-NOTE: 1 test file(s), header not read (ERROR above): no test application; cases of it in 'BOOK/book.csv' untested, not booked. => set it right ('hwut.config.show <file>' reads it back)
+NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
 [exit 2]
 <hwut-end>

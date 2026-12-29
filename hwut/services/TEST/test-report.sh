@@ -74,14 +74,16 @@
 #              report fails.
 #              MEASURED before (main 1fe08ac7): 'test-broken.sh' among
 #              the run's failures, RUN STATUS 1.
-#              SINCE 2026-12-28 (ruled 10:08; spec/63 D-81) A FILE WHOSE
-#              HEADER DOES NOT READ AND WHICH 'BOOK/book.csv' DOES NOT
-#              HOLD IS NO CASE: the run refuses nothing and the report
-#              fails nothing for 'test-broken.sh'; RUN STATUS 2 says the
-#              configuration. The run's failures are the report's
-#              failures again. MEASURED before (main 0c6bb8b7):
-#              'test-broken.sh' under RUN REFUSES and, 'spec [FAIL]',
-#              under REPORT FAILS.
+#              SINCE 2026-12-28 (ruled 10:08 and 19:26; spec/63 D-81,
+#              D-84) A FILE WHOSE HEADER DOES NOT READ AND WHICH
+#              'BOOK/book.csv' DOES NOT HOLD IS ONE TEST RUN WITHOUT A
+#              CHOICE, UNTESTED: 'test-broken.sh' is no failure and no
+#              refusal, in the run as in the report -- read from the JSON
+#              of both, the form that knows the third word; RUN STATUS 2
+#              says the configuration. The run's failures are the
+#              report's failures, its untested cases the report's.
+#              MEASURED before (main 0c6bb8b7): 'test-broken.sh' under RUN
+#              REFUSES and, 'spec [FAIL]', under REPORT FAILS.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -335,19 +337,30 @@ run_agrees)
     printf 'other\n<hwut-end>\n' > $T/GOOD/test-diff.sh.txt # a difference
     $RUN --directory=tree --plain > run.txt 2>&1
     echo "RUN STATUS: $?"
-    $FACE --directory=tree --format=tap > report.txt 2>&1
+    $FACE --directory=tree --format=json > report.json 2> /dev/null
     echo "REPORT STATUS: $?"
+    $RUN --directory=tree --format json > run.json 2> /dev/null
+    named() {   # <JSON of run or report> <verdict, as JSON writes it>: the cases
+        python3 -c "
+import json, sys
+d = json.load(open(sys.argv[1]))
+rows = d['case_list'] if 'case_list' in d \
+       else [c for r in d['directory_list'] for c in r['case_list']]
+for name in sorted(c['name'] for c in rows
+                   if json.dumps(c['verdict']) == sys.argv[2]): print(name)
+" "$1" "$2"
+    }
     grep -E '^[A-Z ]{5} ' run.txt | grep '\[FAIL\]' \
         | sed -E 's/^.{6}//; s/ *\.{3,}.*//; s/  +/ /g' | sort > run-fail.txt
-    grep '^not ok' report.txt | sed -E 's/^not ok [0-9]+ - tree\/suite\/TEST: //' \
-        | sort > report-fail.txt
-    grep -E '^DONE  ' run.txt | grep '\[REFUSED\]' \
-        | sed -E 's/^.{6}//; s/ *\.{3,}.*//; s/  +/ /g' | sort > run-refused.txt
-    echo "RUN FAILS {";    sed 's/^/    /' run-fail.txt;    echo "}"
-    echo "RUN REFUSES {";  sed 's/^/    /' run-refused.txt; echo "}"
-    echo "REPORT FAILS {"; sed 's/^/    /' report-fail.txt; echo "}"
-    sort run-fail.txt run-refused.txt > run-both.txt
-    echo "the run's failures and refusals are the report's failures: $(cmp -s run-both.txt report-fail.txt && echo yes || echo NO)"
+    named report.json false        > report-fail.txt
+    named report.json '"untested"' > report-untested.txt
+    named run.json    '"untested"' > run-untested.txt
+    echo "RUN FAILS {";       sed 's/^/    /' run-fail.txt;        echo "}"
+    echo "RUN UNTESTED {";    sed 's/^/    /' run-untested.txt;    echo "}"
+    echo "REPORT FAILS {";    sed 's/^/    /' report-fail.txt;     echo "}"
+    echo "REPORT UNTESTED {"; sed 's/^/    /' report-untested.txt; echo "}"
+    echo "the run's failures are the report's failures: $(cmp -s run-fail.txt report-fail.txt && echo yes || echo NO)"
+    echo "the run's untested cases are the report's: $(cmp -s run-untested.txt report-untested.txt && echo yes || echo NO)"
     #  THE REASON WORD BEFORE '[FAIL]' (display D-31): each kind but
     #  the plain difference carries its word.
     echo "PAGE {"

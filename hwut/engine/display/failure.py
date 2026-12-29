@@ -448,7 +448,7 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "directory does not read, so no case it governs runs as "
              "written. The ERROR line above names the file and the key.",
              "Mend the file ('hwut.config.show' reads it back)."),
-    _failure(_F.SPEC_BROKEN, "@hwut header does not parse",
+    _failure(_F.SPEC_BROKEN, "@hwut header does not read",
              "The '@hwut { ... }' block in the test's own header does not "
              "parse, so the test is not a test. The HINTS line names the "
              "fault.",

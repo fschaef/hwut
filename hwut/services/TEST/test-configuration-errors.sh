@@ -11,6 +11,7 @@
 #         header-abort  { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-reports { requirements: ["services.report.unstood_one_law"] }
 #         conf-reports  { requirements: ["services.report.unstood_one_law"] }
+#         header-new-reports { requirements: ["services.report.unstood_one_law"] }
 #     }
 # }
 #
@@ -49,11 +50,13 @@
 #               [REFUSED]', 'SKIP test-a1.sh no-app [FAIL]', the directory
 #               '[FAIL] 1/2', the block 'REFUSED -- not run', '2 ok, 1
 #               fail, 1 refused', exit 2.
-# header-new    the same of a test that 'BOOK/book.csv' does not hold: NO
-#               CASE -- the fault, the NOTE, every case green, '4 ok, 0
-#               fail', exit 2.
-#               MEASURED before: '[REFUSED]', '4 ok, 0 fail, 1 refused',
-#               exit 2.
+# header-new    the same of a test that 'BOOK/book.csv' does not hold: ONE
+#               TEST RUN WITHOUT A CHOICE, UNTESTED (ruled 19:26: "the
+#               hindering is that we cannot claim a choice, so we note the
+#               test run as without choice."; spec/63 D-84) -- the fault,
+#               the NOTE, '4 ok, 0 fail, 1 untested', exit 2.
+#               MEASURED before (main 0c6bb8b7): '[REFUSED]', '4 ok, 0
+#               fail, 1 refused', exit 2.
 # header-abort  'header-known' under '--abort-on-first-fail' (2026-12-27,
 #               08:04): the error is known before anything runs, and the
 #               run ends on it before anything does -- no case starts,
@@ -76,6 +79,14 @@
 #               the gate: no-go, 'untested: 3', exit 4.
 #               MEASURED before: 'spec [FAIL]' three times, '1 ok, 3
 #               fail'; the gate 'failed: 3', exit 1.
+# header-new-reports  the tree of 'header-new' read by the three reports:
+#               'test-new.sh', one row without a choice, 'spec [UNTESTED]';
+#               '--untested' names the file; the gate: no-go, 'untested:
+#               1', exit 4. THEN THE HEADER IS MENDED: the list names its
+#               choices x and y, the row without a choice is gone --
+#               nothing was booked under it.
+#               MEASURED before (main 0c6bb8b7): 'spec [FAIL]'; the gate
+#               'failed: 1', exit 1.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -152,6 +163,13 @@ case "$1" in
     header-reports)
         break_header a/TEST/test-a1.sh
         reports ;;
+    header-new-reports)
+        page a/TEST/test-new.sh 'title: "new", choices: ["x", "y"]' new
+        break_header a/TEST/test-new.sh
+        reports
+        sed -i 's/choices: \["x", "y" }/choices: ["x", "y"] }/' a/TEST/test-new.sh
+        echo "--- the header mended"
+        ran "hwut.report.list" python3 -m hwut.services.lib.report.list ;;
     conf-reports)
         printf 'hwut {\n    nonsense_key: 5\n' > a/TEST/hwut.conf
         reports ;;

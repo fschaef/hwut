@@ -1,0 +1,73 @@
+$ hwut.report
+==============================================================================
+
+a/TEST                                                       <when>
+------------------------------------------------------------------------------
+
+ * one:
+
+        test-a1.sh x ...................................................[OK]
+                   y ...................................................[OK]
+
+ * two:
+
+        test-a2.sh .....................................................[OK]
+
+ * test-new.sh:
+
+        test-new.sh ........................................ spec [UNTESTED]
+
+==============================================================================
+
+b/TEST                                                       <when>
+------------------------------------------------------------------------------
+
+ * three:
+
+        test-b1.sh .....................................................[OK]
+
+==============================================================================
+
+SUMMARY:
+
+    Fails: Untested: N: Verdict:          Directory:
+
+                   1 4    [UNTESTED] a/TEST
+                     1    [OK]     b/TEST
+
+------------------------------------------------------------------------------
+                                                                     (5 tests)
+
+==============================================================================
+HINTS
+------------------------------------------------------------------------------
+BUILD -- build or launch error
+    a/TEST
+        test-new.sh   @hwut header does not read
+
+==============================================================================
+
+HINT: use 'hwut.help' for explanation of subtle issues.
+
+RESULTS: 4 ok, 0 fail, 1 untested
+|                             ok                             |   untested    |
+[exit 0]
+$ hwut.report.list --fail
+[exit 3]
+$ hwut.report.list --untested
+./a/TEST/test-new.sh
+[exit 0]
+$ hwut.gate
+untested  a/TEST/test-new.sh  spec
+NO-GO: revision=fixture -- cases: 5, failed: 0, untested: 1, records not genuine: 0
+[exit 4]
+--- the header mended
+$ hwut.report.list
+./a/TEST/test-a1.sh x
+./a/TEST/test-a1.sh y
+./a/TEST/test-a2.sh
+./a/TEST/test-new.sh x
+./a/TEST/test-new.sh y
+./b/TEST/test-b1.sh
+[exit 0]
+<hwut-end>

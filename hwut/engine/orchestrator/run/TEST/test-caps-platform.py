@@ -44,8 +44,9 @@
 #         'general': the test is refused by name, '[REFUSED]', no failure
 #         is counted, exit 2. MEASURED before (main 1fe08ac7): 'spec
 #         [FAIL]', "@hwut header does not parse", '0 ok, 1 fail', exit 1.
-#         NO CASE (ruled 2026-12-28; spec/63 D-81): the fault and one NOTE
-#         after RESULTS, no '[REFUSED]', no count of it; exit 2.
+#         ONE TEST RUN WITHOUT A CHOICE, UNTESTED (ruled 2026-12-28, 19:26;
+#         spec/63 D-81, D-84): the fault and one NOTE after RESULTS, '0 ok,
+#         0 fail, 1 untested', no '[REFUSED]'; exit 2.
 # show    'hwut.config.show' writes the region under 'caps'.
 # none    (PF-5b) the root: general timeout 1 s, 'toolbox.local' 'none'
 #         -- NO LIMIT for local: the 2 s test runs to its end, ok;

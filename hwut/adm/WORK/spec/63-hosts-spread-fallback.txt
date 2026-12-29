@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 50  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
+VERSION: 51  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,9 @@ VERSION: 50  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 51: E-153 STRUCK (Frank-Rene, 19:26); a file that does not
+         read and that the book does not hold is one test run without a
+         choice ([D-84]). E-165 to E-167.
          Version 50: H-4b1 as it is built ([D-83]): one place books, said
          then booked. E-162 to E-164. H-4b2 (a wire's record as it is
          heard; the book's own lock) and H-4c ARE NOT BUILT.
@@ -3252,7 +3255,10 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
           ok' there, its why as the type -- as a case that is only not
           measured on the revision (V-16) has been.
     E-152 THE GATE ENDS 4 WHERE IT ENDED 1: its own law 4 (the order, 7).
-    E-153 A FILE THAT DOES NOT READ AND OF WHICH THE BOOK HOLDS NOTHING IS
+    E-153 STRUCK 2026-12-28, 19:26 (Frank-Rene: "the hindering is that we
+          cannot claim a choice, so we note the test run as without
+          choice."): [D-84]. AS IT STOOD:
+          A FILE THAT DOES NOT READ AND OF WHICH THE BOOK HOLDS NOTHING IS
           NO CASE OF THE REPORTS, AND DOES NOT BLOCK THE GATE. It did
           ('fail ... spec', exit 1). Read out of 10:08 ("if not, play and
           accept cannot operate") and the order, 7 ("the gate needs no
@@ -3463,6 +3469,58 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     ID    HWUT-2521 'engine.orchestrator.run.book_hears_every_record',
           given by 'hwurq.sync' on 0c6bb8b7 with [D-80] to [D-82].
     REACHES: 'engine/orchestrator/run', 'services' (one page).
+
+  [D-84] A FILE THAT DOES NOT READ AND THAT THE BOOK DOES NOT HOLD IS ONE TEST
+    RUN WITHOUT A CHOICE: BUILT 2026-12-28. On main 0c6bb8b7, on [D-80] to
+    [D-83]. E-153 IS STRUCK.
+
+    THE RULING (Frank-Rene, 2026-12-28, 19:26, on E-153): "the hindering is
+    that we cannot claim a choice, so we note the test run as without
+    choice." As it was handed over: a test file whose header does not read
+    and that the book does not hold is ONE test run without a choice:
+    '[UNTESTED]', why "header does not read", counted under 'untested', in
+    run, report and gate. Nothing is booked for it. The gate needs no new
+    law: untested is no-go (4). When the header reads again, its choices
+    appear and the row without a choice is gone; nothing was booked under
+    it.
+
+    MEASURED (the tree of 'test-configuration-errors.sh'; a NEW file
+    'test-new.sh' with the choices x and y, its header broken, nothing of it
+    in 'BOOK/book.csv'):
+                        [D-81]                     now
+      hwut.run          4 ok, 0 fail; the NOTE;    4 ok, 0 fail, 1 untested;
+                        exit 2                     the NOTE; exit 2
+      hwut.report       no row                     test-new.sh ... spec
+                                                   [UNTESTED]; under HINTS
+                                                   "@hwut header does not
+                                                   read"
+      hwut.report.list  nothing                    ./a/TEST/test-new.sh
+        --untested
+      hwut.gate         GO, exit 0                 untested  a/TEST/
+                                                   test-new.sh  spec; NO-GO,
+                                                   exit 4
+      the header mended the choices x and y: 'no GOOD file [FAIL]' each;
+                        the row without a choice is gone
+
+    HOW: 'orchestrate.unstood_tuple' answers (file, 'spec-broken') for a
+    file that does not read and of which 'book_case_tuple' holds nothing.
+    No face has a line of its own for it.
+
+    DECIDED, EACH READ OUT OF THE RULING -- TO STRIKE:
+    E-165 THE WHY IS "@hwut header does not read" in the table of the
+          failures ('display/failure.py'; it was "... does not parse"): the
+          ruling's words, and the words of the run's NOTE. Two nominals.
+    E-166 THE NOTE after RESULTS says both: "untested, not booked -- its
+          cases in 'BOOK/book.csv'; one run without a choice where that
+          holds none".
+    E-167 UNDER A CONFIGURATION THAT DOES NOT READ, STILL ONLY WHAT THE BOOK
+          HOLDS: which files of the directory are tests is the
+          configuration's to say, and it does not read. The ruling speaks
+          of a header.
+    REACHES: 'engine/orchestrator', 'engine/display', 'services'.
+    ID    none new: the statements of 'services.run.header_unread_is_
+          configuration' and HWUT-2515 'services.report.unstood_one_law'
+          say it.
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

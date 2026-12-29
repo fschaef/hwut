@@ -1696,7 +1696,9 @@ def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
                               ('conf_fault_tuple', ND7): every case that
                               the book holds of the directory
               'spec-broken'   a test whose header does not parse: every
-                              case that the book holds of that file
+                              case that the book holds of that file;
+                              where it holds none, THE FILE AS ONE TEST
+                              RUN WITHOUT A CHOICE
             WHERE THE CONFIGURATION READS, what the book holds and the
             directory no longer declares -- A FAILURE:
               'test-vanished', 'test-choice-vanished'
@@ -1713,8 +1715,12 @@ def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
     back intend/80 o-9 as built ("if test existed before => all test runs
     missing error": 'no-app [FAIL]' beside a refusal, spec/63 E-85).
 
-    A FILE THAT DOES NOT READ AND OF WHICH THE BOOK HOLDS NOTHING IS NO
-    CASE: nothing stands here for it, its fault says the file.
+    A FILE WHOSE HEADER DOES NOT READ AND OF WHICH THE BOOK HOLDS NOTHING
+    IS ONE TEST RUN WITHOUT A CHOICE (ruled 2026-12-28, 19:26, Frank-Rene:
+    "the hindering is that we cannot claim a choice, so we note the test
+    run as without choice."): untested, counted, nothing booked. When the
+    header reads again its choices appear and the row without a choice is
+    gone -- nothing was booked under it.
 
     ONE LAW, EVERY READER (services E-128; spec/63 D-71): the run, the
     reports and through them the gate ask this function, and the tree,
@@ -1731,6 +1737,9 @@ def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
     unread = tuple((name, SPEC_BROKEN) for name in book_case_tuple(directory)
                    if name.partition(" ")[0] in broken_set) \
              if broken_set else ()
+    held_set = {name.partition(" ")[0] for name, _ in unread}
+    unread  += tuple((file, SPEC_BROKEN)
+                     for file in sorted(broken_set - held_set))
     #  A FILE THAT DOES NOT READ IS NOT GONE: it is no application of the
     #  app set, and the book's rows of it are not said vanished.
     later = tuple(pair for pair in vanished_tuple(directory, app_set)

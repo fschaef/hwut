@@ -44,8 +44,9 @@
 #                     header that does not read is an error of the
 #                     configuration (intend/80 o-9, ruled 2026-12-27; spec/63 D-68).
 #                     MEASURED before (main 1fe08ac7): exit 1.
-#                     No '[REFUSED]' row since 2026-12-28 (spec/63 D-81):
-#                     the file is no case; one NOTE after RESULTS.
+#                     No '[REFUSED]' row since 2026-12-28 (spec/63 D-81,
+#                     D-84): the file is one test run without a choice,
+#                     untested; one NOTE after RESULTS.
 # execute             'execute' is started as stated (exploration R-68,
 #                     R-112): '%' the source file's stem, '%%' one '%',
 #                     nothing appended; '$file' is refused.

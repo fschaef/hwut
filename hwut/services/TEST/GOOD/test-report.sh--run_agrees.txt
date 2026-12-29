@@ -7,7 +7,8 @@ RUN FAILS {
     test-gone.sh
     test-new.sh
 }
-RUN REFUSES {
+RUN UNTESTED {
+    test-broken.sh
 }
 REPORT FAILS {
     test-ch.sh two
@@ -16,7 +17,11 @@ REPORT FAILS {
     test-gone.sh
     test-new.sh
 }
-the run's failures and refusals are the report's failures: yes
+REPORT UNTESTED {
+    test-broken.sh
+}
+the run's failures are the report's failures: yes
+the run's untested cases are the report's: yes
 PAGE {
                        two ............................ no-choice [FAIL]
             test-dep.sh .................................. no-dep [FAIL]

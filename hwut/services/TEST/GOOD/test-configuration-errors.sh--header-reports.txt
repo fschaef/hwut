@@ -39,7 +39,7 @@ HINTS
 ------------------------------------------------------------------------------
 BUILD -- build or launch error
     a/TEST
-        test-a1.sh  x   @hwut header does not parse
+        test-a1.sh  x   @hwut header does not read
         :           y   :
 
 ==============================================================================

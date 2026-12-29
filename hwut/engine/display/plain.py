@@ -1698,10 +1698,11 @@ class CPlainFlow(CRunReportReceiver):
                   "('--abort-on-first-fail'): %i case(s) not run, not "
                   "booked." % self.aborted_n)
         if getattr(self, "unread_n", 0):
-            write("NOTE: %i test file(s), header not read (ERROR above): no "
-                  "test application; cases of it in 'BOOK/book.csv' "
-                  "untested, not booked. => set it right ('hwut.config.show "
-                  "<file>' reads it back)" % self.unread_n)
+            write("NOTE: %i test file(s), header not read (ERROR above): "
+                  "untested, not booked -- its cases in 'BOOK/book.csv'; "
+                  "one run without a choice where that holds none. => set "
+                  "it right ('hwut.config.show <file>' reads it back)"
+                  % self.unread_n)
         said = set()
         for name, step, failure, text, log, host_f \
             in self.platform_failure_list:

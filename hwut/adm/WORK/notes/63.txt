@@ -1425,3 +1425,18 @@ LEARNT    THREE CALLERS OF ONE FUNCTION DRIFT: the far caller dropped the
           exception into a broken directory, the third did neither. One
           object between the callers and the function is where such
           differences become visible -- and go.
+
+==============================================================================
+D-84  A FILE THAT DOES NOT READ AND THAT THE BOOK DOES NOT HOLD IS ONE TEST RUN
+      WITHOUT A CHOICE  (2026-12-28; spec/63 D-84, E-165 to E-167; E-153
+      struck)
+==============================================================================
+on main 0c6bb8b7, on D-80 to D-83. No new requirement.
+moved     'engine/orchestrator/run/orchestrate.py unstood_tuple': one pair
+            (file, 'spec-broken') where the book holds nothing of the file.
+          'engine/display/failure.py': the phrase "@hwut header does not
+            read". 'engine/display/plain.py': the NOTE's words.
+LEARNT    "NO CASE" WAS THE WRONG NOTHING. A file that cannot say its
+          choices is still something that was to be tested; what is missing
+          is the choice, not the run. The gate showed it: as "no case" a
+          broken new test let a revision through.

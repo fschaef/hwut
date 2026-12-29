@@ -38,7 +38,8 @@
 #                  1 refused'. MEASURED before (main 1fe08ac7): 'spec
 #                  [FAIL]', "@hwut header does not parse" under HINTS,
 #                  '0 ok, 1 fail'.
-#                  NO CASE (ruled 2026-12-28; spec/63 D-81): the fault and
+#                  ONE TEST RUN WITHOUT A CHOICE, UNTESTED (ruled
+#                  2026-12-28, 19:26; spec/63 D-81, D-84): the fault and
 #                  one NOTE after RESULTS; no '[REFUSED]', no block, the
 #                  directory '[OK] 0/0'. MEASURED before (main 0c6bb8b7):
 #                  as above.

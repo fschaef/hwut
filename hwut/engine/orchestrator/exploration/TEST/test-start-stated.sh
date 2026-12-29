@@ -37,10 +37,13 @@
 # refused'; a 'hwut.conf' ('apps-plain') refuses the run before anything
 # runs. MEASURED before (main 1fe08ac7): 'spec [FAIL]', '0 ok, 1 fail';
 # for 'apps-plain' the ERROR line and '0 ok, 0 fail'.
-# A FILE THAT IS NO TEST APPLICATION IS NO CASE (ruled 2026-12-28; spec/63
-# D-81): the fault, one NOTE with the remedy, '0 ok, 0 fail' -- no
-# '[REFUSED]' row, no count of it. MEASURED before (main 0c6bb8b7):
-# '[REFUSED]', the block 'REFUSED -- not run', '0 ok, 0 fail, 1 refused'.
+# A FILE THAT IS NO TEST APPLICATION, AND OF WHICH 'BOOK/book.csv' HOLDS
+# NOTHING, IS ONE TEST RUN WITHOUT A CHOICE, UNTESTED (ruled 2026-12-28,
+# 19:26: "we cannot claim a choice, so we note the test run as without
+# choice"; spec/63 D-81, D-84): the fault, one NOTE with the remedy, '0 ok,
+# 0 fail, 1 untested' -- no '[REFUSED]' row. MEASURED before (main
+# 0c6bb8b7): '[REFUSED]', the block 'REFUSED -- not run', '0 ok, 0 fail, 1
+# refused'.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../../.." && pwd)
