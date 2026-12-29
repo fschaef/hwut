@@ -79,6 +79,10 @@ class CPlayPlaces:
                         if getattr(self.app_set.directory_spec, role, None)]
         for unit in self._places.unit_tuple_of(
                         place for place in place_list if place.reason is None):
+            #  A PLACE INSIDE ONE THAT DOES NOT STAND is not asked: the outer
+            #  one comes first in 'unit_tuple', and is what is said.
+            if any(outer in self._down_db
+                   for outer in unit.tool.outer_tuple): continue
             started = unit.provided(self.write)
             if started.good_f: started = unit.launch()
             if started.good_f:
@@ -139,7 +143,8 @@ class CPlayPlaces:
     def shut(self):
         """RETURN: None. What was launched is shut down; a failure is said as
         a NOTE."""
-        for unit in self._unit_db.values():
+        #  A PLACE INSIDE ANOTHER goes before the one it stands on.
+        for unit in reversed(self._unit_db.values()):
             ended = unit.ended()
             if not ended.good_f:
                 self.write("NOTE  tool '%s': %s -- %s"

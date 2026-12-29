@@ -39,6 +39,13 @@ PURPOSE: THE RUN PLAN -- the ONE plan of a run (spec/49 section 3; U-46,
                                      where the entry states a 'teardown'
                                      script (U-8; run O-56) -- else none
 
+       A PLACE INSIDE ANOTHER (intend/85 law 19; spec/85 5.2), 'lab.dev' in
+       'lab', stands on it:
+           launch(lab 1) ==> check(lab.dev)
+           shutdown(lab.dev 1) -> shutdown(lab 1)       its teardown too
+       and no 'check(lab.dev) -> start-tests': a test that needs neither
+       would wait for the launch of 'lab'.
+
 THE SCHEDULER READS THE RANK AND THE LINKS, NOTHING ELSE (U-68). A later
 pre-processor may rewrite ranks or add links between this function and
 the scheduler.
@@ -171,8 +178,13 @@ def platform_step_of(platform_name_tuple, node_list, link_list,
         launch   = CTask.step(E_TaskKind.LAUNCH, name, 1)
         shutdown = CTask.step(E_TaskKind.SHUTDOWN, name, 1)
         step_list += [check, setup, launch, shutdown]
+        outer = _outer_of(name, name_tuple)
         step_link_list += [
-            CPlanLink(E_LinkKind.ORDERING, check.key(), gate.key()),
+            CPlanLink(E_LinkKind.ORDERING, check.key(), gate.key())
+            if outer is None else
+            CPlanLink(E_LinkKind.SUPPORTS,
+                      CTask.step(E_TaskKind.LAUNCH, outer, 1).key(),
+                      check.key()),
             CPlanLink(E_LinkKind.SUPPORTS, check.key(), setup.key()),
             CPlanLink(E_LinkKind.SUPPORTS, setup.key(), launch.key()),
             CPlanLink(E_LinkKind.SUPPORTS, launch.key(), shutdown.key())]
@@ -183,6 +195,11 @@ def platform_step_of(platform_name_tuple, node_list, link_list,
                 CPlanLink(E_LinkKind.SUPPORTS, setup.key(), teardown.key()),
                 CPlanLink(E_LinkKind.ORDERING, shutdown.key(),
                           teardown.key())]
+        if outer is not None:
+            last = teardown if name in teardown_set else shutdown
+            step_link_list.append(CPlanLink(
+                E_LinkKind.ORDERING, last.key(),
+                CTask.step(E_TaskKind.SHUTDOWN, outer, 1).key()))
         for node in node_list:
             if name not in bound_db.get(node.key(), ()): continue
             step_link_list += [
@@ -196,6 +213,16 @@ def platform_step_of(platform_name_tuple, node_list, link_list,
     step_link_list += [CPlanLink(E_LinkKind.SUPPORTS, gate.key(), node.key())
                        for node in node_list if node.key() not in bound_db]
     return step_list, step_link_list
+
+
+def _outer_of(name, name_tuple):
+    """RETURN: str, the innermost place of 'name_tuple' that the place 'name'
+    stands in, as its path says: 'lab' for 'lab.dev'; None, where it stands in
+    none of them."""
+    outer = name.rpartition(".")[0]
+    while outer and outer not in name_tuple:
+        outer = outer.rpartition(".")[0]
+    return outer or None
 
 
 def joined_of(tree_plan):

@@ -1,0 +1,76 @@
+
+--- 'lab.dev' stands in 'lab' ---
+    check[lab] -> start-tests
+    launch[lab 1] ==> check[lab.dev]
+    shutdown[lab.dev 1] -> shutdown[lab 1]
+    one after the other:
+        check[lab]
+        start-tests
+        setup[lab]
+        launch[lab 1]
+        check[lab.dev]
+        setup[lab.dev]
+        launch[lab.dev 1]
+        shutdown[lab.dev 1]
+        shutdown[lab 1]
+
+--- 'lab.dev' has a teardown ---
+    check[lab] -> start-tests
+    launch[lab 1] ==> check[lab.dev]
+    teardown[lab.dev] -> shutdown[lab 1]
+    one after the other:
+        check[lab]
+        start-tests
+        setup[lab]
+        launch[lab 1]
+        check[lab.dev]
+        setup[lab.dev]
+        launch[lab.dev 1]
+        shutdown[lab.dev 1]
+        teardown[lab.dev]
+        shutdown[lab 1]
+
+--- named the other way round ---
+    launch[lab 1] ==> check[lab.dev]
+    shutdown[lab.dev 1] -> shutdown[lab 1]
+    check[lab] -> start-tests
+    one after the other:
+        check[lab]
+        start-tests
+        setup[lab]
+        launch[lab 1]
+        check[lab.dev]
+        setup[lab.dev]
+        launch[lab.dev 1]
+        shutdown[lab.dev 1]
+        shutdown[lab 1]
+
+--- three deep, the one between without a life ---
+    check[a] -> start-tests
+    launch[a 1] ==> check[a.b.c]
+    shutdown[a.b.c 1] -> shutdown[a 1]
+    one after the other:
+        check[a]
+        start-tests
+        setup[a]
+        launch[a 1]
+        check[a.b.c]
+        setup[a.b.c]
+        launch[a.b.c 1]
+        shutdown[a.b.c 1]
+        shutdown[a 1]
+
+--- 'lab' and 'labor.dev' have nothing to do with each other ---
+    check[lab] -> start-tests
+    check[labor.dev] -> start-tests
+    one after the other:
+        check[lab]
+        check[labor.dev]
+        start-tests
+        setup[lab]
+        launch[lab 1]
+        shutdown[lab 1]
+        setup[labor.dev]
+        launch[labor.dev 1]
+        shutdown[labor.dev 1]
+<hwut-end>

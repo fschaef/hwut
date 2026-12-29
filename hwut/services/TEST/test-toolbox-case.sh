@@ -14,6 +14,7 @@
 #         ways      { requirements: ["engine.orchestrator.plan.one_way_to_a_tool"] }
 #         named     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         refused   { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
+#         nested    { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         started   { requirements: ["engine.orchestrator.plan.call_not_used"] }
 #     }
 # }
@@ -85,6 +86,15 @@
 #            the variable of before; a blank instead of a path; an interpreter that names
 #            its arguments; a tool call in a script of a namespace; one where
 #            'tools.conf' stands. Nothing is launched.
+# nested     A PLACE INSIDE ANOTHER (intend/85 law 19; spec/85 5.2): 'lab.dev' in
+#            'lab', each with a 'launch'. A probe, a launch and an alive of
+#            'lab.dev' that find no 'lab' write "NO LAB". One test in
+#            'lab.dev', one without a tool. Four jobs: 'lab' stands before
+#            'lab.dev' is asked, and goes after it. Then 'hwut.play', and a
+#            target of 'hwut.execute'. Then 'lab' does not start: it is the
+#            one that is said, 'lab.dev' is not asked, the other test runs.
+#            Then 'lab.dev' does not start: 'lab' is shut down. MEASURED
+#            before (main 2d6c835a): both launched at once.
 # started    BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7). 'cage' stands
 #            for a container: it holds 'make' and the start word 'execute',
 #            and says when it is entered. 'test-x.sh' has two choices, is
@@ -325,6 +335,45 @@ case "$1" in
         rm HWUT_ROOT/toolbox.conf
         printf 'say { doc: "says", probe: "sh", call: "sh" }\n' > HWUT_ROOT/tools.conf
         case_of "where 'tools.conf' stands"  '%( say x )'
+        ;;
+    nested)
+        rm HWUT_ROOT/tools.conf
+        printf 'hwut { }\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
+        cat > HWUT_ROOT/toolbox.conf <<-'END'
+	toolbox {
+	    lab { doc: "outer", probe: "$( sh %{root}/do.sh lab probe )"
+	          launch: "$( sh %{root}/do.sh lab launch )", alive: "$( sh %{root}/do.sh lab alive )"
+	          shutdown: "$( sh %{root}/do.sh lab shutdown )"
+	          toolbox {
+	              dev { probe: "$( sh %{root}/do.sh dev probe )"
+	                    launch: "$( sh %{root}/do.sh dev launch )", alive: "$( sh %{root}/do.sh dev alive )"
+	                    shutdown: "$( sh %{root}/do.sh dev shutdown )"
+	                    toolbox { say { probe: "sh", call: "sh %{root}/say.sh" } } } } }
+	}
+	END
+        cat > do.sh <<-'END'
+	cd "$(dirname "$0")"
+	note=""; [ $1 = dev ] && [ ! -e lab.up ] && note=" -- NO LAB"
+	echo "$1 $2$note" >> said.txt
+	[ -e "broken.$1" ] && [ $2 = launch ] && { echo "$1 is broken"; exit 5; }
+	[ $2 = launch ]   && touch $1.up
+	[ $2 = shutdown ] && rm $1.up
+	exit 0
+	END
+        echo 'echo "said $*" >> "$(dirname "$0")/said.txt"; echo "hello "; echo "<hwut-end>"' > say.sh
+        said() { sed 's/^/    /' "$WORK/said.txt" 2>/dev/null; rm -f "$WORK/said.txt"; }
+        app a/TEST/test-x.sh 'title: "X", execute: "%( lab.dev.say x )"'
+        app a/TEST/test-y.sh 'title: "Y"'
+        echo 'hwut { target { t: "%( lab.dev.say target )" } }' > a/TEST/hwut.conf
+        many() { face run --plain --deterministic --jobs=4 | sort; grep "^NOTE: toolbox" "$WORK/out.txt" | sed 's/^/    /'; said; }
+        echo "--- both stand"; many
+        (cd a/TEST; face lib.run.play test-x.sh); said
+        python3 -m hwut.services.execute -q t; said
+        echo "--- 'lab' does not start";     touch broken.lab; many
+        (cd a/TEST; face lib.run.play test-x.sh); said
+        python3 -m hwut.services.execute -q t; said
+        echo "--- 'lab.dev' does not start"; mv broken.lab broken.dev; many
+        python3 -m hwut.services.execute -q t; said
         ;;
     started)
         root 'box: [ "cage" ]'

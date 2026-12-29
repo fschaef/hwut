@@ -140,3 +140,17 @@ NOT BUILT an 'interpreter' whose tool NAMES its arguments: hwut writes the file
           Words given behind a target on the command line go behind its first
           call, also where the tool names its arguments.
 OUTSIDE   nothing in a root with 'tools.conf': '%( )' is refused there.
+
+------------------------------------------------------------------------------
+S-5c  A PLACE INSIDE ANOTHER
+------------------------------------------------------------------------------
+DECISION  'lab.dev' is asked, set up and launched once 'lab' stands, and goes
+          before it ('plan/run_plan.py'): launch[lab] SUPPORTS check[lab.dev],
+          shutdown[lab.dev], its teardown too, before shutdown[lab]. That one
+          stands in the other is read off the path. check[lab.dev] is not
+          waited for by 'start-tests'. A case of 'lab.dev' states both
+          ('place.unit_tuple'), the outer one first.
+          Where 'lab' does not start, 'lab.dev' is not asked, and 'lab' is said.
+ALSO      'hwut.play' and a target of 'hwut.execute' launch by themselves: both
+          shut down in the other order now; the play did not, and asked the
+          inner one of an outer one that does not stand. The page found it.

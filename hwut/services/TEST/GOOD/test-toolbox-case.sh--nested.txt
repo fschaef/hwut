@@ -1,0 +1,72 @@
+--- both stand
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
+    END   test-x.sh .................................................... [OK]
+    END   test-y.sh .................................................... [OK]
+    EXIT: 0
+    RESULTS: 2 ok, 0 fail
+$ hwut.run --plain --deterministic --jobs=4
+    lab probe
+    lab launch
+    dev probe
+    dev launch
+    said x
+    dev shutdown
+    lab shutdown
+$ hwut.play test-x.sh
+    EXIT: 0
+    RECORDED: test-x.sh.txt (digest)
+    lab probe
+    lab launch
+    dev probe
+    dev launch
+    said x
+    dev shutdown
+    lab shutdown
+directories: 1  executed: 1  skipped: 0
+    lab probe
+    lab launch
+    dev probe
+    dev launch
+    said target
+    dev shutdown
+    lab shutdown
+--- 'lab' does not start
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    END   test-y.sh .................................................... [OK]
+    EXIT: 4
+    NOTE: toolbox 'lab' NOT LAUNCHABLE (launch): 'sh %{root}/do.sh lab launch' exited 5: lab is broken; 1 case(s) skipped, not booked; take it out: '--exclude-toolbox lab'.
+    RESULTS: 1 ok, 0 fail, 1 untested
+$ hwut.run --plain --deterministic --jobs=4
+    NOTE: toolbox 'lab' NOT LAUNCHABLE (launch): 'sh %{root}/do.sh lab launch' exited 5: lab is broken; 1 case(s) skipped, not booked; take it out: '--exclude-toolbox lab'.
+    lab probe
+    lab launch
+$ hwut.play test-x.sh
+    EXIT: 2
+    ERROR: 'lab' did not start: 'sh %{root}/do.sh lab launch' exited 5: lab is broken
+    lab probe
+    lab launch
+FAILED: a/TEST: cannot execute '%( lab.dev.say target )': 'lab' did not start: 'sh %{root}/do.sh lab launch' exited 5: lab is broken
+directories: 1  executed: 0  skipped: 0
+    lab probe
+    lab launch
+--- 'lab.dev' does not start
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    END   test-y.sh .................................................... [OK]
+    EXIT: 4
+    NOTE: toolbox 'lab.dev' NOT LAUNCHABLE (launch): 'sh %{root}/do.sh dev launch' exited 5: dev is broken; 1 case(s) skipped, not booked; take it out: '--exclude-toolbox lab.dev'.
+    RESULTS: 1 ok, 0 fail, 1 untested
+$ hwut.run --plain --deterministic --jobs=4
+    NOTE: toolbox 'lab.dev' NOT LAUNCHABLE (launch): 'sh %{root}/do.sh dev launch' exited 5: dev is broken; 1 case(s) skipped, not booked; take it out: '--exclude-toolbox lab.dev'.
+    lab probe
+    lab launch
+    dev probe
+    dev launch
+    lab shutdown
+FAILED: a/TEST: cannot execute '%( lab.dev.say target )': 'lab.dev' did not start: 'sh %{root}/do.sh dev launch' exited 5: dev is broken
+directories: 1  executed: 0  skipped: 0
+    lab probe
+    lab launch
+    dev probe
+    dev launch
+    lab shutdown
+<hwut-end>

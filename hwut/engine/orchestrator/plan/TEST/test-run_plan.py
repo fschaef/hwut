@@ -7,6 +7,7 @@
 #         ranks  { requirements: ["engine.orchestrator.plan.deterministic_plan"] }
 #         linear { requirements: ["engine.orchestrator.plan.deterministic_plan"] }
 #         steps  { requirements: ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.node_kinds"] }
+#         nested { requirements: ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.node_kinds"] }
 #     }
 #     interactive: true
 # }
@@ -19,7 +20,7 @@ PURPOSE: THE RUN PLAN (spec/49 sections 3, 4; U-45, U-46, U-56, U-68) --
          nodes on ordering links, every node ranked, and 'linear' by
          injected links.
 
-CHOICES: joined, ranks, linear, steps;
+CHOICES: joined, ranks, linear, steps, nested;
 
 DESCRIPTION:
 
@@ -68,6 +69,12 @@ steps    THE PLATFORMS' STEPS (spec/50 section 4; plan/50 PF-3, P-D9 ..
          launch in 'orchestrator()', shutdown at the run's end -- none
          of them in the plan.
 
+nested   A PLACE INSIDE ANOTHER (intend/85 law 19; spec/85 5.2): 'lab.dev' is
+         asked, set up and launched once 'lab' stands, and is gone before
+         'lab' goes; the tests that need neither do not wait for it. The
+         links between the two, and the order at one job. MEASURED before
+         (main 2d6c835a): two chains without a link, both launched at once.
+
 linear   the links 'linear' injects and the one flow they leave: at
          every step exactly ONE node is admissible; directories in name
          order, name order inside, the frame included; no trace is
@@ -77,13 +84,15 @@ ______________________________________________________________________________
 import os
 import sys
 import tempfile
+from dataclasses import replace
 from config import HwutRunner                                # noqa: F401
 
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.tree_explorer import explore_tree
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
-from hwut.engine.orchestrator.plan.form     import E_LinkKind
-from hwut.engine.orchestrator.plan.run_plan import run_plan_of
+from hwut.engine.orchestrator.plan.form     import CTestPlan, E_LinkKind
+from hwut.engine.orchestrator.plan.run_plan import (platform_step_of,
+                                                    run_plan_of)
 from hwut.engine.orchestrator.plan.tree     import determine_tree
 from hwut.engine.orchestrator.plan.wish     import Wish
 from hwut.engine.orchestrator.run.strategy  import E_RunStrategy
@@ -289,7 +298,6 @@ class Stand:
 
 def test_steps():
     """RETURN: None. The platforms' steps in the run plan."""
-    from dataclasses import replace
     tree_plan, root = tree_plan_of()
     try:
         bare = run_plan_of(tree_plan, E_RunStrategy.BIG_CHUNK_FIRST,
@@ -323,6 +331,31 @@ def test_steps():
         remove_tree(root, ignore_errors=True)
 
 
+def test_nested():
+    """RETURN: None. A place inside another: the links of their steps."""
+    def of(key):
+        """RETURN: str, whose step 'key' is: 'launch[lab 1]' -> 'lab'."""
+        return key.partition("[")[2].split(" ")[0].rstrip("]")
+
+    for title, name_tuple, teardown_set in (
+            ("'lab.dev' stands in 'lab'", ("lab", "lab.dev"), ()),
+            ("'lab.dev' has a teardown", ("lab", "lab.dev"), ("lab.dev",)),
+            ("named the other way round", ("lab.dev", "lab"), ()),
+            ("three deep, the one between without a life",
+             ("a", "a.b.c"), ()),
+            ("'lab' and 'labor.dev' have nothing to do with each other",
+             ("lab", "labor.dev"), ())):
+        banner(title)
+        step_list, link_list = platform_step_of(name_tuple, [], [],
+                                                frozenset(teardown_set))
+        plan = CTestPlan([replace(node, rank=i)
+                          for i, node in enumerate(step_list)], link_list, [])
+        print_links([link for link in link_list
+                     if of(link.source) != of(link.target)])
+        print("    one after the other:")
+        for key, _ready_n in flow_of(plan): print("        %s" % spelt(key))
+
+
 if __name__ == "__main__":
     HwutRunner(sys.argv,
                "Run plan: one plan for the run, frame, ranks, linear;", {
@@ -330,4 +363,5 @@ if __name__ == "__main__":
         "ranks":  test_ranks,
         "linear": test_linear,
         "steps":  test_steps,
+        "nested": test_nested,
     }).run()
