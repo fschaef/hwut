@@ -1,8 +1,8 @@
 /* @hwut {
  *     title:      "HWUCON parser: folded tables"
- *     tools:      ["dev.java", "dev.sh"]
+ *     tools:      ["dev.java"]
  *     build      { framework: "make", target: "%.exe" }
- *     execute:    "$( %{call.sh} ./%.exe )"
+ *     execute:    "%( dev.sh ./%.exe )"
  *     choices {
  *         reads      { requirements: ["test_writing_support.java.hwucon_tables"] }
  *         "variants" { requirements: ["test_writing_support.java.hwucon_tables"] }

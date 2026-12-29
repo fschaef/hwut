@@ -3,7 +3,7 @@
 //     build    { framework: "make", target: "%.exe"
 //                caps { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } }
 //     interactive: true
-//     execute: "$( %{call.execute} ./%.exe )"
+//     execute: "%( dev.execute ./%.exe )"
 //     choices {
 //         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }

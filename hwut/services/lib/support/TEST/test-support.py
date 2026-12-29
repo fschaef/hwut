@@ -4,7 +4,7 @@
 #     title:    "hwut.support <language>: the support and its demonstration, written out and importable (E-217)"
 #     #  each choice builds and runs a whole demonstration, twice
 #     caps { timeout_sec: 1800, cpu_sec: 7200, memory_mb: 8192, file_size_mb: 512, child_process_max_n: 512, disk_mb: 8192 }
-#     given { boxed: "$( %{call.python} test-support.py %{choice} )" }   # the whole test, where the language is
+#     given { boxed: "%( dev.python test-support.py %{choice} )" }   # the whole test, where the language is
 #     #  THE MAKE IT IMPORTABLE LINES ARE THE SYSTEM'S (intend/59 N-18): sh on
 #     #  POSIX, PowerShell on Windows -- one line of either is the other.
 #     tolerance { eq_pattern: ["(?:export [A-Za-z_][A-Za-z0-9_]*=|\\$env:[A-Za-z_][A-Za-z0-9_]* = )[^\\n]*",
@@ -14,23 +14,23 @@
 #         faces      { requirements: ["services.lib.support.faces"] }
 #         refused    { requirements: ["services.lib.support.refused"] }
 #         python     { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         perl       { tools: ["dev.python", "dev.perl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         c          { tools: ["dev.python", "dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         cpp        { tools: ["dev.python", "dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         java       { tools: ["dev.python", "dev.java"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         rust       { tools: ["dev.python", "dev.rustc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         go         { tools: ["dev.python", "dev.go"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         node       { tools: ["dev.python", "dev.node"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         verilog    { tools: ["dev.python", "dev.verilator"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         vhdl       { tools: ["dev.python", "dev.ghdl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         perl       { tools: ["dev.perl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         c          { tools: ["dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         cpp        { tools: ["dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         java       { tools: ["dev.java"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         rust       { tools: ["dev.rustc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         go         { tools: ["dev.go"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         node       { tools: ["dev.node"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         verilog    { tools: ["dev.verilator"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         vhdl       { tools: ["dev.ghdl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         bash       { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         powershell { tools: ["dev.python", "dev.pwsh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"]
+#         powershell { tools: ["dev.pwsh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"]
 #                      caps { file_size_mb: 2097152 } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
-#         erlang     { tools: ["dev.python", "dev.erlang"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         guile      { tools: ["dev.python", "dev.guile"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         haskell    { tools: ["dev.python", "dev.ghc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         prolog     { tools: ["dev.python", "dev.swipl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         fortran    { tools: ["dev.python", "dev.gfortran"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         erlang     { tools: ["dev.erlang"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         guile      { tools: ["dev.guile"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         haskell    { tools: ["dev.ghc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         prolog     { tools: ["dev.swipl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         fortran    { tools: ["dev.gfortran"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         python-vterm { requirements: ["services.lib.support.written"] }
 #     }
 # }

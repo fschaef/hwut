@@ -1,8 +1,8 @@
 -- @hwut {
 --     title:      "HWUCON parser: folded tables"
---     tools:      ["dev.ghdl", "dev.sh"]
+--     tools:      ["dev.ghdl"]
 --     build      { framework: "make", target: "%.exe" }
---     execute:    "$( %{call.sh} ./%.exe )"
+--     execute:    "%( dev.sh ./%.exe )"
 --     choices {
 --         reads      { requirements: ["test_writing_support.vhdl.hwucon_tables"] }
 --         "variants" { requirements: ["test_writing_support.vhdl.hwucon_tables"] }

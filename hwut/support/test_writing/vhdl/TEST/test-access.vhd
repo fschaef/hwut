@@ -1,8 +1,8 @@
 -- @hwut {
 --     title:      "HWUCON parser: access"
---     tools:      ["dev.ghdl", "dev.sh"]
+--     tools:      ["dev.ghdl"]
 --     build      { framework: "make", target: "%.exe" }
---     execute:    "$( %{call.sh} ./%.exe )"
+--     execute:    "%( dev.sh ./%.exe )"
 --     choices {
 --         positions { requirements: ["test_writing_support.vhdl.hwucon_access"] }
 --         symbol-tables     { requirements: ["test_writing_support.vhdl.hwucon_access"] }

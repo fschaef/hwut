@@ -1,8 +1,8 @@
 -- @hwut {
 --     title:      "TriggerDispatcher: schedule, priority, and the end of time"
---     tools:      ["dev.ghdl", "dev.sh"]
+--     tools:      ["dev.ghdl"]
 --     build      { framework: "make", target: "%.exe" }
---     execute:    "$( %{call.sh} ./%.exe )"
+--     execute:    "%( dev.sh ./%.exe )"
 --     choices {
 --         abstract    { requirements: ["test_writing_support.vhdl.timeline"] }
 --         cancel      { requirements: ["test_writing_support.vhdl.timeline"] }

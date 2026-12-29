@@ -1,8 +1,8 @@
 -- @hwut {
 --     title:     "Demo: a shop's stock -- what the directory's hwut.conf arranges"
---     tools:     ["dev.ghdl", "dev.sh"]
+--     tools:     ["dev.ghdl"]
 --     build     { framework: "make", target: "%.exe" }
---     execute:   "$( %{call.sh} ./%.exe %{choice} )"
+--     execute:   "%( dev.sh ./%.exe %{choice} )"
 --     tolerance { stderr_ignored: true }
 --     choices {
 --         sell   { requirements: ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }

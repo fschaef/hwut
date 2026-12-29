@@ -3,7 +3,7 @@
 //     build    { framework: "make", target: "%.exe"
 //                caps { timeout_sec: 900 } }
 //     interactive: true
-//     execute: "$( %{call.execute} ./%.exe )"
+//     execute: "%( dev.execute ./%.exe )"
 //     choices {
 //         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }

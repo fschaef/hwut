@@ -5,7 +5,7 @@
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
 #     tools:   ["dev.java"]
-#     execute: "$( bash ./protocol.sh %{choice} %{call.java} )"
+#     execute: "%( dev.execute bash ./protocol.sh %{choice} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -29,9 +29,6 @@
 # a header reads the output after the run, all at once -- time is no
 # input there.)
 HERE=$(cd "$(dirname "$0")" && pwd)
-#  HOW java IS STARTED: the words that follow the choice ('hwut.conf' and the
-#  head above: '%{call.java}'); by hand, its own name.
-CALL=("${@:2}"); [ ${#CALL[@]} = 0 ] && CALL=(java)
 #  THE PYPE IS THE FACE ON PATH in an installed hwut, and a copy written
 #  by a demonstration face stands anywhere; in the clone, the module below.
 if command -v hwut.pype > /dev/null 2>&1; then
@@ -48,7 +45,7 @@ fi
 #  options go onto the command line instead, as the Makefile's launchers do.
 producer() {
     ( set -f; o=$JAVA_TOOL_OPTIONS; unset JAVA_TOOL_OPTIONS
-      exec "${CALL[@]}" $o "$HERE/producer.java" )
+      exec java $o "$HERE/producer.java" )
 }
 
 breaking() {

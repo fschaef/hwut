@@ -5,7 +5,7 @@
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
 #     tools:   ["dev.perl"]
-#     execute: "$( bash ./protocol.sh %{choice} %{call.perl} )"
+#     execute: "%( dev.execute bash ./protocol.sh %{choice} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -29,9 +29,6 @@
 # a header reads the output after the run, all at once -- time is no
 # input there.)
 HERE=$(cd "$(dirname "$0")" && pwd)
-#  HOW perl IS STARTED: the words that follow the choice ('hwut.conf' and the
-#  head above: '%{call.perl}'); by hand, its own name.
-CALL=("${@:2}"); [ ${#CALL[@]} = 0 ] && CALL=(perl)
 #  THE PYPE IS THE FACE ON PATH in an installed hwut, and a copy written
 #  by 'hwut.support perl' stands anywhere; in the clone, the module below.
 if command -v hwut.pype > /dev/null 2>&1; then
@@ -45,7 +42,7 @@ fi
 producer() {
     #  FIVE CLIENTS, FIVE PROCESSES: each line is one write, so lines never
     #  tear; the order between them is the scheduler's.
-    "${CALL[@]}" - <<'PL'
+    perl - <<'PL'
 use strict; use warnings; use Time::HiRes qw(sleep);
 sub say { syswrite(STDOUT, "$_[0]\n") }
 my @pid;

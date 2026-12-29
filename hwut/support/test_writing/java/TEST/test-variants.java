@@ -1,8 +1,8 @@
 /* @hwut {
  *     title:      "HWUCON parser: variants"
- *     tools:      ["dev.java", "dev.sh"]
+ *     tools:      ["dev.java"]
  *     build      { framework: "make", target: "%.exe" }
- *     execute:    "$( %{call.sh} ./%.exe )"
+ *     execute:    "%( dev.sh ./%.exe )"
  *     choices {
  *         "variants"        { requirements: ["test_writing_support.java.hwucon_variants"] }
  *         variant-faults    { requirements: ["test_writing_support.java.hwucon_variants"] }

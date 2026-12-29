@@ -1,8 +1,8 @@
 /* @hwut {
  *     title:      "TriggerDispatcher: schedule, priority, and the end of time"
- *     tools:      ["dev.java", "dev.sh"]
+ *     tools:      ["dev.java"]
  *     build      { framework: "make", target: "%.exe" }
- *     execute:    "$( %{call.sh} ./%.exe )"
+ *     execute:    "%( dev.sh ./%.exe )"
  *     choices {
  *         abstract    { requirements: ["test_writing_support.java.timeline"] }
  *         cancel      { requirements: ["test_writing_support.java.timeline"] }

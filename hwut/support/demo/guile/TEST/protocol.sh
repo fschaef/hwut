@@ -5,7 +5,7 @@
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
 #     tools:   ["dev.guile"]
-#     execute: "$( bash ./protocol.sh %{choice} %{call.guile} )"
+#     execute: "%( dev.execute bash ./protocol.sh %{choice} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -29,9 +29,6 @@
 # a header reads the output after the run, all at once -- time is no
 # input there.)
 HERE=$(cd "$(dirname "$0")" && pwd)
-#  HOW guile IS STARTED: the words that follow the choice ('hwut.conf' and the
-#  head above: '%{call.guile}'); by hand, its own name.
-CALL=("${@:2}"); [ ${#CALL[@]} = 0 ] && CALL=(guile)
 #  THE PYPE IS THE FACE ON PATH in an installed hwut, and a copy written
 #  by the demonstration's face stands anywhere; in the clone, the module below.
 if command -v hwut.pype > /dev/null 2>&1; then
@@ -45,7 +42,7 @@ fi
 producer() {
     #  THE PRODUCER IS SCHEME: five clients, each a Guile thread, report
     #  as they happen; a line is written whole, under one mutex.
-    "${CALL[@]}" --no-auto-compile /dev/stdin <<'SCM'
+    guile --no-auto-compile /dev/stdin <<'SCM'
 (use-modules (ice-9 threads))
 (set! *random-state* (seed->random-state (let ((t (gettimeofday))) (+ (* (car t) 1000000) (cdr t)))))
 (define lock (make-mutex))

@@ -210,3 +210,19 @@ MOVED     'tools.conf' -> 'toolbox.conf': iverilog, libvterm, make of this
           'support/remote/iverilog test-sim.py', which is built, and now needs
           the 'make' that builds it.
           A COPIED DEMONSTRATION gets a 'toolbox.conf' always.
+
+------------------------------------------------------------------------------
+S-7   THIS TREE WRITES TOOL CALLS
+------------------------------------------------------------------------------
+MOVED     '$( %{call.gcc} ... )' -> '%( dev.gcc ... )' in 'setup.conf', the ports
+          and the demonstrations: 'adm/move_to_toolbox_conf.py --calls'.
+          14 'protocol.sh' run INSIDE: '%( dev.execute bash ./protocol.sh
+          %{choice} )'. A tool call cannot be handed on, and need not be: the
+          script starts its producer by its plain name, by hand as in a run.
+          'tools:' NO LONGER SAYS WHAT A CALL BESIDE IT SAYS ("one thing, one
+          place"), 85 lists; 'tools: ["dev.execute"]' of 14 directories is
+          gone with it.
+          MEASURED: place and source of every case and handler, 3974 records:
+          none moved; no case lost a tool, 32 gained 'dev.execute', which they
+          call. Copied demonstrations of C and Haskell, run natively: 27 ok each.
+LEFT      '%{call.<tool>}' in pages that write roots with a 'tools.conf': S-8.

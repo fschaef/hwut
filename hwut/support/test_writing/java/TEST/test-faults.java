@@ -1,8 +1,8 @@
 /* @hwut {
  *     title:      "HWUCON parser: faults"
- *     tools:      ["dev.java", "dev.sh"]
+ *     tools:      ["dev.java"]
  *     build      { framework: "make", target: "%.exe" }
- *     execute:    "$( %{call.sh} ./%.exe )"
+ *     execute:    "%( dev.sh ./%.exe )"
  *     choices {
  *         faults    { requirements: ["test_writing_support.java.hwucon_faults"] }
  *         fuzz      { requirements: ["test_writing_support.java.hwucon_faults"] }

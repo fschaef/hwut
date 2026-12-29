@@ -6,7 +6,7 @@
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
 #     tools:   ["dev.ghdl", "dev.make", "dev.sh"]
 #     build:   { framework: "make", target: "producer.exe" }
-#     execute: "$( bash ./protocol.sh %{choice} %{call.sh} )"
+#     execute: "%( dev.execute bash ./protocol.sh %{choice} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -43,9 +43,7 @@ fi
 #  THE PRODUCER IS A VHDL PROGRAM, 'producer.vhd'; 'on_entry' builds it
 #  ('hwut.conf'), and a run by hand builds it where it is missing.
 producer() {
-    #  'producer.exe' calls 'ghdl': it is started by the words that follow
-    #  the choice (the head above: '%{call.sh}'); by hand, by none.
-    "${@:2}" "$HERE/producer.exe"
+    "$HERE/producer.exe"
 }
 
 breaking() {

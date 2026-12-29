@@ -1,8 +1,8 @@
 /* @hwut {
  *     title:      "space_iterator: every combination of a parameter basis"
- *     tools:      ["dev.java", "dev.sh"]
+ *     tools:      ["dev.java"]
  *     build      { framework: "make", target: "%.exe" }
- *     execute:    "$( %{call.sh} ./%.exe )"
+ *     execute:    "%( dev.sh ./%.exe )"
  *     choices {
  *         product { requirements: ["test_writing_support.java.space"] }
  *         edges   { requirements: ["test_writing_support.java.space"] }

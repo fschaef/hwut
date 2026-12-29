@@ -1,8 +1,8 @@
 -- @hwut {
 --     title:   "Demo: a door's state machine, watched by a pype"
---     tools:   ["dev.ghdl", "dev.sh"]
+--     tools:   ["dev.ghdl"]
 --     build   { framework: "make", target: "%.exe" }
---     execute: "$( %{call.sh} ./%.exe %{choice} )"
+--     execute: "%( dev.sh ./%.exe %{choice} )"
 --     pype:    "door.pype"
 --     choices {
 --         kept   { requirements: ["$p", "$p.pype.fsm_law_kept"] }

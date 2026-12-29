@@ -5,7 +5,7 @@
 #     title:   "Demo: an order law, stated as scopes (a pype)"
 #     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
 #     tools:   ["dev.swipl"]
-#     execute: "$( bash ./protocol.sh %{choice} %{call.swipl} )"
+#     execute: "%( dev.execute bash ./protocol.sh %{choice} )"
 #     choices { clean  { }
 #               broken { requirements: ["$p.pype.law_breach_verdict"] }
 #               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
@@ -29,9 +29,6 @@
 # a header reads the output after the run, all at once -- time is no
 # input there.)
 HERE=$(cd "$(dirname "$0")" && pwd)
-#  HOW swipl IS STARTED: the words that follow the choice ('hwut.conf' and the
-#  head above: '%{call.swipl}'); by hand, its own name.
-CALL=("${@:2}"); [ ${#CALL[@]} = 0 ] && CALL=(swipl)
 #  THE PYPE IS THE FACE ON PATH in an installed hwut, and a copy written
 #  by 'hwut.support prolog' stands anywhere; in the clone, the module below.
 if command -v hwut.pype > /dev/null 2>&1; then
@@ -46,7 +43,7 @@ producer() {
     #  THE PRODUCER IS A PROLOG PROGRAM, read from this heredoc: five client
     #  threads, one lock around each line printed. 'load_files' takes the
     #  program from stdin, so no file of it stands beside the tests.
-    "${CALL[@]}" -g "load_files(producer, [stream(user_input)])" -g main -t halt <<'PL'
+    swipl -g "load_files(producer, [stream(user_input)])" -g main -t halt <<'PL'
 say(Text) :- with_mutex(say, ( format("~w~n", [Text]), flush_output )).
 pause :- random(U), S is 0.02 * U, sleep(S).
 client(N) :- pause, format(atom(Q), "request ~d", [N]), say(Q),

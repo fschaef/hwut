@@ -1,8 +1,8 @@
 -- @hwut {
 --     title:     "Demo: a terminal program's screen, as a person sees it"
---     tools:     ["dev.ghdl", "dev.sh", "dev.libvterm"]
+--     tools:     ["dev.ghdl", "dev.libvterm"]
 --     build     { framework: "make", target: "%.exe" }
---     execute:   "$( %{call.sh} ./%.exe %{choice} )"
+--     execute:   "%( dev.sh ./%.exe %{choice} )"
 --     tolerance { regions:    false
 --                 comment:    false
 --                 whitespace: false }

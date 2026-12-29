@@ -1,8 +1,8 @@
 -- @hwut {
 --     title:      "HWUCON parser: relations"
---     tools:      ["dev.ghdl", "dev.sh"]
+--     tools:      ["dev.ghdl"]
 --     build      { framework: "make", target: "%.exe" }
---     execute:    "$( %{call.sh} ./%.exe )"
+--     execute:    "%( dev.sh ./%.exe )"
 --     choices {
 --         own-keys  { requirements: ["test_writing_support.vhdl.hwucon_relations"] }
 --         derived   { requirements: ["test_writing_support.vhdl.hwucon_relations"] }

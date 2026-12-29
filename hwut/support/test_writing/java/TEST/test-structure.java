@@ -1,8 +1,8 @@
 /* @hwut {
  *     title:      "HWUCON parser: structure"
- *     tools:      ["dev.java", "dev.sh"]
+ *     tools:      ["dev.java"]
  *     build      { framework: "make", target: "%.exe" }
- *     execute:    "$( %{call.sh} ./%.exe )"
+ *     execute:    "%( dev.sh ./%.exe )"
  *     choices {
  *         comments  { requirements: ["test_writing_support.java.hwucon_structure"] }
  *         named     { requirements: ["test_writing_support.java.hwucon_structure"] }

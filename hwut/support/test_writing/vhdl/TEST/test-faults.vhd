@@ -1,8 +1,8 @@
 -- @hwut {
 --     title:      "HWUCON parser: faults"
---     tools:      ["dev.ghdl", "dev.sh"]
+--     tools:      ["dev.ghdl"]
 --     build      { framework: "make", target: "%.exe" }
---     execute:    "$( %{call.sh} ./%.exe )"
+--     execute:    "%( dev.sh ./%.exe )"
 --     choices {
 --         faults    { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
 --         fuzz      { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
