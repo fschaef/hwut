@@ -1,0 +1,62 @@
+name: the packages of a runner
+description: >
+  Installs what the cases outside the development container need on an Ubuntu
+  runner. The package files are kept in GitHub's cache.
+#  THE LIST OF PACKAGES STANDS HERE AND NOWHERE ELSE. Every runner is a new
+#  machine and installs them anew; the cache spares it the package server, which
+#  took 23 minutes instead of 40 seconds on 2026-12-29.
+#
+#  A cache that is absent, incomplete or older than the runner costs nothing but
+#  its gain: the packages then come from the server, as before.
+#
+#  A BRANCH READS ITS OWN CACHE AND THAT OF 'main', never another branch's. The
+#  one of 'main' is written by '.github/workflows/packages.yml'.
+#
+#  'restore' and 'save' are separate steps, because 'actions/cache' saves at the
+#  end of a job and only of a green one: a share with a red case kept nothing.
+runs:
+  using: composite
+  steps:
+    - id: what
+      shell: bash
+      run: |
+        LIST="zsh libvterm0 latexmk texlive-latex-base texlive-latex-recommended"
+        STEM="runner-packages-$ImageOS-$(echo "$LIST" | sha256sum | cut -c1-12)-"
+        echo "list=$LIST"               >> "$GITHUB_OUTPUT"
+        echo "stem=$STEM"               >> "$GITHUB_OUTPUT"
+        echo "key=$STEM$ImageVersion"   >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache/restore@v4
+      continue-on-error: true
+      with:
+        path: ~/runner-packages
+        key: ${{ steps.what.outputs.key }}
+        restore-keys: ${{ steps.what.outputs.stem }}
+    - id: install
+      shell: bash
+      env:
+        LIST: ${{ steps.what.outputs.list }}
+      run: |
+        DIR="$HOME/runner-packages"
+        #  'NO_SERVER': apt knows the package files alone. With its lists it
+        #  prefers the server's copy of the same version to the file at hand.
+        NO_SERVER="-o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=/dev/null"
+        if ls "$DIR"/*.deb > /dev/null 2>&1 \
+           && sudo apt-get install -y -q --no-install-recommends $NO_SERVER "$DIR"/*.deb \
+           && dpkg -s $LIST > /dev/null; then
+            echo "PACKAGES: from the cache"
+        else
+            echo "PACKAGES: from the server"
+            sudo rm -rf "$DIR"; mkdir -p "$DIR/partial"
+            sudo apt-get update -q
+            sudo apt-get install -y -q --no-install-recommends -o Dir::Cache::archives="$DIR" $LIST
+            sudo rm -rf "$DIR/partial" "$DIR/lock"
+            sudo chown -R "$(id -u):$(id -g)" "$DIR"
+        fi
+        du -sh "$DIR"
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      continue-on-error: true
+      with:
+        path: ~/runner-packages
+        key: ${{ steps.what.outputs.key }}

@@ -1,0 +1,23 @@
+name: packages
+#  WRITES THE CACHE OF THE RUNNERS' PACKAGES ON 'main', where every branch
+#  'census/**' can read it (see '.github/actions/runner-packages').
+#
+#  Twice a week, because GitHub drops a cache nobody read for seven days and
+#  renews its machines about once a week.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/actions/runner-packages/**"
+      - ".github/workflows/packages.yml"
+  schedule:
+    - cron: "17 3 * * 1,4"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/runner-packages
