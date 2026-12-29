@@ -22,6 +22,14 @@ A tool that is reached THROUGH ANOTHER -- held by a container -- is of use to
 a case only where the case calls it: in 'execute' or in the interpreter of its
 language. One that does neither, and is not built, runs here, where the tool
 is not (CALL_NOT_USED).
+
+BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7). What was built through a
+tool that holds others is started through THE SAME one, by a call that its
+author writes: '%{call.execute} ./x.exe', or any other call of that tool. hwut
+puts nothing before a command; it refuses with the line to write
+(STARTED_ELSEWHERE). The same for a handler's command that starts a file. Asked
+of a tool that holds the start word 'execute', and of no other: a container
+without one gives its author nothing to write.
 ______________________________________________________________________________
 """
 from dataclasses import dataclass, replace
@@ -33,7 +41,11 @@ from .toolbox    import (box_of, host_of, lack_tuple_of, source_list_of,
                          taken_from)
 from .wish       import LOCAL_PLATFORM
 from ..exploration.tools_conf import HERE, TOOLS_CONF_NAME, tool_db_of
-from ....auxiliary.hwucon_facade import CText
+from ....auxiliary.hwucon_facade import CText, call_line, call_text
+
+#  THE START WORD of a tool that holds others: its call starts, inside it, the
+#  program that follows (intend/85 o-1, ruled 2026-12-29).
+START_WORD = "execute"
 
 
 class E_NoPlace(Enum):
@@ -44,6 +56,7 @@ class E_NoPlace(Enum):
     NO_ONE_TOOLBOX = "no toolbox promises all its tools"
     PROVIDER_DOWN  = "the tool that holds it did not start"
     CALL_NOT_USED  = "there only through its call"
+    STARTED_ELSEWHERE = "built inside a tool, started outside of it"
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +118,8 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
             the directory's, from the sources that the cases of the directory
             use ('case_place_iterable' of CPlace), where these have them; from
             the others by the rule, else. 'silent_set' as in 'place_of'.
+            It has none, where a command of it starts outside what it was
+            built in (STARTED_ELSEWHERE).
     """
     handler = (directory_spec.handler_db or {}).get(role)
     needed  = tuple(dict.fromkeys(
@@ -124,12 +139,16 @@ def handler_place_of(decision, directory_spec, role, case_place_iterable,
                                    else len(used_list))
     found = taken_from(needed, source_list)
     reason, text = _no_place(decision, found, dict(decision.absent_tuple))
-    return CPlace(LOCAL_PLATFORM,
-                  tuple((tool, None if source is None else source.name)
-                        for tool, source in found),
-                  reason, text,
-                  _unit_tuple(found, tool_db_of(decision.root)[0], here),
-                  host=here)
+    tool_db = tool_db_of(decision.root)[0]
+    place   = CPlace(LOCAL_PLATFORM,
+                     tuple((tool, None if source is None else source.name)
+                           for tool, source in found),
+                     reason, text, _unit_tuple(found, tool_db, here),
+                     host=here)
+    if reason is not None: return place
+    reason, text = _handler_started_elsewhere(
+                       place, tool_db, getattr(directory_spec, role, None))
+    return replace(place, reason=reason, text=text)
 
 
 def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
@@ -148,8 +167,11 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
                            case_required_tuple(app_set, test, choice),
                            silent_set)
     if place.reason is not None or not place.source_tuple: return place
-    reason, text = _call_not_used(place, tool_db_of(decision.root)[0],
-                                  app_set, test, choice)
+    tool_db      = tool_db_of(decision.root)[0]
+    reason, text = _call_not_used(place, tool_db, app_set, test, choice)
+    if reason is None:
+        reason, text = _started_elsewhere(place, tool_db,
+                                          app_set.app_db.get(test), choice)
     return replace(place, reason=reason, text=text)
 
 
@@ -300,9 +322,11 @@ def configuration_f(place):
     """RETURN: bool, True where the CPlace 'place' has no place by a fault of
     the configuration: a tool of it that no toolbox promises at all, or tools
     that no single toolbox promises together (ruled 2026-12-26, 22:22: "a
-    tool that no one holds is a failed dependency"). Refused before anything
-    runs; nothing is attributed to a test run."""
-    return place.reason is E_NoPlace.NO_ONE_TOOLBOX \
+    tool that no one holds is a failed dependency"); or by a start outside
+    what built it (intend/85). Refused before anything runs; nothing is
+    attributed to a test run."""
+    return place.reason in (E_NoPlace.NO_ONE_TOOLBOX,
+                            E_NoPlace.STARTED_ELSEWHERE) \
            or (place.reason is E_NoPlace.NOT_PROMISED and place.nobody_f)
 
 
@@ -344,6 +368,90 @@ def _call_not_used(place, tool_db, app_set, test, choice):
                 "'%s' is here only through its call => write '%%{call.%s}' "
                 "for '%s'" % (tool, tool, held.call.raw.split()[-1]))
     return None, None
+
+
+def _started_elsewhere(place, tool_db, app, choice):
+    """
+    RETURN: (E_NoPlace, str), STARTED_ELSEWHERE where the case 'choice' of
+                              'app' is built through a tool that holds others
+                              and has the start word, and its start names no
+                              call of that tool; the text says both and the
+                              line to write;
+            (None, None), else -- also for the application of choices, which
+                              is built and not started.
+    """
+    parameters = None if app is None else app.choice_db.get(choice)
+    build      = getattr(parameters, "build", None)
+    if build is None or build.framework is None: return None, None
+    framework  = build.framework.raw
+    holder     = dict(place.source_tuple).get(framework)
+    if not _start_word_f(tool_db, holder) \
+       or parameters.execute is not None \
+          and _entered_f(parameters.execute, holder, tool_db): return None, None
+    bare = _bare_start_of(parameters, choice)
+    return (E_NoPlace.STARTED_ELSEWHERE,
+            "is built inside '%s' (through '%%{call.%s}') and started on the "
+            "host ('%s') => write %s'execute: \"%s\"'"
+            % (holder, framework, bare,
+               "" if START_WORD in dict(place.source_tuple)
+               else "'tools: [ \"%s\" ]' and " % START_WORD,
+               _start_line(bare)))
+
+
+def _bare_start_of(parameters, choice):
+    """RETURN: str, the command line that starts a built case as its
+    parameters state it: its 'execute'; else what the build makes, and the
+    choice, where the runner is not told it over stdin."""
+    if parameters.execute is not None: return parameters.execute.raw
+    target = "%" if parameters.build.target is None \
+             else parameters.build.target.raw
+    return "./%s%s" % (target, "" if choice is None or parameters.interactive
+                                  else " %{choice}")
+
+
+def _handler_started_elsewhere(place, tool_db, command):
+    """
+    RETURN: (E_NoPlace, str), STARTED_ELSEWHERE where a call of the handler
+                              'command' (tuple of '$( )', None: none) starts a
+                              file -- its first word is a path from the
+                              directory -- and a tool
+                              of 'place' is one of a holder that has the start
+                              word; the text says the line to write;
+            (None, None), else. That the file is one the holder built, hwut
+                              cannot see: a path is what it goes by.
+    """
+    holder = next((source for _, source in place.source_tuple
+                   if _start_word_f(tool_db, source)), None)
+    if holder is None: return None, None
+    for call in (command,) if isinstance(command, str) else command or ():
+        line = call_line(call)
+        if line is None: continue
+        program = line.split()[0]
+        if "/" not in program or program.startswith("/"): continue
+        return (E_NoPlace.STARTED_ELSEWHERE,
+                "'%s' starts on the host, and the handler's tools are those "
+                "of '%s' => write '%s'" % (line, holder, _start_line(line)))
+    return None, None
+
+
+def _start_word_f(tool_db, name):
+    """RETURN: bool, True where the tool 'name' of 'tool_db' holds the start
+    word, with a call."""
+    held = tool_db[name].held(START_WORD) if name in tool_db else None
+    return held is not None and held.call is not None
+
+
+def _start_line(line):
+    """RETURN: str, the call that starts 'line' inside the holder, as a
+    configuration writes it."""
+    return call_text("%%{call.%s} %s" % (START_WORD, line))
+
+
+def _entered_f(text, holder, tool_db):
+    """RETURN: bool, True where the CText 'text' names the call of a tool that
+    'holder' holds: it goes into the holder."""
+    return any(tool_db[holder].held(name.partition(".")[2]) is not None
+               for name, _ in text.name_tuple() if name.startswith("call."))
 
 
 def _built_f(app):

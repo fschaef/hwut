@@ -9,6 +9,8 @@
 #         handler { requirements: ["engine.orchestrator.plan.one_cast"] }
 #         after   { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
 #         one     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
+#         started { requirements: ["engine.orchestrator.plan.call_not_used"] }
+#         started-handler { requirements: ["engine.orchestrator.plan.call_not_used"] }
 #         here    { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
 #     }
 # }
@@ -57,6 +59,19 @@ one        ONE TOOLBOX SERVES A CASE (intend/80 F-3; ruled 2026-12-26: "a
            which of these is a fault of the configuration, refused before
            anything runs. MEASURED before: "gcc, de10" took gcc from 'local'
            and de10 from 'lab'; "vvp, ghdl" ran with tools of two toolboxes.
+started    BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7): the rig holds
+           the start word 'execute'. A case that is built in it and started
+           bare: without an 'execute', with choices, with choices told over
+           stdin, with an 'execute' of its own, by a program of the host; one
+           that states the start word already and one that does not; the same
+           started through the rig: by the start word, by another call of it,
+           by a word that hands the call on. What is not asked: the
+           application of choices, a build with a tool of this host, a holder
+           without the start word. MEASURED before (main 1061a727): each ran,
+           the program on the host; 91 of GitHub's 97 reds were such cases.
+started-handler  the same for a handler: a file started bare; the second call
+           of a chain; through the start word; a program of the host, by name
+           and by its whole path; a handler whose tools are this host's.
 here       THE HOST THAT DECIDES IS SAID BY WHO ASKS (spec/63 D-74; intend/82
            H-2): a hosts file puts the toolbox 'lab' on the host r1. One
            case, placed as 'local' decides it and as r1 does, side by side in
@@ -113,6 +128,18 @@ _SETUP_AFTER = """hwut {
     toolboxes { local: ["gcc"], linux: ["rig", "vvp"], lab: ["gcc", "de10"] }
 }
 """
+#  THE RIG WITH THE START WORD; 'old', a holder without it.
+_SETUP_STARTED = """hwut {
+    toolboxes { local: ["gcc"], linux: ["rig"], past: ["old"] }
+}
+"""
+_TOOLS_STARTED = _TOOLS.replace("tools { gcc", """tools {
+               execute { probe: "$( in rig true )", call: "in rig" }
+               gcc""") + """
+old  { probe: "podman", doc: "d"
+       tools { fpc  { probe: "$( in old which fpc )",  call: "in old fpc" }
+               make { probe: "$( in old which make )", call: "in old make" } } }
+"""
 _ALL_TUPLE = ("local", "linux", "lab")
 
 
@@ -151,7 +178,7 @@ def _print(title, place):
     print("    %s" % place.text)
 
 
-BUILD = SimpleNamespace(framework="make")
+BUILD = SimpleNamespace(framework=CText("make"), target=CText("%.exe"))
 
 
 def before(root):
@@ -242,6 +269,68 @@ def handler(root):
         _print(title, handler_place_of(decision, spec, role, place_list))
 
 
+def _started_app_set(own, execute, choice_tuple=(), interactive=False):
+    """RETURN: an app set of the one application 'test-a.x', built by make, its
+    header needing 'own', with the choices 'choice_tuple'."""
+    app_set    = _app_set(own, execute=execute, build=BUILD)
+    parameters = app_set.app_db["test-a.x"].root
+    parameters.interactive = interactive
+    app_set.app_db["test-a.x"].choice_db = {
+        choice: parameters for choice in choice_tuple or (None,)}
+    return app_set
+
+
+def started(root):
+    """RETURN: None. See the head of this file."""
+    decision = _decision(root, (), ("local", "linux", "past"))
+    rig      = ["ghdl", "make"]
+    for title, own, execute, choice, interactive in (
+        ("bare, no 'execute'",             rig, None, None, False),
+        ("bare, a choice",                 rig, None, "one", False),
+        ("bare, a choice told over stdin", rig, None, "one", True),
+        ("bare, an 'execute' of its own",  rig, "./b.exe deliver", None, False),
+        ("a program of the host",          rig, "bash ./a.sh", None, False),
+        ("bare, the start word stated",    rig + ["execute"], "./%.exe", None,
+         False),
+        ("through the start word",         rig + ["execute"],
+         "%{call.execute} ./%.exe", None, False),
+        ("through another call of the rig", rig, "%{call.ghdl} -r x", None,
+         False),
+        ("the start word handed on",       rig + ["execute"],
+         "bash ./a.sh %{call.execute}", None, False),
+        ("built with this host's tools",   ["gcc"], None, None, False),
+        ("a holder without the start word", ["fpc", "make"], None, None,
+         False)):
+        app_set = _started_app_set(own, execute, choice and (choice,),
+                                   interactive)
+        place   = place_of(decision, app_set, "test-a.x", choice)
+        _print(title, place)
+        if place.reason is not None:
+            print("    a fault of the configuration: %s"
+                  % ("yes" if configuration_f(place) else "no"))
+    _print("the application of choices: built, not started",
+           place_of(decision, _started_app_set(rig, None, ("one", "two")),
+                    "test-a.x"))
+
+
+def started_handler(root):
+    """RETURN: None. See the head of this file."""
+    from hwut.engine.orchestrator.exploration.fault import Position
+    decision = _decision(root, (), ("local", "linux", "past"))
+    for title, tool_tuple, command in (
+        ("a file, bare",                  ("ghdl",), ("$( ./f.exe close )",)),
+        ("the second call of a chain",    ("ghdl", "make"),
+         ("$( %{call.make} -s f.exe )", "$( ./f.exe open )")),
+        ("through the start word",        ("make", "execute"),
+         ("$( %{call.make} -s f.exe )", "$( %{call.execute} ./f.exe open )")),
+        ("a program of the host",         ("ghdl",), ("$( bash f.sh )",)),
+        ("the same, by its whole path",   ("ghdl",), ("$( /bin/sh f.sh )",)),
+        ("the tools are this host's",     ("gcc",), ("$( ./f.exe close )",))):
+        spec = DirectorySpec(on_exit=command, handler_db={
+                   "on_exit": CHandler(tool_tuple, Position(1, 1))})
+        _print(title, handler_place_of(decision, spec, "on_exit", ()))
+
+
 def after(root):
     """RETURN: None. See the head of this file."""
     place = place_of(_decision(root, ["ghdl"]),
@@ -306,11 +395,15 @@ def main():
     try:
         os.makedirs(os.path.join(root, "HWUT_ROOT"))
         fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"),
-                           _SETUP_AFTER if sys.argv[1] == "after" else _SETUP)
+                           _SETUP_AFTER if sys.argv[1] == "after" else
+                           _SETUP_STARTED if sys.argv[1].startswith("started")
+                           else _SETUP)
         with open(os.path.join(root, "HWUT_ROOT", "tools.conf"), "w") as fh:
-            fh.write(_TOOLS)
+            fh.write(_TOOLS_STARTED if sys.argv[1].startswith("started")
+                     else _TOOLS)
         {"before": before, "cast": cast, "call": call, "handler": handler,
-         "after": after, "one": one, "here": here}[sys.argv[1]](root)
+         "after": after, "one": one, "started": started,
+         "started-handler": started_handler, "here": here}[sys.argv[1]](root)
     finally:
         remove_tree(root, ignore_errors=True)
 

@@ -12,6 +12,7 @@
 #         way       { requirements: ["services.platform.words_taken"] }
 #         apart     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         ways      { requirements: ["engine.orchestrator.plan.one_way_to_a_tool"] }
+#         started   { requirements: ["engine.orchestrator.plan.call_not_used"] }
 #     }
 # }
 #
@@ -66,6 +67,15 @@
 #            case got the 'saw' of whichever stood first. One holder in
 #            'box', the other in 'bay': no fault -- one toolbox serves a
 #            case, and that is the first that promises its tools.
+# started    BUILT THERE, STARTED THERE (intend/85 laws 1, 2, 7). 'cage' stands
+#            for a container: it holds 'make' and the start word 'execute',
+#            and says when it is entered. 'test-x.sh' has two choices, is
+#            built in it and started bare: REFUSED by 'hwut.run', 'hwut.plan'
+#            and 'hwut.play', nothing built, the line to write named; with
+#            that line it runs, its start inside. Then a handler that starts a
+#            file bare: the handler does not run and says the line to write;
+#            the tests run. Then with that line. MEASURED before (main
+#            1061a727): no face said a word, and both started on the host.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 export PYTHONPATH=$(cd "$HERE/../../.." && pwd)
@@ -201,6 +211,40 @@ case "$1" in
         root 'box: [ "cage" ], bay: [ "crate" ]'; tools "$cage" "$crate"
         face run --plain --deterministic --jobs=1
         python3 -m hwut.services.plan | grep "test-x.sh" | sed 's/^ */    /'
+        ;;
+    started)
+        root 'box: [ "cage" ]'
+        cat > HWUT_ROOT/tools.conf <<-'END'
+	cage { doc: "holds", probe: "sh"
+	       tools { make    { probe: "$( true )", call: "sh %{root}/in.sh make" }
+	               execute { probe: "$( true )", call: "sh %{root}/in.sh" } } }
+	END
+        echo 'echo "$*" >> "$(dirname "$0")/entered.txt"; exec "$@"' > in.sh
+        entered() { echo "entered for:"; sort -u "$WORK/entered.txt" 2>/dev/null | sed 's/^/    /'; rm -f "$WORK/entered.txt"; }
+        head='title: "X", tools: ["make", "execute"], build { framework: "make", target: "%.exe" }, choices { one { }, two { } }'
+        app a/TEST/test-x.sh "$head" one two
+        printf '%%.exe: %%.sh\n\tcp $< $@; chmod +x $@\n' > a/TEST/Makefile
+        echo 'hwut { ignore: ["Makefile", "*.exe", "f.sh"] }' > a/TEST/hwut.conf
+        echo "--- started bare"
+        face run --plain --deterministic --jobs=1
+        face plan
+        (cd a/TEST; face lib.run.play test-x.sh one)
+        entered
+        echo "--- with the line that the refusal says"
+        app a/TEST/test-x.sh "$head"', execute: "$( %{call.execute} ./%.exe %{choice} )"' one two
+        face run --plain --deterministic --jobs=1
+        entered
+        echo "--- a handler starts a file bare"
+        printf '#! /bin/sh\necho "f $*" >> ../../entered.txt\n' > a/TEST/f.sh; chmod +x a/TEST/f.sh
+        echo 'hwut { ignore: ["Makefile", "*.exe", "f.sh"], on_exit { tools: ["execute"], execute: "$( ./f.sh close )" } }' > a/TEST/hwut.conf
+        face run --plain --deterministic --jobs=1
+        grep -h "on_exit" "$WORK/out.txt" | sed 's/^ */    /' | sort -u
+        entered
+        echo "--- with the line that the refusal says"
+        sed -i 's#( ./f.sh#( %{call.execute} ./f.sh#' a/TEST/hwut.conf
+        face run --plain --deterministic --jobs=1
+        grep -h "on_exit" "$WORK/out.txt" | sed 's/^ */    /' | sort -u
+        entered
         ;;
     way)
         root 'local: [ "shell", "absent" ]'

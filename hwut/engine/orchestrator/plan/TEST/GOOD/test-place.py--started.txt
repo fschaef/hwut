@@ -1,0 +1,65 @@
+## bare, no 'execute'
+    runs:    nowhere
+    tools:   ghdl from rig, make from rig
+    launch:  rig
+    reason:  STARTED_ELSEWHERE
+    is built inside 'rig' (through '%{call.make}') and started on the host ('./%.exe') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./%.exe )"'
+    a fault of the configuration: yes
+## bare, a choice
+    runs:    nowhere
+    tools:   ghdl from rig, make from rig
+    launch:  rig
+    reason:  STARTED_ELSEWHERE
+    is built inside 'rig' (through '%{call.make}') and started on the host ('./%.exe %{choice}') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./%.exe %{choice} )"'
+    a fault of the configuration: yes
+## bare, a choice told over stdin
+    runs:    nowhere
+    tools:   ghdl from rig, make from rig
+    launch:  rig
+    reason:  STARTED_ELSEWHERE
+    is built inside 'rig' (through '%{call.make}') and started on the host ('./%.exe') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./%.exe )"'
+    a fault of the configuration: yes
+## bare, an 'execute' of its own
+    runs:    nowhere
+    tools:   ghdl from rig, make from rig
+    launch:  rig
+    reason:  STARTED_ELSEWHERE
+    is built inside 'rig' (through '%{call.make}') and started on the host ('./b.exe deliver') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} ./b.exe deliver )"'
+    a fault of the configuration: yes
+## a program of the host
+    runs:    nowhere
+    tools:   ghdl from rig, make from rig
+    launch:  rig
+    reason:  STARTED_ELSEWHERE
+    is built inside 'rig' (through '%{call.make}') and started on the host ('bash ./a.sh') => write 'tools: [ "execute" ]' and 'execute: "$( %{call.execute} bash ./a.sh )"'
+    a fault of the configuration: yes
+## bare, the start word stated
+    runs:    nowhere
+    tools:   ghdl from rig, make from rig, execute from rig
+    launch:  rig
+    reason:  STARTED_ELSEWHERE
+    is built inside 'rig' (through '%{call.make}') and started on the host ('./%.exe') => write 'execute: "$( %{call.execute} ./%.exe )"'
+    a fault of the configuration: yes
+## through the start word
+    runs:    toolbox linux
+    tools:   ghdl from rig, make from rig, execute from rig
+    launch:  rig
+## through another call of the rig
+    runs:    toolbox linux
+    tools:   ghdl from rig, make from rig
+    launch:  rig
+## the start word handed on
+    runs:    toolbox linux
+    tools:   ghdl from rig, make from rig, execute from rig
+    launch:  rig
+## built with this host's tools
+    runs:    toolbox local
+    tools:   gcc from local
+## a holder without the start word
+    runs:    toolbox past
+    tools:   fpc from old, make from old
+## the application of choices: built, not started
+    runs:    toolbox linux
+    tools:   ghdl from rig, make from rig
+    launch:  rig
+<hwut-end>

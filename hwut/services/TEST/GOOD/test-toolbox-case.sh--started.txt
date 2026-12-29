@@ -1,0 +1,54 @@
+--- started bare
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 2
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe %{choice}') => write 'execute: "$( %{call.execute} ./%.exe %{choice} )"'
+$ hwut.plan 
+    EXIT: 2
+    REFUSED: CONFIGURATION: a/TEST/test-x.sh is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe %{choice}') => write 'execute: "$( %{call.execute} ./%.exe %{choice} )"'
+$ hwut.play test-x.sh one
+    EXIT: 2
+    REFUSED: test-x.sh one -- is built inside 'cage' (through '%{call.make}') and started on the host ('./%.exe %{choice}')
+           => write 'execute: "$( %{call.execute} ./%.exe %{choice} )"'
+entered for:
+--- with the line that the refusal says
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    BUILT build[make test-x.sh] ........................................ [OK]
+    END   :          one ............................................... [OK]
+    END   :          two ............................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
+    RESULTS: 2 ok, 0 fail
+entered for:
+    ./test-x.exe one
+    ./test-x.exe two
+    make test-x.exe
+--- a handler starts a file bare
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    BUILT build[make test-x.sh] ........................................ [OK]
+    END   :          one ............................................... [OK]
+    END   :          two ............................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
+    NOTE  frame scripts that did not end well (helpers, no verdict):
+    RESULTS: 2 ok, 0 fail
+    FRAME a/TEST:on_exit . refused: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '$( %{call.execute} ./f.sh close )'
+    on_exit  refused: './f.sh close' starts on the host, and the handler's tools are those of 'cage' => write '$( %{call.execute} ./f.sh close )'  $ $( ./f.sh close )
+entered for:
+    ./test-x.exe one
+    ./test-x.exe two
+    make test-x.exe
+--- with the line that the refusal says
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 0
+    BUILT build[make test-x.sh] ........................................ [OK]
+    END   :          one ............................................... [OK]
+    END   :          two ............................................... [OK]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
+    RESULTS: 2 ok, 0 fail
+entered for:
+    ./f.sh close
+    ./test-x.exe one
+    ./test-x.exe two
+    f close
+    make test-x.exe
+<hwut-end>
