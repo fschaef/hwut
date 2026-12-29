@@ -1458,3 +1458,35 @@ LEARNT    I SAID TWICE WHAT A LOCK DOES BEFORE I READ HOW IT ASKS. "Is the
           holder alive" is asked of this machine's process table; that one
           line decides which arrangements the mutex can see at all. Read
           the mechanism, then say what it guards.
+
+==============================================================================
+D-86 (H-4c)  THE FOLD OF THE REPORTS IS BOOKED IN THE SAME PLACE
+      (2026-12-28; spec/63 D-86, E-170 to E-173)
+==============================================================================
+on main c17d7476 (0c6bb8b7 with D-80 to D-83), on D-84 and D-85. No new
+requirement. H-4 is built whole.
+moved     'engine/orchestrator/run/run_book.py': 'CRunBook' holds the fold
+            of the run's reports; '_folded_f', '_fold_booked', 'closed',
+            'red_n'. A case that a report speaks of is booked when the one
+            that the stream shows has spoken; what is owed, at 'closed'.
+          'engine/orchestrator/run/report_fold.py': 'case_tuple',
+            'folded_of', 'again_of', 'reported_f' -- per case;
+            'again_tuple', 'folded_tuple', '_event_db' gone.
+          'engine/orchestrator/run/orchestrate.py': '_reports_booked',
+            'surprise_n', 'CDirectoryWork.fold' and '_folded_f' gone;
+            'CTreeRun.run' calls 'book.closed()' before the run's end.
+          'engine/orchestrator/run/host_part.py': '_kept' hands on, no more.
+          'engine/orchestrator/run/dispatcher.py': 'verdict_named' -- the
+            verdict word by its name, out of 'CDirectoryWork._ended_said'.
+README    'engine/orchestrator/run/README.txt', "WHAT SEVERAL HOSTS SAY OF
+          ONE CASE": rewritten in place (when a case is booked; who says it
+          again).
+LEARNT    "THE LAST SPEAKER" WAS KNOWN BEFORE THE RUN BEGAN. The reports are
+          read first; only the run's own word can still be missing. That
+          made the rule one line -- and showed that the FIRST record of a
+          case only reports speak of is the wrong trigger: its events may
+          be the hidden ones.
+LEARNT    A REPLAY NEEDS WHAT IT REPLAYS. The events of a report arrive in
+          the report's own order, not the run's; booking "as it comes" and
+          replaying "what the report said" cannot both be had without a
+          buffer. The record that is booked says enough to show the case.

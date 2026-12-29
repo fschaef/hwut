@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 52  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
+VERSION: 53  (2026-12-28; read against c17d7476). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,9 +10,13 @@ VERSION: 52  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 53: H-4c as it is built ([D-86]): the fold of the
+         reports is booked by the bookkeeper's side of the run, case by
+         case, when the one that the stream shows has spoken. E-170 to
+         E-173. H-4 IS BUILT WHOLE.
          Version 52: H-4b2 as it is built ([D-85]): a wire's record booked
          as it is heard. NO SECOND LOCK (E-168): what [D-82] says of the
-         lock is corrected there. E-168, E-169. H-4c IS NOT BUILT.
+         lock is corrected there. E-168, E-169.
          Version 51: E-153 STRUCK (Frank-Rene, 19:26); a file that does not
          read and that the book does not hold is one test run without a
          choice ([D-84]). E-165 to E-167.
@@ -3389,7 +3393,7 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
             booked', 'surprise_n' and the second saying at the run's end
             go.
             Outside: VISIBLE, the pages of '--reports'.
-            Mergeable: yes.  Needs: H-4b.  NOT BUILT.
+            Mergeable: yes.  Needs: H-4b.  BUILT ([D-86]).
 
     DECIDED, EACH READ OUT OF A RULING THAT STANDS -- TO STRIKE:
     E-157 THE RECORD DOES NOT RIDE THE QUEUE. It is handed to the
@@ -3573,6 +3577,84 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
       "every such NOTE right after the 'run-ended' of its case: True".
     REACHES: 'engine/orchestrator/run', 'services' (one page).
     ID    none new: HWUT-2521's statement holds it.
+
+  [D-86] H-4c: THE FOLD OF THE REPORTS IS BOOKED IN THE SAME PLACE: BUILT
+    2026-12-28. On main c17d7476 -- that is 0c6bb8b7 with [D-80] to [D-83]
+    --, on [D-84] and [D-85]. With it H-4 is built whole: ONE place books -- 'run_book.CRunBook' -- and it says its own
+    lines into the stream as they come.
+
+    WHERE THE RUN READS REPORTS ('--reports'), a case that a report speaks
+    of is booked ONCE, as the fold of all that was said of it (R-3), by the
+    bookkeeper's side of the run:
+      a case that this run runs itself,   when the run's OWN record of it
+      here or over a wire                 is heard -- behind its 'run-ended'
+      a case that only reports speak of   when the record of the report
+                                          THAT IS BOOKED is heard -- the one
+                                          whose events the stream shows
+      what is still owed (a case that     when the run closes, before
+      this run was to run and did not)    'tree-done' ('CRunBook.closed')
+    WHERE THE BOOK THEN SAYS WHAT THE STREAM DID NOT SHOW (E-58: red where
+    the run saw green, or anything where the run has no record of its own),
+    the bookkeeper's side says the case again RIGHT THERE: 'run-begun',
+    'run-ended' as it is booked, and -- red against the run's green -- the
+    NOTE "'<case>' in '<dir>' was ok as this run ran it and failed on host
+    '<host>': booked as failed, and shown again as that host has it."
+
+    GONE: 'CTreeRun._reports_booked' (the second place that booked),
+    'CTreeRun.surprise_n' (the count is the bookkeeper's, 'CRunBook.red_n',
+    E-161), the fold's branch in 'CDirectoryWork._handed' and in
+    'CHostPart._kept', 'CReportFold.again_tuple', 'folded_tuple',
+    '_event_db', 'CAgain.event_tuple'.
+
+    WHAT A READER SEES ('hwut.run ci.conf --reports=reports', a case of this
+    host that host r1 reports red):
+        before                              now
+        DIR  four/TEST                      DIR  four/TEST
+        END   test-g.sh ........ [OK]       END   test-g.sh ........ [OK]
+        DIR  one/TEST ...                   START test-g.sh
+        ... (every other directory)         END   test-g.sh ...... [FAIL]
+        DIR  four/TEST                      DIR  one/TEST ...
+        START test-g.sh
+        END   test-g.sh ...... [FAIL]
+    The count line, the directories' table, the exit code and the NOTE's
+    words are as before; the NOTE "REGISTERED ..." of such a case stands
+    behind its case, not at the end of the run.
+
+    DECIDED, EACH READ OUT OF A RULING THAT STANDS -- TO STRIKE:
+    E-170 "WHEN THE LAST OF THEM HAS SPOKEN" IS: WHEN THE ONE THAT THE
+          STREAM SHOWS HAS SPOKEN. The reports are read before the run
+          begins ('report_fold_of'), so what a report says of a case is in
+          hand from the start; the word that is waited for is the run's
+          own. Of a case that only reports speak of, the record that
+          triggers the booking is the one of the report whose events are
+          shown -- with the FIRST record heard, the NOTE of the register
+          could stand before its case ("said, then booked", [D-83]).
+    E-171 THE CASE IS SAID AGAIN FROM THE RECORD THAT IS BOOKED, not by the
+          events out of the report. When the case is booked, that report's
+          events may not have been read yet; holding the booking until
+          they are is the second buffer the ruling forbids. Lost by it: the
+          'detail' and the 'file-ended' lines that the far host said of the
+          case are not said again. The verdict word by its name
+          ('launch-failed', 'unaccepted') comes from ONE function now, for
+          the run's own events and for these ('dispatcher.verdict_named').
+    E-172 THE NOTE KEEPS ITS WORDS and moves into the flow, behind the case
+          it is about. Its text is still true: the case is shown again, as
+          that host has it.
+    E-173 WHAT IS OWED IS BOOKED BEFORE 'tree-done', NOT AT IT: 'tree-done'
+          carries 'fail_n', and that counts what the bookkeeper booked red
+          against the stream. The order of the run's end is: every part
+          has ended, 'closed', then the run's closing events.
+    MOVED: 'engine/orchestrator/run/TEST/test-report_fold.py shown' -- three
+      lines lose ", 1 event(s)": the fold keeps no events of a report.
+    NEW:   'engine/orchestrator/run/TEST/test-run-book-fold.py' reports,
+      own, owed: the object alone -- when a case is booked, as what, and
+      what the stream is told then.
+    NOT MOVED: 'services/TEST/test-reports.py' (nine choices): the page
+      prints the count line, the NOTEs sorted and the verdicts per case in
+      their order; none of these moved.
+    REACHES: 'engine/orchestrator/run'.
+    ID    none new: HWUT-2503 holds the fold; the statement of HWUT-2521
+          says now when a case of the fold is booked and who says it again.
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

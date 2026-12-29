@@ -1,4 +1,4 @@
-# vut-register 5 generation:192 apps:22 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=11,9=17,11=6,13=12,14=8,15=3,16=1,17=13,18=5,19=2,20=4,21=4
+# vut-register 5 generation:196 apps:23 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=11,9=17,11=6,13=12,14=8,15=3,16=1,17=13,18=5,19=2,20=4,21=4,22=3
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -98,6 +98,9 @@ test-report_fold.py;files;;20;2
 ;loudest;;20;1
 ;shown;;20;3
 ;verdict;;20;0
+test-run-book-fold.py;owed;;22;2
+;own;;22;1
+;reports;;22;0
 test-run-book.py;elsewhere;;21;3
 ;no-record;;21;2
 ;raised;;21;1

@@ -566,6 +566,17 @@ class TestRunDispatcher(CDoorDispatcher):
         return bool(outcome.verdict)
 
 
+def verdict_named(verdict, good_f, report):
+    """RETURN: str, the verdict word of a case as 'run-ended' says it:
+    'verdict', or -- a red case whose report says so -- the word that names
+    BY ITS NAME why it is red (C-9, O-25): 'launch-failed' where its
+    application did not launch, 'unaccepted' where its nominal carries
+    lines nobody decided."""
+    if good_f: return verdict
+    return {"test-app-launch-failed": "launch-failed",
+            "unaccepted":             "unaccepted"}.get(report, verdict)
+
+
 def _booking(bookkeeper, outcome, test, choice):
     """
     RETURN: str,  the NOTE where the register had no entry for the case

@@ -1,0 +1,18 @@
+--- red at r1: the record of r1 is heard
+    nothing
+--- red at r1: this run's own record is heard, green
+    BOOKED: case=test-a.sh, env=lab,r1+lab,local, verdict=False
+    run-begun: directory=one/TEST, task=test-a.sh, task_kind=TEST
+    run-ended: directory=one/TEST, good=False, report=not-equivalent-with-nominal, task=test-a.sh, task_kind=TEST, verdict=test-failed
+    warning: text=NOTE: 'test-a.sh' in 'one/TEST' was ok as this run ran it and failed on host 'r1': booked as failed, and shown again as that host has it.
+--- red at r1: the run closes
+    nothing
+    red, as booked and not shown before: 1
+--- green at r1: the record of r1 is heard
+    nothing
+--- green at r1: this run's own record is heard, green
+    BOOKED: case=test-a.sh, env=lab,local+lab,r1, verdict=True
+--- green at r1: the run closes
+    nothing
+    red, as booked and not shown before: 0
+<hwut-end>

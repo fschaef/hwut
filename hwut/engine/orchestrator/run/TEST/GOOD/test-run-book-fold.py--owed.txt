@@ -1,0 +1,10 @@
+--- the record of r1 is heard; this run never runs the case
+    nothing
+--- the run closes
+    BOOKED: case=test-a.sh, env=lab,r1, verdict=False
+    run-begun: directory=one/TEST, task=test-a.sh, task_kind=TEST
+    run-ended: directory=one/TEST, good=False, report=not-equivalent-with-nominal, task=test-a.sh, task_kind=TEST, verdict=test-failed
+--- the run closes again
+    nothing
+red, as booked and not shown before: 1
+<hwut-end>

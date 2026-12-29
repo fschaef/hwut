@@ -270,16 +270,19 @@ the cases, as before.
 
 WHAT SEVERAL HOSTS SAY OF ONE CASE -- 'report_fold.py' (R-3, D-57, D-60).
 The reports are read before the run starts ('report_fold_of'), so that the
-fold is in hand for whoever books. A case that a report speaks of is booked
-ONCE, when the run has ended ('CTreeRun._reports_booked'): false beats true,
-the booked record is the loudest reason, 'env' names every pair
-'<toolbox>,<host>' joined by '+'. A record of this host or of a wire for
-such a case is not booked alone: it goes into the fold. The run shows one
-host's events of a case. WHAT IS BOOKED IS SHOWN: where the run ran a case
-green itself and a report has it red, the book says red, and the run shows
-the case again at its end, as that report has it, and says so; RESULTS
-counts the last word on a case (TEST: 'test-report_fold.py',
-'services/TEST/test-reports.py').
+fold is in hand for the one that books: the bookkeeper's side of the run
+('run_book.CRunBook', intend/82 H-4). A case that a report speaks of is
+booked ONCE: false beats true, the booked record is the loudest reason,
+'env' names every pair '<toolbox>,<host>' joined by '+'. It is booked WHEN
+THE ONE WHOSE EVENTS THE STREAM SHOWS HAS SPOKEN -- this run's own record of
+a case that it runs itself, here or over a wire; of a case that only reports
+speak of, the record of the report that is booked --, and what is still
+owed when the run closes, then ('closed'). The run shows one host's events
+of a case. WHAT IS BOOKED IS SHOWN: where the run ran a case green itself
+and a report has it red, the book says red, and the bookkeeper's side says
+the case again right there, as it is booked, with a NOTE; RESULTS counts
+the last word on a case (TEST: 'test-report_fold.py',
+'test-run-book-fold.py', 'services/TEST/test-reports.py').
 
 A RECORD IS DATA -- 'host_record.py'. A host says of a case what the book is
 owed, key by key ('record_of'): the two reports, the subjects, the findings

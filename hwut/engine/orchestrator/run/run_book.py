@@ -28,8 +28,10 @@ ______________________________________________________________________________
 """
 import os
 
-from .dispatcher  import _booking, bookkeeper_of
-from .host_record import outcome_of
+from ...platforms.report import task_of
+from .dispatcher         import _booking, bookkeeper_of, verdict_named
+from .host_record        import outcome_of, record_of
+from .report_fold        import case_key
 
 
 class CRunBook:
@@ -39,6 +41,12 @@ class CRunBook:
     def __init__(self, tree_plan, emit):
         self._tree_plan = tree_plan
         self._emit      = emit
+        #  WHERE THE RUN READS THE REPORTS OF ITS HOSTS: what every host
+        #  said, by case (a CReportFold); the cases of it that are booked;
+        #  and those booked red that the stream had not shown red.
+        self._fold       = getattr(tree_plan, "report_fold", None)
+        self._booked_set = set()
+        self.red_n       = 0
 
     def heard(self, host, directory, record, bookkeeper=None):
         """
@@ -50,7 +58,20 @@ class CRunBook:
 
         What is no record, or of no directory of this run, is the host's
         failure: said, not booked.
+
+        A CASE THAT A REPORT SPEAKS OF TOO is booked ONCE, as the fold of
+        all that was said of it ('report_fold.py'; spec/63 R-3), WHEN THE
+        ONE WHOSE EVENTS THE STREAM SHOWS HAS SPOKEN: this run's own record
+        of a case that it runs itself; of a case that only reports speak
+        of, the record of the report that is booked. What is still owed
+        when the run ends, then ('closed').
         """
+        if self._folded_f(host, directory, record): return
+        self._booked_as_is(host, directory, record, bookkeeper)
+
+    def _booked_as_is(self, host, directory, record, bookkeeper=None):
+        """RETURN: None. As 'heard', for a record that is booked as it is:
+        no report speaks of its case, or it is the fold of its case."""
         if isinstance(record, dict):
             booking = self._booking_of(host, record)
             name    = _case_said(record.get("test"), record.get("choice"))
@@ -68,6 +89,60 @@ class CRunBook:
             return
         if notice is not None:
             self._emit("report", directory=directory, text=notice)
+
+    def _folded_f(self, host, directory, record):
+        """RETURN: bool, True where the record 'record' of the host 'host' is
+        one of a case that a report speaks of too: it is with the others
+        now, and the case is booked as their fold where this is the word
+        of the one whose events the stream shows."""
+        fold = self._fold
+        if fold is None: return False
+        message = record if isinstance(record, dict) \
+                  else record_of(directory, record)
+        if not (fold.held_f(message) and fold.heard(host, message)):
+            return False
+        key = case_key(message)
+        if (key[0], task_of(key[1], key[2])) in fold.own_set:
+            due_f = not fold.reported_f(host)
+        else:
+            due_f = fold.folded_of(key)[1][0] == host
+        if due_f: self._fold_booked(key)
+        return True
+
+    def closed(self):
+        """RETURN: None. The run has ended: every case of the fold that is
+        not booked yet -- one that this run was to run and did not -- is
+        booked, as the reports have it."""
+        if self._fold is None: return
+        for key in self._fold.case_tuple(): self._fold_booked(key)
+
+    def _fold_booked(self, key):
+        """RETURN: None. The case 'key' of the fold is in the book, once;
+        where the book then says what the stream did not show, it is said
+        again as it is booked (spec/63 E-58)."""
+        if key in self._booked_set: return
+        self._booked_set.add(key)
+        booked, host_tuple = self._fold.folded_of(key)
+        self._booked_as_is(host_tuple[0], key[0], booked)
+        again = self._fold.again_of(key)
+        if again is None: return
+        report = outcome_of(booked).result.report.value
+        extra  = {} if again.good_f else {"report": report}
+        self._emit("run-begun", directory=again.directory, task=again.task,
+                   task_kind="TEST")
+        self._emit("run-ended", directory=again.directory, task=again.task,
+                   task_kind="TEST", good=again.good_f,
+                   verdict=verdict_named("ok" if again.good_f
+                                         else "test-failed", again.good_f,
+                                         report), **extra)
+        if again.good_f: return
+        self.red_n += 1
+        if again.ran_f:
+            self._emit("warning",
+                       text="NOTE: '%s' in '%s' was ok as this run ran it "
+                            "and failed on host '%s': booked as failed, and "
+                            "shown again as that host has it."
+                            % (again.task, again.directory, again.host))
 
     def _booking_of(self, host, message):
         """RETURN: callable, that books the 'platform.record' 'message' of

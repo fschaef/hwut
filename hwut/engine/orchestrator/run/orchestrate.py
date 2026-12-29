@@ -59,13 +59,13 @@ from .case_place                   import (CCasePlaces, lacking_text,
                                            needed_db_of)
 from .host_part                    import CHostPart, host_part_tuple
 from .run_book                     import CRunBook
-from .host_record                  import record_of
 from .report_fold                  import report_fold_of
 from ..plan.share                  import share_tuple_of
 from ...platforms                  import E_PlatformStage
 from ..plan.form                   import (CTask,
                                            PLATFORM_STEP_KIND_SET)
-from .dispatcher                   import PlatformStepDispatcher
+from .dispatcher                   import (PlatformStepDispatcher,
+                                           verdict_named)
 from ..plan.wish                   import (LOCAL_PLATFORM,
                                            unrequired_platform_note_tuple)
 from ..plan.label                  import parse_expression, selects_below_f
@@ -238,9 +238,6 @@ class CDirectoryWork:
         self.configuration_tuple = ()   # tests whose header does not parse
         self.unread_tuple        = ()   # (case, token): the book's, under
                                         # a file that does not read
-        #  set by the tree scheduler: what the reports of other hosts say,
-        #  by case (a CReportFold); None: the run reads no reports
-        self.fold          = None
         #  set by the tree scheduler: the bookkeeper's side of the run (a
         #  CRunBook), to which the record of a case is handed
         self.book          = None
@@ -659,13 +656,7 @@ class CDirectoryWork:
             extra["book"]     = label[0] or ""
             extra["deviates"] = label[1]
         good_f  = state is E_TaskState.ENDED_GOOD
-        verdict = _verdict(state, node.kind)
-        if not good_f and report == "test-app-launch-failed":
-            verdict = "launch-failed"
-        #  BY ITS NAME (C-9, O-25): the nominal carries lines
-        #  nobody decided; the verdict says 'unaccepted'.
-        if not good_f and report == "unaccepted":
-            verdict = "unaccepted"
+        verdict = verdict_named(_verdict(state, node.kind), good_f, report)
         emit("run-ended", directory=directory,
              task=node.name(), task_kind=node.kind.name,
              good=good_f, verdict=verdict, **extra)
@@ -674,14 +665,6 @@ class CDirectoryWork:
             emit("file-ended", directory=directory, task=node.name(),
                  file=file, comparator=comparator, good=file_good_f)
         return not good_f or None
-
-    def _folded_f(self, record):
-        """RETURN: bool, True where the report of another host speaks of the
-        case of 'record' too: this host's record is with theirs now, and
-        is not booked alone."""
-        message = record_of(self.entry.directory, record)
-        return self.fold.held_f(message) \
-               and self.fold.heard(LOCAL_PLATFORM, message)
 
     def _handed(self, record):
         """
@@ -699,9 +682,6 @@ class CDirectoryWork:
         if self.record_sink is not None:
             self.record_sink(self.entry.directory, record)
             return
-        #  A CASE THAT A REPORT SPEAKS OF TOO is booked once, at the end of
-        #  the run, as the fold of all that was said of it (spec/63 R-3).
-        if self.fold is not None and self._folded_f(record): return
         self.book.heard(LOCAL_PLATFORM, self.entry.directory, record,
                         self.bookkeeper)
 
@@ -1263,7 +1243,6 @@ class CLocalPart:
         unit.provision_note = self.provision_note
         unit.lenient_set    = self.owner.lenient_set
         unit.abort_f        = self.abort_db["by"] is not None
-        unit.fold           = self.tree_plan.report_fold
         unit.book           = self.book
 
     def broke(self, node, error):
@@ -1322,8 +1301,6 @@ class CTreeRun:
         self.tree_plan = tree_plan
         self.queue     = queue
         self.plan      = plan        # the run plan of this host, as handed
-        #  cases that this run ran green and a report has red: booked red
-        self.surprise_n = 0
         #  THE BOOKKEEPER'S SIDE OF THE RUN: every host's records are handed
         #  to it (intend/82 H-4).
         self.book       = CRunBook(tree_plan, self.emit)
@@ -1350,7 +1327,9 @@ class CTreeRun:
         local = CLocalPart(self.owner, tree_plan, self.emit, self.book)
         done_list = [await local.run(self.plan)]
         done_list += await asyncio.gather(*host_task_list)
-        self._reports_booked()
+        #  WHAT THE BOOK IS STILL OWED: a case that only a report has, of
+        #  those that this run was to run (intend/82 H-4c).
+        self.book.closed()
         self._ended(local, done_list)
         self.queue.put_nowait(None)
 
@@ -1369,30 +1348,6 @@ class CTreeRun:
         plan = self.owner.plan_of(self.tree_plan.host_plan_of(name))
         return dict(self.owner.far_db, plan=plan_data.data_of(plan))
 
-    def _reports_booked(self):
-        """RETURN: None. Where the run reads the reports of its hosts: every
-        case that a report speaks of is in the book, ONCE, as the fold of
-        what every host said of it -- this host and a host with a wire among
-        them ('report_fold.py'; spec/63 R-3, D-57, D-60)."""
-        fold = self.tree_plan.report_fold
-        if fold is None: return
-        for record, host_tuple in fold.folded_tuple():
-            self.book.heard(host_tuple[0], record.get("directory"), record)
-        #  WHAT IS BOOKED IS SHOWN (spec/63 E-58): a case of this run whose
-        #  booked record is a report's, with a verdict that the run did not
-        #  show, is shown again as the report has it. RESULTS counts the
-        #  last word on a case, and so does the run's end.
-        for again in fold.again_tuple():
-            for said in again.event_tuple: self.queue.put_nowait(said)
-            if again.good_f: continue
-            self.surprise_n += 1
-            if not again.ran_f: continue
-            self.emit("warning",
-                      text="NOTE: '%s' in '%s' was ok as this run ran it and "
-                           "failed on host '%s': booked as failed, and shown "
-                           "again as that host has it."
-                           % (again.task, again.directory, again.host))
-
     def _ended(self, local, done_list):
         """RETURN: None. What the run says at its end: the directories that
         are gone, the NOTEs of this host's platforms, and 'tree-done' with
@@ -1403,7 +1358,7 @@ class CTreeRun:
         good_f = not tree_plan.fault_tuple and not tree_plan.gone_tuple \
                  and all(good for good, _, _ in done_list)
         fail_n = sum(fail for _, fail, _ in done_list) \
-                 + len(tree_plan.gone_tuple) + self.surprise_n
+                 + len(tree_plan.gone_tuple) + self.book.red_n
         local.notes_said()
         self.emit("tree-done", good=good_f, fail_n=fail_n,
                   **self._count_db(local, done_list))

@@ -82,7 +82,7 @@ def folded(title, *said_tuple, own=()):
         if not taken_f: print("    not taken: what '%s' said" % host)
     fold.own_set = frozenset(own)
     print("--- %s" % title)
-    for booked, host_tuple in fold.folded_tuple():
+    for booked, host_tuple in map(fold.folded_of, fold.case_tuple()):
         result = outcome_of(booked).result
         print("    %-12s %-5s %-28s env %-22s said by %s"
               % (" ".join(filter(None, (booked["test"], booked["choice"]))),
@@ -157,12 +157,12 @@ def test_shown():
         print("    the run shows the events of '%s' out of the report of: %s"
               % (test, ", ".join(host for host in ("r1", "r2", "r3")
                                  if fold.shown_f(host, event)) or "no host"))
-        for again in fold.again_tuple():
-            print("    shown again, as '%s' has it (%s; %s): %s %s, %i event(s)"
+        for again in filter(None, map(fold.again_of, fold.case_tuple())):
+            print("    shown again, as '%s' has it (%s; %s): %s %s"
                   % (again.host, "ok" if again.good_f else "failed",
                      "green as the run ran it" if again.ran_f
                      else "no record of the run's own", again.directory,
-                     again.task, len(again.event_tuple)))
+                     again.task))
 
     shown(folded("all true", ("r2", record("r2")), ("r1", record("r1"))))
     shown(folded("red at r2",

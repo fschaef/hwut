@@ -1,0 +1,10 @@
+--- the record of r1 is heard
+    nothing
+--- the record of r2 is heard: the case is booked, as the fold
+    BOOKED: case=test-a.sh, env=lab,r2+lab,r1, verdict=False
+--- the record of r1 is heard once more
+    nothing
+--- the run closes
+    nothing
+red, as booked and not shown before: 0
+<hwut-end>

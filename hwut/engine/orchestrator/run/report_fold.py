@@ -16,9 +16,9 @@ PURPOSE: WHAT SEVERAL HOSTS SAY OF ONE CASE, AND THE ONE LINE THAT IS BOOKED
         .held_f(record)            another host said something of this case
         .shown_f(host, event)      whether this host's event of a case is
                                    the one the run shows
-        .folded_tuple()            per case the one record that is booked
-        .again_tuple()             the cases of this run that are shown
-                                   again, as a report has them
+        .case_tuple()              the cases that a host said something of
+        .folded_of(case)           the one record that is booked for it
+        .again_of(case)            whether it is said again, as it is booked
 
 THE FOLD OF A CASE THAT n HOSTS REPORT:
     verdict     true where every record says true; false, else
@@ -43,9 +43,9 @@ A case that the run RUNS ITSELF, here or over a wire, is shown as it runs; a
 report's events of it are held back. WHAT IS BOOKED IS SHOWN (spec/63 E-58):
 where the record that is booked for such a case is a report's and says what
 the run did not show -- red where the run saw green, or anything where the
-run has no record of its own --, the run shows the case AGAIN at its end, by
-the events of that report ('again_tuple'). The last word shown on a case is
-the one of the book; RESULTS counts that.
+run has no record of its own --, the bookkeeper's side of the run says the
+case AGAIN, as it is booked ('again_of'; 'run_book.py'). The last word shown
+on a case is the one of the book; RESULTS counts that.
 ______________________________________________________________________________
 """
 import os
@@ -92,14 +92,12 @@ def report_fold_of(part_tuple, hosts, own_iterable=()):
 class CAgain:
     """A case that is shown again, as it is booked: 'task' in 'directory';
     'host' whose record is booked, 'good_f' its verdict; 'ran_f': the run
-    has a record of its own of the case, and that one is green;
-    'event_tuple' what the report of 'host' says of how the case went."""
+    has a record of its own of the case, and that one is green."""
     directory:   str
     task:        str
     host:        str
     good_f:      bool
     ran_f:       bool
-    event_tuple: tuple
 
 
 class CReportFold:
@@ -112,8 +110,6 @@ class CReportFold:
         self._report_db = {}           # case -> the host whose events of it
                                        # are shown, among those that report
         self._reported  = set()        # the hosts that answer by a report
-        self._event_db  = {}           # (host, directory, task) -> what its
-                                       # report says of how the case went
         self.own_set    = frozenset()  # (directory, task): what the run
                                        # runs itself, here or over a wire
 
@@ -142,7 +138,6 @@ class CReportFold:
                 itself.
         """
         directory, task = event.get("directory"), event.get("task")
-        self._event_db.setdefault((host, directory, task), []).append(event)
         if (directory, task) in self.own_set: return False
         key = next((key for key in self._db
                     if key[0] == directory
@@ -154,45 +149,51 @@ class CReportFold:
                  if said[0] in self._reported])[1][0]
         return self._report_db[key] == host
 
-    def again_tuple(self):
-        """
-        RETURN: tuple of CAgain, per case that the run ran itself -- or was
-                to run -- where the record that is booked is a report's and
-                says what the run did not show: red where the run saw green,
-                or anything where the run has no record of its own.
+    def case_tuple(self):
+        """RETURN: tuple, every case that a host said something of, in the
+        order of the cases: (directory, test, choice) each."""
+        return tuple(sorted(self._db, key=str))
 
-        WHAT IS BOOKED IS SHOWN (spec/63 E-58). The run shows of such a case
-        the events of the report, after its own: the last word on a case is
-        the one of the book, and that is what is counted.
+    def reported_f(self, host):
+        """RETURN: bool, True where the host 'host' answers by a report."""
+        return host in self._reported
+
+    def again_of(self, key):
         """
-        found = []
-        for key, said_list in sorted(self._db.items(), key=str):
-            directory, task = key[0], task_of(key[1], key[2])
-            if (directory, task) not in self.own_set: continue
-            booked, host_tuple = self._folded(said_list)
-            if host_tuple[0] not in self._reported: continue
-            ran    = [outcome_of(record).result.verdict
-                      for host, record in said_list
-                      if host not in self._reported]
-            good_f = bool(outcome_of(booked).result.verdict)
-            if ran and (not all(ran) or good_f): continue
-            found.append(CAgain(
-                directory, task, host_tuple[0], good_f, bool(ran),
-                tuple(self._event_db.get((host_tuple[0], directory, task),
-                                         ()))))
-        return tuple(found)
+        RETURN: CAgain, where the case 'key' is one that the run ran itself
+                -- or was to run -- and the record that is booked for it is
+                a report's and says what the run did not show: red where
+                the run saw green, or anything where the run has no record
+                of its own;
+                None, else.
+
+        WHAT IS BOOKED IS SHOWN (spec/63 E-58): the bookkeeper's side of the
+        run says such a case again, as it is booked ('run_book.py') -- the
+        last word on a case is the one of the book, and that is what is
+        counted.
+        """
+        directory, task = key[0], task_of(key[1], key[2])
+        if (directory, task) not in self.own_set: return None
+        said_list = self._db[key]
+        booked, host_tuple = self._folded(said_list)
+        if host_tuple[0] not in self._reported: return None
+        ran    = [outcome_of(record).result.verdict
+                  for host, record in said_list
+                  if host not in self._reported]
+        good_f = bool(outcome_of(booked).result.verdict)
+        if ran and (not all(ran) or good_f): return None
+        return CAgain(directory, task, host_tuple[0], good_f, bool(ran))
 
     def held_f(self, record):
         """RETURN: bool, True where a host said something of the case of
         'record' already."""
         return case_key(record) in self._db
 
-    def folded_tuple(self):
-        """RETURN: tuple of (dict, tuple of str), per case, in the order of
-        the cases: the record that is booked for it, and the hosts that
-        reported it, the one of the record first."""
-        return tuple(self._folded(said_list)
-                     for _, said_list in sorted(self._db.items(), key=str))
+    def folded_of(self, key):
+        """RETURN: (dict, tuple of str), for the case 'key': the record that
+        is booked for it, and the hosts that said something of it, the one
+        of the record first."""
+        return self._folded(self._db[key])
 
     def _folded(self, said_list):
         """RETURN: (dict, tuple of str), the fold of the records 'said_list'

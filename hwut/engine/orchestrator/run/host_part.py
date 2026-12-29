@@ -21,8 +21,8 @@ host with a wire had them all, D-31). For hosts that answer by a report, what
 them without a case and without a report is no part.
 
 WHERE THE RUN READS REPORTS, A CASE THAT SEVERAL SAY SOMETHING OF IS BOOKED
-ONCE, at the end of the run, as their fold ('report_fold.py'): a part books
-only the cases that it alone speaks of.
+ONCE, as their fold ('report_fold.py'), by the bookkeeper's side of the run
+('run_book.py'): a part hands every record there and books nothing itself.
 ______________________________________________________________________________
 """
 import asyncio
@@ -266,8 +266,8 @@ class CHostPart:
         """RETURN: bool, True where the event 'event' of the host's run is
         handed on. Of a case that several hosts report, the run shows the
         events of one ('report_fold.py'); a failed case of this host that it
-        does not show is counted here, and by who shows it or by the fold at
-        the end of the run -- not twice."""
+        does not show is counted here, and by who shows it or by the bookkeeper
+        of the run ('run_book.py') -- not twice."""
         if self._fold is None or event.get("kind") not in CASE_KIND_SET \
            or self._fold.shown_f(self.name, event): return True
         if event.get("kind") == "run-ended" and event.get("good") is False:
@@ -276,10 +276,6 @@ class CHostPart:
 
     def _kept(self, message):
         """RETURN: None. The record 'message' is handed to the bookkeeper's
-        side of the run, which books it -- or it is the fold's, where the
-        run reads reports and another host said something of its case: the
-        run books that case once, at its end."""
-        fold = self._tree_plan.report_fold
-        if fold is not None and fold.held_f(message) \
-           and fold.heard(self.name, message): return
+        side of the run, which books it -- alone, or as one of those of its
+        case where the run reads reports ('run_book.CRunBook')."""
         self._book.heard(self.name, message.get("directory"), message)
