@@ -8,7 +8,8 @@ PURPOSE: WHICH VARIABLE OF hwut HOLDS WHERE, and the refusal of every other
     written          is                              holds in
     %{choice}        the choice                      execute
     %{call.<tool>}   the words that start the tool   execute, interpreter,
-    %{probe.<tool>}  the words that ask for it       a directory's handlers
+    %{probe.<tool>}  the words that ask for it       a directory's handlers,
+                                                     a target ('hwut.execute')
     %{root}          the project's root              tools.conf
     %{directory}     where the case runs             tools.conf: call, probe
     %{run}           a word of this run              tools.conf
@@ -27,6 +28,7 @@ NAME_DB = {
     "interpreter":    _CASE_TUPLE,
     "on_entry":       _CASE_TUPLE,   "on_exit":       _CASE_TUPLE,
     "on_before_test": _CASE_TUPLE,   "on_after_test": _CASE_TUPLE,
+    "target":         _CASE_TUPLE,   # every 'target.<name>', and '--default'
     #  of 'tools.conf'
     "call":           ("root", "directory", "run"),
     "probe":          ("root", "directory", "run"),

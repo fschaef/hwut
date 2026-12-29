@@ -5,6 +5,8 @@ PURPOSE: WHERE A CASE RUNS, OR WHY NOWHERE (spec/63 sections 3, 5): the one
          answer for every face that starts a case, 'hwut.run' and 'hwut.play'.
 
     place_of(decision, app_set, test, choice)   before anything is started
+    place_of_tools(decision, tools)             the same for who is no case: a
+                                                target of 'hwut.execute'
     place_after(place, unit_iterable, started)  what only the start tells:
                                                 it did not start, or a held
                                                 tool does not answer in it
@@ -142,10 +144,25 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
     the tools that did not answer in what was launched: no source has them.
     """
     if decision is None: return CPlace(LOCAL_PLATFORM)
+    place = place_of_tools(decision,
+                           case_required_tuple(app_set, test, choice),
+                           silent_set)
+    if place.reason is not None or not place.source_tuple: return place
+    reason, text = _call_not_used(place, tool_db_of(decision.root)[0],
+                                  app_set, test, choice)
+    return replace(place, reason=reason, text=text)
+
+
+def place_of_tools(decision, tool_iterable, silent_set=frozenset()):
+    """
+    RETURN: CPlace that serves the tools 'tool_iterable' beside those of the
+            directory that 'decision' (CBubbleDecision) is of, each from its
+            source; 'reason' says why nowhere. 'silent_set' as in 'place_of'.
+            Whether who asks calls what a tool holds is not asked here.
+    """
     defined, specified = decision.defined_tuple, decision.specified_set
     needed = tuple(dict.fromkeys(tuple(decision.platform_tuple or ())
-                                 + case_required_tuple(app_set, test,
-                                                       choice)))
+                                 + tuple(tool_iterable)))
     if not needed:
         return CPlace(LOCAL_PLATFORM, host=host_of(defined, LOCAL_PLATFORM))
     absent_db = dict(decision.absent_tuple)
@@ -167,17 +184,14 @@ def place_of(decision, app_set, test, choice=None, silent_set=frozenset()):
                         defined, specified, {host: frozenset(absent_db)},
                         silent_set)
                     if source.host == host and source.toolbox == box])
-    tool_db = tool_db_of(decision.root)[0]
-    place = CPlace(_promising(decision, needed[0]) if box is None else box,
-                   tuple((tool, None if source is None else source.name)
-                         for tool, source in found),
-                   unit_tuple=_unit_tuple(found, tool_db, decision.here),
-                   host=host)
     reason, text = _no_place(decision, found, absent_db, box)
-    if reason is None:
-        reason, text = _call_not_used(place, tool_db, app_set, test, choice)
-    return replace(place, reason=reason, text=text,
-                   nobody_f=bool(_unpromised(decision, found)))
+    return CPlace(_promising(decision, needed[0]) if box is None else box,
+                  tuple((tool, None if source is None else source.name)
+                        for tool, source in found),
+                  reason, text,
+                  _unit_tuple(found, tool_db_of(decision.root)[0],
+                              decision.here),
+                  bool(_unpromised(decision, found)), host)
 
 
 def _unpromised(decision, found):

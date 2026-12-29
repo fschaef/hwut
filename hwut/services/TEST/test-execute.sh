@@ -19,6 +19,8 @@
 #         command           { requirements: ["services.execute.command", "services.execute.exit_codes_inform"] }
 #         "command-refused" { requirements: ["services.execute.command", "services.face.refusal_by_name"] }
 #         boundary          { requirements: ["services.face.refusal_by_name"] }
+#         tool              { requirements: ["services.execute.target"] }
+#         "tool-refused"    { requirements: ["services.execute.target", "services.execute.phase_one"] }
 #     }
 # }
 #
@@ -63,6 +65,21 @@
 #                2026-11-03 before: '-c' died in a traceback each time
 #                (FileNotFoundError, RootConfMissing); the target was
 #                answered "no directory below 'nowhere' binds any target".
+# tool           a target names a tool of 'HWUT_ROOT/tools.conf' (intend/85
+#                S-1). 'box' stands for a container: each of its scripts and
+#                each call through it writes a line into 'log.txt'. Two
+#                directories start a program through '%{call.execute}': the box
+#                is launched ONCE, before the first of them, and shut down at
+#                the end; the words passed through go to the program; a second
+#                call of the chain goes through it too; a target that names no
+#                tool launches nothing. '--default' knows the same names.
+#                MEASURED 2026-12-29 before (main 1061a727): "'%{call.execute}'
+#                is no program found".
+# tool-refused   in phase one, nothing launched, nothing run: a tool that
+#                nobody defines, one that no toolbox promises, tools of two
+#                toolboxes, a name that is no variable of a target, no root
+#                above. In phase two: the box does not start -- the directory's
+#                target is not executed, and the face says so and fails.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -104,6 +121,28 @@ test_tree() {           # a root, two test directories, one without tests
     done
     mkdir -p tree/no-tests-here
 }
+tool_tree() {           # a root whose toolbox 'linux' is the tool 'box'
+    mkdir -p HWUT_ROOT tree
+    printf 'hwut {\n    toolboxes { local: ["calc"], linux: ["box"] }\n}\n' \
+        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
+    cat > HWUT_ROOT/tools.conf <<CONF
+calc  { doc: "of this host",  probe: "bash", call: "bash" }
+spare { doc: "in no toolbox", probe: "bash", call: "bash" }
+box   { doc: "a stand-in for a container"
+        probe:    "bash"
+        launch:   "\$( bash $WORK/said.sh LAUNCHED )"
+        alive:    "\$( true )"
+        shutdown: "\$( bash $WORK/said.sh 'SHUT DOWN' )"
+        tools { execute { probe: "\$( true )", call: "bash $WORK/in.sh" } } }
+CONF
+    echo 'echo "$*" >> '"$WORK/log.txt"'; [ ! -e '"$WORK/broken"' ]' > said.sh
+    echo 'echo "IN THE BOX: $*" >> '"$WORK/log.txt"'; exec "$@"'     > in.sh
+    conf tree/alpha '        show: ["$( %{call.execute} ./show.sh )", "$( %{call.execute} ./show.sh again )"]\n        plain: "$( bash show.sh )"\n'
+    conf tree/beta  '        show: "$( %{call.execute} ./show.sh beta )"\n        plain: "$( bash show.sh )"\n'
+    script tree/alpha/show.sh 'IFS="|"; echo "argv: $*"'
+    script tree/beta/show.sh  'IFS="|"; echo "argv: $*"'
+}
+log()   { echo "log:"; sed 's/^/    /' "$WORK/log.txt" 2>/dev/null; rm -f "$WORK/log.txt"; }
 cface() { $FACE "$@" 2>&1; echo "STATUS: $?"; }
 
 # ---------------------------------------------------------------------------
@@ -228,6 +267,28 @@ boundary)
     cface --directory=nowhere clean
     cface --directory=nowhere -c ls
     $FACE -c ls 2>&1 | sed 's/ -- .*//'; echo "STATUS: ${PIPESTATUS[0]}"
+    ;;
+tool)
+    tool_tree; cd tree
+    section "two directories, one box: launched once, shut down once"
+    face show "two words"; log
+    section "a target that names no tool launches nothing"
+    face plain; log
+    section "'--default' names a tool"
+    face --default='$( %{call.execute} ./show.sh default )' polish; log
+    ;;
+tool-refused)
+    tool_tree; cd tree
+    one() { rm -rf ../one; conf ../one "        x: $1\n"; section "$2"
+            face --directory=../one x; log; }
+    one '"$( %{call.nosuch} a )"'  "a tool that nobody defines"
+    one '"$( %{call.spare} a )"'   "a tool that no toolbox promises"
+    one '["$( %{call.calc} a )", "$( %{call.execute} b )"]' "tools of two toolboxes"
+    one '"$( %{choice} a )"'       "no variable of a target"
+    section "the box does not start: nothing is executed"
+    touch "$WORK/broken"; face show | sed "s#$WORK#<dir>#g"; log
+    section "no root above"
+    rm -r ../HWUT_ROOT; face --directory=alpha show; log
     ;;
 esac
 echo "<hwut-end>"

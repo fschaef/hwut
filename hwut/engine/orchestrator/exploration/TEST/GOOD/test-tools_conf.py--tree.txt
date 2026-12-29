@@ -20,6 +20,7 @@
     lcov       lcov, gcovr                        lcov
     libvterm   library:vterm                      -
     hwut-dev   podman                             -
+        execute    asked and called through 'podman'
         sh         asked and called through 'podman'
         make       asked and called through 'podman'
         python     asked and called through 'podman'
@@ -41,5 +42,5 @@
         gcov       asked and called through 'podman'
         lcov       asked and called through 'podman'
         libvterm   asked and called through 'podman'
-## held and not at the top level: none
+## held and not at the top level: execute
 <hwut-end>

@@ -1788,8 +1788,12 @@ def call_fault(key, text, scheme):
         return ("'%s' is a call: write \"%s\" (intend/65)"
                 % (key, call_text(text.strip()
                                   or "<program> <argument>...")))
-    return variables.unknown_text(key, CText(text)) \
-           if key in variables.NAME_DB else None
+    #  EVERY TARGET KNOWS THE SAME NAMES (intend/85 S-1): 'target.<name>' of a
+    #  conf, '--default' of the command line.
+    known = "target" if key.startswith("target.") or key == "--default" \
+            else key
+    return variables.unknown_text(known, CText(text)) \
+           if known in variables.NAME_DB else None
 
 
 def _calls(entry, file, fault_list, scheme, key=None):

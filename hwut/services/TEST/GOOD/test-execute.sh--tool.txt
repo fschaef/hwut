@@ -1,0 +1,39 @@
+
+--- two directories, one box: launched once, shut down once ---
+:: alpha: $( %{call.execute} ./show.sh ) [exit 0]
+argv: two words
+:: alpha: $( %{call.execute} ./show.sh again ) [exit 0]
+argv: again
+:: beta: $( %{call.execute} ./show.sh beta ) [exit 0]
+argv: beta|two words
+directories: 2  executed: 2  skipped: 0
+[status 0]
+log:
+    LAUNCHED
+    IN THE BOX: ./show.sh two words
+    IN THE BOX: ./show.sh again
+    IN THE BOX: ./show.sh beta two words
+    SHUT DOWN
+
+--- a target that names no tool launches nothing ---
+:: alpha: $( bash show.sh ) [exit 0]
+argv: 
+:: beta: $( bash show.sh ) [exit 0]
+argv: 
+directories: 2  executed: 2  skipped: 0
+[status 0]
+log:
+
+--- '--default' names a tool ---
+:: alpha: $( %{call.execute} ./show.sh default ) [exit 0]
+argv: default
+:: beta: $( %{call.execute} ./show.sh default ) [exit 0]
+argv: default
+directories: 2  executed: 2  skipped: 0
+[status 0]
+log:
+    LAUNCHED
+    IN THE BOX: ./show.sh default
+    IN THE BOX: ./show.sh default
+    SHUT DOWN
+<hwut-end>

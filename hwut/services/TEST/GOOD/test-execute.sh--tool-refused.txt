@@ -1,0 +1,39 @@
+
+--- a tool that nobody defines ---
+REFUSED: .: '%{call.nosuch}': nothing in HWUT_ROOT/tools.conf defines a 'call' of 'nosuch'
+REFUSED: nothing has run.
+[status 1]
+log:
+
+--- a tool that no toolbox promises ---
+REFUSED: .: needs the tool 'spare'; no toolbox promises it => name it in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+REFUSED: nothing has run.
+[status 1]
+log:
+
+--- tools of two toolboxes ---
+REFUSED: .: needs the tools 'calc', 'execute'; no toolbox promises both: 'local' lacks 'execute', 'linux' lacks 'calc' => one toolbox for all tools of a case, in 'toolboxes { }' of 'HWUT_ROOT/setup.conf'
+REFUSED: nothing has run.
+[status 1]
+log:
+
+--- no variable of a target ---
+./hwut.conf:3:12: TYPE: '%{choice}' is no variable of 'target' => %{call.<tool>}, %{probe.<tool>}
+REFUSED: nothing has run.
+[status 1]
+log:
+
+--- the box does not start: nothing is executed ---
+FAILED: alpha: cannot execute '$( %{call.execute} ./show.sh )': 'box' did not start: 'bash <dir>/said.sh LAUNCHED' exited 1: no output
+FAILED: beta: cannot execute '$( %{call.execute} ./show.sh beta )': 'box' did not start: 'bash <dir>/said.sh LAUNCHED' exited 1: no output
+directories: 2  executed: 0  skipped: 0
+[status 1]
+log:
+    LAUNCHED
+
+--- no root above ---
+REFUSED: .: '%{call.execute}': no 'HWUT_ROOT/setup.conf' stands at or above the directory
+REFUSED: nothing has run.
+[status 1]
+log:
+<hwut-end>

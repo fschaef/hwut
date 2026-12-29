@@ -32,6 +32,12 @@ program is found when its turn comes: an earlier one may make it.
 A refusal refuses the COMPLETE target execution, except under '-i,
 --ignore', which skips the directory.
 
+A TARGET MAY NAME A TOOL OF 'HWUT_ROOT/tools.conf', '%{call.<tool>}', as an
+'execute' or a handler does (intend/85 S-1): what was built in a container is
+started in it, '$( %{call.execute} ./fixture.exe )'. It states no 'tools:';
+the name is the need. What must be launched for it is launched before the
+first directory that needs it, once ('lib/run/target_place.py').
+
 TARGETS ARE NOT TESTS. Exit codes are informational: reported per
 call, never deciding. The service succeeds iff phase one accepted and
 every planned call was started -- however it exited.
@@ -71,6 +77,7 @@ from ..auxiliary.hwucon_facade import call_line
 from ._exit import E_ExitCode
 from ..engine.procsitter.api import spawn
 from ..engine.orchestrator.run.adapter import script_config_of
+from .lib.run.target_place import CTargetPlaces
 
 
 #  THE WISH'S SHARE IS THE WISH'S TABLE (2026-11-15): derived, never
@@ -125,6 +132,11 @@ directory, the target is bound (or '--default' stands in), and the
 program of its first call is found ('env.path', PATH; a name with a
 separator from the directory). A later call's program is found when
 its turn comes: an earlier one may make it.
+
+A TOOL OF 'HWUT_ROOT/tools.conf' is named '%{call.<tool>}', as in an
+'execute': "$( %{call.execute} ./fixture.exe )" starts the program inside the
+container that built it. The container is launched once, and shut down at the
+end.
 
 PHASE TWO executes, each directory under its lock, cwd the directory
 itself, environment inherited unchanged. Exit codes are informational:
@@ -189,15 +201,16 @@ def main(argv=None, write=None):
             write("REFUSED: %s" % error)
             return E_ExitCode.REFUSED
 
+    places = CTargetPlaces(arguments["wish"], write)
     if arguments["command"] is not None:
         plan = _test_directory_plan(arguments)
         if not plan:
             write("no directory below '%s' holds any test."
                   % arguments["directory"])
             return E_ExitCode.EMPTY
-        return _phase_two(arguments, plan, 0, write)
+        return _phase_two(arguments, plan, 0, write, places)
 
-    plan, refusal_list, skipped_n, empty_f = _phase_one(arguments)
+    plan, refusal_list, skipped_n, empty_f = _phase_one(arguments, places)
     for line in refusal_list:
         write(line)
     if refusal_list:
@@ -208,7 +221,7 @@ def main(argv=None, write=None):
               % arguments["directory"])
         return E_ExitCode.EMPTY
 
-    return _phase_two(arguments, plan, skipped_n, write)
+    return _phase_two(arguments, plan, skipped_n, write, places)
 
 
 def _read_command_line(argv, write):
@@ -240,7 +253,8 @@ def _read_command_line(argv, write):
               "default": None, "quiet_f": False,
               "directory": ".", "dir_tuple": wish.dir_tuple,
               "dir_rule_tuple": wish.dir_rule_tuple,
-              "command": None, "boundary_f": wish.no_bubbles_f}
+              "command": None, "wish": wish,
+              "boundary_f": wish.no_bubbles_f}
     i = 0
     while i < len(argv):
         argument = argv[i]
@@ -314,24 +328,26 @@ def _command_checked(result, write):
 
 def _test_directory_plan(arguments):
     """
-    RETURN: list, (directory, None) per TEST DIRECTORY below the
+    RETURN: list, (directory, None, None) per TEST DIRECTORY below the
             root -- every directory hwut finds tests in, walked as
             'hwut.run' walks them -- that '--dir' leaves standing, walk
             order.
     """
     wanted_f = _wanted_f_of(arguments["dir_rule_tuple"])
-    return [(relative, None)
+    return [(relative, None, None)
             for relative, _result in explore_tree_stream(
                                          arguments["directory"],
                                          boundary_f=arguments["boundary_f"])
             if wanted_f(relative.replace(os.sep, "/"))]
 
 
-def _phase_one(arguments):
+def _phase_one(arguments, places):
     """
-    RETURN: [0] list, the plan: (directory, chain) per participating
-                directory, walk order -- 'chain' the target's calls as
-                written ('$( ... )' each); the directories skipped under
+    RETURN: [0] list, the plan: (directory, chain, values) per
+                participating directory, walk order -- 'chain' the target's
+                calls as written ('$( ... )' each), 'values' (CValues) what
+                the names in them stand for by 'places' (CTargetPlaces),
+                None where they name none; the directories skipped under
                 '-i' are not in it.
             [1] list[str], the refusal lines; non-empty refuses the
                 COMPLETE execution.
@@ -376,60 +392,79 @@ def _phase_one(arguments):
                 % (relative, name))
             continue
 
-        reason = _first_call_refusal(directory, chain)
+        values, reason = places.settled(directory, chain)
+        if reason is None:
+            reason = _first_call_refusal(directory, chain, values)
         if reason is not None:
             if arguments["ignore_f"]:
                 skipped_n += 1
                 continue
             refusal_list.append("REFUSED: %s: %s" % (relative, reason))
             continue
-        plan.append((relative, chain))
+        plan.append((relative, chain, values))
 
     return plan, refusal_list, skipped_n, not found_any_f
 
 
-def _phase_two(arguments, plan, skipped_n, write):
+def _phase_two(arguments, plan, skipped_n, write, places):
     """
     RETURN: E_ExitCode -- OK where every planned call executed,
-            FAULT where one did not: its lock was held, or its
-            execution failed. However a call EXITED never decides.
+            FAULT where one did not: its lock was held, a tool it names
+            did not start, or its execution failed. However a call EXITED
+            never decides. What 'places' launched is shut down.
 
     Each directory runs under its DirectoryLock; cwd is the directory;
     the environment is inherited unchanged; the passed-through
     arguments are the one channel this service adds.
     """
     root        = arguments["directory"]
-    executed_n  = 0
     failed_list = []
-    for relative, chain in plan:
-        directory = os.path.normpath(os.path.join(root, relative))
-        lock      = DirectoryLock(directory)
-        if lock.acquire() is False:
-            failed_list.append(
-                "%s: another live run holds the directory" % relative)
-            continue
-        try:
-            if arguments["command"] is not None:
-                #  ONE PROGRAM AND ITS ARGUMENTS, resolved per directory
-                #  ('env.path', PATH; a relative name from the directory).
-                call_list = [(arguments["command"], arguments["command"],
-                              [])]
-            else:
-                call_list = [(call_line(element), element,
-                              arguments["pass_through"] if i == 0 else [])
-                             for i, element in enumerate(chain)]
-            executed_f = _chain_run(relative, directory, call_list,
-                                    arguments["quiet_f"], failed_list,
-                                    write)
-        finally:
-            if lock.taken: lock.release()
-        if executed_f: executed_n += 1
+    try:
+        executed_n = sum([_directory_run(arguments, root, planned, places,
+                                         failed_list, write)
+                          for planned in plan])
+    finally:
+        places.shut()
 
     for line in failed_list:
         write("FAILED: %s" % line)
     write("directories: %d  executed: %d  skipped: %d"
           % (len(plan) + skipped_n, executed_n, skipped_n))
     return E_ExitCode.FAULT if failed_list else E_ExitCode.OK
+
+
+def _directory_run(arguments, root, planned, places, failed_list, write):
+    """
+    RETURN: bool, True where every call planned for one directory --
+                  'planned', (directory below 'root', chain, values) -- was
+                  started, under the directory's lock;
+                  False, else: why is appended to 'failed_list'.
+    """
+    relative, chain, values = planned
+    directory = os.path.normpath(os.path.join(root, relative))
+    down      = places.down_text(directory)
+    if down is not None:
+        failed_list.append("%s: cannot execute '%s': %s"
+                           % (relative, chain[0], down))
+        return False
+    lock = DirectoryLock(directory)
+    if lock.acquire() is False:
+        failed_list.append("%s: another live run holds the directory"
+                           % relative)
+        return False
+    try:
+        if arguments["command"] is not None:
+            #  ONE PROGRAM AND ITS ARGUMENTS, resolved per directory
+            #  ('env.path', PATH; a relative name from the directory).
+            call_list = [(arguments["command"], arguments["command"], [])]
+        else:
+            call_list = [(call_line(element), element,
+                          arguments["pass_through"] if i == 0 else [])
+                         for i, element in enumerate(chain)]
+        return _chain_run(relative, directory, call_list, values,
+                          arguments["quiet_f"], failed_list, write)
+    finally:
+        if lock.taken: lock.release()
 
 
 def _spec_of(directory):
@@ -472,33 +507,37 @@ def _walk(root, boundary_f=True):
             yield relative.replace(os.sep, "/")
 
 
-def _first_call_refusal(directory, chain):
+def _first_call_refusal(directory, chain, values):
     """
-    RETURN: str,  why the target 'chain' cannot start in 'directory':
-                  its first call's program is not found ('command.argv'),
-                  or a call cannot be started as stated;
+    RETURN: str,  why the target 'chain' cannot start in 'directory', the
+                  names in it standing for what 'values' says: its first
+                  call's program is not found ('command.argv'), or a call
+                  cannot be started as stated;
             None, where the first call's program is found.
     """
     try:
         line_list = [call_line(element) for element in chain]
         for line in line_list: command_line.word_list(line)
-        command_line.argv(line_list[0], directory)
+        command_line.argv(line_list[0], directory, values=values)
     except command_line.CommandRefused as refusal:
         return " ".join(part.strip() for part in str(refusal).splitlines())
     return None
 
 
-def _chain_run(relative, directory, call_list, quiet_f, failed_list, write):
+def _chain_run(relative, directory, call_list, values, quiet_f, failed_list,
+               write):
     """
     RETURN: bool, True where every call of 'call_list' was started --
-            (line, shown, appended words) each, in order, under the
+            (line, shown, appended words) each, the names in it standing
+            for what 'values' says, in order, under the
             directory's caps; a non-zero exit ends the chain, and is
             reported, never a failure. False where one could not be
             started (its line appended to 'failed_list').
     """
     for line, shown, appended_list in call_list:
         try:
-            argv = command_line.argv(line, directory) + list(appended_list)
+            argv = command_line.argv(line, directory, values=values) \
+                   + list(appended_list)
         except command_line.CommandRefused as refusal:
             failed_list.append("%s: cannot execute '%s': %s"
                                % (relative, shown,
