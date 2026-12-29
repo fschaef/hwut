@@ -54,6 +54,9 @@ alike    THE PAGE OF D-4. Per host, ONE PLAN, made here
          ..." for every case of a host whose register had no entry.
          MEASURED before (main 0c6bb8b7): the entry was made, the NOTE
          dropped -- "it said itself: nothing".
+         A RECORD OVER THE WIRE IS BOOKED AS IT IS HEARD (spec/63 D-85): each
+         such NOTE stands right after the 'run-ended' of its case. MEASURED
+         before (spec/63 D-83): all of them when the host's part had ended.
 held     what the host makes of a plan ('orchestrate.handed_of'): the handed
          plan back, node for node, where its tree makes the same; THE HANDED
          ORDER where it would order otherwise; and what it REFUSES, each
@@ -153,16 +156,34 @@ def line_of(event):
 
 
 async def through_proxy(part, tree_plan, told_db):
-    """RETURN: (dict, list, list, tuple), the plan 'told_db' handed to the
-    host of 'part' by its proxy: the order that went over the wire; the
-    events that the proxy let into this run's stream; what the proxy said
-    itself; what it answers -- good, failed, skipped."""
-    stream, own = [], []
-    def say(kind, **field_db): own.append(dict(field_db, kind=kind))
-    proxy  = CHostPart(part, tree_plan, say, stream.append,
-                       CRunBook(tree_plan, say))
+    """RETURN: (dict, list, list, tuple, list), the plan 'told_db' handed to
+    the host of 'part' by its proxy: the order that went over the wire; the
+    events that the proxy let into this run's stream; what the proxy and
+    the bookkeeper's side said themselves; what the proxy answers -- good,
+    failed, skipped; and both, in the order they came."""
+    stream, own, came = [], [], []
+    def say(kind, **field_db):
+        own.append(dict(field_db, kind=kind)); came.append(own[-1])
+    def put(event):
+        stream.append(event); came.append(event)
+    proxy  = CHostPart(part, tree_plan, say, put, CRunBook(tree_plan, say))
     result = await proxy.run(told_db)
-    return proxy.order_of(told_db), stream, own, result
+    return proxy.order_of(told_db), stream, own, result, came
+
+
+def booked_as_heard_f(came):
+    """RETURN: bool, True where every NOTE "REGISTERED <case>" of 'came'
+    stands right after the 'run-ended' of that case: the record was booked
+    as it was heard, not when the part had ended."""
+    for index, said in enumerate(came):
+        text = said.get("text") or ""
+        if said["kind"] != "report" or not text.startswith("REGISTERED "):
+            continue
+        before = came[index - 1] if index else {}
+        if before.get("kind") != "run-ended" \
+           or not text.startswith("REGISTERED %s:" % before.get("task")):
+            return False
+    return True
 
 
 def test_alike():
@@ -177,7 +198,7 @@ def test_alike():
                             execution.strategy)
         told_db = dict(run_face.far_db_of(request),
                        plan=plan_data.data_of(plan))
-        order, stream, own, result = asyncio.run(
+        order, stream, own, result, came = asyncio.run(
             through_proxy(part, tree_plan, told_db))
         through = [plain(event) for event in stream]
         print("--- host %s: its plan, made here: %i node(s), %i link(s)"
@@ -195,6 +216,10 @@ def test_alike():
             print("            %s (%s): %s" % (said["kind"],
                                                said.get("directory"),
                                                said.get("text")))
+        #  BOOKED AS IT IS HEARD (intend/82 H-4): the bookkeeper's NOTE of a
+        #  case stands right after that case's 'run-ended' in the stream.
+        print("        every such NOTE right after the 'run-ended' of its "
+              "case: %s" % booked_as_heard_f(came))
         #  THE VERY ORDER, as the wire carries it, handed to this host's run.
         wire  = json.loads(json.dumps(order))
         local = []

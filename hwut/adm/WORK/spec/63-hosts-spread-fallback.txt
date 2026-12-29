@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 51  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
+VERSION: 52  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,9 @@ VERSION: 51  (2026-12-28; read against 0c6bb8b7). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 52: H-4b2 as it is built ([D-85]): a wire's record booked
+         as it is heard. NO SECOND LOCK (E-168): what [D-82] says of the
+         lock is corrected there. E-168, E-169. H-4c IS NOT BUILT.
          Version 51: E-153 STRUCK (Frank-Rene, 19:26); a file that does not
          read and that the book does not hold is one test run without a
          choice ([D-84]). E-165 to E-167.
@@ -3338,6 +3341,9 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
       the part has ended (run O-48, amended). "THE BOOK GETS A GUARD OF ITS
       OWN" IS THEREFORE TO BE BUILT, in H-4b: a lock of the book's files
       that a run in the directory does not hold.
+      (CORRECTED IN [D-85]: the mutex asks whether its holder lives on THIS
+      machine; a container and another machine are not seen by it. No
+      second lock is built, E-168.)
       WHO READS THE BUS: 'services/run.py _drive', 'services/lib/cov/
       run.py', and nine pages that read the queue themselves. So the
       bookkeeper cannot stand in one reader's loop: a run read by another
@@ -3374,9 +3380,8 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
             whose register had no entry says its NOTE (new).
             Mergeable: yes.  Needs: H-4a.
             CUT IN TWO WHEN IT WAS BUILT: H-4b1, the place and the order
-            ([D-83], BUILT); H-4b2, the record of a wire as it is heard,
-            with the book's own lock (NOT BUILT -- without the lock a host
-            on the same tree would make every such booking 'DirectoryBusy').
+            ([D-83], BUILT); H-4b2, the record of a wire as it is heard
+            ([D-85], BUILT; no second lock, E-168).
       H-4c  THE FOLD OF THE REPORTS IN THE SAME PLACE. A case that several
             speak of is booked when the last of them has spoken, and at
             'tree-done' what is still owed. Where the book then says what
@@ -3521,6 +3526,53 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     ID    none new: the statements of 'services.run.header_unread_is_
           configuration' and HWUT-2515 'services.report.unstood_one_law'
           say it.
+
+  [D-85] H-4b2: THE RECORD OF A WIRE IS BOOKED AS IT IS HEARD: BUILT
+    2026-12-28. On main 0c6bb8b7, on [D-80] to [D-84].
+
+    A proxy hands the record of a case to the bookkeeper's side of the run
+    WHEN THE 'run-ended' OF THAT CASE HAS PASSED INTO THE STREAM -- not when
+    the host's part has ended. The NOTE "REGISTERED ..." of a far case stands
+    right after its case, as of this host.
+
+    MEASURED, and why the proxy matches the two: a daemon sends the record
+    of a case BEFORE the event of its end. The record leaves where the case
+    ends ('record_sink'); the event waits in the far run's own stream until
+    its reader takes it. Booked at the record's arrival, the NOTE stood
+    BEFORE its case ('test-plan-handed.py alike': "every such NOTE right
+    after the 'run-ended' of its case: False"). So the proxy keeps a record
+    until that event has passed, and books at once where the event came
+    first. A record whose event never comes is booked when the part has
+    ended. The wire is unchanged.
+
+    THE LOCK, MEASURED AGAIN -- [D-82] SAID IT WRONGLY TWICE. What holds:
+      - 'Bookkeeper._act' takes the directory's mutex for every write where
+        this process does not hold it: a booking outside a directory's
+        holding IS guarded. That is the guard of the book.
+      - The mutex asks whether its holder LIVES, by process id and start
+        time, on this machine. It says nothing across machines and nothing
+        across the process namespaces of a container.
+      - So the only arrangement in which a booking here meets
+        'DirectoryBusy' is a second hwut process of THIS machine working in
+        the very directory -- a host whose tree is the tree of the run that
+        books. hwut refuses two processes in one directory everywhere
+        ("refused at the door, never queued"); the pages give every loop
+        host its own tree for that reason.
+    DECIDED, READ OUT OF THE RULING -- TO STRIKE:
+    E-168 NO SECOND LOCK IS BUILT. "The book gets a guard of its own" is
+          what '_act' does. A lock of the book's files apart from the
+          directory's would serve one arrangement alone, a host on the
+          run's own tree and machine, which is not offered; where it is
+          met, the booking is a 'fault' that names case, host and
+          'DirectoryBusy'. To strike if such a host is to be offered: then
+          the lock is its own cut, in 'engine/bookkeeper'.
+    E-169 SAID, THEN BOOKED, FOR A FAR CASE TOO: the order of this host's
+          cases ([D-83]) is kept by matching, not by changing what a daemon
+          sends -- a daemon of the build before keeps working.
+    MOVED: 'services/TEST/test-plan-handed.py alike' -- one line per host,
+      "every such NOTE right after the 'run-ended' of its case: True".
+    REACHES: 'engine/orchestrator/run', 'services' (one page).
+    ID    none new: HWUT-2521's statement holds it.
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither

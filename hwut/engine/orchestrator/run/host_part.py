@@ -29,6 +29,7 @@ import asyncio
 import os
 
 from ...                import platforms
+from ...platforms.report import task_of
 from ....auxiliary      import revision
 from ..plan.wish        import LOCAL_PLATFORM
 
@@ -117,7 +118,12 @@ class CHostPart:
         self._put         = put
         self._book        = book
         self._loop        = asyncio.get_running_loop()
-        self._record_list = []         # 'platform.record', as they come
+        self._record_n    = 0          # 'platform.record's heard
+        #  A RECORD IS BOOKED WHEN THE 'run-ended' OF ITS CASE HAS PASSED:
+        #  (directory, task) -> the record that came before that event; the
+        #  cases whose event came before their record.
+        self._waiting_db  = {}
+        self._ended_set   = set()
         self._good_f      = True
         self._fail_n      = 0
         self._skip_n      = 0
@@ -147,7 +153,11 @@ class CHostPart:
             finally:
                 await self._stepped("shutdown", skipped_f=False)
                 await self._stepped("teardown", skipped_f=False)
-                for message in self._record_list: self._kept(message)
+                #  A RECORD WHOSE 'run-ended' NEVER CAME is owed to the book
+                #  all the same.
+                await asyncio.sleep(0)
+                for message in self._waiting_db.values(): self._kept(message)
+                self._waiting_db = {}
         else:
             await self._stepped("teardown", skipped_f=False)
         await asyncio.sleep(0)                 # the last forwards land
@@ -194,7 +204,7 @@ class CHostPart:
         """RETURN: int, the cases of the part that nothing was said of: by
         the host, or -- where the run reads reports -- by any host."""
         if self._fold is None:
-            return len(self.case_tuple) - len(self._record_list)
+            return len(self.case_tuple) - self._record_n
         return sum(1 for test, choice in self.case_tuple
                    if not self._fold.held_f(
                               {"directory": os.path.dirname(test),
@@ -204,9 +214,7 @@ class CHostPart:
     def _heard(self, message):
         """RETURN: None. A message of the daemon, in its part."""
         if message.get("kind") == "platform.record":
-            #  BOOKED WHEN THE PART HAS ENDED (O-48 amended): the far side
-            #  holds the directory's lock while it runs there.
-            self._record_list.append(message)
+            self._record_heard(message)
         if message.get("kind") != "run.event": return
         event = dict(message.get("event") or {})
         if event.get("kind") == "tree-done":
@@ -220,8 +228,39 @@ class CHostPart:
             self._good_f &= bool(event.get("good"))
         elif event.get("kind") not in HOST_FORWARD_KIND_SET:
             return
-        elif self._shown_f(event):
-            self._loop.call_soon_threadsafe(self._put, event)
+        else:
+            if self._shown_f(event):
+                self._loop.call_soon_threadsafe(self._put, event)
+            if event.get("kind") == "run-ended": self._ended_heard(event)
+
+    def _record_heard(self, message):
+        """
+        RETURN: None. The record 'message' of a case is on its way to the
+                book: handed on now, where the 'run-ended' of its case has
+                passed; kept until then, else.
+
+        BOOKED AS IT IS HEARD, AFTER ITS CASE IS SAID (intend/82 H-4, ruled
+        2026-12-28 "(b)": "the bookkeeper books when the event arrives").
+        A daemon sends the record of a case BEFORE the event of its end --
+        its events wait in its own stream --, so the two are matched here.
+        It was "booked when the part has ended" (O-48 amended).
+        """
+        self._record_n += 1
+        key = (message.get("directory"),
+               task_of(message.get("test"), message.get("choice")))
+        if key in self._ended_set:
+            self._loop.call_soon_threadsafe(self._kept, message)
+        else:
+            self._waiting_db[key] = message
+
+    def _ended_heard(self, event):
+        """RETURN: None. The 'run-ended' 'event' of the host has passed: the
+        record of its case, where it came before, is handed on behind it."""
+        key = (event.get("directory"), event.get("task"))
+        self._ended_set.add(key)
+        message = self._waiting_db.pop(key, None)
+        if message is not None:
+            self._loop.call_soon_threadsafe(self._kept, message)
 
     def _shown_f(self, event):
         """RETURN: bool, True where the event 'event' of the host's run is
@@ -236,9 +275,10 @@ class CHostPart:
         return False
 
     def _kept(self, message):
-        """RETURN: None. The record 'message' is booked -- or it is the
-        fold's, where the run reads reports and another host said something
-        of its case: the run books that case once, at its end."""
+        """RETURN: None. The record 'message' is handed to the bookkeeper's
+        side of the run, which books it -- or it is the fold's, where the
+        run reads reports and another host said something of its case: the
+        run books that case once, at its end."""
         fold = self._tree_plan.report_fold
         if fold is not None and fold.held_f(message) \
            and fold.heard(self.name, message): return

@@ -30,6 +30,7 @@
             report (two/TEST): REGISTERED test-c.sh p: a nominal stands and the register had no entry -- accepted outside the book (E-41)
             report (two/TEST): REGISTERED test-c.sh q: a nominal stands and the register had no entry -- accepted outside the book (E-41)
             report (two/TEST): REGISTERED test-d.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+        every such NOTE right after the 'run-ended' of its case: True
     HANDED TO THIS HOST'S OWN RUN: exit 1; the events of the kinds that pass a proxy: 20, the same one for one: yes
         beside them its stream holds: dir-begun 3, dir-done 3, tree-begun 1, tree-done 1
 --- host r3: its plan, made here: 3 node(s), 3 link(s)
@@ -41,6 +42,7 @@
         the proxy answers: good True, 0 failed, 0 skipped
         said beside them: 
             report (three/TEST): REGISTERED test-f.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+        every such NOTE right after the 'run-ended' of its case: True
     HANDED TO THIS HOST'S OWN RUN: exit 0; the events of the kinds that pass a proxy: 4, the same one for one: yes
         beside them its stream holds: dir-begun 1, dir-done 1, tree-begun 1, tree-done 1
 --- 'hwut.run ci.conf', which makes the plans and hands them: exit 1; the events of its hosts in its stream: 24, those above as a set: yes

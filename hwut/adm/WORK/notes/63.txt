@@ -1440,3 +1440,21 @@ LEARNT    "NO CASE" WAS THE WRONG NOTHING. A file that cannot say its
           choices is still something that was to be tested; what is missing
           is the choice, not the run. The gate showed it: as "no case" a
           broken new test let a revision through.
+
+==============================================================================
+D-85 (H-4b2)  THE RECORD OF A WIRE IS BOOKED AS IT IS HEARD
+      (2026-12-28; spec/63 D-85, E-168, E-169)
+==============================================================================
+on main 0c6bb8b7, on D-80 to D-84. No new requirement.
+moved     'engine/orchestrator/run/host_part.py': '_record_heard',
+            '_ended_heard' -- a record waits for the 'run-ended' of its
+            case, or is booked at once behind it; what is left is booked
+            when the part has ended.
+LEARNT    TWO ROADS, TWO ORDERS. The record left the far run where the case
+          ended, the event when the far reader took it from the stream: the
+          record overtook its event. "As it arrives" needs to say WHICH
+          arrival; the page that prints the order found it at once.
+LEARNT    I SAID TWICE WHAT A LOCK DOES BEFORE I READ HOW IT ASKS. "Is the
+          holder alive" is asked of this machine's process table; that one
+          line decides which arrangements the mutex can see at all. Read
+          the mechanism, then say what it guards.
