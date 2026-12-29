@@ -227,8 +227,14 @@ case "$1" in
                    "$(grep -c '^START\|^END' ../out.txt)" \
                    "$(grep -c '^DIRECTORIES' ../out.txt)" "$(grep -c . ../err.txt)"
         done
-        face hwut.run $R < /dev/null 2>&1 | sed 's/[0-9.]* \[sec\]/T/g' > ../bare.txt
-        face hwut.run $R --plain < /dev/null 2>&1 | sed 's/[0-9.]* \[sec\]/T/g' > ../plain.txt
+        #  NO FACT OF THE CLOCK IN WHAT IS COMPARED: the seconds, and the
+        #  'hh:mm:ss' of the line DIRECTORIES -- the two runs differed in it
+        #  where one took less than a second and the other more (pinned
+        #  2026-12-29: red once on GitHub; 2 of 10 here with every case
+        #  slowed by 0.27 s, never at this machine's own speed).
+        timeless() { sed 's/[0-9.]* \[sec\]/T/g; s/[0-9][0-9]:[0-9][0-9]:[0-9][0-9] *$/C/'; }
+        face hwut.run $R < /dev/null 2>&1 | timeless > ../bare.txt
+        face hwut.run $R --plain < /dev/null 2>&1 | timeless > ../plain.txt
         diff ../bare.txt ../plain.txt > /dev/null && echo "bare is '--plain'"
         face hwut.run $R --plain --quiet < /dev/null 2>&1 | grep "REFUSED"
         echo "== a fault under '--silent'"
