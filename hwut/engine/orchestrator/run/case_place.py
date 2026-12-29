@@ -187,17 +187,17 @@ class CCasePlaces:
                    or CNoPlaceText.of(place)
         return admit
 
-    def part_gate(self, case_set):
-        """RETURN: callable, as 'gate', for the PART of a host: a case that is
-        none of 'case_set', of (test below the root, choice), is outside the
-        wish; every other is asked of 'gate'."""
+    def part_gate(self, in_part_f):
+        """RETURN: callable, as 'gate', for the PART of a host: a case --
+        (test below the root, choice) -- of which 'in_part_f' says False is
+        outside the wish; every other is asked of 'gate'."""
         def gate(directory, app_set):
             admit = self.gate(directory, app_set)
 
             def admit_of_part(test, choice):
                 name = os.path.relpath(os.path.join(directory, test),
                                        self.root)
-                if (name, choice) not in case_set: return OUTSIDE_WISH
+                if not in_part_f((name, choice)): return OUTSIDE_WISH
                 return admit(test, choice)
             return admit_of_part
         return gate

@@ -10,6 +10,5 @@ toolbox linux   on pc-lab3
 toolbox lab     on pc-lab1
 toolbox local   on pc-lab1
 toolbox other   on local
-NOTE  toolbox 'linux': 'local' takes no share of its cases yet; 'pc-lab3', 'pc-lab1' have them (intend/63 S-5d)
 ## faults: none
 <hwut-end>

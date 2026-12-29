@@ -74,7 +74,7 @@ def host_part_tuple(places, wish, share_tuple):
         part_of(name, platforms.Host(hosts.host(name), places.outermost,
                                      asked, directory))
         for name in sorted(share_db)
-        if hosts.live_f(name) and share_db[name])
+        if name != LOCAL_PLATFORM and hosts.live_f(name) and share_db[name])
     return wired + _reported_part_tuple(places, hosts, asked, part_of)
 
 

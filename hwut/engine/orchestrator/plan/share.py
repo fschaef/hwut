@@ -40,7 +40,6 @@ ______________________________________________________________________________
 import os
 from dataclasses import dataclass
 
-from .wish import LOCAL_PLATFORM
 
 
 @dataclass(frozen=True)
@@ -67,11 +66,10 @@ def share_tuple_of(box_db, tie_db, hosts):
     'tie_db':  directory below that root -> its 'dependency', Target ->
                tuple of Target.
     """
-    #  'local' BEHIND ANOTHER HOST TAKES NO SHARE YET (S-5d): its cases
-    #  would have to enter the plan of this host after the cut.
-    list_db = {box: tuple(name for name in name_tuple
-                          if name != LOCAL_PLATFORM)
-               for box, name_tuple in hosts.toolbox_tuple}
+    #  'local' IS A HOST OF A LIST AS EVERY OTHER (spec/63 E-132): behind
+    #  another host it takes its share; the run that cuts determines this
+    #  host a second time with it ('run/orchestrate.py').
+    list_db = dict(hosts.toolbox_tuple)
     unit_db = {}                           # (who may take it, unit) -> cases
     for case, box_tuple in box_db.items():
         may_tuple = _may_take(box_tuple, list_db)

@@ -137,18 +137,6 @@ class CHosts:
         host = self.host(name)
         return host is None or live_f(host.kind)
 
-    def note_tuple(self):
-        """RETURN: tuple of str, a NOTE per toolbox in whose list 'local'
-        stands behind another host: this host takes no share of its cases
-        yet (S-5d); every other host of the list has one."""
-        return tuple("NOTE  toolbox '%s': 'local' takes no share of its "
-                     "cases yet; %s %s them (intend/63 S-5d)"
-                     % (box, ", ".join("'%s'" % n for n in name_tuple
-                                       if n != LOCAL),
-                        "has" if len(name_tuple) == 2 else "have")
-                     for box, name_tuple in self.toolbox_tuple
-                     if LOCAL in name_tuple[1:])
-
     def host_db_for(self, name, box_iterable):
         """RETURN: dict, per toolbox of 'box_iterable' the host that it is
         on AS THE HOST 'name' IS HANDED THE HOSTS WITH ITS PART (spec/63

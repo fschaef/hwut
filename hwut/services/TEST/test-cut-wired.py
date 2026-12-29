@@ -4,7 +4,7 @@
 #     title:      "The cut among hosts with a wire: every host of a list has its share (S-5d)"
 #     choices {
 #         cut   { requirements: ["engine.orchestrator.run.wired_hosts_share"] }
-#         local { requirements: ["engine.orchestrator.run.wired_hosts_share"] }
+#         local { requirements: ["engine.orchestrator.run.wired_hosts_share", "services.run.cut_read"] }
 #     }
 # }
 #
@@ -29,11 +29,23 @@ cut      'lab' on r1 AND r2, 'rig' on r3. What the run determines: the part
          says toolbox and host.
          MEASURED before (main a85738b9): r1 had the eight cases of 'lab',
          and the run said "NOTE  toolbox 'lab' on 'r1'; 'r2' not used yet".
-local    'lab' on r1 and, behind it, on 'local': THIS HOST TAKES NO SHARE
-         YET -- the NOTE says so, and r1 has every case of 'lab'.
+local    'lab' on r1 and, behind it, on 'local': THIS HOST TAKES ITS SHARE
+         (spec/63 E-132, D-88). The cut deals the eight cases of 'lab'
+         among r1 and this host; this host is determined a second time,
+         with its share, and runs it: booked under 'lab,local'.
+         MEASURED before (main c17d7476): "NOTE  toolbox 'lab': 'local'
+         takes no share of its cases yet; 'r1' has them", and r1 ran all
+         eight.
+         Then THE CUT WRITTEN AND READ BACK (spec/63 D-87): 'hwut.plan
+         ci.conf --shares=shares' writes a file for 'local' as for every
+         host with cases, names what is this host's without a cut, and no
+         job for 'local' in 'matrix.json'; 'hwut.run ci.conf
+         --shares=shares' reads the cut -- for the hosts with a wire and
+         for this one -- and books as before.
 ______________________________________________________________________________
 """
 import dataclasses
+import json
 import os
 import sys
 import tempfile
@@ -47,6 +59,7 @@ from hwut.engine.orchestrator.run.orchestrate import orchestrate, plan_made_of
 from hwut.engine.orchestrator.run.strategy    import E_RunStrategy
 from hwut.services                            import run as run_face
 from hwut.services.lib                        import hosts_word
+from hwut.services.plan                       import main as plan_main
 
 HOSTS = '''hosts {
     r1 { kind: "loop", jobs: 1, root: "%(far)s/r1" }
@@ -117,6 +130,16 @@ def test_local():
     near, tree_plan = world('"r1", "local"')
     parts_shown(tree_plan)
     ran(near)
+    print("--- 'hwut.plan ci.conf --shares=shares'")
+    plan_main(["ci.conf", "--shares=shares"],
+              write=lambda line: print("    %s" % line))
+    print("    files: %s" % ", ".join(sorted(os.listdir("shares"))))
+    with open(os.path.join("shares", "matrix.json")) as handle:
+        print("    jobs of 'matrix.json': %s"
+              % ", ".join(job["host"] for job in json.load(handle)))
+    print("--- 'hwut.run ci.conf --shares=shares': the cut is read")
+    ran(dataclasses.replace(near, hosts=hosts_word.with_shares(
+                                      near.hosts, "ci.conf", "shares")))
 
 
 if __name__ == "__main__":

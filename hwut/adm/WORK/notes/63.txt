@@ -1511,3 +1511,24 @@ LEARNT    "CUTS ALIKE" WAS TRUE OF THE RULE AND FALSE OF THE WORLD. The cut
           that then fall between the two were in no count at all.
 LEARNT    A NEW OPTION MOVES EVERY GOOD THAT QUOTES THE USAGE (again): five
           pages, classified by script before they were recorded.
+
+==============================================================================
+D-88 (S-5d step 2, second half)  'local' BEHIND ANOTHER HOST TAKES ITS SHARE
+      (2026-12-28; spec/63 D-88, E-178 to E-180; E-132)
+==============================================================================
+on main c17d7476, on D-84 to D-87. No new requirement.
+moved     'engine/orchestrator/plan/share.py': 'local' stays in the lists.
+          'engine/orchestrator/run/orchestrate.py': the cut is made right
+            after the first determination; '_local_with_its_share', the
+            second; '_determined' takes a predicate for a part.
+          'engine/orchestrator/run/case_place.py': 'part_gate(in_part_f)'.
+          'engine/orchestrator/run/host_part.py': 'local' is no part.
+          'engine/orchestrator/exploration/hosts_conf.py': 'note_tuple'
+            gone.
+          'services/plan.py': what is this host's without a cut; no job
+            for 'local' in the matrix.
+LEARNT    A SECOND DETERMINATION IS THE FIRST WITH ANOTHER HOSTS FILE. No
+          new path: 'local' moved to the front of the lists that name it,
+          the directories decided again, the same '_determined'. What had
+          to be new was only how a part is said: "none of the others'
+          cases" is no set that can be listed before the tree is walked.

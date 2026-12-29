@@ -1770,7 +1770,7 @@ def selected_unstood(root, entry):
 
 
 def _determined(tree, root, wish, decision_db, here, label_view,
-                build_interview, toolbox_tuple, case_set=None):
+                build_interview, toolbox_tuple, in_part_f=None):
     """
     RETURN: (CTreePlan, CCasePlaces), the explored 'tree' below 'root'
             determined for 'wish' on the host 'here', its directories decided
@@ -1778,8 +1778,9 @@ def _determined(tree, root, wish, decision_db, here, label_view,
             launched for them named; and the places of its cases.
 
     'toolbox_tuple' is (the project's root, the toolboxes defined, those
-    taken). 'case_set', where given, is the PART of the host 'here', of (test
-    below 'root', choice): no other case is in.
+    taken). 'in_part_f', where given, says of a case -- (test below 'root',
+    choice) -- whether it is of the PART of the host 'here': no other case
+    is in.
 
     ONE FUNCTION FOR EVERY HOST (intend/82 H-2): the tree plan of 'local' and
     the one made here for the part of another host are determined by it.
@@ -1794,7 +1795,8 @@ def _determined(tree, root, wish, decision_db, here, label_view,
     outermost, defined, specified = toolbox_tuple
     places = CCasePlaces(root, outermost, defined, specified, decision_db,
                          here)
-    gate   = places.gate if case_set is None else places.part_gate(case_set)
+    gate   = places.gate if in_part_f is None \
+             else places.part_gate(in_part_f)
     tree_plan = determine_tree(tree, wish,
                                bookkeeper_factory = factory,
                                build_interview    = build_interview,
@@ -1862,8 +1864,40 @@ def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
     specified, _shown = _specified(far_wish, defined)
     tree_plan, _places = _determined(
         tree, root, far_wish, far_db, name, label_view, build_interview,
-        (outermost, defined, specified), frozenset(case_tuple))
+        (outermost, defined, specified), frozenset(case_tuple).__contains__)
     return replace(tree_plan, here=name)
+
+
+def _local_with_its_share(tree, root, wish, decision_db, label_view,
+                          build_interview, far_set):
+    """
+    RETURN: CTreePlan, THE SECOND DETERMINATION OF 'local' (spec/63 E-132):
+            the cut gave this host a share of the cases of a toolbox in
+            whose list it stands behind another host. Every toolbox whose
+            list names 'local' is on this host now, and what it promises is
+            probed HERE; the plan holds every case that is not another
+            host's -- none of 'far_set', the cases of the other shares.
+
+    The first determination stands for the others: what they are handed is
+    cut from it.
+    """
+    turned    = replace(wish.hosts, toolbox_tuple=tuple(
+                    (box, (LOCAL_PLATFORM,)
+                          + tuple(name for name in name_tuple
+                                  if name != LOCAL_PLATFORM))
+                    if LOCAL_PLATFORM in name_tuple else (box, name_tuple)
+                    for box, name_tuple in wish.hosts.toolbox_tuple))
+    own_wish  = replace(wish, hosts=turned)
+    outermost = root_conf_directory(root)
+    defined   = defined_of(outermost, turned)
+    specified, _shown = _specified(own_wish, defined)
+    decide    = decider(root, own_wish, LOCAL_PLATFORM)
+    own_db    = {path: decide(path, tuple(decision.platform_tuple or ()))
+                 for path, decision in decision_db.items()}
+    return _determined(tree, root, own_wish, own_db, LOCAL_PLATFORM,
+                       label_view, build_interview,
+                       (outermost, defined, specified),
+                       lambda case: case not in far_set)[0]
 
 
 def _walked(root, wish, here=LOCAL_PLATFORM):
@@ -2073,11 +2107,24 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
     tree_plan, places = _determined(tree, root, wish, decision_db, here,
                                     label_view, build_interview,
                                     (outermost, defined, specified),
-                                    case_set)
+                                    None if case_set is None
+                                    else case_set.__contains__)
+    #  THE CUT, AND 'local' IN IT (spec/63 E-132): where this host stands
+    #  behind another in the list of a toolbox, the cut gives it a share,
+    #  and it is determined a second time, with that share.
+    share_tuple = _share_tuple(places, wish.hosts)
+    far_set     = frozenset(case for share in share_tuple
+                            if share.host != LOCAL_PLATFORM
+                            for case in share.case_tuple)
+    if here == LOCAL_PLATFORM and any(share.host == LOCAL_PLATFORM
+                                      and share.case_tuple
+                                      for share in share_tuple):
+        tree_plan = _local_with_its_share(tree, root, wish, decision_db,
+                                          label_view, build_interview,
+                                          far_set)
     #  A '-p' NO DIRECTORY REQUIRES (spec/42 section 2): one NOTE each,
     #  asked of every directory decided.
     note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
-                 + (() if wish.hosts is None else wish.hosts.note_tuple()) \
                  + pending_move_note_tuple(tree_plan) \
                  + two_source_note_tuple(tree_plan) \
                  + start_note_tuple((reason for entry in tree_plan
@@ -2097,7 +2144,6 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
             said_list.append(decision)
     #  A REMOTE HOST IS CHECKED IN ITS PART (ruled 2026-12-11, run O-59):
     #  one not available is skipped, the NOTE, exit 4 -- as any platform.
-    share_tuple = _share_tuple(places, wish.hosts)
     part_tuple  = host_part_tuple(places, wish, share_tuple)
 
     def host_plan_of(name, case_tuple=None):

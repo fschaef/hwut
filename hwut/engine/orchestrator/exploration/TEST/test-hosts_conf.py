@@ -121,7 +121,6 @@ def reads():
         print("    sent:     %s" % (", ".join(host.sent_file_tuple()) or "-"))
     for name in ("linux", "lab", "local", "other"):
         print("toolbox %-7s on %s" % (name, hosts.host_of(name)))
-    for line in hosts.note_tuple(): print(line)
     print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))
 
 
@@ -158,8 +157,6 @@ def report():
               % (host.name, host.kind, host.runner, hosts.live_f(host.name)))
     print("a wire leads to 'local': %s" % hosts.live_f("local"))
     print("they answer by a report: %s" % ", ".join(hosts.reported_tuple()))
-    print("NOTEs of 'local' behind another host of a list: %s"
-          % ("; ".join(hosts.note_tuple()) or "none"))
     print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))
     for title, text in _REPORT_FAULT_TUPLE:
         print("## %s" % title)

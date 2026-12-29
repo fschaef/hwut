@@ -72,7 +72,7 @@ from   ._target                                        import entered
 from .lib.cmdline import (face_parser, usage_of,
                                         parse_or_refuse)
 from .lib.face import Refused, Fault, answered
-from ..engine.orchestrator.plan.wish import Wish
+from ..engine.orchestrator.plan.wish import LOCAL_PLATFORM, Wish
 from ..engine.orchestrator.plan.form import E_LinkKind, E_Provenance
 from ..engine.platforms import KIND_DEFAULT, RUNNER_DEFAULT, kind_key_db
 from   dataclasses import dataclass, field, replace
@@ -421,8 +421,13 @@ def do_shares(request):
              str(reason))
             for entry in tree_plan for name, reason in entry.refused_tuple
             if isinstance(reason, CNoPlaceText)),
+        #  WHAT IS THIS HOST'S WITHOUT A CUT: its plan holds its share too,
+        #  where it stands behind another host of a list (spec/63 E-132).
         local_n        = sum(1 for entry in tree_plan for node in entry.plan
-                             if node.kind is E_TaskKind.TEST),
+                             if node.kind is E_TaskKind.TEST)
+                         - sum(len(share.case_tuple)
+                               for share in tree_plan.share_tuple
+                               if share.host == LOCAL_PLATFORM),
         runner_db      = {host.name: host.runner or RUNNER_DEFAULT
                           for host in wish.hosts.host_tuple
                           if "runner" in kind_key_db()[host.kind
@@ -494,7 +499,9 @@ def shares_written(shares, write):
                "cases": len(case_tuple)},
               **({"runner": shares.runner_db[host]}
                  if host in shares.runner_db else {}))
-         for host, toolbox_tuple, case_tuple, _ in served_list],
+         for host, toolbox_tuple, case_tuple, _ in served_list
+         #  A JOB PER HOST THAT IS NOT THIS ONE: 'local' is the run itself.
+         if host != LOCAL_PLATFORM],
         indent=1) + "\n")
     if shares.local_n:
         write("    %-12s %i case(s), in no share: this host runs them"

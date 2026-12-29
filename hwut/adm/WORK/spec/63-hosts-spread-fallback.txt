@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 54  (2026-12-28; read against c17d7476). BUILT: S-0a to S-1g, S-3b,
+VERSION: 55  (2026-12-28; read against c17d7476). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,9 @@ VERSION: 54  (2026-12-28; read against c17d7476). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 55: S-5d step 2, its second half ([D-88]): 'local' behind
+         another host of a list takes its share. E-178 to E-180. S-5d STEP 2
+         IS BUILT WHOLE.
          Version 54: S-5d step 2, its first half ([D-87]): the run that
          books READS the cut ('--shares'), o-24 (a). E-174 to E-177.
          'local' behind another host of a list: NOT BUILT yet.
@@ -3726,6 +3729,54 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
       passes '--shares').
     ID    HWUT-2522 'services.run.cut_read' (hwurq.sync on c17d7476 with the
           stack; the counter stands at 2523).
+
+  [D-88] S-5d STEP 2, SECOND HALF: 'local' BEHIND ANOTHER HOST OF A LIST
+    TAKES ITS SHARE: BUILT 2026-12-28. On main c17d7476, on [D-84] to
+    [D-87]. E-132 as it was proposed ("a second determination of 'local'
+    after the cut"), which stood unstruck.
+
+        toolboxes { lab: [ "r1", "local" ] }      eight cases need 'lab'
+        before   r1 has 8; NOTE "'local' takes no share of its cases yet"
+        now      r1 has 4, this host 4, booked under 'lab,local'
+
+    HOW: the first determination of 'local' is as before -- a toolbox is
+    where the first host of its list is --, and the cut is made from it,
+    with 'local' in the lists now ('share.share_tuple_of'). Where the cut
+    gives this host cases, it is determined a SECOND time
+    ('orchestrate._local_with_its_share'): every toolbox whose list names
+    'local' is on this host, what it promises is probed HERE, and the plan
+    holds every case but those of the other hosts' shares. The parts of
+    the other hosts are cut from the first determination. One function
+    determines both ('_determined'); its part is a predicate now.
+    'hwut.plan --shares' writes 'local.plan.json' as every share; the run
+    that reads the cut ([D-87]) reads its own share there.
+
+    DECIDED -- TO STRIKE:
+    E-178 'local' FIRST IN A LIST HAS EVERY CASE, AS BEFORE. Only behind
+          another host does it stand in the cut. Not asked by E-132; a
+          list that begins with 'local' says "here, and the others where
+          this host lacks it" -- which is S-6 (fallback), not the cut.
+    E-179 THE NOTE "'local' takes no share of its cases yet" GOES, and
+          'CHosts.note_tuple' with it. Nothing is said in its place: a
+          host that takes its share is not worth a NOTE.
+    E-180 'matrix.json' NAMES NO JOB FOR 'local': it is the run itself. The
+          line "local <n> case(s), in no share: this host runs them"
+          counts what is this host's WITHOUT a cut; its share stands on a
+          line of its own, with its file.
+    FOUND, not mended: a list may not mix a host that answers by a report
+      with 'local' ("a list holds hosts of one sort"); so on a CI, 'local'
+      never has a share today ('hosts_conf.py _lists_checked'). Whether
+      the booking job may take a share beside the jobs is a fork of its
+      own.
+    MOVED: 'engine/orchestrator/exploration/TEST/test-hosts_conf.py' reads,
+      report and 'engine/orchestrator/run/TEST/test-ssh-host.py words':
+      each loses the one line of that NOTE. 'services/TEST/
+      test-cut-wired.py local': r1 has four cases, this host four; then
+      the cut written and read back (twenty lines new).
+    REACHES: 'engine/orchestrator/exploration', 'engine/orchestrator/plan',
+      'engine/orchestrator/run', 'services'.
+    ID    none new: HWUT-2519 'engine.orchestrator.run.wired_hosts_share'
+          (statement rewritten) and HWUT-2522.
 
   NO LONGER OPEN
   (o-22, o-23, under [D-71]: ruled 2026-12-28, 10:01 and 10:08, by neither
