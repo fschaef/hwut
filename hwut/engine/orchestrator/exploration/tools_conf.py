@@ -44,6 +44,7 @@ The variables of hwut in 'call', a probe's "$( )" and the scripts are kept as
 written ('CText'); they are put in where they are used.
 ______________________________________________________________________________
 """
+import copy
 import os
 import re
 from dataclasses import dataclass
@@ -51,11 +52,12 @@ from dataclasses import dataclass
 from ....auxiliary               import command
 from ....auxiliary.hwucon_facade import (CText, ListNode, ObjectNode,
                                          ScalarNode, call_line, read_text)
-from ....auxiliary.no_entry      import TOOLS_FILE_NAME
+from ....auxiliary.no_entry      import TOOLBOX_FILE_NAME, TOOLS_FILE_NAME
 from .              import variables
 from .fault                      import E_FaultKind, Fault, Position
 
-TOOLS_CONF_NAME  = TOOLS_FILE_NAME
+TOOLS_CONF_NAME   = TOOLS_FILE_NAME
+TOOLBOX_CONF_NAME = TOOLBOX_FILE_NAME
 
 #  THE SCRIPTS A TOOL MAY STATE, in the order they are taken.
 SCRIPT_KEY_TUPLE = ("setup", "launch", "shutdown", "teardown")
@@ -91,6 +93,10 @@ class CTool:
     alive:         CText | None = None   # the line inside the '$( )' that
                                          # says whether it stands, after its
                                          # launch; None: it states none
+    #  OF 'toolbox.conf' ALONE ('toolbox_conf.py'):
+    namespace_f:   bool         = False  # a place: a namespace with an inside
+    outer_tuple:   tuple        = ()     # of str, the places around it, the
+                                         # outermost first
 
     def script(self, key):
         """RETURN: CText, the line of the script 'key' ('launch');
@@ -99,9 +105,12 @@ class CTool:
 
     def held(self, name):
         """RETURN: CTool, the tool 'name' it holds; None, where it holds
-        none of that name."""
-        return next((tool for tool in self.held_tuple if tool.name == name),
-                    None)
+        none of that name. Of a place of 'toolbox.conf' a tool is named by its
+        path; a bare name means the one that stands directly in it, as long
+        as '%{call.<tool>}' is written (spec/85 3.9)."""
+        inner = "%s.%s" % (self.name, name)
+        return next((tool for tool in self.held_tuple
+                     if tool.name in (name, inner)), None)
 
 
 #  ONE 'tools.conf', READ ONCE (spec/63 D-70). A planning asks for the tools
@@ -118,9 +127,10 @@ _READ_DB = {}
 def tool_db_of(root):
     """
     RETURN: [0] dict, name -> CTool, as 'HWUT_ROOT/tools.conf' of the
-                project's 'root' defines them, in its order; empty where
-                the file does not stand.
-            [1] list[Fault], every fault of the file.
+                project's 'root' defines them, in its order; a CToolTree,
+                where 'HWUT_ROOT/toolbox.conf' stands: THE FILE RULES WHERE
+                IT STANDS (intend/85 law 17); empty where neither does.
+            [1] list[Fault], every fault of the file; one, where both stand.
             Both are the caller's own: what it does to them reaches nobody.
 
     The file is parsed where its text, the selected variants or the tables
@@ -131,8 +141,25 @@ def tool_db_of(root):
     Raises OSError and UnicodeDecodeError where the file stands and cannot
     be read.
     """
-    path = os.path.join(root, *TOOLS_CONF_NAME.split("/"))
-    if not os.path.isfile(path): return {}, []
+    from .toolbox_conf import read_toolbox
+    tools_path, tree_path = (os.path.join(root, *name.split("/"))
+                             for name in (TOOLS_CONF_NAME, TOOLBOX_CONF_NAME))
+    if not os.path.isfile(tree_path):
+        if not os.path.isfile(tools_path): return {}, []
+        return _remembered(root, tools_path, TOOLS_CONF_NAME, read_tools)
+    tool_db, fault_list = _remembered(root, tree_path, TOOLBOX_CONF_NAME,
+                                      read_toolbox)
+    if os.path.isfile(tools_path):
+        fault_list.append(Fault(
+            E_FaultKind.VOCABULARY, TOOLS_CONF_NAME, Position(1, 1),
+            "stands beside '%s' => one file says what the tools are: remove "
+            "'%s'" % (TOOLBOX_CONF_NAME, TOOLS_CONF_NAME)))
+    return tool_db, fault_list
+
+
+def _remembered(root, path, name, read):
+    """RETURN: (dict, list[Fault]), as 'tool_db_of': the file 'path' of the
+    project's 'root', said as 'name', which 'read' reads."""
     with open(path, encoding="utf-8") as handle: text = handle.read()
     reading = command.project_reading(root)
     known   = _READ_DB.get(os.path.abspath(path))
@@ -143,13 +170,13 @@ def tool_db_of(root):
         #  The sections that apply in THIS text: gathered apart, so that a
         #  remembered reading can say them again.
         applied = set()
-        tool_db, fault_list = read_tools(text, TOOLS_CONF_NAME,
-                                         **dict(reading, triggered=applied))
+        tool_db, fault_list = read(text, name,
+                                   **dict(reading, triggered=applied))
         known = (text, set(reading["variant_set"]), tuple(reading["given"]),
                  tool_db, tuple(fault_list), frozenset(applied))
         _READ_DB[os.path.abspath(path)] = known
     reading["triggered"].update(known[5])
-    return dict(known[3]), list(known[4])
+    return copy.copy(known[3]), list(known[4])
 
 
 def call_word_db(tool_db, source_tuple, values):
@@ -237,15 +264,27 @@ class Reader:
                 self._refused_key(inner, said, key_tuple, holder)
                 continue
             found[inner.key] = _KEY_READER_DB[inner.key](self, inner, said)
-        for key in ("probe",) if holder else ("probe", "doc"):
+        self._owed(entry, said, found,
+                   ("probe",) if holder else ("probe", "doc"))
+        if not holder: self._alive_checked(entry, said, found)
+        if len(self.fault_list) != before: return None
+        return self._record(entry.key, found)
+
+    def _owed(self, entry, said, found, key_tuple):
+        """RETURN: None. A fault per key of 'key_tuple' that the 'entry',
+        'found' its keys as read, does not state."""
+        for key in key_tuple:
             if key not in found:
                 self.fault(E_FaultKind.VOCABULARY, entry.key_position,
                            "%s states no '%s': %s" % (said, key,
                                                       _WHY_DB[key]))
-        if not holder: self._alive_checked(entry, said, found)
-        if len(self.fault_list) != before: return None
-        program_tuple, probe_call = found["probe"]
-        return CTool(name          = entry.key,
+
+    @staticmethod
+    def _record(name, found, **more):
+        """RETURN: CTool 'name' out of its keys as read, 'found'; 'more' its
+        fields that no key states."""
+        program_tuple, probe_call = found.get("probe", ((), None))
+        return CTool(name          = name,
                      program_tuple = program_tuple,
                      probe_call    = probe_call,
                      call          = found.get("call"),
@@ -255,7 +294,7 @@ class Reader:
                                            if key in found),
                      held_tuple    = found.get("tools", ()),
                      jobs          = found.get("jobs"),
-                     alive         = found.get(ALIVE_KEY))
+                     alive         = found.get(ALIVE_KEY), **more)
 
     def _alive_checked(self, entry, said, found):
         """RETURN: None. A fault where the tool of 'entry', 'found' its keys

@@ -106,6 +106,7 @@ FOREST_FILE_NAME      = RECORD_DIRECTORY_NAME + "/feature-forest.csv"
 DOC_FILE_NAME         = RECORD_DIRECTORY_NAME + "/feature-doc.txt"
 EXTERNAL_FILE_NAME    = RECORD_DIRECTORY_NAME + "/feature-external-map.csv"
 TOOLS_FILE_NAME       = RECORD_DIRECTORY_NAME + "/tools.conf"
+TOOLBOX_FILE_NAME     = RECORD_DIRECTORY_NAME + "/toolbox.conf"
 
 #  THE OLD PLACES (E-234 CR-4, E-235): the flat files of before. A face
 #  that finds one refuses by name; 'hwut.renovate' moves it.

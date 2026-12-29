@@ -9,7 +9,9 @@ PURPOSE: THE TOOLBOXES, AND WHERE A TOOL COMES FROM (spec/63 section 5).
 
 A TOOLBOX IS A PROMISE: its tools are there. A tool that holds others
 ('hwut-dev') promises what it holds. Without 'toolboxes' the one named
-'local' promises every tool of 'HWUT_ROOT/tools.conf' (H-24).
+'local' promises every tool of 'HWUT_ROOT/tools.conf' (H-24). Where
+'HWUT_ROOT/toolbox.conf' stands, the toolboxes are read out of it: 'local', the
+tools of this machine, and one per place, under its path (intend/85).
 
 A SOURCE serves tools to a case: the host itself with the tools that a toolbox
 names, or one tool that holds others. The sources stand in the order of the
@@ -39,6 +41,7 @@ from dataclasses import dataclass
 
 from ...                         import platforms
 from ....auxiliary.hwucon_facade import CValues
+from ..exploration.toolbox_conf  import CToolTree
 from ..exploration.tools_conf    import HERE, tool_db_of
 from ..exploration.tree_explorer import ascended_spec
 from .wish                       import LOCAL_PLATFORM
@@ -67,7 +70,11 @@ def defined_of(root, hosts=None):
     spec    = ascended_spec(root)[0]
     tool_db = tool_db_of(root)[0]
     box_tuple = spec.toolbox_tuple
-    if box_tuple is None:
+    if isinstance(tool_db, CToolTree):
+        #  'toolbox.conf' SAYS IT ITSELF (intend/85 law 17): this machine, and
+        #  each place of its own.
+        box_tuple = tool_db.box_tuple()
+    elif box_tuple is None:
         box_tuple = ((LOCAL_PLATFORM, tuple(tool_db)),) if tool_db else ()
     if hosts is not None and hosts.host_of(LOCAL_PLATFORM) != LOCAL_PLATFORM \
        and LOCAL_PLATFORM not in dict(box_tuple):
@@ -88,13 +95,14 @@ def _entry_of(name_tuple, tool_db, host):
     """RETURN: dict, the entry of the toolbox on 'host' that names the tools
     'name_tuple', as 'defined_of' says."""
     source_list = []
-    here = tuple(name for name in name_tuple
-                 if name not in tool_db or not tool_db[name].held_tuple)
+    holder_f    = lambda name: name in tool_db \
+                               and (tool_db[name].namespace_f
+                                    or bool(tool_db[name].held_tuple))
+    here = tuple(name for name in name_tuple if not holder_f(name))
     if here: source_list.append((HERE, here))
     source_list += [(name, tuple(held.name
                                  for held in tool_db[name].held_tuple))
-                    for name in name_tuple
-                    if name in tool_db and tool_db[name].held_tuple]
+                    for name in name_tuple if holder_f(name)]
     return {"tools": tuple(dict.fromkeys(tool for _, tool_tuple in source_list
                                          for tool in tool_tuple)),
             "source_tuple": tuple(source_list),

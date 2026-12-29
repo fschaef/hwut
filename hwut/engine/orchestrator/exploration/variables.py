@@ -28,6 +28,12 @@ PURPOSE: WHICH VARIABLE OF hwut HOLDS WHERE, and the refusal of every other
                               stands for
 ______________________________________________________________________________
 """
+from ....auxiliary.hwucon_facade import CText
+
+#  THE WORDS OF hwut IN THE CALL OF A TOOL. Every other '%{<name>}' in a call
+#  of 'toolbox.conf' is an argument that the tool names (intend/85 law 29).
+HWUT_WORD_TUPLE = ("root", "directory", "run")
+
 _CASE_TUPLE = ("call.<tool>", "probe.<tool>")
 NAME_DB = {
     "execute":        ("choice",) + _CASE_TUPLE,
@@ -36,8 +42,8 @@ NAME_DB = {
     "on_before_test": _CASE_TUPLE,   "on_after_test": _CASE_TUPLE,
     "target":         _CASE_TUPLE,   # every 'target.<name>', and '--default'
     #  of 'tools.conf'
-    "call":           ("root", "directory", "run"),
-    "probe":          ("root", "directory", "run"),
+    "call":           HWUT_WORD_TUPLE,
+    "probe":          HWUT_WORD_TUPLE,
     "setup":          ("root", "run"),   "launch":   ("root", "run"),
     "shutdown":       ("root", "run"),   "teardown": ("root", "run"),
     "alive":          ("root", "run"),
@@ -50,6 +56,20 @@ HOST_NAME_DB = {"setup": _HOST_TUPLE, "launch": _HOST_TUPLE,
                 "shutdown": _HOST_TUPLE, "teardown": _HOST_TUPLE}
 _KIND_DB     = {"call": "call.<tool>", "probe": "probe.<tool>",
                 "script": "script.<file>"}
+
+
+def argument_name_tuple(line):
+    """
+    RETURN: tuple of str, the arguments that the call 'line' of a tool names,
+                          in the order of their first appearance, each once:
+                          '-kernel %{kernel} -D %{log}' -> ('kernel', 'log');
+                          empty, where it names none, or 'line' is no text.
+    """
+    if not isinstance(line, str): return ()
+    return tuple(dict.fromkeys(name for name, closed_f
+                               in CText(line).name_tuple()
+                               if closed_f and name and "." not in name
+                               and name not in HWUT_WORD_TUPLE))
 
 
 def called(name):

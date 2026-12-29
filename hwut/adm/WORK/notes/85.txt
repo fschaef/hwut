@@ -93,3 +93,23 @@ LEARNT    A START INSIDE A SCRIPT IS SEEN BY NO CHECK OF A CONFIGURATION. The
           first measurement (note of 2026-12-29) said "none on the host" from
           a log that shows only what goes through the container; 'producer.exe'
           started on the host in six directories.
+
+------------------------------------------------------------------------------
+S-5a  'HWUT_ROOT/toolbox.conf' IS READ (2026-12-29)
+------------------------------------------------------------------------------
+DECISION  One tree, any depth ('exploration/toolbox_conf.py'). An entry with a
+          'toolbox' is a namespace, any other a tool. A namespace with a script
+          or a tool 'execute' is a PLACE; one with neither is a grouping, its
+          tools are where it is.
+          WHAT IS HANDED ON HAS THE FORM OF 'tools.conf' (CToolTree): the tools
+          of this machine under their paths; each place under its path, its
+          tools held by it, under THEIR paths. The toolboxes ('defined_of') are
+          read out of it. So whoever reads the one form reads the other, the
+          run ('engine/orchestrator/run') untouched.
+          The file rules where it stands. Beside 'tools.conf', or beside
+          'toolboxes' of 'setup.conf': refused.
+          'local' is no name in a toolbox: it is a host's (law 32).
+          A grouping with a 'probe' or 'jobs' is refused: nobody would ask it.
+          '{root}' in a $"..." -- the remedy, '%{{root}}', is added by the
+          reader of this file, not by hwucon, which knows no word of hwut.
+OUTSIDE   nothing: no root has the file.

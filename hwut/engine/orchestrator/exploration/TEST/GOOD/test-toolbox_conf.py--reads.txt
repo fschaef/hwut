@@ -1,0 +1,16 @@
+make             in local    call: make
+libvterm         in local    call: -
+board            in local    call: -
+sim              in local    call: qemu -kernel %{kernel} -C %{directory} -D %{log} %{kernel}
+text.awk         in local    call: awk
+lab.gcc          in lab      call: podman exec -i lab-%{run} gcc
+lab.old.gcc      in lab      call: podman exec -i lab-%{run} gcc-3
+lab.dev.gcc      in lab.dev  call: podman exec -i lab-%{run} chroot /dev gcc
+far.execute      in far      call: ssh far
+far.gcc          in far      call: ssh far gcc
+place lab      around it: -     launch: podman run -d --name lab-%{run} lab; shutdown: podman rm -f lab-%{run}
+place lab.dev  around it: lab   launch: podman exec -i lab-%{run} mount /dev
+place far      around it: -     no script
+toolboxes: local [make libvterm board sim text.awk], lab [lab], lab.dev [lab.dev], far [far]
+## faults: none
+<hwut-end>

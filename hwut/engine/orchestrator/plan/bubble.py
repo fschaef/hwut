@@ -66,7 +66,9 @@ from dataclasses import dataclass
 from ..exploration.task_list     import SelectionError
 from ..exploration.tree_explorer import (ROOT_CONF_NAME, ascended_spec,
                                          root_conf_directory)
-from ..exploration.tools_conf    import HERE, TOOLS_CONF_NAME, tool_db_of
+from ..exploration.toolbox_conf  import CToolTree
+from ..exploration.tools_conf    import (HERE, TOOLBOX_CONF_NAME,
+                                         TOOLS_CONF_NAME, tool_db_of)
 from .toolbox                    import (absent_tuple_of, defined_of,
                                          source_list_of, taken_from)
 from .wish                       import LOCAL_PLATFORM
@@ -460,12 +462,14 @@ def _first_source(required, defined, specified):
 def defined_tool_set(outermost):
     """
     RETURN: frozenset of str, the tools that 'HWUT_ROOT/tools.conf' defines,
-            at its top level or in one that holds others.
+            at its top level or in one that holds others; the paths of those
+            that 'HWUT_ROOT/toolbox.conf' defines, where that stands.
             None, where the file does not stand: nothing is bound.
     """
+    tool_db = tool_db_of(outermost)[0]
+    if isinstance(tool_db, CToolTree): return frozenset(tool_db.path_tuple())
     if not os.path.isfile(os.path.join(outermost, TOOLS_CONF_NAME)):
         return None
-    tool_db = tool_db_of(outermost)[0]
     return frozenset(tool_db) | frozenset(
         held.name for tool in tool_db.values() for held in tool.held_tuple)
 
@@ -492,7 +496,11 @@ def _unexplained_tuple(outermost, defined, read_list):
             per tool named in 'defined' or needed by a directory of
             'read_list' that it does not define (NOT_DEFINED).
     """
-    line_list = [str(fault) for fault in tool_db_of(outermost)[1]]
+    tool_db, fault_list = tool_db_of(outermost)
+    line_list = [str(fault) for fault in fault_list]
+    if isinstance(tool_db, CToolTree):
+        return tuple(line_list) \
+               + _outside_tree_tuple(outermost, tool_db, read_list)
     explained = defined_tool_set(outermost) or frozenset()
     line_list += ["toolbox '%s' names '%s'; %s does not define it"
                   % (name, tool, TOOLS_CONF_NAME)
@@ -503,6 +511,25 @@ def _unexplained_tuple(outermost, defined, read_list):
                   for _path, name, required in read_list for tool in required
                   if tool not in explained]
     return tuple(line_list) + _two_ways_tuple(defined)
+
+
+def _outside_tree_tuple(outermost, tree, read_list):
+    """
+    RETURN: tuple of str, one refusal line where 'HWUT_ROOT/setup.conf' states
+            'toolboxes' beside 'HWUT_ROOT/toolbox.conf', and one per tool that
+            a directory of 'read_list' needs and the CToolTree 'tree' has not:
+            with what stands there.
+    """
+    line_list = []
+    if ascended_spec(outermost)[0].toolbox_tuple is not None:
+        line_list.append("%s: 'toolboxes' is gone: '%s' says what there is, "
+                         "and where => remove it"
+                         % (ROOT_CONF_NAME, TOOLBOX_CONF_NAME))
+    line_list += ["%s/ needs the tool '%s': %s"
+                  % (name, tool, tree.fault_text(tool))
+                  for _path, name, required in read_list for tool in required
+                  if tree.fault_text(tool) is not None]
+    return tuple(line_list)
 
 
 def _two_ways_tuple(defined):

@@ -1,0 +1,11 @@
+make           is one, in local
+lab.dev.gcc    is one, in lab.dev
+lab            'lab' is a namespace => one of: lab.gcc, lab.old, lab.dev
+lab.dev        'lab.dev' is a namespace => one of: lab.dev.gcc
+lab.gc         'lab' has no 'gc' => one of: lab.gcc, lab.old, lab.dev
+gcc            no 'gcc' in the outer toolbox; 'lab.gcc' or 'lab.old.gcc' or 'lab.dev.gcc' or 'far.gcc' is one
+lab.dev.make   'lab.dev' has no 'make'; 'make' is one
+nowhere        no 'nowhere' in the outer toolbox => one of: make, libvterm, board, sim, lab, far, text
+nowhere.gcc    no 'nowhere' in the outer toolbox; 'lab.gcc' or 'lab.old.gcc' or 'lab.dev.gcc' or 'far.gcc' is one
+text.sed       'text' has no 'sed' => one of: text.awk
+<hwut-end>

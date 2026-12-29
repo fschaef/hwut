@@ -1,0 +1,93 @@
+## no toolbox
+    | 
+    toolbox.conf:1:1: VOCABULARY: states no 'toolbox' => toolbox { <tool> { doc: ..., probe: ..., call: ... } }
+    tools read: none
+## a key beside it
+    | make { doc: "x", probe: "a" }
+    | toolbox { }
+    toolbox.conf:1:1: VOCABULARY: 'make' stands beside 'toolbox': the file holds that one word => write it inside
+    tools read: none
+## toolbox as a list
+    | toolbox: ["make"]
+    toolbox.conf:1:1: TYPE: 'toolbox' must be an object: toolbox { <tool> { probe, call } }
+    tools read: none
+## inner toolbox as a list
+    | toolbox { a { doc: "x", toolbox: ["b"] } }
+    toolbox.conf:1:25: TYPE: 'a': 'toolbox' must be an object: toolbox { <tool> { probe, call } }
+    tools read: none
+## an entry that is a text
+    | toolbox { a: "a" }
+    toolbox.conf:1:11: TYPE: 'a' must be an object: a tool, a { probe: ..., call: ... }, or a namespace, a { toolbox { } }
+    tools read: none
+## a call beside a toolbox
+    | toolbox { a { doc: "x", call: "a", toolbox { b { probe: "b" } } } }
+    toolbox.conf:1:25: VOCABULARY: namespace 'a' has a 'call' beside its 'toolbox': a tool is called, a namespace holds tools => one of the two
+    tools read: a.b
+## the word of before
+    | toolbox { a { doc: "x", probe: "a", tools { b { probe: "b" } } } }
+    toolbox.conf:1:37: VOCABULARY: tool 'a': 'tools' is 'toolbox' now, at every level
+    tools read: none
+## no doc, outer
+    | toolbox { a { probe: "a" } }
+    toolbox.conf:1:11: VOCABULARY: tool 'a' states no 'doc': what is it?
+    tools read: none
+## no doc, a namespace
+    | toolbox { a { toolbox { } } }
+    toolbox.conf:1:11: VOCABULARY: namespace 'a' states no 'doc': what is it?
+    tools read: none
+## no probe
+    | toolbox { a { doc: "x", call: "a" } }
+    toolbox.conf:1:11: VOCABULARY: tool 'a' states no 'probe': how does one see that it is there?
+    tools read: none
+## no probe, inner
+    | toolbox { a { doc: "x", toolbox { b { call: "b" } } } }
+    toolbox.conf:1:35: VOCABULARY: tool 'a.b' states no 'probe': how does one see that it is there?
+    tools read: none
+## a life without a probe
+    | toolbox { a { doc: "x", launch: "$( u )", alive: "$( v )", toolbox { } } }
+    toolbox.conf:1:11: VOCABULARY: namespace 'a' states no 'probe': how does one see that it is there?
+    tools read: none
+## a launch without an alive
+    | toolbox { a { doc: "x", probe: "a", launch: "$( u )", toolbox { } } }
+    toolbox.conf:1:11: VOCABULARY: namespace 'a' holds tools and states 'launch' and no 'alive': how does one see that it stands, after its launch? => alive: "$( ... )"
+    tools read: none
+## a grouping with a probe
+    | toolbox { a { doc: "x", probe: "a", jobs: 1, toolbox { b { probe: "b" } } } }
+    toolbox.conf:1:11: VOCABULARY: namespace 'a' states 'probe', and has neither a script nor a tool 'execute': nothing of it is ever asked or bounded => say it at its tools
+    toolbox.conf:1:11: VOCABULARY: namespace 'a' states 'jobs', and has neither a script nor a tool 'execute': nothing of it is ever asked or bounded => say it at its tools
+    tools read: a.b
+## a script at a tool of a place
+    | toolbox { a { doc: "x", toolbox { execute { probe: "b", call: "b", setup: "$( c )" } } } }
+    toolbox.conf:1:68: VOCABULARY: tool 'a.execute': 'setup' belongs to the namespace around it
+    tools read: none
+## a name with a dot
+    | toolbox { "a.b" { doc: "x", probe: "a" } }
+    toolbox.conf:1:11: VOCABULARY: 'a.b': a name in a toolbox is one word of letters, digits, '_', '+', '-', and not 'toolbox'
+    tools read: none
+## the name 'toolbox'
+    | toolbox { toolbox { doc: "x" } }
+    toolbox.conf:1:11: VOCABULARY: 'toolbox': a name in a toolbox is one word of letters, digits, '_', '+', '-', and not 'toolbox'
+    tools read: none
+## the name 'local'
+    | toolbox { local { doc: "x", toolbox { } } }
+    toolbox.conf:1:11: VOCABULARY: 'local': 'local' is a host, and no name in a toolbox => the tools of this machine stand in the outer toolbox itself
+    tools read: none
+## an argument in a probe
+    | toolbox { a { doc: "x", probe: "$( a %{kernel} )" } }
+    toolbox.conf:1:25: TYPE: tool 'a': '%{kernel}' is no variable of 'probe' => %{root}, %{directory}, %{run}
+    tools read: none
+## a tool in a call
+    | toolbox { a { doc: "x", probe: "a", call: "a %{call.b}" } }
+    toolbox.conf:1:37: TYPE: tool 'a': '%{call.b}' is no variable of 'call' => %{root}, %{directory}, %{run}
+    tools read: none
+## hwut's word with one brace
+    | toolbox { a { doc: "x", probe: "a", call: $"a -C %{root}" } }
+    toolbox.conf:1:51: SYNTAX: '{root}': no key 'root' stands above, in this file => hwut's own word is written '%{{root}}' in a $"..."
+    tools read: a
+## a bad one in a good place: the place is left out
+    | toolbox { a { doc: "x", toolbox { execute { probe: "b", call: "b" }
+    |                                   c { call: "c" } } }
+    |           d { doc: "y", probe: "d" } }
+    toolbox.conf:2:35: VOCABULARY: tool 'a.c' states no 'probe': how does one see that it is there?
+    tools read: d
+<hwut-end>
