@@ -1,0 +1,27 @@
+-- one toolbox, in both files
+$ hwut.renovate --apply   [exit 0]
+    .
+        hwut.conf: script_caps { toolbox { <name> { } } } -> script_caps { }
+            applied
+        test-slow.sh: caps { toolbox { <name> { } } } -> caps { }
+            applied
+    test-slow.sh: #   caps { cpu_sec: 9, timeout_sec: 5 }
+    hwut.conf: hwut { script_caps { timeout_sec: 7 } }
+-- two that say the same
+$ hwut.renovate --apply   [exit 0]
+    .
+        test-slow.sh: caps { toolbox { <name> { } } } -> caps { }
+            applied
+    test-slow.sh: #   caps { cpu_sec: 5 }
+-- two that do not
+$ hwut.renovate --apply   [exit 0]
+    .
+        left to you: test-slow.sh: 1 scope(s) of caps say different things for different toolboxes
+    nothing to renovate below '.'
+    test-slow.sh: #   caps { toolbox { local { cpu_sec: 5 }, far { cpu_sec: 6 } } }
+$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
+    RESULTS: 0 ok, 0 fail, 1 untested, <t>
+    ERROR test-slow.sh:3:12: VOCABULARY: 'toolbox' in 'caps' is gone: a limit names no toolbox => 'caps { timeout_sec: 900 }'; what a host needs stands at the host, 'hosts { <host> { caps { ... } } }'
+    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
+SUCCESS: the larger limit holds.
+<hwut-end>

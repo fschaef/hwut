@@ -5,6 +5,7 @@
 #     choices {
 #         cut   { requirements: ["engine.orchestrator.run.wired_hosts_share"] }
 #         tools { requirements: ["engine.orchestrator.plan.host_of_a_case", "engine.orchestrator.run.wired_hosts_share"] }
+#         caps  { requirements: ["engine.orchestrator.run.caps_of_a_host"] }
 #         local { requirements: ["engine.orchestrator.run.wired_hosts_share", "services.run.cut_read"] }
 #         fallback { requirements: ["engine.orchestrator.run.fallback"] }
 #         equal    { requirements: ["engine.orchestrator.run.hosts_equal_books"] }
@@ -24,7 +25,7 @@ THE PROJECT   that of 'spread.framed_project'. THE HOSTS are of the kind
               'loop' ('spread.Loop'): hwut's daemon on this machine, each
               host its own tree. No ssh.
 
-CHOICES: cut, tools, local, fallback, equal;
+CHOICES: cut, tools, caps, local, fallback, equal;
 
 cut      'lab' on r1 AND r2, 'rig' on r3. What the run determines: the part
          of each host and the nodes of its plan. Then 'hwut.run ci.conf':
@@ -36,6 +37,10 @@ tools    A HOST PROVIDES TOOLS, NOT TOOLBOXES (intend/85 law 24): r1 provides
          'lab', r2 two tools of it, 'lab.far' and 'lab.execute'; no case
          asks for more: the same cut as in 'cut'. 'four/TEST' needs no tool, its
          'on_before_test' one of 'rig': its case goes to r3, which has it.
+caps     THE LIMITS THAT A HOST STATES TRAVEL WITH ITS PLAN (intend/85 law
+         31): 'test-b.sh', which goes to r1, and 'test-d.sh', which goes to
+         r2, sleep 2 s under a limit of 1 s of their own. r1 states 10 s: ok.
+         r2 states none: killed.
 local    'lab' on r1 and, behind it, on 'local': THIS HOST TAKES ITS SHARE
          (spec/63 E-132, D-88). The cut deals the eight cases of 'lab'
          among r1 and this host; this host is determined a second time,
@@ -130,7 +135,8 @@ spread.loop_kind_stood()
 os.environ["PYTHONPATH"] = os.path.dirname(config.HWUT_DIRECTORY)
 
 
-def world(lab, broken=(), toolless=(), whole_f=False, single_f=False):
+def world(lab, broken=(), toolless=(), whole_f=False, single_f=False,
+          caps_f=False):
     """RETURN: (Wish, CTreePlan), the project of this page, entered,
     the toolbox 'lab' provided by the hosts 'lab': the wish of a run over its hosts
     file, and what that run determines. 'whole_f': THE WHOLE PROJECT -- the
@@ -152,7 +158,12 @@ def world(lab, broken=(), toolless=(), whole_f=False, single_f=False):
         head, line, rest = hosts.partition("    r2 ")
         hosts = head + line + rest.replace('"lab"',
                                            '"lab.far", "lab.execute"', 1)
+    if caps_f:
+        hosts = hosts.replace("    r1 { ", "    r1 { caps { timeout_sec: 10 }, ")
     root  = spread.framed_project(hosts, tests)
+    if caps_f:
+        for name in ("one/TEST/test-b.sh", "two/TEST/test-d.sh"):
+            spread.slowed(root, name)
     if single_f:
         with open(os.path.join(root, "four", "TEST", "hwut.conf"),
                   "w") as handle:
@@ -216,6 +227,11 @@ def test_cut():
 def test_tools():
     near, tree_plan = world(("r1", "r2"), single_f=True)
     parts_shown(tree_plan)
+    ran(near)
+
+
+def test_caps():
+    near, _tree_plan = world(("r1", "r2"), caps_f=True)
     ran(near)
 
 
@@ -307,7 +323,8 @@ HERE = os.getcwd()
 if __name__ == "__main__":
     before = os.getcwd()
     try:
-        {"cut": test_cut, "tools": test_tools, "local": test_local, "fallback": test_fallback,
+        {"cut": test_cut, "tools": test_tools, "caps": test_caps,
+         "local": test_local, "fallback": test_fallback,
          "equal": test_equal}[sys.argv[1]]()
     finally:
         root = os.getcwd()

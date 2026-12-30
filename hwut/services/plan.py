@@ -240,7 +240,7 @@ class Shares:
     this host runs itself; 'runner_db', per host that is a job of a workflow
     what its 'runs-on' gets (D-41); 'handed_db', per host what a wire
     would bring it beside its plan: the tools that the hosts file says it
-    has."""
+    has and the limits it states."""
     directory:      str
     share_tuple:    tuple = ()
     handed_db:      dict  = field(default_factory=dict)
@@ -418,7 +418,7 @@ def do_shares(request):
         share_tuple    = tuple((share.host, share.toolbox_tuple,
                                 share.case_tuple, plan_text_of(share))
                                for share in tree_plan.share_tuple),
-        handed_db      = {share.host: share.provides
+        handed_db      = {share.host: share.handed_db
                           for share in tree_plan.share_tuple},
         no_place_tuple = tuple(
             (case_line((os.path.normpath(os.path.join(entry.directory,

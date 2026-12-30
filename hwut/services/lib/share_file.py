@@ -18,7 +18,7 @@ PURPOSE: THE FILE OF A SHARE (spec/63 section 15, D-42; intend/82 H-2): what
          "plan":      the run plan of the share, as 'plan/plan_data.py'
                       writes it}
 
-    text_of(host, toolbox_tuple, plan_text, provides)
+    text_of(host, toolbox_tuple, plan_text, handed_db)
                                               the document, written
     read(path, host)                          the document, read and held to
                                               its form -- or why not
@@ -30,6 +30,7 @@ ______________________________________________________________________________
 """
 import json
 
+from ...engine.orchestrator.exploration.configuration_tree import Caps
 from ...engine.orchestrator.plan   import plan_data
 from ...engine.platforms.identity  import RECORD_FORM
 
@@ -39,19 +40,21 @@ REMEDY = "'hwut.plan <hosts file> --shares=<directory>' writes '%s'" \
          % (NAME % "<host>")
 
 
-def text_of(host, toolbox_tuple, plan_text, provides):
+def text_of(host, toolbox_tuple, plan_text, handed_db):
     """
     RETURN: str, the file of the share of 'host': its kind, the form of the
-            talk, the host, the toolboxes that it has to provide, the tools
-            that the hosts file says it has ('provides'), and its plan --
+            talk, the host, the toolboxes that it has to provide, what the
+            hosts file says of it ('handed_db': 'provides', the tools it has;
+            'caps', the limits it states), and its plan --
             'plan_text', the plan as JSON text.
     """
     return '{"kind": %s, "record": %i, "host": %s, "toolboxes": %s,\n' \
-           ' "provides": %s,\n' \
+           ' "provides": %s, "caps": %s,\n' \
            ' "plan": %s}\n' \
            % (json.dumps(KIND), RECORD_FORM, json.dumps(host),
               json.dumps(list(toolbox_tuple)),
-              json.dumps(list(provides)), plan_text)
+              json.dumps(handed_db["provides"]),
+              json.dumps(handed_db["caps"], sort_keys=True), plan_text)
 
 
 def read(path, host):
@@ -81,7 +84,7 @@ def read(path, host):
                % (path, share.get("host"), host, NAME % host)
     if not _handed_f(share):
         return "the share '%s' does not say which tools its host has " \
-               "('provides') => %s" % (path, REMEDY)
+               "('provides') and which limits it states ('caps') => %s" % (path, REMEDY)
     fault = plan_data.fault_of(share.get("plan"))
     if fault is not None:
         return "the plan of the share '%s' is none: %s => %s" \
@@ -91,7 +94,9 @@ def read(path, host):
 
 def _handed_f(share):
     """RETURN: bool, True where the dict 'share' says what a wire brings
-    beside a plan: 'provides', a list of tools."""
+    beside a plan: 'provides', a list of tools; 'caps', the limits that the
+    host states."""
     provides = share.get("provides")
     return isinstance(provides, list) \
-           and all(isinstance(tool, str) for tool in provides)
+           and all(isinstance(tool, str) for tool in provides) \
+           and Caps.of_data(share.get("caps")) is not None

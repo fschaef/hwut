@@ -1,5 +1,0 @@
-$ hwut.renovate --apply   [exit 0]
-    nothing to renovate below '.'
-    test-slow.sh, line 5: #   caps { timeout_sec: 5 }
-SUCCESS: the caps of a case are its toolbox's block over the general part.
-<hwut-end>

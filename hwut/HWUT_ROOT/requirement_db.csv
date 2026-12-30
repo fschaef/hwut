@@ -2261,7 +2261,7 @@ HWUT-2269 ; engine.compare.formats
 HWUT-2270 ; engine.operations.build_log
 HWUT-2271 ; engine.orchestrator.plan.probe_per_system
 HWUT-2272 ; engine.orchestrator.run.board
-HWUT-2273 ; engine.orchestrator.run.caps_per_platform
+HWUT-2273 ; engine.orchestrator.run.caps_of_a_host
 HWUT-2274 ; engine.orchestrator.run.provision_unbooked
 HWUT-2276 ; engine.orchestrator.run.run_raises_ends
 HWUT-2277 ; engine.orchestrator.run.ssh_host
@@ -2282,7 +2282,6 @@ HWUT-2291 ; services.play.not_utf8
 HWUT-2292 ; services.report.untested
 HWUT-2293 ; services.run.file_lines
 HWUT-2294 ; services.run.revision_note
-HWUT-2295 ; services.sanitize.caps
 HWUT-2296 ; services.sanitize.get_data
 HWUT-2297 ; services.verify
 HWUT-2298 ; services.verify.context

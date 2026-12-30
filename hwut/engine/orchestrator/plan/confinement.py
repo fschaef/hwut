@@ -127,7 +127,7 @@ def reason_of(uncapped, platform, stated=()):
 
 
 def uncapped_of(app_set, test, choice, board=None, platform=None,
-                tolerated=(), caps_platform=None):
+                tolerated=()):
     """
     RETURN: tuple[str], the caps in force for the case that are neither
             watched on 'platform' nor tolerated ('--ignore'), in the
@@ -135,25 +135,19 @@ def uncapped_of(app_set, test, choice, board=None, platform=None,
             of 'app_set'.
     """
     if platform is None: platform = platform_name()
-    caps_tuple = _caps_tuple_of(app_set, test, choice, caps_platform)
+    caps_tuple = _caps_tuple_of(app_set, test, choice)
     if caps_tuple is None: return ()
     return uncapped_tuple(required_tuple(*caps_tuple), tolerated, board)
 
 
-def _caps_tuple_of(app_set, test, choice, caps_platform=None):
+def _caps_tuple_of(app_set, test, choice):
     """RETURN: tuple, the case's 'Caps' records, application then choice
-    (None where unstated), each read for the hwut platform
-    'caps_platform' ('local' where None; plan/50 PF-5); None where
-    'test' is no application here."""
+    (None where unstated); None where 'test' is no application here."""
     app = app_set.app_db.get(test)
     if app is None: return None
     parameters = app.choice_db.get(choice)
-    def read(caps):
-        if caps is None: return None
-        return caps.for_platform(caps_platform or "local") \
-               if hasattr(caps, "for_platform") else caps
-    return (None if app.root   is None else read(app.root.caps),
-            None if parameters is None else read(parameters.caps))
+    return (None if app.root   is None else app.root.caps,
+            None if parameters is None else parameters.caps)
 
 
 def stated_tuple(caps_tuple):
@@ -164,8 +158,7 @@ def stated_tuple(caps_tuple):
                          if getattr(caps, name, None) is not None}))
 
 
-def admit_of(app_set, board=None, platform=None, tolerated=(),
-             caps_platform_of=None):
+def admit_of(app_set, board=None, platform=None, tolerated=()):
     """
     RETURN: callable, 'admit(test, choice)': None where every cap in
             force for the case is watched or tolerated ('--ignore'), the
@@ -173,20 +166,15 @@ def admit_of(app_set, board=None, platform=None, tolerated=(),
 
     'board' and 'platform' stand in for the procsitter's own answers --
     for a test of this gate; None asks the procsitter.
-    'caps_platform_of(test, choice)' answers the hwut platform the application
-    runs on, for which its caps are read (plan/50 PF-5); 'local' where
-    None.
     """
     if platform is None: platform = platform_name()
 
     def admit(test, choice):
-        here = None if caps_platform_of is None else caps_platform_of(test, choice)
         uncapped = uncapped_of(app_set, test, choice, board, platform,
-                               tolerated, here)
+                               tolerated)
         if not uncapped: return None
         return reason_of(uncapped, platform,
-                         stated_tuple(_caps_tuple_of(app_set, test, choice,
-                                                     here)))
+                         stated_tuple(_caps_tuple_of(app_set, test, choice)))
     return admit
 
 

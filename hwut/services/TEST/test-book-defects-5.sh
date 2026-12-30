@@ -294,7 +294,7 @@ EOF
         grep -E "^FAULT|^NOT PLAYED|^RECORDED|^nothing" o.txt | shown ;;
     play-cut-short)
         { echo '#! /bin/bash'; echo '# @hwut { choices: ["x"] }'; echo 'echo "half"'; } > test-cut.sh
-        page test-slow.sh 'choices: ["x"], caps { toolbox { local { timeout_sec: 1 } } }' 'echo "before"' 'sleep 5'
+        page test-slow.sh 'choices: ["x"], caps { timeout_sec: 1 }' 'echo "before"' 'sleep 5'
         chmod +x test-cut.sh
         for t in test-cut.sh test-slow.sh; do
             echo "== hwut.play $t x"
@@ -709,7 +709,7 @@ END
         echo "== a build writing 12 MB, the default caps (10 MB per file)"
         big ""
         echo "== the same, 'build { caps { file_size_mb: 20 } }'"
-        big ", caps { toolbox { local { file_size_mb: 20 } } }" ;;
+        big ", caps { file_size_mb: 20 }" ;;
     currencies)
         #  E-206 (RQ-7, ruled 2026-10-29): EUR, USD, GBP, CHF, JPY, each a
         #  dimension of its own, no conversion. MEASURED before: all five

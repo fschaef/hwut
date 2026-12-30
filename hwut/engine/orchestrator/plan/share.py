@@ -38,7 +38,7 @@ written, where it is told where the shares stand ('--shares').
 ______________________________________________________________________________
 """
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -47,12 +47,12 @@ class CShare:
     toolboxes that it has to provide for its cases, sorted; 'case_tuple', its
     cases -- (test below the root of the run, choice) --, sorted.
     WHAT THE HOST MUST KNOW TO PLACE THEM AS THEY WERE PLACED WHERE THE CUT
-    WAS MADE, as a wire brings it ('run/host_part.py'): 'provides', the tools
-    that the hosts file says it has."""
+    WAS MADE, as a wire brings it ('run/host_part.py'): 'handed_db', the
+    tools that the hosts file says it has and the limits it states."""
     host:          str
     toolbox_tuple: tuple = ()
     case_tuple:    tuple = ()
-    provides:      tuple = ()
+    handed_db:     dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

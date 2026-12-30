@@ -180,7 +180,9 @@ HELP = """hwut.run -- the tree run, rendered live
                         'toolbox.conf': "dev.gcc" is that tool, "dev" every
                         tool in it. A case runs on a host that provides every
                         tool it needs; what no host provides does not run; a
-                        case that needs none runs here. The book is written
+                        case that needs none runs here. 'caps' at a host are
+                        what a case gets there if it does not ask for more:
+                        the larger counts. The book is written
                         here. A host holds the revision of this run, or
                         nothing runs there
     hwut.run <hosts file> --reports=<directory> --shares=<directory> ...
@@ -491,6 +493,7 @@ def handed_request_of(order, here):
             The run walks from the working directory.
     """
     from ..engine.orchestrator.exploration.hosts_conf import handed
+    from ..engine.orchestrator.exploration.configuration_tree import Caps
     run = order.get("run") or {}
     #  THE WISH THAT WISHES NOTHING, from its one reader -- and where the
     #  toolboxes are taken from, as the order says it.
@@ -504,7 +507,8 @@ def handed_request_of(order, here):
                                                    or ()),
                    ignored_cap_tuple       = tuple(run.get("ignored_caps")
                                                    or ()),
-                   hosts = handed(here, order.get("provides") or ()))
+                   hosts = handed(here, order.get("provides") or (),
+                                  Caps.of_data(order.get("caps") or {})))
     return Request(
         directory = ".",
         wish      = wish,

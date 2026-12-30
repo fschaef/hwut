@@ -11,6 +11,7 @@
 #         absent        { requirements: ["services.run.remote_agent_reports"] }
 #         agent-refused { requirements: ["services.run.remote_agent_refused"] }
 #         not-its-own   { requirements: ["services.run.remote_agent_refused", "services.run.remote_agent_reports"] }
+#         caps          { requirements: ["engine.orchestrator.run.caps_of_a_host", "services.run.share_says_what_a_wire_brings"] }
 #         lacking       { requirements: ["services.run.share_says_what_a_wire_brings"] }
 #     }
 # }
@@ -42,7 +43,7 @@ THE PROJECT   the place 'lab' has the tool 'far', 'rig' the tool 'deep';
          its share and REPORTS; it writes no verdict.
 
 CHOICES: cut, alike, wish, refused, report, absent, agent-refused,
-         not-its-own, lacking;
+         not-its-own, caps, lacking;
 
 cut       what the face says, and every file it writes. The unit of four
           goes first, to r1; the next largest to the host with the fewest;
@@ -53,6 +54,9 @@ alike     cut twice: the same files, byte for byte. (The run that collects
           spec/63 D-87.) And A SHARE IS A PLAN: read back
           ('share_file.read'), it is one of its host, and its cases are as
           many as the cut says.
+caps      the limits that a host states stand in its share (intend/85 law 31):
+          r1 states 10 s, 'test-b.sh' of its share 1 s and sleeps 2 s: ok
+          there. r2 states none.
 wish      the wish narrows the cut: 'test-c*' alone; a wish that leaves no
           case to another host: exit 3.
 refused   '--shares' without a hosts file; into a directory that holds
@@ -101,7 +105,7 @@ from hwut.services.lib                           import share_file
 from hwut.services.plan                          import main as plan_main
 
 import spread
-from spread import (HOSTS, TEST_TUPLE, agent, project,     # noqa: F401
+from spread import (HOSTS, TEST_TUPLE, agent, project, slowed,     # noqa: F401
                     report_shown, said, shown)
 
 
@@ -258,9 +262,25 @@ def test_lacking():
     remove_tree(root)
 
 
+def test_caps():
+    """RETURN: None. See the head of this file."""
+    root = project(HOSTS.replace("    r1 { ",
+                                 "    r1 { caps { timeout_sec: 10 }, "))
+    slowed(root, "one/TEST/test-b.sh")
+    said(root, plan_main, "ci.conf", "--shares=shares")
+    for host in ("r1", "r2"):
+        with open(os.path.join(root, "shares", "%s.plan.json" % host)) as handle:
+            print("the share of %s: caps %s"
+                  % (host, json.dumps(json.load(handle)["caps"])))
+    agent(root, "r1", "lab", "--plan", "shares/r1.plan.json",
+          "--reports=reports", "--jobs=1")
+    report_shown(root, "reports/r1.report")
+    remove_tree(root)
+
+
 {"cut": test_cut, "alike": test_alike, "wish": test_wish,
  "refused": test_refused, "report": test_report, "absent": test_absent,
  "agent-refused": test_agent_refused,
  "not-its-own": test_not_its_own,
- "lacking": test_lacking}[sys.argv[1]]()
+ "lacking": test_lacking, "caps": test_caps}[sys.argv[1]]()
 print("<hwut-end>")

@@ -31,7 +31,6 @@ ______________________________________________________________________________
 from hwut.auxiliary.shown_path import shown_path
 import asyncio
 import os
-import re
 from dataclasses import dataclass, replace
 from datetime    import datetime, timezone
 
@@ -62,6 +61,7 @@ from .host_part                    import (CHostPart, handed_db_of,
                                            host_part_tuple)
 from .run_book                     import CRunBook
 from .report_fold                  import report_fold_of
+from ..plan.host_caps              import tree_with_caps
 from ..plan.share                  import (CShare, share_tuple_of,
                                            share_tuple_read)
 from ...platforms                  import E_PlatformStage
@@ -1890,6 +1890,10 @@ def _determined(tree, root, wish, decision_db, here, label_view,
                          here)
     gate   = places.gate if in_part_f is None \
              else places.part_gate(in_part_f)
+    #  WHAT THE HOST STATES STANDS OVER THE LIMITS OF ITS CASES, once, before
+    #  anything reads them (intend/85 laws 31, 33).
+    if wish.hosts is not None:
+        tree = tree_with_caps(tree, wish.hosts.caps_of(here))
     tree_plan = determine_tree(tree, wish,
                                bookkeeper_factory = factory,
                                build_interview    = build_interview,
@@ -1906,9 +1910,9 @@ def _determined(tree, root, wish, decision_db, here, label_view,
         raise PlatformRefused(("\n" + " " * 9).join(unread_tuple))
     #  A CASE'S CONFIGURATION ERROR, as a directory's: refused before the
     #  run (P-2, P-5, P-8), attributed to no test run (P-4).
-    configuration_list = place_faults_grouped(caps_grouped(list(dict.fromkeys(
+    configuration_list = place_faults_grouped(list(dict.fromkeys(
         reason for entry in tree_plan for _name, reason in entry.refused_tuple
-        if configuration_refusal_f(reason)))))
+        if configuration_refusal_f(reason))))
     if configuration_list:
         raise PlatformRefused(("\n" + " " * 9).join(configuration_list))
     #  THE PLATFORMS THE RUN'S APPLICATIONS RUN ON (plan/50 PF-C, PF-3):
@@ -1941,7 +1945,8 @@ def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
 
     Raises PlatformRefused as '_determined' does.
     """
-    far_wish  = replace(wish, hosts=handed(name, wish.hosts.tools_of(name)))
+    far_wish  = replace(wish, hosts=handed(name, wish.hosts.tools_of(name),
+                                           wish.hosts.caps_of(name)))
     decide    = decider(root, far_wish, name, absent=())
     far_db    = {path: decide(path, tuple(decision.platform_tuple or ()))
                  for path, decision in decision_db.items()}
@@ -2296,8 +2301,7 @@ def _share_tuple(places, wish):
 def _share_handed(hosts, share):
     """RETURN: CShare, 'share' with what its host must know to place its
     cases as they were placed here ('host_part.handed_db_of')."""
-    return replace(share, provides=tuple(
-                              handed_db_of(hosts, share.host)["provides"]))
+    return replace(share, handed_db=handed_db_of(hosts, share.host))
 
 
 def _cut(places, hosts):
@@ -2355,34 +2359,6 @@ def conf_unread_tuple(tree_plan):
             line_db.setdefault("%s %s" % (CONFIGURATION_OPENER, fault))
     if not line_db: return ()
     return tuple(line_db) + (CONF_UNREAD_REMEDY,)
-
-
-#  CAPS FOR A TOOLBOX NOBODY DEFINES, as the case gate words it.
-_CAPS_UNKNOWN_RE = re.compile(
-    r"^%s (\S+): 'caps' names toolbox '([^']+)', which nobody defines"
-    % re.escape(CONFIGURATION_OPENER))
-
-
-def caps_grouped(reason_list):
-    """
-    RETURN: list of str, 'reason_list' with every refusal of caps that name a
-            toolbox nobody defines said ONCE (ruled 2026-12-11, run O-58), in
-            the place of the first: the first as it stands, how many more, and
-            where all are listed --
-
-                CONFIGURATION: go/TEST/build.go:4:36: 'caps' names toolbox
-                'lnux', which nobody defines (known: linux, local); and 38
-                more => every file in 'hwut.help'
-
-            Every other reason as it stands.
-    """
-    caps_list = [r for r in reason_list if _CAPS_UNKNOWN_RE.match(r)]
-    if len(caps_list) < 2: return reason_list
-    text = "%s; and %i more => every file in 'hwut.help'" \
-           % (caps_list[0], len(caps_list) - 1)
-    return [text if r == caps_list[0] else r
-            for r in reason_list
-            if r == caps_list[0] or r not in caps_list]
 
 
 def _inside_wish(tree_plan, wish, places):

@@ -1,0 +1,21 @@
+-- a header
+$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
+    RESULTS: 0 ok, 0 fail, 1 untested, <t>
+    ERROR test-slow.sh:3:12: VOCABULARY: 'toolbox' in 'caps' is gone: a limit names no toolbox => 'caps { timeout_sec: 900 }'; what a host needs stands at the host, 'hosts { <host> { caps { ... } } }'
+    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
+-- a header, the older word
+$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
+    RESULTS: 0 ok, 0 fail, 1 untested, <t>
+    ERROR test-slow.sh:3:12: VOCABULARY: 'platform' in 'caps' is gone: a limit names no toolbox => 'caps { timeout_sec: 900 }'; what a host needs stands at the host, 'hosts { <host> { caps { ... } } }'
+    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
+-- hwut.conf
+$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
+    REFUSED: CONFIGURATION: hwut.conf:1:30: VOCABULARY: 'toolbox' in 'caps' is gone: a limit names no toolbox => 'caps { timeout_sec: 900 }'; what a host needs stands at the host, 'hosts { <host> { caps { ... } } }'
+-- script_caps
+$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
+    REFUSED: CONFIGURATION: hwut.conf:1:22: VOCABULARY: 'toolbox' in 'script_caps' is gone: a limit names no toolbox => 'script_caps { timeout_sec: 900 }'; what a host needs stands at the host, 'hosts { <host> { caps { ... } } }'
+-- setup.conf
+$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
+    REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:1:30: VOCABULARY: 'toolbox' in 'caps' is gone: a limit names no toolbox => 'caps { timeout_sec: 900 }'; what a host needs stands at the host, 'hosts { <host> { caps { ... } } }'
+SUCCESS: the larger limit holds.
+<hwut-end>

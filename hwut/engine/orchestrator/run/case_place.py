@@ -206,7 +206,7 @@ class CCasePlaces:
     def gate(self, directory, app_set):
         """RETURN: callable, 'admit(test, choice)' -> None, where the case
         runs; the reason, where it does not: a configuration error (a tool
-        or a toolbox of its caps that nobody defines), OUTSIDE_WISH,
+        that nobody defines), OUTSIDE_WISH,
         or a CNoPlaceText."""
         def admit(test, choice):
             place = self.place(directory, app_set, test, choice)
@@ -235,9 +235,7 @@ class CCasePlaces:
                                                  place.text))
             if self.outside_wish_text(directory, app_set, test, choice):
                 return OUTSIDE_WISH
-            return caps_toolbox_refusal(app_set.app_db.get(test), name,
-                                        self.defined) \
-                   or CNoPlaceText.of(place) \
+            return CNoPlaceText.of(place) \
                    or self._handler_refusal(directory, app_set) \
                    or self.unprepared_text(directory, app_set)
         return admit
@@ -345,32 +343,3 @@ def unit_of(name, tool_db, asked_iterable, root, toolbox=None):
     return platforms.LaunchedTool(tool_db[name], root,
                                   asked_tuple=tuple(asked_iterable),
                                   toolbox=toolbox)
-
-
-def caps_toolbox_refusal(app, name, defined):
-    """
-    RETURN: str, the configuration error of the test application 'app'
-                 ('name' its path) whose 'caps' name a toolbox that nobody
-                 defines -- wherever they stand: its header, a 'hwut.conf',
-                 'HWUT_ROOT/setup.conf' (plan/50 PF-5c);
-            None, where they name none such.
-
-    A BLOCK FOR A TOOLBOX THAT DOES NOT SERVE THE CASE DOES NOT APPLY (ruled
-    2026-12-24, D-114 (a)): which one serves it is this machine's, and the
-    author may write a block for each.
-    """
-    known_set = {platforms.LOCAL} | {n for n, _ in defined}
-    root_caps = getattr(getattr(app, "root", None), "caps", None)
-    place_list = [(named, name, position) for named, (_, position) in sorted(
-                      (getattr(app, "carrier_caps_platform_db", None)
-                       or {}).items())] \
-               + [(named, file, position) for named, (file, position) in sorted(
-                      (getattr(root_caps, "platform_position_db", None)
-                       or {}).items())]
-    for named, file, position in place_list:
-        if named in known_set: continue
-        return "%s %s:%s: 'caps' names toolbox '%s', which " \
-               "nobody defines (known: %s)" \
-               % (CONFIGURATION_OPENER, file, position, named,
-                  ", ".join(sorted(known_set)))
-    return None

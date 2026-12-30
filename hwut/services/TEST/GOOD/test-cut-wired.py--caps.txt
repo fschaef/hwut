@@ -1,0 +1,12 @@
+--- 'hwut.run ci.conf': exit 1; faults and NOTEs of hosts: none
+    booked  four/TEST   test-g.sh     true   local,local            ok
+    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
+    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
+    booked  one/TEST    test-b.sh     true   lab,r1                 ok
+    booked  three/TEST  test-e.sh     true   lab,r2                 ok
+    booked  three/TEST  test-f.sh     true   rig,r3                 ok
+    booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
+    booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
+    booked  two/TEST    test-d.sh     false  lab,r2                 test-app-wall-clock-exceeded
+<hwut-end>

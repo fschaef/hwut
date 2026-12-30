@@ -77,8 +77,10 @@ VARIANT_GROUP_STRUCK_TEXT = (
     "by '--variant=OPT.O3'")
 #  A WORD THAT MOVED (spec/63 section 7), refused by its successor.
 _REQUIRES_GONE_TEXT = "'requires' is 'tools' now => tools: [ \"<tool>\" ]"
-_CAPS_PLATFORM_GONE_TEXT = "'platform' in 'caps' is 'toolbox' now => " \
-                           "caps { toolbox { <name> { ... } } }"
+_CAPS_TOOLBOX_GONE_TEXT = \
+    "'%s' in '%s' is gone: a limit names no toolbox => '%s { timeout_sec: " \
+    "900 }'; what a host needs stands at the host, 'hosts { <host> { caps { " \
+    "... } } }'"
 _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "on_after_test", "script_caps",
                        "ignore", "admit", "collision",
@@ -261,7 +263,7 @@ def validate_conf(hwut_node, file):
             #  THE SUPERVISION OF THE DIRECTORY'S SCRIPTS (B-17): the
             #  frame, the helpers around each test run, the targets of
             #  'hwut.execute' -- in the words of 'caps { }'.
-            value = _caps(entry, file, fault_list)
+            value = caps_of(entry, file, fault_list)
             if value is not None: field_db["script_caps"] = value
         elif entry.key == "title":
             #  THE DIRECTORY'S OWN TITLE (X-INFO-DAT): what 'hwut.report'
@@ -679,16 +681,6 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
             for inner in entry.node.entry_list:
                 position_db["%s.%s" % (key, inner.key)] = \
                                                     key_place(inner)
-                #  EACH CAP OF EACH PLATFORM'S BLOCK has its own place
-                #  (plan/50 PF-5): 'caps.toolbox.local.timeout_sec'.
-                if key == "caps" and inner.key == "toolbox" \
-                   and isinstance(inner.node, ObjectNode):
-                    for block in inner.node.entry_list:
-                        if not isinstance(block.node, ObjectNode): continue
-                        for cap in block.node.entry_list:
-                            position_db["caps.toolbox.%s.%s"
-                                        % (block.key, cap.key)] = \
-                                                    key_place(cap)
             #  WHERE THE LAWS STAND, for a refusal judged after the fold
             #  ('explorer._constraint_module_refused'): the list's place,
             #  as this door names it.
@@ -735,7 +727,7 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
         if value is not None:
             parameter_db["requires"] = value
     elif key == "caps":
-        value = _caps(entry, file, fault_list)
+        value = caps_of(entry, file, fault_list)
         if value is not None: parameter_db["caps"] = value
     elif key in MOVED_INTO_TOLERANCE_DB:
         #  MOVED, AND SAID SO (E-42). Accepting both places would be a
@@ -972,7 +964,7 @@ def _build(entry, file, fault_list):
                 continue
             field_db[inner.key] = CText(value)
         elif inner.key == "caps":
-            value = _caps(inner, file, fault_list)
+            value = caps_of(inner, file, fault_list)
             if value is not None: field_db["caps"] = value
         else:
             fault_list.append(Fault(
@@ -1005,7 +997,7 @@ def _deploy(entry, file, fault_list):
                            key="deploy.flash")
             if value is not None: field_db["flash"] = value
         elif inner.key == "caps":
-            value = _caps(inner, file, fault_list)
+            value = caps_of(inner, file, fault_list)
             if value is not None: field_db["caps"] = value
         else:
             fault_list.append(Fault(
@@ -1222,11 +1214,12 @@ def _diff_display_parameters(entry, file, fault_list):
     return DiffDisplayParameters(**field_db)
 
 
-def _caps(entry, file, fault_list, platform_f=False):
+def caps_of(entry, file, fault_list):
     """
     RETURN: Caps, what the author permits the process to spend and reach.
             None, the value is no scope (fault recorded).
 
+    What 'HWUT_ROOT/setup.conf' states is the general part ('general_set').
     Every field procsitter caps stands here; procsitter owns the defaults,
     and this record holds only what was stated.
     """
@@ -1259,41 +1252,21 @@ def _caps(entry, file, fault_list, platform_f=False):
             value = _string_list(inner, file, fault_list)
             if value is not None:
                 field_db["write_directory_list"] = value
-        elif inner.key == "toolbox" and not platform_f:
-            value = _caps_platform(inner, file, fault_list)
-            if value is not None:
-                field_db["platform_db"] = value
-                field_db["platform_position_db"] = {
-                    name.key: (file, name.key_position)
-                    for name in inner.node.entry_list}
         else:
             fault_list.append(Fault(
                 E_FaultKind.VOCABULARY, file, inner.key_position,
-                _CAPS_PLATFORM_GONE_TEXT if inner.key == "platform" else
-                "'toolbox' stands in 'caps' alone, not in a toolbox's "
-                "block" if inner.key == "toolbox" else
+                _CAPS_TOOLBOX_GONE_TEXT % (inner.key, entry.key, entry.key)
+                if inner.key in ("platform", "toolbox") else
                 "unknown cap '%s'" % inner.key))
-    return Caps(**field_db)
+    return Caps(**field_db, general_set=frozenset(field_db)
+                                        if _root_conf_f(file)
+                                        else frozenset())
 
 
-def _caps_platform(entry, file, fault_list):
-    """
-    RETURN: dict, toolbox name -> Caps, the region of FREE NAMES in
-            'caps { toolbox { <name> { ... } } }' (plan/50 PF-5);
-            None, the value is no scope (fault recorded).
-    """
-    node = entry.node
-    if not isinstance(node, ObjectNode):
-        fault_list.append(Fault(
-            E_FaultKind.TYPE, file, _position_of(node, entry),
-            "'toolbox' in 'caps' is a scope: one block per toolbox "
-            "name, 'toolbox { linux { timeout_sec: 900 } }'"))
-        return None
-    platform_db = {}
-    for inner in node.entry_list:
-        caps = _caps(inner, file, fault_list, platform_f=True)
-        if caps is not None: platform_db[inner.key] = caps
-    return platform_db
+def _root_conf_f(file):
+    """RETURN: bool, True where 'file' is a 'HWUT_ROOT/setup.conf'."""
+    return str(file).replace("\\", "/").split("/")[-2:] \
+           == ["HWUT_ROOT", "setup.conf"]
 
 
 #  What each marker pair encloses, for the message that refuses a bad one.

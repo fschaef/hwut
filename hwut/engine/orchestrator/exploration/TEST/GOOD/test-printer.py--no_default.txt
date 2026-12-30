@@ -7,17 +7,13 @@
     choices {                                 # app
         two {
             caps {
-                toolbox {
-                    local {
-                        timeout_sec: 30.0     # app
-                        cpu_sec: 300          # default
-                        memory_mb: 512        # default
-                        file_size_mb: 10      # default
-                        child_process_max_n: 32  # default
-                        disk_mb: 100          # default
-                        network: true         # default
-                    }
-                }
+                timeout_sec: 30.0             # app
+                cpu_sec: 300                  # default
+                memory_mb: 512                # default
+                file_size_mb: 10              # default
+                child_process_max_n: 32       # default
+                disk_mb: 100                  # default
+                network: true                 # default
             }
             tolerance {
                 numeric_ratio: 0.05
@@ -49,11 +45,7 @@
     choices {                                 # app
         two {
             caps {
-                toolbox {
-                    local {
-                        timeout_sec: 30.0     # app
-                    }
-                }
+                timeout_sec: 30.0             # app
             }
             tolerance {
                 numeric_ratio: 0.05

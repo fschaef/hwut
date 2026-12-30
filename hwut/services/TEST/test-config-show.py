@@ -125,11 +125,11 @@ def test_made():
     with '--provenance' the form as written."""
     directory = build_directory({
         "test-m.py": '# @hwut { title: "M"\n'
-                     '#   caps { toolbox { local { memory_mb: 0x100 } } }\n'
+                     '#   caps { memory_mb: 0x100 }\n'
                      '#   choices { one {\n'
                      '#     pype: $"{title}.pype"\n'
-                     '#     caps { toolbox { local {\n'
-                     '#       cpu_sec: !{ 2 * 0rXII } } } } } } }\n'})
+                     '#     caps {\n'
+                     '#       cpu_sec: !{ 2 * 0rXII } } } } }\n'})
     try:
         banner("the final value")
         call(directory, ["test-m.py", "--no-default"])
@@ -171,7 +171,7 @@ def test_above():
     ground = tempfile.mkdtemp(prefix="hwut_show_")
     conf   = 'hwut {\n    app_defaults {\n        caps { %s }\n    }\n}\n'
     #  BELOW THE ROOT A CAP IS SAID FOR A PLATFORM (plan/50 PF-5c).
-    local  = 'hwut {\n    app_defaults {\n        caps { toolbox { local { %s } } }\n    }\n}\n'
+    local  = 'hwut {\n    app_defaults {\n        caps { %s }\n    }\n}\n'
     try:
         directory = os.path.join(ground, "physics", "TEST")
         os.makedirs(directory)

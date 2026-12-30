@@ -25,7 +25,6 @@ from .              import provenance
 from .              import variables
 from .configuration_tree import E_Origin
 from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
-                                 caps_platform_position_db,
                             TestParameters)
 from .toolbox_tree  import CToolTree
 from .tools_conf    import tool_db_of
@@ -598,7 +597,4 @@ def _resolve(spec, directory_spec=None, directory=None):
                     position    = spec.position,
                     origin_db   = origin_db,
                     doc         = getattr(spec, "doc", None),
-                    executable_f = getattr(spec, "executable_f", False),
-                    carrier_caps_platform_db = caps_platform_position_db(
-                        [spec.root_parameters, *spec.choice_db.values()])
-                    or None)
+                    executable_f = getattr(spec, "executable_f", False))

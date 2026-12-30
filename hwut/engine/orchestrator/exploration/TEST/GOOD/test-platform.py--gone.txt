@@ -29,6 +29,6 @@ HWUT_ROOT/setup.conf:  hwut { requires: ["gcc"] }
                  runs not: 1 conf fault(s)
                  FAULT test-b.py:1:23: VOCABULARY: 'requires' is 'tools' now => tools: [ "<tool>" ]
                  FAULT test-b.py:2:25: VOCABULARY: 'requires' is 'tools' now => tools: [ "<tool>" ]
-                 FAULT test-c.py:1:30: VOCABULARY: 'platform' in 'caps' is 'toolbox' now => caps { toolbox { <name> { ... } } }
+                 FAULT test-c.py:1:30: VOCABULARY: 'platform' in 'caps' is gone: a limit names no toolbox => 'caps { timeout_sec: 900 }'; what a host needs stands at the host, 'hosts { <host> { caps { ... } } }'
     FAULT HWUT_ROOT/setup.conf:2:5: VOCABULARY: 'requires' is 'tools' now => tools: [ "<tool>" ]
 <hwut-end>

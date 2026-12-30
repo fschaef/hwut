@@ -60,7 +60,6 @@ hwut.sanitize.book           -          ok
 hwut.sanitize.forget         -          ok
 hwut.sanitize.ignore         -          ok
 hwut.sanitize.move           -          ok
-hwut.sanitize.move_caps      -          ok
 hwut.sanitize.propose        EXAMPLE    ok
 hwut.sanitize.remark         -          ok
 hwut.sanitize.remove         -          ok

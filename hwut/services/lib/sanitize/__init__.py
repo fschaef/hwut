@@ -4,8 +4,7 @@ THE SANITIZE FACES, and the commands they share
 (services E-125).
 
     command.py   the commands -- remove, forget, move, book, remark,
-                 unlink_good, unlink_requirement, rename, ignore, run, root,
-                 move_caps
+                 unlink_good, unlink_requirement, rename, ignore, run, root
                  -- each JUDGING AGAIN before it acts;
                  the reader of one line; the re-run trigger.
     <command>.py ONE FACE PER COMMAND, 'hwut.sanitize.<command>

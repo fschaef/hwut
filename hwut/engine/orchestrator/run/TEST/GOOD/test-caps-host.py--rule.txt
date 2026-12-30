@@ -1,0 +1,24 @@
+each its own               setup.conf: nothing; test: timeout_sec 600.0, memory_mb 1024; host: timeout_sec 30.0, memory_mb 2048
+                           => timeout_sec 600.0, memory_mb 2048
+only the test              setup.conf: nothing; test: timeout_sec 5.0; host: nothing
+                           => timeout_sec 5.0
+only the host              setup.conf: nothing; test: nothing; host: timeout_sec 5.0
+                           => timeout_sec 5.0
+setup.conf is under both   setup.conf: timeout_sec 900.0, cpu_sec 9, disk_mb 7; test: cpu_sec 5; host: timeout_sec 30.0
+                           => timeout_sec 30.0, cpu_sec 5, disk_mb 7
+the test no limit          setup.conf: nothing; test: timeout_sec none; host: timeout_sec 30.0
+                           => timeout_sec none
+the host no limit          setup.conf: nothing; test: timeout_sec 5.0; host: timeout_sec none
+                           => timeout_sec none
+the host gives the network setup.conf: nothing; test: network False; host: network True
+                           => network True
+the host does not          setup.conf: nothing; test: nothing; host: network False
+                           => network False
+directories                setup.conf: nothing; test: write_directory_list ['a', 'b']; host: write_directory_list ['b', '/scratch']
+                           => write_directory_list ['a', 'b', '/scratch']
+no data of limits: None, None
+a build that states memory_mb 100, its application timeout_sec 1200; host: timeout_sec 900.0, memory_mb 300
+    no host      the run: timeout_sec 1200.0; the build: memory_mb 100
+    on the host  the run: timeout_sec 1200.0, memory_mb 300; the build: timeout_sec 1200.0, memory_mb 300
+SUCCESS: the larger limit holds.
+<hwut-end>

@@ -134,13 +134,10 @@ def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
 
 
 def case_text(case, origin_db=None, no_default_f=False,
-              provenance_f=False, gnu_f=False, verbose_f=False,
-              toolbox=None):
+              provenance_f=False, gnu_f=False, verbose_f=False):
     """
     RETURN: str, one test case in the specification language -- the same
-            shape as 'app_text', for a single choice. 'toolbox' is the one
-            that serves the case: its caps are written, and no others (ruled
-            2026-12-24, D-114 (a)); None: it is not known.
+            shape as 'app_text', for a single choice.
     """
     head = "%s {" % key_text("%s %s" % (case.source_file,
                                      "-" if case.choice is None
@@ -153,8 +150,7 @@ def case_text(case, origin_db=None, no_default_f=False,
                                           origin_db or {}, 1,
                                           no_default_f, provenance_f,
                                           gnu_f, case_place, verbose_f,
-                                          source_file=case.source_file,
-                                          toolbox=toolbox)
+                                          source_file=case.source_file)
                    + [(case_place, "}")], case_place))
 
 
@@ -166,8 +162,7 @@ _CHOICE_KEY_SET = tuple(key for key in KEY_TO_FIELD
 def _parameter_line_list(parameters, origin_db, depth, no_default_f,
                          provenance_f=False, gnu_f=False,
                          enclosing_place=None, verbose_f=False,
-                         key_set=None, doc_f=False, source_file=None,
-                         toolbox=None):
+                         key_set=None, doc_f=False, source_file=None):
     """
     YIELD is a list here: [0] str | None  the line's PLACE, in the GNU
                                           error format, where it has one
@@ -182,10 +177,8 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
     'key_set' restricts the parameters to those named; all where None.
     'doc_f': the explanation and the default above each parameter
     ('_doc_pair_list'). 'source_file': the test's, whose stem '%' is.
-    'toolbox' as in 'case_text'.
     """
     result = []
-    caps_toolbox = toolbox or CAPS_PRINT_PLATFORM
     for key in KEY_TO_FIELD:
         if key_set is not None and key not in key_set: continue
         field     = KEY_TO_FIELD[key]
@@ -204,63 +197,18 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
                                 _made_text(key, effective, source_file)))
             continue
 
-        #  THE CAPS ARE WRITTEN FOR A PLATFORM (plan/50 PF-5c): outside
-        #  'HWUT_ROOT/setup.conf' a cap stands under 'toolbox { <name> }'
-        #  alone, so what is printed reads back (X-PRINTED). What a case
-        #  on 'local' runs under -- the general part with local's block
-        #  over it -- stands under 'local'; another platform's block as
-        #  written.
-        caps_f      = key == "caps"
-        platform_db = (getattr(value, "platform_db", None) or {}) \
-                      if caps_f else {}
-        local_block = platform_db.get(caps_toolbox)
-        shown_value = value.for_platform(caps_toolbox) \
-                      if caps_f and value is not None else value
-        leaf_depth  = depth + 3 if caps_f else depth + 1
         inner_list = []
         for name in leaf_list:
             member = name.split(".", 1)[1]
-            leaf   = getattr(shown_value, member) \
-                     if shown_value is not None else None
+            leaf   = getattr(value, member) if value is not None else None
             origin = origin_db.get(name)
-            #  A VALUE THE PLATFORM'S BLOCK STATES has the block's place.
-            if local_block is not None \
-               and getattr(local_block, member, None) is not None:
-                origin = origin_db.get("caps.toolbox.%s.%s"
-                                       % (caps_toolbox, member)) \
-                         or _block_origin(value, caps_toolbox)
             shown  = leaf if leaf is not None else default_of(name)
             if no_default_f and _default_f(origin): continue
             if shown is None and not verbose_f: continue
-            if doc_f: inner_list.extend(_doc_pair_list(name, leaf_depth))
+            if doc_f: inner_list.extend(_doc_pair_list(name, depth + 1))
             inner_list.append(_line(member, _as_written(name, shown),
-                                    origin, leaf_depth, provenance_f, gnu_f,
+                                    origin, depth + 1, provenance_f, gnu_f,
                                     _made_text(name, shown, source_file)))
-        if caps_f:
-            block_list = []
-            if inner_list:
-                block_list.append((None, "%s%s {" % (_INDENT * (depth + 2),
-                                                     caps_toolbox)))
-                block_list.extend(inner_list)
-                block_list.append((None, "%s}" % (_INDENT * (depth + 2))))
-            for name in sorted(platform_db):
-                if name == caps_toolbox or toolbox is not None: continue
-                block = platform_db[name]
-                block_list.append((None, "%s%s {" % (_INDENT * (depth + 2),
-                                                     name)))
-                for leaf in RELATION:
-                    if not leaf.startswith("caps."): continue
-                    member = leaf.split(".", 1)[1]
-                    stated = getattr(block, member, None)
-                    if stated is None: continue
-                    block_list.append(_line(member, stated, None, depth + 3,
-                                            provenance_f, gnu_f))
-                block_list.append((None, "%s}" % (_INDENT * (depth + 2))))
-            inner_list = []
-            if block_list:
-                inner_list = [(None, "%stoolbox {" % (_INDENT * (depth + 1)))] \
-                             + block_list \
-                             + [(None, "%s}" % (_INDENT * (depth + 1)))]
         if not inner_list: continue
         #  A SCOPE'S BRACES take the place of the first thing STATED
         #  inside them; where nothing is, the enclosing place.
@@ -273,22 +221,6 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
 
 
 _DOC_WIDTH = 78
-
-def _block_origin(caps, name):
-    """RETURN: Provenance, the place of the platform 'name''s block in
-    'caps' -- 'file:line' -- or the word 'app' where none is kept."""
-    from .provenance import Provenance
-    place = (caps.platform_position_db or {}).get(name)
-    if place is None: return Provenance(text="app", file=None, line=None)
-    file, position = place
-    return Provenance(text="%s:%s" % (file, position.line), file=file,
-                      line=position.line, column=position.column)
-
-
-#  THE PLATFORM THE PRINTED CAPS STAND UNDER (plan/50 PF-5c): what a case
-#  runs under where nothing names its platform.
-CAPS_PRINT_PLATFORM = "local"
-
 
 def _doc_pair_list(name, depth):
     """

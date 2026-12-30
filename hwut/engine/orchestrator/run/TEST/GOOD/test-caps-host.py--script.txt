@@ -1,0 +1,11 @@
+-- script_caps 1 s, no host
+$ hwut.run --plain --jobs=1 --deterministic   [exit 0]
+    FRAME TEST:on_entry ............................... ended: wall clock exceeded
+    END   test-slow.sh ................................................. [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+-- script_caps 1 s, local 10 s
+$ hwut.run ../hosts.conf --plain --jobs=1 --deterministic   [exit 0]
+    END   test-slow.sh ................................................. [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+SUCCESS: the larger limit holds.
+<hwut-end>

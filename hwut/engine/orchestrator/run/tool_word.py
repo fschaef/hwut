@@ -64,19 +64,17 @@ class CToolWords:
 
     def of_application(self, test):
         """
-        RETURN: (callable, callable), what 'adapter.test_configuration_of'
-                asks per choice of the application 'test', None for the
-                application itself: the toolbox it takes its tools from; the
-                words of its tools, as 'of', for a call made in the directory
-                it is told, else in the test directory.
+        RETURN: callable, what 'adapter.test_configuration_of' asks per
+                choice of the application 'test', None for the application
+                itself: the words of its tools, as 'of', for a call made in
+                the directory it is told, else in the test directory.
         """
         if self._place_of is None:
-            return None, lambda _choice, directory=None: \
-                                                self.of(directory=directory)
-        return (lambda choice: self._place_of(test, choice).name,
-                lambda choice, directory=None: self.of(
+            return lambda _choice, directory=None: self.of(
+                                                        directory=directory)
+        return lambda choice, directory=None: self.of(
                                    self._place_of(test, choice).source_tuple,
-                                   directory))
+                                   directory)
 
     def of_handler(self, role):
         """RETURN: (CValues, str), what the calls of the handler 'role' of the

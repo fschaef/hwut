@@ -19,7 +19,7 @@ EVENTS on stdout. Platform kinds never reach the near side's stream.
       has_local_changes}
     plan.run {plan,    run.event {event}   one per event of the far run
       run, directory,
-      provides}
+      provides, caps}
                        platform.record {directory, test, choice, ...}
                                         one per test run, as it ends: the
                                         near side books it
@@ -34,7 +34,7 @@ THE PART IT IS HANDED IS A PLAN (intend/82 H-2; Frank-Rene, 2026-12-27:
 "there everything operates as if the plan has been handed over by an
 orchestrator"): the nodes of this host as data ('plan'), what governs the
 run ('run'), and the tools that the hosts file says this host has
-('provides'). The host selects nothing and orders
+('provides') and the limits it states for it ('caps'). The host selects nothing and orders
 nothing: it builds its tree entries for the plan's cases, places them on its
 own tools, schedules on its own jobs, builds, runs, canonicalises and
 compares itself (U-59), and WRITES NO BOOK: each record goes home (the

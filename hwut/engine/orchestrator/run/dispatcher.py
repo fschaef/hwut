@@ -227,7 +227,7 @@ class TestRunDispatcher(CDoorDispatcher):
         language_setup  = getattr(directory_spec, "language_setup", None)
         free_disk_min_mb = getattr(directory_spec, "free_disk_min_mb", None)
         #  WHERE EACH CASE TAKES ITS TOOLS FROM (spec/63 section 5): the
-        #  words of its calls, and the toolbox its caps are read for.
+        #  words of its calls.
         self.entry = entry
         self.tool_words = CToolWords(directory,
                                      getattr(entry, "place_of", None),
@@ -236,7 +236,7 @@ class TestRunDispatcher(CDoorDispatcher):
                                test_configuration_of(
                                    app, directory, timing_f, language_setup,
                                    free_disk_min_mb,
-                                   *self.tool_words.of_application(
+                                   self.tool_words.of_application(
                                        app.source_file))
                            for app in entry.app_set}
         #  BUILD action name -> the configuration whose build it is.

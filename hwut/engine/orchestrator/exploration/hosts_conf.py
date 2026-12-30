@@ -6,7 +6,10 @@ PURPOSE: THE HOSTS FILE (intend/63 H-3, H-11 to H-13; spec/63 section 14):
          project: 'hwut.run <file>' names it; any name, any directory.
          'hosts { }' IS ALL THAT IT HOLDS (intend/85, laws 23 to 26).
 
-    hosts     { <name> { provides [ "<path>", ... ]      what stands on it:
+    hosts     { <name> { caps { timeout_sec: 900 }       what a case gets there,
+                                       if it does not ask for more; as in a
+                                       test's 'caps'
+                         provides [ "<path>", ... ]      what stands on it:
                                        'make', 'dev.gcc', a tool; 'dev', every
                                        tool in the namespace
                          kind  "ssh"   how the host is reached; none stated:
@@ -55,6 +58,7 @@ from ....auxiliary.shown_path    import shown_path
 from ...platforms                import KIND_DEFAULT, kind_key_db, live_f
 from .                           import variables
 from .fault                      import E_FaultKind
+from .validator                  import caps_of
 from .tools_conf                 import (SCRIPT_KEY_TUPLE,
                                          TOOLBOX_CONF_NAME, Reader)
 
@@ -64,6 +68,7 @@ LOCAL        = "local"
 KIND_KEY     = "kind"
 COMMON_TUPLE = ("root", "jobs") + SCRIPT_KEY_TUPLE
 PROVIDES_KEY = "provides"
+CAPS_KEY     = "caps"
 TOP_TUPLE    = ("hosts",)
 #  THE SECTION OF BEFORE: toolbox -> hosts. It is refused with the lines to
 #  write at the hosts.
@@ -72,9 +77,9 @@ SECTION_BEFORE = "toolboxes"
 
 def key_tuple_of(kind):
     """RETURN: tuple of str, the keys that a host of the kind 'kind' may
-    state, in the order a remedy names them: 'provides', 'kind', those of the
+    state, in the order a remedy names them: 'provides', 'caps', 'kind', those of the
     kind alone, those of every host that is reached from here."""
-    return (PROVIDES_KEY, KIND_KEY) + kind_key_db()[kind] \
+    return (PROVIDES_KEY, CAPS_KEY, KIND_KEY) + kind_key_db()[kind] \
            + (COMMON_TUPLE if live_f(kind) else ())
 SCRIPT_MARK  = "script."
 
@@ -115,6 +120,9 @@ class CHosts:
     #  WHO PROVIDES WHAT: per host that provides anything, 'local' among them,
     #  its tools, each by its path; in the order of the file.
     provide_tuple: tuple = ()         # of (host, tuple of tools)
+    #  WHAT A CASE GETS ON A HOST, if it does not ask for more: of (host, Caps),
+    #  those that state it, 'local' among them (intend/85 law 31).
+    caps_tuple:    tuple = ()
     reports:       str | None = None  # where the hosts that answer by a
                                       # report left theirs, for the run that
                                       # reads them ('--reports'); None: this
@@ -138,6 +146,10 @@ class CHosts:
         """RETURN: tuple of str, the tools that the host 'name' provides."""
         return dict(self.provide_tuple).get(name, ())
 
+    def caps_of(self, name):
+        """RETURN: Caps that the host 'name' states; None, where none."""
+        return dict(self.caps_tuple).get(name)
+
     def reported_tuple(self):
         """RETURN: tuple of str, the hosts that answer by a report, in the
         order of the file."""
@@ -157,13 +169,15 @@ class CHosts:
             self.provide_tuple, key=lambda pair: pair[0] != LOCAL)))
 
 
-def handed(name, tool_iterable):
+def handed(name, tool_iterable, caps=None):
     """
     RETURN: CHosts, the hosts as the host 'name' is HANDED them with its part
             (spec/50 s.9): it provides the tools 'tool_iterable', and every
-            other tool is somewhere else. No file stands behind it.
+            other tool is somewhere else; it states 'caps' (Caps or None).
+            No file stands behind it.
     """
-    return CHosts("(handed)", (CHost(name),), ((name, tuple(tool_iterable)),))
+    return CHosts("(handed)", (CHost(name),), ((name, tuple(tool_iterable)),),
+                  () if caps is None else ((name, caps),))
 
 
 class HostsRefused(Exception):
@@ -229,6 +243,7 @@ class _Found:
     #  WHAT EACH HOST PROVIDES, 'local' too, in the order of the file: of
     #  (host, tuple of tools, where its 'provides' stands).
     provide_list: list = field(default_factory=list)
+    caps_list:    list = field(default_factory=list)   # of (host, Caps)
 
 
 class _HostsReader(Reader):
@@ -259,7 +274,8 @@ class _HostsReader(Reader):
                 for each in entry.node.entry_list: self._host(each, found)
         hosts = CHosts(self.file, tuple(found.host_list),
                        tuple((name, tool_tuple) for name, tool_tuple, _
-                             in found.provide_list))
+                             in found.provide_list),
+                       tuple(found.caps_list))
         self._sorts_checked(hosts, found)
         return hosts
 
@@ -296,10 +312,10 @@ class _HostsReader(Reader):
                               % (said, entry.key))
         value_db, before = {}, len(self.fault_list)
         #  'local' IS THIS HOST: nothing reaches it, nothing brings it up.
-        #  What it provides is all that is to say (law 26).
+        #  What it provides and what a case gets on it is all there is to say.
         local_f   = entry.key == LOCAL
         kind      = None if local_f else self._kind(entry, said)
-        key_tuple = (PROVIDES_KEY,) if local_f \
+        key_tuple = (PROVIDES_KEY, CAPS_KEY) if local_f \
                     else key_tuple_of(kind or KIND_DEFAULT)
         for inner in entry.node.entry_list:
             if inner.key == KIND_KEY and not local_f: continue
@@ -314,6 +330,8 @@ class _HostsReader(Reader):
         if stated is not None:
             found.provide_list.append((entry.key, value_db[PROVIDES_KEY],
                                        stated.key_position))
+        caps = value_db.pop(CAPS_KEY, None)
+        if caps is not None: found.caps_list.append((entry.key, caps))
         if local_f: return None
         found.host_list.append(CHost(
             entry.key, kind,
@@ -370,6 +388,11 @@ class _HostsReader(Reader):
             self.fault(E_FaultKind.VOCABULARY, entry.key_position,
                        "%s: '%s' sends '%s'; no such file stands beside the "
                        "hosts file" % (said, entry.key, file))
+
+    def _caps(self, entry, said):
+        """RETURN: Caps that the host states, read as a test's; None, a
+        fault, where it is no scope."""
+        return caps_of(entry, self.file, self.fault_list)
 
     def _provides(self, entry, said):
         """RETURN: tuple of str, the tools that the host provides, each once:
@@ -435,6 +458,7 @@ def _before_text(node):
 
 _HOST_READER_DB = dict({key: _HostsReader._script for key in SCRIPT_KEY_TUPLE},
                        provides=_HostsReader._provides,
+                       caps=_HostsReader._caps,
                        user=_HostsReader._text, key=_HostsReader._text,
                        runner=_HostsReader._text,
                        root=_HostsReader._text, jobs=_HostsReader._jobs,

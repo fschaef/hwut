@@ -6,16 +6,16 @@ they answer by a report: r1, r2
 ## faults: none
 ## where the project stands there
     | hosts { r1 { kind: "github.action", root: "/srv/work" } }
-    hosts.conf:1:37: VOCABULARY: host 'r1': 'root' is no key => provides, kind, runner
+    hosts.conf:1:37: VOCABULARY: host 'r1': 'root' is no key => provides, caps, kind, runner
 ## how many jobs
     | hosts { r1 { kind: "github.action", jobs: 4 } }
-    hosts.conf:1:37: VOCABULARY: host 'r1': 'jobs' is no key => provides, kind, runner
+    hosts.conf:1:37: VOCABULARY: host 'r1': 'jobs' is no key => provides, caps, kind, runner
 ## a step
     | hosts { r1 { kind: "github.action", setup: "$( git pull )" } }
-    hosts.conf:1:37: VOCABULARY: host 'r1': 'setup' is no key => provides, kind, runner
+    hosts.conf:1:37: VOCABULARY: host 'r1': 'setup' is no key => provides, caps, kind, runner
 ## 'runner' on a host with a wire
     | hosts { pc { runner: "x" } }
-    hosts.conf:1:14: VOCABULARY: host 'pc': 'runner' is no key => provides, kind, user, port, key, root, jobs, setup, launch, shutdown, teardown
+    hosts.conf:1:14: VOCABULARY: host 'pc': 'runner' is no key => provides, caps, kind, user, port, key, root, jobs, setup, launch, shutdown, teardown
 ## a runner that is no text
     | hosts { r1 { kind: "github.action", runner: 24 } }
     hosts.conf:1:37: TYPE: host 'r1': 'runner' must be a text, not empty

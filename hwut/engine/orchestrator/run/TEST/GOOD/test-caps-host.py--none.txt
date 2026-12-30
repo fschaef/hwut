@@ -1,5 +1,5 @@
+-- setup.conf 1 s, the header 'none'
 $ hwut.run --plain --jobs=1 --deterministic   [exit 0]
-    START test-slow.sh
     END   test-slow.sh ................................................. [OK]
     RESULTS: 1 ok, 0 fail, <t>
 $ hwut.config.show --no-default test-slow.sh   [exit 0]
@@ -9,17 +9,15 @@ $ hwut.config.show --no-default test-slow.sh   [exit 0]
         choices {                                 # app
             - {
                 caps {
-                    toolbox {
-                        local {
-                            # the call's total lifetime, from launch to end, in
-                            # seconds; bounds a call that is WORKING -- default:
-                            # 300.0
-                            timeout_sec: null     # HWUT_ROOT/setup.conf:3
-                        }
-                    }
+                    # the call's total lifetime, from launch to end, in seconds;
+                    # bounds a call that is WORKING -- default: 300.0
+                    timeout_sec: null             # app
+                    # resident set size of the whole process group in MB, watched;
+                    # exceeding it ends the call -- default: 512
+                    memory_mb: 700                # HWUT_ROOT/setup.conf:1
                 }
             }
         }
     }
-SUCCESS: the caps of a case are its toolbox's block over the general part.
+SUCCESS: the larger limit holds.
 <hwut-end>

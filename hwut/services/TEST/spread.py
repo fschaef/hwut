@@ -175,6 +175,16 @@ def framed_project(hosts, test_tuple):
     return root
 
 
+def slowed(root, name):
+    """RETURN: None. The test 'name' of the project at 'root' sleeps 2 s and
+    states a limit of 1 s in its header."""
+    path = os.path.join(root, name)
+    with open(path) as handle: text = handle.read()
+    with open(path, "w") as handle:
+        handle.write(text.replace("{ title:", "{ caps { timeout_sec: 1 }, title:")
+                         .replace("\necho", "\nsleep 2\necho"))
+
+
 def agent(root, *word_tuple, tool_tuple=("far",)):
     """RETURN: int, the exit status of 'hwut.run.remote_agent' with
     'word_tuple' in 'root', the tools 'tool_tuple' on its PATH; what it wrote
@@ -337,7 +347,7 @@ def crafted_share(root, host, toolboxes, name_list):
     with open(os.path.join(root, name), "w") as handle:
         handle.write(share_file.text_of(host, box_tuple,
                                         json.dumps(plan_data.data_of(plan)),
-                                        provides))
+                                        {"provides": provides, "caps": {}}))
     return name
 
 

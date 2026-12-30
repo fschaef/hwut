@@ -332,3 +332,30 @@ MEASURED  the places of 3973 cases before and after: none moved. The cut of
 MENDED    'test-reports.py shares' turned nothing round since 'provides' came.
 LEFT      README: 'plan' (THE PLACE OF A CASE, 293 to 312), 'exploration' 1176,
           'run' 249: S-11.
+
+------------------------------------------------------------------------------
+S-13  LIMITS ARE THE HOST'S
+------------------------------------------------------------------------------
+NEW       'hosts { r1 { caps { timeout_sec: 900 } } }', 'local' too. Field by
+          field the larger of the test's and the host's holds, 'none' the
+          largest, a given 'network' counts, of two lists of directories both.
+          Over 'HWUT_ROOT/setup.conf' both stand, larger or not. For the run,
+          the build, the deploy, and the scripts of the directory: the default
+          minute of a handler is no word of the author, the host's stands over
+          it. One place: 'plan/host_caps.py'.
+MOVED     THE WIRE AND THE FILE OF A SHARE say 'caps'. RECORD_FORM 5.
+GONE      'caps { toolbox { } }', 'script_caps { toolbox { } }': refused, with
+          what to write. 'hwut.sanitize.move_caps', '--caps' of the proposal,
+          the caps part of 'hwut.help', the requirement 'services.sanitize.caps'
+          (retired), 'adm/move_caps_to_no_name.py'.
+MOVED     'hwut.renovate' writes limits without the name; where two toolboxes say
+          different things it leaves them and says so. Not in 'setup.conf': it
+          never went there.
+MOVED     'hwut.config.show', 'hwut.play' write 'caps { timeout_sec: ... }'.
+COST      a test that wants a LOW limit does not get it on a host that states a
+          higher one.
+PAGE      'test-caps-platform.py' is 'test-caps-host.py'; 'test-cut-wired.py
+          caps', 'test-shares.py caps'.
+SEEN      'test-book-defects-4.sh tick' red once under full load, ok alone: it
+          waits 0.5 s of real time.
+LEFT      RATIONALE (PF-5, PF-5c, D-114, D-115 taken back), README: S-11.

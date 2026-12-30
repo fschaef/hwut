@@ -1,0 +1,14 @@
+-- caps: 5
+$ hwut.run ../hosts.conf --plain --jobs=1 --deterministic   [exit 2]
+    REFUSED: ../hosts.conf:1:23: TYPE: 'caps' is a scope of process caps
+-- caps { speed: 3 }
+$ hwut.run ../hosts.conf --plain --jobs=1 --deterministic   [exit 2]
+    REFUSED: ../hosts.conf:1:24: VOCABULARY: unknown cap 'speed'
+-- caps { timeout_sec: -1 }
+$ hwut.run ../hosts.conf --plain --jobs=1 --deterministic   [exit 2]
+    REFUSED: ../hosts.conf:1:37: TYPE: 'timeout_sec' must be greater than zero
+-- caps { toolbox { dev { timeout_sec: 1 } } }
+$ hwut.run ../hosts.conf --plain --jobs=1 --deterministic   [exit 2]
+    REFUSED: ../hosts.conf:1:24: VOCABULARY: 'toolbox' in 'caps' is gone: a limit names no toolbox => 'caps { timeout_sec: 900 }'; what a host needs stands at the host, 'hosts { <host> { caps { ... } } }'
+SUCCESS: the larger limit holds.
+<hwut-end>

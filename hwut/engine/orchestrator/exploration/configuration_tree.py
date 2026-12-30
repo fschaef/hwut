@@ -106,58 +106,72 @@ class Caps(_Scope):
     file_handle_max_n:    int   | None = None
     network:              bool  | None = None
     write_directory_list: tuple | None = None
-    #  THE CAPS PER PLATFORM (plan/50 PF-5, ruled 2026-12-09): platform
-    #  name -> Caps, a region of FREE NAMES only ('caps { toolbox {
-    #  board { timeout_sec = 900 } } }'). Merged name by name, field by
-    #  field, as every scope; read through 'for_platform'.
-    platform_db:          dict  | None = None
-    #  WHERE EACH PLATFORM'S BLOCK STANDS: name -> (file, Position), for
-    #  the refusals that name a line (plan/50 PF-5c). Merged as the
-    #  blocks are; dropped by 'for_platform'.
-    platform_position_db: dict  | None = None
+    #  THE FIELDS THAT 'HWUT_ROOT/setup.conf' ALONE STATES: the general part,
+    #  over which a test's word stands and a host's too ('with_host').
+    general_set:          frozenset = frozenset()
 
     def merged_with(self, other):
-        """
-        RETURN: Caps, every field 'other' states taking other's value;
-                'platform_db' merged NAME BY NAME, each platform's caps
-                field by field -- 'caps.toolbox.board.timeout_sec' is a
-                key of its own.
-        """
-        bare = dict(platform_db=None, platform_position_db=None)
-        merged = _Scope.merged_with(replace(self, **bare),
-                                    replace(other, **bare))
-        mine, theirs = self.platform_db or {}, other.platform_db or {}
-        if not mine and not theirs: return merged
-        platform_db = dict(mine)
-        for name, caps in theirs.items():
-            platform_db[name] = _merged(platform_db.get(name), caps)
-        position_db = dict(self.platform_position_db or {})
-        position_db.update(other.platform_position_db or {})
-        return replace(merged, platform_db=platform_db,
-                       platform_position_db=position_db or None)
+        """RETURN: Caps, every field 'other' states taking other's value; a
+        field is general where the one that states it last says so."""
+        stated_set = set(other.stated_tuple())
+        return replace(_Scope.merged_with(self, other),
+                       general_set=(self.general_set - stated_set)
+                                   | other.general_set)
 
-    def for_platform(self, name):
-        """
-        RETURN: Caps, what a case on platform 'name' runs under: the
-                platform's block over the general part, field by field
-                -- a field the block does not state is the general's
-                ("si le wall n'est pas spécifié dans une plateforme, ça
-                prend celui du cadre général"); no 'platform_db' left.
-        """
-        bare    = dict(platform_db=None, platform_position_db=None)
-        general = replace(self, **bare)
-        block   = (self.platform_db or {}).get(name)
-        if block is None: return general
-        return _Scope.merged_with(general, replace(block, **bare))
+    def stated_tuple(self):
+        """RETURN: tuple of str, the names of the caps this record states."""
+        return tuple(name for name in CAP_FIELD_TUPLE
+                     if getattr(self, name) is not None)
 
-    def general_key_tuple(self):
+    def with_host(self, host):
         """
-        RETURN: tuple[str], the caps this record states for EVERY
-                platform -- its general part; () where it states none.
+        RETURN: Caps, what a process that states this record runs under on a
+                host that states the Caps 'host'; 'self' where it is None.
+
+        FIELD BY FIELD THE LARGER COUNTS (intend/85 laws 31, 33; ruled
+        2026-12-29): a test gets what it needs, and on this host at least
+        this much. Over the general part of 'HWUT_ROOT/setup.conf' the host's
+        word stands, larger or not.
         """
-        return tuple(name for name in self.__dataclass_fields__
-                     if name not in ("platform_db", "platform_position_db")
-                     and getattr(self, name) is not None)
+        if host is None: return self
+        return replace(self, general_set=frozenset(), **{
+            name: _larger(None if name in self.general_set
+                               else getattr(self, name),
+                          getattr(host, name))
+            for name in host.stated_tuple()})
+
+    def data(self):
+        """RETURN: dict, the caps stated, as JSON holds them: 'none' for no
+        limit. 'of_data' reads it back."""
+        return {name: "none" if value is NO_LIMIT else
+                      list(value) if isinstance(value, tuple) else value
+                for name, value in ((name, getattr(self, name))
+                                    for name in self.stated_tuple())}
+
+    @staticmethod
+    def of_data(data):
+        """RETURN: Caps that 'data' ('data()') writes down;
+        None, where it is no such dict."""
+        if not isinstance(data, dict) or not set(data) <= set(CAP_FIELD_TUPLE):
+            return None
+        return Caps(**{name: NO_LIMIT if value == "none" else
+                             tuple(value) if isinstance(value, list) else value
+                       for name, value in data.items()})
+
+
+#  THE CAPS, by the name a scope writes them under.
+CAP_FIELD_TUPLE = tuple(name for name in Caps.__dataclass_fields__
+                        if name != "general_set")
+
+
+def _larger(mine, its):
+    """RETURN: the larger of two values of one cap, 'mine' and 'its': the
+    other one, where one is None; no limit is the largest; what is given
+    ('network') counts over what is not; of two lists of directories both."""
+    if mine is None or its is None: return its if mine is None else mine
+    if NO_LIMIT in (mine, its):     return NO_LIMIT
+    if isinstance(mine, tuple):     return tuple(dict.fromkeys(mine + its))
+    return max(mine, its)
 
 
 #  THE FRAMEWORKS A RUN CAN DRIVE -- the one list; the run's adapter maps
@@ -491,30 +505,6 @@ class CTestApp:
     #  R-110: started as it stands, no interpreter; an 'apps' entry's
     #  word only.
     executable_f: bool = False
-    #  THE PLATFORMS ITS OWN CARRIER NAMES IN 'caps.toolbox' (plan/50
-    #  PF-5c): name -> (file, Position), from every 'caps' of the header
-    #  (or of its 'apps' entry) -- the root's, each choice's, 'build's,
-    #  'deploy's. Each must be defined.
-    carrier_caps_platform_db: dict = None
-
-
-def caps_platform_position_db(parameters_iterable):
-    """
-    RETURN: dict, platform name -> (file, Position), every name the
-            'caps.toolbox' regions of 'parameters_iterable' state --
-            in 'caps', 'build.caps' and 'deploy.caps'; {} where none.
-    """
-    result = {}
-    for parameters in parameters_iterable:
-        if parameters is None: continue
-        for caps in (parameters.caps,
-                     getattr(parameters.build, "caps", None),
-                     getattr(parameters.deploy, "caps", None)):
-            if caps is not None and caps.platform_position_db:
-                for name, place in caps.platform_position_db.items():
-                    result.setdefault(name, place)
-    return result
-
 
 @dataclass(frozen=True, slots=True)
 class CTestAppSet:

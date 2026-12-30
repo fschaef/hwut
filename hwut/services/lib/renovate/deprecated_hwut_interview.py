@@ -216,15 +216,11 @@ def _config_of(caps):
     """
     from ....engine.procsitter.api import ProcsitterConfig
 
-    import dataclasses
-
     value_db = {}
-    for field in dataclasses.fields(caps):
-        standing = getattr(caps, field.name, None)
-        if standing is None:                     continue
-        if field.name == "network":              continue
-        if field.name not in _CAPS_FIELD_DB:     return None
-        value_db[_CAPS_FIELD_DB[field.name]] = standing
+    for name in caps.stated_tuple():
+        if name == "network":              continue
+        if name not in _CAPS_FIELD_DB:     return None
+        value_db[_CAPS_FIELD_DB[name]] = getattr(caps, name)
     return ProcsitterConfig(**value_db)
 
 

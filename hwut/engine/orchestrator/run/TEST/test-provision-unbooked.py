@@ -200,8 +200,8 @@ def test_disk_low(root):
     with open(path, "w") as fh:
         fh.write('#! /bin/sh\n'
                  '# @hwut { title: "test-fill.sh"\n'
-                 '#         caps { toolbox { local { disk_mb: 50, '
-                 'file_size_mb: 512 } } } }\n'
+                 '#         caps { disk_mb: 50, '
+                 'file_size_mb: 512 } }\n'
                  'if [ -f ../fill.go ]; then\n'
                  '    head -c 419430400 /dev/zero > ../elsewhere.bin\n'
                  '    sleep 20\n'

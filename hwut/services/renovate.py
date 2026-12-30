@@ -46,9 +46,12 @@ DESCRIPTION
                                              (the three old keys were
                                              REMOVED, not aliased)
            in a header or hwut.conf, every 'caps', 'script_caps':
-               caps { platform { ... } } -> caps { toolbox { ... } }
-                                             a limit without a name stands
-                                             as it is (intend/85 law 33)
+               caps { toolbox { x { ... } } } -> caps { ... }
+                                             and 'platform', its older word:
+                                             a limit names no toolbox
+                                             (intend/85 law 31). Where two
+                                             say different things, it is
+                                             left to you, said
            in any 'tolerance { }', VUT 2.0's own retired word:
                slash = true               -> eq_pattern gains "[\\\\/]+"
                slash = false              -> removed (compare C-18)
@@ -377,7 +380,11 @@ def plan_of(directory):
             plan.change_list.append(_Step(
                 "%s: %s" % (name, said),
                 lambda p=path, c=conf_f: _write(p, _renovated(_read(p), c))))
-        said = _caps_said(text, conf_f)
+        said, left_n = _caps_said(text, conf_f)
+        if left_n:
+            plan.note_list.append("left to you: %s: %i scope(s) of caps say "
+                                  "different things for different toolboxes"
+                                  % (name, left_n))
         if said:
             plan.change_list.append(_Step(
                 "%s: %s" % (name, said),
@@ -387,8 +394,11 @@ def plan_of(directory):
 
 
 def _caps_scopes(text, conf_f):
-    """RETURN: list[amend.Entry], every 'caps' and 'script_caps' scope of
-               the carrier that says 'platform' for 'toolbox'."""
+    """RETURN: list of (amend.Entry, dict), every 'caps' and 'script_caps'
+               scope of the carrier that names toolboxes, in the order they
+               stand, each with what it says without the name: cap -> its
+               text -- the block of the toolbox over what stands beside it;
+               None, where two toolboxes say different things."""
     container = _container(text, conf_f)
     if container is None: return []
     #  A CHOICE MAY BE CALLED 'caps': a scope directly under 'choices'
@@ -404,110 +414,45 @@ def _caps_scopes(text, conf_f):
             else:
                 walk(entry.i_value, entry.i_end - 1, entry.key)
     walk(container.i_open, container.i_close, None)
-    return sorted((scope for scope in scope_list
-                   if any(key == "platform" for key, _ in
-                          amend.scope_pair_list(text, container, scope))),
-                  key=lambda scope: scope.i_key)
+    result = []
+    for scope in sorted(scope_list, key=lambda scope: scope.i_key):
+        pair_list  = amend.scope_pair_list(text, container, scope)
+        block_list = [dict(pairs) for key, value in pair_list
+                      if key in _TOOLBOX_WORD_TUPLE
+                      for pairs in _platform_blocks(value).values()]
+        if not any(key in _TOOLBOX_WORD_TUPLE for key, _ in pair_list):
+            continue
+        beside = {key: value for key, value in pair_list
+                  if key not in _TOOLBOX_WORD_TUPLE}
+        one_f  = all(block == block_list[0] for block in block_list)
+        result.append((scope, None if not one_f else
+                       {**beside, **(block_list[0] if block_list else {})}))
+    return result
+
+
+#  THE WORDS UNDER WHICH 'caps' NAMED TOOLBOXES, both gone.
+_TOOLBOX_WORD_TUPLE = ("platform", "toolbox")
 
 
 def _caps_said(text, conf_f):
-    """RETURN: str, which scopes of the carrier say 'platform' for 'toolbox',
-               as the report says it; '' where none does."""
-    return "; ".join("%s { platform { } } -> %s { toolbox { } }"
-                     % (scope.key, scope.key)
-                     for scope in _caps_scopes(text, conf_f))
+    """RETURN: (str, int), which scopes of the carrier are written without a
+               toolbox, as the report says it, '' where none is; how many are
+               left, since their toolboxes say different things."""
+    found = _caps_scopes(text, conf_f)
+    return ("; ".join("%s { toolbox { <name> { } } } -> %s { }"
+                      % (scope.key, scope.key)
+                      for scope, body in found if body is not None),
+            sum(1 for _, body in found if body is None))
 
 
 def _caps_renovated(text, conf_f):
-    """RETURN: str, 'text' with 'toolbox' for every 'platform' of a 'caps' or
-               'script_caps' scope; a block standing under both words is one,
-               the word of 'toolbox' the nearer; every limit without a name
-               stands as it is."""
-    for scope in reversed(_caps_scopes(text, conf_f)):
-        pair_list = amend.scope_pair_list(text, _container(text, conf_f),
-                                          scope)
-        block_db  = {}
-        for word in ("platform", "toolbox"):
-            for key, value in pair_list:
-                if key != word: continue
-                for name, pairs in _platform_blocks(value).items():
-                    block_db.setdefault(name, {}).update(pairs)
-        body = ["%s: %s" % pair for pair in pair_list
-                if pair[0] not in ("platform", "toolbox")] \
-               + ["toolbox { %s }" % ", ".join(
-                      "%s { %s }" % (name, ", ".join(
-                          "%s: %s" % pair for pair in pairs.items()))
-                      for name, pairs in block_db.items())]
-        text = text[:scope.i_key] \
-               + "%s { %s }" % (scope.key, ", ".join(body)) \
-               + text[scope.i_end:]
-    return text
-
-
-def _caps_scopes_all(text, conf_f, script_f=True):
-    """RETURN: list[amend.Entry], every 'caps' scope of the carrier, and
-               every 'script_caps' scope where 'script_f', in the order
-               they stand."""
-    container = _container(text, conf_f)
-    if container is None: return []
-    scope_list = []
-    def walk(i_open, i_close, parent):
-        for entry in amend.entry_list(text, i_open, i_close,
-                                      container.decoration):
-            if not entry.object_f: continue
-            if entry.key in (("caps", "script_caps") if script_f
-                             else ("caps",)) \
-               and parent not in ("choices", "apps"):
-                scope_list.append(entry)
-            elif entry.key != "script_caps":
-                walk(entry.i_value, entry.i_end - 1, entry.key)
-    walk(container.i_open, container.i_close, None)
-    return sorted(scope_list, key=lambda scope: scope.i_key)
-
-
-def caps_platform_name_set(text, conf_f):
-    """
-    RETURN: set of str, every platform a 'platform { <name> { } }' region
-            of a 'caps' scope of the carrier 'text' (a header, or a
-            'hwut.conf' where 'conf_f') names. Empty where it names none,
-            or 'text' holds no '@hwut' block. 'script_caps' is not read:
-            a directory's scripts run on 'local' (run O-45).
-    """
-    container = _container(text, conf_f)
-    name_set  = set()
-    for scope in _caps_scopes_all(text, conf_f, script_f=False):
-        for key, value in amend.scope_pair_list(text, container, scope):
-            if key == "toolbox": name_set.update(_platform_blocks(value))
-    return name_set
-
-
-def caps_platform_moved(text, conf_f, old, new):
-    """
-    RETURN: str, 'text' with every caps block of platform 'old' made one
-            of platform 'new' -- a block for 'new' already standing keeps
-            its own word for a key it states (the nearer word) and takes
-            the rest. 'text' itself where no block names 'old'.
-
-    (plan/50 PF-5c; run O-58): the repair 'hwut.sanitize.move_caps' does.
-    """
-    for scope in reversed(_caps_scopes_all(text, conf_f, script_f=False)):
-        container = _container(text, conf_f)
-        pair_list = amend.scope_pair_list(text, container, scope)
-        region    = [v for k, v in pair_list if k == "toolbox"]
-        block_db  = _platform_blocks(region[-1]) if region else {}
-        if old not in block_db: continue
-        moved     = block_db.pop(old)
-        own       = block_db.get(new, [])
-        own_key   = {k for k, _ in own}
-        block_db[new] = own + [(k, v) for k, v in moved if k not in own_key]
-        general   = ["%s: %s" % (k, v) for k, v in pair_list
-                     if k != "toolbox"]
-        body = ", ".join("%s { %s }" % (name, ", ".join(
-                             "%s: %s" % pair for pair in pairs))
-                         for name, pairs in block_db.items())
+    """RETURN: str, 'text' with every 'caps' and 'script_caps' scope that
+               names toolboxes written without them ('_caps_scopes')."""
+    for scope, body in reversed(_caps_scopes(text, conf_f)):
+        if body is None: continue
         text = text[:scope.i_key] \
                + "%s { %s }" % (scope.key, ", ".join(
-                     general + ["toolbox { %s }" % body])) \
+                                    "%s: %s" % pair for pair in body.items())) \
                + text[scope.i_end:]
     return text
 

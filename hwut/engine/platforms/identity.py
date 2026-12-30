@@ -13,8 +13,9 @@ import os
 #  'plan.run' as a command line, the far side planning again. 3: THE ORDER
 #  HANDS A PLAN (intend/82 H-2) -- a daemon or a share of the form 2 is not
 #  talked to: it would be told what it cannot read. 4: THE HOST IS TOLD THE
-#  TOOLS THAT IT PROVIDES (intend/85 law 24), no longer who has which toolbox.
-RECORD_FORM = 4
+#  TOOLS THAT IT PROVIDES (intend/85 law 24), no longer who has which toolbox. 5: and
+#  the limits that it states (law 31).
+RECORD_FORM = 5
 
 
 def identity():

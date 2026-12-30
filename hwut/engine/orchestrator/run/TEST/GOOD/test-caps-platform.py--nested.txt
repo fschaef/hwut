@@ -1,6 +1,0 @@
-$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
-    RESULTS: 0 ok, 0 fail, 1 untested, <t>
-    ERROR test-slow.sh:4:30: VOCABULARY: 'toolbox' stands in 'caps' alone, not in a toolbox's block
-    NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
-SUCCESS: the caps of a case are its toolbox's block over the general part.
-<hwut-end>

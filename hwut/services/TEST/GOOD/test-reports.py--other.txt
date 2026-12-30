@@ -91,7 +91,7 @@ $ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jo
 --- the report of r3: of records in a form that this hwut does not read
 $ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     RESULTS: 9 ok, 0 fail, 1 untested
-    NOTE: host 'r3' NOT PROVIDED (setup): its report holds records of form 1, this hwut reads form 4; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
+    NOTE: host 'r3' NOT PROVIDED (setup): its report holds records of form 1, this hwut reads form 5; 1 case(s) skipped, not booked; take it out: '--exclude-host r3'.
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
     shown   one/TEST test-a.sh y: ok

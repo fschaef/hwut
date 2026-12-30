@@ -357,14 +357,12 @@ def _play_case(case, result, found, directory, places, wish, plain_f,
         for line in nowhere: write(line)
         return E_ExitCode.REFUSED
     spec = app_set.directory_spec
-    toolbox_of, tool_word_db_of = places.words.of_application(
-                                                         case.source_file)
     configuration = test_configuration_of(
                         app, os.path.abspath(directory),
                         language_setup=spec.language_setup,
                         free_disk_min_mb=spec.free_disk_min_mb,
-                        toolbox_of=toolbox_of,
-                        tool_word_db_of=tool_word_db_of)
+                        tool_word_db_of=places.words.of_application(
+                                                         case.source_file))
     return asyncio.run(_play(configuration, case.choice,
                              found.bookkeeper_db["."],
                              plain_f, stderr_f, raw_f, pyped_f, write,
@@ -962,10 +960,7 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
             printer.case_text(case,
                               origin_db=(getattr(app, "origin_db", None)
                                          or {}).get(case.choice, {}),
-                              provenance_f=True,
-                              toolbox=None if places is None else
-                                      places.place(case.source_file,
-                                                   case.choice).name),
+                              provenance_f=True),
             write)
         write("")
     if places is not None and case is not None:

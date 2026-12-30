@@ -46,12 +46,11 @@ def stated(record):
     """RETURN: str, a record's STATED fields only -- 'None' is absence
     and absence prints nothing; '-' where nothing at all is stated."""
     if record is None: return "-"
-    #  CAPS ARE READ FOR THE PLATFORM THE CASE RUNS ON (plan/50 PF-5):
-    #  here 'local', what the fixture names.
-    if hasattr(record, "for_platform"): record = record.for_platform("local")
+    #  WHICH OF THE CAPS ARE THE ROOT'S is no field of the author's.
     text_list = ["%s=%r" % (name, getattr(record, name))
                  for name in record.__dataclass_fields__
-                 if getattr(record, name) is not None]
+                 if getattr(record, name) is not None
+                    and name != "general_set"]
     return "{%s}" % " ".join(text_list) if text_list else "-"
 
 
@@ -72,10 +71,10 @@ def build_app_set():
                      '}\n',
         "test-a.py": '# @hwut {\n#     title:   "A"\n'
                      '#     tolerance { numeric_ratio: 0.01 }\n'
-                     '#     caps { toolbox { local { timeout_sec: 30, network: false } } }\n'
+                     '#     caps { timeout_sec: 30, network: false }\n'
                      '#     choices { one { }\n'
                      '#               two { tolerance { numeric_ratio: 0.05 }\n'
-                     '#                     caps { toolbox { local { timeout_sec: 5 } } } } }\n'
+                     '#                     caps { timeout_sec: 5 } } }\n'
                      '# }\n',
         "test-b.sh": '# @hwut { title: "B" }\n',
         "test-c.py": '# @hwut {\n#     title:   "C"\n'

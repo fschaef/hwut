@@ -130,7 +130,7 @@ TRANSIENT_ROOT_TUPLE   = OWN_GROUND_NAME_TUPLE    # services E-24
 #  What a bare proposal asks about. Not the targets: running somebody's
 #  script is never implied.
 ASPECT_TUPLE = ("session", "lock", "out", "directories", "orphans", "books",
-                "constraints", "links", "relations", "caps", "get_data")
+                "constraints", "links", "relations", "get_data")
 #  Asked for by name only; a bare proposal never takes the candidates.
 EXPLICIT_ASPECT_TUPLE = ("transient", "wallflowers")
 
@@ -195,14 +195,6 @@ ISSUE_KIND_TUPLE = (
         "'remark' writes each finding into the nominal after the line that",
         "caused it -- a variable never bound at the head -- and stains the",
         "book 'constraint'. Nothing is removed; mend the nominal.")),
-    CIssueKind("caps-elsewhere", "move_caps", (
-        "CAPS FOR A TOOLBOX NOBODY DEFINES: a header's or a 'hwut.conf''s",
-        "caps name it -- the run refuses them before it begins, not run in",
-        "an unspecified manner (run O-47, O-58).",
-        "'move_caps <dir>/<file> <toolbox>' makes every such block one of",
-        "the toolbox that promises what its tests need; a block",
-        "standing for that toolbox keeps its own words. A 'hwut.conf'",
-        "whose tests need several toolboxes is left to you, said.")),
     CIssueKind("link-broken", "unlink_good", (
         "LINK NAMES NOTHING: a '.link' stands in place of a case's GOOD and",
         "cannot be followed -- its text is gone, it names another link,",
@@ -1024,67 +1016,6 @@ def constraint_issue_list(directory, result):
     return issue_list
 
 
-def defined_toolbox_set(directory):
-    """RETURN: set of str, the toolboxes a caps block may name in
-    'directory': those its root defines, and 'local'."""
-    from ..engine.orchestrator.exploration.tree_explorer \
-         import root_conf_directory
-    from ..engine.orchestrator.plan.toolbox import defined_of
-    return {"local"} | {name for name, _ in
-                        defined_of(root_conf_directory(directory))}
-
-
-def caps_issue_list(directory, result):
-    """
-    RETURN: [0] list[CIssue], one 'caps-elsewhere' per carrier of the
-                directory -- a test's header, its 'hwut.conf' -- whose
-                caps name a toolbox that nobody defines, and whose tests
-                are served by ONE by the definitions
-                ('declared_platform_of'): word_tuple (file, toolbox),
-                'note' the unknown names.
-            [1] list[str], the carriers whose tests need several
-                toolboxes: left to the author, said.
-
-    A block for a toolbox that is defined and does not serve the tests here
-    may serve them on another machine (ruled 2026-12-24, D-114 (a)).
-    """
-    from .renovate import caps_platform_name_set
-    from ..engine.orchestrator.plan.bubble import declared_platform_of
-    from ..engine.orchestrator.exploration import finder
-    issue_list, note_list = [], []
-    known_set = defined_toolbox_set(directory)
-    bound_db = {}
-    for name in sorted(result.app_set.app_db):
-        bound_db[name] = declared_platform_of(directory, result.app_set,
-                                              name)
-    def judged(file, conf_f, bound_set):
-        path = os.path.join(directory, file)
-        try:
-            with open(path, encoding="utf-8") as fh: text = fh.read()
-        except (OSError, UnicodeDecodeError):
-            return
-        foreign = sorted(caps_platform_name_set(text, conf_f) - known_set)
-        if not foreign or None in bound_set: return
-        if len(bound_set) != 1:
-            note_list.append("%s: caps name %s, which nobody defines; its "
-                             "tests need %s -- "
-                             "write the blocks per toolbox yourself"
-                             % (shown_path(os.path.join(directory, file)),
-                                ", ".join("'%s'" % n for n in foreign),
-                                ", ".join("'%s'" % n
-                                          for n in sorted(bound_set))))
-            return
-        issue_list.append(CIssue("caps-elsewhere", directory,
-                                 (file, next(iter(bound_set))),
-                                 note="names %s" % ", ".join(
-                                     "'%s'" % n for n in foreign)))
-    for name, bound in bound_db.items():
-        judged(name, False, {bound})
-    if bound_db and os.path.isfile(os.path.join(directory, finder.CONF_NAME)):
-        judged(finder.CONF_NAME, True, set(bound_db.values()))
-    return issue_list, note_list
-
-
 def link_issue_list(directory):
     """
     RETURN: list[CIssue], every '.link' in the directory's GOOD/ that is
@@ -1150,11 +1081,6 @@ def directory_issue_list(root, directory, result, aspect_set, wanted_f):
         issue_list.extend(constraint_issue_list(directory, result))
     if "links" in aspect_set:
         issue_list.extend(link_issue_list(directory))
-    if "caps" in aspect_set and not result.fault_list:
-        found, refused = caps_issue_list(directory, result)
-        issue_list.extend(found)
-        note_list.extend(r.replace(shown_path(directory), shown_path(where), 1)
-                         for r in refused)
 
     if "wallflowers" in aspect_set:
         #  ONE LINE PER FILE NOBODY SPOKE FOR (R-102): the list the run
