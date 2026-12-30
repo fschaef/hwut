@@ -144,7 +144,7 @@ sub parallel {
 
 my %CHOICE = (serial => \&serial, parallel => \&parallel);
 
-srand(int(time * 1e6) % 2**31);
+srand(4711);
 my $choice = $ARGV[0] // "";
 unless ($CHOICE{$choice}) {
     print "choices: serial, parallel\n";

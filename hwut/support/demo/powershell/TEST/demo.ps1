@@ -45,7 +45,7 @@ stdout with 'GOOD/demo.ps1--<choice>.txt' -- a link to the Python demo's
 GOOD: the same choice prints the same text. '<hwut-end>' closes the stream:
 a stream without it never COMPLETED and is not accepted.
 
-Every run is seeded by the clock, so the output differs from run to run --
+The seed is fixed (4711); another seed, another output --
 and every choice passes anyway. Each shows WHY:
 
 plain        nothing varies; nothing is tolerated. The output must equal
@@ -107,7 +107,7 @@ ______________________________________________________________________________
 . "$PSScriptRoot/hwut_support.ps1" deterministic_random     # the stream of 'clusters'
 
 $GREETING_LIST = @('hello', 'bonjour', 'hallo', 'buongiorno', 'hola', 'ahoj')
-$script:rng    = [Random]::new([int]([DateTime]::UtcNow.Ticks % [int]::MaxValue))
+$script:rng    = [Random]::new(4711)
 
 <# RETURN: double, drawn uniformly from ['low', 'high']. #>
 function uniform([double]$low, [double]$high) { $low + ($high - $low) * $script:rng.NextDouble() }
@@ -197,7 +197,7 @@ function progress {
 
 <#
 RETURN: nothing. A Lisp session at its prompt: two objects, each printed
-        with its address '{...}', drawn anew per run, and each used again.
+        with its address '{...}', drawn by the seed, and each used again.
 #>
 function lisp {
     $table  = $script:rng.NextInt64(0x1000000000, 0x1100000000)

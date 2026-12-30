@@ -25,6 +25,13 @@ impl Random {
         random
     }
 
+    /// RETURN: Random, started at 'seed': every run draws the same.
+    pub fn seeded(seed: u64) -> Random {
+        let mut random = Random { state: seed | 1 };
+        for _ in 0..8 { random.next_u64(); }
+        random
+    }
+
     /// RETURN: u64, the next 64 random bits.
     pub fn next_u64(&mut self) -> u64 {
         self.state ^= self.state >> 12;

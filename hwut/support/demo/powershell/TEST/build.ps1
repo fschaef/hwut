@@ -78,7 +78,9 @@ RETURN: string[], what building directory 'name' prints, its sources
 function compile_lines([string]$name) {
     $spec = $DIRECTORY_DB[$name]
     foreach ($source in $spec.source_list) {
-        $took = 0.04 + 0.08 * (Get-Random -Minimum 0.0 -Maximum 1.0)
+        #  Started at 4711 in whichever runspace draws first: every run draws the same.
+        if (-not $script:rng) { $script:rng = [Random]::new(4711) }
+        $took = 0.04 + 0.08 * $script:rng.NextDouble()
         Start-Sleep -Milliseconds ([int]($took * 1000))
         $spent = if ($took -lt 0.1) { '{0} ms' -f [Math]::Floor($took * 1000) } else { '{0:F2} s' -f $took }
         'cc -c {0} -o {1} (took {2})' -f $source, ($source.Substring(0, $source.Length - 2) + '.o'), $spent

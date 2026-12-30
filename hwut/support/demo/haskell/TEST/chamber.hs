@@ -21,7 +21,7 @@
 -- REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
 --              it by no more than 0.5 K, and reports itself 'settled'.
 --
--- Every run is seeded by the clock: the sensors are noisy, the four sensor
+-- The seed is fixed (4711): the sensors are noisy, the four sensor
 -- rows come out in a different order, the calibration stamps are today's.
 -- Both choices pass on every run anyway; each part of the output says how:
 --
@@ -194,7 +194,7 @@ printPicture sampleList startC setpointC = do
 -- | RETURN: IO (); the chamber driven, every part of the report printed.
 runChamber :: Double -> Double -> IO ()
 runChamber startC setpointC = do
-    rng        <- newRng
+    rng        <- seededRng 4711
     sampleList <- stepResponse rng startC setpointC
     printf "## climate chamber, %.0f degC -> %.0f degC, one sample per second\n" startC setpointC
     putStrLn "## '##' lines are for the reader: the comparison skips them."

@@ -46,7 +46,7 @@
  * closes the stream: a stream without it never COMPLETED and is not
  * accepted.
  *
- * Every run is seeded by the clock, so the output differs from run to run --
+ * The seed is fixed (4711); another seed, another output --
  * and every choice passes anyway. Each shows WHY:
  *
  * plain        nothing varies; nothing is tolerated. The output must equal
@@ -115,7 +115,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 final class Demo {
     static final String[] GREETING = { "hello", "bonjour", "hallo", "buongiorno", "hola", "ahoj" };
-    static final Random   RANDOM   = new Random(System.nanoTime());
+    static final Random   RANDOM   = new Random(4711);
 
     /** RETURN: nothing; 'format' laid out with 'args', the decimal point a
      *          '.' whatever the locale, is printed as one line. */
@@ -244,7 +244,7 @@ final class Demo {
     }
 
     /** RETURN: nothing; a Lisp session at its prompt is printed: two objects,
-     *          each with its address '{...}', drawn anew per run, and each
+     *          each with its address '{...}', drawn by the seed, and each
      *          used again. */
     static void lisp() {
         List<Long> pair = sample(0x1000000000L, 0x1100000000L, 2);

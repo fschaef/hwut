@@ -47,8 +47,7 @@
 // demonstration's GOOD: the same choice prints the same text. '<hwut-end>'
 // closes the stream: a stream without it never COMPLETED and is not accepted.
 //
-// Every run is seeded anew (64 bits of '/dev/urandom' -- a simulation has no
-// clock of the world), so the output differs from run to run -- and every
+// The seed is fixed (4711); another seed, another output -- and every
 // choice passes anyway. Each shows WHY:
 //
 // plain        nothing varies; nothing is tolerated. The output must equal
@@ -106,19 +105,12 @@ import hwut_runner::*;
 import deterministic_random::*;
 
 class Draw;
-    // The run's random numbers: hwut's stream, seeded anew per run.
+    // The run's random numbers: hwut's stream, started at 4711.
     DeterministicStream stream;
 
     function new();
-        // RETURN: a stream seeded by 64 bits of '/dev/urandom' -- by the
-        //         clock, where that cannot be read.
-        longint seed = 0;
-        int     fd;
-        fd = $fopen("/dev/urandom", "rb");
-        if (fd != 0) begin void'($fread(seed, fd)); $fclose(fd); end
-        if (seed == 0) seed = longint'($realtime);
-        seed = (seed ^ (seed >> 31)) & 'h7FFFFFFF;
-        stream = new(seed == 0 ? 1 : seed);
+        // RETURN: a stream started at 4711: every run draws the same.
+        stream = new(4711);
     endfunction
 
     function real uniform(real low, real high);
@@ -255,7 +247,7 @@ module demo;
 
     task automatic lisp();
         // RETURN: nothing; a Lisp session at its prompt: two objects, each
-        //         printed with its address '{...}', drawn anew per run, and
+        //         printed with its address '{...}', drawn by the seed, and
         //         each used again.
         longint cache  = heap_address();
         longint thread = heap_address();

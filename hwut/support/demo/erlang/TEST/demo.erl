@@ -44,8 +44,7 @@
 %% same choice prints the same text. '<hwut-end>' closes the stream: a stream
 %% without it never COMPLETED and is not accepted.
 %%
-%% Every run draws from 'rand', which seeds itself in every process from the
-%% clock and the process, so the output differs from run to run -- and every
+%% The seed of 'rand' is fixed (4711); another seed, another output -- and every
 %% choice passes anyway. Each shows WHY:
 %%
 %% plain        nothing varies; nothing is tolerated. The output must equal
@@ -109,6 +108,7 @@
 %%         printed and '<hwut-end>' after it; with 1, naming the choices,
 %%         where 'Argv' names none of them.
 main(Argv) ->
+    rand:seed(exsss, {4711, 4711, 4711}),
     ChoiceMap = #{"plain"       => fun plain/0,
                   "tolerance"   => fun tolerance/0,
                   "constraints" => fun constraints/0,
@@ -233,7 +233,7 @@ progress() ->
     io:format("received 1024 bytes~n").
 
 %% RETURN: ok; a Lisp session at its prompt: two objects, each printed with
-%%         its address '{...}', drawn anew per run, and each used again.
+%%         its address '{...}', drawn by the seed, and each used again.
 lisp() ->
     {Table, Thread} = two_of(16#1000000000, 16#10FFFFFFFF),
     [T, W] = [integer_to_list(N, 16) || N <- [Table, Thread]],

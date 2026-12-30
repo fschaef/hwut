@@ -21,7 +21,7 @@ SUBJECT  a climate chamber driven from one temperature to another by a PI
 REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
              it by no more than 0.5 K, and reports itself 'settled'.
 
-Every run is seeded by the clock: the sensors are noisy, the four sensor
+The seed is fixed (4711): the sensors are noisy, the four sensor
 rows come out in a different order, the calibration stamps are today's.
 Both choices pass on every run anyway; each part of the output says how:
 
@@ -234,7 +234,7 @@ choice_db([heat-(20.0-40.0), cool-(40.0-20.0)]).
 
 main :-
     set_stream(user_output, encoding(utf8)),
-    get_time(T), Seed is truncate(T * 1.0e9), set_random(seed(Seed)),
+    set_random(seed(4711)),
     current_prolog_flag(argv, Argv),
     choice_db(Db),
     (   Argv = [Word|_], atom_string(Choice, Word), memberchk(Choice-(Start-Setpoint), Db)

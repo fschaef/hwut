@@ -26,7 +26,7 @@
 # output shows -- '##' notes, '##! verbatim', '##! table', '##! point-cloud',
 # '##! ignore', units, a string law, a test-level tolerance -- is said there.
 # BASH HAS NO FLOAT: the plant, the controller and the noise are simulated
-# in awk (POSIX), seeded per run; bash prints the configuration and the
+# in awk (POSIX), the noise started at 4711; bash prints the configuration and the
 # calibration stamp.
 #
 # CHOICES  heat  20 degC -> 40 degC.
@@ -54,17 +54,21 @@ print_config() {
 
 simulated() {
     #  RETURN: 0; prints, from the chamber driven from '$1' to '$2' degC
-    #          with noise seeded by '$3': the sensor rows (stamped '$4'),
+    #          with noise started at '$3': the sensor rows (stamped '$4'),
     #          the step response as a point cloud, its picture, and the
     #          three bound numbers.
     awk -v start="$1" -v setpoint="$2" -v seed="$3" -v stamp="$4" '
+        # RETURN: a number drawn evenly from (0, 1), by the stream that
+        #         starts at "seed" (MINSTD). The rand of awk is not used:
+        #         a mawk built on arc4random ignores srand.
+        function draw() { state = (state * 16807) % 2147483647; return state / 2147483647 }
         function gauss(sigma) {
-            return sigma * sqrt(-2 * log(1 - rand())) * cos(6.283185307179586 * rand())
+            return sigma * sqrt(-2 * log(1 - draw())) * cos(6.283185307179586 * draw())
         }
         function clip(x) { return x < -1 ? -1 : (x > 1 ? 1 : x) }
         function round(x) { return int(x + (x < 0 ? -0.5 : 0.5)) }
         BEGIN {
-            srand(seed)
+            state = seed
             DT = 1; DURATION = 400; SAMPLE = 20; BAND = 0.3; NOISE = 0.02
             TAU = 300; RATE = 0.15; KP = 0.6; KI = 0.01
             # THE STEP RESPONSE: one sample per simulation step.
@@ -80,7 +84,7 @@ simulated() {
             # THE SENSORS, in the order of the bus (a shuffle).
             split("top middle bottom door", name, " ")
             offset["top"] = 0.10; offset["middle"] = 0; offset["bottom"] = -0.10; offset["door"] = -0.40
-            for (i = 4; i > 1; --i) { j = 1 + int(rand() * i); x = name[i]; name[i] = name[j]; name[j] = x }
+            for (i = 4; i > 1; --i) { j = 1 + int(draw() * i); x = name[i]; name[i] = name[j]; name[j] = x }
             print "sensors at the end, in K (the order is the bus'"'"'s):"
             print "    sensor  calibrated           reading_K"
             print "##! table key=0 ignore=1 numeric={2:0.0005}"
@@ -131,7 +135,7 @@ run() {
     echo "## climate chamber, $1 degC -> $2 degC, one sample per second"
     echo "## '##' lines are for the reader: the comparison skips them."
     print_config
-    simulated "$1" "$2" "$SRANDOM" "$stamp"
+    simulated "$1" "$2" 4711 "$stamp"
 }
 
 case ${1-} in

@@ -45,8 +45,7 @@
 # here a '.link' to the Python demo's GOOD: the same text, byte for byte.
 # '<hwut-end>' closes the stream.
 #
-# Every run is drawn anew (SRANDOM, the kernel's), so the output differs
-# from run to run -- and every choice passes anyway. What each choice shows,
+# The seed is fixed (RANDOM=4711); another seed, another output -- and every choice passes anyway. What each choice shows,
 # and WHY it passes, is said in 'demo.py' and in '../../python/TEST/README.txt';
 # the choices here print the same, drawn the bash way:
 #
@@ -72,6 +71,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$(dirname "${BASH_SOURCE[0]}")/support.sh"
 source deterministic_random.sh
 
+RANDOM=4711      # every run draws the same; 'SRANDOM' cannot be seeded
 GREETING_LIST=(hello bonjour hallo buongiorno hola ahoj)
 
 plain() {
@@ -83,16 +83,16 @@ plain() {
 tolerance() {
     #  RETURN: 0; prints a greeting and a value in [19.91, 20.09], both drawn
     #          at random.
-    local cents=$(( 1991 + SRANDOM % 19 ))
-    echo "greeting: ${GREETING_LIST[SRANDOM % ${#GREETING_LIST[@]}]}, world"
+    local cents=$(( 1991 + (RANDOM << 15 | RANDOM) % 19 ))
+    echo "greeting: ${GREETING_LIST[(RANDOM << 15 | RANDOM) % ${#GREETING_LIST[@]}]}, world"
     printf 'value:    %d.%02d\n' $(( cents / 100 )) $(( cents % 100 ))
 }
 
 constraints() {
     #  RETURN: 0; prints bindings, each drawn at random, each lawful.
-    local tenth=$(( SRANDOM % 1001 )) once=$(( 1 + SRANDOM % 50 ))
+    local tenth=$(( (RANDOM << 15 | RANDOM) % 1001 )) once=$(( 1 + (RANDOM << 15 | RANDOM) % 50 ))
     printf 'load  ((load: %d.%d)) %%\n' $(( tenth / 10 )) $(( tenth % 10 ))
-    printf 'even  ((even: %i))\n' $(( 2 * (SRANDOM % 501) ))
+    printf 'even  ((even: %i))\n' $(( 2 * ((RANDOM << 15 | RANDOM) % 501) ))
     printf 'once  ((once: %i))\n' $once
     printf 'twice ((twice: %i))\n' $(( 2 * once ))
 }
@@ -101,8 +101,8 @@ analogies() {
     #  RETURN: 0; prints two handles, each drawn at random, each used
     #          consistently from opening to closing.
     local first second
-    first=$(( 0x1000 + SRANDOM % 0xF000 ))
-    while second=$(( 0x1000 + SRANDOM % 0xF000 )); (( second == first )); do :; done
+    first=$(( 0x1000 + (RANDOM << 15 | RANDOM) % 0xF000 ))
+    while second=$(( 0x1000 + (RANDOM << 15 | RANDOM) % 0xF000 )); (( second == first )); do :; done
     printf 'open  ((%04x)) input.txt\n'  $first
     printf 'open  ((%04x)) output.txt\n' $second
     printf 'read  ((%04x)) 17 lines\n'   $first
@@ -164,8 +164,8 @@ progress() {
     #          the network's.
     local i dots
     echo "connecting to mirror"
-    for (( i = SRANDOM % 4; i > 0; --i )); do
-        printf -v dots '%*s' $(( 1 + SRANDOM % 8 )) ""
+    for (( i = (RANDOM << 15 | RANDOM) % 4; i > 0; --i )); do
+        printf -v dots '%*s' $(( 1 + (RANDOM << 15 | RANDOM) % 8 )) ""
         echo "${dots// /.}"
     done
     echo "connected"
@@ -174,11 +174,11 @@ progress() {
 
 lisp() {
     #  RETURN: 0; a Lisp session at its prompt: two objects, each printed
-    #          with its address '{...}', drawn anew per run, and each used
+    #          with its address '{...}', drawn by the seed, and each used
     #          again.
     local table thread
-    table=$(( 0x1000000000 + SRANDOM ))
-    while thread=$(( 0x1000000000 + SRANDOM )); (( thread == table )); do :; done
+    table=$(( 0x1000000000 + (RANDOM << 15 | RANDOM) ))
+    while thread=$(( 0x1000000000 + (RANDOM << 15 | RANDOM) )); (( thread == table )); do :; done
     echo '* (defvar *cache* (make-hash-table))'
     printf '#<HASH-TABLE :TEST EQL :COUNT 0 {%X}>\n' $table
     echo '* (defvar *worker* (make-thread (lambda () (loop (sleep 1))) :name "worker"))'
@@ -193,7 +193,7 @@ clusters() {
     #  RETURN: 0; clusters 90 noisy points around three centres and prints
     #          the centroids in the order the run found them. The numbers
     #          are awk's: bash has no float.
-    #  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    #  NO (RANDOM << 15 | RANDOM) OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
     #  run has the same 90 points, in the same order, and the same start:
     #  180 offsets in thousandths, the 89 swaps of the shuffle, the start.
     local draw_list=() i

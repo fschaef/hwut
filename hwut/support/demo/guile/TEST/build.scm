@@ -122,7 +122,7 @@ finishes first is the scheduler's."
 
 (define CHOICE-LIST `(("serial" . ,serial) ("parallel" . ,parallel)))
 
-(set! *random-state* (seed->random-state (let ((t (gettimeofday))) (+ (* (car t) 1000000) (cdr t)))))
+(set! *random-state* (seed->random-state 4711))
 (let* ((argv   (command-line))
        (choice (if (> (length argv) 1) (cadr argv) ""))
        (entry  (assoc choice CHOICE-LIST)))

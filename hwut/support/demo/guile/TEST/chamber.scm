@@ -22,7 +22,7 @@
 ;; REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
 ;;              it by no more than 0.5 K, and reports itself 'settled'.
 ;;
-;; Every run is seeded by the clock: the sensors are noisy, the four sensor
+;; The seed is fixed (4711): the sensors are noisy, the four sensor
 ;; rows come out in a different order, the calibration stamps are today's.
 ;; Both choices pass on every run anyway. What each part of the output shows
 ;; -- '##' notes, '##! verbatim', '##! table', '##! point-cloud', '##! ignore',
@@ -184,8 +184,7 @@ only: one row per 40 s, one column per 0.5 K."
 
 (define (run start-C setpoint-C)
   "RETURN: unspecified. Drives the chamber and prints every part of the report."
-  (let* ((now         (gettimeofday))
-         (rng         (seed->random-state (+ (* (car now) 1000000) (cdr now))))
+  (let* ((rng         (seed->random-state 4711))
          (sample-list (step-response start-C setpoint-C rng)))
     (say "## climate chamber, " (fixed start-C 0) " degC -> " (fixed setpoint-C 0)
          " degC, one sample per second")

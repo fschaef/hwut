@@ -1667,3 +1667,11 @@ TAKEN     the re-centred nominal of D-95. A rate made smaller is a rate.
 BACK
 LEARNT    A TOLERANCE IS NO LICENCE TO DRAW. It says how far a subject may
           move; it does not make a draw that can leave it a test.
+
+D-97  A FIXED SEED IN 'demo', 'chamber', 'build'
+      (2026-12-30; spec/63 D-97)
+RULED     "use seeds" (2026-12-30, 09:43).
+BUILT     4711 for the clock, in the language's own generator; the
+          seedable one beside it where the own cannot be seeded.
+LEARNT    'srand' OF awk IS NO PROMISE: a mawk built on arc4random ignores
+          it. A seed is proved by two runs, not by the call.

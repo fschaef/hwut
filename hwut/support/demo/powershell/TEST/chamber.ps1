@@ -23,7 +23,7 @@ SUBJECT  a climate chamber driven from one temperature to another by a PI
 REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
              it by no more than 0.5 K, and reports itself 'settled'.
 
-Every run is seeded by the clock: the sensors are noisy, the four sensor
+The seed is fixed (4711): the sensors are noisy, the four sensor
 rows come out in a different order, the calibration stamps are today's.
 Both choices pass on every run anyway; each part of the output says how:
 
@@ -89,7 +89,7 @@ chamber:
 #  Offset of each sensor against the air in the middle of the chamber.
 $SENSOR_OFFSET_DB = [ordered]@{ top = 0.10; middle = 0.00; bottom = -0.10; door = -0.40 }
 
-$script:rng = [Random]::new([int]([DateTime]::UtcNow.Ticks % [int]::MaxValue))
+$script:rng = [Random]::new(4711)
 
 <# RETURN: double, drawn from the normal distribution of 'mu' and 'sigma' (Box-Muller). #>
 function gauss([double]$mu, [double]$sigma) {

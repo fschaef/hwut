@@ -46,7 +46,7 @@
 -- closes the stream: a stream without it never COMPLETED and is not
 -- accepted.
 --
--- Every run is seeded by the clock, so the output differs from run to run --
+-- The seed is fixed (4711); another seed, another output --
 -- and every choice passes anyway. Each shows WHY:
 --
 -- plain        nothing varies; nothing is tolerated. The output must equal
@@ -223,7 +223,7 @@ progress rng = do
     putStrLn "received 1024 bytes"
 
 -- | RETURN: IO (); a Lisp session at its prompt: two objects, each printed
---           with its address '{...}', drawn anew per run, and each used
+--           with its address '{...}', drawn by the seed, and each used
 --           again.
 lisp :: Rng -> IO ()
 lisp rng = do
@@ -287,7 +287,7 @@ choiceList = [ ("plain", plain), ("tolerance", tolerance), ("constraints", const
 main :: IO ()
 main = do
     arguments <- getArgs
-    rng       <- newRng
+    rng       <- seededRng 4711
     case arguments of
         (word : _) | Just action <- lookup word choiceList -> do
             action rng

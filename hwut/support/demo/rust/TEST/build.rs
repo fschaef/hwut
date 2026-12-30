@@ -98,7 +98,7 @@ fn configure() {
 
 /// RETURN: nothing. Builds one directory after the other.
 fn serial() {
-    let mut random = Random::from_clock();
+    let mut random = Random::seeded(4711);
     configure();
     for line in directory_block("lib", 1, None, &mut random) { println!("{}", line); }
     for line in directory_block("app", 1, Some("app/plugins"), &mut random) { println!("{}", line); }
@@ -114,7 +114,7 @@ fn parallel() {
     let pool: Vec<_> = [(1, "lib", None), (2, "app", Some("app/plugins"))].into_iter().map(|(slot, name, inner)| {
         let lock = lock.clone();
         thread::spawn(move || {
-            let block = directory_block(name, 1, inner, &mut Random::from_clock());
+            let block = directory_block(name, 1, inner, &mut Random::seeded(4711));
             let _held = lock.lock().unwrap();
             for line in block { println!("job{}: {}", slot, line); }
         })

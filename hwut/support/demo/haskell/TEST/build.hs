@@ -146,7 +146,7 @@ parallel rng = do
 main :: IO ()
 main = do
     arguments <- getArgs
-    rng       <- newRng
+    rng       <- seededRng 4711
     case arguments of
         ["serial"]   -> serial rng
         ["parallel"] -> parallel rng

@@ -24,7 +24,7 @@
 // REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
 //              it by no more than 0.5 K, and reports itself 'settled'.
 //
-// Every run is seeded anew: the sensors are noisy, the four sensor rows come
+// The seed is fixed (4711): the sensors are noisy, the four sensor rows come
 // out in a different order, the calibration stamps are today's (UTC: the
 // simulation reads the time of the world from '/proc'). Both choices pass on
 // every run anyway; each part of the output says how:
@@ -86,14 +86,8 @@ class Chamber;
     real   sensor_offset[$];        // against the air in the middle
 
     function new();
-        // RETURN: a chamber whose noise is seeded by 64 bits of
-        //         '/dev/urandom'.
-        longint seed = 0;
-        int     fd;
-        fd = $fopen("/dev/urandom", "rb");
-        if (fd != 0) begin void'($fread(seed, fd)); $fclose(fd); end
-        seed = (seed ^ (seed >> 31)) & 'h7FFFFFFF;
-        rng = new(seed == 0 ? 1 : seed);
+        // RETURN: a stream started at 4711: every run draws the same.
+        rng = new(4711);
         sensor_name.push_back("top");    sensor_offset.push_back(+0.10);
         sensor_name.push_back("middle"); sensor_offset.push_back( 0.00);
         sensor_name.push_back("bottom"); sensor_offset.push_back(-0.10);

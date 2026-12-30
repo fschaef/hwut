@@ -10,6 +10,7 @@ VERSION: 61  (2026-12-30; read against 4b097b2d). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 63: a fixed seed in 'demo', 'chamber', 'build' ([D-97]).
          Version 62: 'clusters' draws from hwut's own stream ([D-96]); the
          re-centred nominal of [D-95] and E-200 are TAKEN BACK.
          Version 61: the log of a host says what is red there ([D-95]).
@@ -4182,6 +4183,34 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     draws. E-202, TO STRIKE: seed 4711, as 'garage random'.
     NOT TOUCHED: every other choice seeded by the clock (order of 08:38,
     point 2: a table first, then his word).
+
+  [D-97] A FIXED SEED IN 'demo', 'chamber', 'build': BUILT 2026-12-30. On main
+    d607ac59. His word, 09:43, on a proposal to port every draw to hwut's
+    stream: "use seeds". The port was over-built and is withdrawn.
+    BUILT, 17 languages: the clock as seed is replaced by 4711 in the
+    language's OWN generator. No nominal moved: every case was inside its
+    tolerance for every draw but 'chamber', whose normal noise has no
+    bound; with a fixed seed its one draw is inside, on every run.
+    WHERE THE OWN GENERATOR CANNOT BE SEEDED, the seedable one beside it:
+        bash        'RANDOM=4711' for 'SRANDOM'; in 'chamber.sh' a stream
+                    of its own in awk (a mawk built on arc4random ignores
+                    'srand': measured here, two runs, two outputs)
+        go          'rand.New(rand.NewPCG(4711, 4711))' under a lock for
+                    the package's stream
+        node        a generator of its own (mulberry32) for 'Math.random'
+        haskell,    'seededRng' / 'Random::seeded' / 'init(seed)' beside
+        rust, vhdl  the clock's in 'ClockRandom', 'clock_random.rs',
+                    'demo_vhpi.vhd'
+    NOT TOUCHED: the sleeps of 'race', 'pool', and 'protocol', 'shop',
+    the producers. A seed fixes a sleep, not the scheduler; the order
+    stays free and 'potpourri' or a pype takes any.
+    A SEED IS FIXED PER LANGUAGE AND LIBRARY, not across them: another
+    libc or runtime draws other values. Every one is inside but
+    'chamber''s, where "inside" is measured (20 000 draws per choice, none
+    outside) and not proved.
+    MEASURED here: 'hwut.run' of the three pages in 16 languages, twice:
+    all ok; the outputs of the two rounds equal, byte for byte (stamps
+    apart). 'powershell' on GitHub alone.
 
   NOT BUILT, AND WHAT WAITS FOR A WORD (intend/63 at its end)
     NOT BUILT, each said where it was decided:

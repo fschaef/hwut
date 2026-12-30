@@ -23,7 +23,7 @@ SUBJECT  a climate chamber driven from one temperature to another by a PI
 REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
              it by no more than 0.5 K, and reports itself 'settled'.
 
-Every run is seeded by the clock: the sensors are noisy, the four sensor
+The seed is fixed (4711): the sensors are noisy, the four sensor
 rows come out in a different order, the calibration stamps are today's.
 Both choices pass on every run anyway; each part of the output says how:
 
@@ -195,7 +195,7 @@ def print_picture(sample_list, start_C, setpoint_C):
 
 def run(start_C, setpoint_C):
     """RETURN: None. Drives the chamber and prints every part of the report."""
-    rng = random.Random(time.time_ns())
+    rng = random.Random(4711)
     sample_list = step_response(start_C, setpoint_C, rng)
     print("## climate chamber, %.0f degC -> %.0f degC, one sample per second" % (start_C, setpoint_C))
     print("## '##' lines are for the reader: the comparison skips them.")

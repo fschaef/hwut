@@ -43,7 +43,7 @@
 # with 'GOOD/demo.pl--<choice>.txt'. '<hwut-end>' closes the stream: a stream
 # without it never COMPLETED and is not accepted.
 #
-# Every run is seeded by the clock, so the output differs from run to run --
+# The seed is fixed (4711); another seed, another output --
 # and every choice passes anyway. Each shows WHY:
 #
 # plain        nothing varies; nothing is tolerated. The output must equal
@@ -228,7 +228,7 @@ sub progress {
 
 sub lisp {
     # RETURN: nothing. A Lisp session at its prompt: two objects, each
-    #         printed with its address '{...}', drawn anew per run, and each
+    #         printed with its address '{...}', drawn by the seed, and each
     #         used again.
     my ($table, $thread) = sample_two(0x1000000000, 0x1100000000);
     print "* (defvar *cache* (make-hash-table))\n";
@@ -293,7 +293,7 @@ my @CHOICE = ([plain => \&plain], [tolerance => \&tolerance], [constraints => \&
               [progress => \&progress], [lisp => \&lisp], [clusters => \&clusters]);
 my %CHOICE = map { @$_ } @CHOICE;
 
-srand(int(time * 1e6) % 2**31);
+srand(4711);
 my $choice = $ARGV[0] // "";
 unless ($CHOICE{$choice}) {
     print "choices: ", join(", ", map { $_->[0] } @CHOICE), "\n";

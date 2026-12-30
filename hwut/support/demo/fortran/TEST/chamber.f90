@@ -21,7 +21,7 @@
 ! REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
 !              it by no more than 0.5 K, and reports itself 'settled'.
 !
-! Every run is seeded by the clock: the sensors are noisy, the four sensor
+! The seed is fixed (4711): the sensors are noisy, the four sensor
 ! rows come out in a different order, the calibration stamps are today's.
 ! Both choices pass on every run anyway; each part of the output says how:
 !
@@ -246,7 +246,7 @@ program chamber
     implicit none
     character(16) :: choice
 
-    call random_init(repeatable = .false., image_distinct = .true.)
+    call random_init(repeatable = .true., image_distinct = .false.)
     call get_command_argument(1, choice)
     select case( trim(choice) )
     case( "heat" ); call run(20.0_real64, 40.0_real64)

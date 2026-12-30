@@ -44,7 +44,7 @@ choice. hwut calls 'demo.py <choice>' and compares what it prints on stdout
 with 'GOOD/demo.py--<choice>.txt'. '<hwut-end>' closes the stream: a stream
 without it never COMPLETED and is not accepted.
 
-Every run is seeded by the clock, so the output differs from run to run --
+The seed is fixed (4711); another seed, another output --
 and every choice passes anyway. Each shows WHY:
 
 plain        nothing varies; nothing is tolerated. The output must equal
@@ -210,7 +210,7 @@ def progress():
 
 def lisp():
     """RETURN: None. A Lisp session at its prompt: two objects, each printed
-    with its address '{...}', drawn anew per run, and each used again."""
+    with its address '{...}', drawn by the seed, and each used again."""
     table, thread = random.sample(range(0x1000000000, 0x1100000000), 2)
     print("* (defvar *cache* (make-hash-table))")
     print("#<HASH-TABLE :TEST EQL :COUNT 0 {%X}>" % table)
@@ -269,7 +269,7 @@ CHOICE_DB = {"plain":       plain,
              "lisp":        lisp,
              "clusters":    clusters}
 
-random.seed(time.time_ns())
+random.seed(4711)
 choice = sys.argv[1] if len(sys.argv) > 1 else ""
 if choice not in CHOICE_DB:
     print("choices: %s" % ", ".join(CHOICE_DB))

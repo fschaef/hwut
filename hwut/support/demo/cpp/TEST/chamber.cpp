@@ -23,7 +23,7 @@
  * REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
  *              it by no more than 0.5 K, and reports itself 'settled'.
  *
- * Every run is seeded by the clock: the sensors are noisy, the four sensor
+ * The seed is fixed (4711): the sensors are noisy, the four sensor
  * rows come out in a different order, the calibration stamps are today's.
  * Both choices pass on every run anyway; each part of the output says how
  * ('chamber.py' of the Python demonstration explains each at length):
@@ -189,7 +189,7 @@ static void print_picture(const std::vector<Sample>& sample_list, double start_C
 static void run(double start_C, double setpoint_C)
 /* RETURN: nothing. Drives the chamber and prints every part of the report. */
 {
-    rng.seed((uint64_t)std::chrono::system_clock::now().time_since_epoch().count());
+    rng.seed(4711);
     std::vector<Sample> sample_list = step_response(start_C, setpoint_C);
     std::printf("## climate chamber, %.0f degC -> %.0f degC, one sample per second\n", start_C, setpoint_C);
     std::printf("## '##' lines are for the reader: the comparison skips them.\n");

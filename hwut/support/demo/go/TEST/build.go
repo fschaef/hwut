@@ -68,12 +68,27 @@ var directoryDb = map[string]directory{
 		"ld -o app/demo app/main.o app/cli.o lib/libcore.a app/plugins/libplug.a"},
 }
 
+// The run's random numbers: started at 4711, every run draws the same.
+// The package's own stream ('rand.Float64') cannot be seeded.
+var (
+	random     = rand.New(rand.NewPCG(4711, 4711))
+	randomLock sync.Mutex
+)
+
+// RETURN: float64, what 'take' draws from the run's stream; one goroutine
+// at a time.
+func draw(take func(*rand.Rand) float64) float64 {
+	randomLock.Lock()
+	defer randomLock.Unlock()
+	return take(random)
+}
+
 // RETURN: []string, what building directory 'name' prints, its sources
 // compiled in the time each takes.
 func compileLines(name string) []string {
 	spec, lineList := directoryDb[name], []string{}
 	for _, source := range spec.sourceList {
-		took := 0.04 + 0.08*rand.Float64()
+		took := 0.04 + 0.08*draw(func(r *rand.Rand) float64 { return r.Float64() })
 		time.Sleep(time.Duration(took * float64(time.Second)))
 		spent := fmt.Sprintf("%.2f s", took)
 		if took < 0.1 {

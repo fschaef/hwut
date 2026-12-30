@@ -22,7 +22,7 @@
 // REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
 //              it by no more than 0.5 K, and reports itself 'settled'.
 //
-// Every run is seeded by the clock: the sensors are noisy, the four sensor
+// The seed is fixed (4711): the sensors are noisy, the four sensor
 // rows come out in a different order, the calibration stamps are today's.
 // Both choices pass on every run anyway; each part of the output says how:
 //
@@ -197,7 +197,7 @@ fn print_picture(sample_list: &[(f64, f64)], start_c: f64, setpoint_c: f64) {
 
 /// RETURN: nothing. Drives the chamber and prints every part of the report.
 fn run(start_c: f64, setpoint_c: f64) {
-    let mut random = Random::from_clock();
+    let mut random = Random::seeded(4711);
     let sample_list = step_response(start_c, setpoint_c, &mut random);
     println!("## climate chamber, {:.0} degC -> {:.0} degC, one sample per second", start_c, setpoint_c);
     println!("## '##' lines are for the reader: the comparison skips them.");

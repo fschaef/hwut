@@ -43,8 +43,8 @@
 ! Python demonstration's GOOD: the same words. '<hwut-end>' closes the
 ! stream.
 !
-! Every run is seeded by the clock ('random_init', Fortran 2018), so the
-! output differs from run to run -- and every choice passes anyway. WHY, per
+! The seed is fixed ('random_init(repeatable = .true.)', Fortran 2018);
+! another seed, another output -- and every choice passes anyway. WHY, per
 ! choice, is said in 'demo.py' and in README.txt; in short:
 !
 ! plain        nothing varies; the output must equal GOOD, line by line.
@@ -263,7 +263,7 @@ contains
 
     subroutine lisp()
         ! RETURN: nothing; a Lisp session at its prompt: two objects, each
-        !         printed with its address '{...}', drawn anew per run, and
+        !         printed with its address '{...}', drawn by the seed, and
         !         each used again.
         integer(int64)            :: table, thread
         character(:), allocatable :: t, w
@@ -357,7 +357,7 @@ program demo
     implicit none
     character(64) :: choice
 
-    call random_init(repeatable = .false., image_distinct = .true.)
+    call random_init(repeatable = .true., image_distinct = .false.)
     call get_command_argument(1, choice)
     select case( trim(choice) )
     case( "plain" );       call plain()

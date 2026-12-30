@@ -172,7 +172,7 @@ program build
     implicit none
     character(16) :: choice
 
-    call random_init(repeatable = .false., image_distinct = .true.)
+    call random_init(repeatable = .true., image_distinct = .false.)
     call get_command_argument(1, choice)
     select case( trim(choice) )
     case( "serial" );   call serial()
