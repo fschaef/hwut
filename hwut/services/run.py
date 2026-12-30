@@ -605,6 +605,7 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None,
         raise Refused(str(error)) from error
     except LabelFileError as error:
         raise Fault("FAULT: %s" % error) from error
+    since = _now_text()
     try:
         event_list = asyncio.run(
             _drive(directory, request, 
@@ -618,6 +619,7 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None,
     except SelectionError as error:
         raise Refused("REFUSED: %s" % error) from error
         
+    if record_sink is None: _moved_within_marked(directory, since)
     summary = fold(event_list)
     fail_n  = summary.fail_n if summary.fail_n is not None else 0
     return Tally(case_n      = len(summary.verdict_db),
@@ -640,6 +642,33 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None,
                      or (item.get("kind") == "tree-done"
                          and item.get("unrun_n"))
                      for item in event_list))
+
+
+def _now_text():
+    """RETURN: str, this instant as a verdict's line says it."""
+    from ..engine.bookkeeper.revision_record import now_text
+    return now_text()
+
+
+def _moved_within_marked(directory, since):
+    """
+    RETURN: int, the number of verdict lines given since 'since' in the tree
+            of 'directory' that name '<revision>+changes' now, because the
+            tree left its revision while the run went on: files differ, or
+            the revision is another (intend/76 FS-2; the list of errors,
+            D-123); 0 where it stands as the run found it. The closing
+            NOTE says it ('revision.note_line_list').
+    """
+    from ..engine.bookkeeper import revision_record, roster
+    root  = root_conf_directory(directory)
+    found = revision.moved_within(root)
+    if found is None: return 0
+    return sum(revision_record.marked_changed(
+                   test_directory,
+                   revision_record.dir_name_of(test_directory, root),
+                   found.revision, since)
+               for test_directory in (roster.directory_of(root, entry)
+                                      for entry in roster.entry_tuple(root)))
 
 
 def exit_code_of(tally):

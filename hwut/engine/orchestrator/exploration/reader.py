@@ -35,7 +35,7 @@ def read_header(text, file, directory=None):
     alone.
     """
     extract = hwucon.extract_hwucon_code(text)
-    if extract is None: return None, []
+    if extract is None: return None, _unclosed_fault_list(text, file)
 
     document, parse_faults = hwucon.read_head(extract, file,
                                               **_reading(directory))
@@ -47,6 +47,22 @@ def read_header(text, file, directory=None):
     spec, more = validator.validate_header(hwut_node, file)
     fault_list.extend(more)
     return spec, fault_list
+
+
+def _unclosed_fault_list(text, file):
+    """
+    RETURN: list[Fault], one fault where the head of 'text' opens '@hwut {'
+                         and never closes it: the file is WRITTEN as a test
+                         application and must not pass for a file that is
+                         none (the list of errors, D-118);
+            [],          the head holds no '@hwut {': no test application.
+    """
+    place = hwucon.unclosed_head(text)
+    if place is None: return []
+    return [Fault(kind     = E_FaultKind.SYNTAX, file = file,
+                  position = Position(*place),
+                  message  = "'@hwut {' is opened and never closed: '}' "
+                             "missing")]
 
 
 def _reading(directory, setup_f=False):

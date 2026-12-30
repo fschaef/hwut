@@ -107,6 +107,29 @@ def detect(text):
     return Region(i_marker, i_open, i_close, line, column, decoration)
 
 
+def unclosed(text):
+    """
+    RETURN: (int, int), line and column, 1-based, of the '@hwut' in the head
+                        of 'text' whose brace has no match: a header that
+                        is opened and never closed.
+            None,       'text' holds no '@hwut {' in its head, or one that
+                        closes.
+
+    'detect' answers None for both; this tells them apart, so that a file
+    WRITTEN as a test application is not taken for one that is none.
+    """
+    head  = "".join(text.splitlines(True)[:HEAD_LINE_N])
+    match = _LEAD_RE.search(head)
+    if match is None: return None
+    decoration = match.group(1).strip()
+    match      = _MARKER_RE.search(text, match.start())
+    if _matching_brace(text, match.end() - 1, decoration) is not None:
+        return None
+    i_marker = match.start()
+    return (text.count("\n", 0, i_marker) + 1,
+            i_marker - (text.rfind("\n", 0, i_marker) + 1) + 1)
+
+
 def _matching_brace(text, i_open, decoration=""):
     """
     RETURN: int,  index of the brace matching the one at 'i_open'.

@@ -69,6 +69,8 @@ GET_DATA_KEY_TUPLE = ("revision", "local_changes_detect", "local_changes_hint")
 #  hwut's own writes during the run must not change it.
 _OBTAINED_DB = {}
 _LAST        = [None]
+#  True once 'moved_within' found the tree off its revision at a run's end.
+_MOVED_WITHIN = [False]
 
 _USAGE = ("'get_data { revision: \"$(git rev-parse HEAD)\"  "
           "local_changes_detect: \"$(git status --porcelain)\"  "
@@ -269,6 +271,18 @@ def obtain(root):
     if root in _OBTAINED_DB:
         _LAST[0] = _OBTAINED_DB[root]
         return _LAST[0]
+    answer = _asked_now(root)
+    _OBTAINED_DB[root] = answer
+    _LAST[0] = answer
+    return answer
+
+
+def _asked_now(root):
+    """
+    RETURN: CRevision, what the 'get_data' of the root 'root' (a real
+                 path) answers at this instant; nothing is remembered
+            raises RevisionRefused, as 'obtain'.
+    """
     value_db = _get_data_db(root)
     #  'env { }' FAILS CLOSED AT THE DOOR too (intend/59 N-5): what every
     #  command of the run is resolved by is read before the first runs.
@@ -286,11 +300,60 @@ def obtain(root):
                       value_db["local_changes_detect"], root)
     changed_tuple = tuple(line for line in detected.splitlines()
                           if line.strip() and not own_record_f(line))
-    answer = CRevision(revision      = revision,
-                       changed_tuple = changed_tuple,
-                       hint          = value_db["local_changes_hint"].strip())
+    return CRevision(revision      = revision,
+                     changed_tuple = changed_tuple,
+                     hint          = value_db["local_changes_hint"].strip())
+
+
+def refreshed(root):
+    """
+    RETURN: CRevision, the revision 'obtain' answered for 'root', now WITH
+                 changes: asked once more, the tree is no longer what it
+                 was when 'obtain' was asked -- files differ now, the
+                 revision is another, or it cannot be read any more. It is
+                 what 'obtain' and 'read_name' answer from here on;
+            None, the tree still stands as 'obtain' found it, or it
+                 differed from its revision then already, or 'obtain' was
+                 never asked for 'root'.
+
+    A VERDICT NAMES A CLEAN REVISION ONLY WHERE THE TREE STANDS ON IT WHEN
+    THE VERDICT IS GIVEN. Who writes into the tree and books a verdict
+    after it asks here first: an acceptance writes a GOOD file, and its
+    verdict is of a tree with that change.
+    """
+    root  = os.path.realpath(root)
+    first = _OBTAINED_DB.get(root)
+    if first is None or first.changes_f(): return None
+    try:
+        now = _asked_now(root)
+    except RevisionRefused:
+        changed_tuple = ("(the revision cannot be read any more)",)
+    else:
+        if now.revision != first.revision:
+            changed_tuple = ("(the revision is %s now)" % now.revision,)
+        else:
+            changed_tuple = now.changed_tuple
+    if not changed_tuple: return None
+    answer = CRevision(first.revision, changed_tuple, first.hint)
     _OBTAINED_DB[root] = answer
     _LAST[0] = answer
+    return answer
+
+
+def moved_within(root):
+    """
+    RETURN: CRevision, as 'refreshed' -- asked at the END OF A RUN: the tree
+                 left its revision while the run went on, and the closing
+                 NOTE says so ('note_line_list');
+            None, as 'refreshed'.
+
+    A VERDICT NAMES A CLEAN REVISION ONLY WHERE THE TREE STOOD ON IT BEFORE
+    THE RUN AND STILL DOES AFTER IT (intend/76 FS-2; the list of errors,
+    D-123). What this cannot see: a change made and taken back within the
+    run.
+    """
+    answer = refreshed(root)
+    if answer is not None: _MOVED_WITHIN[0] = True
     return answer
 
 
@@ -357,6 +420,9 @@ def note_line_list():
     line_list = ["NOTE: verdicts for revision=%s" % name]
     last = _LAST[0]
     if _ASKED[0] is None and last is not None and last.changes_f():
+        if _MOVED_WITHIN[0]:
+            line_list.append("      the files left the revision WHILE THE RUN "
+                             "WENT ON: no verdict of this run names it")
         line_list.append("      changed: %s" % changed_text(last.changed_tuple))
         if last.hint:
             line_list.append("      for clean revision: %s" % last.hint)

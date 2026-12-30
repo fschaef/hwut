@@ -1,0 +1,29 @@
+$ hwut.run
+DIR  a/TEST                                                                   
+ERROR test-new.sh:2:3: SYNTAX: '@hwut {' is opened and never closed: '}' missing
+START test-a1.sh  x
+END   :           x ................................................ [OK]
+START :           y
+END   :           y ................................................ [OK]
+START test-a2.sh
+END   test-a2.sh ................................................... [OK]
+DIR  b/TEST                                                                   
+START test-b1.sh
+END   test-b1.sh ................................................... [OK]
+
+==============================================================================
+DIRECTORIES                                             4 ok, 0 fail, <t>
+------------------------------------------------------------------------------
+   +--- a/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      3/3
+   '--- b/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
+==============================================================================
+
+RESULTS: 4 ok, 0 fail, 1 untested, <t> [sec], <t> [sec] total
+|                             ok                             |   untested    |
+NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
+[exit 2]
+$ hwut.gate
+untested  a/TEST/test-new.sh  spec
+NO-GO: revision=fixture -- cases: 5, failed: 0, untested: 1, records not genuine: 0
+[exit 4]
+<hwut-end>

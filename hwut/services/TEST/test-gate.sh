@@ -11,6 +11,10 @@
 #         changed   { requirements: ["services.gate.records"] }
 #         register  { requirements: ["services.gate.records"] }
 #         changes   { requirements: ["services.gate.changes"] }
+#         flip      { requirements: ["services.gate.answer"] }
+#         flip-changes { requirements: ["services.gate.answer"] }
+#         moved     { requirements: ["services.gate.changes"] }
+#         accepted  { requirements: ["services.gate.changes"] }
 #         json      { requirements: ["services.gate.json"] }
 #         refused   { requirements: ["services.gate.answer"] }
 #     }
@@ -36,6 +40,29 @@
 #           not verdicts (intend/58 C-5)
 # changes   'local_changes_detect' names a file: the record is
 #           'r1+changes', NO-GO, exit 1
+# flip      GREEN AND RED ON THE SAME CLEAN REVISION IS A STAIN (the list of
+#           errors, D-124; intend/76 FS-3, ruled 2026-12-25: "ohne changes
+#           ist das ein problem, das ist ein 'stain'"; green then red
+#           counts as red then green). 'x' is green on r1, then red on r1
+#           for a reason outside the tree: the register says '2 repeat'
+#           for x. Green again: the run says 'unstable', the gate NO-GO,
+#           until 'hwut.run.stability' has cleared it.
+#           MEASURED before (main 62441451): no stain; red, then green,
+#           and the gate GO.
+# flip-changes  the same under 'r1+changes': no stain ("ein R+changes ist
+#           aber immer != R+changes auch wenn das gleiche dasteht").
+# moved     A SOURCE CHANGED WHILE THE RUN WENT ON (D-123; intend/76 FS-2):
+#           the revision system says "clean" before the run and names a
+#           file after it. The lines of the run name 'r1+changes', the run
+#           says so, NO-GO.
+#           MEASURED before (main 62441451): 'verdicts for revision=r1', GO.
+# accepted  SETTING A NOMINAL RIGHT STAINS NOTHING: red on the clean revision
+#           r1, then 'hwut.accept'. The acceptance wrote a GOOD file, so
+#           its green line names 'r1+changes' -- no flip on a clean
+#           revision, no stain. Committed (r2) and run: GO.
+#           MEASURED before (2026-12-30, 'flip' built and this not): the
+#           green line of the acceptance named r1, asked before the GOOD
+#           was written; the case was stained '2 repeat' and 'unstable'.
 # json      the no-go of 'fail' as one document
 # refused   an unknown word, a second directory, an empty '--revision=':
 #           exit 2; a directory without cases: exit 3
@@ -102,9 +129,12 @@ go)
     face
     ;;
 fail|json)
-    conf r1; tree
-    sed -i 's/echo "case \$1"/echo "case $1, moved"/' TEST/test-a.sh
-    (cd TEST && $RUN test-a.sh y > /dev/null 2>&1)
+    #  The source is changed, so the revision is another: green and red on
+    #  ONE clean revision would be a stain ('flip'), not this page's matter.
+    conf r0; tree
+    sed -i 's/echo "case \$1"/echo "case \$1$([ \$1 = y ] \&\& echo ", moved")"/' TEST/test-a.sh
+    conf r1
+    (cd TEST && $RUN > /dev/null 2>&1)
     if [ "$1" = fail ]; then face; else face --format json; fi
     ;;
 untested|named)
@@ -125,6 +155,50 @@ register)
     ;;
 changes)
     conf r1 '$(echo M TEST/test-a.sh)'; tree
+    face
+    ;;
+flip|flip-changes)
+    if [ "$1" = flip ]; then conf r1; else conf r1 '$(echo M lib/m.c)'; fi
+    tree
+    sed -i 's|echo "case \$1"|echo "case $1$(cat '"$WORK"'/mood 2> /dev/null)"|' TEST/test-a.sh
+    (cd TEST && $RUN > /dev/null 2>&1)
+    echo ", red" > "$WORK/mood"
+    (cd TEST && $RUN test-a.sh x 2>&1 | grep "^RESULTS" | sed 's/, [0-9.]* \[sec\].*//')
+    rm "$WORK/mood"
+    (cd TEST && $RUN test-a.sh x 2>&1 | grep "^RESULTS\|^NOTE.*stain\|^NOTE.*unstable" | sed 's/, [0-9.]* \[sec\].*//')
+    echo "the register:"; sed 's/^/    /' TEST/BOOK/book.csv | grep -v "^    #"
+    face
+    (cd TEST && $RUN test-a.sh x 2>&1 | grep "^END\|^SKIP\|^RESULTS" | sed 's/, [0-9.]* \[sec\].*//; s/ *||[0-9]*$//')
+    ;;
+moved)
+    conf r1 '$(cat '"$WORK"'/changed.txt)'; : > "$WORK/changed.txt"; tree
+    sed -i 's|echo "case \$1"|echo "case $1"; echo " M lib/m.c" > '"$WORK"'/changed.txt|' TEST/test-a.sh
+    : > "$WORK/changed.txt"
+    (cd TEST && $RUN 2>&1 | grep "^RESULTS\|^NOTE\|^      " | sed 's/, [0-9.]* \[sec\].*//')
+    echo "the lines name:"; cut -d';' -f1,2,4,5 TEST/BOOK/hwut-verdicts.csv | sed 's/^/    /'
+    face
+    echo "the change taken back after the run:"
+    : > "$WORK/changed.txt"
+    face
+    ;;
+accepted)
+    #  A revision system that sees the GOOD file of 'x': changed, or not.
+    printf 'cmp -s TEST/GOOD/test-a.sh--x.txt "%s/committed.txt" || echo " M TEST/GOOD/test-a.sh--x.txt"\n' "$WORK" > "$WORK/detect.sh"
+    conf r0 '$(sh '"$WORK"'/detect.sh)'; tree
+    cp TEST/GOOD/test-a.sh--x.txt "$WORK/committed.txt"
+    sed -i 's/echo "case \$1"/echo "case $1, new"/' TEST/test-a.sh
+    conf r1 '$(sh '"$WORK"'/detect.sh)'
+    (cd TEST && $RUN test-a.sh x 2>&1 | grep "^RESULTS" | sed 's/, [0-9.]* \[sec\].*//')
+    (cd TEST && for c in x y; do
+                    $PLAY test-a.sh $c > /dev/null 2>&1
+                    $ACCEPT --whole test-a.sh $c > /dev/null 2>&1
+                done)
+    echo "the line of x:"; grep "^test-a.sh;x" TEST/BOOK/hwut-verdicts.csv | cut -d';' -f1,2,4,5 | sed 's/^/    /'
+    echo "the register:"; sed 's/^/    /' TEST/BOOK/book.csv | grep -v "^    #"
+    echo "committed as r2, run:"
+    cp TEST/GOOD/test-a.sh--x.txt "$WORK/committed.txt"
+    conf r2 '$(sh '"$WORK"'/detect.sh)'
+    (cd TEST && $RUN 2>&1 | grep "^RESULTS" | sed 's/, [0-9.]* \[sec\].*//')
     face
     ;;
 refused)

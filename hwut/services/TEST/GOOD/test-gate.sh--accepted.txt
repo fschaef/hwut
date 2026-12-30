@@ -1,0 +1,12 @@
+RESULTS: 0 ok, 1 fail
+the line of x:
+    test-a.sh;x;true;r1+changes
+the register:
+    test;choice;stain;test_id;choice_id
+    test-a.sh;x;;0;0
+    ;y;;0;1
+committed as r2, run:
+RESULTS: 2 ok, 0 fail
+STATUS: 0
+    GO: revision=r2 -- cases: 2, failed: 0, untested: 0, records not genuine: 0
+<hwut-end>

@@ -908,6 +908,30 @@ def _env_of(choice_db, key):
     return choice_db.get(owner, {}).get("_env")
 
 
+#  A FLIP SEEN BY TWO RUNS (intend/76 FS-3, confirmed 2026-12-25): the
+#  stain says '2 repeat', and two steady repeats clear it.
+FLIP_REPEAT_N = 2
+
+
+def _flip_f(line, book, env):
+    """
+    RETURN: bool, True where the verdict 'book' carries now is the other
+            one than that of 'line', the verdict standing for the same
+            run, given by this hwut at the same place of running ('env');
+            False where they agree, where either is no verdict of a run,
+            or where another hwut or another place gave the line.
+    """
+    from . import revision_record
+    verdict = book.get("verdict")
+    if verdict not in (E_TestVerdict.PASS, E_TestVerdict.FAIL): return False
+    text_pair = (_verdict_text(E_TestVerdict.PASS),
+                 _verdict_text(E_TestVerdict.FAIL))
+    return line.verdict in text_pair \
+           and line.verdict != _verdict_text(verdict) \
+           and line.hwut == revision_record.hwut_text() \
+           and line.env == (env or revision_record.ENV_DEFAULT)
+
+
 class Bookkeeper:
     """ONE test directory's book: the naming, the entries, the
     reproducible configurations, and the divergence verdicts.
@@ -1624,6 +1648,47 @@ class Bookkeeper:
             return
         revision_record.write(place.path, wanted)
 
+    def _flips_stained(self, content):
+        """
+        RETURN: None. Every choice of 'content' that was measured in this
+                process and came out with the OTHER verdict than the line
+                standing for it carries the stain '2 repeat' (or the higher
+                count it had): red and green on the same clean revision is
+                an influence nobody explained (intend/76 FS-3, ruled
+                2026-12-25; the list of errors, D-124).
+
+        ONLY LIKE IS COMPARED WITH LIKE: the same revision, variant, place
+        of running and hwut. NO STAIN where the files differ from the
+        revision ("ein R+changes ist aber immer != R+changes"), where a
+        face asked for a revision, or where the revision is named by hand:
+        a name is no state.
+        """
+        from ...auxiliary import revision as service
+        from .               import revision_record
+        place = self.record_place()
+        root  = _root_below_ground(str(self.directory))
+        if place.asked_f or root is None \
+           or place.name == revision_record.UNREVISED_NAME \
+           or place.name.endswith(service.CHANGES_SUFFIX) \
+           or service.hand_named_f(root):
+            return
+        standing = revision_record.line_db_of(
+                       self._record_read(place).line_list)
+        variant  = _variant_text()
+        for test, test_book in content.items():
+            choice_db = test_book.get("choices", {})
+            for key, book in choice_db.items():
+                if "//" in key or not book.get("_fresh"): continue
+                run_key = _line_run_of(test, choice_db, key)
+                if run_key is None: continue
+                line = standing.get((run_key, variant))
+                if line is None or line.revision != place.name: continue
+                if not _flip_f(line, book, _env_of(choice_db, key)): continue
+                stain = dict(book.get("stain") or {"keyword_list": []})
+                stain["repeat_n"] = max(stain.get("repeat_n") or 0,
+                                        FLIP_REPEAT_N)
+                book["stain"] = stain_of_text(stain_text(stain))
+
     def _write_book(self, content, header_line_list=None):
         """
         RETURN: None. The whole base, replaced atomically and left
@@ -1640,6 +1705,8 @@ class Bookkeeper:
         #  disk, KEEPS the one on disk: this write is about the caller's
         #  facts, never about forgetting the register's.
         content = self._with_register_columns(content)
+        #  RED AND GREEN ON ONE CLEAN REVISION IS A STAIN (intend/76 FS-3).
+        self._flips_stained(content)
         #  THE '#' BLOCK IS CARRIED OVER TOO, for the same reason: a
         #  caller writing its own facts must not drop the register's.
         #  Only a register write states one of its own.
@@ -1853,6 +1920,17 @@ class Bookkeeper:
         NOMINAL IT WROTE and the two differ -- a GOOD saved short of
         what ran: the row says FAIL, as the next run would (r-11c).
         """
+        #  THE ACCEPTANCE WROTE A GOOD FILE: the tree is not the revision
+        #  any more, and the verdict given here is of the tree as it stands
+        #  now ('<revision>+changes'). MEASURED before (2026-12-30, with
+        #  intend/76 FS-3 built): red on a clean revision, 'hwut.accept',
+        #  and the green line named the SAME clean revision -- asked before
+        #  the GOOD was written --; the case was stained '2 repeat' by the
+        #  ordinary way of setting a nominal right.
+        root = _root_below_ground(str(self.directory))
+        if root is not None:
+            from ...auxiliary import revision as service
+            service.refreshed(root)
         with self._act():
             #  AN ID IS BORN AT THE FIRST ACCEPT (README 4): issued
             #  here, in the acceptance's own act (E-41) -- FIRST, since

@@ -9,6 +9,8 @@
 #         header-known  { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-new    { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-abort  { requirements: ["services.run.header_unread_is_configuration"] }
+#         header-open-new   { requirements: ["services.run.header_unread_is_configuration"] }
+#         header-open-known { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-reports { requirements: ["services.report.unstood_one_law"] }
 #         conf-reports  { requirements: ["services.report.unstood_one_law"] }
 #         header-new-reports { requirements: ["services.report.unstood_one_law"] }
@@ -57,6 +59,17 @@
 #               the NOTE, '4 ok, 0 fail, 1 untested', exit 2.
 #               MEASURED before (main 0c6bb8b7): '[REFUSED]', '4 ok, 0
 #               fail, 1 refused', exit 2.
+# header-open-new    a NEW test whose '@hwut {' is never closed (the list of
+#               errors, D-118; ruled 2026-12-28, 19:36: "it will block"): a
+#               file that opens '@hwut {' is written as a test, whether or
+#               not its brace closes. As 'header-new': the fault with file
+#               and line, ONE TEST RUN UNTESTED, exit 2; the gate NO-GO.
+#               MEASURED before (main 62441451): no line of it at all, '4
+#               ok, 0 fail', exit 0, and the gate GO.
+# header-open-known  the same of test-a1.sh, which 'BOOK/book.csv' holds:
+#               as 'header-known', x and y UNTESTED.
+#               MEASURED before (main 62441451): 'SKIP test-a1.sh x ...
+#               no-app [FAIL]', twice.
 # header-abort  'header-known' under '--abort-on-first-fail' (2026-12-27,
 #               08:04): the error is known before anything runs, and the
 #               run ends on it before anything does -- no case starts,
@@ -133,6 +146,10 @@ break_header() {        # <file>: its list of choices loses the ']'
     sed -i 's/choices: \["x", "y"\]/choices: ["x", "y"/' "$1"
 }
 
+open_header() {         # <file>: its '@hwut {' loses the closing brace
+    sed -i '2s/ }$//' "$1"
+}
+
 reports() {             # what the three reports say of the tree as it stands
     ran "hwut.report"                 python3 -m hwut.services.report
     ran "hwut.report.list --fail"     python3 -m hwut.services.lib.report.list --fail
@@ -157,6 +174,15 @@ case "$1" in
         page a/TEST/test-new.sh 'title: "new", choices: ["x", "y"]' new
         break_header a/TEST/test-new.sh
         ran "hwut.run" $RUN ;;
+    header-open-new)
+        page a/TEST/test-new.sh 'title: "new"' new
+        open_header a/TEST/test-new.sh
+        ran "hwut.run"  $RUN
+        ran "hwut.gate" python3 -m hwut.services.gate ;;
+    header-open-known)
+        open_header a/TEST/test-a1.sh
+        ran "hwut.run"  $RUN
+        ran "hwut.gate" python3 -m hwut.services.gate ;;
     header-abort)
         break_header a/TEST/test-a1.sh
         ran "hwut.run --abort-on-first-fail" $RUN --abort-on-first-fail ;;

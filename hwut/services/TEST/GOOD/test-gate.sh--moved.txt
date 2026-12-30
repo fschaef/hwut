@@ -1,0 +1,18 @@
+RESULTS: 2 ok, 0 fail
+NOTE: verdicts for revision=r1+changes
+      the files left the revision WHILE THE RUN WENT ON: no verdict of this run names it
+      changed: lib/m.c
+      for clean revision: commit it
+the lines name:
+    test;choice;verdict;revision
+    test-a.sh;x;true;r1+changes
+    test-a.sh;y;true;r1+changes
+STATUS: 1
+    files     the files differ from r1: the verdicts are not of a revision
+    NO-GO: revision=r1+changes -- cases: 2, failed: 0, untested: 0, records not genuine: 0, files not the revision
+the change taken back after the run:
+STATUS: 4
+    untested  TEST/test-a.sh x
+    untested  TEST/test-a.sh y
+    NO-GO: revision=r1 -- cases: 2, failed: 0, untested: 2, records not genuine: 0
+<hwut-end>

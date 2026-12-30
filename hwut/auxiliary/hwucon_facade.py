@@ -75,6 +75,7 @@ path_written = _hwucon.path_written
 
 #  THE HEAD OF A SOURCE FILE.
 extract_hwucon_code = _head.extract_hwucon_code
+unclosed_head       = _head.unclosed
 detect_head         = _head.detect
 common_prefix       = _head.common_prefix
 

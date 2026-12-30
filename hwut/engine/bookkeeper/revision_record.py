@@ -204,6 +204,32 @@ def line_renamed(line, dir_name, run):
     return CLine(*cell_list, check_of(dir_name, cell_list))
 
 
+def marked_changed(directory, dir_name, revision, since):
+    """
+    RETURN: int, the number of lines in the verdict file of the TEST
+            directory 'directory' (standing as 'dir_name' below its root)
+            that named 'revision', were given at or after 'since' (a
+            'now_text'), and name '<revision>+changes' now, their checks
+            summed anew; 0 where there is none or no file.
+
+    The lines of a run during which the tree left its revision (intend/76
+    FS-2): what they measured was not the revision.
+    """
+    from ...auxiliary.revision import CHANGES_SUFFIX
+    path    = path_of(directory)
+    line_db = line_db_of(read(path, dir_name).line_list)
+    n       = 0
+    for key, line in list(line_db.items()):
+        if line.revision != revision or line.time < since: continue
+        cell_list = line.cell_list()
+        cell_list[RECORD_COLUMN_TUPLE.index("revision")] = \
+            revision + CHANGES_SUFFIX
+        line_db[key] = CLine(*cell_list, check_of(dir_name, cell_list))
+        n += 1
+    if n: write(path, line_db)
+    return n
+
+
 @dataclass(frozen=True, slots=True)
 class CRecord:
     """What a verdict file holds: 'line_list' -- every line whose check
