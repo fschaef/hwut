@@ -7,14 +7,21 @@
 ;;;          the parser collects faults, recovers, and never raises.
 ;;;
 ;;;     (call-with-values
-;;;         (lambda () (hwucon-parse (list (make-source-line "a: 1" 1 0)) "f.hocon"))
+;;;         (lambda () (hwucon-parse "a: 1\n" "f.hocon"))
 ;;;       (lambda (document fault-list) ...))
+;;;
+;;; 'hwucon-parse' READS A STRING, A BYTEVECTOR OR A PORT (README H-67): bytes
+;;; are those of a text file -- UTF-8, with or without its mark, or UTF-16
+;;; behind its mark; a line ends by LF, CR LF or CR. NOTHING IS REFUSED BUT BY
+;;; A FAULT: bytes that are no text are one fault (H-84); a reading that
+;;; cannot be is one of the kind READING, at no place. Then, and where the
+;;; room for faults is full, the document is empty.
 ;;;
 ;;; VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 ;;;
 ;;;     (define reading (make-hwucon-reading '("OS.WINDOWS" "TRANSPORT.TCP")
 ;;;                                         (list table (hwucon-symbol-table '(("n" . 3))))))
-;;;     (hwucon-parse-for line-list "f.hocon" reading)
+;;;     (hwucon-parse text "f.hocon" reading)
 ;;;     (hwucon-reading-triggered reading)      ; the variants whose section applied
 ;;;     (hwucon-reading-table reading)          ; the text's own symbol table, or #f
 ;;;
@@ -26,8 +33,8 @@
 ;;;
 ;;; A scalar's value is a string, an exact integer (Python's int), an inexact
 ;;; real (Python's float), #t or #f, or the symbol 'null' -- HWUCON's word for
-;;; nothing, Python's None. A fault is (fault SYNTAX|REFUSED file position
-;;; message); 'hwucon-fault->string' writes it as Python's 'str(ParseFault)'.
+;;; nothing, Python's None. A fault is (fault SYNTAX|REFUSED|READING file
+;;; position message) -- the position of a READING fault is #f; 'hwucon-fault->string' writes it as Python's 'str(ParseFault)'.
 ;;; The accessors below name the parts; '(ice-9 match)' takes the tree apart
 ;;; as well.
 ;;;
@@ -39,10 +46,10 @@
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-9)
   #:use-module (ice-9 control)
-  #:export (make-source-line source-line? source-line-text source-line-line
-            source-line-column-offset
-            hwucon-parse hwucon-parse-for
-            make-hwucon-reading hwucon-reading-triggered hwucon-reading-seen hwucon-reading-table
+  #:use-module (rnrs bytevectors)
+  #:use-module ((ice-9 binary-ports) #:select (get-bytevector-all))
+  #:export (hwucon-parse
+            make-hwucon-reading hwucon-reading-fault-max hwucon-reading-triggered hwucon-reading-seen hwucon-reading-table
             hwucon-symbol-table hwucon-table-object hwucon-table-variants
             hwucon-object? hwucon-list? hwucon-scalar? hwucon-node-position
             hwucon-object-entries hwucon-object-get hwucon-object-keys
@@ -128,9 +135,13 @@ else."
   (string-append (number->string (car position)) ":" (number->string (cdr position))))
 
 (define (hwucon-fault->string fault)
-  "RETURN: string, 'file:line:column: KIND: message'."
+  "RETURN: string, 'file:line:column: KIND: message'; 'file: KIND: message' for
+a fault at no place -- one of the kind READING."
+  (if (hwucon-fault-position fault)
   (string-append (hwucon-fault-file fault) ":" (hwucon-position->string (hwucon-fault-position fault))
-                 ": " (symbol->string (hwucon-fault-kind fault)) ": " (hwucon-fault-message fault)))
+                 ": " (symbol->string (hwucon-fault-kind fault)) ": " (hwucon-fault-message fault))
+  (string-append (hwucon-fault-file fault) ": " (symbol->string (hwucon-fault-kind fault)) ": "
+                 (hwucon-fault-message fault))))
 
 ;;  ------------------------------------------------------------- the cursor
 (define-record-type <cursor>
@@ -244,18 +255,6 @@ block; (@ . variant), a section."
                           ""
                           (source-line-text (vector-ref (cursor-line-vector c) (car place))))))
 
-(define (without-byte-order-mark line-list)
-  "RETURN: list, 'line-list' with a BYTE ORDER MARK before the first line's
-text dropped: it is no part of it (python hwucon, ruled 2026-12-20)."
-  (if (and (pair? line-list)
-           (string-prefix? (string #\xfeff) (source-line-text (car line-list))))
-      (let ((first (car line-list)))
-        (cons (make-source-line (substring (source-line-text first) 1)
-                                (source-line-line first)
-                                (source-line-column-offset first))
-              (cdr line-list)))
-      line-list))
-
 (define (make-cursor line-list state)
   "RETURN: cursor at the first character of the source lines 'line-list'."
   (let ((v (list->vector line-list)))
@@ -265,7 +264,7 @@ text dropped: it is no part of it (python hwucon, ruled 2026-12-20)."
 
 (define (at-end? c)
   "RETURN: #t where no character remains."
-  (>= (cursor-i-line c) (cursor-line-n c)))
+  (or stopped? (>= (cursor-i-line c) (cursor-line-n c))))
 
 (define* (peek c #:optional (ahead 0))
   "RETURN: char, the character 'ahead' places from here on this line;
@@ -453,7 +452,15 @@ among them; #f, none did, the cursor stays."
 
 (define (fault! fault-box kind file position message)
   "RETURN: unspecified. One fault appended to the faults in 'fault-box'."
-  (set-car! fault-box (cons (list 'fault kind file position message) (car fault-box))))
+  (unless stopped?
+    (set-car! fault-box (cons (list 'fault kind file position message) (car fault-box)))
+    (room-checked! fault-box)))
+
+(define (room-checked! fault-box)
+  "RETURN: unspecified. Where the reading's own box has no room for a further
+fault, the reading stops."
+  (when (and fault-room (eq? fault-box loud-box) (>= (length (car fault-box)) fault-room))
+    (set! stopped? #t)))
 
 ;;  ---------------------------------------------------------------- parsing
 ;;  THE OBJECT WHILE IT IS READ: a builder, so that a later line can describe
@@ -467,24 +474,18 @@ among them; #f, none did, the cursor stays."
   (entries  builder-entries set-builder-entries!)
   (private  builder-private set-builder-private!))
 
-(define (hwucon-parse line-list file)
-  "RETURN: (values document fault-list): 'document' the object node of every
-entry of the outermost level, possibly empty; 'fault-list' every fault in
-the order found, '() for a clean parse. 'line-list' are source lines,
-'file' names the file for the faults. Never raises on any text."
-  (hwucon-parse-for line-list file (make-hwucon-reading '() '())))
-
 ;;  WHAT A TEXT IS READ FOR (README sections 5 and 16).
 (define-record-type <reading>
-  (%make-reading variant-set given triggered seen table)
+  (%make-reading variant-set given triggered seen table fault-max)
   hwucon-reading?
   (variant-set reading-variant-set)
   (given       reading-given)
   (triggered   hwucon-reading-triggered set-reading-triggered!)
   (seen        hwucon-reading-seen     set-reading-seen!)
-  (table       hwucon-reading-table    set-reading-table!))
+  (table       hwucon-reading-table    set-reading-table!)
+  (fault-max   hwucon-reading-fault-max))
 
-(define (make-hwucon-reading variant-set given)
+(define* (make-hwucon-reading variant-set given #:optional fault-max)
   "RETURN: reading, for the variants 'variant-set' -- strings without '@', at
 most one per namespace -- and with the symbol tables 'given' handed in, the
 first looked at first. 'hwucon-parse-for' fills in 'hwucon-reading-triggered',
@@ -492,8 +493,10 @@ the variants whose section applied, and 'hwucon-reading-seen', every variant
 the text holds a section for, both sorted; and 'hwucon-reading-table', the
 SYMBOL TABLE of the text (README H-75) -- the keys of its outermost
 'given { }' block and the variants it declares --, #f where it states
-neither."
-  (%make-reading variant-set given '() '() #f))
+neither. 'fault-max' IS THE ROOM FOR FAULTS: #f, every fault is collected; N,
+the reading stops at the N-th -- 1, and below, at the first -- and the
+document is empty."
+  (%make-reading variant-set given '() '() #f fault-max))
 
 ;;  A symbol table: a builder, and the variants declared, in that order.
 (define-record-type <table>
@@ -559,14 +562,142 @@ variant, or two lie in one namespace."
                     "': a reading selects one variant of a namespace")))
         (loop (cdr rest) (cons name before))))))
 
-(define (hwucon-parse-for line-list file reading)
-  "RETURN: (values document fault-list), as 'hwucon-parse', the text read for
-'reading' ('make-hwucon-reading'), which is filled in.
-RAISES: 'hwucon-refused message, 'reading' names no variant, two of one
-namespace, or one that neither the text nor a symbol table handed in
-declares. A text that declares nothing reads as it stands, whatever is named."
-  (let* ((line-list (without-byte-order-mark line-list))
-         (name-list (sort (delete-duplicates (reading-variant-set reading)) string<?))
+(define (first-no-utf8 data i)
+  "RETURN: integer, the index of the first byte of the bytevector 'data' from
+'i' on that is no UTF-8 -- a byte that begins no code point, a sequence cut
+short, one longer than its value needs, half a surrogate pair, a value beyond
+U+10FFFF; #f, every byte fits."
+  (let ((n (bytevector-length data)))
+    (let loop ((i i))
+      (if (>= i n)
+          #f
+          (let* ((lead   (bytevector-u8-ref data i))
+                 (length (cond ((< lead #x80) 1) ((= (logand lead #xE0) #xC0) 2) ((= (logand lead #xF0) #xE0) 3)
+                               ((= (logand lead #xF8) #xF0) 4) (else 0))))
+            (cond ((= length 1) (loop (+ i 1)))
+                  ((or (zero? length) (> (+ i length) n)) i)
+                  (else
+                   (let follow ((k 1) (code (logand lead (ash #xFF (- (+ length 1))))))
+                     (cond ((< k length)
+                            (let ((b (bytevector-u8-ref data (+ i k))))
+                              (if (= (logand b #xC0) #x80) (follow (+ k 1) (logior (ash code 6) (logand b #x3F))) i)))
+                           ((or (< code (vector-ref #(0 0 #x80 #x800 #x10000) length)) (> code #x10FFFF)
+                                (<= #xD800 code #xDFFF))
+                            i)
+                           (else (loop (+ i length))))))))))))
+
+(define (utf16-text data i big?)
+  "RETURN: (text . #f), the text of the UTF-16 in the bytevector 'data' from 'i'
+on, of the byte order 'big?' says; (text-before . #t), a byte stands there that
+is no UTF-16 -- half a unit, half a surrogate pair."
+  (let ((n (bytevector-length data)))
+    (define (unit k)
+      (if big?
+          (logior (ash (bytevector-u8-ref data k) 8) (bytevector-u8-ref data (+ k 1)))
+          (logior (ash (bytevector-u8-ref data (+ k 1)) 8) (bytevector-u8-ref data k))))
+    (let loop ((i i) (out '()))
+      (define (done bad?) (cons (list->string (reverse out)) bad?))
+      (cond ((>= i n) (done #f))
+            ((> (+ i 2) n) (done #t))
+            (else
+             (let ((high (unit i)))
+               (cond ((not (<= #xD800 high #xDFFF)) (loop (+ i 2) (cons (integer->char high) out)))
+                     ((or (> high #xDBFF) (> (+ i 4) n)) (done #t))
+                     (else
+                      (let ((low (unit (+ i 2))))
+                        (if (<= #xDC00 low #xDFFF)
+                            (loop (+ i 4) (cons (integer->char (+ #x10000 (ash (- high #xD800) 10) (- low #xDC00))) out))
+                            (done #t)))))))))))
+
+(define (split-lines text)
+  "RETURN: list of string, the lines of 'text': every line end is one -- CR LF,
+CR, LF (ruled 2026-12-20)."
+  (let ((n (string-length text)))
+    (let loop ((i 0) (begin 0) (out '()))
+      (cond ((>= i n) (reverse (cons (substring text begin n) out)))
+            ((char=? (string-ref text i) #\newline) (loop (+ i 1) (+ i 1) (cons (substring text begin i) out)))
+            ((char=? (string-ref text i) #\return)
+             (let ((next (if (and (< (+ i 1) n) (char=? (string-ref text (+ i 1)) #\newline)) (+ i 2) (+ i 1))))
+               (loop next next (cons (substring text begin i) out))))
+            (else (loop (+ i 1) begin out))))))
+
+(define (decoded data file)
+  "RETURN: string, the text the bytevector 'data' holds, read as its byte order
+mark says: UTF-16 of either order behind its mark, else UTF-8, its mark
+dropped; a fault, they are no such text: 'no UTF-8 stands here' (or UTF-16),
+at the first byte that does not fit."
+  (define (starts? . byte-list)
+    (and (>= (bytevector-length data) (length byte-list))
+         (every (lambda (b k) (= (bytevector-u8-ref data k) b)) byte-list (iota (length byte-list)))))
+  (define (no-text name before)
+    (let* ((line-list (split-lines before)) (last-line (car (last-pair line-list))))
+      (list 'fault 'SYNTAX file (cons (length line-list) (+ (string-length last-line) 1))
+            (string-append "no " name " stands here"))))
+  (define (part from to)
+    (let ((out (make-bytevector (- to from))))
+      (bytevector-copy! data from out 0 (- to from))
+      (utf8->string out)))
+  (cond ((or (starts? #xFF #xFE) (starts? #xFE #xFF))
+         (let ((read (utf16-text data 2 (starts? #xFE #xFF))))
+           (if (cdr read) (no-text "UTF-16" (car read)) (car read))))
+        (else
+         (let* ((from (if (starts? #xEF #xBB #xBF) 3 0))
+                (bad  (first-no-utf8 data from)))
+           (if bad (no-text "UTF-8" (part from bad)) (part from (bytevector-length data)))))))
+
+;;  THE ROOM FOR FAULTS (intend/67 o-17), of the reading that runs: the box of
+;;  its faults, how many it has room for (#f: for all), and whether it is full
+;;  -- then the text has ended ('at-end?').
+(define loud-box #f)
+(define fault-room #f)
+(define stopped? #f)
+
+(define* (hwucon-parse source file #:optional (reading (make-hwucon-reading '() '())))
+  "RETURN: (values document fault-list): 'document' the object node of every
+entry of the outermost level, possibly empty; 'fault-list' every fault in
+the order found, '() for a clean parse. 'file' names the file for the
+faults; nothing is opened by it. The text is read for 'reading'
+('make-hwucon-reading'), which is filled in. Never raises on any text.
+THE DOCUMENT IS EMPTY where the reading did not reach the text's end: the
+bytes are no text; 'reading' names no variant, two of one namespace, or one
+that neither the text nor a symbol table handed in declares (one fault of
+the kind READING, at no place); or the room for faults is full. A text that
+declares nothing reads as it stands, whatever is named.
+
+'source' IS WHAT IS READ (README H-67, H-84): a string, the text; a
+bytevector, the bytes of a text file -- UTF-8, with or without its mark, or
+UTF-16 behind its mark; a port, read as bytes from where it stands to its
+end and not closed. A line ends by LF, CR LF or CR."
+  (let* ((source (if (port? source) (let ((data (get-bytevector-all source))) (if (eof-object? data) (make-bytevector 0) data)) source))
+         (text   (if (bytevector? source) (decoded source file) source))
+         ;;  A BYTE ORDER MARK before the text is no part of it (ruled 2026-12-20).
+         (text   (if (and (string? text) (string-prefix? (string #\xfeff) text)) (substring text 1) text)))
+    (if (pair? text)                                           ; the bytes are no text
+        (values '(object (1 . 1)) (list text))
+        (let ((line-list (let loop ((rest (split-lines text)) (n 1) (out '()))
+                           (if (null? rest) (reverse out) (loop (cdr rest) (+ n 1) (cons (make-source-line (car rest) n 0) out))))))
+          (set! loud-box #f) (set! stopped? #f)
+          (set! fault-room (and (hwucon-reading-fault-max reading) (max 1 (hwucon-reading-fault-max reading))))
+          (call-with-values
+              (lambda ()
+                (catch 'hwucon-refused
+                  (lambda () (parse-lines line-list file reading))
+                  (lambda (key message) (values '(object (1 . 1)) (list (list 'fault 'READING file #f message))))))
+            (lambda (document fault-list)
+              (let ((full? stopped?))
+                (set! loud-box #f) (set! stopped? #f) (set! fault-room #f)
+                (if full?
+                    ;;  THE ROOM FOR FAULTS IS FULL: what stands is of a text cut short.
+                    (values '(object (1 . 1)) (list-head fault-list (min (length fault-list) (hwucon-reading-fault-max reading))))
+                    (values document fault-list)))))))))
+
+(define (parse-lines line-list file reading)
+  "RETURN: (values document fault-list), the source lines 'line-list' read for
+'reading', which is filled in.
+RAISES: 'hwucon-refused message, inside the module alone: 'reading' names no
+variant, two of one namespace, or one that neither the text nor a symbol
+table handed in declares."
+  (let* ((name-list (sort (delete-duplicates (reading-variant-set reading)) string<?))
          (given     (reading-given reading))
          (declared  (reverse (delete-duplicates (append-map hwucon-table-variants given))))
          (outer     (filter-map (lambda (table)            ; #f: a declaration of variants alone
@@ -579,7 +710,7 @@ declares. A text that declares nothing reads as it stands, whatever is named."
       (let* ((state     (make-state vary '() '() declared '() #f 0 0 (make-hash-table) '() path-db '() #f
                                     0 (make-hash-table)))
              (cursor    (make-cursor line-list state))
-             (fault-box (list '()))
+             (fault-box (let ((box (list '()))) (set! loud-box box) box))
              (document  (parse-body cursor #f file fault-box outer 0)))
         (check-adapted! state cursor file fault-box)
         (list state document (reverse (car fault-box)))))
@@ -604,7 +735,7 @@ declares. A text that declares nothing reads as it stands, whatever is named."
                (state   (car result))
                (known   (reverse (state-declared state)))
                (lacking (and (pair? known) (find (lambda (name) (not (member name known))) name-list))))
-          (when lacking
+          (when (and lacking (not stopped?))
             (refuse "'" lacking "' is not declared by the text or a symbol table handed in; declared: "
                     (string-join (filter-map (lambda (v) (and (string-index v #\.) (text-of "@" v))) known) ", ")))
           ;;  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that
@@ -612,7 +743,7 @@ declares. A text that declares nothing reads as it stands, whatever is named."
           (for-each (lambda (path)
                       (unless (eq? (hash-ref (state-general-kind state) path) 'value) (hash-remove! pick-db path)))
                     (hash-map->list (lambda (path pick) path) pick-db))
-          (answer (if (zero? (hash-count (const #t) pick-db))
+          (answer (if (or stopped? (zero? (hash-count (const #t) pick-db)))
                       result
                       (read (make-variation name-list #t pick-db (make-hash-table)))))))))
 

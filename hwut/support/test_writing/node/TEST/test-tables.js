@@ -24,11 +24,6 @@ const { parse, SourceLine, ListNode, ObjectNode } = require(path.join(__dirname,
 const say    = text => console.log(text);
 const banner = label => say(`\n--- ${label} ---`);
 
-/* RETURN: array of SourceLine, 'text' split at '\n', offsets applied uniformly. */
-function lines(text, lineOffset = 0, columnOffset = 0) {
-    return text.split('\n').map((line, i) => new SourceLine(line, i + 1 + lineOffset, columnOffset));
-}
-
 /* RETURN: undefined. Prints the annotated tree, positions included. */
 function show(node, indent = 0) {
     const pad = '    '.repeat(indent);
@@ -50,9 +45,9 @@ function show(node, indent = 0) {
 
 /* RETURN: undefined. Parses 'text' -- for 'reading' -- and prints tree and
  *         faults. */
-function run(label, text, lineOffset = 0, columnOffset = 0, reading = {}) {
+function run(label, text, reading = {}) {
     banner(label);
-    const [document, faultList] = parse(lines(text, lineOffset, columnOffset), 'f.hocon', reading);
+    const [document, faultList] = parse(text, 'f.hocon', reading);
     show(document);
     for (const fault of faultList) say(`FAULT ${fault}`);
 }
@@ -61,7 +56,7 @@ const joined = (nameSet, none) => [...nameSet].sort().join(', ') || none;
 
 /* RETURN: undefined. As 'run', 'text' read for the variants 'variant_set'. */
 function runFor(label, text, variant_set) {
-    run(label + joined(variant_set, 'no variant'), text, 0, 0, { variant_set });
+    run(label + joined(variant_set, 'no variant'), text, { variant_set });
 }
 
 const TABLE_TEXT =

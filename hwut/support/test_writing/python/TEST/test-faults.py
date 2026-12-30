@@ -6,6 +6,7 @@
 #         refused    { requirements: ["test_writing_support.python.hwucon_refused_by_name"] }
 #         unclosed   { requirements: ["test_writing_support.python.hwucon_faults_are_values"] }
 #         faults     { requirements: ["test_writing_support.python.hwucon_faults_are_values", "test_writing_support.python.hwucon_duplicate_key"] }
+#         room       { requirements: ["test_writing_support.python.hwucon_faults_are_values"] }
 #         fuzz       { requirements: ["test_writing_support.python.hwucon_faults_are_values"] }
 #     }
 #     interactive: true
@@ -22,7 +23,7 @@ PURPOSE: FAULTS, the one subject of this page: what no other subject owns -- wha
          subject, in every language); every port of the parser answers
          for it, choice for choice, held against its GOOD files by '.link'.
 
-CHOICES: refused, unclosed, faults, fuzz;
+CHOICES: refused, unclosed, faults, room, fuzz;
 
 DESCRIPTION:
 
@@ -37,6 +38,11 @@ unclosed   a list whose ']' was forgotten before the object's '}', and
 faults     duplicate keys, unterminated strings, unmatched and missing
            braces; the parse completes and reports them all at once.
 
+room       THE ROOM FOR FAULTS IS THE CALLER'S TO GIVE (ruled 2026-12-29,
+           "optional to early abort"): with none given every fault is
+           collected; with N the reading stops at the N-th, and there is
+           no document.
+
 fuzz       TYPOS DO NOT HANG AND DO NOT RAISE: valid headers, each edited
            by one to four random insertions, deletions and duplications
            of the characters HWUCON reads ('deterministic_random', fixed
@@ -49,31 +55,13 @@ import sys
 from config import HwutRunner                                # noqa: F401
 
 from hwut.support.test_writing.python import hwucon as _module
-from hwut.support.test_writing.python.hwucon import (ListNode, ObjectNode)
+from hwut.support.test_writing.python.hwucon import (parse, ListNode, ObjectNode)
 
 
 def banner(label):
     """RETURN: None. Section heading."""
     print()
     print("--- %s ---" % label)
-
-
-def parse(source, file, *argument_list, **reading):
-    """RETURN: what 'parse' of the port returns. A text goes to it as it
-    stands; lines that stand elsewhere in their file ('lines' with an
-    offset) go to the inner reader, until no port knows such lines any
-    more (spec/67 S-2)."""
-    if isinstance(source, str):
-        return _module.parse(source, file, *argument_list, **reading)
-    return _module._parse_lines(source, file, *argument_list, **reading)
-
-
-def lines(text, line_offset=0, column_offset=0):
-    """RETURN: str, 'text' itself -- 'parse' parts it; with an offset
-    list[_SourceLine], its lines numbered and shifted by it."""
-    if not line_offset and not column_offset: return text
-    return [_module._SourceLine(line, i + line_offset, column_offset)
-            for i, line in enumerate(text.split("\n"), start=1)]
 
 
 def show(node, indent=0):
@@ -97,12 +85,12 @@ def show(node, indent=0):
                  node.position))
 
 
-def run(label, text, line_offset=0, column_offset=0, variant_set=None):
+def run(label, text, variant_set=None):
     """RETURN: None. Parses 'text' -- for 'variant_set', where one is
     given -- and prints tree and faults."""
     banner(label)
     document, fault_list = parse(
-        lines(text, line_offset, column_offset), "f.hocon", variant_set)
+        text, "f.hocon", variant_set)
     show(document)
     for fault in fault_list:
         print("FAULT %s" % fault)
@@ -236,7 +224,7 @@ def test_fuzz():
         text = mutated(stream, stream.select(FUZZ_SEED_TUPLE))
         try:
             signal.setitimer(signal.ITIMER_REAL, FUZZ_BOUND_S)
-            _document, fault_list = parse(lines(text), "f.hocon")
+            _document, fault_list = parse(text, "f.hocon")
             signal.setitimer(signal.ITIMER_REAL, 0)
             tally["with faults" if fault_list else "clean"] += 1
         except Hang:
@@ -255,10 +243,33 @@ def test_fuzz():
         print("FIRST %s:\n%s" % (key.upper(), text))
 
 
+ROOM_TEXT = ('a: 1\n'
+             'b = 2\n'
+             'c: yes\n'
+             'd: [1, ${x}]\n'
+             'e: 5\n')
+
+
+def test_room():
+    """RETURN: None. The room for faults is the caller's to give: with
+    none given every fault is collected; with N the reading stops at the
+    N-th, and there is no document."""
+    for room in (None, 1, 2, 3, 9):
+        banner("room for %s" % ("every fault" if room is None
+                                else "%d" % room))
+        if room is None: document, fault_list = parse(ROOM_TEXT, "f.hocon")
+        else:            document, fault_list = parse(ROOM_TEXT, "f.hocon",
+                                                      fault_max=room)
+        for fault in fault_list:
+            print("FAULT %s" % fault)
+        print("entries: %d" % len(document.entry_list))
+
+
 if __name__ == "__main__":
     HwutRunner(sys.argv, "HWUCON parser: faults;", {
         "refused":    test_refused,
         "unclosed":   test_unclosed,
         "faults":     test_faults,
+        "room":       test_room,
         "fuzz":       test_fuzz,
     }).run()

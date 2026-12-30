@@ -4,6 +4,7 @@
 --     choices {
 --         faults    { requirements: ["test_writing_support.haskell.hwucon_faults"] }
 --         fuzz      { requirements: ["test_writing_support.haskell.hwucon_faults"] }
+--         room      { requirements: ["test_writing_support.haskell.hwucon_faults"] }
 --         refused   { requirements: ["test_writing_support.haskell.hwucon_faults"] }
 --         unclosed  { requirements: ["test_writing_support.haskell.hwucon_faults"] }
 --     }
@@ -37,16 +38,6 @@ import           Hwut.Runner
 banner :: String -> IO ()
 banner label = putStrLn "" >> putStrLn ("--- " ++ label ++ " ---")
 
--- | RETURN: [SourceLine], 'text' split at every '\n' (as Python's 'split'),
---           the offsets applied to every line.
-sourceLines :: Int -> Int -> String -> [SourceLine]
-sourceLines lineOffset columnOffset t =
-    [ SourceLine l (i + lineOffset) columnOffset | (i, l) <- zip [1 ..] (splitNewline t) ]
-  where
-    splitNewline s = case break (== '\n') s of
-        (a, [])    -> [a]
-        (a, _ : b) -> a : splitNewline b
-
 -- | RETURN: IO (); the annotated tree, positions included.
 showTree :: Int -> Node -> IO ()
 showTree indent n = case n of
@@ -64,16 +55,12 @@ showTree indent n = case n of
   where pad = concat (replicate indent "    ")
 
 -- | RETURN: IO (); 'text' parsed, its tree and faults printed.
-runWith :: String -> Int -> Int -> String -> IO ()
-runWith label lineOffset columnOffset t = do
-    banner label
-    let (document, faultList) = parse (sourceLines lineOffset columnOffset t) "f.hocon"
-    showTree 0 document
-    mapM_ (\f -> putStrLn ("FAULT " ++ show f)) faultList
-
--- | RETURN: IO (); 'runWith' without offsets.
 run :: String -> String -> IO ()
-run label = runWith label 0 0
+run label t = do
+    banner label
+    let parsed = parse t "f.hocon" Nothing
+    showTree 0 (document parsed)
+    mapM_ (\f -> putStrLn ("FAULT " ++ show f)) (faultList parsed)
 
 -- | RETURN: IO (); the three constructs that do not exist here, refused by name.
 testRefused :: IO ()
@@ -160,7 +147,7 @@ testFuzz = do
     let inputs = fst (runState (replicateM fuzzInputN (select fuzzSeedList >>= mutated)) (deterministicStream 4711))
     (tally, example) <- foldlM' inputs (Map.empty, []) $ \(tally, example) t -> do
         outcome <- try $ timeout fuzzBoundUs $ evaluate $
-            let (document, faultList) = parse (sourceLines 0 0 t) "f.hocon"
+            let Parsed { document = document, faultList = faultList } = parse t "f.hocon" Nothing
             in nodeCount document + sum (map (length . show) faultList) `seq` not (null faultList)
         return $ case outcome of
             Right (Just True)  -> (Map.insertWith (+) "with faults" 1 tally, example)
@@ -177,10 +164,21 @@ testFuzz = do
     upper = map (\c -> if c >= 'a' && c <= 'z' then toEnum (fromEnum c - 32) else c)
     foldlM' xs z f = foldl' (\acc x -> acc >>= \a -> f a x) (return z) xs
 
+-- | RETURN: IO (); the room for faults is the caller's to give: with none
+--           given every fault is collected; with N the reading stops at the
+--           N-th, and there is no document.
+testRoom :: IO ()
+testRoom = forM_ [Nothing, Just 1, Just 2, Just 3, Just 9] $ \room -> do
+    banner (maybe "room for every fault" (\n -> "room for " ++ show n) room)
+    let parsed = parse "a: 1\nb = 2\nc: yes\nd: [1, ${x}]\ne: 5\n" "f.hocon" (Just (Reading [] [] room))
+    mapM_ (\f -> putStrLn ("FAULT " ++ show f)) (faultList parsed)
+    putStrLn ("entries: " ++ (case document parsed of { ObjectNode entries _ -> show (length entries); _ -> "0" }))
+
 main :: IO ()
 main = hwutRunner "HWUCON parser: faults;"
     [ ("refused",   testRefused)
     , ("unclosed",  testUnclosed)
     , ("fuzz",      testFuzz)
     , ("faults",    testFaults)
+    , ("room",      testRoom)
     ]

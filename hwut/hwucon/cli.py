@@ -181,10 +181,9 @@ def to_text(name, text, file, option):
             "'--variant=none' and '--variant=%s' together" % sorted(name_set)[0],
             "'none' reads the text for no variant: given alone")]
     seen, triggered = set(), set()
-    try:
-        tree, fault_list = plain.cooked(text, file, name_set, seen, triggered)
-    except ValueError as error:
-        return None, [plain.Refused("%s: %s" % (file, error),
+    tree, fault_list = plain.cooked(text, file, name_set, seen, triggered)
+    if len(fault_list) == 1 and ": READING: " in fault_list[0]:
+        return None, [plain.Refused(fault_list[0].replace(": READING: ", ": "),
                                     "'--variant=<NAMESPACE>.<NAME>', one per "
                                     "namespace, as the text declares")]
     if fault_list:

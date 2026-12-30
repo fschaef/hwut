@@ -48,14 +48,12 @@ show(scalar_node(V, P), I) :-
 
 pad(I, Pad) :- N is 4 * I, length(Cs, N), maplist(=(0' ), Cs), string_codes(Pad, Cs).
 
-%   run(+Label, +Text[, +LineOffset, +ColumnOffset])
+%   run(+Label, +Text)
 %   RETURN: 'Text' parsed, tree
 %           and faults printed.
-run(Label, Text) :- run(Label, Text, 0, 0).
-run(Label, Text, LO, CO) :-
+run(Label, Text) :-
     banner(Label),
-    hwucon_lines(Text, LO, CO, Lines),
-    hwucon_parse(Lines, "f.hocon", Document, Faults),
+    hwucon_parse(Text, "f.hocon", Document, Faults),
     show(Document, 0),
     forall(member(F, Faults), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )).
 
@@ -110,9 +108,8 @@ edit(_, _, I, Len, T0, T) -->
 fuzz(0, _, _, _, T, T, E, E) --> !.
 fuzz(N, Seeds, Alphabet, Bound, T0, T, E0, E) -->
     dr_select(Seeds, Seed), mutated(Alphabet, Seed, Text),
-    {   hwucon_lines(Text, 0, 0, Lines),
-        catch(call_with_time_limit(Bound,
-                  ( hwucon_parse(Lines, "f.hocon", _, Faults) -> Verdict = parsed(Faults)
+    {   catch(call_with_time_limit(Bound,
+                  ( hwucon_parse(Text, "f.hocon", _, Faults) -> Verdict = parsed(Faults)
                   ; Verdict = failed )),
               Error, Verdict = raised(Error)),
         verdict(Verdict, Text, T0, T1, E0, E1),
@@ -186,22 +183,15 @@ relation_fault_text(T) :-
 joined([], None, None) :- !.
 joined(Names, _, T) :- atomic_list_concat(Names, ', ', T).
 
-%   parse_for(+Text, +File, +Options, -Document, -Faults, -Reading)
-%   RETURN: what 'hwucon_parse_for' makes of the lines of 'Text'.
-parse_for(Text, File, Options, Document, Faults, Reading) :-
-    hwucon_lines(Text, 0, 0, Lines), hwucon_parse_for(Lines, File, Options, Document, Faults, Reading).
-
 %   run_for(+Label, +Text, +Names[, +Given, -Triggered])
 %   RETURN: 'Text' read for the variants 'Names' and with the tables 'Given',
 %           printed as 'run' prints it; Triggered, [] where the reading was refused.
 run_for(Label, Text, Names) :- run_for(Label, Text, Names, [], _).
 run_for(Label, Text, Names, Given, Triggered) :-
     joined(Names, "no variant", J), string_concat(Label, J, L), banner(L),
-    catch(( parse_for(Text, "f.hocon", [variants(Names), given(Given)], Document, Faults, hwucon_reading(Triggered, _, _)),
-            show(Document, 0),
-            forall(member(F, Faults), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )) ),
-          hwucon_refused(M),
-          ( format("ValueError: ~w~n", [M]), Triggered = [] )).
+    hwucon_parse(Text, "f.hocon", [variants(Names), given(Given)], Document, Faults, hwucon_reading(Triggered, _, _)),
+    show(Document, 0),
+    forall(member(F, Faults), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )).
 
 %   List and variant relations, read for no variant and each one.
 test_relations :-

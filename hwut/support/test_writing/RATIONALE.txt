@@ -1025,3 +1025,32 @@ GRAVEYARD A public 'parse_lines' for hwut alone: hwut does not need it.
           Blanking out what is no HWUCON in a source file, so that places
           come out right without a table: the table stands already, and a
           text of several lines counts its blanks.
+
+T-47  ALL SEVENTEEN READ BY ONE 'parse'; A READING REFUSED IS A FAULT; THE ROOM FOR FAULTS IS THE CALLER'S (2026-12-30)
+PROBLEM   After T-46 sixteen ports still took lines their caller had
+          parted, and ten had a second function 'parse_for'. A reading
+          for a variant that cannot be raised an exception where the
+          language has one, and was a return value elsewhere: seventeen
+          manners for one fact. Every fault of a text was collected,
+          however many; in C the list is memory the caller must have.
+DECISION  Ruled 2026-12-29: "for hwucon, we can create a little world
+          without" exceptions, and "I would make the list optional, i.e.
+          optional to early abort. in C, this may become crucial".
+          Built in all seventeen (intend/67 S-2): 'parse' of a text,
+          bytes or a stream, the reading optional; a reading that cannot
+          be is ONE fault of the kind READING at no place, and the
+          document is empty (README H-90); with room for N faults the
+          reading is over at the N-th, the first N are given and the
+          document is empty (H-91). Ruled 2026-12-30: a stream that
+          cannot be read stays the language's own error in Java and
+          Rust, and is a READING fault in Go.
+COST      Six ports (Erlang, Haskell, Prolog, Fortran, bash, PowerShell)
+          read to the end and then cut to the room: the same answer,
+          not the time saved. hwut's facade turns a READING fault back
+          into 'ValueError' for its callers. C's slot for an allocator
+          stands and refuses; static memory for C and Rust is a later
+          cut.
+GRAVEYARD A full list that keeps the document read so far: a document of
+          a text cut short reads like a whole one. A count of faults on
+          the way in the six ports that take faults back: it would stop
+          at faults that never stand.

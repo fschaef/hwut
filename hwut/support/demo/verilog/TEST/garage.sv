@@ -184,24 +184,18 @@ class Test extends HwutRunner;
         //         'path', in the order written, and 'basis' their values.
         //         Every fault the HWUCON reader found is printed with '!!'
         //         first.
-        SourceLine line_list[$] = {};
         Fault      fault_list[$] = {};
         ObjectNode document, space_;
-        string     text;
-        int        fd, number = 0;
+        int        fd;
         name_list = {};
         basis     = {};
-        fd = $fopen(path, "r");
+        fd = $fopen(path, "rb");
         if (fd != 0) begin
-            forever begin
-                if ($fgets(text, fd) == 0) break;           // never a 'while' condition
-                number += 1;
-                if (text.len() && text[text.len() - 1] == "\n") text = text.substr(0, text.len() - 2);
-                line_list.push_back(SourceLine::make(text, number, 0));
-            end
+            document = parse_stream(fd, path, fault_list);
             $fclose(fd);
+        end else begin
+            document = parse("", path, fault_list);
         end
-        document = parse(line_list, path, fault_list);
         foreach (fault_list[i]) $display("!! %s", fault_list[i].to_string());
         $cast(space_, document.get("space"));
         foreach (space_.entry_list[i]) begin

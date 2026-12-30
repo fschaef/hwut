@@ -15,15 +15,10 @@
 //          choice, held against its GOOD files by '.link'.
 //______________________________________________________________________________
 
-use hwut::hwucon::{parse, parse_for, Node, ObjectNode, Reading, SourceLine};
+use hwut::hwucon::{parse, Node, ObjectNode, Reading};
 use hwut::hwut_runner::HwutRunner;
 
 fn banner(label: &str) { println!("\n--- {} ---", label); }
-
-/// RETURN: Vec<SourceLine>, 'text' split at '\n', offsets applied uniformly.
-fn lines(text: &str, line_offset: i64, column_offset: i64) -> Vec<SourceLine> {
-    text.split('\n').enumerate().map(|(i, l)| SourceLine::new(l, i as i64 + 1 + line_offset, column_offset)).collect()
-}
 
 /// Prints the annotated tree, positions included.
 fn show(node: &Node, indent: usize) {
@@ -48,14 +43,12 @@ fn show(node: &Node, indent: usize) {
     }
 }
 
-fn run_at(label: &str, text: &str, line_offset: i64, column_offset: i64) {
+fn run(label: &str, text: &str) {
     banner(label);
-    let (document, fault_list) = parse(&lines(text, line_offset, column_offset), "f.hocon");
+    let (document, fault_list) = parse(text, "f.hocon", None);
     show(&Node::Object(document), 0);
     for fault in fault_list { println!("FAULT {}", fault); }
 }
-
-fn run(label: &str, text: &str) { run_at(label, text, 0, 0); }
 
 const VARIANT_TEXT: &str = concat!(
     "variants [\n",
@@ -122,13 +115,9 @@ fn joined<'a>(name_set: impl IntoIterator<Item = &'a String>, none: &str) -> Str
 fn run_for(label: &str, text: &str, name_list: &[&str], given: Vec<ObjectNode>) -> Reading {
     let mut reading = Reading { given, ..Reading::of(name_list) };
     banner(&format!("{}{}", label, joined(&reading.variant_set, "no variant")));
-    match parse_for(&lines(text, 0, 0), "f.hocon", &mut reading) {
-        Err(message) => println!("ValueError: {}", message),
-        Ok((document, fault_list)) => {
-            show(&Node::Object(document), 0);
-            for fault in fault_list { println!("FAULT {}", fault); }
-        }
-    }
+    let (document, fault_list) = parse(text, "f.hocon", Some(&mut reading));
+    show(&Node::Object(document), 0);
+    for fault in fault_list { println!("FAULT {}", fault); }
     reading
 }
 
@@ -144,11 +133,15 @@ fn test_variant_faults() {
     for name_list in [&[] as &[&str], &["OS.LINUX"]] { run_for("faults, read for ", VARIANT_FAULT_TEXT, name_list, vec![]); }
     run("faults of a declaration", DECLARATION_FAULT_TEXT);
     for name_list in [&["OS.WINDOWS", "OS.LINUX"] as &[&str], &["OS.WINDOWS.12"], &["WINDOWS"]] {
-        run_for("handed in: ", VARIANT_FAULT_TEXT, name_list, vec![]);
+        let mut reading = Reading::of(name_list);
+        banner(&format!("handed in: {}", joined(&reading.variant_set, "no variant")));
+        let (document, fault_list) = parse(VARIANT_FAULT_TEXT, "f.hocon", Some(&mut reading));
+        for fault in fault_list { println!("FAULT {}", fault); }
+        println!("entries: {}", document.entry_list.len());
     }
     banner("a text that declares nothing, read for OS.WINDOWS");
     let mut reading = Reading::of(&["OS.WINDOWS"]);
-    let (document, fault_list) = parse_for(&lines("a: 1\n", 0, 0), "f.hocon", &mut reading).unwrap();
+    let (document, fault_list) = parse("a: 1\n", "f.hocon", Some(&mut reading));
     show(&Node::Object(document), 0);
     println!("faults: {}; triggered: {}", fault_list.len(), joined(&reading.triggered, "none"));
 }

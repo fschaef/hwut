@@ -72,7 +72,6 @@
 %% THE TREE OF 'hwucon', as its 'hwucon.hrl' states it: an escript
 %% includes what it includes when it is compiled, before 'hwut_support()'
 %% has found where the support stands.
--record(source_line,  {text, line, column_offset}).
 -record(hwucon_object, {position, entry_list = [], private = none, variants = []}).
 -record(hwucon_list,  {position, item_list  = []}).
 -record(hwucon_scalar, {position, value}).
@@ -127,11 +126,7 @@ arrive_n(N, G) ->
 %%         is printed with '!!' first.
 read_space(Path) ->
     {ok, Data} = file:read_file(Path),
-    Parts = binary:split(Data, <<"\n">>, [global]),
-    Texts = case lists:last(Parts) of <<>> -> lists:droplast(Parts); _ -> Parts end,
-    Lines = [#source_line{text = T, line = I, column_offset = 0}
-             || {I, T} <- lists:zip(lists:seq(1, length(Texts)), Texts)],
-    {Document, Faults} = hwucon:parse(Lines, filename:basename(Path)),
+    {Document, Faults} = hwucon:parse(Data, filename:basename(Path)),
     [io:format("!! ~ts~n", [hwucon:fault_text(F)]) || F <- Faults],
     #hwucon_entry{node = #hwucon_object{entry_list = Entries}} = hwucon:get(<<"space">>, Document),
     [{Key, [V || #hwucon_scalar{value = V} <- Items]}

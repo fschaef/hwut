@@ -4,6 +4,7 @@
 !     choices {
 !         faults    { requirements: ["test_writing_support.fortran.hwucon_faults"] }
 !         fuzz      { requirements: ["test_writing_support.fortran.hwucon_faults"] }
+!         room      { requirements: ["test_writing_support.fortran.hwucon_faults"] }
 !         refused   { requirements: ["test_writing_support.fortran.hwucon_faults"] }
 !         unclosed  { requirements: ["test_writing_support.fortran.hwucon_faults"] }
 !     }
@@ -41,24 +42,6 @@ contains
         call say("--- " // label // " ---")
     end subroutine
 
-    function lines(text, line_offset, column_offset) result(line_list)
-        ! RETURN: 'text' split at every newline (an ending one gives a last,
-        !         empty line, as Python's 'split'), offsets applied uniformly.
-        character(*), intent(in)      :: text
-        integer, intent(in), optional :: line_offset, column_offset
-        type(SourceLine), allocatable :: line_list(:)
-        type(string), allocatable     :: piece(:)
-        integer                       :: i
-        piece = split_lines(text)
-        allocate(line_list(size(piece)))
-        do i = 1, size(piece)
-            line_list(i)%text = piece(i)%s
-            line_list(i)%line = i
-            if( present(line_offset) ) line_list(i)%line = i + line_offset
-            if( present(column_offset) ) line_list(i)%column_offset = column_offset
-        end do
-    end function
-
     recursive subroutine show(document, k, indent)
         ! RETURN: nothing; the annotated tree from the node at position 'k'
         !         was printed, positions included.
@@ -90,15 +73,14 @@ contains
         end associate
     end subroutine
 
-    subroutine run(label, text, line_offset, column_offset)
+    subroutine run(label, text)
         ! RETURN: nothing; 'text' was parsed, its tree and faults printed.
         character(*), intent(in)      :: label, text
-        integer, intent(in), optional :: line_offset, column_offset
         type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
         integer                       :: i
         call banner(label)
-        call parse(lines(text, line_offset, column_offset), "f.hocon", document, fault)
+        call parse(text, "f.hocon", document, fault)
         call show(document, document%root, 0)
         do i = 1, size(fault)
             call say("FAULT " // fault(i)%str())
@@ -217,7 +199,7 @@ contains
         do n = 1, FUZZ_INPUT_N
             k    = stream%select(size(seed))
             text = mutated(stream, seed(k)%s, alphabet)
-            call parse(lines(text), "f.hocon", document, fault)
+            call parse(text, "f.hocon", document, fault)
             if( size(fault) > 0 ) then
                 with_faults = with_faults + 1
             else
@@ -229,6 +211,31 @@ contains
         label = "with faults"; call say("    " // label // " " // str(with_faults))
         label = "hang";        call say("    " // label // " " // str(0))      ! see PURPOSE
         label = "exception";   call say("    " // label // " " // str(0))      ! Fortran raises nothing
+    end subroutine
+
+    subroutine run_room()
+        ! RETURN: nothing; the room for faults is the caller's to give: with
+        !         none given every fault is collected; with N the reading stops
+        !         at the N-th, and there is no document.
+        character(*), parameter :: TEXT = "a: 1" // NL // "b = 2" // NL // "c: yes" // NL // "d: [1, ${x}]" // NL // "e: 5" // NL
+        integer, parameter      :: ROOM(5) = [0, 1, 2, 3, 9]
+        type(HwuconReading)           :: reading
+        type(HwuconDocument)          :: document
+        type(ParseFault), allocatable :: fault(:)
+        integer                       :: i, k
+        do i = 1, size(ROOM)
+            if( ROOM(i) == 0 ) then
+                call banner("room for every fault")
+            else
+                call banner("room for " // str(ROOM(i)))
+            end if
+            reading%fault_max = ROOM(i)
+            call parse(TEXT, "f.hocon", document, fault, reading)
+            do k = 1, size(fault)
+                call say("FAULT " // fault(k)%str())
+            end do
+            call say("entries: " // str(size(document%node(document%root)%child)))
+        end do
     end subroutine
 
 end module test_faults_choices
@@ -243,6 +250,7 @@ program test_faults
     runner = HwutRunner("HWUCON parser: faults;", [ &
                  HwutChoice("refused", run_refused), &
                  HwutChoice("unclosed", run_unclosed), HwutChoice("fuzz", run_fuzz), &
-                 HwutChoice("faults", run_faults)])
+                 HwutChoice("faults", run_faults), &
+                 HwutChoice("room", run_room)])
     call runner%run()
 end program test_faults

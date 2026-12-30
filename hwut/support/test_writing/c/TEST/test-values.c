@@ -34,34 +34,6 @@
 
 static void banner(const char* label) { printf("\n--- %s ---\n", label); }
 
-typedef struct { char* copy; HwuconSourceLine* line; size_t n; } Lines;
-
-static Lines
-lines(const char* text, int line_offset, int column_offset)
-/* RETURN: Lines, 'text' split at every newline (an ending one gives a last,
- *         empty line, as Python's 'split'), offsets applied uniformly.    */
-{
-    Lines  result;
-    size_t i, n = 1;
-    char*  p;
-    for(i = 0; text[i]; ++i) n += text[i] == '\n';
-    result.copy = strdup(text);
-    result.line = malloc(n * sizeof(HwuconSourceLine));
-    result.n    = 0;
-    for(p = result.copy; ; ) {
-        char* end = strchr(p, '\n');
-        result.line[result.n].text          = p;
-        result.line[result.n].line          = (int)result.n + 1 + line_offset;
-        result.line[result.n].column_offset = column_offset;
-        result.n += 1;
-        if( ! end ) break;
-        *end = '\0'; p = end + 1;
-    }
-    return result;
-}
-
-static void Lines_free(Lines* self) { free(self->copy); free(self->line); }
-
 static void
 show(const HwuconNode* node, int indent)
 /* RETURN: nothing; the annotated tree is printed, positions included.     */
@@ -91,23 +63,20 @@ show(const HwuconNode* node, int indent)
 }
 
 static void
-run_offset(const char* label, const char* text, int line_offset, int column_offset)
+run(const char* label, const char* text)
 /* RETURN: nothing; 'text' is parsed, its tree and faults printed.         */
 {
-    Lines          l = lines(text, line_offset, column_offset);
     HwuconFaultList fault;
     HwuconNode*    document;
     char           buffer[2048];
     size_t         i;
     banner(label);
     HwuconFaultList_init(&fault);
-    document = Hwucon_parse(l.line, l.n, "f.hocon", &fault);
+    document = Hwucon_parse(text, strlen(text), "f.hocon", &fault, NULL);
     show(document, 0);
     for(i = 0; i < fault.n; ++i) printf("FAULT %s\n", HwuconFault_to_string(&fault.fault[i], buffer, sizeof(buffer)));
-    HwuconNode_free(document); HwuconFaultList_free(&fault); Lines_free(&l);
+    HwuconNode_free(document); HwuconFaultList_free(&fault);
 }
-
-static void run(const char* label, const char* text) { run_offset(label, text, 0, 0); }
 
 static void
 run_scalars(void)
@@ -227,28 +196,28 @@ run_range(void)
         "c: -1e999\n"
         "d: 1e-999\n");
     {
-        Lines          l = lines("a: -1\n"
+        const char*    text = "a: -1\n"
                               "b: 0x8000_0000_0000_0000\n"
                               "c: 42\n"
                               "d: 0\n"
                               "e: 9223372036854775807\n"
                               "f: 1.5\n"
                               "g: true\n"
-                              "h: \"7\"\n", 0, 0);
+                              "h: \"7\"\n";
         HwuconFaultList fault;
         HwuconNode*    document;
         char           repr[256];
         size_t         i;
         banner("the unsigned reading");
         HwuconFaultList_init(&fault);
-        document = Hwucon_parse(l.line, l.n, "f.hocon", &fault);
+        document = Hwucon_parse(text, strlen(text), "f.hocon", &fault, NULL);
         for(i = 0; i < document->entry_n; ++i) {
             const HwuconNode* node = document->entry[i].node;
             printf("    %s  %s -> ", document->entry[i].key, HwuconNode_value_repr(node, repr, sizeof(repr)));
             if( node->value_kind == HWUCON_INT ) printf("%llu\n", Hwucon_as_unsigned64(node->value.i));
             else                                printf("None\n");
         }
-        HwuconNode_free(document); HwuconFaultList_free(&fault); Lines_free(&l);
+        HwuconNode_free(document); HwuconFaultList_free(&fault);
     }
 }
 

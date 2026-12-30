@@ -120,11 +120,8 @@ static std::vector<std::pair<std::string, std::vector<int>>> read_space(const st
  *         (name, values). Every fault the HWUCON reader found is printed
  *         with '!!' first.                                               */
 {
-    std::ifstream in(path);
-    std::vector<hwucon::SourceLine> line_list;
-    std::string text;
-    for(int i = 1; std::getline(in, text); ++i) line_list.push_back({ text, i, 0 });
-    auto [document, fault_list] = hwucon::parse(line_list, path.substr(path.rfind('/') + 1));
+    std::ifstream in(path, std::ios::binary);
+    auto [document, fault_list] = hwucon::parse(in, path.substr(path.rfind('/') + 1));
     for(const auto& fault : fault_list) std::printf("!! %s\n", fault.to_string().c_str());
     std::vector<std::pair<std::string, std::vector<int>>> dimension_list;
     for(const auto& entry : document.get("space")->node.entry_list()) {

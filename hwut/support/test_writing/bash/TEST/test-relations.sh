@@ -50,12 +50,10 @@ show() {
 }
 
 run() {
-    #  RETURN: 0; the text '$2' parsed -- its lines numbered from 1 + '$3',
-    #          offset by '$4' columns -- and tree and faults printed under
+    #  RETURN: 0; the text '$2' parsed, and tree and faults printed under
     #          the banner '$1'.
     banner "$1"
-    hwucon_source_lines src "$2" "${3:-0}" "${4:-0}"
-    hwucon_parse doc src f.hocon
+    hwucon_parse doc "$2" f.hocon
     show "${doc[root]}"
     faults
 }
@@ -147,11 +145,9 @@ joined() {
 
 run_for() {
     #  RETURN: 0; the text '$2', read for the variants '$3' and with the tables '$4',
-    #          printed as 'run' prints it;
-    #          1, the reading was refused, why is printed.
+    #          printed as 'run' prints it.
     joined "$3" "no variant"; banner "$1$REPLY"
-    hwucon_source_lines src "$2"
-    hwucon_parse doc src f.hocon variants="$3" given="${4:-}" || { echo "ValueError: $REPLY"; return 1; }
+    hwucon_parse doc "$2" f.hocon variants="$3" given="${4:-}"
     show "${doc[root]}"
     faults
 }

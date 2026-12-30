@@ -8,14 +8,21 @@
 %%          parse recovers at the next line and never raises.
 %%
 %%     -include("hwucon.hrl").
-%%     Lines = [#source_line{text = T, line = N, column_offset = 0} || ...],
-%%     {#hwucon_object{entry_list = Entries}, Faults} = hwucon:parse(Lines, <<"f.hocon">>)
+%%     {#hwucon_object{entry_list = Entries}, Faults} = hwucon:parse(<<"a: 1\n">>, <<"f.hocon">>)
+%%
+%%     {ok, Device} = file:open("rig.conf", [read, binary]),           %% or an io device
+%%     {Document, Faults} = hwucon:parse(Device, <<"rig.conf">>)
+%%
+%% NOTHING IS REFUSED BUT BY A FAULT (README H-67, H-84): bytes that are no
+%% text are one fault; a reading that cannot be is one of the kind 'reading',
+%% at no place. Then, and where the room for faults is full, the document is
+%% empty.
 %%
 %% VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 %%
 %%     Given = [hwucon:givens(Other), hwucon:symbol_table([{<<"test">>, <<"a">>}])],
 %%     {Document, Faults, #{triggered := Triggered}} =
-%%         hwucon:parse(Lines, <<"f.hocon">>, #{variants => [<<"OS.WINDOWS">>], given => Given})
+%%         hwucon:parse(Text, <<"f.hocon">>, #{variants => [<<"OS.WINDOWS">>], given => Given})
 %%
 %% THE PARSER IS BINARY MATCHING over each line's UTF-8 text: the cursor is
 %% a record threaded through every function -- line, byte offset, the faults
@@ -31,6 +38,9 @@
 -include("hwucon.hrl").
 -export([parse/2, parse/3, givens/1, symbol_table/1, get/2, keys/1, position_text/1, fault_text/1, cleandoc/1, as_unsigned64/1]).
 
+-record(source_line,  {text          :: binary(),        %% one line as read
+                       line          :: pos_integer(),   %% its number in the text
+                       column_offset :: non_neg_integer()}). %% removed before 'text'
 -record(cursor, {lines, n, il = 1, ic = 0, text = <<>>, ascii_f = true,
                  file, faults = [], st,
                  foreign_line = 0}). %% the line whose foreign character the entry read has named (H-83)
@@ -104,51 +114,123 @@ as_unsigned64(_)                            -> none.
 %% RETURN: {Object, Faults}: the document -- an #hwucon_object{} of every
 %%         entry of the outermost level, possibly empty -- and every
 %%         #hwucon_fault{} found, in the order found; [] on a clean parse.
-%%         'LineList' are #source_line{}s; 'File' names the file for faults.
-parse(LineList, File) ->
-    {Document, Faults, _} = parse(LineList, File, #{}),
+%%         'File' names the file for faults; nothing is opened by it.
+%%
+%% 'Source' IS WHAT IS READ (README H-67, H-84): a binary, the bytes of a text
+%% file -- UTF-8, with or without its mark, or UTF-16 behind its mark; a list,
+%% characters as they stand (a string, or chardata); or an io device, read
+%% from where it stands to its end and not closed. A line ends by LF, CR LF
+%% or CR.
+parse(Source, File) ->
+    {Document, Faults, _} = parse(Source, File, #{}),
     {Document, Faults}.
 
 %% RETURN: {Object, Faults, #{triggered := Names, seen := Names}}, as above, the
 %%         text read for the map 'Reading' -- 'variants', the VARIANTS, without
 %%         '@', at most one per namespace; 'given', the SYMBOL TABLES handed in
-%%         ('givens', 'symbol_table'), the first looked at first; either may lack.
+%%         ('givens', 'symbol_table'), the first looked at first; 'fault_max',
+%%         THE ROOM FOR FAULTS: N, the reading gives the first N faults and no
+%%         document where the text has that many; any may lack.
 %%         'triggered' are the variants whose section applied, 'seen' every
 %%         variant the text holds a section for.
-%%         {refused, Message}, 'Reading' names no variant, two of one namespace,
-%%         or one that neither the text nor a symbol table handed in declares. A
-%%         text that declares nothing reads as it stands, whatever is named.
-parse(LineList, File, Reading) ->
+%%         THE DOCUMENT IS EMPTY where the reading did not reach the text's
+%%         end: the bytes are no text; 'Reading' names no variant, two of one
+%%         namespace, or one that neither the text nor a symbol table handed
+%%         in declares (one fault of the kind 'reading', at no place); or the
+%%         room for faults is full. A text that declares nothing reads as it
+%%         stands, whatever is named.
+parse(Source, File0, Reading) ->
+    File  = iolist_to_binary(File0),
     Names = lists:usort([iolist_to_binary(N) || N <- maps:get(variants, Reading, [])]),
     Given = maps:get(given, Reading, []),
-    case names_wrong(Names, []) of
-        none ->
-            Lines    = list_to_tuple(LineList),
+    case {decoded(Source), names_wrong(Names, [])} of
+        {{no_text, Name, Before}, _} ->
+            Lines = binary:split(Before, [<<"\r\n">>, <<"\r">>, <<"\n">>], [global]),
+            nothing_read(#hwucon_fault{kind = syntax, file = File, message = <<"no ", Name/binary, " stands here">>,
+                                      position = {length(Lines), string:length(lists:last(Lines)) + 1}});
+        {Text, none} ->
+            Lines    = list_to_tuple([#source_line{text = T, line = N, column_offset = 0}
+                                      || {N, T} <- lists:enumerate(binary:split(Text, [<<"\r\n">>, <<"\r">>, <<"\n">>], [global]))]),
             Declared = lists:foldl(fun(V, D) -> case lists:member(V, D) of true -> D; false -> [V | D] end end, [],
                                    [V || #hwucon_object{variants = Vs} <- Given, V <- Vs]),
             Outer    = [{handed, T} || #hwucon_object{entry_list = E, private = P} = T <- Given, E =/= [] orelse P =/= none],
             Read     = fun(St) ->
-                               C0 = enter(1, #cursor{lines = Lines, n = tuple_size(Lines), file = iolist_to_binary(File), st = St}),
+                               C0 = enter(1, #cursor{lines = Lines, n = tuple_size(Lines), file = File, st = St}),
                                {Document, C} = body(C0, none, #hwucon_object{position = position(C0)}, Outer, #body{}),
                                St1 = C#cursor.st,
                                {Document#hwucon_object{variants = lists:reverse(St1#st.declared)},
                                 lists:reverse((check_adapted(C))#cursor.faults), St1}
                        end,
-            parse_readings(Read, #st{names = Names, declared = Declared});
-        Message -> {refused, iolist_to_binary(Message)}
+            in_room(maps:get(fault_max, Reading, none), parse_readings(Read, File, #st{names = Names, declared = Declared}));
+        {_, Message} -> refused(File, Message)
+    end.
+
+%% RETURN: binary, the text of 'Source' in UTF-8, read as its byte order mark
+%%         says -- UTF-16 of either order behind its mark, else UTF-8, its mark
+%%         dropped; {no_text, Name, Before}, the bytes are no such text:
+%%         'Before' stands before the first byte that does not fit, 'Name' is
+%%         what it is not.
+decoded(Device) when is_pid(Device); is_atom(Device); is_tuple(Device) ->
+    ok = io:setopts(Device, [binary]),
+    decoded(device_bytes(Device, []));
+decoded(Source) when is_list(Source) ->                            %  characters already
+    case unicode:characters_to_binary(Source) of
+        <<16#EF, 16#BB, 16#BF, Rest/binary>> -> Rest;
+        Text when is_binary(Text)            -> Text;
+        {_, Before, _}                       -> {no_text, <<"UTF-8">>, Before}
+    end;
+decoded(<<16#FF, 16#FE, Rest/binary>>)        -> decoded_as(Rest, {utf16, little}, <<"UTF-16">>);
+decoded(<<16#FE, 16#FF, Rest/binary>>)        -> decoded_as(Rest, {utf16, big}, <<"UTF-16">>);
+decoded(<<16#EF, 16#BB, 16#BF, Rest/binary>>) -> decoded_as(Rest, utf8, <<"UTF-8">>);
+decoded(Bytes) when is_binary(Bytes)          -> decoded_as(Bytes, utf8, <<"UTF-8">>).
+
+decoded_as(Bytes, Encoding, Name) ->
+    case unicode:characters_to_binary(Bytes, Encoding, utf8) of
+        Text when is_binary(Text) -> Text;
+        {_, Before, _}            -> {no_text, Name, Before}
+    end.
+
+%% RETURN: binary, what the io device holds from where it stands to its end.
+device_bytes(Device, Held) ->
+    case file:read(Device, 65536) of
+        {ok, Data} -> device_bytes(Device, [Held, Data]);
+        eof        -> iolist_to_binary(Held)
+    end.
+
+%% RETURN: as 'parse/3': the empty document, the one fault that says why
+%%         nothing was read, and nothing triggered or seen.
+nothing_read(Fault) -> {#hwucon_object{position = {1, 1}}, [Fault], #{triggered => [], seen => []}}.
+
+%% RETURN: as 'parse/3': the reading cannot be, which 'Message' says -- one
+%%         fault of the kind 'reading', at no place.
+refused(File, Message) ->
+    nothing_read(#hwucon_fault{kind = reading, file = File, position = none, message = iolist_to_binary(Message)}).
+
+%% RETURN: as 'parse/3'. THE ROOM FOR FAULTS (intend/67 o-17): where 'Result'
+%%         holds 'Max' faults or more, the first 'Max' of them and the empty
+%%         document -- what a reading leaves that stopped at the 'Max'-th.
+%%         ERLANG READS TO THE END AND THEN CUTS: the faults are threaded
+%%         through the cursor, and what a section read twice says is dropped
+%%         after it was said.
+in_room(none, Result) -> Result;
+in_room(Max, {_, Faults, Told} = Result) ->
+    Room = max(1, Max),
+    case length(Faults) >= Room of
+        true  -> {#hwucon_object{position = {1, 1}}, lists:sublist(Faults, Room), Told};
+        false -> Result
     end.
 
 %% RETURN: as 'parse/3'. TWO READINGS (README H-73): the first finds where the
 %%         sections that apply stand; where none does, it is the answer. The
 %%         second puts each section's entry where the general one stands, so
 %%         that every relation below it reads the variant's value.
-parse_readings(Read, #st{names = Names} = St0) ->
+parse_readings(Read, File, #st{names = Names} = St0) ->
     {Document, Faults, St} = Read(St0),
     Known = lists:reverse(St#st.declared),
     case Known =/= [] andalso Names -- Known of
         [Lacking | _] ->
-            {refused, iolist_to_binary(["'", Lacking, "' is not declared by the text or a symbol table handed in; declared: ",
-                                        joined([["@", V] || V <- Known, dotted_f(V)], ", ")])};
+            refused(File, ["'", Lacking, "' is not declared by the text or a symbol table handed in; declared: ",
+                           joined([["@", V] || V <- Known, dotted_f(V)], ", ")]);
         _ ->
             %  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that
             %  the object does not state as a value is a fault, and applies nowhere.
@@ -201,7 +283,10 @@ keys(#hwucon_object{entry_list = Entries}) -> [E#hwucon_entry.key || E <- Entrie
 %% RETURN: binary, 'line:column'.
 position_text({Line, Column}) -> iolist_to_binary(io_lib:format("~b:~b", [Line, Column])).
 
-%% RETURN: binary, 'file:line:column: KIND: message'.
+%% RETURN: binary, 'file:line:column: KIND: message'; 'file: READING:
+%%         message' for a reading that cannot be -- it stands at no place.
+fault_text(#hwucon_fault{kind = reading, file = File, message = Message}) ->
+    iolist_to_binary([File, ": READING: ", Message]);
 fault_text(#hwucon_fault{kind = Kind, file = File, position = Position, message = Message}) ->
     iolist_to_binary([File, ":", position_text(Position), ": ",
                       string:uppercase(atom_to_list(Kind)), ": ", Message]).

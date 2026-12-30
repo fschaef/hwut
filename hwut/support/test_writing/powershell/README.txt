@@ -21,7 +21,7 @@ Python's:
     hwut_fsm.psm1               hwut_fsm.py              a state machine as the
       FsmMachine, FsmError, FsmPhase                     test's model
     hwucon.psm1                 hwucon.py                HWUCON, the
-      Hwucon (::Parse, ::Cleandoc), SourceLine, ...       annotated tree
+      Hwucon (::Parse, ::Cleandoc), ...                   annotated tree
     hwut_vterm.psm1             hwut_vterm.py            a terminal's screen, read
       VtermScreen, VtermTerminal, VtermCell, ...         by a test (libvterm)
     hwut_vterm_native.cs        --                       its native edge (P/Invoke)

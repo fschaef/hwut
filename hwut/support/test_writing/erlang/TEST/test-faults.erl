@@ -3,6 +3,7 @@
 %%     choices {
 %%         faults    { requirements: ["test_writing_support.erlang.hwucon_faults"] }
 %%         fuzz      { requirements: ["test_writing_support.erlang.hwucon_faults"] }
+%%         room      { requirements: ["test_writing_support.erlang.hwucon_faults"] }
 %%         refused   { requirements: ["test_writing_support.erlang.hwucon_faults"] }
 %%         unclosed  { requirements: ["test_writing_support.erlang.hwucon_faults"] }
 %%     }
@@ -28,18 +29,25 @@ main(Argv) ->
                     #{"refused"   => fun test_refused/0,
                       "unclosed"  => fun test_unclosed/0,
                       "fuzz"      => fun test_fuzz/0,
-                      "faults"    => fun test_faults/0}).
+                      "faults"    => fun test_faults/0,
+                      "room"      => fun test_room/0}).
+
+%% RETURN: ok; the room for faults is the caller's to give: with none given
+%%         every fault is collected; with N the reading stops at the N-th,
+%%         and there is no document.
+test_room() ->
+    Text = "a: 1\n" "b = 2\n" "c: yes\n" "d: [1, ${x}]\n" "e: 5\n",
+    [begin
+         banner(case Room of none -> "room for every fault"; _ -> io_lib:format("room for ~b", [Room]) end),
+         Reading = case Room of none -> #{}; _ -> #{fault_max => Room} end,
+         {Document, Faults, _} = hwucon:parse(Text, "f.hocon", Reading),
+         [io:format("FAULT ~ts~n", [hwucon:fault_text(F)]) || F <- Faults],
+         io:format("entries: ~b~n", [length(Document#hwucon_object.entry_list)])
+     end || Room <- [none, 1, 2, 3, 9]],
+    ok.
 
 %% RETURN: ok; the section heading is printed.
 banner(Label) -> io:format("~n--- ~ts ---~n", [Label]).
-
-%% RETURN: [#source_line{}], 'Text' split at its newlines, the offsets
-%%         applied uniformly.
-lines(Text) -> lines(Text, 0, 0).
-lines(Text, LineOffset, ColumnOffset) ->
-    Parts = binary:split(unicode:characters_to_binary(Text), <<"\n">>, [global]),
-    [#source_line{text = T, line = I + LineOffset, column_offset = ColumnOffset}
-     || {I, T} <- lists:zip(lists:seq(1, length(Parts)), Parts)].
 
 %% RETURN: ok; the annotated tree is printed, positions included.
 show(Node) -> show(Node, 0).
@@ -70,10 +78,9 @@ type_name(V) when is_float(V); V == inf; V == '-inf' -> "float";
 type_name(V) when is_binary(V)                 -> "str".
 
 %% RETURN: ok; 'Text' is parsed, its tree and faults printed.
-run(Label, Text) -> run(Label, Text, 0, 0).
-run(Label, Text, LineOffset, ColumnOffset) ->
+run(Label, Text) ->
     banner(Label),
-    {Document, Faults} = hwucon:parse(lines(Text, LineOffset, ColumnOffset), "f.hocon"),
+    {Document, Faults} = hwucon:parse(Text, "f.hocon"),
     show(Document),
     [io:format("FAULT ~ts~n", [hwucon:fault_text(F)]) || F <- Faults],
     ok.
@@ -172,7 +179,7 @@ slice(Text, From, To) ->
 %%         the bound, which is the hang.
 bounded_parse(Text) ->
     {Pid, Ref} = spawn_monitor(fun() ->
-                                       {_, Faults} = hwucon:parse(lines(Text), "f.hocon"),
+                                       {_, Faults} = hwucon:parse(Text, "f.hocon"),
                                        exit({parsed, Faults})
                                end),
     receive

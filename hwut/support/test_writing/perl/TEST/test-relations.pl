@@ -31,14 +31,6 @@ use Hwut::PyText qw(float_repr str_repr);
 
 sub banner { my ($label) = @_; print "\n--- $label ---\n" }
 
-sub lines {
-    # RETURN: array ref of SourceLines, 'text' split, offsets applied.
-    my ($text, $line_offset, $column_offset) = @_;
-    my @text = split /\n/, $text, -1;
-    return [map { Hwucon::SourceLine->new($text[$_], $_ + 1 + ($line_offset // 0),
-                                               $column_offset // 0) } 0 .. $#text];
-}
-
 #  THE VALUE AS PYTHON'S TEST PRINTS IT: '%r (<type name>)'.
 my %TYPE_NAME = (str => "str", int => "int", float => "float", bool => "bool", null => "NoneType");
 
@@ -75,9 +67,9 @@ sub show {
 }
 
 sub run {
-    my ($label, $text, $line_offset, $column_offset) = @_;
+    my ($label, $text) = @_;
     banner($label);
-    my ($document, $fault_list) = Hwucon::parse(lines($text, $line_offset, $column_offset), "f.hocon");
+    my ($document, $fault_list) = Hwucon::parse($text, "f.hocon");
     show($document);
     print "FAULT $_\n" for @$fault_list;
 }
@@ -234,7 +226,7 @@ sub run_for {
     #         what else '%reading' names.
     my ($label, $text, $name_list, %reading) = @_;
     banner($label . joined($name_list, "no variant"));
-    my ($document, $fault_list) = Hwucon::parse(lines($text), "f.hocon", variant_set => $name_list, %reading);
+    my ($document, $fault_list) = Hwucon::parse($text, "f.hocon", variant_set => $name_list, %reading);
     show($document);
     print "FAULT $_\n" for @$fault_list;
 }

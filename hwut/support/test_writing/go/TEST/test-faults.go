@@ -5,6 +5,7 @@
 //     choices {
 //          faults    { requirements: ["test_writing_support.go.hwucon_faults"] }
 //          fuzz      { requirements: ["test_writing_support.go.hwucon_faults"] }
+//          room      { requirements: ["test_writing_support.go.hwucon_faults"] }
 //          refused   { requirements: ["test_writing_support.go.hwucon_faults"] }
 //          unclosed  { requirements: ["test_writing_support.go.hwucon_faults"] }
 //     }
@@ -36,15 +37,6 @@ import (
 
 func banner(label string) { fmt.Printf("\n--- %s ---\n", label) }
 
-// lines splits 'text' into SourceLines, offsets applied uniformly.
-func lines(text string, lineOffset, columnOffset int) []hwucon.SourceLine {
-	var result []hwucon.SourceLine
-	for i, line := range strings.Split(text, "\n") {
-		result = append(result, hwucon.SourceLine{Text: line, Line: i + 1 + lineOffset, ColumnOffset: columnOffset})
-	}
-	return result
-}
-
 // show prints the annotated tree, positions included.
 func show(node hwucon.Node, indent int) {
 	pad := strings.Repeat("    ", indent)
@@ -68,13 +60,9 @@ func show(node hwucon.Node, indent int) {
 }
 
 // run parses 'text' and prints tree and faults.
-func run(label, text string, offset ...int) {
-	lineOffset, columnOffset := 0, 0
-	if len(offset) == 2 {
-		lineOffset, columnOffset = offset[0], offset[1]
-	}
+func run(label, text string) {
 	banner(label)
-	document, faultList := hwucon.Parse(lines(text, lineOffset, columnOffset), "f.hocon")
+	document, faultList := hwucon.Parse(text, "f.hocon", nil)
 	show(document, 0)
 	for _, fault := range faultList {
 		fmt.Printf("FAULT %s\n", fault)
@@ -181,7 +169,7 @@ func parseBounded(text string) (string, string) {
 				done <- verdict{"exception", fmt.Sprintf("panic: %v", failure)}
 			}
 		}()
-		_, faultList := hwucon.Parse(lines(text, 0, 0), "f.hocon")
+		_, faultList := hwucon.Parse(text, "f.hocon", nil)
 		if len(faultList) != 0 {
 			done <- verdict{"with faults", ""}
 		} else {
@@ -223,12 +211,32 @@ func testFuzz() {
 	}
 }
 
+// testRoom: the room for faults is the caller's to give: with none given
+// every fault is collected; with N the reading stops at the N-th, and there
+// is no document.
+func testRoom() {
+	text := "a: 1\n" + "b = 2\n" + "c: yes\n" + "d: [1, ${x}]\n" + "e: 5\n"
+	for _, room := range []int{0, 1, 2, 3, 9} {
+		if room == 0 {
+			banner("room for every fault")
+		} else {
+			banner(fmt.Sprintf("room for %d", room))
+		}
+		document, faultList := hwucon.Parse(text, "f.hocon", &hwucon.Reading{FaultMax: room})
+		for _, fault := range faultList {
+			fmt.Printf("FAULT %s\n", fault)
+		}
+		fmt.Printf("entries: %d\n", len(document.EntryList))
+	}
+}
+
 func main() {
 	os.Exit(hwutrunner.New(os.Args, "HWUCON parser: faults;", map[string]func(){
 		"refused":   testRefused,
 		"unclosed":  testUnclosed,
 		"fuzz":      testFuzz,
 		"faults":    testFaults,
+		"room":      testRoom,
 
 	}).Run())
 }

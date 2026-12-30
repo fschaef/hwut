@@ -1,0 +1,28 @@
+
+--- room for every fault ---
+FAULT f.hocon:2:3: REFUSED: '=' does not exist here: a key is bound with ':'
+FAULT f.hocon:3:4: SYNTAX: 'yes' is no value here: write true
+FAULT f.hocon:4:8: REFUSED: substitutions '${...}' do not exist here: a specification refers to nothing outside its file
+entries: 3
+
+--- room for 1 ---
+FAULT f.hocon:2:3: REFUSED: '=' does not exist here: a key is bound with ':'
+entries: 0
+
+--- room for 2 ---
+FAULT f.hocon:2:3: REFUSED: '=' does not exist here: a key is bound with ':'
+FAULT f.hocon:3:4: SYNTAX: 'yes' is no value here: write true
+entries: 0
+
+--- room for 3 ---
+FAULT f.hocon:2:3: REFUSED: '=' does not exist here: a key is bound with ':'
+FAULT f.hocon:3:4: SYNTAX: 'yes' is no value here: write true
+FAULT f.hocon:4:8: REFUSED: substitutions '${...}' do not exist here: a specification refers to nothing outside its file
+entries: 0
+
+--- room for 9 ---
+FAULT f.hocon:2:3: REFUSED: '=' does not exist here: a key is bound with ':'
+FAULT f.hocon:3:4: SYNTAX: 'yes' is no value here: write true
+FAULT f.hocon:4:8: REFUSED: substitutions '${...}' do not exist here: a specification refers to nothing outside its file
+entries: 3
+<hwut-end>

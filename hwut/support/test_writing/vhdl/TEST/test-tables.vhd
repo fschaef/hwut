@@ -55,7 +55,7 @@ architecture test of test_tables is
         end case;
     end procedure;
 
-    procedure run(label_text : string; text : string; line_offset : integer := 0; column_offset : integer := 0) is
+    procedure run(label_text : string; text : string) is
         -- RETURN: nothing; 'text' is parsed -- split at every LF, an ending
         --         one giving a last, empty line, as Python's 'split' -- its
         --         tree and faults printed.
@@ -63,7 +63,7 @@ architecture test of test_tables is
         variable faults   : HwuconFaultVectorAccess;
     begin
         banner(label_text);
-        parse(text & LF, "f.hocon", document, faults, line_offset, column_offset);
+        parse(text, "f.hocon", document, faults);
         show(document);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         free(document); free(faults);
@@ -322,15 +322,15 @@ architecture test of test_tables is
         --         tables 'given'; with 'triggered_f' what triggered, too.
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
-        variable triggered, error : line;
+        variable triggered : line;
         variable table            : HwuconTable;
     begin
         banner(label_text & written(variant_set, "no variant"));
-        parse_for(text & LF, "f.hocon", variant_set, given, document, faults, triggered, table, error);
+        parse(text, "f.hocon", variant_set, given, document, faults, triggered, table);
         show(document);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         if triggered_f then print("triggered: " & written(triggered.all, "none")); end if;
-        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(error);
+        free(document); free(faults); free_table(table); deallocate(triggered);
     end procedure;
 
     procedure run_reads is

@@ -5,6 +5,7 @@
 #     choices {
 #         positions       { requirements: ["test_writing_support.python.hwucon_positions"] }
 #         symbol-tables   { requirements: ["test_writing_support.python.hwucon_symbol_tables"] }
+#         sources         { requirements: ["test_writing_support.python.hwucon_sources"] }
 #     }
 #     interactive: true
 # }
@@ -19,12 +20,21 @@ PURPOSE: ACCESS, the one subject of this page: how the parser PROVIDES what it
          subject, in every language); every port of the parser answers
          for it, choice for choice, held against its GOOD files by '.link'.
 
-CHOICES: positions, symbol-tables;
+CHOICES: positions, symbol-tables, sources;
 
 DESCRIPTION:
 
-positions  every key and value knows its file-relative place, offsets
-           included -- the line and column an editor shows.
+positions  every key and value knows its place -- the line and column an
+           editor shows.
+
+sources    WHAT 'parse' READS (ruled 2026-12-23, README H-67, H-84): a text,
+           bytes, or a stream. ONE text -- a key, an umlaut in quotes, a
+           character beyond U+FFFF, a fault in its third line -- with each
+           line end (LF, CR LF, CR), as a string, as bytes in UTF-8 with
+           and without its mark and in UTF-16 of both orders, and from a
+           stream: eighteen readings, each the same as the first. Then
+           bytes that are no text: one fault, no document. A form a
+           language has not is made by the page's own means.
 
 symbol-tables  THE GIVENS OF ONE TEXT ARE A SYMBOL TABLE FOR ANOTHER
            (ruled 2026-12-20): 'givens' extracts the outermost 'given { }'
@@ -38,31 +48,13 @@ import sys
 from config import HwutRunner                                # noqa: F401
 
 from hwut.support.test_writing.python import hwucon as _module
-from hwut.support.test_writing.python.hwucon import (ListNode, ObjectNode)
+from hwut.support.test_writing.python.hwucon import (parse, ListNode, ObjectNode)
 
 
 def banner(label):
     """RETURN: None. Section heading."""
     print()
     print("--- %s ---" % label)
-
-
-def parse(source, file, *argument_list, **reading):
-    """RETURN: what 'parse' of the port returns. A text goes to it as it
-    stands; lines that stand elsewhere in their file ('lines' with an
-    offset) go to the inner reader, until no port knows such lines any
-    more (spec/67 S-2)."""
-    if isinstance(source, str):
-        return _module.parse(source, file, *argument_list, **reading)
-    return _module._parse_lines(source, file, *argument_list, **reading)
-
-
-def lines(text, line_offset=0, column_offset=0):
-    """RETURN: str, 'text' itself -- 'parse' parts it; with an offset
-    list[_SourceLine], its lines numbered and shifted by it."""
-    if not line_offset and not column_offset: return text
-    return [_module._SourceLine(line, i + line_offset, column_offset)
-            for i, line in enumerate(text.split("\n"), start=1)]
 
 
 def show(node, indent=0):
@@ -86,26 +78,23 @@ def show(node, indent=0):
                  node.position))
 
 
-def run(label, text, line_offset=0, column_offset=0, variant_set=None):
+def run(label, text, variant_set=None):
     """RETURN: None. Parses 'text' -- for 'variant_set', where one is
     given -- and prints tree and faults."""
     banner(label)
     document, fault_list = parse(
-        lines(text, line_offset, column_offset), "f.hocon", variant_set)
+        text, "f.hocon", variant_set)
     show(document)
     for fault in fault_list:
         print("FAULT %s" % fault)
 
 
 def test_positions():
-    """RETURN: None. Offsets carried: the same text reported at its
-    place in a larger file, as an unwrapped header would be."""
+    """RETURN: None. Every key and value at its line and column."""
     text = ('hwut {\n'
             '    title: "T"\n'
             '}')
     run("plain: as its own file", text)
-    run("offset: same text, region begins at line 40, 3 columns "
-        "stripped", text, line_offset=39, column_offset=3)
 
 
 SHARED_TEXT = (
@@ -135,26 +124,78 @@ def test_symbol_tables():
     run("the shared text", SHARED_TEXT)
     for name_set in (set(), {"OS.WINDOWS"}):
         label     = ", ".join(sorted(name_set)) or "no variant"
-        shared, _ = parse(lines(SHARED_TEXT), "shared.conf", name_set)
+        shared, _ = parse(SHARED_TEXT, "shared.conf", name_set)
         table     = _module.givens(shared)
         banner("its givens, read for %s" % label)
         show(table)
         print("variants declared: %s" % ", ".join(table.variants))
         banner("handed in, with {test, choice}, read for %s" % label)
         document, fault_list = parse(
-            lines(USING_TEXT), "f.hocon", name_set,
+            USING_TEXT, "f.hocon", name_set,
             given=[table, _module.symbol_table({"test": "test-a.py",
                                                 "choice": "fast"})])
         show(document)
         for fault in fault_list: print("FAULT %s" % fault)
     run("nothing handed in", USING_TEXT)
-    document, _ = parse(lines("a: 1\n"), "f.hocon")
+    document, _ = parse("a: 1\n", "f.hocon")
     banner("a text without givens")
     print(_module.givens(document))
+
+
+SOURCE_TEXT = ('name: "probe"\n'
+               'city: "K\u00f6ln \U0001F600"\n'
+               'port = 7\n'
+               'last: [1, 2]\n')
+
+
+def shown(source):
+    """RETURN: str, what reading 'source' gives: the tree and the faults,
+    as 'run' prints them."""
+    import io
+    from contextlib import redirect_stdout
+    out = io.StringIO()
+    with redirect_stdout(out):
+        document, fault_list = parse(source, "f.hocon")
+        show(document)
+        for fault in fault_list:
+            print("FAULT %s" % fault)
+    return out.getvalue()
+
+
+def test_sources():
+    """RETURN: None. One text in eighteen forms reads alike; bytes that
+    are no text are one fault."""
+    import io
+    banner("the text, lines ended by LF, a string")
+    first = shown(SOURCE_TEXT)
+    print(first, end="")
+    banner("the same text in every form")
+    for end_name, end in (("LF", "\n"), ("CR LF", "\r\n"), ("CR", "\r")):
+        text = SOURCE_TEXT.replace("\n", end)
+        for form_name, source in (
+                ("a string",         text),
+                ("UTF-8",            text.encode("utf-8")),
+                ("UTF-8 with mark",  b"\xef\xbb\xbf" + text.encode("utf-8")),
+                ("UTF-16 LE",        b"\xff\xfe" + text.encode("utf-16-le")),
+                ("UTF-16 BE",        b"\xfe\xff" + text.encode("utf-16-be")),
+                ("a stream",         io.BytesIO(text.encode("utf-8")))):
+            answer = shown(source)
+            print("%-6s %-16s %s" % (end_name, form_name,
+                                     "as the first" if answer == first
+                                     else "DIFFERS:\n" + answer))
+    banner("bytes that are no text")
+    for name, data in (("UTF-8",  b'a: 1\nb: "\xff"\n'),
+                       ("UTF-16", b"\xff\xfe" + "a: 1\nb".encode("utf-16-le")
+                                  + b"\x00\xd8" + "c".encode("utf-16-le"))):
+        document, fault_list = parse(data, "f.hocon")
+        for fault in fault_list:
+            print("FAULT %s" % fault)
+        print("entries: %d" % len(document.entry_list))
 
 
 if __name__ == "__main__":
     HwutRunner(sys.argv, "HWUCON parser: access;", {
         "positions":       test_positions,
         "symbol-tables":   test_symbol_tables,
+        "sources":         test_sources,
     }).run()

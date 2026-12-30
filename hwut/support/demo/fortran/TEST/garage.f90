@@ -163,31 +163,12 @@ contains
         character(*), intent(in)                   :: path
         type(string), allocatable, intent(out)     :: name(:)
         type(IntList), allocatable, intent(out)    :: value(:)
-        type(SourceLine), allocatable :: line(:)
         type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
-        character(4096)               :: buffer
-        integer                       :: unit, status, n, k, d, i, entry, item
-        ! Counted first, then filled component by component: a structure
-        ! constructor with a text of its own inside an array constructor is
-        ! one of gfortran 13's defects (the port's RATIONALE, F-1).
-        open(newunit = unit, file = path, status = "old", action = "read")
-        n = 0
-        do
-            read(unit, '(a)', iostat = status) buffer
-            if( status /= 0 ) exit
-            n = n + 1
-        end do
-        allocate(line(n))
-        rewind(unit)
-        do i = 1, n
-            read(unit, '(a)') buffer
-            line(i)%text = trim(buffer)
-            line(i)%line = i
-            line(i)%column_offset = 0
-        end do
+        integer                       :: unit, k, d, i, entry, item
+        open(newunit = unit, file = path, status = "old", action = "read", access = "stream", form = "unformatted")
+        call parse(unit, path(index(path, "/", back = .true.) + 1:), document, fault)
         close(unit)
-        call parse(line, path(index(path, "/", back = .true.) + 1:), document, fault)
         do i = 1, size(fault)
             call say("!! " // fault(i)%str())
         end do

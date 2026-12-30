@@ -32,16 +32,6 @@ import           Hwut.Runner
 banner :: String -> IO ()
 banner label = putStrLn "" >> putStrLn ("--- " ++ label ++ " ---")
 
--- | RETURN: [SourceLine], 'text' split at every '\n' (as Python's 'split'),
---           the offsets applied to every line.
-sourceLines :: Int -> Int -> String -> [SourceLine]
-sourceLines lineOffset columnOffset t =
-    [ SourceLine l (i + lineOffset) columnOffset | (i, l) <- zip [1 ..] (splitNewline t) ]
-  where
-    splitNewline s = case break (== '\n') s of
-        (a, [])    -> [a]
-        (a, _ : b) -> a : splitNewline b
-
 -- | RETURN: IO (); the annotated tree, positions included.
 showTree :: Int -> Node -> IO ()
 showTree indent n = case n of
@@ -59,16 +49,12 @@ showTree indent n = case n of
   where pad = concat (replicate indent "    ")
 
 -- | RETURN: IO (); 'text' parsed, its tree and faults printed.
-runWith :: String -> Int -> Int -> String -> IO ()
-runWith label lineOffset columnOffset t = do
-    banner label
-    let (document, faultList) = parse (sourceLines lineOffset columnOffset t) "f.hocon"
-    showTree 0 document
-    mapM_ (\f -> putStrLn ("FAULT " ++ show f)) faultList
-
--- | RETURN: IO (); 'runWith' without offsets.
 run :: String -> String -> IO ()
-run label = runWith label 0 0
+run label t = do
+    banner label
+    let parsed = parse t "f.hocon" Nothing
+    showTree 0 (document parsed)
+    mapM_ (\f -> putStrLn ("FAULT " ++ show f)) (faultList parsed)
 
 -- | RETURN: String, the text 'VARIANT_TEXT' of the Python test.
 variantText :: String
@@ -142,35 +128,43 @@ joined names none = if null names then none else intercalate ", " names
 runFor :: String -> String -> Reading -> IO [String]
 runFor label t reading = do
     banner (label ++ joined (variantSet reading) "no variant")
-    case parseFor reading (sourceLines 0 0 t) "f.hocon" of
-        Left refused -> putStrLn ("ValueError: " ++ refused) >> return []
-        Right parsed -> do
+    let parsed = parse t "f.hocon" (Just reading)
+    do
             showTree 0 (document parsed)
             mapM_ (\f -> putStrLn ("FAULT " ++ show f)) (faultList parsed)
             return (triggered parsed)
 
 -- | RETURN: Parsed, 't' read for 'names', which it may be.
 parsedFor :: [String] -> String -> String -> Parsed
-parsedFor names t name = either error id (parseFor (Reading names []) (sourceLines 0 0 t) name)
+parsedFor names t name = parse t name (Just (Reading names [] Nothing))
 
 -- | RETURN: IO (); one text read for no variant and three sets.
 testVariants :: IO ()
 testVariants =
     forM_ [[], ["OS.WINDOWS"], ["OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER"], ["OS.BSD", "TRANSPORT.UDP"]] $ \names -> do
-        found <- runFor "read for " variantText (Reading names [])
+        found <- runFor "read for " variantText (Reading names [] Nothing)
         putStrLn ("triggered: " ++ joined found "none")
 
 -- | RETURN: IO (); the faults of sections and declarations, the sets refused.
 testVariantFaults :: IO ()
 testVariantFaults = do
-    forM_ [[], ["OS.LINUX"]] $ \names -> runFor "faults, read for " variantFaultText (Reading names [])
+    forM_ [[], ["OS.LINUX"]] $ \names -> runFor "faults, read for " variantFaultText (Reading names [] Nothing)
     run "faults of a declaration" declarationFaultText
     forM_ [["OS.LINUX", "OS.WINDOWS"], ["OS.WINDOWS.12"], ["WINDOWS"]] $ \names ->
-        runFor "handed in: " variantFaultText (Reading names [])
+        do
+            banner ("handed in: " ++ joined names "no variant")
+            let parsed = parse variantFaultText "f.hocon" (Just (Reading names [] Nothing))
+            mapM_ (\f -> putStrLn ("FAULT " ++ show f)) (faultList parsed)
+            putStrLn ("entries: " ++ show (entryCount (document parsed)))
     banner "a text that declares nothing, read for OS.WINDOWS"
     let parsed = parsedFor ["OS.WINDOWS"] "a: 1\n" "f.hocon"
     showTree 0 (document parsed)
     putStrLn ("faults: " ++ show (length (faultList parsed)) ++ "; triggered: " ++ joined (triggered parsed) "none")
+
+-- | RETURN: Int, the number of entries of an object; 0 for anything else.
+entryCount :: Node -> Int
+entryCount (ObjectNode entries _) = length entries
+entryCount _                      = 0
 
 main :: IO ()
 main = hwutRunner "HWUCON parser: variants;"

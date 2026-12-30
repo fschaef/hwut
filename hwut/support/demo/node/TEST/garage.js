@@ -113,10 +113,7 @@ class Garage {
  *         in the order written: [name, values]. Every fault the HWUCON
  *         reader found is printed with '!!' first. */
 function readSpace(file) {
-    let textList = fs.readFileSync(file, 'utf8').split('\n');
-    if (textList.length && textList[textList.length - 1] === '') textList.pop();
-    const lineList = textList.map((text, i) => new hwutHwucon.SourceLine(text, i + 1, 0));
-    const [document, faultList] = hwutHwucon.parse(lineList, path.basename(file));
+    const [document, faultList] = hwutHwucon.parse(fs.readFileSync(file), path.basename(file));
     for (const fault of faultList) say(`!! ${fault}`);
     const space = document.get('space').node;
     return space.entry_list.map(e => [e.key, e.node.item_list.map(item => item.value)]);

@@ -59,7 +59,7 @@ architecture test of test_values is
         end case;
     end procedure;
 
-    procedure run(label_text : string; text : string; line_offset : integer := 0; column_offset : integer := 0) is
+    procedure run(label_text : string; text : string) is
         -- RETURN: nothing; 'text' is parsed -- split at every LF, an ending
         --         one giving a last, empty line, as Python's 'split' -- its
         --         tree and faults printed.
@@ -67,7 +67,7 @@ architecture test of test_values is
         variable faults   : HwuconFaultVectorAccess;
     begin
         banner(label_text);
-        parse(text & LF, "f.hocon", document, faults, line_offset, column_offset);
+        parse(text, "f.hocon", document, faults);
         show(document);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         free(document); free(faults);
@@ -203,7 +203,7 @@ architecture test of test_values is
               "e: 9223372036854775807" & LF &
               "f: 1.5" & LF &
               "g: true" & LF &
-              "h: " & Q & "7" & Q & LF & LF, "f.hocon", document, faults);
+              "h: " & Q & "7" & Q & LF, "f.hocon", document, faults);
         for i in document.entry'range loop
             if document.entry(i).node.type_name.all = "int" then
                 print("    " & document.entry(i).key.all & "  " & document.entry(i).node.value_repr.all & " -> "

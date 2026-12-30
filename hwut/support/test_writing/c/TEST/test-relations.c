@@ -32,34 +32,6 @@
 
 static void banner(const char* label) { printf("\n--- %s ---\n", label); }
 
-typedef struct { char* copy; HwuconSourceLine* line; size_t n; } Lines;
-
-static Lines
-lines(const char* text, int line_offset, int column_offset)
-/* RETURN: Lines, 'text' split at every newline (an ending one gives a last,
- *         empty line, as Python's 'split'), offsets applied uniformly.    */
-{
-    Lines  result;
-    size_t i, n = 1;
-    char*  p;
-    for(i = 0; text[i]; ++i) n += text[i] == '\n';
-    result.copy = strdup(text);
-    result.line = malloc(n * sizeof(HwuconSourceLine));
-    result.n    = 0;
-    for(p = result.copy; ; ) {
-        char* end = strchr(p, '\n');
-        result.line[result.n].text          = p;
-        result.line[result.n].line          = (int)result.n + 1 + line_offset;
-        result.line[result.n].column_offset = column_offset;
-        result.n += 1;
-        if( ! end ) break;
-        *end = '\0'; p = end + 1;
-    }
-    return result;
-}
-
-static void Lines_free(Lines* self) { free(self->copy); free(self->line); }
-
 static void
 show(const HwuconNode* node, int indent)
 /* RETURN: nothing; the annotated tree is printed, positions included.     */
@@ -89,23 +61,20 @@ show(const HwuconNode* node, int indent)
 }
 
 static void
-run_offset(const char* label, const char* text, int line_offset, int column_offset)
+run(const char* label, const char* text)
 /* RETURN: nothing; 'text' is parsed, its tree and faults printed.         */
 {
-    Lines          l = lines(text, line_offset, column_offset);
     HwuconFaultList fault;
     HwuconNode*    document;
     char           buffer[2048];
     size_t         i;
     banner(label);
     HwuconFaultList_init(&fault);
-    document = Hwucon_parse(l.line, l.n, "f.hocon", &fault);
+    document = Hwucon_parse(text, strlen(text), "f.hocon", &fault, NULL);
     show(document, 0);
     for(i = 0; i < fault.n; ++i) printf("FAULT %s\n", HwuconFault_to_string(&fault.fault[i], buffer, sizeof(buffer)));
-    HwuconNode_free(document); HwuconFaultList_free(&fault); Lines_free(&l);
+    HwuconNode_free(document); HwuconFaultList_free(&fault);
 }
-
-static void run(const char* label, const char* text) { run_offset(label, text, 0, 0); }
 
 static void
 run_template(void)
@@ -275,21 +244,17 @@ joined(const char* const* name, size_t n, const char* none, char* buffer)
 
 static HwuconNode*
 parse_for(const char* text, const char* file, HwuconFaultList* fault, const char* const* name,
-          const HwuconNode* const* given, size_t given_n, HwuconNameList* triggered, char* error)
-/* RETURN: the document of 'text', read for the variants 'name'; NULL, refused
- *         ('error', 1024 bytes, says why).                                 */
+          const HwuconNode* const* given, size_t given_n, HwuconNameList* triggered)
+/* RETURN: the document of 'text', read for the variants 'name'; empty
+ *         where the reading cannot be -- a fault in 'fault' says why.      */
 {
     HwuconReading reading;
-    Lines        l = lines(text, 0, 0);
-    HwuconNode*  document;
     memset(&reading, 0, sizeof(reading));
     reading.variant = name;  reading.variant_n = names_n(name);
     reading.given   = given; reading.given_n   = given_n;
     reading.triggered = triggered;
     HwuconFaultList_init(fault);
-    document = Hwucon_parse_for(l.line, l.n, file, fault, &reading, error, 1024);
-    Lines_free(&l);
-    return document;
+    return Hwucon_parse(text, strlen(text), file, fault, &reading);
 }
 
 static void
@@ -307,11 +272,11 @@ run_for(const char* label, const char* text, const char* const* name)
 /* RETURN: nothing; as 'run', 'text' read for the variants 'name'.          */
 {
     HwuconFaultList fault;
-    char           title[256], buffer[256], error[1024];
+    char           title[256], buffer[256];
     HwuconNode*    document;
     snprintf(title, sizeof(title), "%s%s", label, joined(name, names_n(name), "no variant", buffer));
     banner(title);
-    document = parse_for(text, "f.hocon", &fault, name, NULL, 0, NULL, error);
+    document = parse_for(text, "f.hocon", &fault, name, NULL, 0, NULL);
     show(document, 0);
     show_faults(&fault);
     HwuconNode_free(document);

@@ -88,7 +88,13 @@ def read_text(text, file, **reading):
     ValueError where 'reading' names a variant that nobody declares, or two
     of one namespace.
     """
-    return _hwucon.parse(text, file, **reading)
+    document, fault_list = _hwucon.parse(text, file, **reading)
+    #  A READING THAT CANNOT BE STAYS AN EXCEPTION HERE, as hwut's callers
+    #  expect it; HWUCON itself says it as a fault of the kind READING
+    #  (README H-90). hwut follows when it is its turn (intend/67 o-16).
+    for fault in fault_list:
+        if fault.kind.name == "READING": raise ValueError(fault.message)
+    return document, fault_list
 
 
 def read_file(path, file=None, **reading):

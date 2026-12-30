@@ -6,15 +6,23 @@
  *          (README-hwucon.txt): every key, every value and every block
  *          carries its file-relative position.
  *
- *     Hwucon.Result r = Hwucon.parse(List.of(new Hwucon.SourceLine("a: 1", 1, 0)), "f.hocon");
+ *     Hwucon.Result r = Hwucon.parse("a: 1\n", "f.hocon");
  *     r.document()     the outermost object, entries in written order
  *     r.faultList()    every fault; empty on a clean parse -- no text makes it throw
+ *
+ * 'parse' READS A TEXT, BYTES OR A STREAM (README H-67): a String as it
+ * stands; a 'byte[]' or an 'InputStream' as the bytes of a text file --
+ * UTF-8, with or without its mark, or UTF-16 behind its mark; a line ends by
+ * LF, CR LF or CR. NOTHING IS REFUSED BUT BY A FAULT: bytes that are no text
+ * are one fault (H-84); a reading that cannot be is one of the kind READING,
+ * at no place. Then, and where the room for faults is full, the document is
+ * empty.
  *
  * VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
  *
  *     Hwucon.Reading reading = new Hwucon.Reading().variant("OS.WINDOWS")
  *                                 .given(Hwucon.givens(other)).given(Hwucon.symbolTable(Map.of("test", "a")));
- *     Hwucon.parse(lines, "f.hocon", reading);     reading.triggered()
+ *     Hwucon.parse(text, "f.hocon", reading);      reading.triggered()
  *
  * THE SUBSET: nested objects, lists, numbers in every radix ('0x', '0b',
  * '0o', '0r' roman; '_' between digits), 'true'/'false', 'null', '#' and
@@ -34,7 +42,12 @@
  */
 package hwucon;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.math.BigInteger;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -57,7 +70,8 @@ public final class Hwucon {
     /** WHAT A FAULT IS -- Python's 'E_ParseFault'. */
     public enum FaultKind {
         SYNTAX,     // the text does not parse
-        REFUSED     // a construct that does not exist here, by name
+        REFUSED,    // a construct that does not exist here, by name
+        READING     // what the text was to be read for cannot be; at no place
     }
 
     /** One place in one file; 1-based, as an editor counts. */
@@ -66,15 +80,45 @@ public final class Hwucon {
         @Override public String toString() { return line + ":" + column; }
     }
 
-    /** One fault of the parse, where it stands and what it is. */
+    /** One fault of the parse, where it stands and what it is. A fault of the
+     *  kind READING stands at no place: its 'position' is null. */
     public record ParseFault(FaultKind kind, String file, Position position, String message) {
-        /** RETURN: String, 'file:line:column: KIND: message'. */
-        @Override public String toString() { return file + ":" + position + ": " + kind.name() + ": " + message; }
+        /** RETURN: String, 'file:line:column: KIND: message'; 'file: KIND:
+         *          message' for a fault at no place. */
+        @Override public String toString() {
+            if (position == null) return file + ": " + kind.name() + ": " + message;
+            return file + ":" + position + ": " + kind.name() + ": " + message;
+        }
     }
 
-    /** One line as the parser reads it, tied to where it stands on disk;
-     *  'columnOffset' counts what was removed before 'text' begins. */
-    public record SourceLine(String text, int line, int columnOffset) {}
+    /** One line as the parser reads it, tied to where it stands in the text;
+     *  'columnOffset' counts what was removed before 'text' begins. An inner
+     *  name: 'parse' makes the lines. */
+    private record SourceLine(String text, int line, int columnOffset) {}
+
+    /** THE FAULTS OF ONE READING, with room for 'room' of them (0: for all).
+     *  Where it is full, the cursor stands at the text's end, and nothing
+     *  more is taken: the reading stops there (intend/67 o-17). */
+    private static final class FaultRoom extends ArrayList<ParseFault> {
+        private final Cursor cursor;
+        private final int    room;
+
+        FaultRoom(Cursor cursor, int room) { this.cursor = cursor; this.room = room; }
+
+        /** RETURN: boolean, true; 'fault' is taken while there is room. */
+        @Override public boolean add(ParseFault fault) {
+            if (cursor.stoppedF) return true;
+            super.add(fault);
+            if (room > 0 && size() >= room) cursor.stop();
+            return true;
+        }
+
+        /** RETURN: boolean, true; each of 'faultList' is taken while there is room. */
+        @Override public boolean addAll(Collection<? extends ParseFault> faultList) {
+            for (ParseFault fault : faultList) add(fault);
+            return true;
+        }
+    }
 
     /** A node of the annotated tree: scalar, list or object. */
     public sealed interface Node permits ScalarNode, ListNode, ObjectNode {
@@ -140,6 +184,12 @@ public final class Hwucon {
         private final List<ObjectNode> given      = new ArrayList<>();
         private final Set<String>      triggered  = new TreeSet<>();
         private final Set<String>      seen       = new TreeSet<>();
+        private int                    faultMax   = 0;
+
+        /** RETURN: Reading, this one, with ROOM FOR 'n' FAULTS: the reading
+         *          stops at the n-th, and the document is empty; 0 (the
+         *          default), every fault is collected. */
+        public Reading faultMax(int n) { faultMax = Math.max(0, n); return this; }
 
         /** RETURN: Reading, this one, for the variant 'name' too. */
         public Reading variant(String name) { variantSet.add(name); return this; }
@@ -257,6 +307,7 @@ public final class Hwucon {
         String                 text;
         int                    mute;                // > 0: a section's text read a second time
         int                    foreignLine = -1;    // the line whose foreign character the entry read has named (H-83)
+        boolean                stoppedF;            // the room for faults is full: the text has ended
 
         Cursor(List<SourceLine> lineList) {
             this.lineList = lineList;
@@ -266,6 +317,10 @@ public final class Hwucon {
 
         /** RETURN: boolean, true where no character remains. */
         boolean atEnd() { return iLine >= lineN; }
+
+        /** RETURN: nothing; the cursor stands behind the last line, for good:
+         *          the room for faults is full. */
+        void stop() { stoppedF = true; iLine = lineN; iCol = 0; text = ""; }
 
         /** RETURN: String, the character 'ahead' places from here on this
          *          line; "\n" at this line's end; "" beyond the last line. */
@@ -290,6 +345,7 @@ public final class Hwucon {
 
         /** RETURN: nothing; the cursor stands at 'place'. */
         void restore(Place place) {
+            if (stoppedF) return;
             iLine = place.iLine();
             iCol  = place.iCol();
             text  = iLine < lineN ? lineList.get(iLine).text() : "";
@@ -367,41 +423,128 @@ public final class Hwucon {
         }
     }
 
-    /** RETURN: Result -- [0] the document, every entry of the outermost
-     *          level, possibly none; [1] every fault found, empty on a clean
-     *          parse. Never throws on any text. 'file' names the file for
-     *          faults. */
-    public static Result parse(List<SourceLine> lineList, String file) { return parse(lineList, file, new Reading()); }
+    private static final Pattern LINE_END_RE = Pattern.compile("\\r\\n|\\r|\\n");
 
-    /** RETURN: Result, as above, the text read for 'reading'.
-     *  THROWS: IllegalArgumentException, 'reading' names no variant, two of one
-     *          namespace, or one that neither the text nor a symbol table
-     *          handed in declares. A text that declares nothing reads as it
-     *          stands, whatever is named. */
-    public static Result parse(List<SourceLine> lineList, String file, Reading reading) {
+    /** RETURN: Result -- the document, every entry of the outermost level,
+     *          possibly none; and every fault found, empty on a clean parse.
+     *          Never throws on any text. 'file' names the file for faults;
+     *          nothing is opened by it.
+     *          THE DOCUMENT IS EMPTY where the reading did not reach the
+     *          text's end: the bytes are no text; 'reading' names no variant,
+     *          two of one namespace, or one that neither the text nor a
+     *          symbol table handed in declares (one fault of the kind
+     *          READING, at no place); or the room for faults is full.
+     *
+     *  'source' IS WHAT IS READ (README H-67, H-84): a String, the text; a
+     *  'byte[]', the bytes of a text file; an 'InputStream', read from where
+     *  it stands to its end and not closed. */
+    public static Result parse(String source, String file) { return parse(source, file, new Reading()); }
+
+    /** RETURN: Result, as 'parse' of a String: of the bytes of a text file. */
+    public static Result parse(byte[] source, String file) { return parse(source, file, new Reading()); }
+
+    /** RETURN: Result, as 'parse' of a String: of what 'source' holds.
+     *  THROWS: UncheckedIOException, the stream cannot be read. */
+    public static Result parse(InputStream source, String file) { return parse(source, file, new Reading()); }
+
+    /** RETURN: Result, as 'parse' of bytes, read for 'reading'.
+     *  THROWS: UncheckedIOException, the stream cannot be read. */
+    public static Result parse(InputStream source, String file, Reading reading) {
+        try                   { return parse(source.readAllBytes(), file, reading); }
+        catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+
+    /** RETURN: Result, as 'parse' of a String, read for 'reading': the bytes
+     *          are read as their byte order mark says -- UTF-16 of either
+     *          order behind its mark, else UTF-8, its mark dropped. */
+    public static Result parse(byte[] source, String file, Reading reading) {
+        boolean wideF = source.length >= 2 && ((source[0] == (byte)0xFF && source[1] == (byte)0xFE)
+                                               || (source[0] == (byte)0xFE && source[1] == (byte)0xFF));
+        boolean bigF  = wideF && source[0] == (byte)0xFE;
+        int     begin = wideF ? 2 : source.length >= 3 && source[0] == (byte)0xEF && source[1] == (byte)0xBB
+                                    && source[2] == (byte)0xBF ? 3 : 0;
+        int     bad   = wideF ? firstNoUtf16(source, begin, bigF) : firstNoUtf8(source, begin);
+        Charset form  = !wideF ? StandardCharsets.UTF_8 : bigF ? StandardCharsets.UTF_16BE : StandardCharsets.UTF_16LE;
+        if (bad < 0) return parse(new String(source, begin, source.length - begin, form), file, reading);
+        String[] before = LINE_END_RE.split(new String(source, begin, bad - begin, form), -1);
+        String   last   = before[before.length - 1];
+        return new Result(new ObjectNode(new Position(1, 1)),
+                          List.of(new ParseFault(FaultKind.SYNTAX, file,
+                                                 new Position(before.length, last.codePointCount(0, last.length()) + 1),
+                                                 "no " + (wideF ? "UTF-16" : "UTF-8") + " stands here")));
+    }
+
+    /** RETURN: int, the index of the first byte of 'data' from 'i' on that is
+     *          no UTF-8 -- a byte that begins no code point, a sequence cut
+     *          short, one longer than its value needs, half a surrogate pair,
+     *          a value beyond U+10FFFF; -1, every byte fits. */
+    private static int firstNoUtf8(byte[] data, int i) {
+        final int[] least = { 0, 0, 0x80, 0x800, 0x10000 };
+        while (i < data.length) {
+            int lead = data[i] & 0xFF;
+            if (lead < 0x80) { i += 1; continue; }
+            int length = (lead & 0xE0) == 0xC0 ? 2 : (lead & 0xF0) == 0xE0 ? 3 : (lead & 0xF8) == 0xF0 ? 4 : 0;
+            if (length == 0 || i + length > data.length) return i;
+            int code = lead & (0xFF >> (length + 1));
+            for (int k = 1; k < length; ++k) {
+                if ((data[i + k] & 0xC0) != 0x80) return i;
+                code = (code << 6) | (data[i + k] & 0x3F);
+            }
+            if (code < least[length] || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) return i;
+            i += length;
+        }
+        return -1;
+    }
+
+    /** RETURN: int, the index of the first byte of 'data' from 'i' on that is
+     *          no UTF-16 of the byte order 'bigF' says -- half a unit, half a
+     *          surrogate pair; -1, every byte fits. */
+    private static int firstNoUtf16(byte[] data, int i, boolean bigF) {
+        while (i < data.length) {
+            if (i + 2 > data.length) return i;
+            int high = unitAt(data, i, bigF);
+            if (high < 0xD800 || high > 0xDFFF) { i += 2; continue; }
+            if (high > 0xDBFF || i + 4 > data.length) return i;
+            int low = unitAt(data, i + 2, bigF);
+            if (low < 0xDC00 || low > 0xDFFF) return i;
+            i += 4;
+        }
+        return -1;
+    }
+
+    /** RETURN: int, the unit of UTF-16 at the index 'i' of 'data'. */
+    private static int unitAt(byte[] data, int i, boolean bigF) {
+        return bigF ? ((data[i] & 0xFF) << 8) | (data[i + 1] & 0xFF) : ((data[i + 1] & 0xFF) << 8) | (data[i] & 0xFF);
+    }
+
+    /** RETURN: Result, the empty document and the one fault that says why the
+     *          reading cannot be: of the kind READING, at no place. */
+    private static Result refused(String file, String message) {
+        return new Result(new ObjectNode(new Position(1, 1)), List.of(new ParseFault(FaultKind.READING, file, null, message)));
+    }
+
+    /** RETURN: Result, as above, the text read for 'reading'. A text that
+     *          declares nothing reads as it stands, whatever is named. */
+    public static Result parse(String source, String file, Reading reading) {
+        //  A BYTE ORDER MARK before the text is no part of it (ruled 2026-12-20).
+        if (source.startsWith("\uFEFF")) source = source.substring(1);
+        List<SourceLine> lineList = new ArrayList<>();
+        for (String text : LINE_END_RE.split(source, -1)) lineList.add(new SourceLine(text, lineList.size() + 1, 0));
         Map<String, String> namespaceDb = new HashMap<>();
         for (String name : reading.variantSet) {
             if (!HANDED_NAME_RE.matcher(name).matches())
-                throw new IllegalArgumentException("'" + name + "' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'");
+                return refused(file, "'" + name + "' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'");
             String other = namespaceDb.put(namespaceOf(name), name);
             if (other != null)
-                throw new IllegalArgumentException("'" + other + "' and '" + name + "' lie in one namespace, '" + namespaceOf(name)
-                                                   + "': a reading selects one variant of a namespace");
-        }
-        //  A BYTE ORDER MARK before the first line's text is no part of it
-        //  (python hwucon, ruled 2026-12-20).
-        if (!lineList.isEmpty() && lineList.get(0).text().startsWith("\uFEFF")) {
-            SourceLine       first = lineList.get(0);
-            List<SourceLine> rest  = new ArrayList<>(lineList);
-            rest.set(0, new SourceLine(first.text().substring(1), first.line(), first.columnOffset()));
-            lineList = rest;
+                return refused(file, "'" + other + "' and '" + name + "' lie in one namespace, '" + namespaceOf(name)
+                                     + "': a reading selects one variant of a namespace");
         }
         reading.triggered.clear();
         reading.seen.clear();
         Variation vary       = reading.variantSet.isEmpty() ? null : new Variation(reading.variantSet);
         Parse     parse      = new Parse(lineList, file, reading, vary);
         Result    result     = parse.result();
-        if (vary == null) return result;
+        if (vary == null || parse.cursor.stoppedF) return result;
         //  TWO READINGS (README H-73): the first finds where the sections that
         //  apply stand; where none does, it is the answer. The second puts each
         //  section's entry where the general one stands, so that every relation
@@ -409,7 +552,7 @@ public final class Hwucon {
         if (!parse.declared.isEmpty())
             for (String name : reading.variantSet)
                 if (!parse.declared.contains(name))
-                    throw new IllegalArgumentException("'" + name + "' is not declared by the text or a symbol table handed in; declared: "
+                    return refused(file, "'" + name + "' is not declared by the text or a symbol table handed in; declared: "
                         + String.join(", ", parse.declared.stream().filter(v -> v.contains(".")).map(v -> "@" + v).toList()));
         //  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that
         //  the object does not state as a value is a fault, and applies nowhere.
@@ -564,8 +707,8 @@ public final class Hwucon {
         final Variation                 vary;                       // null, read for no variant
         final ArrayList<Consumer<Node>> stack     = new ArrayList<>();
         Node                            done      = null;
-        final List<ParseFault>          faultList = new ArrayList<>();
-        List<ParseFault>                faults    = faultList;      // where faults are said; a list nobody reads, else
+        final List<ParseFault>          faultList;
+        List<ParseFault>                faults;                     // where faults are said; a list nobody reads, else
         Scope                           handed    = null;
         final Set<String>               declared    = new LinkedHashSet<>();
         final Set<String>               ownDeclared = new HashSet<>();
@@ -581,6 +724,8 @@ public final class Hwucon {
 
         Parse(List<SourceLine> lineList, String file, Reading reading, Variation vary) {
             this.cursor  = new Cursor(lineList);
+            this.faultList = new FaultRoom(cursor, reading.faultMax);
+            this.faults  = faultList;
             this.file    = file;
             this.reading = reading;
             this.vary    = vary;
@@ -601,6 +746,8 @@ public final class Hwucon {
             while (!stack.isEmpty()) stack.remove(stack.size() - 1).accept(done);
             document.variantList = List.copyOf(declared);
             checkAdapted();
+            //  THE ROOM FOR FAULTS IS FULL: what stands is of a text cut short.
+            if (cursor.stoppedF) return new Result(new ObjectNode(new Position(1, 1)), faultList);
             return new Result(document, faultList);
         }
 

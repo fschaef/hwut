@@ -8,14 +8,21 @@
 --
 --     import Hwucon
 --
---     let (document, faultList) = parse [SourceLine "a: 1" 1 0] "f.hocon"
+--     let parsed = parse "a: 1\n" "f.hocon" Nothing
+--     ... document parsed, faultList parsed ...
+--
+--     parsed <- withBinaryFile "rig.conf" ReadMode (\h -> parseStream h "rig.conf" Nothing)
 --
 -- VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 --
---     let reading = Reading ["OS.WINDOWS"] [table, symbolTable [("test", Str "a")]]
---     case parseFor reading sourceLines "f.hocon" of
---         Left refused -> ...
---         Right parsed -> ... document parsed, triggered parsed, givens parsed ...
+--     let reading = Reading ["OS.WINDOWS"] [table, symbolTable [("test", Str "a")]] Nothing
+--     let parsed  = parse text "f.hocon" (Just reading)
+--     ... document parsed, triggered parsed, givens parsed ...
+--
+-- NOTHING IS REFUSED BUT BY A FAULT: a reading that cannot be is one fault of
+-- the kind READING, at no place; bytes that are no text are one fault
+-- (README H-84). Then, and where the room for faults is full, the document is
+-- empty.
 --
 -- THE SUBSET: nested objects, lists, numbers in every radix ('_' between
 -- digits a visual helper), true and false, null, '#' and '//' comments, ':'
@@ -38,14 +45,13 @@ module Hwucon
     ( E_ParseFault (..)
     , Position (..)
     , ParseFault (..)
-    , SourceLine (..)
     , Value (..)
     , Node (..)
     , Entry (..)
     , parse
+    , parseStream
     , Reading (..)
     , Parsed (..)
-    , parseFor
     , SymbolTable
     , symbolTable
     , tableObject
@@ -70,10 +76,12 @@ import           Data.Maybe          (fromMaybe, isJust, isNothing, listToMaybe)
 import           Data.Ratio          ((%))
 import qualified Data.Set            as Set
 import           Numeric             (showHex)
+import           System.IO           (Handle, hGetChar, hIsEOF, hSetBinaryMode)
 
 -- | What a fault is.
 data E_ParseFault = SYNTAX      -- ^ the text does not parse
                   | REFUSED     -- ^ a construct that does not exist here, by name
+                  | READING     -- ^ what the text was to be read for cannot be; at no place
     deriving (Eq, Show)
 
 -- | One place in one file; 1-based, as an editor counts.
@@ -92,7 +100,8 @@ data ParseFault = ParseFault
     }
 
 instance Show ParseFault where
-    show f = file f ++ ":" ++ show (position f) ++ ": " ++ show (kind f) ++ ": " ++ message f
+    show f | kind f == READING = file f ++ ": READING: " ++ message f
+           | otherwise         = file f ++ ":" ++ show (position f) ++ ": " ++ show (kind f) ++ ": " ++ message f
 
 -- | One line as the parser reads it; 'columnOffset' counts what was removed
 --   before 'text' begins.
@@ -672,19 +681,13 @@ tokenAt i = spanFrom i tokenChar
 
 -- ---------------------------------------------------------------- the parse
 
--- | RETURN: (Node, [ParseFault]), the document -- an ObjectNode of every
---           entry of the outermost level, possibly empty -- and every fault
---           found, in order; [] on a clean parse. 'name' names the file in
---           the faults.
-parse :: [SourceLine] -> String -> (Node, [ParseFault])
-parse sourceLines name = case parseFor (Reading [] []) sourceLines name of
-    Right parsed -> (document parsed, faultList parsed)
-    Left refused -> error refused          -- no variant is named that could be
-
 -- | WHAT A TEXT IS READ FOR (README sections 5 and 16): the variants, without
 --   '@', at most one per namespace; the symbol tables handed in, the first looked
 --   at first.
-data Reading = Reading { variantSet :: [String], given :: [SymbolTable] }
+--   'faultMax' IS THE ROOM FOR FAULTS: Nothing, every fault is collected; Just
+--   n, the reading gives the first n faults and no document where the text
+--   has that many.
+data Reading = Reading { variantSet :: [String], given :: [SymbolTable], faultMax :: Maybe Int }
 
 -- | What a reading gives: the document and the faults; the variants read for
 --   whose section applied, and every variant the text holds a section for, both
@@ -727,12 +730,118 @@ takenIn a (SymbolTable objects root _) = (Map.union a (Map.fromList [ (i + offse
     movedNode (PList xs p) = PList (map movedNode xs) p
     movedNode n            = n
 
--- | RETURN: Right Parsed, as 'parse', the text read for 'reading'; Left why not:
---           it names no variant, two of one namespace, or one that neither the
---           text nor a symbol table handed in declares. A text that declares
---           nothing reads as it stands, whatever is named.
-parseFor :: Reading -> [SourceLine] -> String -> Either String Parsed
-parseFor reading sourceLines0 name = do
+-- | RETURN: Parsed -- the document, an ObjectNode of every entry of the
+--           outermost level, possibly empty; every fault found, in order, []
+--           on a clean parse; and what came of the reading. 'name' names the
+--           file in the faults; nothing is opened by it. The text is read for
+--           'reading'; Nothing: for no variant, no symbol table handed in,
+--           every fault collected.
+--           THE DOCUMENT IS EMPTY where the reading did not reach the text's
+--           end: 'reading' names no variant, two of one namespace, or one
+--           that neither the text nor a symbol table handed in declares (one
+--           fault of the kind READING, at no place); or the room for faults
+--           is full. A text that declares nothing reads as it stands,
+--           whatever is named.
+--
+-- 'source' IS THE TEXT (README H-67): characters. A line ends by LF, CR LF or
+-- CR. The bytes of a file are read by 'parseStream'.
+parse :: String -> String -> Maybe Reading -> Parsed
+parse source name maybeReading = inRoom (faultMax reading) (either refused id (parseLines reading (sourceLinesOf source) name))
+  where
+    reading = fromMaybe (Reading [] [] Nothing) maybeReading
+    refused why = nothingRead (ParseFault READING name (Position 0 0) why)
+
+-- | RETURN: IO Parsed, as 'parse': of the bytes 'stream' holds from where it
+--           stands to its end -- UTF-8, with or without its mark, or UTF-16
+--           behind its mark; it is not closed. BYTES THAT ARE NO TEXT are one
+--           fault, and the document is empty (README H-84).
+parseStream :: Handle -> String -> Maybe Reading -> IO Parsed
+parseStream stream name maybeReading = do
+    hSetBinaryMode stream True
+    bytes <- readAll
+    return $ case decoded (map ord bytes) of
+        Right source           -> parse source name maybeReading
+        Left (what, before) ->
+            let ls = map text (sourceLinesOf before)
+            in  nothingRead (ParseFault SYNTAX name (Position (length ls) (length (last ls) + 1)) ("no " ++ what ++ " stands here"))
+  where
+    readAll = do
+        end <- hIsEOF stream
+        if end then return [] else do
+            c    <- hGetChar stream
+            rest <- readAll
+            return (c : rest)
+
+-- | RETURN: Right the text the bytes hold, read as their byte order mark says:
+--           UTF-16 of either order behind its mark, else UTF-8, its mark
+--           dropped; Left (what they are not, the text before the first byte
+--           that does not fit).
+decoded :: [Int] -> Either (String, String) String
+decoded (0xFF : 0xFE : rest)        = utf16 False rest []
+decoded (0xFE : 0xFF : rest)        = utf16 True rest []
+decoded (0xEF : 0xBB : 0xBF : rest) = utf8 rest []
+decoded bytes                       = utf8 bytes []
+
+utf8 :: [Int] -> String -> Either (String, String) String
+utf8 [] out = Right (reverse out)
+utf8 (b : rest) out
+    | b < 0x80           = utf8 rest (toEnum b : out)
+    | b .&. 0xE0 == 0xC0 = follow 1 (b .&. 0x1F) 0x80
+    | b .&. 0xF0 == 0xE0 = follow 2 (b .&. 0x0F) 0x800
+    | b .&. 0xF8 == 0xF0 = follow 3 (b .&. 0x07) 0x10000
+    | otherwise          = bad
+  where
+    bad = Left ("UTF-8", reverse out)
+    follow n lead least
+        | length tailBytes < n || any (\c -> c .&. 0xC0 /= 0x80) tailBytes = bad
+        | code < least || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF) = bad
+        | otherwise = utf8 (drop n rest) (toEnum code : out)
+      where
+        tailBytes = take n rest
+        code      = foldl' (\a c -> a * 64 + (c .&. 0x3F)) lead tailBytes
+
+utf16 :: Bool -> [Int] -> String -> Either (String, String) String
+utf16 _ [] out = Right (reverse out)
+utf16 bigF bytes out = case bytes of
+    (a : b : rest)
+        | high < 0xD800 || high > 0xDFFF -> utf16 bigF rest (toEnum high : out)
+        | high <= 0xDBFF, (c : d : rest') <- rest, let low = unit c d, low >= 0xDC00, low <= 0xDFFF
+                                         -> utf16 bigF rest' (toEnum (0x10000 + (high - 0xD800) * 1024 + (low - 0xDC00)) : out)
+      where high = unit a b
+    _ -> Left ("UTF-16", reverse out)
+  where unit a b = if bigF then a * 256 + b else b * 256 + a
+
+-- | RETURN: [SourceLine], the lines of the text, numbered from 1: every line
+--           end is one -- CR LF, CR, LF (ruled 2026-12-20).
+sourceLinesOf :: String -> [SourceLine]
+sourceLinesOf source = [ SourceLine l i 0 | (i, l) <- zip [1 ..] (split source) ]
+  where
+    split s = case break (\c -> c == '\n' || c == '\r') s of
+        (a, [])                 -> [a]
+        (a, '\r' : '\n' : rest) -> a : split rest
+        (a, _ : rest)           -> a : split rest
+
+-- | RETURN: Parsed, the empty document and the one fault that says why
+--           nothing was read.
+nothingRead :: ParseFault -> Parsed
+nothingRead fault = Parsed (ObjectNode [] (Position 1 1)) [fault] [] [] Nothing
+
+-- | RETURN: Parsed. THE ROOM FOR FAULTS (intend/67 o-17): where 'parsed' holds
+--           'room' faults or more, the first 'room' of them and the empty
+--           document -- what a reading leaves that stopped at the 'room'-th.
+--           HASKELL READS LAZILY TO THE END AND THEN CUTS: the faults are a
+--           state threaded through the reading.
+inRoom :: Maybe Int -> Parsed -> Parsed
+inRoom (Just room) parsed
+    | length (take n (faultList parsed)) >= n = parsed { document = ObjectNode [] (Position 1 1), faultList = take n (faultList parsed) }
+  where n = max 1 room
+inRoom _ parsed = parsed
+
+-- | RETURN: Right Parsed, the lines read for 'reading'; Left why not: it names
+--           no variant, two of one namespace, or one that neither the text
+--           nor a symbol table handed in declares.
+parseLines :: Reading -> [SourceLine] -> String -> Either String Parsed
+parseLines reading sourceLines0 name = do
     checkNames [] names
     let (firstRoot, first) = readFor start
         known   = reverse (vDeclared first)

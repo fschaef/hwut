@@ -1,6 +1,7 @@
 // @hwut {
 //     title:      "HWUCON parser: faults"
 //     choices {
+//         room       { requirements: ["test_writing_support.node.hwucon_faults"] }
 //         refused    { requirements: ["test_writing_support.node.hwucon_faults"] }
 //         unclosed   { requirements: ["test_writing_support.node.hwucon_faults"] }
 //         faults     { requirements: ["test_writing_support.node.hwucon_faults"] }
@@ -21,17 +22,12 @@
 const path = require('path');
 const vm   = require('vm');
 const { HwutRunner } = require(path.join(__dirname, '..', 'hwut_runner.js'));
-const { parse, givens, symbolTable, SourceLine, ListNode, ObjectNode, asUnsigned64 } = require(path.join(__dirname, '..', 'hwucon.js'));
+const { parse, givens, symbolTable, ListNode, ObjectNode, asUnsigned64 } = require(path.join(__dirname, '..', 'hwucon.js'));
 const { DeterministicStream } = require(path.join(__dirname, '..', 'deterministic_random.js'));
 
 const say    = text => console.log(text);
 
 const banner = label => say(`\n--- ${label} ---`);
-
-/* RETURN: array of SourceLine, 'text' split at '\n', offsets applied uniformly. */
-function lines(text, lineOffset = 0, columnOffset = 0) {
-    return text.split('\n').map((line, i) => new SourceLine(line, i + 1 + lineOffset, columnOffset));
-}
 
 /* RETURN: undefined. Prints the annotated tree, positions included. */
 function show(node, indent = 0) {
@@ -54,9 +50,9 @@ function show(node, indent = 0) {
 
 /* RETURN: undefined. Parses 'text' -- for 'reading' -- and prints tree and
  *         faults. */
-function run(label, text, lineOffset = 0, columnOffset = 0, reading = {}) {
+function run(label, text, reading = {}) {
     banner(label);
-    const [document, faultList] = parse(lines(text, lineOffset, columnOffset), 'f.hocon', reading);
+    const [document, faultList] = parse(text, 'f.hocon', reading);
     show(document);
     for (const fault of faultList) say(`FAULT ${fault}`);
 }
@@ -152,8 +148,8 @@ function mutated(stream, text) {
 function testFuzz() {
     //  THE BOUND: a 'vm' script with a timeout interrupts even a parse that
     //  loops -- node's counterpart of Python's SIGALRM.
-    const context = vm.createContext({ parse, lines, text: '', result: null });
-    const script  = new vm.Script('result = parse(lines(text), "f.hocon")');
+    const context = vm.createContext({ parse, text: '', result: null });
+    const script  = new vm.Script('result = parse(text, "f.hocon")');
     const stream  = new DeterministicStream(4711);
     const tally   = { 'clean': 0, 'with faults': 0, 'hang': 0, 'exception': 0 };
     const example = {};
@@ -181,6 +177,19 @@ function testFuzz() {
 }
 
 
+/* RETURN: undefined. The room for faults is the caller's to give: with none
+ *         given every fault is collected; with N the reading stops at the
+ *         N-th, and there is no document. */
+function testRoom() {
+    const text = "a: 1\n" + "b = 2\n" + "c: yes\n" + "d: [1, ${x}]\n" + "e: 5\n";
+    for (const room of [null, 1, 2, 3, 9]) {
+        banner(room === null ? 'room for every fault' : `room for ${room}`);
+        const [document, faultList] = parse(text, 'f.hocon', room === null ? {} : { fault_max: room });
+        for (const fault of faultList) say(`FAULT ${fault}`);
+        say(`entries: ${document.entry_list.length}`);
+    }
+}
+
 new HwutRunner({
     argv:       process.argv.slice(1),
     title:      'HWUCON parser: faults;',
@@ -188,6 +197,7 @@ new HwutRunner({
         'refused':    testRefused,
         'unclosed':   testUnclosed,
         'faults':     testFaults,
+        'room':       testRoom,
         'fuzz':       testFuzz,
     },
 }).run();

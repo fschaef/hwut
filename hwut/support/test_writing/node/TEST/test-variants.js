@@ -17,17 +17,12 @@
 const path = require('path');
 const vm   = require('vm');
 const { HwutRunner } = require(path.join(__dirname, '..', 'hwut_runner.js'));
-const { parse, givens, symbolTable, SourceLine, ListNode, ObjectNode, asUnsigned64 } = require(path.join(__dirname, '..', 'hwucon.js'));
+const { parse, givens, symbolTable, ListNode, ObjectNode, asUnsigned64 } = require(path.join(__dirname, '..', 'hwucon.js'));
 const { DeterministicStream } = require(path.join(__dirname, '..', 'deterministic_random.js'));
 
 const say    = text => console.log(text);
 
 const banner = label => say(`\n--- ${label} ---`);
-
-/* RETURN: array of SourceLine, 'text' split at '\n', offsets applied uniformly. */
-function lines(text, lineOffset = 0, columnOffset = 0) {
-    return text.split('\n').map((line, i) => new SourceLine(line, i + 1 + lineOffset, columnOffset));
-}
 
 /* RETURN: undefined. Prints the annotated tree, positions included. */
 function show(node, indent = 0) {
@@ -50,9 +45,9 @@ function show(node, indent = 0) {
 
 /* RETURN: undefined. Parses 'text' -- for 'reading' -- and prints tree and
  *         faults. */
-function run(label, text, lineOffset = 0, columnOffset = 0, reading = {}) {
+function run(label, text, reading = {}) {
     banner(label);
-    const [document, faultList] = parse(lines(text, lineOffset, columnOffset), 'f.hocon', reading);
+    const [document, faultList] = parse(text, 'f.hocon', reading);
     show(document);
     for (const fault of faultList) say(`FAULT ${fault}`);
 }
@@ -117,7 +112,7 @@ const joined = (nameSet, none) => [...nameSet].sort().join(', ') || none;
 /* RETURN: undefined. As 'run', 'text' read for the variants 'variant_set' and
  *         what else 'reading' names. */
 function runFor(label, text, variant_set, reading = {}) {
-    run(label + joined(variant_set, 'no variant'), text, 0, 0, { variant_set, ...reading });
+    run(label + joined(variant_set, 'no variant'), text, { variant_set, ...reading });
 }
 
 function testVariants() {
@@ -134,14 +129,13 @@ function testVariantFaults() {
     run('faults of a declaration', DECLARATION_FAULT_TEXT);
     for (const nameSet of [['OS.WINDOWS', 'OS.LINUX'], ['OS.WINDOWS.12'], ['WINDOWS']]) {
         banner(`handed in: ${joined(nameSet, '')}`);
-        try {
-            parse(lines(VARIANT_FAULT_TEXT), 'f.hocon', { variant_set: nameSet });
-            say('read');
-        } catch (error) { say(`ValueError: ${error.message}`); }
+        const [document, faultList] = parse(VARIANT_FAULT_TEXT, 'f.hocon', { variant_set: nameSet });
+        for (const fault of faultList) say(`FAULT ${fault}`);
+        say(`entries: ${document.entry_list.length}`);
     }
     banner('a text that declares nothing, read for OS.WINDOWS');
     const triggered = new Set();
-    const [document, faultList] = parse(lines('a: 1\n'), 'f.hocon', { variant_set: ['OS.WINDOWS'], triggered });
+    const [document, faultList] = parse('a: 1\n', 'f.hocon', { variant_set: ['OS.WINDOWS'], triggered });
     show(document);
     say(`faults: ${faultList.length}; triggered: ${joined(triggered, 'none')}`);
 }

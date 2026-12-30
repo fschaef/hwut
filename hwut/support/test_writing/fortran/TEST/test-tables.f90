@@ -285,24 +285,6 @@ contains
         call say("--- " // label // " ---")
     end subroutine
 
-    function lines(text, line_offset, column_offset) result(line_list)
-        ! RETURN: 'text' split at every newline (an ending one gives a last,
-        !         empty line, as Python's 'split'), offsets applied uniformly.
-        character(*), intent(in)      :: text
-        integer, intent(in), optional :: line_offset, column_offset
-        type(SourceLine), allocatable :: line_list(:)
-        type(string), allocatable     :: piece(:)
-        integer                       :: i
-        piece = split_lines(text)
-        allocate(line_list(size(piece)))
-        do i = 1, size(piece)
-            line_list(i)%text = piece(i)%s
-            line_list(i)%line = i
-            if( present(line_offset) ) line_list(i)%line = i + line_offset
-            if( present(column_offset) ) line_list(i)%column_offset = column_offset
-        end do
-    end function
-
     recursive subroutine show(document, k, indent)
         ! RETURN: nothing; the annotated tree from the node at position 'k'
         !         was printed, positions included.
@@ -334,15 +316,14 @@ contains
         end associate
     end subroutine
 
-    subroutine run(label, text, line_offset, column_offset)
+    subroutine run(label, text)
         ! RETURN: nothing; 'text' was parsed, its tree and faults printed.
         character(*), intent(in)      :: label, text
-        integer, intent(in), optional :: line_offset, column_offset
         type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
         integer                       :: i
         call banner(label)
-        call parse(lines(text, line_offset, column_offset), "f.hocon", document, fault)
+        call parse(text, "f.hocon", document, fault)
         call show(document, document%root, 0)
         do i = 1, size(fault)
             call say("FAULT " // fault(i)%str())
@@ -357,7 +338,6 @@ contains
         type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
         type(string), allocatable     :: name(:)
-        character(:), allocatable     :: error
         integer                       :: i
         name = split_lines(replace_all(names, ",", NL))
         if( len(names) == 0 ) then
@@ -367,11 +347,7 @@ contains
             reading%variants = name
             call banner(label // replace_all(names, ",", ", "))
         end if
-        call parse_for(lines(text), "f.hocon", reading, document, fault, error)
-        if( len(error) > 0 ) then
-            call say("ValueError: " // error)
-            return
-        end if
+        call parse(text, "f.hocon", document, fault, reading)
         call show(document, document%root, 0)
         do i = 1, size(fault)
             call say("FAULT " // fault(i)%str())

@@ -1,6 +1,7 @@
-# vut-register 5 generation:120 apps:12 marks:0=8,1=9,2=2,3=8,4=27,5=9,6=3,7=7,8=5,9=2,10=4,11=2
+# vut-register 5 generation:122 apps:12 marks:0=8,1=9,2=2,3=8,4=27,5=9,6=3,7=7,8=5,9=2,10=5,11=3
 test;choice;stain;test_id;choice_id
 test-access.c;positions;;11;0
+;sources;;11;2
 ;symbol-tables;;11;1
 test-deterministic-random.c;gauss;;0;0
 ;primitives;;0;1
@@ -22,6 +23,7 @@ test-deterministic-timeline.c;abstract;;1;0
 test-faults.c;faults;;10;2
 ;fuzz;;10;3
 ;refused;;10;0
+;room;;10;4
 ;unclosed;;10;1
 test-hwut_fsm.c;dfa;;3;0
 ;forbidden;;3;1

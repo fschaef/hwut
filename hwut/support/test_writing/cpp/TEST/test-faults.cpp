@@ -5,6 +5,7 @@
  *         faults    { requirements: ["test_writing_support.cpp.hwucon_faults"] }
  *         fuzz      { requirements: ["test_writing_support.cpp.hwucon_faults"] }
  *         refused   { requirements: ["test_writing_support.cpp.hwucon_faults"] }
+ *         room      { requirements: ["test_writing_support.cpp.hwucon_faults"] }
  *         unclosed  { requirements: ["test_writing_support.cpp.hwucon_faults"] }
  *     }
  *     interactive: true
@@ -38,22 +39,6 @@
 
 static void banner(const std::string& label) { std::printf("\n--- %s ---\n", label.c_str()); }
 
-static std::vector<hwucon::SourceLine>
-lines(const std::string& text, int line_offset = 0, int column_offset = 0)
-/* RETURN: 'text' split at every newline (an ending one gives a last, empty
- *         line, as Python's 'split'), offsets applied uniformly.          */
-{
-    std::vector<hwucon::SourceLine> result;
-    size_t                         begin = 0;
-    while( true ) {
-        size_t end = text.find('\n', begin);
-        result.push_back({ text.substr(begin, end == std::string::npos ? std::string::npos : end - begin),
-                           (int)result.size() + 1 + line_offset, column_offset });
-        if( end == std::string::npos ) return result;
-        begin = end + 1;
-    }
-}
-
 static void
 show(const hwucon::Node& node, int indent = 0)
 /* RETURN: nothing; the annotated tree is printed, positions included.     */
@@ -80,11 +65,11 @@ show(const hwucon::Node& node, int indent = 0)
 }
 
 static void
-run(const std::string& label, const std::string& text, int line_offset = 0, int column_offset = 0)
+run(const std::string& label, const std::string& text)
 /* RETURN: nothing; 'text' is parsed, its tree and faults printed.         */
 {
     banner(label);
-    auto [document, fault_list] = hwucon::parse(lines(text, line_offset, column_offset), "f.hocon");
+    auto [document, fault_list] = hwucon::parse(text, "f.hocon");
     show(document);
     for(const auto& fault : fault_list) std::printf("FAULT %s\n", fault.to_string().c_str());
 }
@@ -220,7 +205,7 @@ run_fuzz()
         the_text = text;
         try {
             set_timer(FUZZ_BOUND_US);
-            auto fault_list = hwucon::parse(lines(text), "f.hocon").second;
+            auto fault_list = hwucon::parse(text, "f.hocon").second;
             set_timer(0);
             if( fault_list.empty() ) ++clean; else ++with_faults;
         } catch( const std::exception& error ) {
@@ -237,12 +222,29 @@ run_fuzz()
     if( ! first_exception.empty() ) std::printf("FIRST EXCEPTION:\n%s\n", first_exception.c_str());
 }
 
+static void
+run_room()
+/* RETURN: nothing; the room for faults is the caller's to give: with none
+ *         given every fault is collected; with N the reading stops at the
+ *         N-th, and there is no document.                                 */
+{
+    const std::string text = "a: 1\n" "b = 2\n" "c: yes\n" "d: [1, ${x}]\n" "e: 5\n";
+    for(size_t room : { 0, 1, 2, 3, 9 }) {
+        hwucon::Reading reading;
+        reading.fault_max = room;
+        banner(room ? "room for " + std::to_string(room) : std::string("room for every fault"));
+        auto [document, fault_list] = hwucon::parse(text, "f.hocon", reading);
+        for(const auto& fault : fault_list) std::printf("FAULT %s\n", fault.to_string().c_str());
+        std::printf("entries: %d\n", (int)document.entry_list().size());
+    }
+}
+
 int
 main(int argc, char** argv)
 {
     hwut::HwutRunner runner(argc, argv, "HWUCON parser: faults;", {
         { "refused", run_refused }, { "unclosed", run_unclosed },
-        { "fuzz", run_fuzz }, { "faults", run_faults },
+        { "fuzz", run_fuzz }, { "faults", run_faults }, { "room", run_room },
     });
     return runner.run();
 }

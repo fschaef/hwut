@@ -6,15 +6,14 @@
 //          '../python/README-hwucon.txt'): every key, every value and
 //          every block carries its file-relative position.
 //
-//     const { parse, SourceLine } = require(path.join(__dirname, '..', 'hwucon.js'));
-//     const lineList = text.split('\n').map((t, i) => new SourceLine(t, i + 1, 0));
-//     const [document, faultList] = parse(lineList, 'f.hocon');
+//     const { parse } = require(path.join(__dirname, '..', 'hwucon.js'));
+//     const [document, faultList] = parse(fs.readFileSync('f.hocon'), 'f.hocon');
 //     document.get('a').node.value;  String(faultList[0]);  // 'f.hocon:3:5: SYNTAX: ...'
 //
 // VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 //
 //     const triggered = new Set();
-//     parse(lineList, 'f.hocon', { variant_set: ['OS.WINDOWS'], triggered,
+//     parse(text, 'f.hocon', { variant_set: ['OS.WINDOWS'], triggered,
 //                                  given: [givens(other), { test: 'test-a.js' }] });
 //
 // THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
@@ -26,7 +25,16 @@
 // double quotes; a text of several lines in triple quotes, laid out as a
 // docstring ('inspect.cleandoc'). 'include', '${...}' and '+=' are REFUSED by
 // name. The parser accumulates faults and recovers at the next line; it
-// never throws for a text -- only for variants no text can be read for.
+// never throws for a text.
+//
+// 'parse' READS A STRING OR BYTES (README H-67): a Buffer or Uint8Array holds
+// the bytes of a text file -- UTF-8, with or without its mark, or UTF-16
+// behind its mark; a line ends by LF, CR LF or CR. THERE IS NO STREAM: node's
+// streams answer later, 'parse' answers at once -- a file is
+// 'fs.readFileSync(path)', without an encoding. NOTHING IS REFUSED BUT BY A
+// FAULT: bytes that are no text are one fault (H-84); a reading that cannot
+// be is one of the kind READING, at no place. Then, and where the room for
+// faults is full, the document is empty.
 //
 // PYTHON'S TYPES IN JS (where node differs): JS has one number. A
 // ScalarNode therefore carries 'py_type' -- 'str', 'int', 'float', 'bool' or
@@ -95,7 +103,7 @@ function strRepr(s) {
     return quote + out + quote;
 }
 
-const E_ParseFault = Object.freeze({ SYNTAX: 'SYNTAX', REFUSED: 'REFUSED' });
+const E_ParseFault = Object.freeze({ SYNTAX: 'SYNTAX', REFUSED: 'REFUSED', READING: 'READING' });
 
 class Position {
     /* RETURN: Position, one place in one file; 1-based, as an editor counts. */
@@ -107,20 +115,48 @@ class Position {
 
 class ParseFault {
     /* RETURN: ParseFault, one fault of the parse: 'kind' (an E_ParseFault
-     *         name), 'file', 'position', 'message'. */
+     *         name), 'file', 'position', 'message'. A fault of the kind
+     *         READING stands at no place: its 'position' is null. */
     constructor(kind, file, position, message) {
         this.kind = kind; this.file = file; this.position = position; this.message = message;
         Object.freeze(this);
     }
 
-    /* RETURN: string, 'file:line:column: KIND: message'. */
-    toString() { return `${this.file}:${this.position}: ${this.kind}: ${this.message}`; }
+    /* RETURN: string, 'file:line:column: KIND: message'; 'file: KIND:
+     *         message' for a fault at no place. */
+    toString() {
+        if (this.position === null) return `${this.file}: ${this.kind}: ${this.message}`;
+        return `${this.file}:${this.position}: ${this.kind}: ${this.message}`;
+    }
+}
+
+class FaultList extends Array {
+    /* The faults of one reading, with room for 'capacity' of them (null: for
+     * all). Where it is full, 'full_f' is set and nothing more is taken: the
+     * reading stops there. */
+    static get [Symbol.species]() { return Array; }
+
+    /* RETURN: FaultList, empty, with room for 'capacity' faults. */
+    static withRoom(capacity) {
+        const self = new FaultList();
+        self.capacity = capacity === null ? null : Math.max(1, capacity);
+        self.full_f   = false;
+        return self;
+    }
+
+    /* RETURN: number, the length; 'fault' is taken while there is room. */
+    push(fault) {
+        if (this.full_f) return this.length;
+        super.push(fault);
+        if (this.capacity !== null && this.length >= this.capacity) this.full_f = true;
+        return this.length;
+    }
 }
 
 class SourceLine {
     /* RETURN: SourceLine, one line as the parser reads it, tied to where it
-     *         stands on disk; 'column_offset' counts what was removed before
-     *         'text' begins. */
+     *         stands in the text; 'column_offset' counts what was removed
+     *         before 'text' begins. An inner name: 'parse' makes the lines. */
     constructor(text, line, column_offset) {
         this.text = text; this.line = line; this.column_offset = column_offset;
         Object.freeze(this);
@@ -480,10 +516,15 @@ function codePointLength(s) {
  * stack size"). A function that would call one of its kind yields it: the
  * nesting of a text is bounded by memory, not by the call stack. MEASURED
  * before: 1000 nested objects raised "Maximum call stack size exceeded". */
-function driven(generator) {
+function driven(generator, fault_list = null) {
     const stack = [generator];
     let value;
     for (;;) {
+        //  THE ROOM FOR FAULTS IS FULL (intend/67 o-17): the reading stops.
+        if (fault_list !== null && fault_list.full_f) {
+            for (const running of stack.reverse()) running.return();
+            return null;
+        }
         const step = stack[stack.length - 1].next(value);
         if (step.done) {
             stack.pop();
@@ -510,12 +551,89 @@ class Variation {
     }
 }
 
+/* RETURN: number, the offset of the first byte of 'data' from 'i' on that
+ *         is no UTF-8 -- a byte that begins no code point, a sequence cut
+ *         short, one longer than its value needs, half a surrogate pair, a
+ *         value beyond U+10FFFF; -1, every byte fits. */
+function firstNoUtf8(data, i) {
+    const least = [0, 0, 0x80, 0x800, 0x10000];
+    while (i < data.length) {
+        const lead = data[i];
+        if (lead < 0x80) { i += 1; continue; }
+        const length = (lead & 0xE0) === 0xC0 ? 2 : (lead & 0xF0) === 0xE0 ? 3 : (lead & 0xF8) === 0xF0 ? 4 : 0;
+        if (!length || i + length > data.length) return i;
+        let code = lead & (0xFF >> (length + 1));
+        for (let k = 1; k < length; ++k) {
+            if ((data[i + k] & 0xC0) !== 0x80) return i;
+            code = code * 64 + (data[i + k] & 0x3F);
+        }
+        if (code < least[length] || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) return i;
+        i += length;
+    }
+    return -1;
+}
+
+/* RETURN: number, the offset of the first byte of 'data' from 'i' on that
+ *         is no UTF-16 of the byte order 'big_f' says -- half a unit, half a
+ *         surrogate pair; -1, every byte fits. */
+function firstNoUtf16(data, i, big_f) {
+    const unit = k => (big_f ? data[k] * 256 + data[k + 1] : data[k + 1] * 256 + data[k]);
+    while (i < data.length) {
+        if (i + 2 > data.length) return i;
+        const high = unit(i);
+        if (high < 0xD800 || high > 0xDFFF) { i += 2; continue; }
+        if (high > 0xDBFF || i + 4 > data.length) return i;
+        const low = unit(i + 2);
+        if (low < 0xDC00 || low > 0xDFFF) return i;
+        i += 4;
+    }
+    return -1;
+}
+
+/* RETURN: [string, null], the text the bytes 'data' hold, read as their
+ *         byte order mark says: UTF-16 of either order behind its mark,
+ *         else UTF-8, its mark dropped;
+ *         [null, ParseFault], they are no such text: 'no UTF-8 stands
+ *         here' (or UTF-16), at the first byte that does not fit. */
+function decoded(data, file) {
+    const wide_f = data.length >= 2 && ((data[0] === 0xFF && data[1] === 0xFE) || (data[0] === 0xFE && data[1] === 0xFF));
+    const big_f  = wide_f && data[0] === 0xFE;
+    const begin  = wide_f ? 2 : (data.length >= 3 && data[0] === 0xEF && data[1] === 0xBB && data[2] === 0xBF) ? 3 : 0;
+    const bad    = wide_f ? firstNoUtf16(data, begin, big_f) : firstNoUtf8(data, begin);
+    const text_of = bytes => {
+        if (!wide_f) return Buffer.from(bytes).toString('utf8');
+        const little = Buffer.from(bytes);
+        if (big_f) little.swap16();
+        return little.toString('utf16le');
+    };
+    if (bad < 0) return [text_of(data.subarray(begin)), null];
+    const line_list = text_of(data.subarray(begin, bad)).split(LINE_END_RE);
+    return [null, new ParseFault(E_ParseFault.SYNTAX, file,
+                                 new Position(line_list.length, [...line_list[line_list.length - 1]].length + 1),
+                                 `no ${wide_f ? 'UTF-16' : 'UTF-8'} stands here`)];
+}
+
+const LINE_END_RE = /\r\n|\r|\n/;
+
 /* RETURN: [ObjectNode, array of ParseFault] -- the document, every entry of
  *         the outermost level (possibly empty), and every fault found (empty
- *         on a clean parse). 'line_list' are SourceLines; 'file' names the
- *         file for faults. Never throws on any text; throws an Error where
- *         'variant_set' names no variant, two of one namespace, or one that
- *         neither the text nor a symbol table handed in declares.
+ *         on a clean parse). 'file' names the file for faults; nothing is
+ *         opened by it. Never throws on any text.
+ *         THE DOCUMENT IS EMPTY where the reading did not reach the text's
+ *         end: the bytes are no text; 'variant_set' names no variant, two
+ *         of one namespace, or one that neither the text nor a symbol table
+ *         handed in declares (one fault of the kind READING, at no place);
+ *         or the room for faults is full.
+ *
+ * 'source' IS WHAT IS READ (README H-67, H-84): a string, the text; a Buffer
+ * or Uint8Array, the bytes of a text file -- UTF-16 behind FF FE or FE FF,
+ * else UTF-8, with or without its mark. The mark is no part of the text;
+ * every line end is one -- CR LF, CR, LF. Throws a TypeError where 'source'
+ * is neither.
+ *
+ * 'fault_max' IS THE ROOM FOR FAULTS (intend/67 o-17): null, every fault is
+ * collected; N, the reading stops at the N-th -- 1, and anything below it,
+ * at the first.
  *
  * 'variant_set' names the VARIANTS the text is read for (README section 16):
  * without '@', at most one per namespace. 'given' HANDS IN SYMBOL TABLES
@@ -523,23 +641,30 @@ class Variation {
  * values, or an array of these, the first looked at first. 'triggered', a Set,
  * collects the variants whose section applied; 'seen' every variant the text
  * holds a section for. */
-function parse(line_list, file, { variant_set = [], given = null, seen = null, triggered = null } = {}) {
+function parse(source, file, { variant_set = [], given = null, seen = null, triggered = null,
+                               fault_max = null } = {}) {
+    const nothing = fault => [new ObjectNode(new Position(1, 1)), fault === null ? [] : [fault]];
+    const reading = message => nothing(new ParseFault(E_ParseFault.READING, file, null, message));
+    if (source instanceof Uint8Array) {
+        const [text, fault] = decoded(source, file);
+        if (fault !== null) return nothing(fault);
+        source = text;
+    }
+    if (typeof source !== 'string')
+        throw new TypeError(`'parse' reads a string or bytes; it was handed ${source === null ? 'null' : typeof source}`);
+    //  A BYTE ORDER MARK before the text is no part of it (ruled 2026-12-20).
+    if (source.startsWith('\uFEFF')) source = source.slice(1);
+    const line_list    = source.split(LINE_END_RE).map((text, i) => new SourceLine(text, i + 1, 0));
     const name_list    = [...new Set(variant_set)].sort();
     const namespace_db = new Map();
     for (const name of name_list) {
         if (!HANDED_NAME_RE.test(name))
-            throw new Error(`'${name}' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'`);
+            return reading(`'${name}' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'`);
         const namespace = namespaceOf(name);
         if (namespace_db.has(namespace))
-            throw new Error(`'${namespace_db.get(namespace)}' and '${name}' lie in one namespace, '${namespace}': `
-                            + 'a reading selects one variant of a namespace');
+            return reading(`'${namespace_db.get(namespace)}' and '${name}' lie in one namespace, '${namespace}': `
+                           + 'a reading selects one variant of a namespace');
         namespace_db.set(namespace, name);
-    }
-    //  A BYTE ORDER MARK before the first line's text is no part of it
-    //  (python hwucon, ruled 2026-12-20).
-    if (line_list.length && line_list[0].text.startsWith('\uFEFF')) {
-        const first = line_list[0];
-        line_list = [new SourceLine(first.text.slice(1), first.line, first.column_offset), ...line_list.slice(1)];
     }
     const table_list = (given === null ? [] : Array.isArray(given) ? given : [given])
                        .map(table => (table instanceof ObjectNode ? table : symbolTable(table)));
@@ -553,12 +678,16 @@ function parse(line_list, file, { variant_set = [], given = null, seen = null, t
     const declared = table_list.flatMap(table => table.variants || []);
 
     const read = vary => {
-        const fault_list = [];
+        const fault_list = FaultList.withRoom(fault_max);
         const cursor     = new Cursor(line_list, vary, declared, seen, triggered);
-        const document   = driven(parseBody(cursor, null, file, fault_list, outer));
-        document.variants = cursor.declared.size ? [...cursor.declared] : null;
-        checkAdapted(cursor, file, fault_list);
-        return [document, fault_list, cursor];
+        const document   = driven(parseBody(cursor, null, file, fault_list, outer), fault_list);
+        if (document !== null) {
+            document.variants = cursor.declared.size ? [...cursor.declared] : null;
+            checkAdapted(cursor, file, fault_list);
+        }
+        //  THE ROOM FOR FAULTS IS FULL: what stands is of a text cut short.
+        if (fault_list.full_f) return [new ObjectNode(new Position(1, 1)), [...fault_list], cursor, true];
+        return [document, [...fault_list], cursor, false];
     };
     if (!name_list.length) return read(null).slice(0, 2);
     //  TWO READINGS (README H-73): the first finds where the sections that
@@ -566,11 +695,12 @@ function parse(line_list, file, { variant_set = [], given = null, seen = null, t
     //  section's entry where the general one stands, so that every relation
     //  below it reads the variant's value.
     const vary = new Variation(new Set(name_list));
-    const [document, fault_list, cursor] = read(vary);
+    const [document, fault_list, cursor, stopped_f] = read(vary);
+    if (stopped_f) return [document, fault_list];
     const lacking = cursor.declared.size ? name_list.find(name => !cursor.declared.has(name)) : undefined;
     if (lacking !== undefined)
-        throw new Error(`'${lacking}' is not declared by the text or a symbol table handed in; declared: `
-                        + [...cursor.declared].filter(v => v.includes('.')).map(v => `@${v}`).join(', '));
+        return reading(`'${lacking}' is not declared by the text or a symbol table handed in; declared: `
+                       + [...cursor.declared].filter(v => v.includes('.')).map(v => `@${v}`).join(', '));
     //  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that the
     //  object does not state as a value is a fault, and applies nowhere.
     for (const path of [...vary.pick_db.keys()])
@@ -2364,5 +2494,5 @@ function skipBlank(cursor) {
     }
 }
 
-module.exports = { parse, givens, symbolTable, E_ParseFault, Position, ParseFault, SourceLine,
+module.exports = { parse, givens, symbolTable, E_ParseFault, Position, ParseFault,
                    ScalarNode, ListNode, Entry, ObjectNode, cleandoc, asUnsigned64 };

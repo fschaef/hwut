@@ -4,6 +4,7 @@
 //     choices {
 //         faults    { requirements: ["test_writing_support.rust.hwucon_faults"] }
 //         fuzz      { requirements: ["test_writing_support.rust.hwucon_faults"] }
+//         room      { requirements: ["test_writing_support.rust.hwucon_faults"] }
 //         refused   { requirements: ["test_writing_support.rust.hwucon_faults"] }
 //         unclosed  { requirements: ["test_writing_support.rust.hwucon_faults"] }
 //     }
@@ -22,15 +23,10 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use hwut::deterministic_random::DeterministicStream;
-use hwut::hwucon::{parse, Node, SourceLine};
+use hwut::hwucon::{parse, Node};
 use hwut::hwut_runner::HwutRunner;
 
 fn banner(label: &str) { println!("\n--- {} ---", label); }
-
-/// RETURN: Vec<SourceLine>, 'text' split at '\n', offsets applied uniformly.
-fn lines(text: &str, line_offset: i64, column_offset: i64) -> Vec<SourceLine> {
-    text.split('\n').enumerate().map(|(i, l)| SourceLine::new(l, i as i64 + 1 + line_offset, column_offset)).collect()
-}
 
 /// Prints the annotated tree, positions included.
 fn show(node: &Node, indent: usize) {
@@ -55,14 +51,12 @@ fn show(node: &Node, indent: usize) {
     }
 }
 
-fn run_at(label: &str, text: &str, line_offset: i64, column_offset: i64) {
+fn run(label: &str, text: &str) {
     banner(label);
-    let (document, fault_list) = parse(&lines(text, line_offset, column_offset), "f.hocon");
+    let (document, fault_list) = parse(text, "f.hocon", None);
     show(&Node::Object(document), 0);
     for fault in fault_list { println!("FAULT {}", fault); }
 }
-
-fn run(label: &str, text: &str) { run_at(label, text, 0, 0); }
 
 fn test_refused() {
     run("refused, each by name",
@@ -167,7 +161,7 @@ fn test_fuzz() {
         let (sender, receiver) = mpsc::channel();
         let given = text.clone();
         std::thread::spawn(move || {
-            let result = std::panic::catch_unwind(|| parse(&lines(&given, 0, 0), "f.hocon").1.len());
+            let result = std::panic::catch_unwind(|| parse(&given, "f.hocon", None).1.len());
             let _ = sender.send(result.map_err(|e| e.downcast_ref::<String>().cloned()
                                                     .or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string()))
                                                     .unwrap_or_default()));
@@ -192,11 +186,26 @@ fn test_fuzz() {
     for (key, text) in example { println!("FIRST {}:\n{}", key.to_uppercase(), text); }
 }
 
+/// RETURN: nothing; the room for faults is the caller's to give: with none
+///         given every fault is collected; with N the reading stops at the
+///         N-th, and there is no document.
+fn test_room() {
+    let text = concat!("a: 1\n", "b = 2\n", "c: yes\n", "d: [1, ${x}]\n", "e: 5\n");
+    for room in [0, 1, 2, 3, 9] {
+        banner(&if room == 0 { "room for every fault".to_string() } else { format!("room for {}", room) });
+        let mut reading = hwut::hwucon::Reading { fault_max: room, ..Default::default() };
+        let (document, fault_list) = parse(text, "f.hocon", Some(&mut reading));
+        for fault in fault_list { println!("FAULT {}", fault); }
+        println!("entries: {}", document.entry_list.len());
+    }
+}
+
 fn main() {
     HwutRunner::new(std::env::args().collect(), "HWUCON parser: faults;", vec![
         ("refused",   test_refused),
         ("unclosed",  test_unclosed),
         ("fuzz",      test_fuzz),
         ("faults",    test_faults),
+        ("room",      test_room),
     ]).exit();
 }

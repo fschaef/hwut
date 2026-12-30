@@ -43,10 +43,12 @@ package hwucon;
     typedef enum { SCALAR, LIST, OBJECT } node_kind_t;
     typedef enum { NULL_, BOOL, INT, FLOAT, STR, NOT_A_TOKEN } value_kind_t;
 
-    import "DPI-C" function void    hwut_sv_hwucon_lines_clear();
+    import "DPI-C" function void    hwut_sv_hwucon_text_clear();
+    import "DPI-C" function void    hwut_sv_hwucon_text_add(string text);
+    import "DPI-C" function void    hwut_sv_hwucon_byte_add(int code);
+    import "DPI-C" function void    hwut_sv_hwucon_fault_max(int n);
     import "DPI-C" function string  hwut_sv_hwucon_float_repr(real x);
     import "DPI-C" function string  hwut_sv_hwucon_str_repr(string text);
-    import "DPI-C" function void    hwut_sv_hwucon_lines_add(string text, int line, int column_offset);
     import "DPI-C" function chandle hwut_sv_hwucon_parse(string file);
     import "DPI-C" function void    hwut_sv_hwucon_parse_free(chandle parse);
     import "DPI-C" function chandle hwut_sv_hwucon_document(chandle parse);
@@ -68,7 +70,6 @@ package hwucon;
     import "DPI-C" function void    hwut_sv_hwucon_reading_clear();
     import "DPI-C" function void    hwut_sv_hwucon_variant_add(string name);
     import "DPI-C" function void    hwut_sv_hwucon_given_add(chandle table_);
-    import "DPI-C" function string  hwut_sv_hwucon_error(chandle parse);
     import "DPI-C" function string  hwut_sv_hwucon_triggered(chandle parse);
     import "DPI-C" function string  hwut_sv_hwucon_seen(chandle parse);
     import "DPI-C" function chandle hwut_sv_hwucon_givens(chandle parse);
@@ -112,31 +113,17 @@ package hwucon;
         endfunction
     endclass
 
-    class SourceLine;
-        // One line handed to the parser: its text without the newline, its
-        // number, and what was removed before the text (an unwrapped header).
-        string text;
-        int    line;
-        int    column_offset;
-
-        static function SourceLine make(string text, int line, int column_offset = 0);
-            // RETURN: the source line 'text', number 'line'.
-            SourceLine self = new();
-            self.text          = text;
-            self.line          = line;
-            self.column_offset = column_offset;
-            return self;
-        endfunction
-    endclass
-
     class Fault;
-        string   kind;              // 'SYNTAX' or 'REFUSED'
+        string   kind;              // 'SYNTAX', 'REFUSED' or 'READING'
         string   file;
         Position position;
         string   message;
 
         function string to_string();
-            // RETURN: 'file:line:column: KIND: message'.
+            // RETURN: 'file:line:column: KIND: message'; 'file: READING:
+            //         message' for a reading that cannot be -- it stands at
+            //         no place.
+            if (kind == "READING") return $sformatf("%s: READING: %s", file, message);
             return $sformatf("%s:%0d:%0d: %s: %s", file, position.line, position.column, kind, message);
         endfunction
     endclass
@@ -316,50 +303,45 @@ package hwucon;
         SymbolTable   given[$];
         // What the parse says of it: the variants whose section applied, those
         // the text holds a section for, the text's own symbol table (null:
-        // none), and why the reading was refused ("": it was not).
+        // none).
         string_list_t triggered;
         string_list_t seen;
         SymbolTable   givens;
-        string        error;
+        // THE ROOM FOR FAULTS: 0, every fault is collected; N, the reading
+        // stops at the N-th fault, and the document is empty.
+        int           fault_max = 0;
     endclass
 
-    function automatic ObjectNode parse_whole(SourceLine line_list[$], string file, Reading reading,
-                                              ref Fault fault_list[$]);
-        // RETURN: the document, the outermost object, of 'line_list', read
-        //         for 'reading' (null: for nothing); 'fault_list' holds every
-        //         fault, in order, 'file' named in each. Null, the reading was
-        //         refused ('reading.error').
+    function automatic ObjectNode parsed_(string file, Reading reading, ref Fault fault_list[$]);
+        // RETURN: the document of the bytes the C side holds, read for
+        //         'reading' (null: for nothing); 'fault_list' holds every
+        //         fault, in order, 'file' named in each.
         chandle    parse;
-        chandle    root;
         chandle    table_;
         ObjectNode document;
         fault_list = {};
-        hwut_sv_hwucon_lines_clear();
         hwut_sv_hwucon_reading_clear();
-        foreach (line_list[i]) hwut_sv_hwucon_lines_add(line_list[i].text, line_list[i].line, line_list[i].column_offset);
         if (reading != null) begin
             foreach (reading.variant_set[i]) hwut_sv_hwucon_variant_add(reading.variant_set[i]);
             foreach (reading.given[i])       hwut_sv_hwucon_given_add(reading.given[i].handle);
+            hwut_sv_hwucon_fault_max(reading.fault_max);
         end
         parse = hwut_sv_hwucon_parse(file);
-        hwut_sv_hwucon_lines_clear();
+        hwut_sv_hwucon_text_clear();
         hwut_sv_hwucon_reading_clear();
         if (reading != null) begin
-            reading.error     = hwut_sv_hwucon_error(parse);
             reading.triggered = split_names(hwut_sv_hwucon_triggered(parse));
             reading.seen      = split_names(hwut_sv_hwucon_seen(parse));
             reading.givens    = null;
             table_            = hwut_sv_hwucon_givens(parse);
             if (table_ != null) reading.givens = new(table_);
         end
-        root = hwut_sv_hwucon_document(parse);
-        if (root == null) document = null;
-        else              $cast(document, Copier::copied(root));
+        $cast(document, Copier::copied(hwut_sv_hwucon_document(parse)));
         for (int i = 0; i < hwut_sv_hwucon_fault_n(parse); i++) begin
             Fault fault = new();
             int   kind, line, column;
             fault.message  = hwut_sv_hwucon_fault_field(parse, i, kind, line, column);
-            fault.kind     = kind == 0 ? string'("SYNTAX") : string'("REFUSED");
+            fault.kind     = kind == 0 ? string'("SYNTAX") : kind == 1 ? string'("REFUSED") : string'("READING");
             fault.file     = file;
             fault.position = new(line, column);
             fault_list.push_back(fault);
@@ -368,20 +350,34 @@ package hwucon;
         return document;
     endfunction
 
-    function automatic ObjectNode parse_for(SourceLine line_list[$], string file, Reading reading,
-                                            ref Fault fault_list[$]);
-        // RETURN: the document of 'line_list', read for 'reading', and what
-        //         the parse says of it there; null, 'reading' names no
+    function automatic ObjectNode parse(string text, string file, ref Fault fault_list[$],
+                                        input Reading reading = null);
+        // RETURN: the document, the outermost object, of 'text'; 'fault_list'
+        //         holds every fault, in order, 'file' named in each --
+        //         Python's '(document, fault_list) = parse(...)'. Read for
+        //         'reading' (null: for no variant, no table handed in, every
+        //         fault collected), and what the parse says of it stands
+        //         there.
+        //         THE DOCUMENT IS EMPTY where the reading did not reach the
+        //         text's end: the bytes are no text, 'reading' names no
         //         variant, two of one namespace, or one that neither the text
-        //         nor a table handed in declares: 'reading.error' says which.
-        return parse_whole(line_list, file, reading, fault_list);
+        //         nor a table handed in declares (one fault of the kind
+        //         READING), or the room for faults is full.
+        hwut_sv_hwucon_text_clear();
+        hwut_sv_hwucon_text_add(text);
+        return parsed_(file, reading, fault_list);
     endfunction
 
-    function automatic ObjectNode parse(SourceLine line_list[$], string file, ref Fault fault_list[$]);
-        // RETURN: the document, the outermost object, of 'line_list';
-        //         'fault_list' holds every fault, in order, 'file' named in
-        //         each -- Python's '(document, fault_list) = parse(...)'.
-        return parse_whole(line_list, file, null, fault_list);
+    function automatic ObjectNode parse_stream(int stream, string file, ref Fault fault_list[$],
+                                               input Reading reading = null);
+        // RETURN: as 'parse': the document of what the file '$fopen' gave
+        //         the number 'stream' for holds from where it stands to its
+        //         end; it stays open. Open it for bytes ("rb"). UTF-16 COMES
+        //         THIS WAY ALONE: a string holds no U+0000.
+        int code;
+        hwut_sv_hwucon_text_clear();
+        for (code = $fgetc(stream); code >= 0; code = $fgetc(stream)) hwut_sv_hwucon_byte_add(code);
+        return parsed_(file, reading, fault_list);
     endfunction
 
 endpackage

@@ -58,11 +58,6 @@ def banner(label):
     print("--- %s ---" % label)
 
 
-def lines(text):
-    """RETURN: str, 'text' itself -- 'parse' parts it."""
-    return text
-
-
 def show(node, indent=0):
     """RETURN: None. Prints the annotated tree, positions included."""
     pad = "    " * indent
@@ -88,7 +83,7 @@ def run(label, text, variant_set=None):
     """RETURN: None. Parses 'text' -- for 'variant_set', where one is
     given -- and prints tree and faults."""
     banner(label)
-    document, fault_list = parse(lines(text), "f.hocon", variant_set)
+    document, fault_list = parse(text, "f.hocon", variant_set)
     show(document)
     for fault in fault_list:
         print("FAULT %s" % fault)

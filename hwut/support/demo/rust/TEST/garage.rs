@@ -51,7 +51,7 @@ use std::rc::Rc;
 
 use hwut::deterministic_random::DeterministicStream;
 use hwut::deterministic_timeline::{shared, SharedTrigger, TimelineError, Trigger, TriggerBase, TriggerDispatcher};
-use hwut::hwucon::{self, Node, SourceLine, Value};
+use hwut::hwucon::{self, Node, Value};
 use hwut::hwut_runner::HwutRunner;
 use hwut::space_iterator;
 
@@ -97,10 +97,8 @@ fn here() -> String {
 ///         the order written: (name, values). Every fault the HWUCON reader
 ///         found is printed with '!!' first.
 fn read_space(path: &str) -> Vec<(String, Vec<i64>)> {
-    let text = std::fs::read_to_string(path).unwrap_or_default();
-    let line_list: Vec<SourceLine> = text.lines().enumerate()
-        .map(|(i, line)| SourceLine::new(line, i as i64 + 1, 0)).collect();
-    let (document, fault_list) = hwucon::parse(&line_list, "garage-space.conf");
+    let data = std::fs::read(path).unwrap_or_default();
+    let (document, fault_list) = hwucon::parse(&data, "garage-space.conf", None);
     for fault in &fault_list { println!("!! {}", fault); }
     let Some(Node::Object(space)) = document.get("space").map(|e| &e.node) else { return Vec::new(); };
     space.entry_list.iter().map(|entry| {

@@ -22,14 +22,6 @@ using module ../deterministic_random.psm1
 <# RETURN: nothing; a section heading on [Console]::Out. #>
 function banner([string]$label) { Out-Py ''; Out-Py "--- $label ---" }
 
-<# RETURN: SourceLine[], 'text' split at "`n", offsets applied uniformly. #>
-function lines([string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
-    $part = $text.Split("`n")
-    $out  = [SourceLine[]]::new($part.Count)
-    for ($i = 0; $i -lt $part.Count; $i++) { $out[$i] = [SourceLine]::new($part[$i], $i + 1 + $lineOffset, $columnOffset) }
-    return ,$out
-}
-
 <# RETURN: nothing. Prints the annotated tree, positions included. #>
 function show([object]$node, [int]$indent = 0) {
     $pad = '    ' * $indent
@@ -50,9 +42,9 @@ function show([object]$node, [int]$indent = 0) {
 }
 
 <# RETURN: nothing. Parses 'text' and prints tree and faults. #>
-function run([string]$label, [string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
+function run([string]$label, [string]$text) {
     banner $label
-    $document, $faultList = [Hwucon]::Parse((lines $text $lineOffset $columnOffset), 'f.hocon')
+    $document, $faultList = [Hwucon]::Parse($text, 'f.hocon')
     show $document
     foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
 }
@@ -118,8 +110,7 @@ function joined([string[]]$names, [string]$none) { if ($names.Count -eq 0) { $no
 function run_for([string]$label, [string]$text, [string[]]$names, [object[]]$given = @()) {
     [void](banner "$label$(joined $names 'no variant')")
     $reading = [HwuconReading]::new($names, $given)
-    try { $document, $faultList = [Hwucon]::ParseFor((lines $text), 'f.hocon', $reading) }
-    catch [System.ArgumentException] { Out-Py "ValueError: $($_.Exception.Message)"; return }
+    $document, $faultList = [Hwucon]::Parse($text, 'f.hocon', $reading)
     show $document
     foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
     $reading.triggered
@@ -137,10 +128,15 @@ $variants = {
 $variantFaults = {
     foreach ($names in @(), @('OS.LINUX')) { [void](run_for 'faults, read for ' $variantFaultText $names) }
     run 'faults of a declaration' $declarationFaultText
-    foreach ($names in @('OS.LINUX', 'OS.WINDOWS'), @('OS.WINDOWS.12'), @('WINDOWS')) { [void](run_for 'handed in: ' $variantFaultText $names) }
+    foreach ($names in @('OS.LINUX', 'OS.WINDOWS'), @('OS.WINDOWS.12'), @('WINDOWS')) {
+        [void](banner "handed in: $(joined $names 'no variant')")
+        $refused, $said = [Hwucon]::Parse($variantFaultText, 'f.hocon', [HwuconReading]::new($names, @()))
+        foreach ($fault in $said) { Out-Py "FAULT $fault" }
+        Out-Py "entries: $($refused.entry_list.Count)"
+    }
     banner 'a text that declares nothing, read for OS.WINDOWS'
     $reading = [HwuconReading]::new(@('OS.WINDOWS'), @())
-    $document, $faultList = [Hwucon]::ParseFor((lines "a: 1`n"), 'f.hocon', $reading)
+    $document, $faultList = [Hwucon]::Parse("a: 1`n", 'f.hocon', $reading)
     show $document
     Out-Py "faults: $($faultList.Count); triggered: $(joined $reading.triggered 'none')"
 }

@@ -6,8 +6,8 @@
 #          '../python/README-hwucon.txt'): every key, every value and
 #          every block carries its file-relative position.
 #
-#     hwucon_source_lines src $'a: 1\nb: "x"'        # line offset, column offset
-#     hwucon_parse doc src f.hocon
+#     hwucon_parse doc $'a: 1\nb: "x"\n' f.hocon     # a word: the text
+#     hwucon_parse doc - rig.conf < rig.conf         # '-': the standard input
 #     hwucon_get doc "${doc[root]}" a && echo "${doc_value[REPLY]}"     # 1
 #     for (( i = 0; i < ${#doc_fault_message[@]}; ++i )); do
 #         hwucon_fault_text doc $i; echo "FAULT $REPLY"
@@ -16,13 +16,14 @@
 # VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 #
 #     hwucon_symbol_table run  test str a.py  choice str fast
-#     hwucon_parse doc src f.hocon variants="OS.WINDOWS" given="shared run"
+#     hwucon_parse doc "$text" f.hocon variants="OS.WINDOWS" given="shared run"
 #     echo "${doc[triggered]}; ${doc[seen]}; ${doc[variants]}"
 #     hwucon_givens table doc && hwucon_get table "${table[root]}" key
 #
-# THE SOURCE LINES are three arrays: '<src>_text', '<src>_line' and
-# '<src>_column_offset' (what was removed before the text) -- Python's
-# SourceLine.
+# NOTHING IS REFUSED BUT BY A FAULT (README H-67, H-84): bytes that are no
+# text are one fault; a reading that cannot be is one of the kind READING, at
+# no place. Then, and where the room for faults is full, the document is
+# empty. 'hwucon_parse' returns 0, always.
 #
 # THE TREE is the associative array '<doc>' ('root': the document's node)
 # and arrays indexed by node: '<doc>_kind' -- 'object', 'list', 'str',
@@ -35,7 +36,7 @@
 # parted by blanks: 'triggered', the variants read for whose section applied,
 # and 'seen', those the text holds a section for, both sorted; 'variants',
 # those the text and the tables handed in declare. The faults:
-# '<doc>_fault_kind' ('SYNTAX', 'REFUSED'), '_fault_file',
+# '<doc>_fault_kind' ('SYNTAX', 'REFUSED', 'READING'), '_fault_file',
 # '_fault_position', '_fault_message'.
 #
 # The parser accumulates faults and recovers at the next line; it never
@@ -314,45 +315,119 @@ _hwucon_char_at() {
     while [[ ${1:k:1} == [$'\x80'-$'\xbf'] ]]; do REPLY+=${1:k:1}; (( ++k )); done
 }
 
-hwucon_source_lines() {
-    #  RETURN: 0; the source lines '$1' hold the text '$2' split at its
-    #          newlines, numbered from 1 + '$3' (default 0), each with the
-    #          column offset '$4' (default 0).
-    declare -ga "$1_text" "$1_line" "$1_column_offset"
-    local -n _hs_text=$1_text _hs_line=$1_line _hs_offset=$1_column_offset
-    local i
-    mapfile -t _hs_text <<< "$2"
-    _hs_line=() _hs_offset=()
-    for (( i = 0; i < ${#_hs_text[@]}; ++i )); do
-        _hs_line[i]=$(( i + 1 + ${3:-0} )); _hs_offset[i]=${4:-0}
+_hwucon_place_behind() {
+    #  RETURN: 0, REPLY = 'line:column' of the place behind the UTF-8 text '$1':
+    #             every line end is one -- CR LF, CR, LF.
+    local text=${1//$'\r\n'/$'\n'}
+    text=${text//$'\r'/$'\n'}
+    local lines=${text//[!$'\n']/} last=${text##*$'\n'}
+    last=${last//[$'\x80'-$'\xbf']/}
+    REPLY=$(( ${#lines} + 1 )):$(( ${#last} + 1 ))
+}
+
+_hwucon_utf8_checked() {
+    #  RETURN: 0, the bytes '$1' are UTF-8;
+    #          1, they are not: REPLY = the place of the first byte that does
+    #             not fit -- one that begins no code point, a sequence cut
+    #             short, one longer than its value needs, half a surrogate
+    #             pair, a value beyond U+10FFFF.
+    local rest=$1 before="" run lead length code k byte
+    while [[ -n $rest ]]; do
+        run=${rest%%[$'\x80'-$'\xff']*}                 # what is ASCII goes at once
+        before+=$run; rest=${rest:${#run}}
+        [[ -z $rest ]] && return 0
+        printf -v lead '%d' "'${rest:0:1}"
+        if   (( (lead & 0xE0) == 0xC0 )); then length=2; code=$(( lead & 0x1F ))
+        elif (( (lead & 0xF0) == 0xE0 )); then length=3; code=$(( lead & 0x0F ))
+        elif (( (lead & 0xF8) == 0xF0 )); then length=4; code=$(( lead & 0x07 ))
+        else length=0
+        fi
+        (( length && length <= ${#rest} )) || { _hwucon_place_behind "$before"; return 1; }
+        for (( k = 1; k < length; ++k )); do
+            printf -v byte '%d' "'${rest:k:1}"
+            (( (byte & 0xC0) == 0x80 )) || { _hwucon_place_behind "$before"; return 1; }
+            code=$(( code * 64 + (byte & 0x3F) ))
+        done
+        case $length in 2) k=0x80 ;; 3) k=0x800 ;; *) k=0x10000 ;; esac
+        if (( code < k || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF) )); then
+            _hwucon_place_behind "$before"; return 1
+        fi
+        before+=${rest:0:length}; rest=${rest:length}
     done
+    return 0
+}
+
+_hwucon_utf16_decoded() {
+    #  RETURN: 0, REPLY = the UTF-8 text of the UTF-16 the hexadecimal digits
+    #             '$1' spell, behind their mark, of the byte order '$2' ('le',
+    #             'be');
+    #          1, REPLY = the place of the first byte that is no UTF-16 -- half
+    #             a unit, half a surrogate pair.
+    local hex=$1 text="" i=4 n=${#1} unit low code piece
+    while (( i < n )); do
+        (( i + 4 <= n )) || { _hwucon_place_behind "$text"; return 1; }
+        if [[ $2 == le ]]; then unit=$(( 16#${hex:i+2:2}${hex:i:2} )); else unit=$(( 16#${hex:i:4} )); fi
+        (( i += 4 )); code=$unit
+        if (( unit >= 0xD800 && unit <= 0xDFFF )); then
+            (( unit <= 0xDBFF && i + 4 <= n )) || { _hwucon_place_behind "$text"; return 1; }
+            if [[ $2 == le ]]; then low=$(( 16#${hex:i+2:2}${hex:i:2} )); else low=$(( 16#${hex:i:4} )); fi
+            (( low >= 0xDC00 && low <= 0xDFFF )) || { _hwucon_place_behind "$text"; return 1; }
+            (( i += 4 )); code=$(( 0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00) ))
+        fi
+        if   (( code < 0x80 ));    then printf -v piece '\\x%02x' "$code"
+        elif (( code < 0x800 ));   then printf -v piece '\\x%02x\\x%02x' $(( 0xC0 | code >> 6 )) $(( 0x80 | code & 0x3F ))
+        elif (( code < 0x10000 )); then printf -v piece '\\x%02x\\x%02x\\x%02x' $(( 0xE0 | code >> 12 )) \
+                                               $(( 0x80 | code >> 6 & 0x3F )) $(( 0x80 | code & 0x3F ))
+        else printf -v piece '\\x%02x\\x%02x\\x%02x\\x%02x' $(( 0xF0 | code >> 18 )) $(( 0x80 | code >> 12 & 0x3F )) \
+                    $(( 0x80 | code >> 6 & 0x3F )) $(( 0x80 | code & 0x3F ))
+        fi
+        printf -v piece '%b' "$piece"
+        text+=$piece
+    done
+    REPLY=$text
+}
+
+_hwucon_nothing_read() {
+    #  RETURN: 0; the tree is the empty document -- its root an object without
+    #          an entry --, and its one fault is of the kind '$1' at the position
+    #          '$2' ('' for none: a reading that cannot be) saying '$3'.
+    _hd=([root]=0 [triggered]="" [seen]="" [variants]="")
+    _hk=(object) _hv=("") _hp=(1:1) _hc=("") _hkey=() _hkp=() _hprivate=()
+    _hfk=("$1") _hff=("$_hx_file") _hfp=("$2") _hfm=("$3")
 }
 
 hwucon_parse() {
-    #  RETURN: 0, the tree '$1' (see the head) is the document the source
-    #             lines '$2' hold -- every entry of the outermost level,
-    #             possibly none -- and its faults name the file '$3';
-    #          3, REPLY = why the text cannot be read so: the options name no
-    #             variant, two of one namespace, or one that neither the text
-    #             nor a symbol table handed in declares. A text that declares
-    #             nothing reads as it stands, whatever is named.
+    #  RETURN: 0; the tree '$1' (see the head) is the document of the source
+    #          '$2' -- every entry of the outermost level, possibly none -- and
+    #          its faults name the file '$3'; nothing is opened by that name.
+    #          THE DOCUMENT IS EMPTY where the reading did not reach the text's
+    #          end: the bytes are no text; the options name no variant, two of
+    #          one namespace, or one that neither the text nor a symbol table
+    #          handed in declares (one fault of the kind READING, at no place);
+    #          or the room for faults is full. A text that declares nothing
+    #          reads as it stands, whatever is named.
+    #  THE SOURCE (README H-67, H-84) is a word, the bytes of a text in UTF-8,
+    #  with or without its mark; or '-', the standard input, read to its end:
+    #  UTF-8, or UTF-16 behind its mark -- A WORD HOLDS NO U+0000, so UTF-16
+    #  comes this way alone. A line ends by LF, CR LF or CR.
     #  'variants=<names>', parted by blanks, without '@': the variants the
     #  text is read for, at most one per namespace. 'given=<tables>': the
-    #  symbol tables handed in, the first looked at first.
+    #  symbol tables handed in, the first looked at first. 'fault_max=<N>',
+    #  THE ROOM FOR FAULTS: the reading gives the first N faults and no
+    #  document where the text has that many -- BASH READS TO THE END AND
+    #  THEN CUTS: a table's faults are taken back where it is read again.
     #  A TREE'S NAME IS THE CALLER'S: every name here that is no '_h...' would
     #  shadow it. MEASURED 2026-12-22: 'doc=$1' made '_hd[root]' of a tree called
     #  'doc' an element of that local -- 'root' stayed empty in the caller's.
-    local _hx_doc=$1 _hx_src=$2 _hx_file=$3 _hx_option _hnames="" _hgiven=""
+    local _hx_doc=$1 _hx_text=$2 _hx_file=$3 _hx_option _hnames="" _hgiven="" _hx_room=0 _hx_hex
     for _hx_option in "${@:4}"; do
         case $_hx_option in
-            variants=*) _hnames=${_hx_option#variants=} ;;
-            given=*)    _hgiven=${_hx_option#given=} ;;
+            variants=*)  _hnames=${_hx_option#variants=} ;;
+            given=*)     _hgiven=${_hx_option#given=} ;;
+            fault_max=*) _hx_room=${_hx_option#fault_max=}; (( _hx_room < 1 )) && _hx_room=1 ;;
         esac
     done
     [[ ${LC_ALL-} == C ]] || local LC_ALL=C
-    local -a _hvname=()                                 # the variants, sorted, each once
-    _hwucon_sorted $_hnames; read -ra _hvname <<< "$REPLY"
-    _hwucon_names_checked || return 3
     declare -gA "$_hx_doc"
     declare -ga "${_hx_doc}_kind" "${_hx_doc}_value" "${_hx_doc}_position" "${_hx_doc}_children" \
                 "${_hx_doc}_key" "${_hx_doc}_key_position" "${_hx_doc}_private" \
@@ -360,8 +435,32 @@ hwucon_parse() {
     local -n _hd=$_hx_doc _hk=${_hx_doc}_kind _hv=${_hx_doc}_value _hp=${_hx_doc}_position _hc=${_hx_doc}_children
     local -n _hkey=${_hx_doc}_key _hkp=${_hx_doc}_key_position _hprivate=${_hx_doc}_private
     local -n _hfk=${_hx_doc}_fault_kind _hff=${_hx_doc}_fault_file _hfp=${_hx_doc}_fault_position _hfm=${_hx_doc}_fault_message
-    local -n _hlt=${_hx_src}_text _hll=${_hx_src}_line _hlo=${_hx_src}_column_offset
+    local -a _hlt=() _hll=() _hlo=()                    # the lines: text, number, what was removed before it
     _hd=()
+    if [[ $_hx_text == - ]]; then
+        _hx_hex=$(od -An -v -tx1 | tr -d ' \n')
+        case $_hx_hex in
+            fffe*) _hwucon_utf16_decoded "$_hx_hex" le || { _hwucon_nothing_read SYNTAX "$REPLY" "no UTF-16 stands here"; return 0; }
+                   _hx_text=$REPLY ;;
+            feff*) _hwucon_utf16_decoded "$_hx_hex" be || { _hwucon_nothing_read SYNTAX "$REPLY" "no UTF-16 stands here"; return 0; }
+                   _hx_text=$REPLY ;;
+            *)     printf -v _hx_text '%b' "$(sed 's/../\\x&/g' <<< "$_hx_hex")" ;;
+        esac
+    fi
+    #  A BYTE ORDER MARK before the text is no part of it (ruled 2026-12-20).
+    [[ $_hx_text == $'\xef\xbb\xbf'* ]] && _hx_text=${_hx_text:3}
+    if [[ $_hx_text == *[$'\x80'-$'\xff']* ]]; then
+        _hwucon_utf8_checked "$_hx_text" || { _hwucon_nothing_read SYNTAX "$REPLY" "no UTF-8 stands here"; return 0; }
+    fi
+    #  EVERY LINE END IS ONE (ruled 2026-12-20): CR LF, CR, LF.
+    _hx_text=${_hx_text//$'\r\n'/$'\n'}; _hx_text=${_hx_text//$'\r'/$'\n'}
+    mapfile -t _hlt <<< "$_hx_text"
+    for (( _hx_option = 0; _hx_option < ${#_hlt[@]}; ++_hx_option )); do
+        _hll[_hx_option]=$(( _hx_option + 1 )); _hlo[_hx_option]=0
+    done
+    local -a _hvname=()                                 # the variants, sorted, each once
+    _hwucon_sorted $_hnames; read -ra _hvname <<< "$REPLY"
+    _hwucon_names_checked || { _hwucon_nothing_read READING "" "$REPLY"; return 0; }
     #  THE CURSOR: line, column (a byte index into the line), the line's text.
     local _hl_n=${#_hlt[@]} _hi_line _hi_col _ht _hn _hfile=$_hx_file _hwide_f
     local _hwucon_kind="" _hv_position=""
@@ -407,8 +506,8 @@ hwucon_parse() {
         for _hx_name in "${_hvname[@]}"; do
             [[ -n ${_hdeclares[$_hx_name]+x} ]] && continue
             _hwucon_at_list "${_hdeclared[@]}"
-            REPLY="'$_hx_name' is not declared by the text or a symbol table handed in; declared: $REPLY"
-            return 3
+            _hwucon_nothing_read READING "" "'$_hx_name' is not declared by the text or a symbol table handed in; declared: $REPLY"
+            return 0
         done
     fi
     _hwucon_sorted "${!_htriggered[@]}"; local _hx_triggered=$REPLY
@@ -424,6 +523,12 @@ hwucon_parse() {
     #  the variant's value.
     if (( ${#_hpick_line[@]} )); then _happly_f=1; _hwucon_reading; fi
     _hd[triggered]=$_hx_triggered _hd[seen]=$_hx_seen _hd[variants]="${_hdeclared[*]}"
+    if (( _hx_room && ${#_hfm[@]} >= _hx_room )); then
+        #  THE ROOM FOR FAULTS IS FULL: what stands is of a text cut short.
+        _hfk=("${_hfk[@]:0:_hx_room}"); _hff=("${_hff[@]:0:_hx_room}")
+        _hfp=("${_hfp[@]:0:_hx_room}"); _hfm=("${_hfm[@]:0:_hx_room}")
+        _hk=(object) _hv=("") _hp=(1:1) _hc=("") _hkey=() _hkp=() _hprivate=() _hd[root]=0
+    fi
     return 0
 }
 
@@ -589,8 +694,10 @@ _hwucon_declare() {
 hwucon_fault_text() {
     #  RETURN: 0, REPLY = fault '$2' of the tree '$1' as Python's
     #             'str(ParseFault)' writes it: 'file:line:column: KIND:
-    #             message'.
+    #             message' -- 'file: READING: message' for a reading that
+    #             cannot be: it stands at no place.
     local -n _hfk=$1_fault_kind _hff=$1_fault_file _hfp=$1_fault_position _hfm=$1_fault_message
+    if [[ ${_hfk[$2]} == READING ]]; then REPLY="${_hff[$2]}: READING: ${_hfm[$2]}"; return 0; fi
     REPLY="${_hff[$2]}:${_hfp[$2]}: ${_hfk[$2]}: ${_hfm[$2]}"
 }
 

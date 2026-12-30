@@ -5,6 +5,7 @@
 //     choices {
 //         positions { requirements: ["test_writing_support.verilog.hwucon_access"] }
 //         symbol-tables     { requirements: ["test_writing_support.verilog.hwucon_access"] }
+//         sources   { requirements: ["test_writing_support.verilog.hwucon_access"] }
 //     }
 //     interactive: true
 // }
@@ -42,7 +43,7 @@ class Test extends HwutRunner;
     function new();
         // RETURN: the runner of this test.
         super.new("HWUCON parser: access;",
-                  '{"positions", "symbol-tables"});
+                  '{"positions", "symbol-tables", "sources"});
     endfunction
 
     function void banner(string label);
@@ -51,63 +52,51 @@ class Test extends HwutRunner;
         $display("--- %s ---", label);
     endfunction
 
-    function void lines(string text, ref SourceLine line_list[$], input int line_offset = 0,
-                        input int column_offset = 0);
-        // RETURN: nothing; 'line_list' holds 'text' split at every newline
-        //         (an ending one gives a last, empty line, as Python's
-        //         'split'), offsets applied uniformly.
-        int begin_ = 0;
-        line_list = {};
-        for (int i = 0; i <= text.len(); i++) begin
-            if (i < text.len() && text[i] != "\n") continue;
-            line_list.push_back(SourceLine::make(i > begin_ ? text.substr(begin_, i - 1) : string'(""),
-                                                 line_list.size() + 1 + line_offset, column_offset));
-            begin_ = i + 1;
-        end
-    endfunction
-
-    function void show(Node node, int indent = 0);
-        // RETURN: nothing; the annotated tree is printed, positions included.
+    function string shown(Node node, int indent = 0);
+        // RETURN: the annotated tree as text, positions included.
         string     pad = "";
+        string     result;
         ObjectNode object_;
         ListNode   list_;
         ScalarNode scalar;
         for (int i = 0; i < indent; i++) pad = {pad, "    "};
         if ($cast(object_, node)) begin
-            $display("%s{ at %s", pad, object_.position.to_string());
+            result = $sformatf("%s{ at %s\n", pad, object_.position.to_string());
             foreach (object_.entry_list[i]) begin
-                $display("%s  key '%s' at %s ->", pad, object_.entry_list[i].key, object_.entry_list[i].key_position.to_string());
-                show(object_.entry_list[i].node, indent + 1);
+                result = {result, $sformatf("%s  key '%s' at %s ->\n", pad, object_.entry_list[i].key,
+                                            object_.entry_list[i].key_position.to_string()),
+                          shown(object_.entry_list[i].node, indent + 1)};
             end
-            $display("%s}", pad);
-        end else if ($cast(list_, node)) begin
-            $display("%s[ at %s", pad, list_.position.to_string());
-            foreach (list_.item_list[i]) show(list_.item_list[i], indent + 1);
-            $display("%s]", pad);
-        end else begin
-            void'($cast(scalar, node));
-            $display("%s%s (%s) at %s", pad, scalar.value_repr(), scalar.type_name(), scalar.position.to_string());
+            return {result, pad, "}\n"};
         end
+        if ($cast(list_, node)) begin
+            result = $sformatf("%s[ at %s\n", pad, list_.position.to_string());
+            foreach (list_.item_list[i]) result = {result, shown(list_.item_list[i], indent + 1)};
+            return {result, pad, "]\n"};
+        end
+        void'($cast(scalar, node));
+        return $sformatf("%s%s (%s) at %s\n", pad, scalar.value_repr(), scalar.type_name(), scalar.position.to_string());
     endfunction
 
-    function void parsed(string label, string text, int line_offset = 0, int column_offset = 0);
+    function void show(Node node);
+        // RETURN: nothing; the annotated tree is printed, positions included.
+        $write("%s", shown(node));
+    endfunction
+
+    function void parsed(string label, string text);
         // RETURN: nothing; 'text' is parsed, its tree and faults printed.
-        SourceLine line_list[$] = {};
         Fault      fault_list[$] = {};
         ObjectNode document;
         banner(label);
-        lines(text, line_list, line_offset, column_offset);
-        document = parse(line_list, "f.hocon", fault_list);
+        document = parse(text, "f.hocon", fault_list);
         show(document);
         foreach (fault_list[i]) $display("FAULT %s", fault_list[i].to_string());
     endfunction
 
     function void test_positions();
-        // RETURN: nothing; offsets carried: the same text reported at its
-        //         place in a larger file, as an unwrapped header would be.
+        // RETURN: nothing; every key and value at its line and column.
         string text = {"hwut {\n", "    title: \"T\"\n", "}"};
         parsed("plain: as its own file", text);
-        parsed("offset: same text, region begins at line 40, 3 columns stripped", text, 39, 3);
     endfunction
 
     function string joined(string_list_t name_list, string none);
@@ -128,12 +117,10 @@ class Test extends HwutRunner;
 
     function void parsed_for(string label, string text, Reading reading);
         // RETURN: nothing; as 'parsed', 'text' read for 'reading'.
-        SourceLine line_list[$] = {};
         Fault      fault_list[$] = {};
         ObjectNode document;
         banner({label, joined(reading.variant_set, "no variant")});
-        lines(text, line_list);
-        document = parse_for(line_list, "f.hocon", reading, fault_list);
+        document = parse(text, "f.hocon", fault_list, reading);
         show(document);
         foreach (fault_list[i]) $display("FAULT %s", fault_list[i].to_string());
     endfunction
@@ -144,14 +131,12 @@ class Test extends HwutRunner;
         SymbolTable table_;
         SymbolTable plain;
         string      name;
-        SourceLine  line_list[$] = {};
         Fault       fault_list[$] = {};
         parsed("the shared text", SHARED_TEXT);
         for (int i = 0; i < 2; i++) begin
             name    = i == 0 ? "" : "OS.WINDOWS";
             reading = reading_for(name);
-            lines(SHARED_TEXT, line_list);
-            void'(parse_for(line_list, "shared.conf", reading, fault_list));
+            void'(parse(SHARED_TEXT, "shared.conf", fault_list, reading));
             table_ = reading.givens;
             banner({"its givens, read for ", joined(reading.variant_set, "no variant")});
             show(table_.tree());
@@ -168,11 +153,115 @@ class Test extends HwutRunner;
         end
         parsed("nothing handed in", USING_TEXT);
         reading = reading_for();
-        lines("a: 1\n", line_list);
-        void'(parse_for(line_list, "f.hocon", reading, fault_list));
+        void'(parse("a: 1\n", "f.hocon", fault_list, reading));
         banner("a text without givens");
         if (reading.givens == null) $display("None");
         else                        $display("a table");
+    endfunction
+
+    localparam string SOURCE_FILE = "test-access-sources.tmp";
+
+    function string utf16(string text, bit big_f);
+        // RETURN: the UTF-8 'text' as the bytes of UTF-16 in the order
+        //         'big_f' says, behind its mark, TWO HEXADECIMAL DIGITS A
+        //         BYTE: a string holds no U+0000.
+        string result = big_f ? "feff" : "fffe";
+        int    i = 0;
+        while (i < text.len()) begin
+            int lead   = text[i] & 8'hFF;
+            int length = lead < 'h80 ? 1 : lead < 'hE0 ? 2 : lead < 'hF0 ? 3 : 4;
+            int code   = length == 1 ? lead : lead & ('hFF >> (length + 1));
+            int unit[$] = {};
+            for (int k = 1; k < length; k++) code = (code << 6) | (text[i + k] & 'h3F);
+            i += length;
+            if (code < 'h10000) unit.push_back(code);
+            else begin
+                unit.push_back('hD800 + ((code - 'h10000) >> 10));
+                unit.push_back('hDC00 + ((code - 'h10000) & 'h3FF));
+            end
+            foreach (unit[k])
+                result = {result, big_f ? $sformatf("%02x%02x", unit[k] >> 8, unit[k] & 'hFF)
+                                        : $sformatf("%02x%02x", unit[k] & 'hFF, unit[k] >> 8)};
+        end
+        return result;
+    endfunction
+
+    function string hex_of(string text);
+        // RETURN: the bytes of 'text', two hexadecimal digits each.
+        string result = "";
+        for (int i = 0; i < text.len(); i++) result = {result, $sformatf("%02x", text[i] & 8'hFF)};
+        return result;
+    endfunction
+
+    function int digit(byte c);
+        // RETURN: the value of the hexadecimal digit 'c'.
+        return c >= "a" ? c - "a" + 10 : c - "0";
+    endfunction
+
+    function ObjectNode parse_bytes(string hex, ref Fault fault_list[$]);
+        // RETURN: the document of the bytes 'hex' spells, read as a stream:
+        //         they are written to a file, and the file is read.
+        int        stream = $fopen(SOURCE_FILE, "wb");
+        ObjectNode document;
+        for (int i = 0; i + 1 < hex.len(); i += 2) $fwrite(stream, "%c", 8'(16 * digit(hex[i]) + digit(hex[i + 1])));
+        $fclose(stream);
+        stream   = $fopen(SOURCE_FILE, "rb");
+        document = parse_stream(stream, "f.hocon", fault_list);
+        $fclose(stream);
+        void'($system("rm -f test-access-sources.tmp"));
+        return document;
+    endfunction
+
+    function string answer_of(ObjectNode document, ref Fault fault_list[$]);
+        // RETURN: the tree and the faults, as 'parsed' prints them.
+        string result = shown(document);
+        foreach (fault_list[i]) result = {result, "FAULT ", fault_list[i].to_string(), "\n"};
+        return result;
+    endfunction
+
+    function void test_sources();
+        // RETURN: nothing; one text in eighteen forms reads alike, and bytes
+        //         that are no text are one fault. A STRING OF SystemVerilog
+        //         IS BYTES WITHOUT U+0000: "a string" and "UTF-8" are one
+        //         and the same, UTF-16 and the stream come from a file.
+        string     source       = {"name: \"probe\"\n",
+                                   "city: \"K\303\266ln \360\237\230\200\"\n",
+                                   "port = 7\n",
+                                   "last: [1, 2]\n"};
+        string     end_name[3]  = '{"LF", "CR LF", "CR"};
+        string     end_[3]      = '{"\n", "\r\n", "\r"};
+        string     form_name[6] = '{"a string", "UTF-8", "UTF-8 with mark", "UTF-16 LE", "UTF-16 BE", "a stream"};
+        string     first, answer, text;
+        Fault      fault_list[$] = {};
+        ObjectNode document;
+        banner("the text, lines ended by LF, a string");
+        document = parse(source, "f.hocon", fault_list);
+        first    = answer_of(document, fault_list);
+        $write("%s", first);
+        banner("the same text in every form");
+        foreach (end_[e]) begin
+            text = "";
+            for (int i = 0; i < source.len(); i++) text = {text, source[i] == "\n" ? end_[e] : string'(source[i])};
+            foreach (form_name[f]) begin
+                case (f)
+                    0, 1:    document = parse(text, "f.hocon", fault_list);
+                    2:       document = parse({"\357\273\277", text}, "f.hocon", fault_list);
+                    3:       document = parse_bytes(utf16(text, 0), fault_list);
+                    4:       document = parse_bytes(utf16(text, 1), fault_list);
+                    default: document = parse_bytes(hex_of(text), fault_list);
+                endcase
+                answer = answer_of(document, fault_list);
+                if (answer == first) $display("%-6s %-16s as the first", end_name[e], form_name[f]);
+                else                 $display("%-6s %-16s DIFFERS:\n%s", end_name[e], form_name[f], answer);
+            end
+        end
+        banner("bytes that are no text");
+        document = parse("a: 1\nb: \"\377\"\n", "f.hocon", fault_list);
+        foreach (fault_list[i]) $display("FAULT %s", fault_list[i].to_string());
+        $display("entries: %0d", document.entry_list.size());
+        document = parse_bytes({utf16("a: 1\nb", 0), "00d8", "6300"}, fault_list);
+        foreach (fault_list[i]) $display("FAULT %s", fault_list[i].to_string());
+        $display("entries: %0d", document.entry_list.size());
     endfunction
 
     virtual task play(string choice);
@@ -180,6 +269,7 @@ class Test extends HwutRunner;
         case (choice)
             "positions": test_positions();
             "symbol-tables":   test_symbol_tables();
+            "sources":         test_sources();
         endcase
     endtask
 endclass

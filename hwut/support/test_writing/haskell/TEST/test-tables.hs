@@ -267,16 +267,6 @@ tableFaultText = concat
 banner :: String -> IO ()
 banner label = putStrLn "" >> putStrLn ("--- " ++ label ++ " ---")
 
--- | RETURN: [SourceLine], 'text' split at every '\n' (as Python's 'split'),
---           the offsets applied to every line.
-sourceLines :: Int -> Int -> String -> [SourceLine]
-sourceLines lineOffset columnOffset t =
-    [ SourceLine l (i + lineOffset) columnOffset | (i, l) <- zip [1 ..] (splitNewline t) ]
-  where
-    splitNewline s = case break (== '\n') s of
-        (a, [])    -> [a]
-        (a, _ : b) -> a : splitNewline b
-
 -- | RETURN: IO (); the annotated tree, positions included.
 showTree :: Int -> Node -> IO ()
 showTree indent n = case n of
@@ -294,20 +284,19 @@ showTree indent n = case n of
   where pad = concat (replicate indent "    ")
 
 -- | RETURN: IO (); 'text' parsed, its tree and faults printed.
-runWith :: String -> Int -> Int -> String -> IO ()
-runWith label lineOffset columnOffset t = do
+run :: String -> String -> IO ()
+run label t = do
     banner label
-    let (document, faultList) = parse (sourceLines lineOffset columnOffset t) "f.hocon"
-    showTree 0 document
-    mapM_ (\f -> putStrLn ("FAULT " ++ show f)) faultList
+    let parsed = parse t "f.hocon" Nothing
+    showTree 0 (document parsed)
+    mapM_ (\f -> putStrLn ("FAULT " ++ show f)) (faultList parsed)
 
--- | RETURN: IO (); as 'runWith', 't' read for the variants 'names'.
+-- | RETURN: IO (); as 'run', 't' read for the variants 'names'.
 runFor :: String -> String -> [String] -> IO ()
 runFor label t names = do
     banner (label ++ (if null names then "no variant" else intercalate ", " names))
-    case parseFor (Reading names []) (sourceLines 0 0 t) "f.hocon" of
-        Left refused -> putStrLn ("ValueError: " ++ refused)
-        Right parsed -> do
+    let parsed = parse t "f.hocon" (Just (Reading names [] Nothing))
+    do
             showTree 0 (document parsed)
             mapM_ (\f -> putStrLn ("FAULT " ++ show f)) (faultList parsed)
 
@@ -323,7 +312,7 @@ testVariants = forM_ [["OS.WINDOWS"], ["OS.WINDOWS", "T.TCP"]] (runFor "read for
 testFaults :: IO ()
 testFaults = do
     forM_ [[], ["OS.WINDOWS"]] (runFor "faults, read for " tableFaultText)
-    runWith "the columns do not end" 0 0 "t [ a, b"
+    run "the columns do not end" "t [ a, b"
 
 main :: IO ()
 main = hwutRunner "HWUCON parser: folded tables;"

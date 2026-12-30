@@ -74,6 +74,7 @@ import           Data.List                 (intercalate, nub)
 import qualified Data.Map.Strict           as Map
 import           System.Environment        (getExecutablePath)
 import           System.FilePath           (takeDirectory, takeFileName, (</>))
+import           System.IO                 (IOMode (..), withBinaryFile)
 import           Text.Printf               (printf)
 
 import           Hwut.DeterministicRandom  (coin, deterministicStream)
@@ -120,10 +121,9 @@ listText xs = "[" ++ intercalate ", " (map show xs) ++ "]"
 --           reader found is printed with '!!' first.
 readSpace :: FilePath -> IO [(String, [Integer])]
 readSpace path = do
-    content <- readFile path
-    let sourceList        = [ Hwucon.SourceLine t i 0 | (i, t) <- zip [1 ..] (lines content) ]
-        (document, faults) = Hwucon.parse sourceList (takeFileName path)
-    forM_ faults (\f -> putStrLn ("!! " ++ show f))
+    parsed <- withBinaryFile path ReadMode (\stream -> Hwucon.parseStream stream (takeFileName path) Nothing)
+    forM_ (Hwucon.faultList parsed) (\f -> putStrLn ("!! " ++ show f))
+    let document = Hwucon.document parsed
     let Just space = Hwucon.get "space" document
     return [ (Hwucon.key e, [ n | Hwucon.ScalarNode (Hwucon.Int n) _ <- Hwucon.itemList (Hwucon.node e) ])
            | e <- Hwucon.entryList (Hwucon.node space) ]

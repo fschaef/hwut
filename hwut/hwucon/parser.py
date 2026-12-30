@@ -63,6 +63,8 @@ from enum        import Enum, auto
 class E_ParseFault(Enum):
     SYNTAX  = auto()    # the text does not parse
     REFUSED = auto()    # a construct that does not exist here, by name
+    READING = auto()    # what the caller asked the text to be read for
+                        # cannot be: a fault of the call, at no place
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,13 +138,33 @@ class ParseFault:
     that record."""
     kind:     E_ParseFault
     file:     str
-    position: Position
+    position: Position            # None: a fault of the reading, at no place
     message:  str
 
     def __str__(self):
-        """RETURN: str, 'file:line:column: KIND: message'."""
+        """RETURN: str, 'file:line:column: KIND: message'; 'file: KIND:
+        message' for a fault that has no place."""
+        if self.position is None:
+            return "%s: %s: %s" % (self.file, self.kind.name, self.message)
         return "%s:%s: %s: %s" % (self.file, self.position,
                                   self.kind.name, self.message)
+
+
+class _FaultList(list):
+    """The faults of one reading, with room for 'capacity' of them (None:
+    for all). Where it is full, 'full_f' is set and nothing more is taken:
+    the reading stops there."""
+    def __init__(self, capacity=None):
+        super().__init__()
+        self.capacity = None if capacity is None else max(1, capacity)
+        self.full_f   = False
+
+    def append(self, fault):
+        """RETURN: None. 'fault' is taken while there is room."""
+        if self.full_f: return
+        super().append(fault)
+        if self.capacity is not None and len(self) >= self.capacity:
+            self.full_f = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -514,15 +536,27 @@ class _Cursor:
 
 
 def parse(source, file, variant_set=None, seen=None, given=None,
-          triggered=None):
+          triggered=None, fault_max=None):
     """
     RETURN: [0] ObjectNode, the document -- every entry of the outermost
-                            level; possibly empty.
+                            level; EMPTY where the reading did not reach
+                            the text's end: bytes that are no text, a
+                            reading that cannot be, 'fault_max' reached.
             [1] list[Fault], every fault found; empty on a clean parse.
-    RAISES: ValueError, 'variant_set' names no variant, two of one
-                        namespace, or one that neither the text nor a
-                        symbol table handed in declares.
-            TypeError,  'source' is no text, no bytes and no stream.
+    NOTHING IS RAISED for what a text or a reading holds (ruled
+    2026-12-29): a fault is a value, and the caller looks at the list. A
+    mistake of the PROGRAM raises -- TypeError, 'source' is no text, no
+    bytes and no stream.
+
+    A READING THAT CANNOT BE is one fault of the kind READING, at no place
+    ('rig.conf: READING: ...'): 'variant_set' names no variant, two of one
+    namespace, or one that neither the text nor a symbol table handed in
+    declares.
+
+    'fault_max' IS THE ROOM FOR FAULTS (ruled 2026-12-29: "optional to
+    early abort"): None, every fault is collected; N, the reading stops at
+    the N-th and the document is empty -- 1, and anything below it, stops
+    at the first.
 
     'source' IS WHAT IS READ (ruled 2026-12-23, README H-67, H-84):
 
@@ -563,7 +597,13 @@ def parse(source, file, variant_set=None, seen=None, given=None,
     line_list, fault = _lines_of(source, file)
     if fault is not None:
         return ObjectNode(Position(1, 1)), [fault]
-    return _parse_lines(line_list, file, variant_set, seen, given, triggered)
+    document, fault_list = _parse_lines(line_list, file, variant_set, seen,
+                                        given, triggered, fault_max)
+    room = None if fault_max is None else max(1, fault_max)
+    if room is not None and len(fault_list) >= room \
+       or any(fault.kind is E_ParseFault.READING for fault in fault_list):
+        return ObjectNode(Position(1, 1)), list(fault_list[:room])
+    return document, list(fault_list)
 
 
 def _lines_of(source, file):
@@ -602,7 +642,7 @@ def _no_text_fault(data, error, file):
 
 
 def _parse_lines(line_list, file, variant_set=None, seen=None, given=None,
-                 triggered=None):
+                 triggered=None, fault_max=None):
     """
     RETURN: as 'parse'; 'line_list' are _SourceLines, each tied to its line
             and to the columns removed before it. The inner reader: 'parse'
@@ -615,13 +655,15 @@ def _parse_lines(line_list, file, variant_set=None, seen=None, given=None,
     namespace_db = {}
     for name in name_list:
         if not _HANDED_NAME_RE.fullmatch(name):
-            raise ValueError("'%s' names no variant: a variant is "
-                             "'<NAMESPACE>.<NAME>', without '@'" % name)
+            return None, [_reading_fault(
+                file, "'%s' names no variant: a variant is "
+                      "'<NAMESPACE>.<NAME>', without '@'" % name)]
         namespace = name.rsplit(".", 1)[0]
         if namespace in namespace_db:
-            raise ValueError("'%s' and '%s' lie in one namespace, '%s': a "
-                             "reading selects one variant of a namespace"
-                             % (namespace_db[namespace], name, namespace))
+            return None, [_reading_fault(
+                file, "'%s' and '%s' lie in one namespace, '%s': a "
+                      "reading selects one variant of a namespace"
+                      % (namespace_db[namespace], name, namespace))]
         namespace_db[namespace] = name
     if line_list and line_list[0].text.startswith(_BYTE_ORDER_MARK):
         first     = line_list[0]
@@ -642,10 +684,12 @@ def _parse_lines(line_list, file, variant_set=None, seen=None, given=None,
             handed_declared.update(dict.fromkeys(table.variants))
 
     def read(var):
-        fault_list = []
+        fault_list = _FaultList(fault_max)
         cursor     = _Cursor(line_list, var, seen, triggered, handed_declared)
         document   = _driven(_parse_body(cursor, None, file, fault_list,
-                                         outer))
+                                         outer), fault_list)
+        if document is None:              # no room for a further fault
+            return ObjectNode(Position(1, 1)), fault_list, cursor
         document.variants = tuple(cursor.declared) or None
         _check_adapted(cursor, file, fault_list)
         return document, fault_list, cursor
@@ -661,10 +705,10 @@ def _parse_lines(line_list, file, variant_set=None, seen=None, given=None,
     if cursor.declared:
         lacking = [name for name in name_list if name not in cursor.declared]
         if lacking:
-            raise ValueError(
+            return None, [_reading_fault(file,
                 "'%s' is not declared by the text or a symbol table handed "
                 "in; declared: %s" % (lacking[0], ", ".join(
-                    "@" + v for v in cursor.declared if "." in v)))
+                    "@" + v for v in cursor.declared if "." in v)))]
     #  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that
     #  the object does not state as a value is a fault, and applies nowhere.
     for path, pick_db in list(var.section_db.items()):
@@ -830,10 +874,18 @@ def _read_text(path):
         return _decoded(handle.read())
 
 
-def _driven(generator):
+def _reading_fault(file, message):
+    """RETURN: ParseFault, the reading of 'file' that cannot be: of the kind
+    READING and at no place, saying 'message'."""
+    return ParseFault(E_ParseFault.READING, file, None, message)
+
+
+def _driven(generator, fault_list=None):
     """
     RETURN: object, what 'generator' returns: it is run to its end, and
             every generator it yields is run first, its result sent back.
+            None, 'fault_list' has no room for a further fault: the
+            reading stopped there.
 
     THE PARSE KEEPS ITS OWN STACK (ruled 2026-12-20, "a 'stack' instead of
     recursion ... so that I would not rely on the python call stack
@@ -845,6 +897,9 @@ def _driven(generator):
     stack = [generator]
     value = None
     while True:
+        if fault_list is not None and fault_list.full_f:
+            for running in reversed(stack): running.close()
+            return None
         try:
             called = stack[-1].send(value)
         except StopIteration as end:

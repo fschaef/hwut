@@ -88,21 +88,6 @@ class Test extends HwutRunner;
         $display("--- %s ---", label);
     endfunction
 
-    function void lines(string text, ref SourceLine line_list[$], input int line_offset = 0,
-                        input int column_offset = 0);
-        // RETURN: nothing; 'line_list' holds 'text' split at every newline
-        //         (an ending one gives a last, empty line, as Python's
-        //         'split'), offsets applied uniformly.
-        int begin_ = 0;
-        line_list = {};
-        for (int i = 0; i <= text.len(); i++) begin
-            if (i < text.len() && text[i] != "\n") continue;
-            line_list.push_back(SourceLine::make(i > begin_ ? text.substr(begin_, i - 1) : string'(""),
-                                                 line_list.size() + 1 + line_offset, column_offset));
-            begin_ = i + 1;
-        end
-    endfunction
-
     function void show(Node node, int indent = 0);
         // RETURN: nothing; the annotated tree is printed, positions included.
         string     pad = "";
@@ -127,14 +112,12 @@ class Test extends HwutRunner;
         end
     endfunction
 
-    function void parsed(string label, string text, int line_offset = 0, int column_offset = 0);
+    function void parsed(string label, string text);
         // RETURN: nothing; 'text' is parsed, its tree and faults printed.
-        SourceLine line_list[$] = {};
         Fault      fault_list[$] = {};
         ObjectNode document;
         banner(label);
-        lines(text, line_list, line_offset, column_offset);
-        document = parse(line_list, "f.hocon", fault_list);
+        document = parse(text, "f.hocon", fault_list);
         show(document);
         foreach (fault_list[i]) $display("FAULT %s", fault_list[i].to_string());
     endfunction
@@ -157,12 +140,10 @@ class Test extends HwutRunner;
 
     function void parsed_for(string label, string text, Reading reading);
         // RETURN: nothing; as 'parsed', 'text' read for 'reading'.
-        SourceLine line_list[$] = {};
         Fault      fault_list[$] = {};
         ObjectNode document;
         banner({label, joined(reading.variant_set, "no variant")});
-        lines(text, line_list);
-        document = parse_for(line_list, "f.hocon", reading, fault_list);
+        document = parse(text, "f.hocon", fault_list, reading);
         show(document);
         foreach (fault_list[i]) $display("FAULT %s", fault_list[i].to_string());
     endfunction
@@ -183,21 +164,18 @@ class Test extends HwutRunner;
     endfunction
 
     function void refused_for(Reading reading);
-        // RETURN: nothing; why the reading is refused is printed.
-        SourceLine line_list[$] = {};
+        // RETURN: nothing; why the reading cannot be is printed.
         Fault      fault_list[$] = {};
         ObjectNode document;
         banner({"handed in: ", joined(reading.variant_set, "")});
-        lines(VARIANT_FAULT_TEXT, line_list);
-        document = parse_for(line_list, "f.hocon", reading, fault_list);
-        if (document != null) $display("read");
-        else                  $display("ValueError: %s", reading.error);
+        document = parse(VARIANT_FAULT_TEXT, "f.hocon", fault_list, reading);
+        foreach (fault_list[i]) $display("FAULT %s", fault_list[i].to_string());
+        $display("entries: %0d", document.entry_list.size());
     endfunction
 
     function void test_variant_faults();
         // RETURN: nothing; the choice 'variant-faults' of the Python test.
         Reading    reading;
-        SourceLine line_list[$] = {};
         Fault      fault_list[$] = {};
         parsed_for("faults, read for ", VARIANT_FAULT_TEXT, reading_for());
         parsed_for("faults, read for ", VARIANT_FAULT_TEXT, reading_for("OS.LINUX"));
@@ -207,8 +185,7 @@ class Test extends HwutRunner;
         refused_for(reading_for("WINDOWS"));
         banner("a text that declares nothing, read for OS.WINDOWS");
         reading = reading_for("OS.WINDOWS");
-        lines("a: 1\n", line_list);
-        show(parse_for(line_list, "f.hocon", reading, fault_list));
+        show(parse("a: 1\n", "f.hocon", fault_list, reading));
         $display("faults: %0d; triggered: %s", fault_list.size(), joined(reading.triggered, "none"));
     endfunction
 

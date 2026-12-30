@@ -20,7 +20,7 @@ node.js test author here, with the same behaviour and the same printed words
     hwut_fsm.js               hwut_fsm.py              a state machine as the
       Machine, FsmError                                test's model
     hwucon.js                 hwucon.py                HWUCON, the
-      parse, SourceLine, ...                           annotated tree
+      parse, ...                                       annotated tree
     hwut_vterm.js             hwut_vterm.py            a terminal's screen, read
       Screen, Terminal, ...                            by a test (libvterm)
     pytext.js                 --                       text as Python prints it

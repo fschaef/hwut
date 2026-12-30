@@ -55,7 +55,6 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -126,12 +125,7 @@ func readSpace(path string) []dimension {
 		return nil
 	}
 	defer fh.Close()
-	var lineList []hwucon.SourceLine
-	scanner := bufio.NewScanner(fh)
-	for i := 1; scanner.Scan(); i++ {
-		lineList = append(lineList, hwucon.SourceLine{Text: scanner.Text(), Line: i})
-	}
-	document, faultList := hwucon.Parse(lineList, filepath.Base(path))
+	document, faultList := hwucon.Parse(fh, filepath.Base(path), nil)
 	for _, fault := range faultList {
 		fmt.Printf("!! %s\n", fault)
 	}

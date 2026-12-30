@@ -113,11 +113,10 @@ bool(Goal, B) :- ( call(Goal) -> B = true ; B = false ).
 %           written: Name-Values. Every fault the HWUCON reader found is
 %           printed with '!!' first.
 read_space(Path, Dimensions) :-
-    read_file_to_string(Path, Text0, [encoding(utf8)]),
-    ( string_concat(Text, "\n", Text0) -> true ; Text = Text0 ),
-    hwucon_lines(Text, 0, 0, Lines),
     file_base_name(Path, Name),
-    hwucon_parse(Lines, Name, Document, Faults),
+    setup_call_cleanup(open(Path, read, Stream, [type(binary)]),
+                       hwucon_parse(stream(Stream), Name, Document, Faults),
+                       close(Stream)),
     forall(member(F, Faults), ( hwucon_fault_text(F, T), format("!! ~s~n", [T]) )),
     hwucon_get(Document, "space", entry(_, _, object_node(_, Entries))),
     findall(Key-Values,

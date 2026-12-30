@@ -106,8 +106,8 @@ A PAGE HAS ONE SUBJECT, in every language (ruled 2026-12-25):
     test-relations   template, derived, own-keys, relations, relation-faults
     test-variants    variants, variant-faults
     test-tables      reads, variants, faults
-    test-faults      refused, unclosed, faults, fuzz
-    test-access      positions, symbol-tables: how a parser hands over what
+    test-faults      refused, unclosed, faults, room, fuzz
+    test-access      positions, symbol-tables, sources: how a parser hands over what
                      it read, apart from the language
 
 The reference moved here as 'parser.py' on 2026-12-22 (intend/67). What a
@@ -266,18 +266,47 @@ H-67 EVERY LINE END IS ONE: CR LF, CR alone, LF -- a text from Windows or
      else UTF-8. Ruled 2026-12-20 ("BOM should not become part of the
      key ... read utf8 and windows utf16"; "simply treat any newline
      representation as newline").
-     Every parser drops the mark. THE REFERENCE READS A TEXT, BYTES OR A
-     STREAM by its one 'parse' and does all of this itself (ruled
-     2026-12-23, built 2026-12-29); a port still takes lines its caller
-     has parted, until it follows (spec/67 S-2).
-     shown by: structure; TEST/test-parser-stress.py line-ends, blanks
+     EVERY PARSER READS A TEXT, BYTES OR A STREAM by its one 'parse' and
+     does all of this itself (ruled 2026-12-23; the reference 2026-12-29,
+     the sixteen ports 2026-12-30). No caller parts lines. What a
+     language lacks, it says: node has no stream; Haskell and Prolog take
+     bytes through a stream alone; bash reads bytes, and UTF-16, from its
+     standard input alone.
+     shown by: structure; access: sources; TEST/test-parser-stress.py
+               line-ends, blanks
 
 H-84 BYTES THAT ARE NO TEXT ARE ONE FAULT, and the document is empty:
      'f.conf:2:5: SYNTAX: no UTF-8 stands here' ('no UTF-16' behind that
      mark), at the first byte that does not fit. A stream that cannot be
-     read is the language's own error, never a fault. In the reference
-     since 2026-12-29; a port follows with spec/67 S-2.
-     shown by: TEST/test-parser-stress.py line-ends
+     read is the language's own error where the language has one (Java
+     'UncheckedIOException', Rust 'io::Result'), a fault of the kind
+     READING where it has none to give (Go; ruled 2026-12-30). In all
+     seventeen parsers.
+     shown by: access: sources; TEST/test-parser-stress.py line-ends
+
+H-90 A READING THAT CANNOT BE IS A FAULT, NOT AN EXCEPTION (ruled
+     2026-12-29: "for hwucon, we can create a little world without it").
+     Where 'parse' is asked to read for no variant by name, for two of
+     one namespace, or for one neither the text nor a symbol table handed
+     in declares, it gives ONE fault of the kind READING and an empty
+     document. Such a fault stands at no place: 'f.conf: READING:
+     <message>'. Three kinds, then: SYNTAX, REFUSED, READING. What stays
+     the language's own error is a caller's mistake no text can cause: a
+     source of a type 'parse' does not read (and that too is a READING
+     fault in Go).
+     shown by: variants: variant-faults
+
+H-91 THE ROOM FOR FAULTS IS THE CALLER'S TO GIVE (ruled 2026-12-29: "I
+     would make the list optional, i.e. optional to early abort. in C,
+     this may become crucial"). With none given, every fault is
+     collected. With room for N, the reading is over at the N-th fault:
+     the first N faults and AN EMPTY DOCUMENT -- full means stopped, and
+     what stood would be of a text cut short. A room below one counts as
+     one. The reference, C, C++, SystemVerilog, VHDL, node, Perl, Java,
+     Go, Rust and Guile stop reading there; Erlang, Haskell, Prolog,
+     Fortran, bash and PowerShell read to the end and then cut -- the
+     answer is the same, the time is not.
+     shown by: faults: room
 
 H-83 A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM.
      A blank is a space or a tab. A no-break space, a zero-width space, a
@@ -1069,13 +1098,13 @@ H-72 A SECTION INSIDE A SECTION REFINES: it applies where both are named
 
 H-73 THE CALLER NAMES THE VARIANTS the text is read for -- a set, AT MOST
      ONE PER NAMESPACE ("relative mutuality"): 'OS.WINDOWS' and 'OS.LINUX'
-     together are refused at the call; 'OS.WINDOWS', 'OS.WINDOWS.10' and
+     together are refused, by a fault of the kind READING (H-90); 'OS.WINDOWS', 'OS.WINDOWS.10' and
      'TRANSPORT.TCP' lie in three namespaces. A name opens itself only:
      who wants the general and the special setting names both. A name
      the text (or a table handed in) does not declare is refused. A text
      that declares nothing reads as it stands, whatever is named.
 
-         parse(line_list, file, {"OS.WINDOWS", "TRANSPORT.TCP"},
+         parse(text, file, {"OS.WINDOWS", "TRANSPORT.TCP"},
                triggered=triggered)
 
      The reader never looks at the system it runs on: the text stays
@@ -1117,8 +1146,8 @@ H-74 THE FAULTS OF A TEXT ARE THE SAME FOR EVERY READING: a section that
 
 IN EVERY PARSER since 2026-12-22. How the variants and the symbol tables are
 handed in, and what comes back beside the tree, is said at the head of each
-port's module, in the manner of its language. A reading refused (H-73) raises
-where the language raises; it is a return value, else.
+port's module, in the manner of its language. A reading refused (H-73) is one
+fault of the kind READING, in every language (H-90).
 
 
 17 RELATIONS

@@ -3,6 +3,7 @@
 //     build      { framework: "make", target: "%.exe" }
 //     choices {
 //         positions { requirements: ["test_writing_support.rust.hwucon_access"] }
+//         sources   { requirements: ["test_writing_support.rust.hwucon_access"] }
 //         symbol-tables     { requirements: ["test_writing_support.rust.hwucon_access"] }
 //     }
 //     interactive: true
@@ -15,52 +16,53 @@
 //          held against its GOOD files by '.link'.
 //______________________________________________________________________________
 
-use hwut::hwucon::{givens, parse, parse_for, symbol_table, Node, ObjectNode, Reading, SourceLine, Value};
+use hwut::hwucon::{givens, parse, symbol_table, Node, ObjectNode, Reading, Value};
+use hwut::hwucon::{parse_stream, ParseFault};
 use hwut::hwut_runner::HwutRunner;
+use std::fmt::Write;
 
 fn banner(label: &str) { println!("\n--- {} ---", label); }
 
-/// RETURN: Vec<SourceLine>, 'text' split at '\n', offsets applied uniformly.
-fn lines(text: &str, line_offset: i64, column_offset: i64) -> Vec<SourceLine> {
-    text.split('\n').enumerate().map(|(i, l)| SourceLine::new(l, i as i64 + 1 + line_offset, column_offset)).collect()
-}
-
 /// Prints the annotated tree, positions included.
-fn show(node: &Node, indent: usize) {
+fn show_to(out: &mut String, node: &Node, indent: usize) {
     let pad = "    ".repeat(indent);
     match node {
         Node::Object(object) => {
-            println!("{}{{ at {}", pad, object.position);
+            writeln!(out, "{}{{ at {}", pad, object.position).unwrap();
             for entry in &object.entry_list {
-                println!("{}  key '{}' at {} ->", pad, entry.key, entry.key_position);
-                show(&entry.node, indent + 1);
+                writeln!(out, "{}  key '{}' at {} ->", pad, entry.key, entry.key_position).unwrap();
+                show_to(out, &entry.node, indent + 1);
             }
-            println!("{}}}", pad);
+            writeln!(out, "{}}}", pad).unwrap();
         }
         Node::List(list) => {
-            println!("{}[ at {}", pad, list.position);
-            for item in &list.item_list { show(item, indent + 1); }
-            println!("{}]", pad);
+            writeln!(out, "{}[ at {}", pad, list.position).unwrap();
+            for item in &list.item_list { show_to(out, item, indent + 1); }
+            writeln!(out, "{}]", pad).unwrap();
         }
         Node::Scalar(scalar) => {
-            println!("{}{} ({}) at {}", pad, scalar.value.py_repr(), scalar.value.type_name(), scalar.position);
+            writeln!(out, "{}{} ({}) at {}", pad, scalar.value.py_repr(), scalar.value.type_name(), scalar.position).unwrap();
         }
     }
 }
 
-fn run_at(label: &str, text: &str, line_offset: i64, column_offset: i64) {
+/// RETURN: nothing; the annotated tree is printed, positions included.
+fn show(node: &Node, indent: usize) {
+    let mut text = String::new();
+    show_to(&mut text, node, indent);
+    print!("{}", text);
+}
+
+fn run(label: &str, text: &str) {
     banner(label);
-    let (document, fault_list) = parse(&lines(text, line_offset, column_offset), "f.hocon");
+    let (document, fault_list) = parse(text, "f.hocon", None);
     show(&Node::Object(document), 0);
     for fault in fault_list { println!("FAULT {}", fault); }
 }
 
-fn run(label: &str, text: &str) { run_at(label, text, 0, 0); }
-
 fn test_positions() {
     let text = "hwut {\n    title: \"T\"\n}";
     run("plain: as its own file", text);
-    run_at("offset: same text, region begins at line 40, 3 columns stripped", text, 39, 3);
 }
 
 const SHARED_TEXT: &str = concat!(
@@ -91,13 +93,9 @@ fn joined<'a>(name_set: impl IntoIterator<Item = &'a String>, none: &str) -> Str
 fn run_for(label: &str, text: &str, name_list: &[&str], given: Vec<ObjectNode>) -> Reading {
     let mut reading = Reading { given, ..Reading::of(name_list) };
     banner(&format!("{}{}", label, joined(&reading.variant_set, "no variant")));
-    match parse_for(&lines(text, 0, 0), "f.hocon", &mut reading) {
-        Err(message) => println!("ValueError: {}", message),
-        Ok((document, fault_list)) => {
-            show(&Node::Object(document), 0);
-            for fault in fault_list { println!("FAULT {}", fault); }
-        }
-    }
+    let (document, fault_list) = parse(text, "f.hocon", Some(&mut reading));
+    show(&Node::Object(document), 0);
+    for fault in fault_list { println!("FAULT {}", fault); }
     reading
 }
 
@@ -105,7 +103,7 @@ fn test_symbol_tables() {
     run("the shared text", SHARED_TEXT);
     for name_list in [&[] as &[&str], &["OS.WINDOWS"]] {
         let mut reading = Reading::of(name_list);
-        let (shared, _) = parse_for(&lines(SHARED_TEXT, 0, 0), "shared.conf", &mut reading).unwrap();
+        let (shared, _) = parse(SHARED_TEXT, "shared.conf", Some(&mut reading));
         let table       = givens(&shared).unwrap();
         banner(&format!("its givens, read for {}", joined(&reading.variant_set, "no variant")));
         show(&Node::Object(table.clone()), 0);
@@ -115,12 +113,68 @@ fn test_symbol_tables() {
     }
     run("nothing handed in", USING_TEXT);
     banner("a text without givens");
-    println!("{}", if givens(&parse(&lines("a: 1\n", 0, 0), "f.hocon").0).is_none() { "None" } else { "a table" });
+    println!("{}", if givens(&parse("a: 1\n", "f.hocon", None).0).is_none() { "None" } else { "a table" });
+}
+
+const SOURCE_TEXT: &str = concat!("name: \"probe\"\n",
+                                 "city: \"K\u{f6}ln \u{1F600}\"\n",
+                                 "port = 7\n",
+                                 "last: [1, 2]\n");
+
+/// RETURN: String, what a reading gave: the tree and the faults, as 'run'
+///         prints them.
+fn shown((document, fault_list): (ObjectNode, Vec<ParseFault>)) -> String {
+    let mut text = String::new();
+    show_to(&mut text, &Node::Object(document), 0);
+    for fault in fault_list { writeln!(text, "FAULT {}", fault).unwrap(); }
+    text
+}
+
+/// RETURN: Vec<u8>, 'text' as UTF-16 of the byte order 'big_f' says, behind
+///         its mark.
+fn utf16(text: &str, big_f: bool) -> Vec<u8> {
+    let mut result = Vec::new();
+    for unit in std::iter::once(0xFEFFu16).chain(text.encode_utf16()) {
+        result.extend_from_slice(&if big_f { unit.to_be_bytes() } else { unit.to_le_bytes() });
+    }
+    result
+}
+
+/// RETURN: nothing; one text in eighteen forms reads alike, and bytes that
+///         are no text are one fault.
+fn test_sources() {
+    banner("the text, lines ended by LF, a string");
+    let first = shown(parse(SOURCE_TEXT, "f.hocon", None));
+    print!("{}", first);
+    banner("the same text in every form");
+    for (end_name, end) in [("LF", "\n"), ("CR LF", "\r\n"), ("CR", "\r")] {
+        let text = SOURCE_TEXT.replace('\n', end);
+        let marked: Vec<u8> = [0xEF, 0xBB, 0xBF].iter().copied().chain(text.bytes()).collect();
+        let answer_list = [("a string",        shown(parse(&text, "f.hocon", None))),
+                           ("UTF-8",           shown(parse(text.as_bytes(), "f.hocon", None))),
+                           ("UTF-8 with mark", shown(parse(&marked, "f.hocon", None))),
+                           ("UTF-16 LE",       shown(parse(&utf16(&text, false), "f.hocon", None))),
+                           ("UTF-16 BE",       shown(parse(&utf16(&text, true), "f.hocon", None))),
+                           ("a stream",        shown(parse_stream(&mut text.as_bytes(), "f.hocon", None).unwrap()))];
+        for (form_name, answer) in answer_list {
+            println!("{:<6} {:<16} {}", end_name, form_name,
+                     if answer == first { "as the first".to_string() } else { format!("DIFFERS:\n{}", answer) });
+        }
+    }
+    banner("bytes that are no text");
+    let mut no_utf16 = utf16("a: 1\nb", false);
+    no_utf16.extend_from_slice(&[0x00, 0xD8, b'c', 0x00]);
+    for data in [b"a: 1\nb: \"\xff\"\n".to_vec(), no_utf16] {
+        let (document, fault_list) = parse(&data, "f.hocon", None);
+        for fault in fault_list { println!("FAULT {}", fault); }
+        println!("entries: {}", document.entry_list.len());
+    }
 }
 
 fn main() {
     HwutRunner::new(std::env::args().collect(), "HWUCON parser: access;", vec![
         ("positions", test_positions),
         ("symbol-tables",   test_symbol_tables),
+        ("sources",         test_sources),
     ]).exit();
 }

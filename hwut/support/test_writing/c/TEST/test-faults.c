@@ -5,6 +5,7 @@
  *         faults    { requirements: ["test_writing_support.c.hwucon_faults"] }
  *         fuzz      { requirements: ["test_writing_support.c.hwucon_faults"] }
  *         refused   { requirements: ["test_writing_support.c.hwucon_faults"] }
+ *         room      { requirements: ["test_writing_support.c.hwucon_faults"] }
  *         unclosed  { requirements: ["test_writing_support.c.hwucon_faults"] }
  *     }
  *     interactive: true
@@ -31,34 +32,6 @@
 #include "deterministic_random.h"
 
 static void banner(const char* label) { printf("\n--- %s ---\n", label); }
-
-typedef struct { char* copy; HwuconSourceLine* line; size_t n; } Lines;
-
-static Lines
-lines(const char* text, int line_offset, int column_offset)
-/* RETURN: Lines, 'text' split at every newline (an ending one gives a last,
- *         empty line, as Python's 'split'), offsets applied uniformly.    */
-{
-    Lines  result;
-    size_t i, n = 1;
-    char*  p;
-    for(i = 0; text[i]; ++i) n += text[i] == '\n';
-    result.copy = strdup(text);
-    result.line = malloc(n * sizeof(HwuconSourceLine));
-    result.n    = 0;
-    for(p = result.copy; ; ) {
-        char* end = strchr(p, '\n');
-        result.line[result.n].text          = p;
-        result.line[result.n].line          = (int)result.n + 1 + line_offset;
-        result.line[result.n].column_offset = column_offset;
-        result.n += 1;
-        if( ! end ) break;
-        *end = '\0'; p = end + 1;
-    }
-    return result;
-}
-
-static void Lines_free(Lines* self) { free(self->copy); free(self->line); }
 
 static void
 show(const HwuconNode* node, int indent)
@@ -89,23 +62,20 @@ show(const HwuconNode* node, int indent)
 }
 
 static void
-run_offset(const char* label, const char* text, int line_offset, int column_offset)
+run(const char* label, const char* text)
 /* RETURN: nothing; 'text' is parsed, its tree and faults printed.         */
 {
-    Lines          l = lines(text, line_offset, column_offset);
     HwuconFaultList fault;
     HwuconNode*    document;
     char           buffer[2048];
     size_t         i;
     banner(label);
     HwuconFaultList_init(&fault);
-    document = Hwucon_parse(l.line, l.n, "f.hocon", &fault);
+    document = Hwucon_parse(text, strlen(text), "f.hocon", &fault, NULL);
     show(document, 0);
     for(i = 0; i < fault.n; ++i) printf("FAULT %s\n", HwuconFault_to_string(&fault.fault[i], buffer, sizeof(buffer)));
-    HwuconNode_free(document); HwuconFaultList_free(&fault); Lines_free(&l);
+    HwuconNode_free(document); HwuconFaultList_free(&fault);
 }
-
-static void run(const char* label, const char* text) { run_offset(label, text, 0, 0); }
 
 static void
 run_refused(void)
@@ -249,14 +219,12 @@ run_fuzz(void)
     DeterministicStream_init(&stream, 4711);
     for(k = 0; k < FUZZ_INPUT_N; ++k) {
         text = mutated(&stream, FUZZ_SEED[DeterministicStream_select(&stream, 2)]);
-        Lines* volatile          l = malloc(sizeof(Lines));
         HwuconFaultList* volatile fault = malloc(sizeof(HwuconFaultList));
-        *l = lines(text, 0, 0);
         HwuconFaultList_init(fault);
         if( ! sigsetjmp(hang_jump, 1) ) {
             HwuconNode* document;
             set_timer(FUZZ_BOUND_US);
-            document = Hwucon_parse(l->line, l->n, "f.hocon", fault);
+            document = Hwucon_parse(text, strlen(text), "f.hocon", fault, NULL);
             set_timer(0);
             if( fault->n ) ++with_faults; else ++clean;
             HwuconNode_free(document);
@@ -264,7 +232,7 @@ run_fuzz(void)
             ++hang;
             if( ! first_hang ) first_hang = strdup(text);
         }
-        HwuconFaultList_free(fault); Lines_free(l); free(fault); free(l); free(text);
+        HwuconFaultList_free(fault); free(fault); free(text);
     }
     snprintf(label, sizeof(label), "%d mutated headers", FUZZ_INPUT_N);
     banner(label);
@@ -275,12 +243,39 @@ run_fuzz(void)
     if( first_hang ) { printf("FIRST HANG:\n%s\n", first_hang); free(first_hang); }
 }
 
+static void
+run_room(void)
+/* RETURN: nothing; the room for faults is the caller's to give: with none
+ *         given every fault is collected; with N the reading stops at the
+ *         N-th, and there is no document.                                 */
+{
+    static const char   text[] = "a: 1\n" "b = 2\n" "c: yes\n" "d: [1, ${x}]\n" "e: 5\n";
+    static const size_t room[] = { 0, 1, 2, 3, 9 };
+    size_t i, k;
+    for(i = 0; i < 5; ++i) {
+        HwuconReading   reading;
+        HwuconFaultList fault;
+        HwuconNode*     document;
+        char            label[64], buffer[2048];
+        if( room[i] ) snprintf(label, sizeof(label), "room for %d", (int)room[i]);
+        else          snprintf(label, sizeof(label), "room for every fault");
+        banner(label);
+        memset(&reading, 0, sizeof(reading));
+        reading.fault_max = room[i];
+        HwuconFaultList_init(&fault);
+        document = Hwucon_parse(text, strlen(text), "f.hocon", &fault, &reading);
+        for(k = 0; k < fault.n; ++k) printf("FAULT %s\n", HwuconFault_to_string(&fault.fault[k], buffer, sizeof(buffer)));
+        printf("entries: %d\n", (int)document->entry_n);
+        HwuconNode_free(document); HwuconFaultList_free(&fault);
+    }
+}
+
 int
 main(int argc, char** argv)
 {
     static const HwutRunner_Choice choice_list[] = {
         { "refused", run_refused }, { "unclosed", run_unclosed },
-        { "fuzz", run_fuzz }, { "faults", run_faults },
+        { "fuzz", run_fuzz }, { "faults", run_faults }, { "room", run_room },
         { NULL, NULL }
     };
     HwutRunner runner;

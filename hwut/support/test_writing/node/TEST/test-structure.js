@@ -22,17 +22,12 @@
 const path = require('path');
 const vm   = require('vm');
 const { HwutRunner } = require(path.join(__dirname, '..', 'hwut_runner.js'));
-const { parse, givens, symbolTable, SourceLine, ListNode, ObjectNode, asUnsigned64 } = require(path.join(__dirname, '..', 'hwucon.js'));
+const { parse, givens, symbolTable, ListNode, ObjectNode, asUnsigned64 } = require(path.join(__dirname, '..', 'hwucon.js'));
 const { DeterministicStream } = require(path.join(__dirname, '..', 'deterministic_random.js'));
 
 const say    = text => console.log(text);
 
 const banner = label => say(`\n--- ${label} ---`);
-
-/* RETURN: array of SourceLine, 'text' split at '\n', offsets applied uniformly. */
-function lines(text, lineOffset = 0, columnOffset = 0) {
-    return text.split('\n').map((line, i) => new SourceLine(line, i + 1 + lineOffset, columnOffset));
-}
 
 /* RETURN: undefined. Prints the annotated tree, positions included. */
 function show(node, indent = 0) {
@@ -55,9 +50,9 @@ function show(node, indent = 0) {
 
 /* RETURN: undefined. Parses 'text' -- for 'reading' -- and prints tree and
  *         faults. */
-function run(label, text, lineOffset = 0, columnOffset = 0, reading = {}) {
+function run(label, text, reading = {}) {
     banner(label);
-    const [document, faultList] = parse(lines(text, lineOffset, columnOffset), 'f.hocon', reading);
+    const [document, faultList] = parse(text, 'f.hocon', reading);
     show(document);
     for (const fault of faultList) say(`FAULT ${fault}`);
 }

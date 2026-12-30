@@ -29,22 +29,6 @@
 
 static void banner(const std::string& label) { std::printf("\n--- %s ---\n", label.c_str()); }
 
-static std::vector<hwucon::SourceLine>
-lines(const std::string& text, int line_offset = 0, int column_offset = 0)
-/* RETURN: 'text' split at every newline (an ending one gives a last, empty
- *         line, as Python's 'split'), offsets applied uniformly.          */
-{
-    std::vector<hwucon::SourceLine> result;
-    size_t                         begin = 0;
-    while( true ) {
-        size_t end = text.find('\n', begin);
-        result.push_back({ text.substr(begin, end == std::string::npos ? std::string::npos : end - begin),
-                           (int)result.size() + 1 + line_offset, column_offset });
-        if( end == std::string::npos ) return result;
-        begin = end + 1;
-    }
-}
-
 static void
 show(const hwucon::Node& node, int indent = 0)
 /* RETURN: nothing; the annotated tree is printed, positions included.     */
@@ -71,11 +55,11 @@ show(const hwucon::Node& node, int indent = 0)
 }
 
 static void
-run(const std::string& label, const std::string& text, int line_offset = 0, int column_offset = 0)
+run(const std::string& label, const std::string& text)
 /* RETURN: nothing; 'text' is parsed, its tree and faults printed.         */
 {
     banner(label);
-    auto [document, fault_list] = hwucon::parse(lines(text, line_offset, column_offset), "f.hocon");
+    auto [document, fault_list] = hwucon::parse(text, "f.hocon");
     show(document);
     for(const auto& fault : fault_list) std::printf("FAULT %s\n", fault.to_string().c_str());
 }
@@ -99,7 +83,7 @@ static void
 run_for(const std::string& label, const std::string& text, const hwucon::Reading& reading)
 /* RETURN: nothing; as 'run', 'text' read for 'reading'.                    */
 {
-    auto [document, fault_list] = hwucon::parse(lines(text), "f.hocon", reading);
+    auto [document, fault_list] = hwucon::parse(text, "f.hocon", reading);
     banner(label + joined(reading.variant_set, "no variant"));
     show(document);
     for(const auto& fault : fault_list) std::printf("FAULT %s\n", fault.to_string().c_str());

@@ -5,6 +5,7 @@
 #     choices {
 #         faults    { requirements: ["test_writing_support.perl.hwucon_faults"] }
 #         fuzz      { requirements: ["test_writing_support.perl.hwucon_faults"] }
+#         room       { requirements: ["test_writing_support.perl.hwucon_faults"] }
 #         refused   { requirements: ["test_writing_support.perl.hwucon_faults"] }
 #         unclosed  { requirements: ["test_writing_support.perl.hwucon_faults"] }
 #     }
@@ -30,14 +31,6 @@ use Hwut::DeterministicRandom;
 use Hwut::PyText qw(float_repr str_repr);
 
 sub banner { my ($label) = @_; print "\n--- $label ---\n" }
-
-sub lines {
-    # RETURN: array ref of SourceLines, 'text' split, offsets applied.
-    my ($text, $line_offset, $column_offset) = @_;
-    my @text = split /\n/, $text, -1;
-    return [map { Hwucon::SourceLine->new($text[$_], $_ + 1 + ($line_offset // 0),
-                                               $column_offset // 0) } 0 .. $#text];
-}
 
 #  THE VALUE AS PYTHON'S TEST PRINTS IT: '%r (<type name>)'.
 my %TYPE_NAME = (str => "str", int => "int", float => "float", bool => "bool", null => "NoneType");
@@ -75,9 +68,9 @@ sub show {
 }
 
 sub run {
-    my ($label, $text, $line_offset, $column_offset) = @_;
+    my ($label, $text) = @_;
     banner($label);
-    my ($document, $fault_list) = Hwucon::parse(lines($text, $line_offset, $column_offset), "f.hocon");
+    my ($document, $fault_list) = Hwucon::parse($text, "f.hocon");
     show($document);
     print "FAULT $_\n" for @$fault_list;
 }
@@ -180,7 +173,7 @@ sub test_fuzz {
         my $ok = eval {
             local $SIG{ALRM} = sub { die "Hang\n" };
             alarm($FUZZ_BOUND_S);
-            my (undef, $fault_list) = Hwucon::parse(lines($text), "f.hocon");
+            my (undef, $fault_list) = Hwucon::parse($text, "f.hocon");
             alarm(0);
             $tally{@$fault_list ? "with faults" : "clean"} += 1;
             1;
@@ -197,6 +190,19 @@ sub test_fuzz {
     }
 }
 
+sub test_room {
+    # RETURN: nothing; the room for faults is the caller's to give: with none
+    #         given every fault is collected; with N the reading stops at the
+    #         N-th, and there is no document.
+    my $text = "a: 1\n" . "b = 2\n" . "c: yes\n" . "d: [1, \${x}]\n" . "e: 5\n";
+    for my $room (undef, 1, 2, 3, 9) {
+        banner(defined $room ? "room for $room" : "room for every fault");
+        my ($document, $fault_list) = Hwucon::parse($text, "f.hocon", fault_max => $room);
+        print "FAULT $_\n" for @$fault_list;
+        print "entries: ", scalar(() = $document->entry_list), "\n";
+    }
+}
+
 Hwut::Runner->new(
     argv       => \@ARGV,
     title      => "HWUCON parser: faults;",
@@ -205,5 +211,6 @@ Hwut::Runner->new(
         unclosed  => \&test_unclosed,
         fuzz      => \&test_fuzz,
         faults    => \&test_faults,
+        room      => \&test_room,
     },
 )->run;

@@ -47,15 +47,6 @@ final class TestValues {
         System.out.println("--- " + label + " ---");
     }
 
-    /** RETURN: List of SourceLine, 'text' split at '\n', offsets applied
-     *          uniformly. */
-    static List<Hwucon.SourceLine> lines(String text, int lineOffset, int columnOffset) {
-        List<Hwucon.SourceLine> result = new ArrayList<>();
-        String[] part = text.split("\n", -1);
-        for (int i = 0; i < part.length; ++i) result.add(new Hwucon.SourceLine(part[i], i + 1 + lineOffset, columnOffset));
-        return result;
-    }
-
     /** RETURN: nothing; the annotated tree printed, positions included. */
     static void show(Hwucon.Node node, int indent) {
         String pad = "    ".repeat(indent);
@@ -77,12 +68,9 @@ final class TestValues {
     }
 
     /** RETURN: nothing; 'text' parsed, tree and faults printed. */
-    static void run(String label, String text) { run(label, text, 0, 0); }
-
-    /** RETURN: nothing; 'text' parsed with the offsets, tree and faults printed. */
-    static void run(String label, String text, int lineOffset, int columnOffset) {
+    static void run(String label, String text) {
         banner(label);
-        Hwucon.Result result = Hwucon.parse(lines(text, lineOffset, columnOffset), "f.hocon");
+        Hwucon.Result result = Hwucon.parse(text, "f.hocon");
         show(result.document(), 0);
         for (Hwucon.ParseFault fault : result.faultList()) System.out.println("FAULT " + fault);
     }
@@ -199,14 +187,14 @@ final class TestValues {
             + "c: -1e999\n"
             + "d: 1e-999\n");
         banner("the unsigned reading");
-        Hwucon.Result result = Hwucon.parse(lines("a: -1\n"
+        Hwucon.Result result = Hwucon.parse("a: -1\n"
                                               + "b: 0x8000_0000_0000_0000\n"
                                               + "c: 42\n"
                                               + "d: 0\n"
                                               + "e: 9223372036854775807\n"
                                               + "f: 1.5\n"
                                               + "g: true\n"
-                                              + "h: \"7\"\n", 0, 0), "f.hocon");
+                                              + "h: \"7\"\n", "f.hocon");
         for (Hwucon.Entry entry : result.document().entryList()) {
             Object     value = ((Hwucon.ScalarNode) entry.node()).value();
             BigInteger u     = Hwucon.asUnsigned64(value);

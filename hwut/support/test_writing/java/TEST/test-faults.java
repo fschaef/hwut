@@ -6,6 +6,7 @@
  *     choices {
  *         faults    { requirements: ["test_writing_support.java.hwucon_faults"] }
  *         fuzz      { requirements: ["test_writing_support.java.hwucon_faults"] }
+ *         room      { requirements: ["test_writing_support.java.hwucon_faults"] }
  *         refused   { requirements: ["test_writing_support.java.hwucon_faults"] }
  *         unclosed  { requirements: ["test_writing_support.java.hwucon_faults"] }
  *     }
@@ -46,15 +47,6 @@ final class TestFaults {
         System.out.println("--- " + label + " ---");
     }
 
-    /** RETURN: List of SourceLine, 'text' split at '\n', offsets applied
-     *          uniformly. */
-    static List<Hwucon.SourceLine> lines(String text, int lineOffset, int columnOffset) {
-        List<Hwucon.SourceLine> result = new ArrayList<>();
-        String[] part = text.split("\n", -1);
-        for (int i = 0; i < part.length; ++i) result.add(new Hwucon.SourceLine(part[i], i + 1 + lineOffset, columnOffset));
-        return result;
-    }
-
     /** RETURN: nothing; the annotated tree printed, positions included. */
     static void show(Hwucon.Node node, int indent) {
         String pad = "    ".repeat(indent);
@@ -76,12 +68,9 @@ final class TestFaults {
     }
 
     /** RETURN: nothing; 'text' parsed, tree and faults printed. */
-    static void run(String label, String text) { run(label, text, 0, 0); }
-
-    /** RETURN: nothing; 'text' parsed with the offsets, tree and faults printed. */
-    static void run(String label, String text, int lineOffset, int columnOffset) {
+    static void run(String label, String text) {
         banner(label);
-        Hwucon.Result result = Hwucon.parse(lines(text, lineOffset, columnOffset), "f.hocon");
+        Hwucon.Result result = Hwucon.parse(text, "f.hocon");
         show(result.document(), 0);
         for (Hwucon.ParseFault fault : result.faultList()) System.out.println("FAULT " + fault);
     }
@@ -202,7 +191,7 @@ final class TestFaults {
         ExecutorService executor = parser();
         for (int k = 0; k < FUZZ_INPUT_N; ++k) {
             String text = mutated(stream, stream.select(FUZZ_SEED_TUPLE));
-            Future<Hwucon.Result> future = executor.submit(() -> Hwucon.parse(lines(text, 0, 0), "f.hocon"));
+            Future<Hwucon.Result> future = executor.submit(() -> Hwucon.parse(text, "f.hocon"));
             try {
                 Hwucon.Result result = future.get(FUZZ_BOUND_MS, TimeUnit.MILLISECONDS);
                 tally.merge(result.faultList().isEmpty() ? "clean" : "with faults", 1, Integer::sum);
@@ -229,12 +218,26 @@ final class TestFaults {
             System.out.println("FIRST " + e.getKey().toUpperCase() + ":\n" + e.getValue());
     }
 
+    /** RETURN: nothing; the room for faults is the caller's to give: with
+     *          none given every fault is collected; with N the reading stops
+     *          at the N-th, and there is no document. */
+    static void testRoom() {
+        String text = "a: 1\n" + "b = 2\n" + "c: yes\n" + "d: [1, ${x}]\n" + "e: 5\n";
+        for (int room : new int[] { 0, 1, 2, 3, 9 }) {
+            banner(room == 0 ? "room for every fault" : "room for " + room);
+            Hwucon.Result result = Hwucon.parse(text, "f.hocon", new Hwucon.Reading().faultMax(room));
+            for (Hwucon.ParseFault fault : result.faultList()) System.out.println("FAULT " + fault);
+            System.out.println("entries: " + result.document().entryList().size());
+        }
+    }
+
     public static void main(String[] args) {
         new HwutRunner(args, "HWUCON parser: faults;")
             .choice("refused",   TestFaults::testRefused)
             .choice("unclosed",  TestFaults::testUnclosed)
             .choice("fuzz",      TestFaults::testFuzz)
             .choice("faults",    TestFaults::testFaults)
+            .choice("room",     TestFaults::testRoom)
             .run();
     }
 }

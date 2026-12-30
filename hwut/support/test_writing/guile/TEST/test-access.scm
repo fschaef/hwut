@@ -2,6 +2,7 @@
 ;;     title:      "HWUCON parser: access"
 ;;     choices {
 ;;         positions { requirements: ["test_writing_support.guile.hwucon_access"] }
+;;         sources   { requirements: ["test_writing_support.guile.hwucon_access"] }
 ;;         symbol-tables     { requirements: ["test_writing_support.guile.hwucon_access"] }
 ;;     }
 ;;     interactive: true
@@ -15,7 +16,7 @@
 ;;          s-expression; 'show' takes it apart with '(ice-9 match)'.
 ;; _____________________________________________________________________________
 (add-to-load-path (string-append (dirname (canonicalize-path (current-filename))) "/.."))
-(use-modules (hwut runner) (hwut pytext) (hwucon) (hwut deterministic-random)
+(use-modules (rnrs bytevectors) (ice-9 binary-ports) (srfi srfi-1) (hwut runner) (hwut pytext) (hwucon) (hwut deterministic-random)
              (ice-9 match))
 
 (define (banner label)
@@ -26,15 +27,6 @@
   "RETURN: unspecified. The texts, joined, and a newline."
   (display (string-concatenate text-list))
   (newline))
-
-(define* (lines text #:optional (line-offset 0) (column-offset 0))
-  "RETURN: list of source lines, 'text' split at '\\n', offsets applied
-uniformly."
-  (let loop ((rest (string-split text #\newline)) (i 1) (result '()))
-    (if (null? rest)
-        (reverse result)
-        (loop (cdr rest) (+ i 1)
-              (cons (make-source-line (car rest) (+ i line-offset) column-offset) result)))))
 
 (define (type-name value)
   "RETURN: string, the name of the Python type the scalar 'value' stands for."
@@ -64,10 +56,10 @@ uniformly."
       (('scalar position value)
        (say pad (py-repr value) " (" (type-name value) ") at " (at position))))))
 
-(define* (run label text #:optional (line-offset 0) (column-offset 0))
+(define (run label text)
   "RETURN: unspecified. Parses 'text' and prints tree and faults."
   (banner label)
-  (call-with-values (lambda () (hwucon-parse (lines text line-offset column-offset) "f.hocon"))
+  (call-with-values (lambda () (hwucon-parse text "f.hocon"))
     (lambda (document fault-list)
       (show document)
       (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list))))
@@ -78,8 +70,7 @@ in a larger file, as an unwrapped header would be."
   (let ((text (string-append "hwut {\n"
                             "    title: \"T\"\n"
                             "}")))
-    (run "plain: as its own file" text)
-    (run "offset: same text, region begins at line 40, 3 columns stripped" text 39 3)))
+    (run "plain: as its own file" text)))
 
 (define shared-text
   (string-append
@@ -109,19 +100,16 @@ in a larger file, as an unwrapped header would be."
 with the tables 'given', and printed as 'run' prints it."
   (let ((reading (make-hwucon-reading name-list given)))
     (banner (string-append label (joined name-list "no variant")))
-    (catch 'hwucon-refused
-      (lambda ()
-        (call-with-values (lambda () (hwucon-parse-for (lines text) "f.hocon" reading))
+    (call-with-values (lambda () (hwucon-parse text "f.hocon" reading))
           (lambda (document fault-list)
             (show document)
-            (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list))))
-      (lambda (key message) (say "ValueError: " message)))
+            (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list)))
     reading))
 
 (define (table-of text name-list)
   "RETURN: the symbol table of 'text', read for the variants 'name-list'."
   (let ((reading (make-hwucon-reading name-list '())))
-    (hwucon-parse-for (lines text) "shared.conf" reading)
+    (hwucon-parse text "shared.conf" reading)
     (hwucon-reading-table reading)))
 
 (define (test-symbol-tables)
@@ -139,7 +127,74 @@ with the tables 'given', and printed as 'run' prints it."
   (banner "a text without givens")
   (say (if (table-of "a: 1\n" '()) "a table" "None")))
 
+(define source-text
+  (string-append "name: \"probe\"\n"
+                 "city: \"K\u00f6ln \U01F600\"\n"
+                 "port = 7\n"
+                 "last: [1, 2]\n"))
+
+(define (shown source)
+  "RETURN: string, what reading 'source' gives: the tree and the faults, as
+'run' prints them."
+  (with-output-to-string
+    (lambda ()
+      (call-with-values (lambda () (hwucon-parse source "f.hocon"))
+        (lambda (document fault-list)
+          (show document)
+          (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list))))))
+
+(define (utf16 text order)
+  "RETURN: bytevector, 'text' as UTF-16 of the byte order 'order', behind its
+mark."
+  (string->utf16 (string-append (string #\xfeff) text) order))
+
+(define (joined-bytes . part-list)
+  "RETURN: bytevector, the bytevectors 'part-list' one behind the other."
+  (u8-list->bytevector (append-map bytevector->u8-list part-list)))
+
+(define (replaced text end)
+  "RETURN: string, 'text' with 'end' for each of its newlines."
+  (string-join (string-split text #\newline) end))
+
+(define (padded text n)
+  "RETURN: string, 'text' made 'n' characters wide with blanks behind it."
+  (string-append text (make-string (max 0 (- n (string-length text))) #\space)))
+
+(define (test-sources)
+  "RETURN: unspecified. One text in eighteen forms reads alike; bytes that are
+no text are one fault."
+  (banner "the text, lines ended by LF, a string")
+  (let ((first (shown source-text)))
+    (display first)
+    (banner "the same text in every form")
+    (for-each
+     (lambda (end)
+       (let* ((text  (replaced source-text (cdr end)))
+              (bytes (string->utf8 text)))
+         (for-each
+          (lambda (form)
+            (let ((answer (shown (cdr form))))
+              (say (padded (car end) 6) " " (padded (car form) 16) " "
+                   (if (string=? answer first) "as the first" (string-append "DIFFERS:\n" answer)))))
+          (list (cons "a string" text)
+                (cons "UTF-8" bytes)
+                (cons "UTF-8 with mark" (joined-bytes (u8-list->bytevector '(#xEF #xBB #xBF)) bytes))
+                (cons "UTF-16 LE" (utf16 text (endianness little)))
+                (cons "UTF-16 BE" (utf16 text (endianness big)))
+                (cons "a stream" (open-bytevector-input-port bytes))))))
+     '(("LF" . "\n") ("CR LF" . "\r\n") ("CR" . "\r"))))
+  (banner "bytes that are no text")
+  (for-each
+   (lambda (data)
+     (call-with-values (lambda () (hwucon-parse data "f.hocon"))
+       (lambda (document fault-list)
+         (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list)
+         (say "entries: " (number->string (length (hwucon-object-entries document)))))))
+   (list (joined-bytes (string->utf8 "a: 1\nb: \"") (u8-list->bytevector '(#xFF)) (string->utf8 "\"\n"))
+         (joined-bytes (utf16 "a: 1\nb" (endianness little)) (u8-list->bytevector (list #x00 #xD8 (char->integer #\c) 0))))))
+
 (hwut-runner-run
  (make-hwut-runner (command-line) "HWUCON parser: access;"
                    `(("positions" . ,test-positions)
-                     ("symbol-tables"   . ,test-symbol-tables))))
+                     ("symbol-tables"   . ,test-symbol-tables)
+                     ("sources" . ,test-sources))))

@@ -50,14 +50,12 @@ show(scalar_node(V, P), I) :-
 
 pad(I, Pad) :- N is 4 * I, length(Cs, N), maplist(=(0' ), Cs), string_codes(Pad, Cs).
 
-%   run(+Label, +Text[, +LineOffset, +ColumnOffset])
+%   run(+Label, +Text)
 %   RETURN: 'Text' parsed, tree
 %           and faults printed.
-run(Label, Text) :- run(Label, Text, 0, 0).
-run(Label, Text, LO, CO) :-
+run(Label, Text) :-
     banner(Label),
-    hwucon_lines(Text, LO, CO, Lines),
-    hwucon_parse(Lines, "f.hocon", Document, Faults),
+    hwucon_parse(Text, "f.hocon", Document, Faults),
     show(Document, 0),
     forall(member(F, Faults), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )).
 
@@ -105,8 +103,7 @@ test_range :-
     run("float: beyond a double is a fault, never inf",
         "a: 1.7976931348623157e308\nb: 1e999\nc: -1e999\nd: 1e-999\n"),
     banner("the unsigned reading"),
-    hwucon_lines("a: -1\nb: 0x8000_0000_0000_0000\nc: 42\nd: 0\ne: 9223372036854775807\nf: 1.5\ng: true\nh: \"7\"\n", 0, 0, Lines),
-    hwucon_parse(Lines, "f.hocon", object_node(_, Entries), _),
+    hwucon_parse("a: -1\nb: 0x8000_0000_0000_0000\nc: 42\nd: 0\ne: 9223372036854775807\nf: 1.5\ng: true\nh: \"7\"\n", "f.hocon", object_node(_, Entries), _),
     forall(member(entry(K, _, scalar_node(V, _)), Entries),
            (   py_repr(V, R),
                ( hwucon_as_unsigned64(V, U) -> format("    ~w  ~w -> ~d~n", [K, R, U])

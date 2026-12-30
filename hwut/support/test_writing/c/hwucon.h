@@ -5,13 +5,20 @@
  *          ANNOTATED TREE -- the port of 'python/hwucon.py': every key,
  *          every value and every block carries its file-relative position.
  *
- *     HwuconSourceLine line[] = { { "a: 1", 1, 0 }, { "b: \"x\"", 2, 0 } };
- *     HwuconFaultList  fault;
+ *     const char      text[] = "a: 1\nb: \"x\"\n";
+ *     HwuconFaultList fault;
  *     HwuconNode*     document;
  *     HwuconFaultList_init(&fault);
- *     document = Hwucon_parse(line, 2, "f.hocon", &fault);
+ *     document = Hwucon_parse(text, strlen(text), "f.hocon", &fault, NULL);
  *     ... HwuconNode_get(document, "a")->node->value.i ...
  *     HwuconNode_free(document); HwuconFaultList_free(&fault);
+ *
+ * 'Hwucon_parse' READS A TEXT, 'Hwucon_parse_stream' AN OPEN FILE (README
+ * H-67): the bytes of a text file as they stand -- UTF-8, with or without
+ * its mark, or UTF-16 behind its mark; a line ends by LF, CR LF or CR.
+ * Bytes that are no such text are one fault, and the document is empty
+ * (H-84). NOTHING IS REFUSED BUT BY A FAULT: a reading that cannot be is a
+ * fault of the kind HWUCON_READING, at no place.
  *
  * THE LANGUAGE, HWUCON ('hwut/hwucon/'), word for word Python's: nested
  * objects, lists, numbers in every radix (with '_' as a visual helper, and
@@ -35,10 +42,13 @@
 #define HWUT_HWUCON_H
 
 #include <stddef.h>
+#include <stdio.h>
 
 typedef struct { int line; int column; } HwuconPosition;
 
-typedef enum { HWUCON_SYNTAX, HWUCON_REFUSED } HwuconFaultKind;
+/* HWUCON_READING: what the text was to be read for cannot be -- a variant
+ * that is none; its fault stands at no place ('position.line' is 0).       */
+typedef enum { HWUCON_SYNTAX, HWUCON_REFUSED, HWUCON_READING } HwuconFaultKind;
 
 typedef struct {
     HwuconFaultKind kind;
@@ -48,12 +58,6 @@ typedef struct {
 } HwuconFault;
 
 typedef struct { HwuconFault* fault; size_t n, capacity; } HwuconFaultList;
-
-typedef struct {
-    const char* text;               /* the line, without its newline        */
-    int         line;
-    int         column_offset;      /* what was removed before 'text'       */
-} HwuconSourceLine;
 
 typedef enum { HWUCON_SCALAR, HWUCON_LIST, HWUCON_OBJECT } HwuconNodeKind;
 
@@ -89,12 +93,24 @@ typedef struct { char** name; size_t n; } HwuconNameList;
  * TABLES, the first looked at first: 'Hwucon_givens' of another text, or
  * 'Hwucon_symbol_table' of plain values; they stay the caller's and are no
  * part of the tree. 'triggered', where not NULL, takes the variants whose
- * section applied, 'seen' every variant the text holds a section for.      */
+ * section applied, 'seen' every variant the text holds a section for.
+ * 'fault_max' IS THE ROOM FOR FAULTS: 0, every fault is collected; N, the
+ * reading stops at the N-th fault, and the document is empty.
+ * 'allocator' is where the memory comes from: NULL, the C library's.       */
+typedef struct {
+    /* RETURN: memory of 'size' bytes holding what 'block' held ('block'
+     *         NULL: new memory); NULL where 'size' is 0, 'block' given back.*/
+    void* (*resize)(void* context, void* block, size_t size);
+    void*   context;
+} HwuconAllocator;
+
 typedef struct {
     const char* const*      variant;   size_t variant_n;
     const HwuconNode* const* given;     size_t given_n;
     HwuconNameList*         triggered;
     HwuconNameList*         seen;
+    size_t                  fault_max;
+    const HwuconAllocator*  allocator;
 } HwuconReading;
 
 void        HwuconNameList_init(HwuconNameList* self);
@@ -105,9 +121,10 @@ void        HwuconFaultList_free(HwuconFaultList* self);
 char*       HwuconFault_to_string(const HwuconFault* self, char* buffer, size_t size);
 char*       HwuconPosition_to_string(HwuconPosition self, char* buffer, size_t size);
 
-HwuconNode*  Hwucon_parse(const HwuconSourceLine* line, size_t line_n, const char* file, HwuconFaultList* fault);
-HwuconNode*  Hwucon_parse_for(const HwuconSourceLine* line, size_t line_n, const char* file, HwuconFaultList* fault,
-                            const HwuconReading* reading, char* error, size_t error_size);
+HwuconNode*  Hwucon_parse(const char* text, size_t text_n, const char* file, HwuconFaultList* fault,
+                         const HwuconReading* reading);
+HwuconNode*  Hwucon_parse_stream(FILE* stream, const char* file, HwuconFaultList* fault,
+                                const HwuconReading* reading);
 HwuconNode*  Hwucon_givens(const HwuconNode* document);
 HwuconNode*  Hwucon_symbol_table(void);
 void        Hwucon_symbol_str(HwuconNode* table, const char* key, const char* value);

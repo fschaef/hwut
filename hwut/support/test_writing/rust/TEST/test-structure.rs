@@ -20,15 +20,10 @@
 //          choice, held against its GOOD files by '.link'.
 //______________________________________________________________________________
 
-use hwut::hwucon::{parse, Node, SourceLine};
+use hwut::hwucon::{parse, Node};
 use hwut::hwut_runner::HwutRunner;
 
 fn banner(label: &str) { println!("\n--- {} ---", label); }
-
-/// RETURN: Vec<SourceLine>, 'text' split at '\n', offsets applied uniformly.
-fn lines(text: &str, line_offset: i64, column_offset: i64) -> Vec<SourceLine> {
-    text.split('\n').enumerate().map(|(i, l)| SourceLine::new(l, i as i64 + 1 + line_offset, column_offset)).collect()
-}
 
 /// Prints the annotated tree, positions included.
 fn show(node: &Node, indent: usize) {
@@ -53,14 +48,12 @@ fn show(node: &Node, indent: usize) {
     }
 }
 
-fn run_at(label: &str, text: &str, line_offset: i64, column_offset: i64) {
+fn run(label: &str, text: &str) {
     banner(label);
-    let (document, fault_list) = parse(&lines(text, line_offset, column_offset), "f.hocon");
+    let (document, fault_list) = parse(text, "f.hocon", None);
     show(&Node::Object(document), 0);
     for fault in fault_list { println!("FAULT {}", fault); }
 }
-
-fn run(label: &str, text: &str) { run_at(label, text, 0, 0); }
 
 fn test_structure() {
     run("nesting and key-brace",

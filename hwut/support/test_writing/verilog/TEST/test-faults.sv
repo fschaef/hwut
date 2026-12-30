@@ -6,6 +6,7 @@
 //         faults    { requirements: ["test_writing_support.verilog.hwucon_faults"] }
 //         fuzz      { requirements: ["test_writing_support.verilog.hwucon_faults"] }
 //         refused   { requirements: ["test_writing_support.verilog.hwucon_faults"] }
+//         room      { requirements: ["test_writing_support.verilog.hwucon_faults"] }
 //         unclosed  { requirements: ["test_writing_support.verilog.hwucon_faults"] }
 //     }
 //     interactive: true
@@ -33,28 +34,13 @@ class Test extends HwutRunner;
     function new();
         // RETURN: the runner of this test.
         super.new("HWUCON parser: faults;",
-                  '{"refused", "unclosed", "faults", "fuzz"});
+                  '{"refused", "unclosed", "faults", "room", "fuzz"});
     endfunction
 
     function void banner(string label);
         // RETURN: nothing; the section heading is printed.
         $display("");
         $display("--- %s ---", label);
-    endfunction
-
-    function void lines(string text, ref SourceLine line_list[$], input int line_offset = 0,
-                        input int column_offset = 0);
-        // RETURN: nothing; 'line_list' holds 'text' split at every newline
-        //         (an ending one gives a last, empty line, as Python's
-        //         'split'), offsets applied uniformly.
-        int begin_ = 0;
-        line_list = {};
-        for (int i = 0; i <= text.len(); i++) begin
-            if (i < text.len() && text[i] != "\n") continue;
-            line_list.push_back(SourceLine::make(i > begin_ ? text.substr(begin_, i - 1) : string'(""),
-                                                 line_list.size() + 1 + line_offset, column_offset));
-            begin_ = i + 1;
-        end
     endfunction
 
     function void show(Node node, int indent = 0);
@@ -81,14 +67,12 @@ class Test extends HwutRunner;
         end
     endfunction
 
-    function void parsed(string label, string text, int line_offset = 0, int column_offset = 0);
+    function void parsed(string label, string text);
         // RETURN: nothing; 'text' is parsed, its tree and faults printed.
-        SourceLine line_list[$] = {};
         Fault      fault_list[$] = {};
         ObjectNode document;
         banner(label);
-        lines(text, line_list, line_offset, column_offset);
-        document = parse(line_list, "f.hocon", fault_list);
+        document = parse(text, "f.hocon", fault_list);
         show(document);
         foreach (fault_list[i]) $display("FAULT %s", fault_list[i].to_string());
     endfunction
@@ -192,11 +176,9 @@ class Test extends HwutRunner;
         int                 clean = 0, with_faults = 0;
         for (int k = 0; k < FUZZ_INPUT_N; k++) begin
             string     text = mutated(stream, stream.select(seed_list), alphabet);
-            SourceLine line_list[$] = {};
             Fault      fault_list[$] = {};
             ObjectNode document;
-            lines(text, line_list);
-            document = parse(line_list, "f.hocon", fault_list);
+            document = parse(text, "f.hocon", fault_list);
             if (fault_list.size()) with_faults += 1;
             else                   clean += 1;
         end
@@ -207,6 +189,24 @@ class Test extends HwutRunner;
         $display("    %s %0d", padded("exception", 12), 0);             // SystemVerilog raises nothing
     endfunction
 
+    function void test_room();
+        // RETURN: nothing; the room for faults is the caller's to give: with
+        //         none given every fault is collected; with N the reading
+        //         stops at the N-th, and there is no document.
+        string text    = {"a: 1\n", "b = 2\n", "c: yes\n", "d: [1, ${x}]\n", "e: 5\n"};
+        int    room[5] = '{0, 1, 2, 3, 9};
+        foreach (room[i]) begin
+            Reading    reading       = new();
+            Fault      fault_list[$] = {};
+            ObjectNode document;
+            reading.fault_max = room[i];
+            banner(room[i] == 0 ? "room for every fault" : $sformatf("room for %0d", room[i]));
+            document = parse(text, "f.hocon", fault_list, reading);
+            foreach (fault_list[k]) $display("FAULT %s", fault_list[k].to_string());
+            $display("entries: %0d", document.entry_list.size());
+        end
+    endfunction
+
     virtual task play(string choice);
         // RETURN: nothing; the choice 'choice' ran.
         case (choice)
@@ -214,6 +214,7 @@ class Test extends HwutRunner;
             "unclosed":  test_unclosed();
             "fuzz":      test_fuzz();
             "faults":    test_faults();
+            "room":      test_room();
         endcase
     endtask
 endclass

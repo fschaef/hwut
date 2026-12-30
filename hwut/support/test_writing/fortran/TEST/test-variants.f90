@@ -34,24 +34,6 @@ contains
         call say("--- " // label // " ---")
     end subroutine
 
-    function lines(text, line_offset, column_offset) result(line_list)
-        ! RETURN: 'text' split at every newline (an ending one gives a last,
-        !         empty line, as Python's 'split'), offsets applied uniformly.
-        character(*), intent(in)      :: text
-        integer, intent(in), optional :: line_offset, column_offset
-        type(SourceLine), allocatable :: line_list(:)
-        type(string), allocatable     :: piece(:)
-        integer                       :: i
-        piece = split_lines(text)
-        allocate(line_list(size(piece)))
-        do i = 1, size(piece)
-            line_list(i)%text = piece(i)%s
-            line_list(i)%line = i
-            if( present(line_offset) ) line_list(i)%line = i + line_offset
-            if( present(column_offset) ) line_list(i)%column_offset = column_offset
-        end do
-    end function
-
     recursive subroutine show(document, k, indent)
         ! RETURN: nothing; the annotated tree from the node at position 'k'
         !         was printed, positions included.
@@ -83,15 +65,14 @@ contains
         end associate
     end subroutine
 
-    subroutine run(label, text, line_offset, column_offset)
+    subroutine run(label, text)
         ! RETURN: nothing; 'text' was parsed, its tree and faults printed.
         character(*), intent(in)      :: label, text
-        integer, intent(in), optional :: line_offset, column_offset
         type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
         integer                       :: i
         call banner(label)
-        call parse(lines(text, line_offset, column_offset), "f.hocon", document, fault)
+        call parse(text, "f.hocon", document, fault)
         call show(document, document%root, 0)
         do i = 1, size(fault)
             call say("FAULT " // fault(i)%str())
@@ -191,17 +172,12 @@ contains
         type(HwuconReading)           :: reading
         type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
-        character(:), allocatable     :: error
         integer                       :: i
         reading%variants = named(names)
         if( present(given) ) reading%given = given
         call banner(label // joined(reading%variants, "no variant"))
-        call parse_for(lines(text), "f.hocon", reading, document, fault, error)
+        call parse(text, "f.hocon", document, fault, reading)
         if( present(triggered) ) triggered = reading%triggered
-        if( len(error) > 0 ) then
-            call say("ValueError: " // error)
-            return
-        end if
         call show(document, document%root, 0)
         do i = 1, size(fault)
             call say("FAULT " // fault(i)%str())
@@ -220,21 +196,37 @@ contains
         end do
     end subroutine
 
+    subroutine handed_in(names)
+        ! RETURN: nothing; why the text cannot be read for 'names' is printed,
+        !         and that there is no document.
+        character(*), intent(in)      :: names
+        type(HwuconReading)           :: reading
+        type(HwuconDocument)          :: document
+        type(ParseFault), allocatable :: fault(:)
+        integer                       :: i
+        reading%variants = named(names)
+        call banner("handed in: " // joined(reading%variants, "no variant"))
+        call parse(variant_fault_text(), "f.hocon", document, fault, reading)
+        do i = 1, size(fault)
+            call say("FAULT " // fault(i)%str())
+        end do
+        call say("entries: " // str(size(document%node(document%root)%child)))
+    end subroutine
+
     subroutine run_variant_faults()
         ! RETURN: nothing; the faults of sections and declarations, the sets refused.
         type(HwuconReading)           :: reading
         type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
-        character(:), allocatable     :: error
         call run_for("faults, read for ", variant_fault_text(), "")
         call run_for("faults, read for ", variant_fault_text(), "OS.LINUX")
         call run("faults of a declaration", declaration_fault_text())
-        call run_for("handed in: ", variant_fault_text(), "OS.LINUX,OS.WINDOWS")
-        call run_for("handed in: ", variant_fault_text(), "OS.WINDOWS.12")
-        call run_for("handed in: ", variant_fault_text(), "WINDOWS")
+        call handed_in("OS.LINUX,OS.WINDOWS")
+        call handed_in("OS.WINDOWS.12")
+        call handed_in("WINDOWS")
         call banner("a text that declares nothing, read for OS.WINDOWS")
         reading%variants = named("OS.WINDOWS")
-        call parse_for(lines("a: 1" // NL), "f.hocon", reading, document, fault, error)
+        call parse("a: 1" // NL, "f.hocon", document, fault, reading)
         call show(document, document%root, 0)
         call say("faults: " // str(size(fault)) // "; triggered: " // joined(reading%triggered, "none"))
     end subroutine

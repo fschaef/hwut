@@ -113,7 +113,7 @@ module shop;
     function automatic void deliver(string path);
         // RETURN: nothing; the delivery note in 'path' was booked and printed.
         string     text_list[$] = {};
-        SourceLine line_list[$] = {};
+        string     text = "delivery: ";
         Fault      fault_list[$] = {};
         ObjectNode document, note;
         ListNode   lines;
@@ -122,11 +122,10 @@ module shop;
         int        qty[$] = {};
         chandle    db;
         read_lines(path, text_list);
-        foreach (text_list[i])
-            line_list.push_back(SourceLine::make(i == 0 ? {"delivery: ", text_list[i]} : text_list[i], i + 1, 0));
-        document = parse(line_list, path, fault_list);
+        foreach (text_list[i]) text = {text, i == 0 ? "" : "\n", text_list[i]};
+        document = parse(text, path, fault_list);
         foreach (fault_list[i]) $fdisplay(32'h8000_0002, "%s", fault_list[i].to_string());
-        if (document == null || fault_list.size() || !$cast(note, document.get("delivery"))) begin
+        if (fault_list.size() || !$cast(note, document.get("delivery"))) begin
             $fdisplay(32'h8000_0002, "shop.exe: '%s' is no delivery note", path);
             exit_(1);
         end

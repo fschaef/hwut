@@ -3,6 +3,7 @@
 #     choices {
 #         faults    { requirements: ["test_writing_support.powershell.hwucon_faults"] }
 #         fuzz      { requirements: ["test_writing_support.powershell.hwucon_faults"] }
+#         room      { requirements: ["test_writing_support.powershell.hwucon_faults"] }
 #         refused   { requirements: ["test_writing_support.powershell.hwucon_faults"] }
 #         unclosed  { requirements: ["test_writing_support.powershell.hwucon_faults"] }
 #     }
@@ -30,14 +31,6 @@ function banner([string]$label) { Out-Py ''; Out-Py "--- $label ---" }
 <# RETURN: string, every argument followed by a newline -- one text of lines. #>
 function L { -join @(foreach ($a in $args) { $a + "`n" }) }
 
-<# RETURN: SourceLine[], 'text' split at "`n", offsets applied uniformly. #>
-function lines([string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
-    $part = $text.Split("`n")
-    $out  = [SourceLine[]]::new($part.Count)
-    for ($i = 0; $i -lt $part.Count; $i++) { $out[$i] = [SourceLine]::new($part[$i], $i + 1 + $lineOffset, $columnOffset) }
-    return ,$out
-}
-
 <# RETURN: nothing. Prints the annotated tree, positions included. #>
 function show([object]$node, [int]$indent = 0) {
     $pad = '    ' * $indent
@@ -58,9 +51,9 @@ function show([object]$node, [int]$indent = 0) {
 }
 
 <# RETURN: nothing. Parses 'text' and prints tree and faults. #>
-function run([string]$label, [string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
+function run([string]$label, [string]$text) {
     banner $label
-    $document, $faultList = [Hwucon]::Parse((lines $text $lineOffset $columnOffset), 'f.hocon')
+    $document, $faultList = [Hwucon]::Parse($text, 'f.hocon')
     show $document
     foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
 }
@@ -121,10 +114,7 @@ function New-ParseRunspace([string]$module) {
     $setup.Runspace = $runspace
     [void]$setup.AddScript("using module '$module'
         function global:Parse-Text([string]`$text) {
-            `$part = `$text.Split(`"``n`")
-            `$out  = [SourceLine[]]::new(`$part.Count)
-            for (`$i = 0; `$i -lt `$part.Count; `$i++) { `$out[`$i] = [SourceLine]::new(`$part[`$i], `$i + 1, 0) }
-            `$document, `$faultList = [Hwucon]::Parse(`$out, 'f.hocon')
+            `$document, `$faultList = [Hwucon]::Parse(`$text, 'f.hocon')
             `$faultList.Count
         }")
     [void]$setup.Invoke()
@@ -172,6 +162,20 @@ $fuzz = {
     foreach ($key in $example.Keys) { Out-Py "FIRST $($key.ToUpper()):`n$($example[$key])" }
 }
 
+<# The room for faults is the caller's to give: with none given every fault is
+   collected; with N the reading stops at the N-th, and there is no document. #>
+$room = {
+    $text = "a: 1`nb = 2`nc: yes`nd: [1, `${x}]`ne: 5`n"
+    foreach ($n in 0, 1, 2, 3, 9) {
+        banner $(if ($n -eq 0) { 'room for every fault' } else { "room for $n" })
+        $reading = [HwuconReading]::new(@(), @())
+        $reading.fault_max = $n
+        $document, $faultList = [Hwucon]::Parse($text, 'f.hocon', $reading)
+        foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
+        Out-Py "entries: $($document.entry_list.Count)"
+    }
+}
+
 [HwutRunner]::new(@{
     argv       = @($PSCommandPath) + $args
     title      = 'HWUCON parser: faults;'
@@ -180,5 +184,6 @@ $fuzz = {
         unclosed  = $unclosed
         fuzz      = $fuzz
         faults    = $faults
+        room      = $room
     }
 }).Run()

@@ -151,22 +151,16 @@ read_space(const char* path, Dimension* dimension)
  *         into 'dimension' in the order written: name, values.
  *         Every fault the HWUCON reader found is printed with '!!' first.   */
 {
-    static char     text[64][256];
-    HwuconSourceLine line[64];
     HwuconFaultList  fault;
     HwuconNode*     document;
     HwuconEntry*    space;
-    FILE*           fh = fopen(path, "r");
-    size_t          line_n = 0, i, k, dimension_n = 0;
+    FILE*           fh = fopen(path, "rb");
+    size_t          i, k, dimension_n = 0;
     char            said[1024];
-    while( fh && line_n < 64 && fgets(text[line_n], sizeof(text[0]), fh) ) {
-        text[line_n][strcspn(text[line_n], "\n")] = '\0';
-        line[line_n].text = text[line_n]; line[line_n].line = (int)line_n + 1; line[line_n].column_offset = 0;
-        ++line_n;
-    }
-    if( fh ) fclose(fh);
     HwuconFaultList_init(&fault);
-    document = Hwucon_parse(line, line_n, "garage-space.conf", &fault);
+    document = fh ? Hwucon_parse_stream(fh, "garage-space.conf", &fault, NULL)
+                  : Hwucon_parse("", 0, "garage-space.conf", &fault, NULL);
+    if( fh ) fclose(fh);
     for(i = 0; i < fault.n; ++i) printf("!! %s\n", HwuconFault_to_string(&fault.fault[i], said, sizeof(said)));
     space = HwuconNode_get(document, "space");
     for(i = 0; space && i < space->node->entry_n && dimension_n < DIMENSION_MAX; ++i, ++dimension_n) {

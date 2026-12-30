@@ -10,8 +10,10 @@
 #          words.
 #
 #     use Hwucon;
-#     my @line = map { Hwucon::SourceLine->new($text[$_], $_ + 1, 0) } 0 .. $#text;
-#     my ($document, $fault_list) = Hwucon::parse(\@line, "f.hocon");
+#     my ($document, $fault_list) = Hwucon::parse($text, "f.hocon");
+#
+#     open(my $fh, "<:raw", "rig.conf") or die;          # or a file handle
+#     my ($document, $fault_list) = Hwucon::parse($fh, "rig.conf");
 #
 #     $document->entry_list      [ Entry { key, key_position, node }, ... ]
 #     $document->get("key")      the entry, or undef
@@ -24,7 +26,7 @@
 # VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 #
 #     my %triggered;
-#     Hwucon::parse(\@line, "f.hocon", variant_set => ["OS.WINDOWS"],
+#     Hwucon::parse($text, "f.hocon", variant_set => ["OS.WINDOWS"],
 #                        given     => [Hwucon::givens($other),
 #                                      Hwucon::symbol_table([test => "test-a.pl"])],
 #                        triggered => \%triggered);
@@ -36,7 +38,13 @@
 # in quotes is one key. A string value is
 # written in double quotes; a text of several lines in three. Refused by
 # name: 'include', '${...}', '+='. The parser accumulates faults and recovers
-# at the next line; it never dies for a text. Every integer is 64-bit signed; hexadecimal,
+# at the next line; it never dies for a text. A STRING OF BYTES is read as
+# the bytes of a text file -- UTF-8, with or without its mark, or UTF-16
+# behind its mark; a string of characters as it stands; a line ends by LF,
+# CR LF or CR (README H-67). NOTHING IS REFUSED BUT BY A FAULT: bytes that are
+# no text are one fault (H-84); a reading that cannot be is one of the kind
+# READING, at no place. Then, and where the room for faults is full, the
+# document is empty. Every integer is 64-bit signed; hexadecimal,
 # binary and octal are 64-bit patterns (0xFFFF_FFFF_FFFF_FFFF is -1).
 # '$"..."' fills in the strings of keys above, '!{ ... }' computes an integer
 # from them (intend/61). 'as_unsigned64' is an integer's unsigned reading.
@@ -63,11 +71,14 @@ package Hwucon::Position {
 }
 
 package Hwucon::Fault {
+    # 'file:line:column: KIND: message'; 'file: KIND: message' for a fault
+    # at no place -- one of the kind READING ('position' undef).
     use overload '""' => sub { my $f = $_[0];
-                               "$f->{file}:$f->{position}: $f->{kind}: $f->{message}" },
+                               defined $f->{position} ? "$f->{file}:$f->{position}: $f->{kind}: $f->{message}"
+                                                      : "$f->{file}: $f->{kind}: $f->{message}" },
                  fallback => 1;
     sub new { my ($c, %a) = @_; bless {%a}, $c }
-    sub kind     { $_[0]{kind} }            # 'SYNTAX' or 'REFUSED'
+    sub kind     { $_[0]{kind} }            # 'SYNTAX', 'REFUSED' or 'READING'
     sub file     { $_[0]{file} }
     sub position { $_[0]{position} }
     sub message  { $_[0]{message} }
@@ -129,12 +140,12 @@ package Hwucon::Cursor {
         bless { line_list => $lines, line_n => scalar @$lines, i_line => 0, i_col => 0,
                 text => @$lines ? $lines->[0]{text} : "" }, $c;
     }
-    sub at_end { $_[0]{i_line} >= $_[0]{line_n} }
+    sub at_end { $_[0]{i_line} >= $_[0]{line_n} || $Hwucon::STOPPED }
     sub peek {
         # RETURN: string, the character 'ahead' places from here on this line;
         #         "\n" at its end; '' beyond the last line.
         my ($self, $ahead) = @_;
-        return "" if $self->{i_line} >= $self->{line_n};
+        return "" if $self->{i_line} >= $self->{line_n} || $Hwucon::STOPPED;
         my $i = $self->{i_col} + ($ahead // 0);
         return $i < length $self->{text} ? substr($self->{text}, $i, 1) : "\n";
     }
@@ -144,6 +155,7 @@ package Hwucon::Cursor {
     sub restore {
         # RETURN: nothing; the cursor stands at 'place'.
         my ($self, $place) = @_;
+        return $self->stop if $Hwucon::STOPPED;
         @$self{qw(i_line i_col)} = @$place;
         $self->{text} = $self->{i_line} < $self->{line_n} ? $self->{line_list}[$self->{i_line}]{text} : "";
     }
@@ -205,8 +217,16 @@ package Hwucon::Cursor {
         }
         $self->skip_line;
     }
+    sub stop {
+        # RETURN: nothing; the cursor stands behind the last line: the room
+        #         for faults is full, and nothing more is read.
+        my ($self) = @_;
+        @$self{qw(i_line i_col text)} = ($self->{line_n}, 0, "");
+        return;
+    }
     sub skip_line {
         my ($self) = @_;
+        return $self->stop if $Hwucon::STOPPED;
         $self->{i_line} += 1;
         $self->{i_col}   = 0;
         $self->{text}    = $self->{i_line} < $self->{line_n}
@@ -295,10 +315,78 @@ sub _signed {
 }
 my $TRIPLE    = '"""';
 
+#  THE ROOM FOR FAULTS (intend/67 o-17), of the reading that runs: its list of
+#  faults, how many it has room for (undef: for all), its cursor, and whether
+#  it is full -- then the cursor stands at the text's end.
+our ($FAULT_LIST, $FAULT_MAX, $CURSOR, $STOPPED);
+
+sub _room_checked {
+    # RETURN: nothing; where the reading's list has no room for a further
+    #         fault, the reading is stopped.
+    my ($list) = @_;
+    return if $STOPPED || !defined $FAULT_MAX || !defined $FAULT_LIST || $list != $FAULT_LIST || @$list < $FAULT_MAX;
+    $STOPPED = 1;
+    $CURSOR->stop if $CURSOR;
+    return;
+}
+
 sub _fault {
     my ($list, $kind, $file, $position, $message) = @_;
     push @$list, Hwucon::Fault->new(kind => $kind, file => $file,
                                          position => $position, message => $message);
+    _room_checked($list);
+}
+
+my $UTF8_RE = qr/[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}
+                 |\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}
+                 |\xF4[\x80-\x8F][\x80-\xBF]{2}/x;
+
+sub _no_text_fault {
+    # RETURN: Hwucon::Fault, 'no UTF-8 stands here' (or UTF-16) behind
+    #         'before', the text that stood before the byte that does not fit
+    #         -- UTF-8, as bytes.
+    my ($file, $name, $before) = @_;
+    my @line = split /\r\n|\r|\n/, $before, -1;
+    @line = ("") unless @line;
+    return Hwucon::Fault->new(kind => "SYNTAX", file => $file, message => "no $name stands here",
+                              position => Hwucon::Position->new(scalar @line, _code_point_n($line[-1]) + 1));
+}
+
+sub _decoded {
+    # RETURN: (string, undef), the text of 'source': a string of characters
+    #         as it stands; a string of bytes read as its byte order mark
+    #         says -- UTF-16 of either order behind its mark, made UTF-8, else
+    #         UTF-8, its mark dropped -- and still bytes;
+    #         (undef, Hwucon::Fault), the bytes are no such text.
+    my ($source, $file) = @_;
+    if (utf8::is_utf8($source)) { $source =~ s/\A\x{FEFF}//; return ($source, undef); }
+    if ($source =~ /\A(\xFF\xFE|\xFE\xFF)/) {
+        my $form = $1 eq "\xFF\xFE" ? "v" : "n";
+        my $text = "";
+        my $i    = 2;
+        my $n    = length $source;
+        while ($i < $n) {
+            return (undef, _no_text_fault($file, "UTF-16", $text)) if $i + 2 > $n;
+            my $code = unpack($form, substr($source, $i, 2));
+            my $step = 2;
+            if ($code >= 0xD800 && $code <= 0xDFFF) {
+                my $low = $code <= 0xDBFF && $i + 4 <= $n ? unpack($form, substr($source, $i + 2, 2)) : 0;
+                return (undef, _no_text_fault($file, "UTF-16", $text)) unless $low >= 0xDC00 && $low <= 0xDFFF;
+                $code = 0x10000 + (($code - 0xD800) << 10) + ($low - 0xDC00);
+                $step = 4;
+            }
+            my $character = chr $code;
+            utf8::encode($character);
+            $text .= $character;
+            $i    += $step;
+        }
+        return ($text, undef);
+    }
+    $source =~ s/\A\xEF\xBB\xBF//;
+    pos($source) = 0;
+    $source =~ /\G(?:$UTF8_RE)*+/gc;
+    return (undef, _no_text_fault($file, "UTF-8", substr($source, 0, pos($source)))) if pos($source) < length $source;
+    return ($source, undef);
 }
 
 sub _char_at {
@@ -414,10 +502,17 @@ sub _bare_key {
 sub parse {
     # RETURN: (Hwucon::Object, array ref of Hwucon::Fault) -- the
     #         document, every entry of the outermost level, possibly empty;
-    #         and every fault found, empty on a clean parse. 'line_list' are
-    #         SourceLines; 'file' names the file for faults.
-    # DIES:   'variant_set' names no variant, two of one namespace, or one that
-    #         neither the text nor a symbol table handed in declares.
+    #         and every fault found, empty on a clean parse. 'file' names the
+    #         file for faults; nothing is opened by it.
+    #         THE DOCUMENT IS EMPTY where the reading did not reach the text's
+    #         end: the bytes are no text; 'variant_set' names no variant, two
+    #         of one namespace, or one that neither the text nor a symbol
+    #         table handed in declares (one fault of the kind READING, at no
+    #         place); or the room for faults is full.
+    #
+    # 'source' IS WHAT IS READ (README H-67, H-84): a string -- of characters,
+    # or of the bytes of a text file -- or a file handle, read from where it
+    # stands to its end and not closed.
     #
     # %reading says what the text is read for (README sections 5 and 16):
     #   variant_set  array ref, the variants, without '@', at most one per
@@ -426,25 +521,31 @@ sub parse {
     #                'symbol_table'), the first looked at first
     #   triggered    hash ref, takes the variants whose section applied
     #   seen         hash ref, takes every variant the text holds a section for
-    my ($line_list, $file, %reading) = @_;
+    #   fault_max    THE ROOM FOR FAULTS: undef, every fault is collected; N,
+    #                the reading stops at the N-th -- 1, and below, at the first
+    my ($source, $file, %reading) = @_;
+    my $nothing = sub { return (Hwucon::Object->new(Hwucon::Position->new(1, 1)), [@_]) };
+    my $refused = sub { return $nothing->(Hwucon::Fault->new(kind => "READING", file => $file,
+                                                                position => undef, message => $_[0])) };
+    if (ref $source eq "GLOB" || ref \$source eq "GLOB" || (ref $source && eval { $source->can("read") })) {
+        local $/;
+        $source = readline($source) // "";
+    }
+    (my $text, my $no_text) = _decoded($source, $file);
+    return $nothing->($no_text) if $no_text;
+    my @text = split /\r\n|\r|\n/, $text, -1;
+    @text = ("") unless @text;
+    my $line_list = [map { Hwucon::SourceLine->new($text[$_], $_ + 1, 0) } 0 .. $#text];
     my (%name, %namespace);
     $name{$_} = 1 for @{$reading{variant_set} // []};
     my @name = sort keys %name;
     for my $name (@name) {
-        die "'$name' names no variant: a variant is '<NAMESPACE>.<NAME>', without '\@'\n"
+        return $refused->("'$name' names no variant: a variant is '<NAMESPACE>.<NAME>', without '\@'")
             unless $name =~ /\A$VARIANT_PATH_RE\z/ && index($name, ".") >= 0;
         my $namespace = _namespace_of($name);
-        die "'$namespace{$namespace}' and '$name' lie in one namespace, '$namespace': "
-            . "a reading selects one variant of a namespace\n" if exists $namespace{$namespace};
+        return $refused->("'$namespace{$namespace}' and '$name' lie in one namespace, '$namespace': "
+                          . "a reading selects one variant of a namespace") if exists $namespace{$namespace};
         $namespace{$namespace} = $name;
-    }
-    # A BYTE ORDER MARK before the first line's text is no part of it
-    # (python hwucon, ruled 2026-12-20) -- as a character or as bytes.
-    if (@$line_list && $line_list->[0]{text} =~ /\A(?:\x{FEFF}|\xEF\xBB\xBF)/) {
-        my $first = $line_list->[0];
-        (my $text = $first->{text}) =~ s/\A(?:\x{FEFF}|\xEF\xBB\xBF)//;
-        $line_list = [Hwucon::SourceLine->new($text, $first->{line}, $first->{column_offset}),
-                      @$line_list[1 .. $#$line_list]];
     }
     my ($outer, @declared);
     for my $table (reverse @{$reading{given} // []}) {
@@ -472,10 +573,17 @@ sub parse {
         #  path_db       AN OBJECT'S PATH IS A NUMBER, both readings'
         @$cursor{qw(vary seen triggered declared own_declared discard mute general_kind pending path_db)}
             = ($vary, @reading{qw(seen triggered)}, [@declared], {}, 0, 0, {}, [], $vary ? $vary->{path_db} : {});
+        my $room = defined $reading{fault_max} ? ($reading{fault_max} < 1 ? 1 : $reading{fault_max}) : undef;
+        local ($FAULT_LIST, $FAULT_MAX, $CURSOR, $STOPPED) = (\@fault, $room, $cursor, 0);
         my $document = _parse_body($cursor, undef, $file, \@fault, $outer);
         $document->{variants} = $cursor->{declared};
         _check_adapted($cursor, $file, \@fault);
-        return ($document, \@fault, $cursor);
+        if ($STOPPED) {
+            #  THE ROOM FOR FAULTS IS FULL: what stands is of a text cut short.
+            splice @fault, $room;
+            return (Hwucon::Object->new(Hwucon::Position->new(1, 1)), \@fault, $cursor, 1);
+        }
+        return ($document, \@fault, $cursor, 0);
     };
     return ($read->(undef))[0, 1] unless @name;
     #  TWO READINGS (README H-73): the first finds where the sections that
@@ -483,11 +591,12 @@ sub parse {
     #  section's entry where the general one stands, so that every relation
     #  below it reads the variant's value.
     my $vary = { name_set => \%name, apply_f => 0, pick_db => {}, applied => {}, path_db => {} };
-    my ($document, $fault, $cursor) = $read->($vary);
+    my ($document, $fault, $cursor, $stopped_f) = $read->($vary);
+    return ($document, $fault) if $stopped_f;
     my @known = @{$cursor->{declared}};
     for my $name (@known ? @name : ()) {
-        die "'$name' is not declared by the text or a symbol table handed in; declared: "
-            . join(", ", map { "\@$_" } grep { /\./ } @known) . "\n" unless grep { $_ eq $name } @known;
+        return $refused->("'$name' is not declared by the text or a symbol table handed in; declared: "
+                          . join(", ", map { "\@$_" } grep { /\./ } @known)) unless grep { $_ eq $name } @known;
     }
     #  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that the
     #  object does not state as a value is a fault, and applies nowhere.
@@ -988,6 +1097,7 @@ sub _parse_head {
     }
     _fault(\@found, "SYNTAX", $file, $cursor->position, "a table has a column") unless @cell;
     push @$fault, @found;
+    _room_checked($fault);
     return bless { cell_list => \@cell, fault_f => @found ? 1 : 0, list_f => $at->($k) eq "[" ? 1 : 0, row_set => {} },
                  "Hwucon::Rows";
 }

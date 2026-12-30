@@ -6,10 +6,16 @@
 !          every value and every block carries its file-relative position.
 !
 !     use hwucon
-!     type(SourceLine), allocatable :: line(:)        -- text, line, column_offset
 !     type(HwuconDocument)          :: document
 !     type(ParseFault), allocatable :: fault(:)
-!     call parse(line, "f.hocon", document, fault)
+!     call parse(text, "f.hocon", document, fault)    -- a text: the bytes of a file
+!     call parse(unit, "f.hocon", document, fault)    -- or a unit, opened as a stream
+!
+! 'parse' READS A TEXT OR A UNIT (README H-67): UTF-8, with or without its
+! mark, or UTF-16 behind its mark; a line ends by LF, CR LF or CR. NOTHING IS
+! REFUSED BUT BY A FAULT: bytes that are no text are one fault (H-84); a
+! reading that cannot be is one of the kind FAULT_READING, at no place. Then,
+! and where the room for faults is full, the document is empty.
 !     k = document%get(document%root, "a")           -- a node's position, 0: none
 !     document%node(k)%i                             -- its value, an int
 !
@@ -19,8 +25,7 @@
 !     call table%add("test", "a.py")                  -- a symbol table is a document
 !     reading%variants = [string("OS.WINDOWS")]
 !     reading%given    = [table]
-!     call parse_for(line, "f.hocon", reading, document, fault, error)
-!     if( len(error) > 0 ) ...                        -- refused, and why
+!     call parse(text, "f.hocon", document, fault, reading)
 !     reading%triggered, reading%seen; givens(document, table)
 !
 ! THE SUBSET, word for word Python's: nested objects, lists, numbers in every
@@ -54,12 +59,19 @@ module hwucon
     implicit none
     private
 
-    public :: parse, cleandoc, Position, ParseFault, SourceLine, HwuconNode, HwuconDocument
-    public :: FAULT_SYNTAX, FAULT_REFUSED, SCALAR_NODE, LIST_NODE, OBJECT_NODE
+    public :: parse, cleandoc, Position, ParseFault, HwuconNode, HwuconDocument
+    public :: FAULT_SYNTAX, FAULT_REFUSED, FAULT_READING, SCALAR_NODE, LIST_NODE, OBJECT_NODE
     public :: VALUE_NULL, VALUE_BOOL, VALUE_INT, VALUE_FLOAT, VALUE_STR
-    public :: as_unsigned64, parse_for, givens, HwuconReading
+    public :: as_unsigned64, givens, HwuconReading
 
-    integer, parameter :: FAULT_SYNTAX = 1, FAULT_REFUSED = 2
+    ! ONE 'parse': of a text, or of a unit's number; the reading is optional.
+    interface parse
+        module procedure parse_text, parse_unit
+    end interface
+
+    ! FAULT_READING: what the text was to be read for cannot be; such a fault
+    ! stands at no place (line 0): 'file: READING: message'.
+    integer, parameter :: FAULT_SYNTAX = 1, FAULT_REFUSED = 2, FAULT_READING = 3
     integer, parameter :: SCALAR_NODE = 1, LIST_NODE = 2, OBJECT_NODE = 3
     integer, parameter :: VALUE_NULL = 0, VALUE_BOOL = 1, VALUE_INT = 2, VALUE_FLOAT = 3, VALUE_STR = 4
     integer, parameter :: NOT_A_TOKEN = -1, OUT_OF_RANGE = -2
@@ -150,6 +162,7 @@ module hwucon
         type(string), allocatable        :: variants(:)
         type(HwuconDocument), allocatable :: given(:)
         type(string), allocatable        :: triggered(:), seen(:)
+        integer                          :: fault_max = 0     ! the room for faults; 0: for all
     end type
 
     ! WHAT A NAME MAY BE LOOKED UP IN, and what is around it ('outer', 0:
@@ -376,9 +389,14 @@ contains
     end function
 
     function fault_str(self) result(text)
-        ! RETURN: 'file:line:column: KIND: message'.
+        ! RETURN: 'file:line:column: KIND: message'; 'file: READING: message'
+        !         for a reading that cannot be -- it stands at no place.
         class(ParseFault), intent(in) :: self
         character(:), allocatable     :: text
+        if( self%kind == FAULT_READING ) then
+            text = self%file // ": READING: " // self%message
+            return
+        end if
         text = self%file // ":" // self%position%str() // ": " &
                // trim(merge("SYNTAX ", "REFUSED", self%kind == FAULT_SYNTAX)) // ": " // self%message
     end function
@@ -4367,28 +4385,275 @@ contains
         call add_fault(p, FAULT_SYNTAX, at, "after " // what // " stands ',' or the line's end, not " // what_it_is(found))
     end subroutine
 
-    subroutine parse(line_list, file, document, fault_list)
+    subroutine nothing_read(document)
+        ! RETURN: nothing; 'document' is the empty one -- its root an object
+        !         without an entry: what a reading leaves that did not reach
+        !         the text's end.
+        type(HwuconDocument), intent(out) :: document
+        allocate(document%node(1), document%variants(0))
+        document%node_n       = 1
+        document%root         = 1
+        document%node(1)%kind = OBJECT_NODE
+        allocate(document%node(1)%child(0))
+    end subroutine
+
+    subroutine one_fault(fault_list, kind, file, at, message)
+        ! RETURN: nothing; 'fault_list' holds the one fault that is described.
+        type(ParseFault), allocatable, intent(out) :: fault_list(:)
+        integer, intent(in)                        :: kind
+        character(*), intent(in)                   :: file, message
+        type(Position), intent(in)                 :: at
+        allocate(fault_list(1))
+        fault_list(1)%kind     = kind
+        fault_list(1)%file     = file
+        fault_list(1)%position = at
+        fault_list(1)%message  = message
+    end subroutine
+
+    subroutine decoded(source, text, what, at)
+        ! RETURN: nothing; 'text' is the bytes 'source' as UTF-8, read as their
+        !         byte order mark says -- UTF-16 of either order behind its
+        !         mark, else UTF-8, its mark dropped --, and 'what' is ''.
+        !         Else 'what' names what they are not, 'UTF-8' or 'UTF-16', and
+        !         'at' is the place of the first byte that does not fit.
+        character(*), intent(in)               :: source
+        character(:), allocatable, intent(out) :: text, what
+        type(Position), intent(out)            :: at
+        integer, parameter :: LEAST(4) = [0, 128, 2048, 65536]
+        character(:), allocatable :: out
+        integer :: i, n, k, m, code, lead, length, low, step
+        logical :: wide_f, big_f, cr_f, bad_f
+        n      = len(source)
+        i      = 1
+        wide_f = .false.; big_f = .false.; cr_f = .false.
+        if( n >= 2 ) then
+            wide_f = (iachar(source(1:1)) == 255 .and. iachar(source(2:2)) == 254) &
+                     .or. (iachar(source(1:1)) == 254 .and. iachar(source(2:2)) == 255)
+            big_f  = wide_f .and. iachar(source(1:1)) == 254
+        end if
+        if( wide_f ) then
+            i = 3
+        else if( n >= 3 ) then
+            if( source(1:3) == achar(239) // achar(187) // achar(191) ) i = 4
+        end if
+        allocate(character(2 * n + 4) :: out)
+        m    = 0
+        at   = Position(1, 1)
+        what = ""
+        do while( i <= n )
+            bad_f = .false.
+            if( wide_f ) then
+                step = 2
+                if( i + 1 > n ) then
+                    bad_f = .true.
+                else
+                    code = unit_at(i)
+                    if( code >= 55296 .and. code <= 57343 ) then
+                        bad_f = code > 56319 .or. i + 3 > n
+                        if( .not. bad_f ) then
+                            low   = unit_at(i + 2)
+                            bad_f = low < 56320 .or. low > 57343
+                            code  = 65536 + (code - 55296) * 1024 + (low - 56320)
+                            step  = 4
+                        end if
+                    end if
+                end if
+            else
+                lead = iachar(source(i:i))
+                if(      lead < 128 )            then; length = 1; code = lead
+                else if( iand(lead, 224) == 192 ) then; length = 2; code = iand(lead, 31)
+                else if( iand(lead, 240) == 224 ) then; length = 3; code = iand(lead, 15)
+                else if( iand(lead, 248) == 240 ) then; length = 4; code = iand(lead, 7)
+                else;                                   length = 1; bad_f = .true.
+                end if
+                step = length
+                if( .not. bad_f .and. i + length - 1 > n ) bad_f = .true.
+                if( .not. bad_f ) then
+                    do k = 1, length - 1
+                        if( iand(iachar(source(i + k:i + k)), 192) /= 128 ) bad_f = .true.
+                        code = code * 64 + iand(iachar(source(i + k:i + k)), 63)
+                    end do
+                    if( code < LEAST(length) .or. code > 1114111 .or. (code >= 55296 .and. code <= 57343) ) bad_f = .true.
+                end if
+            end if
+            if( bad_f ) then
+                what = merge("UTF-16", "UTF-8 ", wide_f)
+                what = trim(what)
+                text = ""
+                return
+            end if
+            if( wide_f ) then
+                call put(code)
+            else
+                out(m + 1:m + step) = source(i:i + step - 1)
+                m = m + step
+            end if
+            if( code == 10 .and. cr_f ) then
+                continue
+            else if( code == 10 .or. code == 13 ) then
+                at = Position(at%line + 1, 1)
+            else
+                at%column = at%column + 1
+            end if
+            cr_f = code == 13
+            i    = i + step
+        end do
+        text = out(1:m)
+    contains
+        integer function unit_at(k) result(u)
+            ! RETURN: the unit of UTF-16 at the byte 'k' of the source.
+            integer, intent(in) :: k
+            if( big_f ) then
+                u = iachar(source(k:k)) * 256 + iachar(source(k + 1:k + 1))
+            else
+                u = iachar(source(k + 1:k + 1)) * 256 + iachar(source(k:k))
+            end if
+        end function
+
+        subroutine put(c)
+            ! RETURN: nothing; the code point stands at the text's end in UTF-8.
+            integer, intent(in) :: c
+            if( c < 128 ) then
+                out(m + 1:m + 1) = achar(c); m = m + 1
+            else if( c < 2048 ) then
+                out(m + 1:m + 2) = achar(192 + c / 64) // achar(128 + iand(c, 63)); m = m + 2
+            else if( c < 65536 ) then
+                out(m + 1:m + 3) = achar(224 + c / 4096) // achar(128 + iand(c / 64, 63)) // achar(128 + iand(c, 63)); m = m + 3
+            else
+                out(m + 1:m + 4) = achar(240 + c / 262144) // achar(128 + iand(c / 4096, 63)) &
+                                   // achar(128 + iand(c / 64, 63)) // achar(128 + iand(c, 63)); m = m + 4
+            end if
+        end subroutine
+    end subroutine
+
+    subroutine source_lines(text, line_list)
+        ! RETURN: nothing; 'line_list' is the lines of 'text', numbered from 1:
+        !         EVERY LINE END IS ONE (ruled 2026-12-20) -- CR LF, CR, LF.
+        character(*), intent(in)                   :: text
+        type(SourceLine), allocatable, intent(out) :: line_list(:)
+        integer :: i, n, begin, k
+        n = 1
+        do i = 1, len(text)
+            if( text(i:i) == achar(10) ) then
+                n = n + 1
+            else if( text(i:i) == achar(13) ) then
+                if( i == len(text) ) then
+                    n = n + 1
+                else if( text(i + 1:i + 1) /= achar(10) ) then
+                    n = n + 1
+                end if
+            end if
+        end do
+        allocate(line_list(n))
+        k = 1; begin = 1; i = 1
+        do while( i <= len(text) )
+            if( text(i:i) == achar(10) .or. text(i:i) == achar(13) ) then
+                line_list(k)%text = text(begin:i - 1)
+                line_list(k)%line = k
+                if( text(i:i) == achar(13) .and. i < len(text) ) then
+                    if( text(i + 1:i + 1) == achar(10) ) i = i + 1
+                end if
+                k = k + 1; begin = i + 1
+            end if
+            i = i + 1
+        end do
+        line_list(k)%text = text(begin:)
+        line_list(k)%line = k
+    end subroutine
+
+    subroutine parse_text(source, file, document, fault_list, reading)
         ! RETURN: nothing; 'document' holds the tree -- 'document%root' the
         !         object of every entry of the outermost level, possibly none
         !         -- and 'fault_list' every fault found, none on a clean
-        !         parse. 'file' names the file in the faults.
-        type(SourceLine), intent(in)               :: line_list(:)
-        character(*), intent(in)                   :: file
-        type(HwuconDocument), intent(out)           :: document
-        type(ParseFault), allocatable, intent(out) :: fault_list(:)
-        type(HwuconReading)                        :: reading
-        character(:), allocatable                  :: error
-        call parse_for(line_list, file, reading, document, fault_list, error)
+        !         parse. 'file' names the file in the faults; nothing is opened
+        !         by it. 'reading', where present, says what the text is read
+        !         for, and its 'triggered' and 'seen' are filled in.
+        !         THE DOCUMENT IS EMPTY where the reading did not reach the
+        !         text's end: the bytes are no text; 'reading' names no
+        !         variant, two of one namespace, or one that neither the text
+        !         nor a symbol table handed in declares (one fault of the kind
+        !         FAULT_READING, at no place); or the room for faults is full.
+        !         A text that declares nothing reads as it stands, whatever is
+        !         named.
+        !
+        ! 'source' IS THE BYTES OF A TEXT FILE (README H-67, H-84): UTF-8, with
+        ! or without its mark, or UTF-16 behind its mark; a line ends by LF, CR
+        ! LF or CR.
+        !
+        ! THE ROOM FOR FAULTS, 'reading%fault_max' (intend/67 o-17): the reading
+        ! gives the first N faults and no document where the text has that
+        ! many. FORTRAN READS TO THE END AND THEN CUTS: a table's faults are
+        ! taken back where its text is read a second time.
+        character(*), intent(in)                    :: source
+        character(*), intent(in)                    :: file
+        type(HwuconDocument), intent(out)            :: document
+        type(ParseFault), allocatable, intent(out)  :: fault_list(:)
+        type(HwuconReading), intent(inout), optional :: reading
+        type(HwuconReading)           :: none_named
+        type(SourceLine), allocatable :: line_list(:)
+        type(ParseFault), allocatable :: found(:)
+        character(:), allocatable     :: text, what, error
+        type(Position)                :: at
+        integer                       :: room
+        call decoded(source, text, what, at)
+        if( len(what) > 0 ) then
+            call nothing_read(document)
+            call one_fault(fault_list, FAULT_SYNTAX, file, at, "no " // what // " stands here")
+            return
+        end if
+        call source_lines(text, line_list)
+        room = 0
+        if( present(reading) ) then
+            call parse_lines(line_list, file, reading, document, found, error)
+            room = reading%fault_max
+        else
+            call parse_lines(line_list, file, none_named, document, found, error)
+        end if
+        if( len(error) > 0 ) then
+            call nothing_read(document)
+            call one_fault(fault_list, FAULT_READING, file, Position(0, 0), error)
+        else if( room > 0 .and. size(found) >= room ) then
+            call nothing_read(document)
+            fault_list = found(1:room)
+        else
+            call move_alloc(found, fault_list)
+        end if
     end subroutine
 
-    subroutine parse_for(line_list, file, reading, document, fault_list, error)
-        ! RETURN: nothing; as 'parse', the text read for 'reading', whose
-        !         'triggered' and 'seen' are filled in; 'error' is ''. Else
-        !         'error' says why the text cannot be read so: 'reading' names no
-        !         variant, two of one namespace, or one that neither the text nor
-        !         a symbol table handed in declares -- the document is empty. A
-        !         text that declares nothing reads as it stands, whatever is
-        !         named.
+    subroutine parse_unit(unit, file, document, fault_list, reading)
+        ! RETURN: nothing; as 'parse' of a text: of the bytes the unit holds
+        !         from where it stands to its end; it stays open. Open it
+        !         'access = "stream", form = "unformatted"'.
+        integer, intent(in)                         :: unit
+        character(*), intent(in)                    :: file
+        type(HwuconDocument), intent(out)            :: document
+        type(ParseFault), allocatable, intent(out)  :: fault_list(:)
+        type(HwuconReading), intent(inout), optional :: reading
+        character(:), allocatable :: text, grown
+        character                 :: byte
+        integer                   :: n, status
+        allocate(character(4096) :: text)
+        n = 0
+        do
+            read(unit, iostat = status) byte
+            if( status /= 0 ) exit
+            if( n == len(text) ) then
+                allocate(character(2 * n) :: grown)
+                grown(1:n) = text
+                call move_alloc(grown, text)
+            end if
+            n = n + 1
+            text(n:n) = byte
+        end do
+        call parse_text(text(1:n), file, document, fault_list, reading)
+    end subroutine
+
+    subroutine parse_lines(line_list, file, reading, document, fault_list, error)
+        ! RETURN: nothing; the lines read for 'reading', whose 'triggered' and
+        !         'seen' are filled in; 'error' is ''. Else 'error' says why
+        !         the text cannot be read so: 'reading' names no variant, two
+        !         of one namespace, or one that neither the text nor a symbol
+        !         table handed in declares.
         type(SourceLine), intent(in)               :: line_list(:)
         character(*), intent(in)                   :: file
         type(HwuconReading), intent(inout)          :: reading
@@ -4414,14 +4679,6 @@ contains
         p%line_list = line_list
         p%line_n    = size(line_list)
         p%file      = file
-        ! A BYTE ORDER MARK before the first line's text is no part of it
-        ! (python hwucon, ruled 2026-12-20).
-        if( p%line_n > 0 ) then
-            if( len(p%line_list(1)%text) >= 3 ) then
-                if( p%line_list(1)%text(1:3) == achar(239) // achar(187) // achar(191) ) &
-                    p%line_list(1)%text = p%line_list(1)%text(4:)
-            end if
-        end if
         allocate(p%stack(16), p%scope(16), p%path(64), p%around(16), p%section(16), p%level_section(16), p%level(16), p%stated(16))
         allocate(p%cell(16), p%rows(8))
         call read_once(p, reading)

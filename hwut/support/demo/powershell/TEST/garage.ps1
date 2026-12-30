@@ -110,9 +110,7 @@ RETURN: list of @(name, values), the dimensions of the space in 'path', in
         with '!!' first.
 #>
 function read_space([string]$path) {
-    $i = 0
-    $line_list = foreach ($text in [System.IO.File]::ReadAllLines($path)) { $i++; [SourceLine]::new($text, $i, 0) }
-    $document, $fault_list = [Hwucon]::Parse(@($line_list), [System.IO.Path]::GetFileName($path))
+    $document, $fault_list = [Hwucon]::Parse([System.IO.File]::ReadAllBytes($path), [System.IO.Path]::GetFileName($path))
     foreach ($fault in $fault_list) { Out-Py "!! $fault" }
     $space = $document.Get('space').node
     return , @(foreach ($e in $space.entry_list) { , @($e.key, @(foreach ($item in $e.node.item_list) { $item.value })) })

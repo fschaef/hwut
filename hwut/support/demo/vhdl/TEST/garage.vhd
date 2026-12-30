@@ -125,23 +125,11 @@ architecture test of garage is
     -- _________________________________________________________________________
     -- space -- the tested space from HWUCON, walked by SpaceIterator
     --
-    impure function file_lines(path : string) return str_list is
-        -- RETURN: str_list, the lines of the file 'path', each ended by LF.
-        file     f    : text open read_mode is path;
-        variable l    : line;
-        variable text : line := new string'("");
-    begin
-        while not endfile(f) loop
-            readline(f, l);
-            text := new string'(text.all & l.all & LF);
-        end loop;
-        return text.all;
-    end function;
-
     procedure run_space is
         -- RETURN: nothing; prints every case of the space as a matrix cell.
         variable document, space, dimension : HwuconNodeAccess;
         variable faults     : HwuconFaultVectorAccess;
+        file     stream     : HwuconStream open read_mode is HERE & "/garage-space.conf";
         variable it         : SpaceIterator;
         variable g          : Garage;
         variable value      : integer_vector(0 to 3 * 16 - 1);    -- 3 dimensions of up to 16 values
@@ -168,7 +156,7 @@ architecture test of garage is
             return result;
         end function;
     begin
-        parse(file_lines(HERE & "/garage-space.conf"), "garage-space.conf", document, faults);
+        parse(stream, "garage-space.conf", document, faults);
         for i in faults'range loop print("!! " & faults(i).text.all); end loop;
         get(document, "space", space);
         for d in 0 to 2 loop

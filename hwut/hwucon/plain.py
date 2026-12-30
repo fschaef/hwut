@@ -95,7 +95,7 @@ def cooked(text, file, variant_set=None, seen=None, triggered=None):
                 empty on a clean text.
 
     'variant_set', 'seen' and 'triggered' as 'hwucon.parse'.
-    RAISES: ValueError, as 'hwucon.parse'.
+    A reading that cannot be is a fault in [1], as 'hwucon.parse' says it.
     """
     document, fault_list = hwucon.parse(text, file,
                                             variant_set, seen,

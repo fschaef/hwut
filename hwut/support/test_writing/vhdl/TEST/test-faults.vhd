@@ -7,6 +7,7 @@
 --         faults    { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
 --         fuzz      { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
 --         refused   { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
+--         room      { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
 --         unclosed  { requirements: ["test_writing_support.vhdl.hwucon_faults"] }
 --     }
 --     interactive: true
@@ -60,7 +61,7 @@ architecture test of test_faults is
         end case;
     end procedure;
 
-    procedure run(label_text : string; text : string; line_offset : integer := 0; column_offset : integer := 0) is
+    procedure run(label_text : string; text : string) is
         -- RETURN: nothing; 'text' is parsed -- split at every LF, an ending
         --         one giving a last, empty line, as Python's 'split' -- its
         --         tree and faults printed.
@@ -68,7 +69,7 @@ architecture test of test_faults is
         variable faults   : HwuconFaultVectorAccess;
     begin
         banner(label_text);
-        parse(text & LF, "f.hocon", document, faults, line_offset, column_offset);
+        parse(text, "f.hocon", document, faults);
         show(document);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         free(document); free(faults);
@@ -206,7 +207,7 @@ architecture test of test_faults is
             if stream.select_index(2) = 0 then mutated(stream, FUZZ_SEED_0, text);
             else                               mutated(stream, FUZZ_SEED_1, text);
             end if;
-            parse(text.all & LF, "f.hocon", document, faults);
+            parse(text.all, "f.hocon", document, faults);
             if faults'length > 0 then with_faults := with_faults + 1;
             else                      clean       := clean + 1;
             end if;
@@ -255,13 +256,35 @@ architecture test of test_faults is
         -- RETURN: nothing; why the reading is refused is printed.
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
-        variable triggered, error : line;
+        variable triggered : line;
         variable table            : HwuconTable;
     begin
         banner("handed in: " & written(variant_set, ""));
-        parse_for(VARIANT_FAULT_TEXT & LF, "f.hocon", variant_set, NO_TABLES, document, faults, triggered, table, error);
-        if document /= null then print("read"); else print("ValueError: " & error.all); end if;
-        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(error);
+        parse(VARIANT_FAULT_TEXT, "f.hocon", variant_set, NO_TABLES, document, faults, triggered, table);
+        for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
+        print("entries: " & integer'image(document.entry'length));
+        free(document); free(faults); free_table(table); deallocate(triggered);
+    end procedure;
+
+    procedure run_room is
+        -- RETURN: nothing; the room for faults is the caller's to give: with
+        --         none given every fault is collected; with N the reading
+        --         stops at the N-th, and there is no document.
+        constant text : string := "a: 1" & LF & "b = 2" & LF & "c: yes" & LF & "d: [1, ${x}]" & LF & "e: 5" & LF;
+        type RoomVector is array (0 to 4) of natural;
+        constant room : RoomVector := (0, 1, 2, 3, 9);
+        variable document : HwuconNodeAccess;
+        variable faults   : HwuconFaultVectorAccess;
+    begin
+        for i in room'range loop
+            if room(i) = 0 then banner("room for every fault");
+            else                banner("room for " & integer'image(room(i)));
+            end if;
+            parse(text, "f.hocon", document, faults, room(i));
+            for k in faults'range loop print("FAULT " & faults(k).text.all); end loop;
+            print("entries: " & integer'image(document.entry'length));
+            free(document); free(faults);
+        end loop;
     end procedure;
 
 begin
@@ -270,12 +293,13 @@ begin
     begin
         runner.init(HWUT_ARGC, HWUT_ARGV1, "HWUCON parser: faults;");
         runner.add("refused");
-        runner.add("unclosed"); runner.add("fuzz"); runner.add("faults");
+        runner.add("unclosed"); runner.add("fuzz"); runner.add("faults"); runner.add("room");
         while runner.dispatch loop
             if    runner.choice = "refused"   then run_refused;
             elsif runner.choice = "unclosed"  then run_unclosed;
             elsif runner.choice = "fuzz"      then run_fuzz;
             elsif runner.choice = "faults"    then run_faults;
+            elsif runner.choice = "room"      then run_room;
             end if;
             runner.choice_done;
         end loop;

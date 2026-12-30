@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2532
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2533
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2499,3 +2499,4 @@ HWUT-2528 ; engine.orchestrator.run.fallback
 HWUT-2529 ; engine.orchestrator.run.hosts_equal_books
 HWUT-2530 ; adm.gh_red_of_report
 HWUT-2531 ; engine.orchestrator.run.host_wanted
+HWUT-2532 ; test_writing_support.python.hwucon_sources

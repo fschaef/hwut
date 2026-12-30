@@ -77,8 +77,7 @@ joined(Names, _) -> lists:join(", ", Names).
 run_for(Label, Text, Names) -> run_for(Label, Text, Names, []).
 run_for(Label, Text, Names, Given) ->
     banner([Label, joined(Names, "no variant")]),
-    case hwucon:parse(lines(Text), "f.hocon", #{variants => Names, given => Given}) of
-        {refused, Message} -> io:format("ValueError: ~ts~n", [Message]), [];
+    case hwucon:parse(Text, "f.hocon", #{variants => Names, given => Given}) of
         {Document, Faults, #{triggered := Triggered}} ->
             show(Document),
             [io:format("FAULT ~ts~n", [hwucon:fault_text(F)]) || F <- Faults],
@@ -202,14 +201,6 @@ test_derived() ->
 %% RETURN: ok; the section heading is printed.
 banner(Label) -> io:format("~n--- ~ts ---~n", [Label]).
 
-%% RETURN: [#source_line{}], 'Text' split at its newlines, the offsets
-%%         applied uniformly.
-lines(Text) -> lines(Text, 0, 0).
-lines(Text, LineOffset, ColumnOffset) ->
-    Parts = binary:split(unicode:characters_to_binary(Text), <<"\n">>, [global]),
-    [#source_line{text = T, line = I + LineOffset, column_offset = ColumnOffset}
-     || {I, T} <- lists:zip(lists:seq(1, length(Parts)), Parts)].
-
 %% RETURN: ok; the annotated tree is printed, positions included.
 show(Node) -> show(Node, 0).
 show(#hwucon_object{position = P, entry_list = Entries}, Indent) ->
@@ -239,10 +230,9 @@ type_name(V) when is_float(V); V == inf; V == '-inf' -> "float";
 type_name(V) when is_binary(V)                 -> "str".
 
 %% RETURN: ok; 'Text' is parsed, its tree and faults printed.
-run(Label, Text) -> run(Label, Text, 0, 0).
-run(Label, Text, LineOffset, ColumnOffset) ->
+run(Label, Text) ->
     banner(Label),
-    {Document, Faults} = hwucon:parse(lines(Text, LineOffset, ColumnOffset), "f.hocon"),
+    {Document, Faults} = hwucon:parse(Text, "f.hocon"),
     show(Document),
     [io:format("FAULT ~ts~n", [hwucon:fault_text(F)]) || F <- Faults],
     ok.

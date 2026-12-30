@@ -15,9 +15,11 @@
 --     for i in faults'range loop print(faults(i).text.all); end loop;
 --     free(document); free(faults);
 --
--- THE LINES are one string: every line ENDED by LF, line i
--- (from 0) numbered i + 1 + line_offset, every one 'column_offset' columns in
--- -- Python's list of SourceLine, the offsets applied uniformly.
+-- 'parse' READS A TEXT OR A STREAM (README H-67): a string, every character
+-- one byte of a text file, or a file of character:
+--
+--     file stream : HwuconStream open read_mode is "rig.conf";
+--     parse(stream, "rig.conf", document, faults);
 --
 -- THE SUBSET, word for word Python's: nested objects, lists, numbers in every
 -- radix (with '_' as a visual helper, and roman '0rIV'), true and false,
@@ -25,8 +27,8 @@
 -- a key; '=' is refused), a dot in a bare key a path.
 -- VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 --     symbol_table(table);  add_str(table, "test", "test-a.py");
---     parse_for(text, "f.hocon", "OS.WINDOWS,TRANSPORT.TCP", (0 => table),
---               document, faults, triggered, givens, error);
+--     parse(text, "f.hocon", "OS.WINDOWS,TRANSPORT.TCP", (0 => table),
+--           document, faults, triggered, givens);
 --
 -- A STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
 -- triple quotes. 'include', '${...}' and '+=' are refused by name. The parser
@@ -77,7 +79,9 @@ package hwucon is
         entry      : HwuconEntryVectorAccess;   -- an object's entries, in order
     end record;
 
-    type HwuconFaultKind is (HWUCON_SYNTAX, HWUCON_REFUSED);
+    -- HWUCON_READING: what the text was to be read for cannot be; such a
+    -- fault stands at no place (line 0): 'file: READING: message'.
+    type HwuconFaultKind is (HWUCON_SYNTAX, HWUCON_REFUSED, HWUCON_READING);
     type HwuconFault is record
         kind     : HwuconFaultKind;
         file_name : line;
@@ -88,11 +92,22 @@ package hwucon is
     type HwuconFaultVector is array (natural range <>) of HwuconFault;
     type HwuconFaultVectorAccess is access HwuconFaultVector;
 
-    procedure parse(lines : string; file_name : string;
+    -- 'parse' READS A TEXT OR A STREAM (README H-67). EVERY CHARACTER IS ONE
+    -- BYTE of a text file: UTF-8, with or without its mark, or UTF-16 behind
+    -- its mark; a line ends by LF, CR LF or CR. 'fault_max' IS THE ROOM FOR
+    -- FAULTS: 0, every fault is collected; N, the reading stops at the N-th.
+    -- THE DOCUMENT IS EMPTY where the reading did not reach the text's end:
+    -- the bytes are no text, the reading cannot be (one fault of the kind
+    -- HWUCON_READING, at no place), or the room for faults is full.
+    type HwuconStream is file of character;
+    procedure parse(text : string; file_name : string;
                     variable document : out HwuconNodeAccess;
                     variable faults   : out HwuconFaultVectorAccess;
-                    line_offset   : integer := 0;
-                    column_offset : integer := 0);
+                    fault_max : natural := 0);
+    procedure parse(file stream : HwuconStream; file_name : string;
+                    variable document : out HwuconNodeAccess;
+                    variable faults   : out HwuconFaultVectorAccess;
+                    fault_max : natural := 0);
     -- A SYMBOL TABLE: keys a parse may name as keys stated before its text
     -- (README H-75) -- the givens of another text, or plain values. A handle;
     -- 'NO_TABLE', none. 'free_table' gives it back.
@@ -101,12 +116,21 @@ package hwucon is
     type HwuconTableVector is array (natural range <>) of HwuconTable;
     constant NO_TABLES : HwuconTableVector(1 to 0) := (others => NO_TABLE);
 
-    procedure parse_for(lines : string; file_name : string; variant_set : string; given : HwuconTableVector;
-                        variable document  : out HwuconNodeAccess;
-                        variable faults    : out HwuconFaultVectorAccess;
-                        variable triggered : inout line;
-                        variable givens    : out HwuconTable;
-                        variable error     : inout line);
+    -- THE SAME 'parse', READ FOR SOMETHING: the variants 'variant_set' names
+    -- -- without '@', ',' between them, at most one per namespace -- with the
+    -- symbol tables 'given' handed in, the first looked at first.
+    procedure parse(text : string; file_name : string; variant_set : string; given : HwuconTableVector;
+                    variable document  : out HwuconNodeAccess;
+                    variable faults    : out HwuconFaultVectorAccess;
+                    variable triggered : inout line;
+                    variable givens    : out HwuconTable;
+                    fault_max : natural := 0);
+    procedure parse(file stream : HwuconStream; file_name : string; variant_set : string; given : HwuconTableVector;
+                    variable document  : out HwuconNodeAccess;
+                    variable faults    : out HwuconFaultVectorAccess;
+                    variable triggered : inout line;
+                    variable givens    : out HwuconTable;
+                    fault_max : natural := 0);
     procedure symbol_table(variable table : out HwuconTable);
     procedure add_str  (table : HwuconTable; key : string; value : string);
     procedure add_int  (table : HwuconTable; key : string; value_text : string);
@@ -128,12 +152,14 @@ package hwucon is
 end package;
 
 package body hwucon is
-    impure function hwut_vhpi_hwucon_parse(text : string; line_offset : integer; column_offset : integer;
-                                          file_name : string) return integer;
+    impure function hwut_vhpi_hwucon_parse(text : string; file_name : string) return integer;
     attribute foreign of hwut_vhpi_hwucon_parse : function is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hwucon_parse";
-    impure function hwut_vhpi_hwucon_parse(text : string; line_offset : integer; column_offset : integer;
-                                          file_name : string) return integer is
+    impure function hwut_vhpi_hwucon_parse(text : string; file_name : string) return integer is
     begin assert false severity failure; return 0; end function;
+
+    procedure hwut_vhpi_hwucon_fault_max(n : integer);
+    attribute foreign of hwut_vhpi_hwucon_fault_max : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hwucon_fault_max";
+    procedure hwut_vhpi_hwucon_fault_max(n : integer) is begin assert false severity failure; end procedure;
 
     impure function hwut_vhpi_hwucon_root(h : integer) return integer;
     attribute foreign of hwut_vhpi_hwucon_root : function is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hwucon_root";
@@ -294,88 +320,128 @@ package body hwucon is
         node := n;
     end procedure;
 
-    procedure parse_lines(lines : string; file_name : string;
-                          line_offset : integer; column_offset : integer;
-                          variable h        : out integer;
-                          variable document : out HwuconNodeAccess;
-                          variable faults   : out HwuconFaultVectorAccess) is
-        -- RETURN: nothing; as 'parse', for what 'hwut_vhpi_hwucon_read_for'
-        --         and '_hand_in' named. 'h' is the document's handle, still
-        --         open; -2, the reading was refused.
+    procedure parse_text(text : string; file_name : string;
+                         variable h        : out integer;
+                         variable document : out HwuconNodeAccess;
+                         variable faults   : out HwuconFaultVectorAccess) is
+        -- RETURN: nothing; as 'parse', for what 'hwut_vhpi_hwucon_read_for',
+        --         '_hand_in' and '_fault_max' named. 'h' is the document's
+        --         handle, still open.
         variable c    : integer;
         variable f    : HwuconFaultVectorAccess;
-        variable text : line;
+        variable said : line;
     begin
-        if lines'length > 0 and lines(lines'right) = LF then
-            c := hwut_vhpi_hwucon_parse(lines(lines'left to lines'right - 1), line_offset, column_offset, file_name);
-        else
-            c := hwut_vhpi_hwucon_parse(lines, line_offset, column_offset, file_name);
-        end if;
+        c := hwut_vhpi_hwucon_parse(text, file_name);
         h := c;
-        if c < 0 then document := null; faults := null; return; end if;
         node_of(hwut_vhpi_hwucon_root(c), document);
         f := new HwuconFaultVector(0 to hwut_vhpi_hwucon_fault_n(c) - 1);
         for i in f'range loop
             hwut_vhpi_hwucon_fault(c, i);
-            text := new string'(result & LF);
-            f(i).text := new string'(item(text.all, 0));
-            if item(text.all, 1) = "syntax" then f(i).kind := HWUCON_SYNTAX;
-            else                                 f(i).kind := HWUCON_REFUSED;
+            said := new string'(result & LF);
+            f(i).text := new string'(item(said.all, 0));
+            if    item(said.all, 1) = "syntax"  then f(i).kind := HWUCON_SYNTAX;
+            elsif item(said.all, 1) = "refused" then f(i).kind := HWUCON_REFUSED;
+            else                                     f(i).kind := HWUCON_READING;
             end if;
-            f(i).position := (integer'value(item(text.all, 2)), integer'value(item(text.all, 3)));
-            f(i).message  := new string'(after_item(text(text'left to text'right - 1), 4));
+            f(i).position := (integer'value(item(said.all, 2)), integer'value(item(said.all, 3)));
+            f(i).message  := new string'(after_item(said(said'left to said'right - 1), 4));
             f(i).file_name := new string'(file_name);
-            deallocate(text);
+            deallocate(said);
         end loop;
         faults := f;
     end procedure;
 
-    procedure parse(lines : string; file_name : string;
+    procedure read_whole(file stream : HwuconStream; variable text : inout line) is
+        -- RETURN: nothing; 'text' is what 'stream' holds from where it stands
+        --         to its end, a character each byte.
+        variable held : line := new string(1 to 4096);
+        variable grown   : line;
+        variable n       : natural := 0;
+        variable c       : character;
+    begin
+        while not endfile(stream) loop
+            read(stream, c);
+            if n = held'length then
+                grown := new string(1 to 2 * n);
+                grown(1 to n) := held.all;
+                deallocate(held);
+                held := grown;
+            end if;
+            n := n + 1;
+            held(n) := c;
+        end loop;
+        deallocate(text);
+        text := new string'(held(1 to n));
+        deallocate(held);
+    end procedure;
+
+    procedure parse(text : string; file_name : string;
                     variable document : out HwuconNodeAccess;
                     variable faults   : out HwuconFaultVectorAccess;
-                    line_offset   : integer := 0;
-                    column_offset : integer := 0) is
-        -- RETURN: nothing; 'document' is the annotated tree of 'lines' -- its
+                    fault_max : natural := 0) is
+        -- RETURN: nothing; 'document' is the annotated tree of 'text' -- its
         --         root object -- and 'faults' every fault found, in order,
         --         'file_name' naming the file in them; the parse never fails.
         variable h : integer;
     begin
         hwut_vhpi_hwucon_read_for("");
-        parse_lines(lines, file_name, line_offset, column_offset, h, document, faults);
-        if h >= 0 then hwut_vhpi_hwucon_free(h); end if;
+        hwut_vhpi_hwucon_fault_max(fault_max);
+        parse_text(text, file_name, h, document, faults);
+        hwut_vhpi_hwucon_free(h);
     end procedure;
 
-    procedure parse_for(lines : string; file_name : string; variant_set : string; given : HwuconTableVector;
-                        variable document  : out HwuconNodeAccess;
-                        variable faults    : out HwuconFaultVectorAccess;
-                        variable triggered : inout line;
-                        variable givens    : out HwuconTable;
-                        variable error     : inout line) is
+    procedure parse(text : string; file_name : string; variant_set : string; given : HwuconTableVector;
+                    variable document  : out HwuconNodeAccess;
+                    variable faults    : out HwuconFaultVectorAccess;
+                    variable triggered : inout line;
+                    variable givens    : out HwuconTable;
+                    fault_max : natural := 0) is
         -- RETURN: nothing; 'document' and 'faults' as 'parse' gives them, read
-        --         for the variants 'variant_set' names -- without '@', ','
-        --         between them, at most one per namespace -- with the symbol
-        --         tables 'given' handed in, the first looked at first.
-        --         'triggered' is the variants whose section applied, written
-        --         as 'variant_set' is; 'givens' the text's own symbol table,
-        --         or NO_TABLE; 'error' "". Where the reading is refused,
-        --         'document' and 'faults' are null and 'error' says why.
+        --         for the variants 'variant_set' names with the symbol tables
+        --         'given' handed in. 'triggered' is the variants whose section
+        --         applied, written as 'variant_set' is; 'givens' the text's
+        --         own symbol table, or NO_TABLE. A READING THAT CANNOT BE is
+        --         one fault of the kind HWUCON_READING, and the document is
+        --         empty.
         variable h : integer;
     begin
         hwut_vhpi_hwucon_read_for(variant_set);
         for i in given'range loop hwut_vhpi_hwucon_hand_in(given(i)); end loop;
-        parse_lines(lines, file_name, 0, 0, h, document, faults);
-        deallocate(triggered); deallocate(error);
-        if h < 0 then
-            error     := new string'(result);
-            triggered := new string'("");
-            givens    := NO_TABLE;
-            return;
-        end if;
+        hwut_vhpi_hwucon_fault_max(fault_max);
+        parse_text(text, file_name, h, document, faults);
+        deallocate(triggered);
         hwut_vhpi_hwucon_triggered(h);
         triggered := new string'(result);
-        error     := new string'("");
         givens    := hwut_vhpi_hwucon_givens(h);
         hwut_vhpi_hwucon_free(h);
+    end procedure;
+
+    procedure parse(file stream : HwuconStream; file_name : string;
+                    variable document : out HwuconNodeAccess;
+                    variable faults   : out HwuconFaultVectorAccess;
+                    fault_max : natural := 0) is
+        -- RETURN: nothing; as 'parse' of a text: of what 'stream' holds from
+        --         where it stands to its end. It stays open.
+        variable text : line;
+    begin
+        read_whole(stream, text);
+        parse(text.all, file_name, document, faults, fault_max);
+        deallocate(text);
+    end procedure;
+
+    procedure parse(file stream : HwuconStream; file_name : string; variant_set : string; given : HwuconTableVector;
+                    variable document  : out HwuconNodeAccess;
+                    variable faults    : out HwuconFaultVectorAccess;
+                    variable triggered : inout line;
+                    variable givens    : out HwuconTable;
+                    fault_max : natural := 0) is
+        -- RETURN: nothing; as 'parse' of a text, read for something: of what
+        --         'stream' holds from where it stands to its end.
+        variable text : line;
+    begin
+        read_whole(stream, text);
+        parse(text.all, file_name, variant_set, given, document, faults, triggered, givens, fault_max);
+        deallocate(text);
     end procedure;
 
     procedure symbol_table(variable table : out HwuconTable) is

@@ -52,12 +52,10 @@ show() {
 }
 
 run() {
-    #  RETURN: 0; the text '$2' parsed -- its lines numbered from 1 + '$3',
-    #          offset by '$4' columns -- and tree and faults printed under
+    #  RETURN: 0; the text '$2' parsed, and tree and faults printed under
     #          the banner '$1'.
     banner "$1"
-    hwucon_source_lines src "$2" "${3:-0}" "${4:-0}"
-    hwucon_parse doc src f.hocon
+    hwucon_parse doc "$2" f.hocon
     show "${doc[root]}"
     faults
 }
@@ -118,8 +116,7 @@ $'a: 0xFFFF_FFFF_FFFF_FFFF\nb: 0x8000_0000_0000_0000\nc: 0x7FFF_FFFF_FFFF_FFFF\n
     run "float: beyond a double is a fault, never inf" \
 $'a: 1.7976931348623157e308\nb: 1e999\nc: -1e999\nd: 1e-999\n'
     banner "the unsigned reading"
-    hwucon_source_lines src $'a: -1\nb: 0x8000_0000_0000_0000\nc: 42\nd: 0\ne: 9223372036854775807\nf: 1.5\ng: true\nh: "7"\n'
-    hwucon_parse doc src f.hocon
+    hwucon_parse doc $'a: -1\nb: 0x8000_0000_0000_0000\nc: 42\nd: 0\ne: 9223372036854775807\nf: 1.5\ng: true\nh: "7"\n' f.hocon
     local child shown
     for child in ${doc_children[${doc[root]}]}; do
         hwucon_value_repr doc "$child"; shown=$REPLY

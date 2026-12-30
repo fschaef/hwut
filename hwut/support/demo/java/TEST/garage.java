@@ -138,12 +138,10 @@ final class Garage {
      *          the order written. Every fault the HWUCON reader found is
      *          printed with '!!' first. */
     static List<Dimension> readSpace(Path path) {
-        List<String> textList;
-        try { textList = Files.readAllLines(path, StandardCharsets.UTF_8); }
+        byte[] data;
+        try { data = Files.readAllBytes(path); }
         catch (IOException error) { throw new IllegalStateException(error); }
-        List<Hwucon.SourceLine> lineList = new ArrayList<>();
-        for (int i = 0; i < textList.size(); ++i) lineList.add(new Hwucon.SourceLine(textList.get(i), i + 1, 0));
-        Hwucon.Result result = Hwucon.parse(lineList, path.getFileName().toString());
+        Hwucon.Result result = Hwucon.parse(data, path.getFileName().toString());
         for (Hwucon.ParseFault fault : result.faultList()) System.out.println("!! " + fault);
         Hwucon.ObjectNode space = (Hwucon.ObjectNode) result.document().get("space").node();
         List<Dimension> dimensionList = new ArrayList<>();

@@ -57,10 +57,12 @@ HwuconPosition_to_string(HwuconPosition self, char* buffer, size_t size)
 
 char*
 HwuconFault_to_string(const HwuconFault* self, char* buffer, size_t size)
-/* RETURN: buffer, 'file:line:column: KIND: message'.                       */
+/* RETURN: buffer, 'file:line:column: KIND: message'; 'file: READING:
+ *         message' for a reading that cannot be -- it stands at no place.  */
 {
-    snprintf(buffer, size, "%s:%d:%d: %s: %s", self->file, self->position.line, self->position.column,
-             self->kind == HWUCON_SYNTAX ? "SYNTAX" : "REFUSED", self->message);
+    if( self->kind == HWUCON_READING ) snprintf(buffer, size, "%s: READING: %s", self->file, self->message);
+    else snprintf(buffer, size, "%s:%d:%d: %s: %s", self->file, self->position.line, self->position.column,
+                  self->kind == HWUCON_SYNTAX ? "SYNTAX" : "REFUSED", self->message);
     return buffer;
 }
 
@@ -477,6 +479,12 @@ typedef struct { const char* space; const char* first; HwuconLevelSection* secti
 
 typedef struct HwuconBlock { struct HwuconBlock* next; size_t used, size; } HwuconBlock;
 
+typedef struct {
+    const char* text;               /* the line, without its line end       */
+    int         line;
+    int         column_offset;      /* what was removed before 'text'       */
+} HwuconSourceLine;
+
 /* ------------------------------------------------------------- the cursor */
 typedef struct {
     const HwuconSourceLine* line_list;
@@ -485,6 +493,11 @@ typedef struct {
     size_t                 text_n;
     const char*            file;
     HwuconFaultList*       fault;
+    /* THE ROOM FOR FAULTS (intend/67 o-17): 'loud' is the caller's list;
+     * holding 'fault_stop' faults it is full, and the text has ended.
+     * 'fault_stop' 0: there is no end to it.                              */
+    const HwuconFaultList* loud;
+    size_t                 fault_stop;
     /* the variants */
     const char* const*     name;       /* those the text is read for        */
     size_t                 name_n;
@@ -634,8 +647,13 @@ HwuconCursor_init(HwuconCursor* self, const HwuconSourceLine* line, size_t line_
     self->line_list = line; self->line_n = line_n; self->i_line = 0; self->i_col = 0;
     self->text      = line_n ? line[0].text : "";
     self->text_n    = strlen(self->text);
-    self->file      = file; self->fault = fault;
+    self->file      = file; self->fault = fault; self->loud = fault;
 }
+
+static int
+_stopped_f(const HwuconCursor* self)
+/* RETURN: 1, the room for faults is full: nothing more is read; 0, else.   */
+{ return self->fault_stop && self->loud->n >= self->fault_stop; }
 
 static HwuconSpot
 HwuconCursor_spot(const HwuconCursor* self)
@@ -654,7 +672,7 @@ HwuconCursor_goto(HwuconCursor* self, size_t i_line, size_t i_col)
 static int
 HwuconCursor_at_end(const HwuconCursor* self)
 /* RETURN: 1, no character remains; 0 else.                                 */
-{ return self->i_line >= self->line_n; }
+{ return self->i_line >= self->line_n || _stopped_f(self); }
 
 static int
 HwuconCursor_peek(const HwuconCursor* self, size_t ahead)
@@ -662,7 +680,7 @@ HwuconCursor_peek(const HwuconCursor* self, size_t ahead)
  *         line's end; 0 beyond the last line.                              */
 {
     size_t i;
-    if( self->i_line >= self->line_n ) return 0;
+    if( self->i_line >= self->line_n || _stopped_f(self) ) return 0;
     i = self->i_col + ahead;
     return i < self->text_n ? (unsigned char)self->text[i] : '\n';
 }
@@ -3895,43 +3913,43 @@ _name_cmp(const void* a, const void* b)
 /* RETURN: the order of two names.                                          */
 { return strcmp(*(const char* const*)a, *(const char* const*)b); }
 
-static int
-_names_ok(const char** name, size_t name_n, char* error, size_t error_size)
-/* RETURN: 1, every one of the sorted names is one of a variant, no two of
- *         one namespace; 0, not ('error' says why).                        */
+static char*
+_names_ok(const char** name, size_t name_n)
+/* RETURN: NULL, every one of the sorted names is one of a variant, no two
+ *         of one namespace; else what is wrong with them, the caller's to
+ *         free.                                                            */
 {
-    size_t i, k;
+    HwuconText text = { NULL, 0, 0 };
+    size_t     i, k;
     for(i = 0; i < name_n; ++i) {
         size_t n = strlen(name[i]);
         if( ! n || _variant_path_length(name[i]) != n || ! strchr(name[i], '.') ) {
-            snprintf(error, error_size, "'%s' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", name[i]);
-            return 0;
+            HwuconText_add(&text, "'%s' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", name[i]);
+            return text.text;
         }
         for(k = 0; k < i; ++k) if( _same_namespace_f(name[k], name[i]) ) {
-            snprintf(error, error_size, "'%s' and '%s' lie in one namespace, '%.*s': a reading selects one variant of a namespace",
-                     name[k], name[i], (int)_namespace_length(name[i]), name[i]);
-            return 0;
+            HwuconText_add(&text, "'%s' and '%s' lie in one namespace, '%.*s': a reading selects one variant of a namespace",
+                           name[k], name[i], (int)_namespace_length(name[i]), name[i]);
+            return text.text;
         }
     }
-    return 1;
+    return NULL;
 }
 
-static int
-_names_declared(const HwuconCursor* cursor, char* error, size_t error_size)
-/* RETURN: 1, every variant the text is read for is declared -- or the text
- *         declares nothing; 0, not ('error' says why).                     */
+static char*
+_names_declared(const HwuconCursor* cursor)
+/* RETURN: NULL, every variant the text is read for is declared -- or the
+ *         text declares nothing; else which is not, the caller's to free.  */
 {
     HwuconText text = { NULL, 0, 0 };
     size_t    i, k;
-    if( ! cursor->declared_n ) return 1;
+    if( ! cursor->declared_n ) return NULL;
     for(i = 0; i < cursor->name_n && _declared(cursor, cursor->name[i]); ++i) {}
-    if( i == cursor->name_n ) return 1;
+    if( i == cursor->name_n ) return NULL;
     HwuconText_add(&text, "'%s' is not declared by the text or a symbol table handed in; declared: ", cursor->name[i]);
     for(k = 0, i = 0; i < cursor->declared_n; ++i)
         if( strchr(cursor->declared[i].path, '.') ) HwuconText_add(&text, "%s@%s", k++ ? ", " : "", cursor->declared[i].path);
-    snprintf(error, error_size, "%s", text.text);
-    free(text.text);
-    return 0;
+    return text.text;
 }
 
 static void
@@ -3972,49 +3990,66 @@ _faults_cut(HwuconFaultList* self, size_t n)
 /* RETURN: nothing; the first 'n' faults stand, the others are given back.  */
 { while( self->n > n ) free(self->fault[--self->n].message); }
 
-HwuconNode*
-Hwucon_parse_for(const HwuconSourceLine* line, size_t line_n, const char* file, HwuconFaultList* fault,
-                const HwuconReading* reading, char* error, size_t error_size)
+static HwuconNode*
+_nothing_read(HwuconNode* document)
+/* RETURN: the empty document, 'document' given back: what a reading leaves
+ *         that did not reach the text's end.                               */
+{
+    HwuconPosition first;
+    first.line = 1; first.column = 1;
+    HwuconNode_free(document);
+    return _node(HWUCON_OBJECT, first);
+}
+
+static HwuconNode*
+_reading_fault(HwuconFaultList* fault, const char* file, char* message)
+/* RETURN: the empty document; the reading that cannot be stands in 'fault',
+ *         of the kind HWUCON_READING and at no place; 'message' is given
+ *         back.                                                            */
+{
+    HwuconPosition nowhere;
+    nowhere.line = 0; nowhere.column = 0;
+    _fault(fault, HWUCON_READING, file, nowhere, "%s", message);
+    free(message);
+    return _nothing_read(NULL);
+}
+
+static HwuconNode*
+_parse_lines(const HwuconSourceLine* line, size_t line_n, const char* file, HwuconFaultList* fault,
+             const HwuconReading* reading)
 /* RETURN: the document, read for the variants and with the symbol tables of
  *         'reading' ('HwuconReading'); every fault found appended to 'fault'.
- *         NULL, 'reading' names no variant, two of one namespace, or one
- *         that neither the text nor a symbol table handed in declares:
- *         'error' says which. A text that declares nothing reads as it
- *         stands, whatever is named.                                       */
+ *         THE EMPTY DOCUMENT where the reading did not reach the text's end:
+ *         'reading' names no variant, two of one namespace, or one that
+ *         neither the text nor a symbol table handed in declares -- one
+ *         fault of the kind HWUCON_READING says which -- or the room for
+ *         faults is full. A text that declares nothing reads as it stands,
+ *         whatever is named.                                               */
 {
-    static const HwuconReading nothing;
     HwuconParse       p;
     HwuconCursor*     cursor   = &p.cursor;
     HwuconNode*       document = NULL;
-    HwuconSourceLine*  copy     = NULL;
     const HwuconScope* outer    = NULL;
     const char**      name     = NULL;
+    char*             refused  = NULL;
     size_t            i, name_n = 0, fault_n = fault->n;
-    char              ignored[1];
-    if( ! reading ) reading = &nothing;
-    if( ! error )   { error = ignored; error_size = sizeof(ignored); }
-    if( error_size ) error[0] = '\0';
+    if( reading->allocator )
+        return _reading_fault(fault, file, strdup("an allocator is not taken yet: the memory is the C library's"));
     if( reading->variant_n ) {
         const char** sorted = malloc(reading->variant_n * sizeof(char*));
         for(i = 0; i < reading->variant_n; ++i) sorted[i] = reading->variant[i];
         qsort(sorted, reading->variant_n, sizeof(char*), _name_cmp);
         for(i = 0; i < reading->variant_n; ++i)
             if( ! name_n || strcmp(sorted[name_n - 1], sorted[i]) ) sorted[name_n++] = sorted[i];
-        name = sorted;
-        if( ! _names_ok(name, name_n, error, error_size) ) { free(name); return NULL; }
-    }
-    /* A BYTE ORDER MARK before the first line's text is no part of it
-     * (python hwucon, ruled 2026-12-20).                               */
-    if( line_n && ! strncmp(line[0].text, "\xEF\xBB\xBF", 3) ) {
-        copy = malloc(line_n * sizeof(HwuconSourceLine));
-        memcpy(copy, line, line_n * sizeof(HwuconSourceLine));
-        copy[0].text += 3;
-        line = copy;
+        name    = sorted;
+        refused = _names_ok(name, name_n);
+        if( refused ) { free(name); return _reading_fault(fault, file, refused); }
     }
     memset(&p, 0, sizeof(p));
     HwuconCursor_init(cursor, line, line_n, file, fault);
     cursor->name = name; cursor->name_n = name_n;
     cursor->seen = reading->seen; cursor->triggered = reading->triggered;
+    cursor->fault_stop = reading->fault_max ? fault_n + reading->fault_max : 0;
     HwuconFaultList_init(&cursor->silent);
     (void)_child(cursor, 0, 'g', "");                  /* the document is path 0 */
     for(i = reading->given_n; i > 0; --i) {
@@ -4025,15 +4060,19 @@ Hwucon_parse_for(const HwuconSourceLine* line, size_t line_n, const char* file, 
     }
     _reading_begin(cursor, reading);
     document = _parse_document(&p, outer);
-    if( name_n ) {
+    if( name_n && ! _stopped_f(cursor) ) {
         /* TWO READINGS (README H-73): the first finds where the sections
          * that apply stand; where none does, it is the answer. The second
          * puts each section's entry where the general one stands, so that
          * every relation below it reads the variant's value.              */
-        if( ! _names_declared(cursor, error, error_size) ) {
-            HwuconNode_free(document);
+        refused = _names_declared(cursor);
+        if( refused ) {
             _faults_cut(fault, fault_n);
-            document = NULL;
+            document = _nothing_read(document);
+            _fault(fault, HWUCON_READING, file, document->position, "%s", refused);
+            fault->fault[fault->n - 1].position.line   = 0;
+            fault->fault[fault->n - 1].position.column = 0;
+            free(refused);
         } else if( _picks_that_stand(cursor) ) {
             HwuconNode_free(document);
             _faults_cut(fault, fault_n);
@@ -4042,18 +4081,195 @@ Hwucon_parse_for(const HwuconSourceLine* line, size_t line_n, const char* file, 
             document = _parse_document(&p, outer);
         }
     }
+    if( _stopped_f(cursor) ) {
+        /* THE ROOM FOR FAULTS IS FULL (o-17): what was said after the last
+         * that fits is of a text cut short, and so is the document.        */
+        _faults_cut(fault, cursor->fault_stop);
+        document = _nothing_read(document);
+    }
     for(i = 0; i < cursor->trash_n; ++i) HwuconNode_free(cursor->trash[i]);
     while( cursor->block ) { HwuconBlock* next = cursor->block->next; free(cursor->block); cursor->block = next; }
     HwuconFaultList_free(&cursor->silent);
     free(cursor->trash); free(cursor->path); free(cursor->bucket); free(cursor->declared); free(cursor->pending);
-    free(p.stack); free(name); free(copy);
+    free(p.stack); free(name);
+    return document;
+}
+
+/* ------------------------------------------------------- what 'parse' reads */
+typedef struct { char* text; size_t n; int line, column; } HwuconDecoded;
+
+static void
+_decoded_step(HwuconDecoded* self, unsigned long code, int* cr_f)
+/* RETURN: nothing; the code point stands at the text's end in UTF-8, and
+ *         line and column are those behind it. 'cr_f': the one before it
+ *         was a CR, so that a LF now ends no second line.                  */
+{
+    char* out = self->text + self->n;
+    if(      code < 0x80 )    { *out++ = (char)code; }
+    else if( code < 0x800 )   { *out++ = (char)(0xC0 | (code >> 6));  *out++ = (char)(0x80 | (code & 0x3F)); }
+    else if( code < 0x10000 ) { *out++ = (char)(0xE0 | (code >> 12)); *out++ = (char)(0x80 | ((code >> 6) & 0x3F));
+                                *out++ = (char)(0x80 | (code & 0x3F)); }
+    else                      { *out++ = (char)(0xF0 | (code >> 18)); *out++ = (char)(0x80 | ((code >> 12) & 0x3F));
+                                *out++ = (char)(0x80 | ((code >> 6) & 0x3F)); *out++ = (char)(0x80 | (code & 0x3F)); }
+    self->n = (size_t)(out - self->text);
+    if(      code == '\n' && *cr_f ) { }
+    else if( code == '\n' || code == '\r' ) { self->line += 1; self->column = 1; }
+    else                                    { self->column += 1; }
+    *cr_f = code == '\r';
+}
+
+static size_t
+_utf8_code(const unsigned char* at, size_t n, unsigned long* code)
+/* RETURN: the number of bytes of the code point that begins at 'at', 'n'
+ *         bytes remaining, '*code' it; 0, no code point of UTF-8 begins
+ *         there -- a byte that begins none, a sequence cut short, one
+ *         longer than its value needs, half a surrogate pair, or a value
+ *         beyond U+10FFFF.                                                 */
+{
+    static const unsigned long least[5] = { 0, 0, 0x80, 0x800, 0x10000 };
+    size_t        i, length;
+    unsigned long value;
+    if(      at[0] < 0x80 )           { *code = at[0]; return 1; }
+    else if( (at[0] & 0xE0) == 0xC0 ) { length = 2; value = at[0] & 0x1F; }
+    else if( (at[0] & 0xF0) == 0xE0 ) { length = 3; value = at[0] & 0x0F; }
+    else if( (at[0] & 0xF8) == 0xF0 ) { length = 4; value = at[0] & 0x07; }
+    else                              return 0;
+    if( length > n ) return 0;
+    for(i = 1; i < length; ++i) {
+        if( (at[i] & 0xC0) != 0x80 ) return 0;
+        value = (value << 6) | (at[i] & 0x3F);
+    }
+    if( value < least[length] || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF) ) return 0;
+    *code = value;
+    return length;
+}
+
+static size_t
+_utf16_code(const unsigned char* at, size_t n, int big_f, unsigned long* code)
+/* RETURN: the number of bytes of the code point that begins at 'at', 'n'
+ *         bytes remaining, '*code' it; 0, no code point of UTF-16 begins
+ *         there -- half a unit, or half a surrogate pair.                  */
+{
+    unsigned long unit, low;
+    if( n < 2 ) return 0;
+    unit = big_f ? ((unsigned long)at[0] << 8) | at[1] : ((unsigned long)at[1] << 8) | at[0];
+    if( unit < 0xD800 || unit > 0xDFFF ) { *code = unit; return 2; }
+    if( unit > 0xDBFF || n < 4 ) return 0;
+    low = big_f ? ((unsigned long)at[2] << 8) | at[3] : ((unsigned long)at[3] << 8) | at[2];
+    if( low < 0xDC00 || low > 0xDFFF ) return 0;
+    *code = 0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00);
+    return 4;
+}
+
+static const char*
+_decoded(HwuconDecoded* self, const char* text, size_t text_n)
+/* RETURN: NULL, 'self->text' holds the 'text_n' bytes at 'text' as UTF-8,
+ *         'self->n' bytes and a zero behind them -- read as their byte
+ *         order mark says: UTF-16 of either order behind its mark, else
+ *         UTF-8, its mark dropped. Else the name of what they are not,
+ *         "UTF-8" or "UTF-16"; 'self->line' and 'self->column' are the
+ *         place of the first byte that does not fit. The caller frees
+ *         'self->text'.                                                    */
+{
+    const unsigned char* at    = (const unsigned char*)text;
+    const unsigned char* end   = at + text_n;
+    int                  wide_f = 0, big_f = 0, cr_f = 0;
+    if(      text_n >= 2 && at[0] == 0xFF && at[1] == 0xFE ) { wide_f = 1; at += 2; }
+    else if( text_n >= 2 && at[0] == 0xFE && at[1] == 0xFF ) { wide_f = 1; big_f = 1; at += 2; }
+    else if( text_n >= 3 && at[0] == 0xEF && at[1] == 0xBB && at[2] == 0xBF ) { at += 3; }
+    /* a unit of UTF-16 is at most three bytes of UTF-8, a pair four        */
+    self->text = malloc((wide_f ? 2 : 1) * text_n + 1);
+    self->n    = 0; self->line = 1; self->column = 1;
+    while( at < end ) {
+        unsigned long code   = 0;
+        size_t        length = wide_f ? _utf16_code(at, (size_t)(end - at), big_f, &code)
+                                      : _utf8_code(at, (size_t)(end - at), &code);
+        if( ! length ) return wide_f ? "UTF-16" : "UTF-8";
+        _decoded_step(self, code, &cr_f);
+        at += length;
+    }
+    self->text[self->n] = '\0';
+    return NULL;
+}
+
+static HwuconSourceLine*
+_source_lines(char* text, size_t text_n, size_t* line_n)
+/* RETURN: the lines of 'text', '*line_n' of them, numbered from 1; the
+ *         caller frees them. EVERY LINE END IS ONE (ruled 2026-12-20): CR
+ *         LF, CR alone and LF alone; each is replaced by a zero in 'text',
+ *         which the lines point into.                                      */
+{
+    HwuconSourceLine* result;
+    size_t            i, n = 1;
+    for(i = 0; i < text_n; ++i) n += text[i] == '\n' || (text[i] == '\r' && text[i + 1] != '\n');
+    result = malloc(n * sizeof(HwuconSourceLine));
+    result[0].text = text; result[0].line = 1; result[0].column_offset = 0;
+    for(n = 1, i = 0; i < text_n; ++i) {
+        if( text[i] != '\n' && text[i] != '\r' ) continue;
+        if( text[i] == '\r' && text[i + 1] == '\n' ) { text[i] = '\0'; ++i; }
+        text[i] = '\0';
+        result[n].text = text + i + 1; result[n].line = (int)n + 1; result[n].column_offset = 0;
+        n += 1;
+    }
+    *line_n = n;
+    return result;
+}
+
+HwuconNode*
+Hwucon_parse(const char* text, size_t text_n, const char* file, HwuconFaultList* fault, const HwuconReading* reading)
+/* RETURN: the document -- an object holding every entry of the outermost
+ *         level, possibly none -- of the 'text_n' bytes at 'text'; every
+ *         fault found appended to 'fault', none on a clean parse. 'file'
+ *         names the file in the faults. 'reading' says what the text is
+ *         read for ('HwuconReading'); NULL: for no variant, no symbol table
+ *         handed in, every fault collected.
+ *         THE EMPTY DOCUMENT where the reading did not reach the text's
+ *         end: the bytes are no text (one fault: 'no UTF-8 stands here'),
+ *         the reading cannot be (one fault of the kind HWUCON_READING), or
+ *         the room for faults is full. THE CALLER FREES IT, always
+ *         ('HwuconNode_free').
+ *
+ * THE BYTES ARE THOSE OF A TEXT FILE (README H-67): UTF-8, with or without
+ * its mark, or UTF-16 of either order behind its mark; a line ends by LF,
+ * CR LF or CR.                                                             */
+{
+    static const HwuconReading nothing;
+    HwuconDecoded     decoded;
+    HwuconSourceLine* line;
+    HwuconNode*       document;
+    size_t            line_n;
+    const char*       not_this = _decoded(&decoded, text, text_n);
+    if( ! reading ) reading = &nothing;
+    if( not_this ) {
+        HwuconPosition at;
+        at.line = decoded.line; at.column = decoded.column;
+        _fault(fault, HWUCON_SYNTAX, file, at, "no %s stands here", not_this);
+        free(decoded.text);
+        return _nothing_read(NULL);
+    }
+    line     = _source_lines(decoded.text, decoded.n, &line_n);
+    document = _parse_lines(line, line_n, file, fault, reading);
+    free(line); free(decoded.text);
     return document;
 }
 
 HwuconNode*
-Hwucon_parse(const HwuconSourceLine* line, size_t line_n, const char* file, HwuconFaultList* fault)
-/* RETURN: the document -- an object holding every entry of the outermost
- *         level, possibly none; every fault found appended to 'fault',
- *         none on a clean parse. 'file' names the file in the faults. Read
- *         for no variant, no symbol table handed in.                       */
-{ return Hwucon_parse_for(line, line_n, file, fault, NULL, NULL, 0); }
+Hwucon_parse_stream(FILE* stream, const char* file, HwuconFaultList* fault, const HwuconReading* reading)
+/* RETURN: the document of what 'stream' holds from where it stands to its
+ *         end, as 'Hwucon_parse' reads it; the stream stays open, and the
+ *         caller's. Open it for bytes ("rb"): the line ends are the
+ *         parser's to read.                                                */
+{
+    char*       text   = NULL;
+    size_t      n      = 0, size = 0, got;
+    HwuconNode* document;
+    do {
+        size = size ? 2 * size : 4096;
+        text = realloc(text, size);
+        got  = fread(text + n, 1, size - n, stream);
+        n   += got;
+    } while( n == size );
+    document = Hwucon_parse(text, n, file, fault, reading);
+    free(text);
+    return document;
+}

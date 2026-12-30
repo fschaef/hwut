@@ -6,16 +6,23 @@
 //          (README-hwucon.txt): every key, every value and every block
 //          carries its file-relative position.
 //
-//     use hwut::hwucon::{parse, SourceLine, Node};
-//     let line_list: Vec<SourceLine> = text.split('\n').enumerate()
-//         .map(|(i, l)| SourceLine::new(l, i as i64 + 1, 0)).collect();
-//     let (document, fault_list) = parse(&line_list, "f.hocon");
+//     use hwut::hwucon::{parse, parse_stream, Node};
+//     let (document, fault_list) = parse("a: 1\n", "f.hocon", None);
+//     let (document, fault_list) = parse(&std::fs::read("rig.conf")?, "rig.conf", None);
+//     let (document, fault_list) = parse_stream(&mut std::io::stdin(), "-", None)?;
+//
+// 'parse' READS A TEXT OR BYTES, 'parse_stream' A STREAM (README H-67): the
+// bytes of a text file -- UTF-8, with or without its mark, or UTF-16 behind
+// its mark; a line ends by LF, CR LF or CR. NOTHING IS REFUSED BUT BY A
+// FAULT: bytes that are no text are one fault (H-84); a reading that cannot
+// be is one of the kind READING, at no place. Then, and where the room for
+// faults is full, the document is empty.
 //
 // VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 //
 //     let mut reading = Reading::of(&["OS.WINDOWS"]);
 //     reading.given.push(givens(&other).unwrap());
-//     let (document, fault_list) = parse_for(&line_list, "f.hocon", &mut reading)?;
+//     let (document, fault_list) = parse(text, "f.hocon", Some(&mut reading));
 //
 // THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
 // (every radix, '_' between digits), 'true'/'false', 'null', '#' and '//'
@@ -48,13 +55,16 @@ pub enum EParseFault {
     Syntax,
     /// A construct that does not exist here, by name.
     Refused,
+    /// What the text was to be read for cannot be; such a fault stands at no
+    /// place (line 0).
+    Reading,
 }
 
 impl EParseFault {
     /// RETURN: &str, the kind's name as Python's enum prints it: 'SYNTAX',
-    ///         'REFUSED'.
+    ///         'REFUSED', 'READING'.
     pub fn name(&self) -> &'static str {
-        match self { EParseFault::Syntax => "SYNTAX", EParseFault::Refused => "REFUSED" }
+        match self { EParseFault::Syntax => "SYNTAX", EParseFault::Refused => "REFUSED", EParseFault::Reading => "READING" }
     }
 }
 
@@ -80,27 +90,22 @@ pub struct ParseFault {
 }
 
 impl fmt::Display for ParseFault {
-    /// RETURN: fmt::Result; 'file:line:column: KIND: message' was written.
+    /// RETURN: fmt::Result; 'file:line:column: KIND: message' was written
+    ///         -- 'file: READING: message' for a reading that cannot be.
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        if self.kind == EParseFault::Reading { return write!(f, "{}: READING: {}", self.file, self.message); }
         write!(f, "{}:{}: {}: {}", self.file, self.position, self.kind.name(), self.message)
     }
 }
 
-/// One line as the parser reads it, tied to where it stands on disk;
-/// 'column_offset' counts what was removed before 'text' begins.
+/// One line as the parser reads it, tied to where it stands in the text;
+/// 'column_offset' counts what was removed before 'text' begins. An inner
+/// name: 'parse' makes the lines.
 #[derive(Clone, Debug)]
-pub struct SourceLine {
-    pub text:          String,
+struct SourceLine {
+    text:          String,
     pub line:          i64,
     pub column_offset: i64,
-}
-
-impl SourceLine {
-    /// RETURN: SourceLine of 'text' at line 'line', 'column_offset'
-    ///         characters removed before it.
-    pub fn new(text: &str, line: i64, column_offset: i64) -> SourceLine {
-        SourceLine { text: text.to_string(), line, column_offset }
-    }
 }
 
 /// One scalar's value, Python's type as the variant.
@@ -280,6 +285,9 @@ pub struct Reading {
     pub given:       Vec<ObjectNode>,
     pub triggered:   BTreeSet<String>,
     pub seen:        BTreeSet<String>,
+    /// THE ROOM FOR FAULTS: 0, every fault is collected; N, the reading
+    /// stops at the N-th fault, and the document is empty.
+    pub fault_max:   usize,
 }
 
 impl Reading {
@@ -402,6 +410,8 @@ struct Cursor<'a> {
     char_list: Vec<Vec<char>>,
     i_line:    usize,
     i_col:     usize,
+    /// Set where the room for faults is full: the text has ended.
+    stop:      Rc<std::cell::Cell<bool>>,
 }
 
 const EMPTY: &[char] = &[];
@@ -410,14 +420,14 @@ impl<'a> Cursor<'a> {
     /// RETURN: Cursor at the first character of 'line_list'.
     fn new(line_list: &'a [SourceLine]) -> Cursor<'a> {
         Cursor { line_list, char_list: line_list.iter().map(|l| l.text.chars().collect()).collect(),
-                 i_line: 0, i_col: 0 }
+                 i_line: 0, i_col: 0, stop: Rc::new(std::cell::Cell::new(false)) }
     }
 
     /// RETURN: &[char], the current line's characters ('' beyond the last).
     fn text(&self) -> &[char] { self.char_list.get(self.i_line).map(|v| v.as_slice()).unwrap_or(EMPTY) }
 
     /// RETURN: bool, no character remains.
-    fn at_end(&self) -> bool { self.i_line >= self.char_list.len() }
+    fn at_end(&self) -> bool { self.i_line >= self.char_list.len() || self.stop.get() }
 
     /// RETURN: Option<char>, the character 'ahead' places from here on this
     ///         line; Some('\n') at this line's end; None beyond the last line
@@ -618,6 +628,12 @@ type Task = Box<dyn FnOnce(&mut Cursor, &mut Parse)>;
 struct Parse<'a> {
     file:         &'a str,
     fault_list:   Vec<ParseFault>,
+    /// THE ROOM FOR FAULTS (intend/67 o-17): 'fault_max' of them (0: all);
+    /// 'quiet' > 0 while faults are said into a list nobody reads yet;
+    /// 'stop' is the cursor's: set, the text has ended.
+    fault_max:    usize,
+    quiet:        usize,
+    stop:         Rc<std::cell::Cell<bool>>,
     arena:        Vec<IObject>,
     scope:        Scope,                    // the objects around the place being read
     stack:        Vec<Task>,
@@ -648,7 +664,15 @@ struct Parse<'a> {
 impl Parse<'_> {
     /// RETURN: nothing; the fault is recorded.
     fn fault(&mut self, kind: EParseFault, position: Position, message: String) {
+        if self.stop.get() { return; }
         self.fault_list.push(ParseFault { kind, file: self.file.to_string(), position, message });
+        self.room_checked();
+    }
+
+    /// RETURN: nothing; where the list has no room for a further fault, the
+    ///         reading stops.
+    fn room_checked(&mut self) {
+        if self.fault_max > 0 && self.quiet == 0 && self.fault_list.len() >= self.fault_max { self.stop.set(true); }
     }
 
     /// RETURN: usize, a new, empty object at 'position'.
@@ -772,45 +796,154 @@ impl Parse<'_> {
     }
 }
 
-/// RETURN: (ObjectNode, Vec<ParseFault>) -- the document, every entry of the
-///         outermost level, possibly empty; and every fault found, empty on
-///         a clean parse. 'file' names the file for the faults.
-pub fn parse(line_list: &[SourceLine], file: &str) -> (ObjectNode, Vec<ParseFault>) {
-    parse_for(line_list, file, &mut Reading::default()).expect("no variant is named that could be refused")
+/// What 'parse' reads (README H-67): a text, '&str' or 'String', as it
+/// stands; bytes, '&[u8]' or 'Vec<u8>', as those of a text file -- UTF-8,
+/// with or without its mark, or UTF-16 behind its mark.
+pub trait Source {
+    /// RETURN: Ok(the text); Err((kind, line, column)), the bytes are no
+    ///         text: no "UTF-8" or no "UTF-16" stands at that place.
+    fn text(&self) -> Result<std::borrow::Cow<'_, str>, (&'static str, i64, i64)>;
 }
 
-/// RETURN: Ok(document, faults), as 'parse', the text read for 'reading';
-///         Err(message), 'reading' names no variant, two of one namespace, or
-///         one that neither the text nor a symbol table handed in declares. A
-///         text that declares nothing reads as it stands, whatever is named.
-pub fn parse_for(line_list: &[SourceLine], file: &str, reading: &mut Reading) -> Result<(ObjectNode, Vec<ParseFault>), String> {
+impl Source for str {
+    fn text(&self) -> Result<std::borrow::Cow<'_, str>, (&'static str, i64, i64)> { Ok(std::borrow::Cow::Borrowed(self)) }
+}
+
+impl Source for String {
+    fn text(&self) -> Result<std::borrow::Cow<'_, str>, (&'static str, i64, i64)> { Ok(std::borrow::Cow::Borrowed(self)) }
+}
+
+impl Source for Vec<u8> {
+    fn text(&self) -> Result<std::borrow::Cow<'_, str>, (&'static str, i64, i64)> { self[..].text() }
+}
+
+impl<const N: usize> Source for [u8; N] {
+    fn text(&self) -> Result<std::borrow::Cow<'_, str>, (&'static str, i64, i64)> { self[..].text() }
+}
+
+impl Source for [u8] {
+    /// RETURN: Ok(the text the bytes hold), read as their byte order mark
+    ///         says: UTF-16 of either order behind its mark, else UTF-8, its
+    ///         mark dropped; Err, at the first byte that does not fit.
+    fn text(&self) -> Result<std::borrow::Cow<'_, str>, (&'static str, i64, i64)> {
+        let wide_f = self.len() >= 2 && ((self[0] == 0xFF && self[1] == 0xFE) || (self[0] == 0xFE && self[1] == 0xFF));
+        if !wide_f {
+            let data = if self.starts_with(&[0xEF, 0xBB, 0xBF]) { &self[3..] } else { self };
+            return match std::str::from_utf8(data) {
+                Ok(text)   => Ok(std::borrow::Cow::Borrowed(text)),
+                Err(error) => {
+                    let before = std::str::from_utf8(&data[..error.valid_up_to()]).unwrap_or("");
+                    let (line, column) = place_behind(before);
+                    Err(("UTF-8", line, column))
+                }
+            };
+        }
+        let big_f = self[0] == 0xFE;
+        let unit  = |k: usize| -> u32 { if big_f { (self[k] as u32) << 8 | self[k + 1] as u32 }
+                                        else     { (self[k + 1] as u32) << 8 | self[k] as u32 } };
+        let mut text = String::new();
+        let mut i    = 2;
+        while i < self.len() {
+            let mut code = if i + 2 <= self.len() { Some(unit(i)) } else { None };
+            let mut step = 2;
+            if let Some(high) = code {
+                if (0xD800..=0xDFFF).contains(&high) {
+                    code = None;
+                    if high <= 0xDBFF && i + 4 <= self.len() {
+                        let low = unit(i + 2);
+                        if (0xDC00..=0xDFFF).contains(&low) { code = Some(0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00)); step = 4; }
+                    }
+                }
+            }
+            match code.and_then(char::from_u32) {
+                Some(c) => text.push(c),
+                None    => { let (line, column) = place_behind(&text); return Err(("UTF-16", line, column)); }
+            }
+            i += step;
+        }
+        Ok(std::borrow::Cow::Owned(text))
+    }
+}
+
+/// RETURN: (line, column), the place behind the last character of 'text':
+///         every line end is one -- CR LF, CR, LF.
+fn place_behind(text: &str) -> (i64, i64) {
+    let (mut line, mut column, mut cr_f) = (1, 1, false);
+    for c in text.chars() {
+        if c == '\n' && cr_f { }
+        else if c == '\n' || c == '\r' { line += 1; column = 1; }
+        else { column += 1; }
+        cr_f = c == '\r';
+    }
+    (line, column)
+}
+
+/// RETURN: Vec<SourceLine>, the lines of 'text', numbered from 1: every line
+///         end is one -- CR LF, CR, LF (ruled 2026-12-20).
+fn source_lines(text: &str) -> Vec<SourceLine> {
+    let mut result = Vec::new();
+    let mut held   = String::new();
+    let mut chars  = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\n' && c != '\r' { held.push(c); continue; }
+        if c == '\r' && chars.peek() == Some(&'\n') { chars.next(); }
+        result.push(SourceLine { text: std::mem::take(&mut held), line: result.len() as i64 + 1, column_offset: 0 });
+    }
+    result.push(SourceLine { text: held, line: result.len() as i64 + 1, column_offset: 0 });
+    result
+}
+
+/// RETURN: (ObjectNode, Vec<ParseFault>), the empty document and the one
+///         fault that says why nothing was read.
+fn nothing_read(kind: EParseFault, file: &str, position: Position, message: String) -> (ObjectNode, Vec<ParseFault>) {
+    (ObjectNode { position: Position { line: 1, column: 1 }, entry_list: Vec::new(), given: None, variants: Vec::new() },
+     vec![ParseFault { kind, file: file.to_string(), position, message }])
+}
+
+/// RETURN: (ObjectNode, Vec<ParseFault>), the document: every entry of the
+///         outermost level, possibly empty; and every fault found, empty on
+///         a clean parse. 'file' names the file for the faults; nothing is
+///         opened by it. 'reading' says what the text is read for, and takes
+///         what came of it; None: for no variant, no symbol table handed in,
+///         every fault collected.
+///         THE DOCUMENT IS EMPTY where the reading did not reach the text's
+///         end: the bytes are no text; 'reading' names no variant, two of
+///         one namespace, or one that neither the text nor a symbol table
+///         handed in declares (one fault of the kind READING, at no place);
+///         or the room for faults is full. A text that declares nothing
+///         reads as it stands, whatever is named.
+///
+/// 'source' IS WHAT IS READ (README H-67, H-84): '&str', the text; '&[u8]',
+/// the bytes of a text file. A line ends by LF, CR LF or CR.
+pub fn parse<S: Source + ?Sized>(source: &S, file: &str, reading: Option<&mut Reading>) -> (ObjectNode, Vec<ParseFault>) {
+    let mut nothing = Reading::default();
+    let reading     = reading.unwrap_or(&mut nothing);
+    let nowhere     = Position { line: 0, column: 0 };
     reading.triggered.clear();
     reading.seen.clear();
+    let text = match source.text() {
+        Ok(text)                  => text,
+        Err((name, line, column)) => return nothing_read(EParseFault::Syntax, file, Position { line, column },
+                                                         format!("no {} stands here", name)),
+    };
+    //  A BYTE ORDER MARK before the text is no part of it (ruled 2026-12-20).
+    let owned     = source_lines(text.strip_prefix('\u{feff}').unwrap_or(&text));
+    let line_list = &owned[..];
     let mut namespace_db: HashMap<&str, &str> = HashMap::new();
     for name in &reading.variant_set {
         if section_path(&name.chars().collect::<Vec<char>>()) != *name || !name.contains('.') {
-            return Err(format!("'{}' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", name));
+            return nothing_read(EParseFault::Reading, file, nowhere,
+                                format!("'{}' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", name));
         }
         if let Some(other) = namespace_db.insert(namespace_of(name), name) {
-            return Err(format!("'{}' and '{}' lie in one namespace, '{}': a reading selects one variant of a namespace",
-                               other, name, namespace_of(name)));
+            return nothing_read(EParseFault::Reading, file, nowhere,
+                                format!("'{}' and '{}' lie in one namespace, '{}': a reading selects one variant of a namespace",
+                                        other, name, namespace_of(name)));
         }
     }
-    // A BYTE ORDER MARK before the first line's text is no part of it
-    // (python hwucon, ruled 2026-12-20).
-    let owned: Vec<SourceLine>;
-    let line_list = match line_list.first() {
-        Some(first) if first.text.starts_with('\u{feff}') => {
-            owned = std::iter::once(SourceLine { text: first.text['\u{feff}'.len_utf8()..].to_string(),
-                                                 line: first.line, column_offset: first.column_offset })
-                    .chain(line_list[1..].iter().cloned()).collect();
-            &owned[..]
-        }
-        _ => line_list,
-    };
     if reading.variant_set.is_empty() {
         let (document, mut p) = read(line_list, file, reading, None, HashMap::new());
-        return Ok((document, std::mem::take(&mut p.fault_list)));
+        return (document, std::mem::take(&mut p.fault_list));
     }
     //  TWO READINGS (README H-73): the first finds where the sections that
     //  apply stand; where none does, it is the answer. The second puts each
@@ -818,29 +951,42 @@ pub fn parse_for(line_list: &[SourceLine], file: &str, reading: &mut Reading) ->
     //  below it reads the variant's value.
     let vary = Variation { name_set: reading.variant_set.clone(), apply_f: false, pick_db: HashMap::new(), applied: HashSet::new() };
     let (document, mut p) = read(line_list, file, reading, Some(vary), HashMap::new());
+    if p.stop.get() { return (document, std::mem::take(&mut p.fault_list)); }
     if !p.declared.is_empty() {
         if let Some(lacking) = reading.variant_set.iter().find(|&name| !p.declared.contains(name)) {
             let declared = p.declared.iter().filter(|v| v.contains('.')).map(|v| format!("@{}", v)).collect::<Vec<_>>();
-            return Err(format!("'{}' is not declared by the text or a symbol table handed in; declared: {}",
-                               lacking, declared.join(", ")));
+            return nothing_read(EParseFault::Reading, file, nowhere,
+                                format!("'{}' is not declared by the text or a symbol table handed in; declared: {}",
+                                        lacking, declared.join(", ")));
         }
     }
     let mut vary = p.vary.take().expect("read for variants");
     //  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that the
     //  object does not state as a value is a fault, and applies nowhere.
     vary.pick_db.retain(|path, _| p.general_kind.get(path) == Some(&false));
-    if vary.pick_db.is_empty() { return Ok((document, std::mem::take(&mut p.fault_list))); }
+    if vary.pick_db.is_empty() { return (document, std::mem::take(&mut p.fault_list)); }
     vary.apply_f = true;
     let path_db = std::mem::take(&mut p.path_db);
     let (document, mut p) = read(line_list, file, reading, Some(vary), path_db);
-    Ok((document, std::mem::take(&mut p.fault_list)))
+    (document, std::mem::take(&mut p.fault_list))
+}
+
+/// RETURN: Ok(document, faults), as 'parse' of bytes: of what 'stream' holds
+///         from where it stands to its end; it is not closed.
+///         Err, the stream cannot be read.
+pub fn parse_stream<R: std::io::Read + ?Sized>(stream: &mut R, file: &str, reading: Option<&mut Reading>)
+                                               -> std::io::Result<(ObjectNode, Vec<ParseFault>)> {
+    let mut data = Vec::new();
+    stream.read_to_end(&mut data)?;
+    Ok(parse(&data[..], file, reading))
 }
 
 /// RETURN: (ObjectNode, Parse), the document of one reading, and the parse:
 ///         its faults, and what it found out about the variants.
 fn read<'a>(line_list: &[SourceLine], file: &'a str, reading: &mut Reading, vary: Option<Variation>,
             path_db: HashMap<(usize, String), usize>) -> (ObjectNode, Parse<'a>) {
-    let mut p = Parse { file, fault_list: Vec::new(), arena: Vec::new(), scope: None, stack: Vec::new(), done: None, vary,
+    let mut cursor = Cursor::new(line_list);
+    let mut p = Parse { file, fault_list: Vec::new(), fault_max: reading.fault_max, quiet: 0, stop: cursor.stop.clone(), arena: Vec::new(), scope: None, stack: Vec::new(), done: None, vary,
                         seen: BTreeSet::new(), triggered: BTreeSet::new(), declared: Vec::new(), own_declared: HashSet::new(),
                         declared_f: false, general_kind: HashMap::new(), pending: Vec::new(), path_db, discard: 0, mute: 0, foreign_line: None,
                         self_value: None, around: None };
@@ -851,10 +997,20 @@ fn read<'a>(line_list: &[SourceLine], file: &'a str, reading: &mut Reading, vary
         let o = p.taken_in(table);
         outer = inside(Seen::Handed(o), &outer);
     }
-    let mut cursor = Cursor::new(line_list);
     let root       = p.object(cursor.position());
     parse_body(&mut cursor, &mut p, root, None, &outer, 0, (Some(root), 0), None);
-    while let Some(task) = p.stack.pop() { task(&mut cursor, &mut p); }
+    while let Some(task) = p.stack.pop() {
+        if p.stop.get() { break; }
+        task(&mut cursor, &mut p);
+    }
+    if p.stop.get() {
+        //  THE ROOM FOR FAULTS IS FULL (o-17): what stands is of a text cut short.
+        p.stack.clear();
+        p.fault_list.truncate(p.fault_max);
+        reading.seen.append(&mut p.seen);
+        reading.triggered.append(&mut p.triggered);
+        return (ObjectNode { position: Position { line: 1, column: 1 }, entry_list: Vec::new(), given: None, variants: Vec::new() }, p);
+    }
     check_adapted(&mut p);
     let mut document = p.public_object(root);
     document.variants = p.declared.clone();
@@ -1033,18 +1189,18 @@ fn parse_section_entry(cursor: &mut Cursor, p: &mut Parse, section: Rc<Section>,
 fn peeked_key(cursor: &mut Cursor, p: &mut Parse, row_f: bool, head_f: bool) -> Option<(String, bool)> {
     if cursor.peek(0) == Some('@') { return None; }
     let (i_line, i_col) = (cursor.i_line, cursor.i_col);
-    let loud = std::mem::take(&mut p.fault_list);
+    let loud = std::mem::take(&mut p.fault_list); p.quiet += 1;
     let mut key = parse_key(cursor, p);
-    p.fault_list = loud;
+    p.fault_list = loud; p.quiet -= 1;
     //  A key that a foreign character parts from no binder is none: the entry
     //  says that alone (H-83).
     let k = gap_end(cursor.text(), cursor.i_col);
     if k != blank_end(cursor.text(), cursor.i_col) && !matches!(cursor.text().get(k), Some(':') | Some('{')) { key = None; }
     cursor.i_col = k;
     if head_f && !row_f && cursor.peek(0) == Some('[') {
-        let loud = std::mem::take(&mut p.fault_list);
+        let loud = std::mem::take(&mut p.fault_list); p.quiet += 1;
         parse_head(cursor, p, "");
-        p.fault_list = loud;
+        p.fault_list = loud; p.quiet -= 1;
     }
     if cursor.peek(0) == Some(':') { cursor.skip(1); cursor.i_col = gap_end(cursor.text(), cursor.i_col); }
     let object_f = row_f || cursor.peek(0) == Some('{');
@@ -1374,7 +1530,7 @@ fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scop
 ///         mistake, one fault. Its faults are said only where rows follow:
 ///         '[ 1, 2 ]' behind a key is a list whose ':' was forgotten.
 fn parse_head(cursor: &mut Cursor, p: &mut Parse, key: &str) -> Option<Rows> {
-    let said = std::mem::take(&mut p.fault_list);
+    let said = std::mem::take(&mut p.fault_list); p.quiet += 1;
     let mut cell_list: Vec<Option<Rc<Cell>>> = Vec::new();
     let mut column_list: Vec<(String, Vec<String>)> = Vec::new();
     cursor.skip(1);
@@ -1382,7 +1538,7 @@ fn parse_head(cursor: &mut Cursor, p: &mut Parse, key: &str) -> Option<Rows> {
         skip_blank(cursor);
         if step_foreign(cursor, p) { continue; }
         if cursor.at_end() {
-            p.fault_list = said;
+            p.fault_list = said; p.quiet -= 1;
             syntax(p, cursor.position(), format!("unterminated columns of '{}': ']' missing", key));
             return None;
         }
@@ -1414,7 +1570,7 @@ fn parse_head(cursor: &mut Cursor, p: &mut Parse, key: &str) -> Option<Rows> {
     else if text.get(k) == Some(&'[') { k = text.len(); }
     let opener = text.get(k).copied();
     if opener != Some('{') && opener != Some('[') {
-        p.fault_list = said;
+        p.fault_list = said; p.quiet -= 1;
         syntax(p, cursor.position(),
                format!("behind the columns of '{}' stand its rows, '{{' or ': ['; a list is written '{}: [ ... ]'", key, key));
         return None;
@@ -1423,6 +1579,8 @@ fn parse_head(cursor: &mut Cursor, p: &mut Parse, key: &str) -> Option<Rows> {
     let mut found = std::mem::replace(&mut p.fault_list, said);
     let fault_f   = !found.is_empty();
     p.fault_list.append(&mut found);
+    p.quiet -= 1;
+    p.room_checked();
     Some(Rows { cell_list, fault_f, list_f: opener == Some('['), row_set: RefCell::new(HashSet::new()) })
 }
 
@@ -1563,11 +1721,11 @@ fn row_goes_on(cursor: &mut Cursor, p: &mut Parse, rows: Rc<Rows>, o: usize, beg
                 if state.n >= cell_n && !state.fault_f {
                     syntax(p, cursor.position(), format!("the row has more cells than the table columns ({})", cell_n));
                 }
-                let loud = std::mem::take(&mut p.fault_list);
+                let loud = std::mem::take(&mut p.fault_list); p.quiet += 1;
                 after(p, move |cursor, p| parse_value(cursor, p, true, scope_in, 0),
                       move |cursor, p| {
                           p.done       = None;
-                          p.fault_list = loud;
+                          p.fault_list = loud; p.quiet -= 1;
                           cell_read(cursor, p, &mut state, before, fault_n);
                           row_goes_on(cursor, p, rows, o, begin, scope, path, owner, section, level, state);
                       });
@@ -1603,9 +1761,9 @@ fn row_begins(cursor: &mut Cursor, p: &mut Parse, bare_f: bool) -> bool {
         _ => {}
     }
     let place = (cursor.i_line, cursor.i_col);
-    let loud  = std::mem::take(&mut p.fault_list);
+    let loud  = std::mem::take(&mut p.fault_list); p.quiet += 1;
     let key   = parse_key(cursor, p);
-    p.fault_list = loud;
+    p.fault_list = loud; p.quiet -= 1;
     let text = cursor.text();
     let k    = blank_end(text, cursor.i_col);
     let result = key.is_some() && text.get(k) == Some(&':') && text.get(blank_end(text, k + 1)) == Some(&'[');
@@ -1709,7 +1867,7 @@ fn overridden(cursor: &mut Cursor, p: &mut Parse, begin: Place, entry_scope: Sco
         }
         let behind = (cursor.i_line, cursor.i_col);
         let around = std::mem::replace(&mut p.around, pick.context.clone());
-        let loud   = std::mem::take(&mut p.fault_list);
+        let loud   = std::mem::take(&mut p.fault_list); p.quiet += 1;
         (cursor.i_line, cursor.i_col) = pick.place;
         p.self_value = name_list.last().map(|name| (name.clone(), held));
         p.mute      += 1;
@@ -1720,7 +1878,7 @@ fn overridden(cursor: &mut Cursor, p: &mut Parse, begin: Place, entry_scope: Sco
               move |cursor, p| {
             p.mute      -= 1;
             p.self_value = None;
-            p.fault_list = loud;
+            p.fault_list = loud; p.quiet -= 1;
             p.around     = around;
             (cursor.i_line, cursor.i_col) = behind;
         });
@@ -1851,7 +2009,7 @@ fn related(cursor: &mut Cursor, p: &mut Parse, base: Option<String>, k: usize, l
            position: Position) {
     let base = match base { Some(base) => base, None => return };
     let (place, body_path, further) = level.borrow().section_db[&base].clone();
-    let loud    = std::mem::take(&mut p.fault_list);
+    let loud    = std::mem::take(&mut p.fault_list); p.quiet += 1;
     let (into, body) = (p.object(position), p.object(position));
     let depth   = p.around.as_ref().map_or(0, |around| around.depth) as f64 - k as f64 / 1000.0;
     let section = Rc::new(Section { owner_path: owner.1, body, body_path, depth, context: p.around.clone(), record_f: true });
@@ -1861,7 +2019,7 @@ fn related(cursor: &mut Cursor, p: &mut Parse, base: Option<String>, k: usize, l
     after(p, move |cursor, p| parse_body(cursor, p, into, Some('}'), &scope_in, body_path, owner, Some(section)),
           move |cursor, p| {
         p.mute      -= 1;
-        p.fault_list = loud;
+        p.fault_list = loud; p.quiet -= 1;
         related(cursor, p, further, k + 1, level, scope, owner, position);
     });
 }

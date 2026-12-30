@@ -123,13 +123,16 @@ FAULT f.hocon:1:51: SYNTAX: '@C.D' is declared twice
 FAULT f.hocon:1:54: SYNTAX: '@E': a member is written without '@'
 
 --- handed in: OS.LINUX, OS.WINDOWS ---
-ValueError: 'OS.LINUX' and 'OS.WINDOWS' lie in one namespace, 'OS': a reading selects one variant of a namespace
+FAULT f.hocon: READING: 'OS.LINUX' and 'OS.WINDOWS' lie in one namespace, 'OS': a reading selects one variant of a namespace
+entries: 0
 
 --- handed in: OS.WINDOWS.12 ---
-ValueError: 'OS.WINDOWS.12' is not declared by the text or a symbol table handed in; declared: @OS.WINDOWS, @OS.WINDOWS.10, @OS.WINDOWS.11, @OS.LINUX, @TRANSPORT.TCP, @TRANSPORT.UDP
+FAULT f.hocon: READING: 'OS.WINDOWS.12' is not declared by the text or a symbol table handed in; declared: @OS.WINDOWS, @OS.WINDOWS.10, @OS.WINDOWS.11, @OS.LINUX, @TRANSPORT.TCP, @TRANSPORT.UDP
+entries: 0
 
 --- handed in: WINDOWS ---
-ValueError: 'WINDOWS' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'
+FAULT f.hocon: READING: 'WINDOWS' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'
+entries: 0
 
 --- a text that declares nothing, read for OS.WINDOWS ---
 { at 1:1

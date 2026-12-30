@@ -2,6 +2,7 @@
 #     title:      "HWUCON parser: access"
 #     choices {
 #         positions { requirements: ["test_writing_support.powershell.hwucon_access"] }
+#         sources   { requirements: ["test_writing_support.powershell.hwucon_access"] }
 #         symbol-tables     { requirements: ["test_writing_support.powershell.hwucon_access"] }
 #     }
 #     caps { file_size_mb: 2097152 }
@@ -21,14 +22,6 @@ using module ../deterministic_random.psm1
 
 <# RETURN: nothing; a section heading on [Console]::Out. #>
 function banner([string]$label) { Out-Py ''; Out-Py "--- $label ---" }
-
-<# RETURN: SourceLine[], 'text' split at "`n", offsets applied uniformly. #>
-function lines([string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
-    $part = $text.Split("`n")
-    $out  = [SourceLine[]]::new($part.Count)
-    for ($i = 0; $i -lt $part.Count; $i++) { $out[$i] = [SourceLine]::new($part[$i], $i + 1 + $lineOffset, $columnOffset) }
-    return ,$out
-}
 
 <# RETURN: nothing. Prints the annotated tree, positions included. #>
 function show([object]$node, [int]$indent = 0) {
@@ -50,9 +43,9 @@ function show([object]$node, [int]$indent = 0) {
 }
 
 <# RETURN: nothing. Parses 'text' and prints tree and faults. #>
-function run([string]$label, [string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
+function run([string]$label, [string]$text) {
     banner $label
-    $document, $faultList = [Hwucon]::Parse((lines $text $lineOffset $columnOffset), 'f.hocon')
+    $document, $faultList = [Hwucon]::Parse($text, 'f.hocon')
     show $document
     foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
 }
@@ -60,7 +53,6 @@ function run([string]$label, [string]$text, [int]$lineOffset = 0, [int]$columnOf
 $positions = {
     $text = "hwut {`n    title: `"T`"`n}"
     run 'plain: as its own file' $text
-    run 'offset: same text, region begins at line 40, 3 columns stripped' $text 39 3
 }
 
 $sharedText = (@(
@@ -87,8 +79,7 @@ function joined([string[]]$names, [string]$none) { if ($names.Count -eq 0) { $no
 function run_for([string]$label, [string]$text, [string[]]$names, [object[]]$given = @()) {
     [void](banner "$label$(joined $names 'no variant')")
     $reading = [HwuconReading]::new($names, $given)
-    try { $document, $faultList = [Hwucon]::ParseFor((lines $text), 'f.hocon', $reading) }
-    catch [System.ArgumentException] { Out-Py "ValueError: $($_.Exception.Message)"; return }
+    $document, $faultList = [Hwucon]::Parse($text, 'f.hocon', $reading)
     show $document
     foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
     $reading.triggered
@@ -98,7 +89,7 @@ function run_for([string]$label, [string]$text, [string[]]$names, [object[]]$giv
 $symbolTables = {
     run 'the shared text' $sharedText
     foreach ($names in @(), @('OS.WINDOWS')) {
-        $shared, $null = [Hwucon]::ParseFor((lines $sharedText), 'shared.conf', [HwuconReading]::new($names, @()))
+        $shared, $null = [Hwucon]::Parse($sharedText, 'shared.conf', [HwuconReading]::new($names, @()))
         $table = [Hwucon]::Givens($shared)
         banner "its givens, read for $(joined $names 'no variant')"
         show $table
@@ -106,9 +97,57 @@ $symbolTables = {
         [void](run_for 'handed in, with {test, choice}, read for ' $usingText $names @($table, [Hwucon]::SymbolTable([ordered]@{ test = 'test-a.py'; choice = 'fast' })))
     }
     run 'nothing handed in' $usingText
-    $document, $null = [Hwucon]::Parse((lines "a: 1`n"), 'f.hocon')
+    $document, $null = [Hwucon]::Parse("a: 1`n", 'f.hocon')
     banner 'a text without givens'
     Out-Py $(if ($null -eq [Hwucon]::Givens($document)) { 'None' } else { 'a table' })
+}
+
+<# RETURN: string, what reading 'source' gives: the tree and the faults, as 'run' prints them. #>
+function shown($source) {
+    $held = [System.IO.StringWriter]::new()
+    $held.NewLine = "`n"
+    $out  = [Console]::Out
+    [Console]::SetOut($held)
+    try {
+        $document, $faultList = [Hwucon]::Parse($source, 'f.hocon')
+        show $document
+        foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
+    } finally { [Console]::SetOut($out) }
+    return $held.ToString()
+}
+
+<# One text in eighteen forms reads alike; bytes that are no text are one fault. #>
+$sources = {
+    $sourceText = "name: `"probe`"`ncity: `"K`u{f6}ln `u{1F600}`"`nport = 7`nlast: [1, 2]`n"
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    banner 'the text, lines ended by LF, a string'
+    $first = shown $sourceText
+    [Console]::Out.Write($first)
+    banner 'the same text in every form'
+    foreach ($end in @('LF', "`n"), @('CR LF', "`r`n"), @('CR', "`r")) {
+        $text  = $sourceText.Replace("`n", $end[1])
+        $forms = [ordered]@{
+            'a string'        = $text
+            'UTF-8'           = $utf8.GetBytes($text)
+            'UTF-8 with mark' = [byte[]](@(0xEF, 0xBB, 0xBF) + $utf8.GetBytes($text))
+            'UTF-16 LE'       = [byte[]](@(0xFF, 0xFE) + [System.Text.Encoding]::Unicode.GetBytes($text))
+            'UTF-16 BE'       = [byte[]](@(0xFE, 0xFF) + [System.Text.Encoding]::BigEndianUnicode.GetBytes($text))
+            'a stream'        = [System.IO.MemoryStream]::new($utf8.GetBytes($text))
+        }
+        foreach ($name in $forms.Keys) {
+            $answer = shown $forms[$name]
+            $said   = if ($answer -ceq $first) { 'as the first' } else { "DIFFERS:`n$answer" }
+            Out-Py ("{0,-6} {1,-16} {2}" -f $end[0], $name, $said)
+        }
+    }
+    banner 'bytes that are no text'
+    $noUtf8  = [byte[]]([System.Text.Encoding]::ASCII.GetBytes("a: 1`nb: `"") + @(0xFF) + [System.Text.Encoding]::ASCII.GetBytes("`"`n"))
+    $noUtf16 = [byte[]](@(0xFF, 0xFE) + [System.Text.Encoding]::Unicode.GetBytes("a: 1`nb") + @(0x00, 0xD8, 0x63, 0x00))
+    foreach ($data in $noUtf8, $noUtf16) {
+        $document, $faultList = [Hwucon]::Parse($data, 'f.hocon')
+        foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
+        Out-Py "entries: $($document.entry_list.Count)"
+    }
 }
 
 [HwutRunner]::new(@{
@@ -117,5 +156,6 @@ $symbolTables = {
     choice_map = @{
         positions = $positions
         'symbol-tables'   = $symbolTables
+        sources           = $sources
     }
 }).Run()

@@ -6,15 +6,22 @@
 // (README-hwucon.txt): every key, every value and every block carries
 // its file-relative position.
 //
-//	document, faultList := hwucon.Parse([]hwucon.SourceLine{
-//	    {Text: "a: 1", Line: 1}, {Text: `b: "x"`, Line: 2}}, "f.hocon")
+//	document, faultList := hwucon.Parse("a: 1\nb: \"x\"\n", "f.hocon", nil)
 //	entry := document.Get("a")          // entry.Node.(*hwucon.ScalarNode).Value == int64(1)
 //
 // VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 //
 //	reading := &hwucon.Reading{VariantSet: []string{"OS.WINDOWS"},
 //	    Given: []*hwucon.ObjectNode{hwucon.Givens(other)}}
-//	document, faultList, err := hwucon.ParseFor(lineList, "f.hocon", reading)
+//	document, faultList := hwucon.Parse(text, "f.hocon", reading)
+//
+// 'Parse' READS A TEXT, BYTES OR A STREAM (README H-67), as Go's own
+// 'go/parser' takes its source: a string as it stands; a '[]byte' or an
+// 'io.Reader' as the bytes of a text file -- UTF-8, with or without its
+// mark, or UTF-16 behind its mark; a line ends by LF, CR LF or CR. NOTHING IS
+// REFUSED BUT BY A FAULT: bytes that are no text are one fault (H-84); a
+// reading that cannot be is one of the kind READING, at no place. Then, and
+// where the room for faults is full, the document is empty.
 //
 // THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
 // (every radix, '_' between digits), 'true'/'false', 'null', '#' and '//'
@@ -40,6 +47,7 @@ package hwucon
 
 import (
 	"fmt"
+	"io"
 	"math"
 	"math/big"
 	"regexp"
@@ -47,7 +55,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
-
+	"unicode/utf8"
 )
 
 // EParseFault is the kind of a fault.
@@ -56,14 +64,18 @@ type EParseFault int
 const (
 	SYNTAX  EParseFault = iota + 1 // the text does not parse
 	REFUSED                        // a construct that does not exist here, by name
+	READING                        // what the text was to be read for cannot be; at no place
 )
 
 // String
 //
-// RETURN: string, the kind's name -- 'SYNTAX' or 'REFUSED'.
+// RETURN: string, the kind's name -- 'SYNTAX', 'REFUSED' or 'READING'.
 func (self EParseFault) String() string {
-	if self == REFUSED {
+	switch self {
+	case REFUSED:
 		return "REFUSED"
+	case READING:
+		return "READING"
 	}
 	return "SYNTAX"
 }
@@ -89,14 +101,18 @@ type ParseFault struct {
 
 // String
 //
-// RETURN: string, 'file:line:column: KIND: message'.
+// RETURN: string, 'file:line:column: KIND: message'; 'file: READING:
+// message' for a reading that cannot be -- it stands at no place.
 func (self ParseFault) String() string {
+	if self.Kind == READING {
+		return fmt.Sprintf("%s: %s: %s", self.File, self.Kind, self.Message)
+	}
 	return fmt.Sprintf("%s:%s: %s: %s", self.File, self.Position, self.Kind, self.Message)
 }
 
-// SourceLine is one line as the parser reads it, tied to where it stands on
-// disk; 'ColumnOffset' counts what was removed before 'Text' begins.
-type SourceLine struct {
+// sourceLine is one line as the parser reads it, tied to where it stands in
+// the text; 'ColumnOffset' counts what was removed before 'Text' begins.
+type sourceLine struct {
 	Text         string
 	Line         int
 	ColumnOffset int
@@ -143,11 +159,15 @@ type ObjectNode struct {
 // SYMBOL TABLES -- of 'Givens' or of 'SymbolTable' --, the first looked at
 // first. 'ParseFor' fills in 'Triggered', the variants whose section applied,
 // and 'Seen', every variant the text holds a section for, both sorted.
+//
+// 'FaultMax' IS THE ROOM FOR FAULTS: 0, every fault is collected; N, the
+// reading stops at the N-th fault, and the document is empty.
 type Reading struct {
 	VariantSet []string
 	Given      []*ObjectNode
 	Triggered  []string
 	Seen       []string
+	FaultMax   int
 }
 
 // NodePosition
@@ -228,20 +248,28 @@ var escapeDb = map[rune]rune{'n': '\n', 't': '\t', '"': '"', '\\': '\\'}
 // endRune is what 'peek' answers beyond the last line -- Python's ”.
 const endRune rune = -1
 
-// cursor walks a list of SourceLines character by character; every
+// cursor walks a list of source lines character by character; every
 // position it reports is file-relative through the lines' offsets.
 type cursor struct {
-	lineList []SourceLine
+	lineList []sourceLine
 	lineN    int
 	iLine    int
 	iCol     int
 	text     []rune // the current line's characters
+	stoppedF bool   // the room for faults is full: the text has ended
+}
+
+// stop
+//
+// RETURN: nothing; the cursor stands behind the last line, for good.
+func (self *cursor) stop() {
+	self.stoppedF, self.iLine, self.iCol, self.text = true, self.lineN, 0, nil
 }
 
 // newCursor
 //
 // RETURN: *cursor, at the first character of 'lineList'.
-func newCursor(lineList []SourceLine) *cursor {
+func newCursor(lineList []sourceLine) *cursor {
 	self := &cursor{lineList: lineList, lineN: len(lineList)}
 	if len(lineList) != 0 {
 		self.text = []rune(lineList[0].Text)
@@ -380,6 +408,9 @@ func (self *cursor) skipEntry(closerSet string) {
 //
 // RETURN: nothing; the cursor stands at the beginning of the next line.
 func (self *cursor) skipLine() {
+	if self.stoppedF {
+		return
+	}
 	self.iLine++
 	self.iCol = 0
 	self.text = nil
@@ -703,6 +734,22 @@ type parser struct {
 	foreignLine int              // 1 + the line whose foreign character the entry read has named (H-83); 0, none
 	selfValue   *scopeLink       // the general value of the key an entry is read in the place of
 	around      *around
+	// THE ROOM FOR FAULTS (intend/67 o-17): 'faultMax' of them (0: all);
+	// 'quiet' > 0 while faults are said into a list nobody reads yet.
+	faultMax int
+	quiet    int
+	c        *cursor
+	stoppedF bool
+}
+
+// roomChecked
+//
+// RETURN: nothing; where the list has no room for a further fault, the
+// cursor stands at the text's end: the reading stops there.
+func (self *parser) roomChecked() {
+	if self.faultMax > 0 && self.quiet == 0 && len(self.faultList) >= self.faultMax && self.c != nil {
+		self.c.stop()
+	}
 }
 
 // fault
@@ -710,17 +757,11 @@ type parser struct {
 // RETURN: nothing; the fault of 'kind' at 'position' saying 'message' was
 // recorded.
 func (self *parser) fault(kind EParseFault, position Position, message string) {
+	if self.c != nil && self.c.stoppedF {
+		return
+	}
 	self.faultList = append(self.faultList, ParseFault{kind, self.file, position, message})
-}
-
-// Parse
-//
-// RETURN: (*ObjectNode, []ParseFault), the document -- every entry of the
-// outermost level, possibly none -- and every fault found, none on a clean
-// parse. 'lineList' are the lines, 'file' names the file for faults.
-func Parse(lineList []SourceLine, file string) (*ObjectNode, []ParseFault) {
-	document, faultList, _ := ParseFor(lineList, file, &Reading{})
-	return document, faultList
+	self.roomChecked()
 }
 
 var handedNameRe = regexp.MustCompile(`^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$`)
@@ -728,13 +769,147 @@ var sectionPathRe = regexp.MustCompile(`^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*`)
 var variantNameRe = regexp.MustCompile(`^[A-Za-z0-9_]+`)
 var variantWrittenRe = regexp.MustCompile(`^[A-Z0-9_]+$`)
 
-// ParseFor
+// firstNoUtf8
 //
-// RETURN: (*ObjectNode, []ParseFault, nil), as 'Parse', the text read for
-// 'reading'; (nil, nil, error), 'reading' names no variant, two of one
-// namespace, or one that neither the text nor a symbol table handed in
-// declares. A text that declares nothing reads as it stands, whatever is named.
-func ParseFor(lineList []SourceLine, file string, reading *Reading) (*ObjectNode, []ParseFault, error) {
+// RETURN: int, the index of the first byte of 'data' from 'i' on that is no
+// UTF-8 -- a byte that begins no code point, a sequence cut short, one longer
+// than its value needs, half a surrogate pair, a value beyond U+10FFFF; -1,
+// every byte fits.
+func firstNoUtf8(data []byte, i int) int {
+	for i < len(data) {
+		if data[i] < 0x80 {
+			i++
+			continue
+		}
+		r, size := utf8.DecodeRune(data[i:])
+		if r == utf8.RuneError && size <= 1 {
+			return i
+		}
+		i += size
+	}
+	return -1
+}
+
+// decodedUtf16
+//
+// RETURN: (string, -1), the text of the UTF-16 in 'data' from 'i' on, of the
+// byte order 'bigF' says; (the text before it, index), the first byte that
+// is no UTF-16 -- half a unit, half a surrogate pair.
+func decodedUtf16(data []byte, i int, bigF bool) (string, int) {
+	unit := func(k int) rune {
+		if bigF {
+			return rune(data[k])<<8 | rune(data[k+1])
+		}
+		return rune(data[k+1])<<8 | rune(data[k])
+	}
+	var text strings.Builder
+	for i < len(data) {
+		if i+2 > len(data) {
+			return text.String(), i
+		}
+		code, step := unit(i), 2
+		if code >= 0xD800 && code <= 0xDFFF {
+			if code > 0xDBFF || i+4 > len(data) {
+				return text.String(), i
+			}
+			low := unit(i + 2)
+			if low < 0xDC00 || low > 0xDFFF {
+				return text.String(), i
+			}
+			code, step = 0x10000+(code-0xD800)<<10+(low-0xDC00), 4
+		}
+		text.WriteRune(code)
+		i += step
+	}
+	return text.String(), -1
+}
+
+var lineEndRe = regexp.MustCompile(`\r\n|\r|\n`)
+
+// decoded
+//
+// RETURN: (string, nil), the text the bytes 'data' hold, read as their byte
+// order mark says: UTF-16 of either order behind its mark, else UTF-8, its
+// mark dropped; ("", *ParseFault), they are no such text: 'no UTF-8 stands
+// here' (or UTF-16), at the first byte that does not fit.
+func decoded(data []byte, file string) (string, *ParseFault) {
+	name, text, before, bad := "UTF-8", "", "", -1
+	switch {
+	case len(data) >= 2 && (data[0] == 0xFF && data[1] == 0xFE || data[0] == 0xFE && data[1] == 0xFF):
+		name = "UTF-16"
+		text, bad = decodedUtf16(data, 2, data[0] == 0xFE)
+		before = text
+	default:
+		begin := 0
+		if len(data) >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF {
+			begin = 3
+		}
+		if bad = firstNoUtf8(data, begin); bad >= 0 {
+			before = string(data[begin:bad])
+		} else {
+			text = string(data[begin:])
+		}
+	}
+	if bad < 0 {
+		return text, nil
+	}
+	lineList := lineEndRe.Split(before, -1)
+	return "", &ParseFault{SYNTAX, file, Position{len(lineList), utf8.RuneCountInString(lineList[len(lineList)-1]) + 1},
+		"no " + name + " stands here"}
+}
+
+// Parse
+//
+// RETURN: (*ObjectNode, []ParseFault), the document -- every entry of the
+// outermost level, possibly none -- and every fault found, none on a clean
+// parse. 'file' names the file for faults; nothing is opened by it.
+// 'reading' says what the text is read for, and takes what came of it; nil:
+// for no variant, no symbol table handed in, every fault collected.
+// THE DOCUMENT IS EMPTY where the reading did not reach the text's end: the
+// bytes are no text; 'reading' names no variant, two of one namespace, or
+// one that neither the text nor a symbol table handed in declares (one fault
+// of the kind READING, at no place); or the room for faults is full. A text
+// that declares nothing reads as it stands, whatever is named.
+//
+// 'source' IS WHAT IS READ (README H-67, H-84): a string, the text; a
+// '[]byte', the bytes of a text file; an 'io.Reader', read from where it
+// stands to its end and not closed. Anything else, and a stream that cannot
+// be read, is a fault of the kind READING.
+func Parse(source any, file string, reading *Reading) (*ObjectNode, []ParseFault) {
+	nothing := func(fault ParseFault) (*ObjectNode, []ParseFault) {
+		return &ObjectNode{Position: Position{1, 1}}, []ParseFault{fault}
+	}
+	refused := func(format string, argument ...any) (*ObjectNode, []ParseFault) {
+		return nothing(ParseFault{Kind: READING, File: file, Message: fmt.Sprintf(format, argument...)})
+	}
+	if reading == nil {
+		reading = &Reading{}
+	}
+	if stream, streamF := source.(io.Reader); streamF {
+		data, err := io.ReadAll(stream)
+		if err != nil {
+			return refused("the stream cannot be read: %s", err)
+		}
+		source = data
+	}
+	var text string
+	switch given := source.(type) {
+	case string:
+		text = given
+	case []byte:
+		var fault *ParseFault
+		if text, fault = decoded(given, file); fault != nil {
+			return nothing(*fault)
+		}
+	default:
+		return refused("'Parse' reads a string, bytes or an io.Reader; it was handed %T", source)
+	}
+	//  A BYTE ORDER MARK before the text is no part of it (ruled 2026-12-20).
+	text = strings.TrimPrefix(text, "\uFEFF")
+	var lineList []sourceLine
+	for i, line := range lineEndRe.Split(text, -1) {
+		lineList = append(lineList, sourceLine{line, i + 1, 0})
+	}
 	nameSet := map[string]bool{}
 	for _, name := range reading.VariantSet {
 		nameSet[name] = true
@@ -743,21 +918,14 @@ func ParseFor(lineList []SourceLine, file string, reading *Reading) (*ObjectNode
 	namespaceDb := map[string]string{}
 	for _, name := range nameList {
 		if !handedNameRe.MatchString(name) {
-			return nil, nil, fmt.Errorf("'%s' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", name)
+			return refused("'%s' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", name)
 		}
 		namespace := namespaceOf(name)
 		if other, found := namespaceDb[namespace]; found {
-			return nil, nil, fmt.Errorf("'%s' and '%s' lie in one namespace, '%s': a reading selects one variant of a namespace",
+			return refused("'%s' and '%s' lie in one namespace, '%s': a reading selects one variant of a namespace",
 				other, name, namespace)
 		}
 		namespaceDb[namespace] = name
-	}
-	//  A BYTE ORDER MARK before the first line's text is no part of it
-	//  (python hwucon, ruled 2026-12-20).
-	if len(lineList) > 0 && strings.HasPrefix(lineList[0].Text, "\uFEFF") {
-		first := lineList[0]
-		lineList = append([]SourceLine{{strings.TrimPrefix(first.Text, "\uFEFF"), first.Line, first.ColumnOffset}},
-			lineList[1:]...)
 	}
 	var outer *scopeLink
 	for i := len(reading.Given) - 1; i >= 0; i-- {
@@ -768,23 +936,33 @@ func ParseFor(lineList []SourceLine, file string, reading *Reading) (*ObjectNode
 	seen, triggered, pathDb := map[string]bool{}, map[string]bool{}, map[pathName]int{}
 	read := func(vary *variation) (*ObjectNode, *parser) {
 		p := &parser{file: file, scope: outer, vary: vary, seen: seen, triggered: triggered, pathDb: pathDb,
-			declaredSet: map[string]bool{}, ownDeclared: map[string]bool{}, generalKind: map[int]bool{}}
+			declaredSet: map[string]bool{}, ownDeclared: map[string]bool{}, generalKind: map[int]bool{},
+			faultMax: reading.FaultMax}
 		for _, table := range reading.Given {
 			for _, path := range table.Variants {
 				p.declare(path)
 			}
 		}
 		c := newCursor(lineList)
+		p.c = c
 		document := &ObjectNode{Position: c.position()}
 		p.parseBodyInto(c, 0, document, 0, owner{document, 0}, nil)
 		document.Variants = p.declared
 		p.checkAdapted()
+		if c.stoppedF {
+			//  THE ROOM FOR FAULTS IS FULL: what stands is of a text cut short.
+			p.stoppedF = true
+			if len(p.faultList) > p.faultMax {
+				p.faultList = p.faultList[:p.faultMax]
+			}
+			return &ObjectNode{Position: Position{1, 1}}, p
+		}
 		return document, p
 	}
 	defer func() { reading.Triggered, reading.Seen = sortedNames(triggered), sortedNames(seen) }()
 	if len(nameList) == 0 {
 		document, p := read(nil)
-		return document, p.faultList, nil
+		return document, p.faultList
 	}
 	//  TWO READINGS (README H-73): the first finds where the sections that
 	//  apply stand; where none does, it is the answer. The second puts each
@@ -792,9 +970,12 @@ func ParseFor(lineList []SourceLine, file string, reading *Reading) (*ObjectNode
 	//  below it reads the variant's value.
 	vary := &variation{nameSet: nameSet, pickDb: map[int]*pick{}, applied: map[int]bool{}}
 	document, p := read(vary)
+	if p.stoppedF {
+		return document, p.faultList
+	}
 	for _, name := range nameList {
 		if len(p.declared) != 0 && !p.declaredSet[name] {
-			return nil, nil, fmt.Errorf("'%s' is not declared by the text or a symbol table handed in; declared: %s",
+			return refused("'%s' is not declared by the text or a symbol table handed in; declared: %s",
 				name, strings.Join(p.declaredWhere("@", "", func(v string) bool { return strings.Contains(v, ".") }), ", "))
 		}
 	}
@@ -806,11 +987,11 @@ func ParseFor(lineList []SourceLine, file string, reading *Reading) (*ObjectNode
 		}
 	}
 	if len(vary.pickDb) == 0 {
-		return document, p.faultList, nil
+		return document, p.faultList
 	}
 	vary.applyF = true
 	document, p = read(vary)
-	return document, p.faultList, nil
+	return document, p.faultList
 }
 
 // Givens
@@ -937,6 +1118,9 @@ func (self *cursor) saved() place { return place{self.iLine, self.iCol} }
 //
 // RETURN: nothing; the cursor stands at 'at'.
 func (self *cursor) restore(at place) {
+	if self.stoppedF {
+		return
+	}
 	if self.iLine != at.iLine {
 		self.iLine = at.iLine
 		self.text = nil
@@ -1074,8 +1258,10 @@ func (self *parser) peekedKey(c *cursor, rowF bool, headF bool) (string, bool, b
 	}
 	begin, loud := c.saved(), self.faultList
 	self.faultList = nil
+	self.quiet++
 	key, found := self.parseKey(c)
 	self.faultList = loud
+	self.quiet--
 	if k := gapEnd(c.text, c.iCol); found && k != blankEnd(c.text, c.iCol) && (k >= len(c.text) || (c.text[k] != ':' && c.text[k] != '{')) {
 		//  A key that a foreign character parts from no binder is none: the
 		//  entry says that alone (H-83).
@@ -1084,8 +1270,10 @@ func (self *parser) peekedKey(c *cursor, rowF bool, headF bool) (string, bool, b
 	c.iCol = gapEnd(c.text, c.iCol)
 	if headF && !rowF && c.peek(0) == '[' {
 		self.faultList = nil
+		self.quiet++
 		self.parseHead(c, "")
 		self.faultList = loud
+		self.quiet--
 	}
 	if c.peek(0) == ':' {
 		c.skip(1)
@@ -1485,11 +1673,13 @@ func (self *parser) parseEntryOf(c *cursor, objectNode *ObjectNode, path int, in
 func (self *parser) parseHead(c *cursor, key string) *tableRows {
 	said := self.faultList
 	self.faultList = nil
+	self.quiet++
 	// refused
 	//
 	// RETURN: nil; no table stands here, which 'message' says.
 	refused := func(message string) *tableRows {
 		self.faultList = said
+		self.quiet--
 		self.fault(SYNTAX, c.position(), message)
 		return nil
 	}
@@ -1553,6 +1743,8 @@ func (self *parser) parseHead(c *cursor, key string) *tableRows {
 	}
 	found := self.faultList
 	self.faultList = append(said, found...)
+	self.quiet--
+	self.roomChecked()
 	return &tableRows{cellList, len(found) > 0, text[k] == '[', map[int]bool{}}
 }
 
@@ -1716,8 +1908,10 @@ func (self *parser) parseRow(c *cursor, rows *tableRows, result *ObjectNode, pat
 			}
 			loud := self.faultList
 			self.faultList = nil
+			self.quiet++
 			self.parseValue(c, true, 0)
 			self.faultList = loud
+			self.quiet--
 		} else if in == nil {
 			self.parseEntryOf(c, result, path, nil, own, here, cell, nil)
 		} else {
@@ -1767,8 +1961,10 @@ func (self *parser) rowBegins(c *cursor, bareF bool) bool {
 	}
 	begin, loud := c.saved(), self.faultList
 	self.faultList = nil
+	self.quiet++
 	_, found := self.parseKey(c)
 	self.faultList = loud
+	self.quiet--
 	text := c.text
 	k := blankEnd(text, c.iCol)
 	c.restore(begin)
@@ -2068,6 +2264,7 @@ func (self *parser) parseSection(c *cursor, own owner, path int, here *level) {
 		}
 		self.mute--
 		self.faultList = loud
+		self.quiet--
 		c.restore(after)
 	}
 	body := &ObjectNode{Position: position}

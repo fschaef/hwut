@@ -28,14 +28,6 @@ use Hwut::PyText qw(float_repr str_repr);
 
 sub banner { my ($label) = @_; print "\n--- $label ---\n" }
 
-sub lines {
-    # RETURN: array ref of SourceLines, 'text' split, offsets applied.
-    my ($text, $line_offset, $column_offset) = @_;
-    my @text = split /\n/, $text, -1;
-    return [map { Hwucon::SourceLine->new($text[$_], $_ + 1 + ($line_offset // 0),
-                                               $column_offset // 0) } 0 .. $#text];
-}
-
 #  THE VALUE AS PYTHON'S TEST PRINTS IT: '%r (<type name>)'.
 my %TYPE_NAME = (str => "str", int => "int", float => "float", bool => "bool", null => "NoneType");
 
@@ -72,9 +64,9 @@ sub show {
 }
 
 sub run {
-    my ($label, $text, $line_offset, $column_offset) = @_;
+    my ($label, $text) = @_;
     banner($label);
-    my ($document, $fault_list) = Hwucon::parse(lines($text, $line_offset, $column_offset), "f.hocon");
+    my ($document, $fault_list) = Hwucon::parse($text, "f.hocon");
     show($document);
     print "FAULT $_\n" for @$fault_list;
 }
@@ -144,7 +136,7 @@ sub run_for {
     #         what else '%reading' names.
     my ($label, $text, $name_list, %reading) = @_;
     banner($label . joined($name_list, "no variant"));
-    my ($document, $fault_list) = Hwucon::parse(lines($text), "f.hocon", variant_set => $name_list, %reading);
+    my ($document, $fault_list) = Hwucon::parse($text, "f.hocon", variant_set => $name_list, %reading);
     show($document);
     print "FAULT $_\n" for @$fault_list;
 }
@@ -163,12 +155,13 @@ sub test_variant_faults {
     run("faults of a declaration", $DECLARATION_FAULT_TEXT);
     for my $name_list (["OS.WINDOWS", "OS.LINUX"], ["OS.WINDOWS.12"], ["WINDOWS"]) {
         banner("handed in: " . joined($name_list, ""));
-        eval { Hwucon::parse(lines($VARIANT_FAULT_TEXT), "f.hocon", variant_set => $name_list); 1 }
-            and print("read\n") or print("ValueError: $@");
+        my ($document, $fault_list) = Hwucon::parse($VARIANT_FAULT_TEXT, "f.hocon", variant_set => $name_list);
+        print "FAULT $_\n" for @$fault_list;
+        print "entries: ", scalar(() = $document->entry_list), "\n";
     }
     banner("a text that declares nothing, read for OS.WINDOWS");
     my %triggered;
-    my ($document, $fault_list) = Hwucon::parse(lines("a: 1\n"), "f.hocon", variant_set => ["OS.WINDOWS"],
+    my ($document, $fault_list) = Hwucon::parse("a: 1\n", "f.hocon", variant_set => ["OS.WINDOWS"],
                                                      triggered => \%triggered);
     show($document);
     print "faults: ", scalar @$fault_list, "; triggered: ", joined([keys %triggered], "none"), "\n";

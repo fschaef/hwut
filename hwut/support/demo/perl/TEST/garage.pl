@@ -120,11 +120,9 @@ sub read_space {
     #         in the order written.
     # Every fault the HWUCON reader found is printed with '!!' first.
     my ($path) = @_;
-    open(my $fh, "<", $path) or die "garage.pl: $path: $!\n";
-    my @text = map { s/\n$//r } <$fh>;
+    open(my $fh, "<:raw", $path) or die "garage.pl: $path: $!\n";
+    my ($document, $fault_list) = Hwucon::parse($fh, "garage-space.conf");
     close $fh;
-    my @line = map { Hwucon::SourceLine->new($text[$_], $_ + 1, 0) } 0 .. $#text;
-    my ($document, $fault_list) = Hwucon::parse(\@line, "garage-space.conf");
     print "!! $_\n" for @$fault_list;
     my $space = $document->get("space")->node;
     return map { [$_->key, [map { $_->value } $_->node->item_list]] } $space->entry_list;

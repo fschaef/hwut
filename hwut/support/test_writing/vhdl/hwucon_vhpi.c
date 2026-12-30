@@ -68,51 +68,32 @@ void hwut_vhpi_hwucon_hand_in(int h)
     hwucon_given[hwucon_given_n++] = table;
 }
 
-int hwut_vhpi_hwucon_parse(const HwutVhpi_String* text, int line_offset, int column_offset,
-                          const HwutVhpi_String* file)
-/* RETURN: the handle of the parsed document, if success -- 'text' split at
- *         every '\n' (an ending one gives a last, empty line), line i
- *         numbered i + 1 + line_offset, every line 'column_offset' columns
- *         in; -2 where what 'hwut_vhpi_hwucon_read_for' named is refused:
- *         the result says why.                                              */
+static size_t hwucon_fault_max;
+
+void hwut_vhpi_hwucon_fault_max(int n)
+/* RETURN: nothing; the next parse has room for 'n' faults; 0: for all.     */
+{ hwucon_fault_max = n > 0 ? (size_t)n : 0; }
+
+int hwut_vhpi_hwucon_parse(const HwutVhpi_String* text, const HwutVhpi_String* file)
+/* RETURN: the handle of the parsed document -- of the characters of 'text',
+ *         EACH ONE BYTE of a text file (UTF-8, or UTF-16 behind its mark),
+ *         read for what 'hwut_vhpi_hwucon_read_for', '_hand_in' and
+ *         '_fault_max' named. The document is empty where the reading did
+ *         not reach the text's end; its faults say why.                    */
 {
-    char              error[4096];
     HwuconReading     reading;
-    HwuconSourceLine* line;
-    HwuconDocument*   document;
-    char*             copy;
-    size_t n = 1;
-    size_t k;
-    char*  p;
-    copy = strdup(HwutVhpi_text(0, text));
-    for(p = copy; *p; ++p) n += *p == '\n';
-    line = malloc(n * sizeof(HwuconSourceLine));
-    for(p = copy, k = 0; ; ) {
-        char* end = strchr(p, '\n');
-        line[k].text = p; line[k].line = (int)k + 1 + line_offset; line[k].column_offset = column_offset;
-        ++k;
-        if( ! end ) break;
-        *end = '\0'; p = end + 1;
-    }
-    document = calloc(1, sizeof(HwuconDocument));
+    HwuconDocument*   document = calloc(1, sizeof(HwuconDocument));
     document->file = strdup(HwutVhpi_text(1, file));
     HwuconFaultList_init(&document->fault);
     HwuconNameList_init(&document->triggered); HwuconNameList_init(&document->seen);
+    memset(&reading, 0, sizeof(reading));
     reading.variant   = (const char* const*)hwucon_variant; reading.variant_n = hwucon_variant_n;
     reading.given     = hwucon_given;                      reading.given_n   = hwucon_given_n;
     reading.triggered = &document->triggered;              reading.seen      = &document->seen;
-    document->document = Hwucon_parse_for(line, n, document->file, &document->fault, &reading, error, sizeof(error));
+    reading.fault_max = hwucon_fault_max;
+    document->document = Hwucon_parse(text->base, (size_t)text->bounds->length, document->file, &document->fault, &reading);
     while( hwucon_variant_n ) free(hwucon_variant[--hwucon_variant_n]);
-    hwucon_given_n = 0;
-    if( ! document->document ) {
-        HwuconFaultList_free(&document->fault);
-        HwuconNameList_free(&document->triggered); HwuconNameList_free(&document->seen);
-        free(document->file); free(document); free(line); free(copy);
-        HwutVhpi_result_text(error);
-        return -2;
-    }
-    /* the tree keeps no pointer into the lines: the parser copies (C-1) */
-    free(line); free(copy);
+    hwucon_given_n = 0; hwucon_fault_max = 0;
     return HwutVhpi_handle_new(document, KIND_HWUCON_DOCUMENT);
 }
 
@@ -140,7 +121,7 @@ int hwut_vhpi_hwucon_fault_n(int h)
 
 void hwut_vhpi_hwucon_fault(int h, int i)
 /* RETURN: nothing; the result is fault 'i' as Python's str(fault) writes it,
- *         then '\n', its kind ('syntax' or 'refused'), its line and column,
+ *         then '\n', its kind ('syntax', 'refused' or 'reading'), its line and column,
  *         each ended by '\n', and its message.                             */
 {
     const HwuconFault* f = &_document(h)->fault.fault[i];
@@ -148,7 +129,7 @@ void hwut_vhpi_hwucon_fault(int h, int i)
     char*  b    = malloc(size);
     char*  t    = malloc(size);
     snprintf(t, size, "%s\n%s\n%d\n%d\n%s", HwuconFault_to_string(f, b, size),
-             f->kind == HWUCON_SYNTAX ? "syntax" : "refused", f->position.line, f->position.column, f->message);
+             f->kind == HWUCON_SYNTAX ? "syntax" : f->kind == HWUCON_REFUSED ? "refused" : "reading", f->position.line, f->position.column, f->message);
     HwutVhpi_result_text(t);
     free(b); free(t);
 }

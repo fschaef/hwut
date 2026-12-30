@@ -5,6 +5,7 @@
 #     choices {
 #         faults    { requirements: ["test_writing_support.bash.hwucon_faults"] }
 #         fuzz      { requirements: ["test_writing_support.bash.hwucon_faults"] }
+#         room      { requirements: ["test_writing_support.bash.hwucon_faults"] }
 #         refused   { requirements: ["test_writing_support.bash.hwucon_faults"] }
 #         unclosed  { requirements: ["test_writing_support.bash.hwucon_faults"] }
 #     }
@@ -54,12 +55,10 @@ show() {
 }
 
 run() {
-    #  RETURN: 0; the text '$2' parsed -- its lines numbered from 1 + '$3',
-    #          offset by '$4' columns -- and tree and faults printed under
+    #  RETURN: 0; the text '$2' parsed, and tree and faults printed under
     #          the banner '$1'.
     banner "$1"
-    hwucon_source_lines src "$2" "${3:-0}" "${4:-0}"
-    hwucon_parse doc src f.hocon
+    hwucon_parse doc "$2" f.hocon
     show "${doc[root]}"
     faults
 }
@@ -162,9 +161,8 @@ test_fuzz() {
     for (( k = 0; k < FUZZ_INPUT_N; ++k )); do
         dr_stream_select fuzz_stream FUZZ_SEED_TUPLE
         mutated fuzz_stream "$REPLY"; text=$REPLY
-        hwucon_source_lines src "$text"
         fuzz_text=$text; fuzz_began_s=$SECONDS
-        hwucon_parse doc src f.hocon; status=$?
+        hwucon_parse doc "$text" f.hocon; status=$?
         fuzz_began_s=-1
         if (( status != 0 )); then
             (( ++fuzz_tally[exception] ))
@@ -179,9 +177,23 @@ test_fuzz() {
     fuzz_report
 }
 
+test_room() {
+    #  RETURN: 0; the room for faults is the caller's to give: with none given
+    #          every fault is collected; with N the reading stops at the N-th,
+    #          and there is no document.
+    local text=$'a: 1\nb = 2\nc: yes\nd: [1, ${x}]\ne: 5\n' room
+    for room in "" 1 2 3 9; do
+        if [[ -z $room ]]; then banner "room for every fault"; hwucon_parse doc "$text" f.hocon
+        else                    banner "room for $room";       hwucon_parse doc "$text" f.hocon fault_max="$room"
+        fi
+        faults
+        set -- ${doc_children[${doc[root]}]}; echo "entries: $#"
+    done
+}
+
 declare -A choice_map=(
     [refused]=test_refused [unclosed]=test_unclosed
-    [fuzz]=test_fuzz [faults]=test_faults
+    [fuzz]=test_fuzz [faults]=test_faults [room]=test_room
 )
 hwut_runner_new runner "HWUCON parser: faults;" choice_map
 hwut_runner_run runner "$@"

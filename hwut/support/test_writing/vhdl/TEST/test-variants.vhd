@@ -54,7 +54,7 @@ architecture test of test_variants is
         end case;
     end procedure;
 
-    procedure run(label_text : string; text : string; line_offset : integer := 0; column_offset : integer := 0) is
+    procedure run(label_text : string; text : string) is
         -- RETURN: nothing; 'text' is parsed -- split at every LF, an ending
         --         one giving a last, empty line, as Python's 'split' -- its
         --         tree and faults printed.
@@ -62,7 +62,7 @@ architecture test of test_variants is
         variable faults   : HwuconFaultVectorAccess;
     begin
         banner(label_text);
-        parse(text & LF, "f.hocon", document, faults, line_offset, column_offset);
+        parse(text, "f.hocon", document, faults);
         show(document);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         free(document); free(faults);
@@ -153,15 +153,15 @@ architecture test of test_variants is
         --         tables 'given'; with 'triggered_f' what triggered, too.
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
-        variable triggered, error : line;
+        variable triggered : line;
         variable table            : HwuconTable;
     begin
         banner(label_text & written(variant_set, "no variant"));
-        parse_for(text & LF, "f.hocon", variant_set, given, document, faults, triggered, table, error);
+        parse(text, "f.hocon", variant_set, given, document, faults, triggered, table);
         show(document);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         if triggered_f then print("triggered: " & written(triggered.all, "none")); end if;
-        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(error);
+        free(document); free(faults); free_table(table); deallocate(triggered);
     end procedure;
 
     procedure run_variants is
@@ -176,19 +176,20 @@ architecture test of test_variants is
         -- RETURN: nothing; why the reading is refused is printed.
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
-        variable triggered, error : line;
+        variable triggered : line;
         variable table            : HwuconTable;
     begin
         banner("handed in: " & written(variant_set, ""));
-        parse_for(VARIANT_FAULT_TEXT & LF, "f.hocon", variant_set, NO_TABLES, document, faults, triggered, table, error);
-        if document /= null then print("read"); else print("ValueError: " & error.all); end if;
-        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(error);
+        parse(VARIANT_FAULT_TEXT, "f.hocon", variant_set, NO_TABLES, document, faults, triggered, table);
+        for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
+        print("entries: " & integer'image(document.entry'length));
+        free(document); free(faults); free_table(table); deallocate(triggered);
     end procedure;
 
     procedure run_variant_faults is
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
-        variable triggered, error : line;
+        variable triggered : line;
         variable table            : HwuconTable;
     begin
         run_for("faults, read for ", VARIANT_FAULT_TEXT, "");
@@ -198,10 +199,10 @@ architecture test of test_variants is
         run_refused("OS.WINDOWS.12");
         run_refused("WINDOWS");
         banner("a text that declares nothing, read for OS.WINDOWS");
-        parse_for("a: 1" & LF & LF, "f.hocon", "OS.WINDOWS", NO_TABLES, document, faults, triggered, table, error);
+        parse("a: 1" & LF, "f.hocon", "OS.WINDOWS", NO_TABLES, document, faults, triggered, table);
         show(document);
         print("faults: " & integer'image(faults'length) & "; triggered: " & written(triggered.all, "none"));
-        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(error);
+        free(document); free(faults); free_table(table); deallocate(triggered);
     end procedure;
 
 begin

@@ -291,6 +291,55 @@ S-1  'parse' AS RULED, IN THE REFERENCE. BUILT 2026-12-29 on a4a23768.
      line-ends' (the fault of H-84 in place of 'UnicodeDecodeError'),
      'test-contract.py names' (twelve, 'parse(source, ...)'),
      'test-hwucon_facade.py bottleneck' (the door takes ten).
+S-2  'parse' AS RULED, IN THE SIXTEEN PORTS. BUILT 2026-12-30.
+     Every port has the one 'parse' of a text, bytes or a stream, the
+     reading optional; no port takes lines, none has a 'parse_for'. Line
+     ends, the mark, UTF-16 and the fault of H-84 are the parser's in all
+     seventeen. Two rulings of 2026-12-29 went in with it, reference
+     first: a reading that cannot be is a fault of the kind READING
+     (README H-90; no exception in HWUCON's interface), and the room for
+     faults is the caller's to give (H-91). The case "stripped" of
+     'positions' is gone; two choices are new in every language,
+     'test-access sources' and 'test-faults room', linked to the
+     reference's GOOD files (ruled 2026-12-29: "same GOOD links, yes").
+     hwut's facade turns a READING fault back into the 'ValueError' its
+     callers know; nothing of hwut moved.
+     MEASURED here, host tools, no container: each of the sixteen ports
+     prints all 32 choices of its seven pages byte for byte as the
+     reference's GOOD files say; the demo 'garage' 4 of 4 in each.
+     GOOD FILES MOVED in the reference, each as meant: 'test-access.py
+     positions' (the case "stripped" left), 'test-variants.py
+     variant-faults' (three readings refused are three READING faults,
+     not 'ValueError'), 'test-contract.py names' ('fault_max').
+     DECIDED BY THE BUILDER, to strike:
+       D-4   room for N: the reading is over AT the N-th fault; the first
+             N faults, no document.
+       D-5   C's 'Hwucon_parse' never returns NULL.
+       D-6   C's 'HwuconReading' has the slot 'allocator' already; one
+             that is set is refused by a READING fault until the cut that
+             builds it (o-18).
+       D-7   "a string" in C is its UTF-8 bytes with their length.
+       D-8   VHDL has four shapes of 'parse' (a text or a file; with or
+             without a reading), for VHDL has no optional object.
+       D-9   VHDL no longer drops one LF at the end of what it is handed.
+       D-10  'parse_for', C's 'error' buffer and C++'s throw are gone.
+       D-11  the pages of SystemVerilog and VHDL write a file
+             'test-access-sources.tmp' to have a stream; VHDL cannot
+             remove it.
+       D-12 to D-14  RULED 2026-12-30 to stand: a stream that cannot be
+             read is Java's 'UncheckedIOException', Rust's 'io::Result',
+             and in Go a READING fault, as is a source of a wrong type.
+       D-15  Erlang, Haskell, Prolog, Fortran, bash and PowerShell read to
+             the end and then cut to the room: their parsers take faults
+             back while they read, so a count on the way would be wrong.
+       D-16  Erlang: a binary is bytes, a list is characters.
+       D-17  Haskell's 'Reading' has a third field, 'faultMax'.
+       D-18  Haskell and Prolog take bytes through a stream alone; node
+             has no stream; bash reads bytes from its standard input
+             alone; PowerShell raises for a source that is neither
+             string, bytes nor stream.
+     LEFT, small: the parsers still carry the offsets of a line, which
+     nothing sets any more; they go with S-3.
 o-13 WHAT HWUT DOES WITH A FILE THAT HOLDS NO TEXT. Measured 2026-12-29:
      handed to 'parse' as bytes, such a file is a fault at its place
      (H-84). 'read_file' of the facade raises 'UnicodeDecodeError' today,
@@ -418,14 +467,14 @@ THE PARSER FROM THE PROGRAMMER'S SIDE (Frank-Rene, 2026-12-23).
             2026-12-23: 'parse' takes a text or a stream and does all of
             it, in all seventeen; and, sharpened the same day and again on
             2026-12-29, NO 'parse_lines' anywhere -- the head of a source
-            file is hwut's. BUILT in the reference (S-1 above).
+            file is hwut's. BUILT in all seventeen (S-1, S-2 above).
        f-2  WHAT A READING TELLS. VHDL does not hand over 'seen', though
             the C core behind it holds it.
        f-3  VARIANTS AND TABLES HANDED IN. Options of the one 'parse' in
             Python, Perl, node, Erlang and bash, and of an overload in C++
             and Java; a second function 'parse_for' in the other ten.
             RULED 2026-12-23 (spec/67 F-1, (a)): one 'parse' with an
-            optional reading.
+            optional reading. BUILT in all seventeen (S-2).
        f-4  THE TEXT'S OWN SYMBOL TABLE. 'givens(document)' in twelve; in
             Guile, Haskell, Prolog, SystemVerilog and VHDL it comes out of
             the reading, as an object of its own kind.
@@ -441,8 +490,10 @@ THE PARSER FROM THE PROGRAMMER'S SIDE (Frank-Rene, 2026-12-23).
             the fuzz in four -- THAT BOUND IS GONE (stage 2c, T-41).
        f-9  HEADS THAT ARE OUTDATED. Rust speaks of integers of 128 bit,
             node and PowerShell of integers without bound; all are 64 bit.
-       f-2 to f-9 are measured on 9e9b1475; which of them the regrouping,
-       the tables and P-1 to P-3 have removed is counted again with S-2.
+       COUNTED AGAIN with S-2 (2026-12-30): f-1 and f-3 are closed. f-2
+       stands: VHDL's 'parse' hands back 'triggered', not 'seen'. f-4 to
+       f-9 were not touched by S-2 and stand as measured on 9e9b1475,
+       but for f-8's bound; they are S-3.
 
 TO THINK ABOUT, LATER (Frank-Rene, 2026-12-23): 'hwucon.sanitizer', which
 mends such things, by hints or interactively.

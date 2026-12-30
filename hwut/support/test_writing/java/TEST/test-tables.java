@@ -35,15 +35,6 @@ final class TestTables {
         System.out.println("--- " + label + " ---");
     }
 
-    /** RETURN: List of SourceLine, 'text' split at '\n', offsets applied
-     *          uniformly. */
-    static List<Hwucon.SourceLine> lines(String text, int lineOffset, int columnOffset) {
-        List<Hwucon.SourceLine> result = new ArrayList<>();
-        String[] part = text.split("\n", -1);
-        for (int i = 0; i < part.length; ++i) result.add(new Hwucon.SourceLine(part[i], i + 1 + lineOffset, columnOffset));
-        return result;
-    }
-
     /** RETURN: nothing; the annotated tree printed, positions included. */
     static void show(Hwucon.Node node, int indent) {
         String pad = "    ".repeat(indent);
@@ -65,12 +56,9 @@ final class TestTables {
     }
 
     /** RETURN: nothing; 'text' parsed, tree and faults printed. */
-    static void run(String label, String text) { run(label, text, 0, 0); }
-
-    /** RETURN: nothing; 'text' parsed with the offsets, tree and faults printed. */
-    static void run(String label, String text, int lineOffset, int columnOffset) {
+    static void run(String label, String text) {
         banner(label);
-        Hwucon.Result result = Hwucon.parse(lines(text, lineOffset, columnOffset), "f.hocon");
+        Hwucon.Result result = Hwucon.parse(text, "f.hocon");
         show(result.document(), 0);
         for (Hwucon.ParseFault fault : result.faultList()) System.out.println("FAULT " + fault);
     }
@@ -92,7 +80,7 @@ final class TestTables {
     /** RETURN: nothing; as 'run', 'text' read for the variants 'nameSet'. */
     static void runFor(String label, String text, List<String> nameSet) {
         banner(label + joined(nameSet, "no variant"));
-        Hwucon.Result result = Hwucon.parse(lines(text, 0, 0), "f.hocon", readingFor(nameSet));
+        Hwucon.Result result = Hwucon.parse(text, "f.hocon", readingFor(nameSet));
         show(result.document(), 0);
         for (Hwucon.ParseFault fault : result.faultList()) System.out.println("FAULT " + fault);
     }

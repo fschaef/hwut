@@ -45,14 +45,12 @@ show(scalar_node(V, P), I) :-
 
 pad(I, Pad) :- N is 4 * I, length(Cs, N), maplist(=(0' ), Cs), string_codes(Pad, Cs).
 
-%   run(+Label, +Text[, +LineOffset, +ColumnOffset])
+%   run(+Label, +Text)
 %   RETURN: 'Text' parsed, tree
 %           and faults printed.
-run(Label, Text) :- run(Label, Text, 0, 0).
-run(Label, Text, LO, CO) :-
+run(Label, Text) :-
     banner(Label),
-    hwucon_lines(Text, LO, CO, Lines),
-    hwucon_parse(Lines, "f.hocon", Document, Faults),
+    hwucon_parse(Text, "f.hocon", Document, Faults),
     show(Document, 0),
     forall(member(F, Faults), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )).
 
@@ -122,22 +120,15 @@ declaration_fault_text(T) :-
 joined([], None, None) :- !.
 joined(Names, _, T) :- atomic_list_concat(Names, ', ', T).
 
-%   parse_for(+Text, +File, +Options, -Document, -Faults, -Reading)
-%   RETURN: what 'hwucon_parse_for' makes of the lines of 'Text'.
-parse_for(Text, File, Options, Document, Faults, Reading) :-
-    hwucon_lines(Text, 0, 0, Lines), hwucon_parse_for(Lines, File, Options, Document, Faults, Reading).
-
 %   run_for(+Label, +Text, +Names[, +Given, -Triggered])
 %   RETURN: 'Text' read for the variants 'Names' and with the tables 'Given',
 %           printed as 'run' prints it; Triggered, [] where the reading was refused.
 run_for(Label, Text, Names) :- run_for(Label, Text, Names, [], _).
 run_for(Label, Text, Names, Given, Triggered) :-
     joined(Names, "no variant", J), string_concat(Label, J, L), banner(L),
-    catch(( parse_for(Text, "f.hocon", [variants(Names), given(Given)], Document, Faults, hwucon_reading(Triggered, _, _)),
-            show(Document, 0),
-            forall(member(F, Faults), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )) ),
-          hwucon_refused(M),
-          ( format("ValueError: ~w~n", [M]), Triggered = [] )).
+    hwucon_parse(Text, "f.hocon", [variants(Names), given(Given)], Document, Faults, hwucon_reading(Triggered, _, _)),
+    show(Document, 0),
+    forall(member(F, Faults), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )).
 
 %   One text read for no variant and three sets.
 test_variants :-
@@ -152,9 +143,13 @@ test_variant_faults :-
     forall(member(Names, [[], ["OS.LINUX"]]), run_for("faults, read for ", Text, Names)),
     run("faults of a declaration", Declaration),
     forall(member(Names, [["OS.LINUX", "OS.WINDOWS"], ["OS.WINDOWS.12"], ["WINDOWS"]]),
-           run_for("handed in: ", Text, Names)),
+           (   joined(Names, "no variant", J), string_concat("handed in: ", J, L), banner(L),
+               hwucon_parse(Text, "f.hocon", [variants(Names)], object_node(_, Entries), Said, _),
+               forall(member(F, Said), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )),
+               length(Entries, EntryN), format("entries: ~d~n", [EntryN])
+           )),
     banner("a text that declares nothing, read for OS.WINDOWS"),
-    parse_for("a: 1\n", "f.hocon", [variants(["OS.WINDOWS"])], Document, Faults, hwucon_reading(Triggered, _, _)),
+    hwucon_parse("a: 1\n", "f.hocon", [variants(["OS.WINDOWS"])], Document, Faults, hwucon_reading(Triggered, _, _)),
     show(Document, 0), length(Faults, N), joined(Triggered, "none", T), format("faults: ~d; triggered: ~w~n", [N, T]).
 
 main :-

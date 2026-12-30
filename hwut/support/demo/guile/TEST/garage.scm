@@ -92,14 +92,10 @@ refused)."
   "RETURN: list of (name . values), the dimensions of the space in 'path', in
 the order written. Every fault the HWUCON reader found is printed with '!!'
 first."
-  (let ((line-list (call-with-input-file path
-                     (lambda (port)
-                       (let loop ((i 1) (result '()))
-                         (let ((text (read-line port)))
-                           (if (eof-object? text)
-                               (reverse result)
-                               (loop (+ i 1) (cons (make-source-line text i 0) result)))))))))
-    (call-with-values (lambda () (hwucon-parse line-list (basename path)))
+  (let ((port (open-file path "rb")))
+    (call-with-values (lambda () (let ((result (call-with-values (lambda () (hwucon-parse port (basename path))) list)))
+                                   (close-port port)
+                                   (apply values result)))
       (lambda (document fault-list)
         (for-each (lambda (fault) (say "!! " (hwucon-fault->string fault))) fault-list)
         (map (lambda (entry)

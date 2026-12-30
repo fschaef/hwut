@@ -30,14 +30,6 @@ function banner([string]$label) { Out-Py ''; Out-Py "--- $label ---" }
 <# RETURN: string, every argument followed by a newline -- one text of lines. #>
 function L { -join @(foreach ($a in $args) { $a + "`n" }) }
 
-<# RETURN: SourceLine[], 'text' split at "`n", offsets applied uniformly. #>
-function lines([string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
-    $part = $text.Split("`n")
-    $out  = [SourceLine[]]::new($part.Count)
-    for ($i = 0; $i -lt $part.Count; $i++) { $out[$i] = [SourceLine]::new($part[$i], $i + 1 + $lineOffset, $columnOffset) }
-    return ,$out
-}
-
 <# RETURN: nothing. Prints the annotated tree, positions included. #>
 function show([object]$node, [int]$indent = 0) {
     $pad = '    ' * $indent
@@ -58,9 +50,9 @@ function show([object]$node, [int]$indent = 0) {
 }
 
 <# RETURN: nothing. Parses 'text' and prints tree and faults. #>
-function run([string]$label, [string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
+function run([string]$label, [string]$text) {
     banner $label
-    $document, $faultList = [Hwucon]::Parse((lines $text $lineOffset $columnOffset), 'f.hocon')
+    $document, $faultList = [Hwucon]::Parse($text, 'f.hocon')
     show $document
     foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
 }

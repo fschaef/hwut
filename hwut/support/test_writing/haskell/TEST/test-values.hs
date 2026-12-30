@@ -37,16 +37,6 @@ import           Hwut.Runner
 banner :: String -> IO ()
 banner label = putStrLn "" >> putStrLn ("--- " ++ label ++ " ---")
 
--- | RETURN: [SourceLine], 'text' split at every '\n' (as Python's 'split'),
---           the offsets applied to every line.
-sourceLines :: Int -> Int -> String -> [SourceLine]
-sourceLines lineOffset columnOffset t =
-    [ SourceLine l (i + lineOffset) columnOffset | (i, l) <- zip [1 ..] (splitNewline t) ]
-  where
-    splitNewline s = case break (== '\n') s of
-        (a, [])    -> [a]
-        (a, _ : b) -> a : splitNewline b
-
 -- | RETURN: IO (); the annotated tree, positions included.
 showTree :: Int -> Node -> IO ()
 showTree indent n = case n of
@@ -64,16 +54,12 @@ showTree indent n = case n of
   where pad = concat (replicate indent "    ")
 
 -- | RETURN: IO (); 'text' parsed, its tree and faults printed.
-runWith :: String -> Int -> Int -> String -> IO ()
-runWith label lineOffset columnOffset t = do
-    banner label
-    let (document, faultList) = parse (sourceLines lineOffset columnOffset t) "f.hocon"
-    showTree 0 document
-    mapM_ (\f -> putStrLn ("FAULT " ++ show f)) faultList
-
--- | RETURN: IO (); 'runWith' without offsets.
 run :: String -> String -> IO ()
-run label = runWith label 0 0
+run label t = do
+    banner label
+    let parsed = parse t "f.hocon" Nothing
+    showTree 0 (document parsed)
+    mapM_ (\f -> putStrLn ("FAULT " ++ show f)) (faultList parsed)
 
 -- | RETURN: IO (); every scalar shape parsed and printed.
 testScalars :: IO ()
@@ -129,7 +115,7 @@ testRange = do
     run "float: beyond a double is a fault, never inf"
         "a: 1.7976931348623157e308\nb: 1e999\nc: -1e999\nd: 1e-999\n"
     banner "the unsigned reading"
-    let (document, _) = parse (sourceLines 0 0 "a: -1\nb: 0x8000_0000_0000_0000\nc: 42\nd: 0\ne: 9223372036854775807\nf: 1.5\ng: true\nh: \"7\"\n") "f.hocon"
+    let document = Hwucon.document (parse "a: -1\nb: 0x8000_0000_0000_0000\nc: 42\nd: 0\ne: 9223372036854775807\nf: 1.5\ng: true\nh: \"7\"\n" "f.hocon" Nothing)
     forM_ (entryList document) $ \e -> do
         let v = value (node e)
         putStrLn ("    " ++ key e ++ "  " ++ show v ++ " -> " ++ maybe "None" show (asUnsigned64 v))

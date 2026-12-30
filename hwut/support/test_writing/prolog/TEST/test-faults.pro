@@ -3,6 +3,7 @@
 %     choices {
 %         faults    { requirements: ["test_writing_support.prolog.hwucon_faults"] }
 %         fuzz      { requirements: ["test_writing_support.prolog.hwucon_faults"] }
+%         room      { requirements: ["test_writing_support.prolog.hwucon_faults"] }
 %         refused   { requirements: ["test_writing_support.prolog.hwucon_faults"] }
 %         unclosed  { requirements: ["test_writing_support.prolog.hwucon_faults"] }
 %     }
@@ -50,14 +51,12 @@ show(scalar_node(V, P), I) :-
 
 pad(I, Pad) :- N is 4 * I, length(Cs, N), maplist(=(0' ), Cs), string_codes(Pad, Cs).
 
-%   run(+Label, +Text[, +LineOffset, +ColumnOffset])
+%   run(+Label, +Text)
 %   RETURN: 'Text' parsed, tree
 %           and faults printed.
-run(Label, Text) :- run(Label, Text, 0, 0).
-run(Label, Text, LO, CO) :-
+run(Label, Text) :-
     banner(Label),
-    hwucon_lines(Text, LO, CO, Lines),
-    hwucon_parse(Lines, "f.hocon", Document, Faults),
+    hwucon_parse(Text, "f.hocon", Document, Faults),
     show(Document, 0),
     forall(member(F, Faults), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )).
 
@@ -122,9 +121,8 @@ edit(_, _, I, Len, T0, T) -->
 fuzz(0, _, _, _, T, T, E, E) --> !.
 fuzz(N, Seeds, Alphabet, Bound, T0, T, E0, E) -->
     dr_select(Seeds, Seed), mutated(Alphabet, Seed, Text),
-    {   hwucon_lines(Text, 0, 0, Lines),
-        catch(call_with_time_limit(Bound,
-                  ( hwucon_parse(Lines, "f.hocon", _, Faults) -> Verdict = parsed(Faults)
+    {   catch(call_with_time_limit(Bound,
+                  ( hwucon_parse(Text, "f.hocon", _, Faults) -> Verdict = parsed(Faults)
                   ; Verdict = failed )),
               Error, Verdict = raised(Error)),
         verdict(Verdict, Text, T0, T1, E0, E1),
@@ -151,10 +149,23 @@ test_fuzz :-
     forall(member(K-Text, Examples),
            ( upcase_atom(K, U), format("FIRST ~w:~n~w~n", [U, Text]) )).
 
+%   The room for faults is the caller's to give: with none given every fault
+%   is collected; with N the reading stops at the N-th, and there is no
+%   document.
+test_room :-
+    Text = "a: 1\nb = 2\nc: yes\nd: [1, ${x}]\ne: 5\n",
+    forall(member(Room, [none, 1, 2, 3, 9]),
+           (   ( Room == none -> banner("room for every fault"), Options = []
+               ; format(string(L), "room for ~d", [Room]), banner(L), Options = [fault_max(Room)] ),
+               hwucon_parse(Text, "f.hocon", Options, object_node(_, Entries), Faults, _),
+               forall(member(F, Faults), ( hwucon_fault_text(F, T), format("FAULT ~w~n", [T]) )),
+               length(Entries, N), format("entries: ~d~n", [N])
+           )).
+
 main :-
     hwut_runner_run("HWUCON parser: faults;",
                     [ refused-test_refused,
                       unclosed-test_unclosed,
                       fuzz-test_fuzz,
-                      faults-test_faults ],
+                      faults-test_faults, room-test_room ],
                     []).

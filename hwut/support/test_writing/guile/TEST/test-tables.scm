@@ -265,15 +265,6 @@
   (display (string-concatenate text-list))
   (newline))
 
-(define* (lines text #:optional (line-offset 0) (column-offset 0))
-  "RETURN: list of source lines, 'text' split at '\\n', offsets applied
-uniformly."
-  (let loop ((rest (string-split text #\newline)) (i 1) (result '()))
-    (if (null? rest)
-        (reverse result)
-        (loop (cdr rest) (+ i 1)
-              (cons (make-source-line (car rest) (+ i line-offset) column-offset) result)))))
-
 (define (type-name value)
   "RETURN: string, the name of the Python type the scalar 'value' stands for."
   (cond ((string? value)  "str")
@@ -302,10 +293,10 @@ uniformly."
       (('scalar position value)
        (say pad (py-repr value) " (" (type-name value) ") at " (at position))))))
 
-(define* (run label text #:optional (line-offset 0) (column-offset 0))
+(define (run label text)
   "RETURN: unspecified. Parses 'text' and prints tree and faults."
   (banner label)
-  (call-with-values (lambda () (hwucon-parse (lines text line-offset column-offset) "f.hocon"))
+  (call-with-values (lambda () (hwucon-parse text "f.hocon"))
     (lambda (document fault-list)
       (show document)
       (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list))))
@@ -313,13 +304,10 @@ uniformly."
 (define (run-for label text name-list)
   "RETURN: unspecified. As 'run', 'text' read for the variants 'name-list'."
   (banner (string-append label (if (null? name-list) "no variant" (string-join name-list ", "))))
-  (catch 'hwucon-refused
-    (lambda ()
-      (call-with-values (lambda () (hwucon-parse-for (lines text) "f.hocon" (make-hwucon-reading name-list '())))
+  (call-with-values (lambda () (hwucon-parse text "f.hocon" (make-hwucon-reading name-list '())))
         (lambda (document fault-list)
           (show document)
           (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list))))
-    (lambda (key message) (say "ValueError: " message))))
 
 (define (test-reads)
   "RETURN: unspecified. Every form of a folded table, read for no variant."

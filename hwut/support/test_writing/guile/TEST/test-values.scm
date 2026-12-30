@@ -32,15 +32,6 @@
   (display (string-concatenate text-list))
   (newline))
 
-(define* (lines text #:optional (line-offset 0) (column-offset 0))
-  "RETURN: list of source lines, 'text' split at '\\n', offsets applied
-uniformly."
-  (let loop ((rest (string-split text #\newline)) (i 1) (result '()))
-    (if (null? rest)
-        (reverse result)
-        (loop (cdr rest) (+ i 1)
-              (cons (make-source-line (car rest) (+ i line-offset) column-offset) result)))))
-
 (define (type-name value)
   "RETURN: string, the name of the Python type the scalar 'value' stands for."
   (cond ((string? value)  "str")
@@ -69,10 +60,10 @@ uniformly."
       (('scalar position value)
        (say pad (py-repr value) " (" (type-name value) ") at " (at position))))))
 
-(define* (run label text #:optional (line-offset 0) (column-offset 0))
+(define (run label text)
   "RETURN: unspecified. Parses 'text' and prints tree and faults."
   (banner label)
-  (call-with-values (lambda () (hwucon-parse (lines text line-offset column-offset) "f.hocon"))
+  (call-with-values (lambda () (hwucon-parse text "f.hocon"))
     (lambda (document fault-list)
       (show document)
       (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list))))
@@ -186,14 +177,14 @@ uniformly."
                       "c: -1e999\n"
                       "d: 1e-999\n"))
   (banner "the unsigned reading")
-  (call-with-values (lambda () (hwucon-parse (lines (string-append "a: -1\n"
+  (call-with-values (lambda () (hwucon-parse (string-append "a: -1\n"
                                                  "b: 0x8000_0000_0000_0000\n"
                                                  "c: 42\n"
                                                  "d: 0\n"
                                                  "e: 9223372036854775807\n"
                                                  "f: 1.5\n"
                                                  "g: true\n"
-                                                 "h: \"7\"\n")) "f.hocon"))
+                                                 "h: \"7\"\n") "f.hocon"))
     (lambda (document fault-list)
       (for-each (lambda (entry)
                   (let* ((value (hwucon-scalar-value (hwucon-entry-node entry)))

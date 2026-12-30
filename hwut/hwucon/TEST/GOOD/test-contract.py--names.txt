@@ -1,5 +1,5 @@
 ## the contract of 'hwucon': 12 names
-    parse          function(source, file, variant_set=None, seen=None, given=None, triggered=None)
+    parse          function(source, file, variant_set=None, seen=None, given=None, triggered=None, fault_max=None)
     ObjectNode     class
     Entry          class
     ScalarNode     class

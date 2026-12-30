@@ -105,10 +105,8 @@ read_space() {
     #          written: their names in the array 'dimension_name', the values
     #          of the k-th in the array 'dimension_k'. Every fault the HWUCON
     #          reader found is printed with '!!' first.
-    local text i entry item k=0
-    text=$(< "$1")
-    hwucon_source_lines space_src "$text"
-    hwucon_parse space_doc space_src "$(basename "$1")"
+    local i entry item k=0
+    hwucon_parse space_doc - "$(basename "$1")" < "$1"
     for (( i = 0; i < ${#space_doc_fault_message[@]}; ++i )); do
         hwucon_fault_text space_doc "$i"; echo "!! $REPLY"
     done

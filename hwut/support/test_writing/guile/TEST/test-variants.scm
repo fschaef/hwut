@@ -27,15 +27,6 @@
   (display (string-concatenate text-list))
   (newline))
 
-(define* (lines text #:optional (line-offset 0) (column-offset 0))
-  "RETURN: list of source lines, 'text' split at '\\n', offsets applied
-uniformly."
-  (let loop ((rest (string-split text #\newline)) (i 1) (result '()))
-    (if (null? rest)
-        (reverse result)
-        (loop (cdr rest) (+ i 1)
-              (cons (make-source-line (car rest) (+ i line-offset) column-offset) result)))))
-
 (define (type-name value)
   "RETURN: string, the name of the Python type the scalar 'value' stands for."
   (cond ((string? value)  "str")
@@ -64,10 +55,10 @@ uniformly."
       (('scalar position value)
        (say pad (py-repr value) " (" (type-name value) ") at " (at position))))))
 
-(define* (run label text #:optional (line-offset 0) (column-offset 0))
+(define (run label text)
   "RETURN: unspecified. Parses 'text' and prints tree and faults."
   (banner label)
-  (call-with-values (lambda () (hwucon-parse (lines text line-offset column-offset) "f.hocon"))
+  (call-with-values (lambda () (hwucon-parse text "f.hocon"))
     (lambda (document fault-list)
       (show document)
       (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list))))
@@ -138,13 +129,10 @@ uniformly."
 with the tables 'given', and printed as 'run' prints it."
   (let ((reading (make-hwucon-reading name-list given)))
     (banner (string-append label (joined name-list "no variant")))
-    (catch 'hwucon-refused
-      (lambda ()
-        (call-with-values (lambda () (hwucon-parse-for (lines text) "f.hocon" reading))
+    (call-with-values (lambda () (hwucon-parse text "f.hocon" reading))
           (lambda (document fault-list)
             (show document)
-            (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list))))
-      (lambda (key message) (say "ValueError: " message)))
+            (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list)))
     reading))
 
 (define (test-variants)
@@ -159,11 +147,16 @@ with the tables 'given', and printed as 'run' prints it."
 refused."
   (for-each (lambda (name-list) (run-for "faults, read for " variant-fault-text name-list)) '(() ("OS.LINUX")))
   (run "faults of a declaration" declaration-fault-text)
-  (for-each (lambda (name-list) (run-for "handed in: " variant-fault-text name-list))
+  (for-each (lambda (name-list)
+              (banner (string-append "handed in: " (joined name-list "no variant")))
+              (call-with-values (lambda () (hwucon-parse variant-fault-text "f.hocon" (make-hwucon-reading name-list '())))
+                (lambda (document fault-list)
+                  (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list)
+                  (say "entries: " (number->string (length (hwucon-object-entries document)))))))
             '(("OS.LINUX" "OS.WINDOWS") ("OS.WINDOWS.12") ("WINDOWS")))
   (banner "a text that declares nothing, read for OS.WINDOWS")
   (let ((reading (make-hwucon-reading '("OS.WINDOWS") '())))
-    (call-with-values (lambda () (hwucon-parse-for (lines "a: 1\n") "f.hocon" reading))
+    (call-with-values (lambda () (hwucon-parse "a: 1\n" "f.hocon" reading))
       (lambda (document fault-list)
         (show document)
         (say "faults: " (number->string (length fault-list))

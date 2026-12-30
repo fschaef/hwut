@@ -7,6 +7,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <stdexcept>
 
 using namespace hwucon::c;
@@ -35,8 +36,12 @@ Position::to_string() const
 
 std::string
 ParseFault::to_string() const
-/* RETURN: 'file:line:column: KIND: message'.                               */
-{ return file + ":" + position.to_string() + ": " + (kind == E_ParseFault::SYNTAX ? "SYNTAX" : "REFUSED") + ": " + message; }
+/* RETURN: 'file:line:column: KIND: message'; 'file: READING: message' for a
+ *         reading that cannot be -- it stands at no place.                 */
+{
+    if( kind == E_ParseFault::READING ) return file + ": READING: " + message;
+    return file + ":" + position.to_string() + ": " + (kind == E_ParseFault::SYNTAX ? "SYNTAX" : "REFUSED") + ": " + message;
+}
 
 Node::Kind
 Node::kind() const
@@ -141,43 +146,52 @@ Node::variants() const
 { return std::vector<std::string>(node_->variant, node_->variant + node_->variant_n); }
 
 std::pair<Node, std::vector<ParseFault>>
-parse(const std::vector<SourceLine>& line_list, const std::string& file, const Reading& reading)
+parse(std::string_view text, const std::string& file, const Reading& reading)
 /* RETURN: [0] the document, an OBJECT -- every entry of the outermost
  *             level; possibly empty;
  *         [1] every fault found, in the order found; empty on a clean
  *             parse. 'file' names the file in the faults.
- * Throws std::invalid_argument where 'reading' names variants no text can be
- * read for ('Reading').                                                    */
+ *         THE DOCUMENT IS EMPTY where the reading did not reach the text's
+ *         end: the bytes are no text, 'reading' names variants no text can
+ *         be read for (one fault of the kind READING), or the room for
+ *         faults is full.                                                  */
 {
-    std::vector<c::HwuconSourceLine>  c_line;
     std::vector<const char*>          variant;
     std::vector<const c::HwuconNode*>  given;
     c::HwuconFaultList                c_fault;
     c::HwuconNameList                 triggered, seen;
     c::HwuconReading                  c_reading;
-    char                              error[4096];
-    for(const auto& l : line_list)           c_line.push_back({ l.text.c_str(), l.line, l.column_offset });
     for(const auto& v : reading.variant_set) variant.push_back(v.c_str());
     for(const auto& g : reading.given)       given.push_back(g.node_);
     HwuconFaultList_init(&c_fault); HwuconNameList_init(&triggered); HwuconNameList_init(&seen);
     c_reading.variant   = variant.data(); c_reading.variant_n = variant.size();
     c_reading.given     = given.data();   c_reading.given_n   = given.size();
     c_reading.triggered = &triggered;     c_reading.seen      = &seen;
-    std::shared_ptr<c::HwuconNode> root(Hwucon_parse_for(c_line.data(), c_line.size(), file.c_str(), &c_fault,
-                                                       &c_reading, error, sizeof(error)),
+    c_reading.fault_max = reading.fault_max; c_reading.allocator = nullptr;
+    std::shared_ptr<c::HwuconNode> root(Hwucon_parse(text.data(), text.size(), file.c_str(), &c_fault, &c_reading),
                                       HwuconNode_free);
     std::vector<ParseFault> fault_list;
     for(size_t i = 0; i < c_fault.n; ++i) {
         const c::HwuconFault& f = c_fault.fault[i];
-        fault_list.push_back(ParseFault{ f.kind == HWUCON_SYNTAX ? E_ParseFault::SYNTAX : E_ParseFault::REFUSED,
+        fault_list.push_back(ParseFault{ f.kind == c::HWUCON_SYNTAX  ? E_ParseFault::SYNTAX
+                                         : f.kind == c::HWUCON_REFUSED ? E_ParseFault::REFUSED : E_ParseFault::READING,
                                          file, of(f.position), f.message });
     }
     if( reading.triggered ) reading.triggered->insert(triggered.name, triggered.name + triggered.n);
     if( reading.seen )      reading.seen->insert(seen.name, seen.name + seen.n);
     HwuconFaultList_free(&c_fault); HwuconNameList_free(&triggered); HwuconNameList_free(&seen);
-    if( ! root ) throw std::invalid_argument(error);
     const c::HwuconNode* top = root.get();
     return { Node(std::move(root), top), std::move(fault_list) };
+}
+
+std::pair<Node, std::vector<ParseFault>>
+parse(std::istream& stream, const std::string& file, const Reading& reading)
+/* RETURN: as 'parse' of a text: of what 'stream' holds from where it stands
+ *         to its end. Open a file for bytes ('std::ios::binary'): the line
+ *         ends are the parser's to read.                                   */
+{
+    std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+    return parse(std::string_view(text), file, reading);
 }
 
 std::optional<Node>

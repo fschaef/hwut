@@ -7,14 +7,21 @@
 #          every block carries its file-relative position.
 #
 #     using module ../hwucon.psm1
-#     $lineList = for ($i = 0; ...) { [SourceLine]::new($text, $i + 1, 0) }
-#     $document, $faultList = [Hwucon]::Parse($lineList, 'f.hocon')
+#     $document, $faultList = [Hwucon]::Parse("a: 1`n", 'f.hocon')
+#     $document, $faultList = [Hwucon]::Parse([System.IO.File]::ReadAllBytes($path), 'rig.conf')
+#
+# 'Parse' READS A STRING, BYTES OR A STREAM (README H-67): bytes are those of
+# a text file -- UTF-8, with or without its mark, or UTF-16 behind its mark;
+# a line ends by LF, CR LF or CR. NOTHING IS REFUSED BUT BY A FAULT: bytes
+# that are no text are one fault (H-84); a reading that cannot be is one of
+# the kind READING, at no place. Then, and where the room for faults is full,
+# the document is empty.
 #     $document.Get('a').node.value;  "$($faultList[0])"   # 'f.hocon:3:5: SYNTAX: ...'
 #
 # VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 #
 #     $reading = [HwuconReading]::new(@('OS.WINDOWS'), @([Hwucon]::SymbolTable([ordered]@{ test = 'a.py' })))
-#     $document, $faultList = [Hwucon]::ParseFor($lineList, 'f.hocon', $reading)
+#     $document, $faultList = [Hwucon]::Parse($text, 'f.hocon', $reading)
 #     $reading.triggered; $reading.seen; [Hwucon]::Givens($document)
 #
 # THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
@@ -166,7 +173,14 @@ class HwuconText {
     }
 }
 
-enum E_ParseFault { SYNTAX; REFUSED }
+#  READING: what the text was to be read for cannot be; such a fault stands at
+#  no place ('position' $null): 'file: READING: message'.
+enum E_ParseFault { SYNTAX; REFUSED; READING }
+
+<# The reading cannot be: raised and caught inside the module alone. #>
+class HwuconRefused : System.Exception {
+    HwuconRefused([string]$message) : base($message) {}
+}
 
 [NoRunspaceAffinity()]
 class Position {
@@ -192,8 +206,11 @@ class ParseFault {
         $this.kind = $kind; $this.file = $file; $this.position = $position; $this.message = $message
     }
 
-    <# RETURN: string, 'file:line:column: KIND: message'. #>
-    [string] ToString() { return "$($this.file):$($this.position): $($this.kind): $($this.message)" }
+    <# RETURN: string, 'file:line:column: KIND: message'; 'file: KIND: message' for a fault at no place. #>
+    [string] ToString() {
+        if ($null -eq $this.position) { return "$($this.file): $($this.kind): $($this.message)" }
+        return "$($this.file):$($this.position): $($this.kind): $($this.message)"
+    }
 }
 
 [NoRunspaceAffinity()]
@@ -301,6 +318,7 @@ class HwuconReading {
     [ObjectNode[]] $given
     [string[]]     $triggered = @()
     [string[]]     $seen      = @()
+    [int]          $fault_max = 0       # THE ROOM FOR FAULTS: 0, for all; N, the first N and no document
 
     <# RETURN: HwuconReading for the variants named, without '@', at most one per namespace, and with the symbol tables 'given', the first looked at first. #>
     HwuconReading([string[]]$variants, [ObjectNode[]]$given) { $this.variants = $variants; $this.given = $given }
@@ -501,38 +519,120 @@ class Hwucon {
     <#
     RETURN: object[], @(ObjectNode, ParseFault[]) -- the document, every
             entry of the outermost level (possibly empty), and every fault
-            found (empty on a clean parse). 'line_list' are SourceLines;
-            'file' names the file for faults. Never throws on any text.
+            found (empty on a clean parse). 'file' names the file for
+            faults; nothing is opened by it. Never throws on any text.
+
+    'source' IS WHAT IS READ (README H-67, H-84): a [string], the text; a
+    [byte[]], the bytes of a text file -- UTF-8, with or without its mark, or
+    UTF-16 behind its mark; a [System.IO.Stream], read from where it stands to
+    its end and not closed. A line ends by LF, CR LF or CR.
     #>
-    static [object[]] Parse([object[]]$line_list, [string]$file) {
-        return [Hwucon]::ParseFor($line_list, $file, [HwuconReading]::new(@(), @()))
+    static [object[]] Parse([object]$source, [string]$file) {
+        return [Hwucon]::Parse($source, $file, [HwuconReading]::new(@(), @()))
     }
 
     <#
-    RETURN: object[], as 'Parse', the text read for 'reading', whose 'triggered'
-            and 'seen' are filled in.
-    THROWS: ArgumentException, 'reading' names no variant, two of one namespace,
-            or one that neither the text nor a symbol table handed in declares. A
-            text that declares nothing reads as it stands, whatever is named.
+    RETURN: object[], as 'Parse' of two arguments, the text read for 'reading',
+            whose 'triggered' and 'seen' are filled in.
+            THE DOCUMENT IS EMPTY where the reading did not reach the text's
+            end: the bytes are no text; 'reading' names no variant, two of
+            one namespace, or one that neither the text nor a symbol table
+            handed in declares (one fault of the kind READING, at no place);
+            or the room for faults, 'reading.fault_max', is full. A text
+            that declares nothing reads as it stands, whatever is named.
+            POWERSHELL READS TO THE END AND THEN CUTS to the room for faults.
+    THROWS: ArgumentException, 'source' is neither string, bytes nor stream.
     #>
-    static [object[]] ParseFor([object[]]$line_list, [string]$file, [HwuconReading]$reading) {
-        $names = [Hwucon]::NamesChecked($reading.variants)
-        if ($null -eq $line_list) { $line_list = @() }
-        #  A BYTE ORDER MARK before the first line's text is no part of it
-        #  (python hwucon, ruled 2026-12-20).
-        if ($line_list.Count -gt 0 -and $line_list[0].text.StartsWith([string][char]0xFEFF, [System.StringComparison]::Ordinal)) {
-            $first = $line_list[0]
-            $copy  = [object[]]::new($line_list.Count)
-            [array]::Copy([object[]]$line_list, $copy, $line_list.Count)
-            $copy[0] = [SourceLine]::new($first.text.Substring(1), $first.line, $first.column_offset)
-            $line_list = $copy
+    static [object[]] Parse([object]$source, [string]$file, [HwuconReading]$reading) {
+        $nothing = [ObjectNode]::new([Position]::new(1, 1))
+        if ($source -is [System.IO.Stream]) {
+            $held = [System.IO.MemoryStream]::new()
+            $source.CopyTo($held)
+            $source = $held.ToArray()
         }
+        if ($source -is [byte[]]) {
+            $data   = [byte[]]$source
+            $wide_f = $data.Length -ge 2 -and (($data[0] -eq 0xFF -and $data[1] -eq 0xFE) -or ($data[0] -eq 0xFE -and $data[1] -eq 0xFF))
+            $big_f  = $wide_f -and $data[0] -eq 0xFE
+            $begin  = if ($wide_f) { 2 } elseif ($data.Length -ge 3 -and $data[0] -eq 0xEF -and $data[1] -eq 0xBB -and $data[2] -eq 0xBF) { 3 } else { 0 }
+            $bad    = if ($wide_f) { [Hwucon]::FirstNoUtf16($data, $begin, $big_f) } else { [Hwucon]::FirstNoUtf8($data, $begin) }
+            $form   = if (-not $wide_f) { [System.Text.Encoding]::UTF8 } elseif ($big_f) { [System.Text.Encoding]::BigEndianUnicode } else { [System.Text.Encoding]::Unicode }
+            if ($bad -ge 0) {
+                $before = [regex]::Split($form.GetString($data, $begin, $bad - $begin), "\r\n|\r|\n")
+                $last   = $before[$before.Length - 1]
+                $column = 1
+                foreach ($c in $last.ToCharArray()) { if (-not [char]::IsLowSurrogate($c)) { $column++ } }
+                $what   = if ($wide_f) { 'UTF-16' } else { 'UTF-8' }
+                return @($nothing, @([ParseFault]::new('SYNTAX', $file, [Position]::new($before.Length, $column), "no $what stands here")))
+            }
+            $source = $form.GetString($data, $begin, $data.Length - $begin)
+        }
+        if ($source -isnot [string]) {
+            throw [System.ArgumentException]::new("'Parse' reads a string, bytes or a stream")
+        }
+        $text = [string]$source
+        #  A BYTE ORDER MARK before the text is no part of it (ruled 2026-12-20).
+        if ($text.StartsWith([string][char]0xFEFF, [System.StringComparison]::Ordinal)) { $text = $text.Substring(1) }
+        $part_list = [regex]::Split($text, "\r\n|\r|\n")
+        $line_list = [object[]]::new($part_list.Length)
+        for ($i = 0; $i -lt $part_list.Length; $i++) { $line_list[$i] = [SourceLine]::new($part_list[$i], $i + 1, 0) }
+        $result = $null
+        try   { $result = [Hwucon]::ParseLines($line_list, $file, $reading) }
+        catch [HwuconRefused] { return @($nothing, @([ParseFault]::new('READING', $file, $null, $_.Exception.Message))) }
+        $fault_list = [ParseFault[]]$result[1]
+        if ($reading.fault_max -gt 0 -and $fault_list.Length -ge $reading.fault_max) {
+            #  THE ROOM FOR FAULTS IS FULL (intend/67 o-17): what stands is of a text cut short.
+            return @($nothing, [ParseFault[]]@($fault_list[0..($reading.fault_max - 1)]))
+        }
+        return $result
+    }
+
+    <# RETURN: int, the index of the first byte of 'data' from 'i' on that is no UTF-8 -- a byte that begins no code point, a sequence cut short, one longer than its value needs, half a surrogate pair, a value beyond U+10FFFF; -1, every byte fits. #>
+    static hidden [int] FirstNoUtf8([byte[]]$data, [int]$i) {
+        $least = @(0, 0, 0x80, 0x800, 0x10000)
+        while ($i -lt $data.Length) {
+            $lead = [int]$data[$i]
+            if ($lead -lt 0x80) { $i++; continue }
+            $length = if (($lead -band 0xE0) -eq 0xC0) { 2 } elseif (($lead -band 0xF0) -eq 0xE0) { 3 } elseif (($lead -band 0xF8) -eq 0xF0) { 4 } else { 0 }
+            if ($length -eq 0 -or $i + $length -gt $data.Length) { return $i }
+            $code = $lead -band (0xFF -shr ($length + 1))
+            for ($k = 1; $k -lt $length; $k++) {
+                if (($data[$i + $k] -band 0xC0) -ne 0x80) { return $i }
+                $code = $code * 64 + ($data[$i + $k] -band 0x3F)
+            }
+            if ($code -lt $least[$length] -or $code -gt 0x10FFFF -or ($code -ge 0xD800 -and $code -le 0xDFFF)) { return $i }
+            $i += $length
+        }
+        return -1
+    }
+
+    <# RETURN: int, the index of the first byte of 'data' from 'i' on that is no UTF-16 of the byte order 'big_f' says -- half a unit, half a surrogate pair; -1, every byte fits. #>
+    static hidden [int] FirstNoUtf16([byte[]]$data, [int]$i, [bool]$big_f) {
+        while ($i -lt $data.Length) {
+            if ($i + 2 -gt $data.Length) { return $i }
+            $high = if ($big_f) { $data[$i] * 256 + $data[$i + 1] } else { $data[$i + 1] * 256 + $data[$i] }
+            if ($high -lt 0xD800 -or $high -gt 0xDFFF) { $i += 2; continue }
+            if ($high -gt 0xDBFF -or $i + 4 -gt $data.Length) { return $i }
+            $low = if ($big_f) { $data[$i + 2] * 256 + $data[$i + 3] } else { $data[$i + 3] * 256 + $data[$i + 2] }
+            if ($low -lt 0xDC00 -or $low -gt 0xDFFF) { return $i }
+            $i += 4
+        }
+        return -1
+    }
+
+    <#
+    RETURN: object[], the lines read for 'reading', whose 'triggered' and
+            'seen' are filled in.
+    THROWS: HwuconRefused, inside the module alone: the reading cannot be.
+    #>
+    static hidden [object[]] ParseLines([object[]]$line_list, [string]$file, [HwuconReading]$reading) {
+        $names = [Hwucon]::NamesChecked($reading.variants)
         $parse    = [HwuconParse]::new($line_list, $file, $names, $reading)
         $document = $parse.Document()
         if ($parse.declared.Count -gt 0) {
             foreach ($name in $names) {
                 if ($parse.declared.Contains($name)) { continue }
-                throw [System.ArgumentException]::new("'$name' is not declared by the text or a symbol table handed in; declared: " + [Hwucon]::AtList($parse.declared))
+                throw [HwuconRefused]::new("'$name' is not declared by the text or a symbol table handed in; declared: " + [Hwucon]::AtList($parse.declared))
             }
         }
         #  TWO READINGS (README H-73): the first finds where the sections that
@@ -588,11 +688,11 @@ class Hwucon {
         for ($i = 0; $i -lt $names.Length; $i++) {
             $name = $names[$i]; $namespace = [Hwucon]::NamespaceOf($name)
             if ($namespace -ceq $name -or [Hwucon]::VariantPath($name, 0) -cne $name) {
-                throw [System.ArgumentException]::new("'$name' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'")
+                throw [HwuconRefused]::new("'$name' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'")
             }
             for ($k = 0; $k -lt $i; $k++) {
                 if ([Hwucon]::NamespaceOf($names[$k]) -cne $namespace) { continue }
-                throw [System.ArgumentException]::new("'$($names[$k])' and '$name' lie in one namespace, '$namespace': a reading selects one variant of a namespace")
+                throw [HwuconRefused]::new("'$($names[$k])' and '$name' lie in one namespace, '$namespace': a reading selects one variant of a namespace")
             }
         }
         return $names

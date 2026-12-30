@@ -9,25 +9,32 @@
              bare key a path; 'include', '${...}', '+=' and '=' refused by
              name). Faults accumulate; the parse never raises.
 
-        hwucon_lines("a: 1\nb: \"x\"", 0, 0, Lines),
-        hwucon_parse(Lines, "f.hocon", Document, Faults)
+        hwucon_parse("a: 1\nb: \"x\"\n", "f.hocon", Document, Faults)
+
+        open("rig.conf", read, S, [type(binary)]),              % or a stream
+        hwucon_parse(stream(S), "rig.conf", Document, Faults)
+
+    NOTHING IS REFUSED BUT BY A FAULT (README H-67, H-84): bytes that are no
+    text are one fault; a reading that cannot be is one of the kind 'reading',
+    at no place. Then, and where the room for faults is full, the document is
+    empty.
 
     VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 
         hwucon_symbol_table(["test"-"a.py"], Given),
-        hwucon_parse_for(Lines, "f.hocon", [variants(["OS.WINDOWS"]), given([Given])],
-                        Document, Faults, Reading)
+        hwucon_parse(Text, "f.hocon", [variants(["OS.WINDOWS"]), given([Given])],
+                     Document, Faults, Reading)
         Reading                         hwucon_reading(Triggered, Seen, Givens)
 
     THE TREE, as terms -- the Python dataclasses, field for field:
 
-        source_line(Text, Line, ColumnOffset)
         position(Line, Column)                          1-based
         object_node(Position, Entries)                  entry(Key, KeyPosition, Node)
         list_node(Items, Position)
         scalar_node(Value, Position)    Value: a string (str), an integer, a
                                         float, true/false (bool), none (None)
-        parse_fault(Kind, File, Position, Message)      Kind: syntax | refused
+        parse_fault(Kind, File, Position, Message)      Kind: syntax | refused |
+                                                        reading (Position: none)
 
     THE PARSER IS A GRAMMAR OVER CODES (DCG). The lines are laid end to end,
     each followed by a newline: the list of codes IS the cursor -- what is
@@ -39,12 +46,11 @@
     ___________________________________________________________________________
 */
 :- module(hwucon,
-          [ hwucon_parse/4,             % +Lines, +File, -Document, -Faults
-            hwucon_parse_for/6,         % +Lines, +File, +Options, -Document, -Faults, -Reading
+          [ hwucon_parse/4,             % +Source, +File, -Document, -Faults
+            hwucon_parse/6,             % +Source, +File, +Options, -Document, -Faults, -Reading
             hwucon_symbol_table/2,      % +Pairs, -Table
             hwucon_table_object/2,      % +Table, -ObjectNode
             hwucon_table_variants/2,    % +Table, -Variants
-            hwucon_lines/4,             % +Text, +LineOffset, +ColumnOffset, -Lines
             hwucon_get/3,               % +ObjectNode, +Key, -Entry
             hwucon_keys/2,              % +ObjectNode, -Keys
             hwucon_position_text/2,     % +Position, -String
@@ -60,49 +66,145 @@
 
 /* ------------------------------------------------------------- the faces */
 
-%!  hwucon_lines(+Text, +LineOffset, +ColumnOffset, -Lines) is det.
+%   source_lines(+Text, -Lines) is det.
 %
-%   RETURN: Lines, 'Text' split at its newlines into source_line terms --
-%           line i (from 1) numbered i + LineOffset, every one with
-%           ColumnOffset.
-hwucon_lines(Text, LineOffset, ColumnOffset, Lines) :-
-    split_string(Text, "\n", "", Parts),
-    foldl([P, source_line(P, L, ColumnOffset), I0, I]>>( I is I0 + 1, L is I0 + LineOffset ),
-          Parts, Lines, 1, _).
+%   RETURN: Lines, the string 'Text' as source_line terms, numbered from 1:
+%           every line end is one -- CR LF, CR, LF (ruled 2026-12-20).
+source_lines(Text, Lines) :-
+    string_codes(Text, Codes),
+    parted(Codes, Parts),
+    foldl([P, source_line(S, I0, 0), I0, I]>>( string_codes(S, P), I is I0 + 1 ), Parts, Lines, 1, _).
 
-%!  hwucon_parse(+Lines, +File, -Document, -Faults) is det.
+parted(Codes, [Line|Lines]) :-
+    (   append(Line, [E|Rest0], Codes), ( E == 0'\n ; E == 0'\r )
+    ->  ( E == 0'\r, Rest0 = [0'\n|Rest] -> true ; Rest = Rest0 ),
+        parted(Rest, Lines)
+    ;   Line = Codes, Lines = []
+    ).
+
+%   decoded(+Bytes, -Decoded) is det.
+%
+%   RETURN: Decoded, text(Codes), the text the bytes hold, read as their byte
+%           order mark says: UTF-16 of either order behind its mark, else
+%           UTF-8, its mark dropped; no_text(Name, Before), they are no such
+%           text: 'Before' is the codes before the first byte that does not
+%           fit, 'Name' what it is not.
+decoded([0xFF, 0xFE|Bytes], Decoded)       :- !, utf16(Bytes, little, Out, Out, Decoded).
+decoded([0xFE, 0xFF|Bytes], Decoded)       :- !, utf16(Bytes, big, Out, Out, Decoded).
+decoded([0xEF, 0xBB, 0xBF|Bytes], Decoded) :- !, utf8(Bytes, Out, Out, Decoded).
+decoded(Bytes, Decoded)                    :- utf8(Bytes, Out, Out, Decoded).
+
+utf8([], Out, [], text(Out)) :- !.
+utf8([B|Bytes], Out, [B|Tail], Decoded) :- B < 0x80, !, utf8(Bytes, Out, Tail, Decoded).
+utf8([B|Bytes], Out, Tail, Decoded) :-
+    (   B /\ 0xE0 =:= 0xC0 -> N = 2, Lead is B /\ 0x1F, Least = 0x80
+    ;   B /\ 0xF0 =:= 0xE0 -> N = 3, Lead is B /\ 0x0F, Least = 0x800
+    ;   B /\ 0xF8 =:= 0xF0 -> N = 4, Lead is B /\ 0x07, Least = 0x10000
+    ),
+    M is N - 1, length(Follow, M), append(Follow, Rest, Bytes),
+    forall(member(F, Follow), F /\ 0xC0 =:= 0x80),
+    foldl([F, C0, C]>>( C is C0 * 64 + (F /\ 0x3F) ), Follow, Lead, Code),
+    Code >= Least, Code =< 0x10FFFF, \+ ( Code >= 0xD800, Code =< 0xDFFF ), !,
+    Tail = [Code|Tail1],
+    utf8(Rest, Out, Tail1, Decoded).
+utf8(_, Out, [], no_text("UTF-8", Out)).
+
+utf16([], _, Out, [], text(Out)) :- !.
+utf16([A, B|Bytes], Order, Out, Tail, Decoded) :-
+    unit(Order, A, B, High),
+    (   ( High < 0xD800 ; High > 0xDFFF )
+    ->  Code = High, Rest = Bytes
+    ;   High =< 0xDBFF, Bytes = [C, D|Rest], unit(Order, C, D, Low), Low >= 0xDC00, Low =< 0xDFFF,
+        Code is 0x10000 + (High - 0xD800) * 1024 + (Low - 0xDC00)
+    ), !,
+    Tail = [Code|Tail1],
+    utf16(Rest, Order, Out, Tail1, Decoded).
+utf16(_, _, Out, [], no_text("UTF-16", Out)).
+
+unit(little, A, B, U) :- U is B * 256 + A.
+unit(big, A, B, U)    :- U is A * 256 + B.
+
+%   source_text(+Source, +File, -Text) is det.
+%
+%   RETURN: Text, text(String) of what 'Source' holds; fault(ParseFault), the
+%           bytes of a stream are no text.
+source_text(stream(S), File, Text) :- !,
+    set_stream(S, type(binary)),
+    read_bytes(S, Bytes),
+    decoded(Bytes, Decoded),
+    (   Decoded = text(Codes)
+    ->  string_codes(String, Codes), Text = text(String)
+    ;   Decoded = no_text(Name, Before),
+        parted(Before, Parts), length(Parts, Line), last(Parts, Last), length(Last, N), Column is N + 1,
+        format(string(Message), "no ~w stands here", [Name]),
+        Text = fault(parse_fault(syntax, File, position(Line, Column), Message))
+    ).
+source_text(Source, _, text(String)) :- text_to_string(Source, String).
+
+read_bytes(S, Bytes) :- get_byte(S, B), ( B == -1 -> Bytes = [] ; Bytes = [B|Rest], read_bytes(S, Rest) ).
+
+%!  hwucon_parse(+Source, +File, -Document, -Faults) is det.
 %
 %   RETURN: Document, the object_node of every entry of the outermost level
 %           (possibly none); Faults, every parse_fault found -- [] on a clean
-%           parse. 'File' names the file in the faults. Never raises; never
-%           fails.
-hwucon_parse(Lines, File, Document, Faults) :- hwucon_parse_for(Lines, File, [], Document, Faults, _).
-
-%!  hwucon_parse_for(+Lines, +File, +Options, -Document, -Faults, -Reading) is det.
+%           parse. 'File' names the file in the faults; nothing is opened by
+%           it. Never raises; never fails.
 %
-%   RETURN: Document and Faults, as 'hwucon_parse'; Reading, a
+%   'Source' IS WHAT IS READ (README H-67, H-84): a string, an atom, or a list
+%   of codes or characters, the text; stream(S), the bytes of a text file --
+%   UTF-8, with or without its mark, or UTF-16 behind its mark --, read from
+%   where the stream stands to its end and not closed. A line ends by LF, CR
+%   LF or CR.
+hwucon_parse(Source, File, Document, Faults) :- hwucon_parse(Source, File, [], Document, Faults, _).
+
+%!  hwucon_parse(+Source, +File, +Options, -Document, -Faults, -Reading) is det.
+%
+%   RETURN: Document and Faults, as 'hwucon_parse/4'; Reading, a
 %           hwucon_reading(Triggered, Seen, Givens) -- the variants read for
 %           whose section applied, and every variant the text holds a section
 %           for, both sorted; the SYMBOL TABLE of the text (README H-75), the
 %           keys of its outermost 'given { }' block and the variants it
 %           declares, 'none' where it states neither.
-%   THROWS: hwucon_refused(Message) -- the options name no variant, two of one
-%           namespace, or one that neither the text nor a symbol table handed in
-%           declares. A text that declares nothing reads as it stands, whatever
-%           is named.
+%           THE DOCUMENT IS EMPTY where the reading did not reach the text's
+%           end: the bytes are no text; the options name no variant, two of
+%           one namespace, or one that neither the text nor a symbol table
+%           handed in declares (one fault of the kind 'reading', at no place);
+%           or the room for faults is full. A text that declares nothing reads
+%           as it stands, whatever is named.
 %
 %   Options (README sections 5 and 16): variants(Names), strings without '@', at
-%   most one per namespace; given(Tables), the first looked at first.
-hwucon_parse_for(Lines0, File, Options, Document, Faults, hwucon_reading(Triggered, Seen, Givens)) :-
+%   most one per namespace; given(Tables), the first looked at first;
+%   fault_max(N), THE ROOM FOR FAULTS: the reading gives the first N faults and
+%   no document where the text has that many. PROLOG READS TO THE END AND THEN
+%   CUTS: the faults are a difference list threaded through the grammar.
+hwucon_parse(Source, File0, Options, Document, Faults, Reading) :-
+    text_to_string(File0, File),
+    Nothing = object_node(position(1, 1), []),
+    source_text(Source, File, Text),
+    (   Text = fault(Fault)
+    ->  Document = Nothing, Faults = [Fault], Reading = hwucon_reading([], [], none)
+    ;   Text = text(String),
+        catch(parse_text(String, File, Options, Document1, Faults1, Reading), hwucon_refused(Message),
+              ( Document1 = Nothing, Faults1 = [parse_fault(reading, File, none, Message)],
+                Reading = hwucon_reading([], [], none) )),
+        (   option(fault_max(Max), Options), Room is max(1, Max), length(Faults1, N), N >= Room
+        ->  length(Faults, Room), append(Faults, _, Faults1), Document = Nothing
+        ;   Document = Document1, Faults = Faults1
+        )
+    ).
+
+%   parse_text(+Text, +File, +Options, -Document, -Faults, -Reading) is det.
+%
+%   RETURN: as 'hwucon_parse/6', of the string 'Text'.
+%   THROWS: hwucon_refused(Message), inside the module alone -- the reading
+%           cannot be.
+parse_text(Text0, File, Options, Document, Faults, hwucon_reading(Triggered, Seen, Givens)) :-
     option(variants(Names0), Options, []), option(given(Tables), Options, []),
     maplist([N, S]>>text_to_string(N, S), Names0, Names1), sort(Names1, Names),
     check_names(Names, []),
-    %  A BYTE ORDER MARK before the first line's text is no part of it
-    %  (python hwucon, ruled 2026-12-20).
-    (   Lines0 = [source_line(T0, L0, O0)|Rest], sub_string(T0, 0, 1, _, "\uFEFF")
-    ->  sub_string(T0, 1, _, 0, T1), Lines = [source_line(T1, L0, O0)|Rest]
-    ;   Lines = Lines0
-    ),
+    %  A BYTE ORDER MARK before the text is no part of it (ruled 2026-12-20).
+    (   sub_string(Text0, 0, 1, _, "\uFEFF") -> sub_string(Text0, 1, _, 0, Text) ; Text = Text0 ),
+    source_lines(Text, Lines),
     context(Lines, File, ctx(Total, Starts, _, _), Codes),
     foldl([symbol_table(_, Vs), Ds0, Ds]>>( subtract(Vs, Ds0, New), append(Ds0, New, Ds) ), Tables, [], Declared),
     findall(I, ( nth0(I, Tables, symbol_table(obj(_, Es, Own), _)), \+ ( Es == [], Own == none ) ), Is),
@@ -288,6 +390,8 @@ hwucon_position_text(position(L, C), S) :- format(string(S), "~d:~d", [L, C]).
 %!  hwucon_fault_text(+Fault, -String) is det.
 %
 %   RETURN: String, 'file:line:column: KIND: message'.
+hwucon_fault_text(parse_fault(reading, File, _, Message), S) :- !,
+    format(string(S), "~w: READING: ~w", [File, Message]).
 hwucon_fault_text(parse_fault(Kind, File, Pos, Message), S) :-
     hwucon_position_text(Pos, P), upcase_atom(Kind, K),
     format(string(S), "~w:~w: ~w: ~w", [File, P, K, Message]).

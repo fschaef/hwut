@@ -35,15 +35,6 @@ import (
 
 func banner(label string) { fmt.Printf("\n--- %s ---\n", label) }
 
-// lines splits 'text' into SourceLines, offsets applied uniformly.
-func lines(text string, lineOffset, columnOffset int) []hwucon.SourceLine {
-	var result []hwucon.SourceLine
-	for i, line := range strings.Split(text, "\n") {
-		result = append(result, hwucon.SourceLine{Text: line, Line: i + 1 + lineOffset, ColumnOffset: columnOffset})
-	}
-	return result
-}
-
 // show prints the annotated tree, positions included.
 func show(node hwucon.Node, indent int) {
 	pad := strings.Repeat("    ", indent)
@@ -67,13 +58,9 @@ func show(node hwucon.Node, indent int) {
 }
 
 // run parses 'text' and prints tree and faults.
-func run(label, text string, offset ...int) {
-	lineOffset, columnOffset := 0, 0
-	if len(offset) == 2 {
-		lineOffset, columnOffset = offset[0], offset[1]
-	}
+func run(label, text string) {
 	banner(label)
-	document, faultList := hwucon.Parse(lines(text, lineOffset, columnOffset), "f.hocon")
+	document, faultList := hwucon.Parse(text, "f.hocon", nil)
 	show(document, 0)
 	for _, fault := range faultList {
 		fmt.Printf("FAULT %s\n", fault)
@@ -188,14 +175,14 @@ func testRange() {
 			"c: -1e999\n"+
 			"d: 1e-999\n")
 	banner("the unsigned reading")
-	document, _ := hwucon.Parse(lines("a: -1\n"+
+	document, _ := hwucon.Parse("a: -1\n"+
 		"b: 0x8000_0000_0000_0000\n"+
 		"c: 42\n"+
 		"d: 0\n"+
 		"e: 9223372036854775807\n"+
 		"f: 1.5\n"+
 		"g: true\n"+
-		"h: \"7\"\n", 0, 0), "f.hocon")
+		"h: \"7\"\n", "f.hocon", nil)
 	for _, entry := range document.EntryList {
 		value := entry.Node.(*hwucon.ScalarNode).Value
 		shown := "None"

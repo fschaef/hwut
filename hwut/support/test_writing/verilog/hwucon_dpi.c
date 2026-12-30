@@ -2,7 +2,7 @@
  * _____________________________________________________________________________
  *
  * PURPOSE: THE DPI-C FACE OF '../c/hwucon.c' for 'hwucon.sv'. The C
- *          port parses; this file holds the lines it is given, runs the parse
+ *          port parses; this file holds the bytes it is given, runs the parse
  *          and lets SystemVerilog walk the tree and the faults through
  *          'chandle's: a parse ('HwutSvParse*'), a node ('HwuconNode*').
  * _____________________________________________________________________________
@@ -13,41 +13,54 @@
 #include "hwucon.h"
 
 typedef struct {
-    HwuconNode*    document;            /* NULL: the reading was refused     */
+    HwuconNode*    document;            /* empty where the reading did not reach the end */
     HwuconFaultList fault;
     char*          file;
     HwuconNameList  triggered, seen;
-    char           error[4096];
 } HwutSvParse;
 
-static HwuconSourceLine* _line;
-static size_t           _line_n, _line_capacity;
+/* WHAT THE NEXT PARSE READS: the bytes of a text, held until then.         */
+static char*  _text;
+static size_t _text_n, _text_capacity;
 
 void
-hwut_sv_hwucon_lines_clear(void)
-/* RETURN: nothing; no line is held.                                        */
+hwut_sv_hwucon_text_clear(void)
+/* RETURN: nothing; no byte is held.                                        */
+{ _text_n = 0; }
+
+static void
+_text_room(size_t n)
+/* RETURN: nothing; 'n' bytes more fit behind those held.                   */
 {
-    while( _line_n ) free((char*)_line[--_line_n].text);
+    if( _text_n + n <= _text_capacity ) return;
+    while( _text_n + n > _text_capacity ) _text_capacity = _text_capacity ? 2 * _text_capacity : 4096;
+    _text = realloc(_text, _text_capacity);
 }
 
 void
-hwut_sv_hwucon_lines_add(const char* text, int line, int column_offset)
-/* RETURN: nothing; the line 'text' -- number 'line', 'column_offset' columns
- *         removed before it -- is held for the next parse.                 */
+hwut_sv_hwucon_text_add(const char* text)
+/* RETURN: nothing; the bytes of the string 'text' are held for the next
+ *         parse, behind those held.                                        */
 {
-    if( _line_n == _line_capacity ) {
-        _line_capacity = _line_capacity ? 2 * _line_capacity : 64;
-        _line          = realloc(_line, _line_capacity * sizeof(HwuconSourceLine));
-    }
-    _line[_line_n].text          = strdup(text);
-    _line[_line_n].line          = line;
-    _line[_line_n].column_offset = column_offset;
-    _line_n += 1;
+    size_t n = strlen(text);
+    _text_room(n);
+    memcpy(_text + _text_n, text, n);
+    _text_n += n;
+}
+
+void
+hwut_sv_hwucon_byte_add(int byte)
+/* RETURN: nothing; one byte more is held -- what a stream gave: A STRING OF
+ *         SystemVerilog HOLDS NO U+0000, so UTF-16 comes this way alone.   */
+{
+    _text_room(1);
+    _text[_text_n++] = (char)byte;
 }
 
 /* WHAT THE NEXT PARSE READS FOR: held as the lines are.                    */
 static char**            _variant;
 static size_t            _variant_n;
+static size_t            _fault_max;
 static const HwuconNode** _given;
 static size_t            _given_n;
 
@@ -56,8 +69,13 @@ hwut_sv_hwucon_reading_clear(void)
 /* RETURN: nothing; no variant and no symbol table is held.                 */
 {
     while( _variant_n ) free(_variant[--_variant_n]);
-    _given_n = 0;
+    _given_n = 0; _fault_max = 0;
 }
+
+void
+hwut_sv_hwucon_fault_max(int n)
+/* RETURN: nothing; the next parse has room for 'n' faults; 0: for all.     */
+{ _fault_max = n > 0 ? (size_t)n : 0; }
 
 void
 hwut_sv_hwucon_variant_add(const char* name)
@@ -78,19 +96,21 @@ hwut_sv_hwucon_given_add(void* table)
 
 static HwuconNode*
 _parsed(HwutSvParse* self)
-/* RETURN: the document of the lines held, read for what is held; NULL,
- *         refused: 'self->error' says why.                                 */
+/* RETURN: the document of the bytes held, read for what is held; empty
+ *         where the reading did not reach the text's end.                  */
 {
     HwuconReading reading;
+    memset(&reading, 0, sizeof(reading));
+    reading.fault_max = _fault_max;
     reading.variant   = (const char* const*)_variant; reading.variant_n = _variant_n;
     reading.given     = _given;                       reading.given_n   = _given_n;
     reading.triggered = &self->triggered;             reading.seen      = &self->seen;
-    return Hwucon_parse_for(_line, _line_n, self->file, &self->fault, &reading, self->error, sizeof(self->error));
+    return Hwucon_parse(_text ? _text : "", _text_n, self->file, &self->fault, &reading);
 }
 
 void*
 hwut_sv_hwucon_parse(const char* file)
-/* RETURN: the parse of the lines held, for what 'hwut_sv_hwucon_reading_...'
+/* RETURN: the parse of the bytes held, for what 'hwut_sv_hwucon_reading_...'
  *         and its kin hold, 'file' named in its faults.                    */
 {
     HwutSvParse* self = calloc(1, sizeof(HwutSvParse));
@@ -115,7 +135,7 @@ hwut_sv_hwucon_parse_free(void* parse)
 }
 
 void* hwut_sv_hwucon_document(void* parse)
-/* RETURN: the parse's document, the outermost object; NULL, refused.       */
+/* RETURN: the parse's document, the outermost object.                      */
 { return ((HwutSvParse*)parse)->document; }
 
 int hwut_sv_hwucon_fault_n(void* parse)
@@ -124,19 +144,15 @@ int hwut_sv_hwucon_fault_n(void* parse)
 
 const char*
 hwut_sv_hwucon_fault_field(void* parse, int i, int* kind, int* line, int* column)
-/* RETURN: the i-th fault's message; '*kind' 0 SYNTAX, 1 REFUSED, '*line'
- *         and '*column' its position.                                      */
+/* RETURN: the i-th fault's message; '*kind' 0 SYNTAX, 1 REFUSED, 2 READING,
+ *         '*line' and '*column' its position (0: it stands at no place).   */
 {
     const HwuconFault* fault = &((HwutSvParse*)parse)->fault.fault[i];
-    *kind   = fault->kind == HWUCON_SYNTAX ? 0 : 1;
+    *kind   = fault->kind == HWUCON_SYNTAX ? 0 : fault->kind == HWUCON_REFUSED ? 1 : 2;
     *line   = fault->position.line;
     *column = fault->position.column;
     return fault->message;
 }
-
-const char* hwut_sv_hwucon_error(void* parse)
-/* RETURN: why the reading was refused; "", it was not.                     */
-{ return ((HwutSvParse*)parse)->error; }
 
 static const char*
 _joined(char* const* name, size_t n)

@@ -3,6 +3,7 @@
 ;;     choices {
 ;;         faults    { requirements: ["test_writing_support.guile.hwucon_faults"] }
 ;;         fuzz      { requirements: ["test_writing_support.guile.hwucon_faults"] }
+;;         room      { requirements: ["test_writing_support.guile.hwucon_faults"] }
 ;;         refused   { requirements: ["test_writing_support.guile.hwucon_faults"] }
 ;;         unclosed  { requirements: ["test_writing_support.guile.hwucon_faults"] }
 ;;     }
@@ -28,15 +29,6 @@
   "RETURN: unspecified. The texts, joined, and a newline."
   (display (string-concatenate text-list))
   (newline))
-
-(define* (lines text #:optional (line-offset 0) (column-offset 0))
-  "RETURN: list of source lines, 'text' split at '\\n', offsets applied
-uniformly."
-  (let loop ((rest (string-split text #\newline)) (i 1) (result '()))
-    (if (null? rest)
-        (reverse result)
-        (loop (cdr rest) (+ i 1)
-              (cons (make-source-line (car rest) (+ i line-offset) column-offset) result)))))
 
 (define (type-name value)
   "RETURN: string, the name of the Python type the scalar 'value' stands for."
@@ -66,10 +58,10 @@ uniformly."
       (('scalar position value)
        (say pad (py-repr value) " (" (type-name value) ") at " (at position))))))
 
-(define* (run label text #:optional (line-offset 0) (column-offset 0))
+(define (run label text)
   "RETURN: unspecified. Parses 'text' and prints tree and faults."
   (banner label)
-  (call-with-values (lambda () (hwucon-parse (lines text line-offset column-offset) "f.hocon"))
+  (call-with-values (lambda () (hwucon-parse text "f.hocon"))
     (lambda (document fault-list)
       (show document)
       (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list))))
@@ -181,7 +173,7 @@ parse past FUZZ-BOUND-S is cut by SIGALRM and counted a hang."
         (catch #t
           (lambda ()
             (setitimer ITIMER_REAL 0 0 FUZZ-BOUND-S 0)
-            (call-with-values (lambda () (hwucon-parse (lines text) "f.hocon"))
+            (call-with-values (lambda () (hwucon-parse text "f.hocon"))
               (lambda (document fault-list)
                 (setitimer ITIMER_REAL 0 0 0 0)
                 (count! (if (null? fault-list) "clean" "with faults")))))
@@ -207,9 +199,23 @@ parse past FUZZ-BOUND-S is cut by SIGALRM and counted a hang."
   "RETURN: string, the names, ', ' between them; 'none' where there are none."
   (if (null? name-list) none (string-join name-list ", ")))
 
+(define (test-room)
+  "RETURN: unspecified. The room for faults is the caller's to give: with none
+given every fault is collected; with N the reading stops at the N-th, and
+there is no document."
+  (let ((text (string-append "a: 1\n" "b = 2\n" "c: yes\n" "d: [1, ${x}]\n" "e: 5\n")))
+    (for-each (lambda (room)
+                (banner (if room (string-append "room for " (number->string room)) "room for every fault"))
+                (call-with-values (lambda () (hwucon-parse text "f.hocon" (make-hwucon-reading '() '() room)))
+                  (lambda (document fault-list)
+                    (for-each (lambda (f) (say "FAULT " (hwucon-fault->string f))) fault-list)
+                    (say "entries: " (number->string (length (hwucon-object-entries document)))))))
+              '(#f 1 2 3 9))))
+
 (hwut-runner-run
  (make-hwut-runner (command-line) "HWUCON parser: faults;"
                    `(("refused"   . ,test-refused)
                      ("unclosed"  . ,test-unclosed)
                      ("fuzz"      . ,test-fuzz)
-                     ("faults"    . ,test-faults))))
+                     ("faults"    . ,test-faults)
+                     ("room" . ,test-room))))

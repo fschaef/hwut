@@ -20,15 +20,10 @@
 //          held against its GOOD files by '.link'.
 //______________________________________________________________________________
 
-use hwut::hwucon::{parse, Node, SourceLine};
+use hwut::hwucon::{parse, Node};
 use hwut::hwut_runner::HwutRunner;
 
 fn banner(label: &str) { println!("\n--- {} ---", label); }
-
-/// RETURN: Vec<SourceLine>, 'text' split at '\n', offsets applied uniformly.
-fn lines(text: &str, line_offset: i64, column_offset: i64) -> Vec<SourceLine> {
-    text.split('\n').enumerate().map(|(i, l)| SourceLine::new(l, i as i64 + 1 + line_offset, column_offset)).collect()
-}
 
 /// Prints the annotated tree, positions included.
 fn show(node: &Node, indent: usize) {
@@ -53,14 +48,12 @@ fn show(node: &Node, indent: usize) {
     }
 }
 
-fn run_at(label: &str, text: &str, line_offset: i64, column_offset: i64) {
+fn run(label: &str, text: &str) {
     banner(label);
-    let (document, fault_list) = parse(&lines(text, line_offset, column_offset), "f.hocon");
+    let (document, fault_list) = parse(text, "f.hocon", None);
     show(&Node::Object(document), 0);
     for fault in fault_list { println!("FAULT {}", fault); }
 }
-
-fn run(label: &str, text: &str) { run_at(label, text, 0, 0); }
 
 fn test_scalars() {
     run("scalars",
@@ -170,14 +163,14 @@ fn test_range() {
                 "c: -1e999\n",
                 "d: 1e-999\n"));
     banner("the unsigned reading");
-    let (document, _) = parse(&lines(concat!("a: -1\n",
+    let (document, _) = parse(concat!("a: -1\n",
                                         "b: 0x8000_0000_0000_0000\n",
                                         "c: 42\n",
                                         "d: 0\n",
                                         "e: 9223372036854775807\n",
                                         "f: 1.5\n",
                                         "g: true\n",
-                                        "h: \"7\"\n"), 0, 0), "f.hocon");
+                                        "h: \"7\"\n"), "f.hocon", None);
     for entry in &document.entry_list {
         if let Node::Scalar(s) = &entry.node {
             let u = s.as_unsigned64().map(|u| u.to_string()).unwrap_or_else(|| "None".to_string());

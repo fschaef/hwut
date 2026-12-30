@@ -33,14 +33,6 @@ use Hwut::PyText qw(float_repr str_repr);
 
 sub banner { my ($label) = @_; print "\n--- $label ---\n" }
 
-sub lines {
-    # RETURN: array ref of SourceLines, 'text' split, offsets applied.
-    my ($text, $line_offset, $column_offset) = @_;
-    my @text = split /\n/, $text, -1;
-    return [map { Hwucon::SourceLine->new($text[$_], $_ + 1 + ($line_offset // 0),
-                                               $column_offset // 0) } 0 .. $#text];
-}
-
 #  THE VALUE AS PYTHON'S TEST PRINTS IT: '%r (<type name>)'.
 my %TYPE_NAME = (str => "str", int => "int", float => "float", bool => "bool", null => "NoneType");
 
@@ -77,9 +69,9 @@ sub show {
 }
 
 sub run {
-    my ($label, $text, $line_offset, $column_offset) = @_;
+    my ($label, $text) = @_;
     banner($label);
-    my ($document, $fault_list) = Hwucon::parse(lines($text, $line_offset, $column_offset), "f.hocon");
+    my ($document, $fault_list) = Hwucon::parse($text, "f.hocon");
     show($document);
     print "FAULT $_\n" for @$fault_list;
 }
@@ -192,14 +184,14 @@ sub test_range {
       . "c: -1e999\n"
       . "d: 1e-999\n");
     banner("the unsigned reading");
-    my ($document) = Hwucon::parse(lines("a: -1\n"
+    my ($document) = Hwucon::parse("a: -1\n"
                             . "b: 0x8000_0000_0000_0000\n"
                             . "c: 42\n"
                             . "d: 0\n"
                             . "e: 9223372036854775807\n"
                             . "f: 1.5\n"
                             . "g: true\n"
-                            . "h: \"7\"\n"), "f.hocon");
+                            . "h: \"7\"\n", "f.hocon");
     for my $entry ($document->entry_list) {
         my $u = Hwucon::as_unsigned64($entry->node->value, $entry->node->kind);
         printf "    %s  %s -> %s\n", $entry->key, value_repr($entry->node), defined $u ? $u : "None";

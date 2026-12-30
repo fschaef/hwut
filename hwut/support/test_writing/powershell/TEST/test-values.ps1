@@ -30,14 +30,6 @@ function banner([string]$label) { Out-Py ''; Out-Py "--- $label ---" }
 <# RETURN: string, every argument followed by a newline -- one text of lines. #>
 function L { -join @(foreach ($a in $args) { $a + "`n" }) }
 
-<# RETURN: SourceLine[], 'text' split at "`n", offsets applied uniformly. #>
-function lines([string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
-    $part = $text.Split("`n")
-    $out  = [SourceLine[]]::new($part.Count)
-    for ($i = 0; $i -lt $part.Count; $i++) { $out[$i] = [SourceLine]::new($part[$i], $i + 1 + $lineOffset, $columnOffset) }
-    return ,$out
-}
-
 <# RETURN: nothing. Prints the annotated tree, positions included. #>
 function show([object]$node, [int]$indent = 0) {
     $pad = '    ' * $indent
@@ -58,9 +50,9 @@ function show([object]$node, [int]$indent = 0) {
 }
 
 <# RETURN: nothing. Parses 'text' and prints tree and faults. #>
-function run([string]$label, [string]$text, [int]$lineOffset = 0, [int]$columnOffset = 0) {
+function run([string]$label, [string]$text) {
     banner $label
-    $document, $faultList = [Hwucon]::Parse((lines $text $lineOffset $columnOffset), 'f.hocon')
+    $document, $faultList = [Hwucon]::Parse($text, 'f.hocon')
     show $document
     foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
 }
@@ -96,7 +88,7 @@ $range = {
     run 'hexadecimal, binary, octal: a 64-bit pattern, two''s complement' (L 'a: 0xFFFF_FFFF_FFFF_FFFF' 'b: 0x8000_0000_0000_0000' 'c: 0x7FFF_FFFF_FFFF_FFFF' 'd: - 0xFFFF_FFFF_FFFF_FFFF' 'e: 0b1111111111111111111111111111111111111111111111111111111111111111' 'f: 0o1777777777777777777777' 'g: 0x1_0000_0000_0000_0000' 'h: 0o2000000000000000000000' 'i: -0x8000_0000_0000_0000')
     run 'float: beyond a double is a fault, never inf' (L 'a: 1.7976931348623157e308' 'b: 1e999' 'c: -1e999' 'd: 1e-999')
     banner 'the unsigned reading'
-    $document, $faultList = [Hwucon]::Parse((lines (L 'a: -1' 'b: 0x8000_0000_0000_0000' 'c: 42' 'd: 0' 'e: 9223372036854775807' 'f: 1.5' 'g: true' 'h: "7"')), 'f.hocon')
+    $document, $faultList = [Hwucon]::Parse((L 'a: -1' 'b: 0x8000_0000_0000_0000' 'c: 42' 'd: 0' 'e: 9223372036854775807' 'f: 1.5' 'g: true' 'h: "7"'), 'f.hocon')
     foreach ($entry in $document.entry_list) {
         $u = $entry.node.AsUnsigned64()
         $shown = if ($null -eq $u) { 'None' } else { $u.ToString() }
