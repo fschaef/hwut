@@ -156,6 +156,8 @@ sink, so output outside a running choice never reaches the protocol."
     (set-runner-control! runner control))
   (let* ((stray-port (mkstemp (string-append (or (getenv "TMPDIR") "/tmp") "/hwut_stray_XXXXXX")))
          (stray-fd   (port->fdes stray-port)))
+    ;; THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and none is left behind, however the session ends.
+    (delete-file (port-filename stray-port))
     (dup2 stray-fd 1)
     (dup2 stray-fd 2)
     (close-port stray-port))

@@ -85,7 +85,8 @@ hwut_sv_interactive_begin(void)
     fflush(stdout); fflush(stderr);
     _control_fd = dup(1);
     stray = mkstemp(path);
-    if( stray >= 0 ) { dup2(stray, 1); dup2(stray, 2); close(stray); }
+    /* THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and none is left behind, however the session ends. */
+    if( stray >= 0 ) { unlink(path); dup2(stray, 1); dup2(stray, 2); close(stray); }
     return 0;
 }
 

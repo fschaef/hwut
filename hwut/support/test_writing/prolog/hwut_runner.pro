@@ -150,6 +150,8 @@ mode_interactive(R) :-
     flush_output(user_output), flush_output(user_error),
     tmp_file_stream(text, StrayPath, Stray),
     dup(Stray, 2), close(Stray),
+    %  THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and none is left behind, however the session ends.
+    delete_file(StrayPath),
     nb_setval(hwut_runner_stray, StrayPath),
     session(R, [], Pending),
     drain(Pending),

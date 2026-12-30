@@ -20,6 +20,8 @@ func strayStandardStreams() (*os.File, error) {
 		return nil, err
 	}
 	if stray, err := os.CreateTemp("", "hwut_stray_*.txt"); err == nil {
+		// THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and none is left behind, however the session ends.
+		os.Remove(stray.Name())
 		syscall.Dup3(int(stray.Fd()), 1, 0)
 		syscall.Dup3(int(stray.Fd()), 2, 0)
 		stray.Close()

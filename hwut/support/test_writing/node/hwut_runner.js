@@ -146,6 +146,11 @@ class HwutRunner {
     async MODE_interactive() {
         const strayPath = path.join(os.tmpdir(), `hwut_stray_${process.pid}_${Date.now()}.txt`);
         const strayFd   = fs.openSync(strayPath, 'w', 0o600);
+        // THE FILE IS REMOVED once it is open, so none is left behind however
+        // the session ends; where the system refuses that (Windows), when the
+        // process ends.
+        try { fs.unlinkSync(strayPath); }
+        catch (error) { process.on('exit', () => { try { fs.closeSync(strayFd); fs.unlinkSync(strayPath); } catch (e) { } }); }
         const toStray   = (chunk, encoding, callback) => {
             fs.writeSync(strayFd, typeof chunk === 'string' ? chunk : Buffer.from(chunk));
             const cb = typeof encoding === 'function' ? encoding : callback;

@@ -1,0 +1,2 @@
+A session of 'Hwut.Runner' started with '--interactive' runs a choice as often as it is told, each start in a process of its own with status 0, its output in its sink and nothing on its error sink, also where the choice opens files of its own; and the session leaves no 'hwut_stray_*' file behind.
+README.txt; ../python/README-hwut_runner.txt, section 2.

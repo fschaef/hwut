@@ -39,7 +39,7 @@ import           Control.Monad         (forM_, unless)
 import           Data.Char             (isDigit, isSpace)
 import           Data.List             (intercalate, minimumBy, sort)
 import           Data.Ord              (comparing)
-import           System.Directory      (getTemporaryDirectory)
+import           System.Directory      (getTemporaryDirectory, removeFile)
 import           System.Environment    (getArgs, lookupEnv)
 import           System.Exit           (ExitCode (..), exitWith)
 import           System.IO
@@ -137,7 +137,9 @@ modeInteractive options title choices = do
     hSetEncoding control utf8
     hSetBuffering control LineBuffering
     directory <- getTemporaryDirectory
-    (_, strayHandle) <- mkstemps (directory ++ "/hwut_stray_") ".txt"
+    -- THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and none is left behind, however the session ends.
+    (strayPath, strayHandle) <- mkstemps (directory ++ "/hwut_stray_") ".txt"
+    removeFile strayPath
     strayFd <- handleToFd strayHandle
     _ <- dupTo strayFd stdOutput
     _ <- dupTo strayFd stdError

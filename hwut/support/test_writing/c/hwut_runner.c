@@ -360,8 +360,11 @@ _stray_sink(void)
 #ifdef _WIN32
     return _open("NUL", _O_WRONLY);
 #else
+    /* THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and none is left behind, however the session ends. */
     char path[] = "/tmp/hwut_stray_XXXXXX";
-    return mkstemp(path);
+    int  stray  = mkstemp(path);
+    if( stray >= 0 ) unlink(path);
+    return stray;
 #endif
 }
 

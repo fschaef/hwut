@@ -257,7 +257,11 @@ impl HwutRunner {
             self.control_fd = posix::dup(1);
             let mut path = *b"/tmp/hwut_stray_XXXXXX\0";
             let stray = posix::mkstemp(path.as_mut_ptr() as *mut _);
-            if stray >= 0 { posix::dup2(stray, 1); posix::dup2(stray, 2); posix::close(stray); }
+            // THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and none is left behind, however the session ends.
+            if stray >= 0 {
+                posix::unlink(path.as_ptr() as *const _);
+                posix::dup2(stray, 1); posix::dup2(stray, 2); posix::close(stray);
+            }
         }
         let stdin = std::io::stdin();
         let mut input = stdin.lock();

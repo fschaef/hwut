@@ -296,6 +296,9 @@ class HwutRunner {
                          "hwut_stray_$([System.Environment]::ProcessId)_$([System.Environment]::TickCount64).txt")
         $this._stray = [System.IO.StreamWriter]::new($strayPath, $false, [System.Text.UTF8Encoding]::new($false))
         $this._stray.AutoFlush = $true
+        #  Removed once it is open where the system allows that (not Windows),
+        #  so none is left behind however the session ends; else at its end.
+        try { [System.IO.File]::Delete($strayPath) } catch { }
         [Console]::SetOut($this._stray)
         [Console]::SetError($this._stray)
         $pending = [System.Collections.Generic.List[object]]::new()
@@ -311,6 +314,8 @@ class HwutRunner {
         $this.Up('bye')
         [Console]::SetOut($this._control); [Console]::SetError($origErr)
         $this._stray.Dispose()
+        #  THE SESSION REMOVES ITS STRAY SINK: nobody reads it.
+        try { [System.IO.File]::Delete($strayPath) } catch { }
         return 0
     }
 

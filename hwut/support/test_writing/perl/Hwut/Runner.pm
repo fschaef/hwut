@@ -138,11 +138,15 @@ sub mode_interactive {
     $self->{stray_path} = $stray_path;
     open(STDOUT, ">&", $stray_fh) or die; open(STDERR, ">&", $stray_fh) or die;
     close $stray_fh;
+    # THE FILE IS REMOVED once it is open, so none is left behind however the
+    # session ends; where the system refuses that (Windows), at the session's end.
+    unlink $stray_path;
     while (defined(my $line = $self->_readline)) {
         last unless $self->_interprete($line);
     }
     $self->_drain_children;
     $self->_up("bye");
+    unlink $stray_path if -e $stray_path;
 }
 
 

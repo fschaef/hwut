@@ -44,6 +44,7 @@ extern "C" {
     pub fn read(fd: c_int, buffer: *mut c_void, n: usize) -> isize;
     pub fn write(fd: c_int, buffer: *const c_void, n: usize) -> isize;
     pub fn mkstemp(template: *mut c_char) -> c_int;
+    pub fn unlink(path: *const c_char) -> c_int;
     pub fn setsid() -> pid_t;
     pub fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
     pub fn poll(fds: *mut pollfd, n: c_ulong, timeout_ms: c_int) -> c_int;

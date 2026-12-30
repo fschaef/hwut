@@ -171,13 +171,20 @@ interactive(R) ->
     %  process and the VM's logger would write goes to the STRAY sink.
     Stray = filename:join(stray_directory(), "hwut_stray_" ++ os:getpid() ++ ".txt"),
     {ok, StrayDevice} = file:open(Stray, [write, {encoding, unicode}]),
+    %  THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and
+    %  none is left behind, however the session ends. The logger's file is
+    %  made anew by the logger where it is missed, so it goes at the end.
+    _ = file:delete(Stray),
     group_leader(StrayDevice, self()),
     _ = logger:remove_handler(default),
     _ = logger:add_handler(hwut_stray, logger_std_h,
                            #{config => #{type => {file, Stray ++ ".log"}}}),
     Self = self(),
     spawn_link(fun() -> read_loop(Self) end),
-    session(R, os:getenv(), #{}).
+    Result = session(R, os:getenv(), #{}),
+    _ = logger:remove_handler(hwut_stray),
+    _ = file:delete(Stray ++ ".log"),
+    Result.
 
 %% RETURN: string, the directory of temporary files (TMPDIR, else /tmp).
 stray_directory() ->

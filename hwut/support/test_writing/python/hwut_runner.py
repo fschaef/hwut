@@ -1,5 +1,6 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #______________________________________________________________________________
+import atexit
 import os
 import sys
 import re
@@ -213,6 +214,11 @@ class HwutRunner:
         os.dup2(stray_fd, 1)
         os.dup2(stray_fd, 2)
         os.close(stray_fd)
+        # THE FILE IS REMOVED once it is open, so none is left behind however
+        # the session ends; where the system refuses that (Windows), when
+        # the process ends.
+        try:            os.unlink(self._stray_path)
+        except OSError: atexit.register(_removed, self._stray_path)
 
         if self.parallel == "process":
             reaper = threading.Thread(target=self.__reap_loop,
@@ -419,6 +425,11 @@ class HwutRunner:
         except EOFError:
             return None
 
+
+def _removed(path: str) -> None:
+    """RETURN: None; the file 'path' is gone, where the system lets it go."""
+    try:            os.unlink(path)
+    except OSError: pass
 
 def _levenshtein_best_match(needle: str | None, haystack: list) -> str | None:
     """RETURN: str,  element of 'haystack' with least Levenshtein distance

@@ -370,6 +370,8 @@ contains
         path  = "/tmp/hwut_stray_XXXXXX" // c_null_char
         stray = c_mkstemp(path)
         if( stray >= 0 ) then
+            ! THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and none is left behind, however the session ends.
+            ignored = c_unlink(path)
             ignored = c_dup2(stray, 1_c_int); ignored = c_dup2(stray, 2_c_int)
             ignored = c_close(stray)
         end if

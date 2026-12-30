@@ -1,0 +1,4 @@
+last word:                  bye
+'hwut_stray_*' left behind: 0
+anything else left behind:  0
+<hwut-end>

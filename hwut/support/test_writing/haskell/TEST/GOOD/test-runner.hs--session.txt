@@ -1,0 +1,6 @@
+starts:                     100
+answered 'done files 0':    100
+output sinks 'files ok':    100
+error sinks that are empty: 100
+last word:                  bye
+<hwut-end>

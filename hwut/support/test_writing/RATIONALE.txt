@@ -1054,3 +1054,35 @@ GRAVEYARD A full list that keeps the document read so far: a document of
           a text cut short reads like a whole one. A count of faults on
           the way in the six ports that take faults back: it would stop
           at faults that never stand.
+
+T-48  A SESSION REMOVES ITS STRAY SINK; THE HASKELL RUNNER'S SESSION HAS A PAGE (2026-12-30)
+PROBLEM   In a session a runner points fd 1 and fd 2 at a file
+          'hwut_stray_*' of the temporary directory, so that output outside
+          a choice never enters the protocol. Nobody reads the file, and
+          sixteen of seventeen runners never removed it (Java did, at exit):
+          MEASURED 1070 of them in '/tmp' of one machine. And the fault of
+          49024d52 -- the child of a choice in Haskell closed the control
+          channel by its descriptor, the handle closed the number again when
+          it was collected -- was found by a census that was red once, held
+          by no page.
+DECISION  Ruled 2026-12-30: "each runner removes its own 'hwut_stray_*'
+          file". The file loses its name as soon as it is open (C,
+          SystemVerilog, VHDL, Rust, Fortran, Go, Guile, Haskell, bash,
+          Prolog, Erlang): nothing is left however the session ends. Where
+          a system may refuse that (Windows), Python, node, Perl and
+          PowerShell remove it at the end. Erlang's logger file goes at the
+          session's end, for the logger makes it anew where it misses it.
+          'haskell/TEST/test-runner.hs' drives a session as hwut does: 100
+          starts of a choice that writes and reads twenty files and lets
+          the memory be collected while each is open ('session'), and what
+          a session leaves in its temporary directory ('stray').
+          MEASURED: the runner before 49024d52 answers 'done files 1' to 100
+          of 100 starts, the one after to none; 1564 cases of all seventeen
+          languages left no file.
+COST      Only Haskell's runner has such a page. 'stray' sets TMPDIR, which
+          C, Rust, Fortran and the two HDL runners do not read ('/tmp' is
+          written out there): the page cannot be copied to them as it is.
+GRAVEYARD Removing the file at the session's end alone: a session that is
+          killed leaves it. A probe that merely opens twenty files: the
+          collection does not come while one is open, and the old runner
+          passed 900 of 900 starts.

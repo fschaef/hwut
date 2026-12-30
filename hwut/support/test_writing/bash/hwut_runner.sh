@@ -177,6 +177,8 @@ _hwut_runner_interactive() {
     stray=$(mktemp "${TMPDIR:-/tmp}/hwut_stray_XXXXXX")
     exec {_hwut_runner_control}>&1
     exec >"$stray" 2>&1
+    # THE FILE HAS NO NAME ANY MORE once it is open: nobody reads it, and none is left behind, however the session ends.
+    rm -f "$stray"
     while IFS= read -r line || [[ -n $line ]]; do
         line=${line#"${line%%[![:space:]]*}"}
         line=${line%"${line##*[![:space:]]}"}

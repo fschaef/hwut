@@ -1,4 +1,4 @@
-# vut-register 5 generation:121 apps:12 marks:0=8,1=9,2=8,3=27,4=9,5=2,6=3,7=7,8=5,9=2,10=5,11=3
+# vut-register 5 generation:124 apps:13 marks:0=8,1=9,2=8,3=27,4=9,5=2,6=3,7=7,8=5,9=2,10=5,11=3,12=2
 test;choice;stain;test_id;choice_id
 test-access.hs;positions;;11;0
 ;sources;;11;2
@@ -47,6 +47,8 @@ test-relations.hs;derived;;8;1
 ;relation-faults;;8;4
 ;relations;;8;3
 ;template;;8;0
+test-runner.hs;session;;12;0
+;stray;;12;1
 test-space-iterator.hs;edges;;5;0
 ;product;;5;1
 test-structure.hs;binding;;7;3

@@ -20,7 +20,7 @@ module hwut_posix
     implicit none
     private
 
-    public :: c_fork, c_waitpid, c_creat, c_dup, c_dup2, c_close, c_write, c_mkstemp
+    public :: c_fork, c_waitpid, c_creat, c_dup, c_dup2, c_close, c_write, c_mkstemp, c_unlink
     public :: c_exit_now, c_setenv_raw, c_strlen, c_free, c_usleep
     public :: c_text, c_string, c_setenv, exit_code_of, write_line
 
@@ -59,6 +59,10 @@ module hwut_posix
         integer(c_int) function c_mkstemp(template) bind(c, name="mkstemp")
             import :: c_int, c_char
             character(kind=c_char), intent(inout) :: template(*)
+        end function
+        integer(c_int) function c_unlink(path) bind(c, name="unlink")
+            import :: c_int, c_char
+            character(kind=c_char), intent(in) :: path(*)
         end function
         subroutine c_exit_now(status) bind(c, name="_exit")
             import :: c_int
