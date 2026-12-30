@@ -359,3 +359,50 @@ PAGE      'test-caps-platform.py' is 'test-caps-host.py'; 'test-cut-wired.py
 SEEN      'test-book-defects-4.sh tick' red once under full load, ok alone: it
           waits 0.5 s of real time.
 LEFT      RATIONALE (PF-5, PF-5c, D-114, D-115 taken back), README: S-11.
+
+------------------------------------------------------------------------------
+S-14  '--toolbox <path>', '--exclude-toolbox <path>' ARE A WISH
+------------------------------------------------------------------------------
+MOVED     They ask what a test REQUIRES, a tool or a namespace of 'toolbox.conf',
+          and are answered by the query beside '--glob'
+          ('exploration/task_list_query.py'; what is required and what is
+          refused: 'plan/required.py'). Before they named the toolboxes that a
+          run took, 'local' one of them. A case left out is not asked for.
+          Required is what the directory, the header, the choice, the language,
+          the build say, and the handlers that prepare the case (D-121).
+MOVED     Every face that takes a wish takes them: report, list, accept, diff,
+          labels, plan, stability, coverage, propose -- the last without
+          '--ignore' now, it runs nothing. 'hwut.execute'
+          takes some words of the wish, 'hwut.remove.propose' none: not these.
+MOVED     Refused: a path that names nothing, with what stands there; 'local',
+          with the word '--host'.
+GONE      '--tools=<tool>', refused, the successor named; the NOTE "no test below
+          needs it" -- nothing asked for is EMPTY, exit 3 --; "the words of the
+          wish leave no toolbox"; the set of the toolboxes taken
+          ('specified'), 'candidates_of', '_decided's two tuples; in the order
+          to a host 'toolboxes', 'excluded_toolboxes', 'excluded_hosts': its
+          plan names its cases.
+MOVED     A directory left out is explored now: the wish is asked of each case.
+          Nothing of it is run or written.
+LEFT      '--exclude-toolbox <name>' as the way past a place that does not come
+          up stands in the NOTE and in 'hwut.help': it is true as it was.
+
+------------------------------------------------------------------------------
+S-15  '--host <name>'
+------------------------------------------------------------------------------
+NEW       '--host <name>', several a union, beside '--exclude-host <name>'. In a
+          run, and in 'hwut.plan', the tests that the cut gives to it: the cut
+          is made as ever, the shares of the others are emptied after it
+          ('orchestrate'). In every other face the tests whose last verdict was
+          made there: 'env' of the verdict file ('Bookkeeper.host_tuple').
+          A run never asks the register, a report never the cut.
+READ OUT  No other host takes over what a named one leaves: its cases would run
+          on a host that was not asked for.
+MOVED     '--exclude-host' is taken by every face. In a run it is what it was.
+MOVED     '--exclude-host local' without a hosts file: nothing is left, EMPTY,
+          exit 3; before REFUSED.
+MENDED    Whose the cases of other hosts are is read before a share is emptied:
+          one that was taken out could fall to 'local'.
+PAGES     'test-wish.py place' (was 'platform'), 'test-platform-words.sh',
+          'test-cut-wired.py host', 'test-bubble.py first'.
+LEFT      README: 'plan', 'run', 'support/remote' 505, 546: S-11.

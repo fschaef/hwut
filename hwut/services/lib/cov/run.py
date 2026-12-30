@@ -221,7 +221,7 @@ def main(argv=None, write=None, demand=None, write_error=None, ask=None):
         write(man_page(NAME, HELP, usage=USAGE))
         return E_ExitCode.OK
     try:
-        wish, rest_list = parse_wish(argv)
+        wish, rest_list = parse_wish(argv, cut_f=True)
     except WishError as error:
         return _refused(write, str(error))
     try:

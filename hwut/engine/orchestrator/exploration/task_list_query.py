@@ -223,7 +223,7 @@ class CTestTaskListQuery(CTestTaskList):
         """
         self._settle_label()
         self._settle_language(app_set)
-        self._settle_requires(app_set)
+        self._settle_place(app_set)
         every = self._system_kept(app_set,
                                   CTestTaskListAll().get_test_cases(app_set))
         #  A wish stating nothing takes ALL AVAILABLE -- unless a
@@ -319,11 +319,11 @@ class CTestTaskListQuery(CTestTaskList):
         """
         if self._dir_ruled_out_f():                         return False
         if self._outside_language_f(case):                  return False
-        if self._outside_requires_f(case):                  return False
+        if self._outside_place_f(case):                     return False
         if self._excluded_f(case):                          return False
         if self.wish.asks_glob_f() and not self._glob_hit_f(case):
             return False
-        if not self.wish.asks_base_f():
+        if not self.wish.asks_history_f():
             return True
 
         #  '--unaccepted' (E-58): NO NOMINAL STANDS. A fact of the
@@ -468,32 +468,44 @@ class CTestTaskListQuery(CTestTaskList):
         return self.language_db.get(case.source_file) \
                not in self.wish.language_tuple
 
-    def _settle_requires(self, app_set):
+    def _settle_place(self, app_set):
         """
-        RETURN: None. Settles the wish's tool question ('--tools',
-                platforms P-7) for THIS app set: what the directory
-                requires -- inherited down the hwut.conf files and its
-                own -- noted for the predicate, beside the app set.
-        """
-        if not self.wish.required_tool_tuple: return
-        from .tree_explorer import ascended_spec, own_requires
-        here = os.path.join(self.root or "", self.directory or "")
-        self.directory_required = tuple(
-            ascended_spec(here)[0].requires_tuple or ()) + own_requires(here)
-        self.requires_app_set   = app_set
+        RETURN: None. Settles, for THIS app set, what its cases require,
+                where the wish asks it ('--toolbox', '--exclude-toolbox';
+                intend/85 law 35).
 
-    def _outside_requires_f(self, case):
+        Raises SelectionError where a word names what the project has not
+        ('plan/required.refusal_text').
         """
-        RETURN: bool, True where the wish names tools ('--tools') and
-                the case requires none of them -- neither its directory,
-                nor its header, nor its choice.
+        if not self.wish.asks_toolbox_f(): return
+        from ..plan.required import CRequired, refusal_text
+        from .tree_explorer  import root_conf_directory
+        here = os.path.abspath(os.path.join(self.root or "",
+                                            self.directory or ""))
+        text = refusal_text(self.wish, root_conf_directory(here))
+        if text is not None: raise SelectionError(text)
+        self.required = CRequired(here, app_set)
+
+    def _outside_place_f(self, case):
         """
-        if not self.wish.required_tool_tuple: return False
-        from ..plan.bubble import case_required_tuple
-        required = set(self.directory_required) \
-                   | set(case_required_tuple(self.requires_app_set,
-                                             case.source_file, case.choice))
-        return not (required & set(self.wish.required_tool_tuple))
+        RETURN: bool, True where the case does not require what '--toolbox'
+                names, or requires what '--exclude-toolbox' names; or, in a
+                face that runs nothing, where its last verdict was not made
+                on a host that '--host' names, or on one that
+                '--exclude-host' names -- one without a verdict was made
+                nowhere. In a run the cut says whose a case is
+                ('run/orchestrate.py').
+        """
+        if self.wish.asks_toolbox_f() \
+           and not self.required.wanted_f(self.wish, case.source_file,
+                                          case.choice):
+            return True
+        if self.wish.cut_f or not self.wish.asks_host_f(): return False
+        made_set = set(self.bookkeeper.host_tuple(case.source_file,
+                                                  case.choice))
+        return bool(self.wish.host_tuple
+                    and not made_set & set(self.wish.host_tuple)) \
+               or bool(made_set & set(self.wish.excluded_host_tuple))
 
     def _settle_label(self):
         """

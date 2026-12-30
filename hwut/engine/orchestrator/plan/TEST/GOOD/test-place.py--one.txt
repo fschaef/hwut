@@ -8,12 +8,6 @@
     reason:  PROMISE_BROKEN
     toolbox local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/toolbox.conf probe)
     a fault of the configuration: no
-## rig.gcc: the rig is not taken
-    runs:    nowhere
-    tools:   rig.gcc from nobody
-    reason:  NOT_PROMISED
-    needs the tool 'rig.gcc'; 'rig' is not taken
-    a fault of the configuration: no
 ## vvp, rig.ghdl: two places
     runs:    nowhere
     tools:   vvp from nobody, rig.ghdl from nobody

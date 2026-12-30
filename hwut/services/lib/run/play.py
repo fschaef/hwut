@@ -100,6 +100,7 @@ from hwut.auxiliary.terminal import is_terminal
 import asyncio
 import os
 import sys
+from   dataclasses import replace
 
 from ..viewers.tui import TuiDisplay
 from ....engine.orchestrator.exploration import selection
@@ -113,9 +114,12 @@ from   hwut.engine.orchestrator.exploration.task_list \
                                                    import SelectionError
 from   hwut.engine.orchestrator.exploration.task_list_query \
                                                    import CTestTaskListQuery
-from ....engine.orchestrator.plan.wish import (PLATFORM_HELP,
+from ....engine.orchestrator.plan.required import CRequired
+from ....engine.orchestrator.plan.wish import (PLACE_HELP,
+                                                           PLATFORM_HELP,
+                                                           PLACE_USAGE_TOKEN_TUPLE,
                                                            PLATFORM_USAGE_TOKEN_TUPLE,
-                                                           PLATFORM_WORD_TUPLE,
+                                                           PLACE_WORD_TUPLE,
                                                            WishError, parse_wish,
                                                            with_targets)
 from ....auxiliary.directory_mutex import (DirectoryBusy,
@@ -137,12 +141,13 @@ from ...report import (painted, color_wanted_f,
 #  section 2: play RUNS a test); every other is refused here by name as
 #  any word this face does not know. Its selection is its words: ONE
 #  test, one choice -- or, with '--all', the short form.
-WISH_TAKE_TUPLE = PLATFORM_WORD_TUPLE + ("--as-platform", "--ignore")
+WISH_TAKE_TUPLE = PLACE_WORD_TUPLE + ("--as-platform", "--ignore")
 PARSER = face_parser("hwut.play", "Run one choice now and show it.",
                      wish_f=False,
                      word_help="the test application, and a choice",
                      word_metavar="<test-app> [<choice>]",
-                     shared_token_tuple=PLATFORM_USAGE_TOKEN_TUPLE)
+                     shared_token_tuple=PLACE_USAGE_TOKEN_TUPLE
+                                        + PLATFORM_USAGE_TOKEN_TUPLE)
 for _name in ("--raw", "--pyped", "--stderr", "--plain", "--all"):
     PARSER.add_argument(_name, action="store_true")
 PARSER.add_argument("--directory", default=None)
@@ -214,7 +219,7 @@ def banner(name, color_f=False):
     return painted(line, ANSI_TITLE, color_f)
 
 HELP = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip() \
-       + "\n\n" + PLATFORM_HELP + "\n" + USAGE
+       + "\n\n" + PLACE_HELP + "\n\n" + PLATFORM_HELP + "\n" + USAGE
 
 STDOUT = "stdout"
 STDERR = "stderr"
@@ -313,9 +318,17 @@ def _play_one(directory, wish, decision, word_list, plain_f, stderr_f,
                          write):
         return E_ExitCode.FAULT
 
-    case = _settled_case(result.app_set, wish, source_file, choice_name,
-                         directory, write)
+    #  THE CASE IS NAMED; whether the wish wants it is asked after.
+    case = _settled_case(result.app_set,
+                         replace(wish, toolbox_tuple=(),
+                                 excluded_toolbox_tuple=()),
+                         source_file, choice_name, directory, write)
     if case is _REFUSED: return E_ExitCode.REFUSED
+    if not CRequired(os.path.abspath(directory), result.app_set).wanted_f(
+               wish, case.source_file, case.choice):
+        write("nothing played: '%s' does not want %s"
+              % (wish, _case_name(case)))
+        return E_ExitCode.EMPTY
     places = CPlayPlaces(directory, decision, result.app_set, write)
     if not _inside_wish((case,), places, write): return E_ExitCode.EMPTY
     try:

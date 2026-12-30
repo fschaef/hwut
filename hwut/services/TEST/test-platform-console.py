@@ -29,11 +29,11 @@ PURPOSE: THE CONSOLE OF adm/WORK/spec/42-platforms.txt section 6 (plan/42
 CHOICES: available, reachable, toolbox;
 
 available  'hwut.run --exclude-toolbox linux': linux/ and linux/inner/
-           (it inherits ghdl; intend/45 R-4) are taken by no specified
-           platform -- outside the wish: no marker, no line, not counted
+           (it inherits ghdl; intend/45 R-4) require what is not
+           wanted -- outside the wish: no marker, no line, not counted
            (platforms P-6, ruled 2026-12-01; MEASURED before: '[PLATFORM
            not available]' with its reason, '2 directories not run').
-reachable  'hwut.run --exclude-toolbox local --toolbox linux', a 'podman' that answers
+reachable  'hwut.run --toolbox linux', a 'podman' that answers
            1 -- the launch fails: linux NOT AVAILABLE, its
            three cases skipped, not booked, exit 4; the tree drawn (ruled
            2026-12-11, run O-59; MEASURED before: REFUSED before the run,
@@ -188,8 +188,8 @@ if __name__ == "__main__":
     if choice == "available":
         console(["--exclude-toolbox", "linux"])
     elif choice == "reachable":
-        console(["--exclude-toolbox", "local", "--toolbox", "linux"], "#! /bin/sh\nexit 1\n")
+        console(["--toolbox", "linux"], "#! /bin/sh\nexit 1\n")
     elif choice == "toolbox":
-        console(["--exclude-toolbox", "local", "--toolbox", "linux"],
+        console(["--toolbox", "linux"],
                 _HERE_PODMAN % sys.executable)
     print("<hwut-end>")

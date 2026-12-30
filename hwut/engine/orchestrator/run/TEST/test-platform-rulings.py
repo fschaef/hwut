@@ -23,7 +23,7 @@
 #     xyz/         tools = [ xyz ]   -- nobody defines it
 #     xyz/inner/   hwut.conf, inherits xyz
 #
-# Every run is '--exclude-toolbox linux': S = {local}.
+# Every run is '--exclude-toolbox linux'.
 #
 # A TOOL THAT NOBODY DEFINES REFUSES THE RUN WHERE A DIRECTORY STATES IT
 # (ruled 2026-12-26, 22:22: "a tool that no one holds is a failed
@@ -44,10 +44,10 @@
 #            runs, exit 2.
 # tools      the tool that a header names stands in 'linux' alone: said, and
 #            not taken (intend/85 law 6).
-# requires   '--tools=iverilog' selects the runs that need it --
-#            both/TEST only (P-7); '--tools=ghdl' asks a tool no
-#            toolbox taken holds: REFUSED; '--tools' bare and
-#            '--tools=a,,b' refused as words; '--requires' refused, its
+# requires   '--toolbox iverilog' selects the runs that require it --
+#            both/TEST only (P-7), the other directories are not said;
+#            beside a word that leaves nothing: EMPTY; the same tool named and
+#            taken out again is refused; the words of before are refused, the
 #            successor named.
 # play       'hwut.play' in xyz/inner/TEST: REFUSED, the same words.
 import os
@@ -181,12 +181,12 @@ def test_tools(root):
 
 
 def test_requires(root):
-    """RETURN: None. '--tools=<tool>' as a wish word."""
+    """RETURN: None. '--toolbox <path>' as a wish word."""
     defined(root, XYZ)
+    run(root, NO_LINUX + ["--toolbox", "iverilog"])
+    run(root, NO_LINUX + ["--toolbox", "linux.ghdl"])
+    run(root, NO_LINUX + ["--toolbox", "linux"])
     run(root, NO_LINUX + ["--tools=iverilog"])
-    run(root, NO_LINUX + ["--tools=linux.ghdl"])
-    run(root, NO_LINUX + ["--tools"])
-    run(root, NO_LINUX + ["--tools=a,,b"])
     run(root, NO_LINUX + ["--requires=iverilog"])
 
 

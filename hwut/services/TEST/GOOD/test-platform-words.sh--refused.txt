@@ -1,37 +1,56 @@
-$ report --toolbox linux
+$ run --toolbox shell --plain --deterministic --jobs=1
     STATUS: 2
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ lib.report.list --toolbox linux
+    REFUSED: '--toolbox shell': no 'shell' in the outer toolbox; 'box.shell' is one
+$ lib.report.list --toolbox shell
     STATUS: 2
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ accept --toolbox linux
+    REFUSED: '--toolbox shell': no 'shell' in the outer toolbox; 'box.shell' is one
+$ run --exclude-toolbox bx --plain --deterministic --jobs=1
     STATUS: 2
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ lib.run.diff --toolbox linux
+    REFUSED: '--exclude-toolbox bx': no 'bx' in the outer toolbox => one of: box
+$ lib.report.list --exclude-toolbox bx
     STATUS: 2
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ lib.accept.interactive --toolbox linux
+    REFUSED: '--exclude-toolbox bx': no 'bx' in the outer toolbox => one of: box
+$ run --toolbox local --plain --deterministic --jobs=1
     STATUS: 2
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ plan --toolbox linux
+    REFUSED: '--toolbox local': 'local' is a host, no toolbox => '--host local'
+$ lib.report.list --toolbox local
     STATUS: 2
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ lib.run.stability --toolbox linux
+    REFUSED: '--toolbox local': 'local' is a host, no toolbox => '--host local'
+$ run --exclude-toolbox local --plain --deterministic --jobs=1
     STATUS: 2
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ lib.cov.run --toolbox linux
+    REFUSED: '--exclude-toolbox local': 'local' is a host, no toolbox => '--exclude-host local'
+$ lib.report.list --exclude-toolbox local
     STATUS: 2
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ lib.labels.create --toolbox linux
+    REFUSED: '--exclude-toolbox local': 'local' is a host, no toolbox => '--exclude-host local'
+$ run --host r1 --plain --deterministic --jobs=1
     STATUS: 2
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ lib.report.list --exclude-host lab-3
+    REFUSED: '--host r1': there is no hosts file
+$ run --exclude-host r1 --plain --deterministic --jobs=1
+    STATUS: 0
+    NOTE  '--exclude-host r1': there is no hosts file
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail
+$ run --exclude-host local --plain --deterministic --jobs=1
+    STATUS: 3
+    RESULTS: 0 ok, 0 fail
+$ lib.report.list -p box
     STATUS: 2
-    REFUSED: '--exclude-host' is for the faces that run: hwut.run, hwut.play
-$ help --toolbox linux
-    REFUSED: '--toolbox' is for the faces that run: hwut.run, hwut.play
-$ execute --toolbox linux build
+    REFUSED: '-p' is '--toolbox' now => --toolbox <path>
+$ lib.report.list --exclude-platform box
+    STATUS: 2
+    REFUSED: '--exclude-platform' is '--exclude-toolbox' now => --exclude-toolbox <path>
+$ lib.report.list --exclude-local
+    STATUS: 2
+    REFUSED: '--exclude-local' is gone => '--exclude-host local'
+$ lib.report.list --requires=box
+    STATUS: 2
+    REFUSED: '--requires' is '--toolbox' now => --toolbox <path>
+$ lib.report.list --tools=box
+    STATUS: 2
+    REFUSED: '--tools' is '--toolbox' now => --toolbox <path>, once per tool
+$ execute --toolbox box build
     STATUS: 2
     REFUSED: unknown option '--toolbox'
-SUCCESS: refused by name where the face does not run.
+SUCCESS: refused by name, the way said.
 <hwut-end>

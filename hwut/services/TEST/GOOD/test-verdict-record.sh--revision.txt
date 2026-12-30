@@ -61,15 +61,15 @@ STATUS: 2
     stderr:                 [--until=<point>] [--glob <target>]... [--exclude <target>]...
     stderr:                 [--dir <glob>]... [--exclude-dir <glob>]...
     stderr:                 [--wishlist <file>]... [-l|--label <expr>]
-    stderr:                 [--language=<name>]... [--tools=<tool>[,<tool>]]
-    stderr:                 [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-    stderr:                 [--no-store] [--timing] [--jobs=<n>] [--strategy=<name>]
-    stderr:                 [--deterministic] [--lenient=<stage[,stage]>]
-    stderr:                 [--abort-on-first-fail] [--reports=<path>] [--shares=<path>]
+    stderr:                 [--language=<name>]... [--toolbox <path>]...
+    stderr:                 [--exclude-toolbox <path>]... [--host <name>]...
+    stderr:                 [--exclude-host <name>]... [--faster-than=<sec>]
+    stderr:                 [<file-glob> [choice-glob]...] [--no-store] [--timing]
+    stderr:                 [--jobs=<n>] [--strategy=<name>] [--deterministic]
+    stderr:                 [--lenient=<stage[,stage]>] [--abort-on-first-fail]
+    stderr:                 [--reports=<path>] [--shares=<path>]
     stderr:                 [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
     stderr:                 [--show-timing] [--show-jobs] [--show-details]
     stderr:                 [--no-failure-summary] [--brief] [--log <file>]
-    stderr:                 [--toolbox <name>]... [--exclude-toolbox <name>]...
-    stderr:                 [--exclude-host <name>]... [--ignore=<cap>]...
-    stderr:                 [--directory=<path>] [--format=text|json]
+    stderr:                 [--ignore=<cap>]... [--directory=<path>] [--format=text|json]
 <hwut-end>

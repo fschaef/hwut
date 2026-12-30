@@ -9,9 +9,11 @@ STDERR {
                             [--exclude <target>]... [--dir <glob>]...
                             [--exclude-dir <glob>]... [--wishlist <file>]...
                             [-l|--label <expr>] [--language=<name>]...
-                            [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
-                            [<file-glob> [choice-glob]...] [--revision=<R>]
-                            [--directory=<path>] [--format=text|json]
+                            [--toolbox <path>]... [--exclude-toolbox <path>]...
+                            [--host <name>]... [--exclude-host <name>]...
+                            [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                            [--revision=<R>] [--directory=<path>]
+                            [--format=text|json]
 }
 --- an absolute path outside '--directory'
 STATUS: 2
@@ -24,9 +26,11 @@ STDERR {
                             [--exclude <target>]... [--dir <glob>]...
                             [--exclude-dir <glob>]... [--wishlist <file>]...
                             [-l|--label <expr>] [--language=<name>]...
-                            [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
-                            [<file-glob> [choice-glob]...] [--revision=<R>]
-                            [--directory=<path>] [--format=text|json]
+                            [--toolbox <path>]... [--exclude-toolbox <path>]...
+                            [--host <name>]... [--exclude-host <name>]...
+                            [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                            [--revision=<R>] [--directory=<path>]
+                            [--format=text|json]
 }
 --- the same, on 'hwut.run'
 STATUS: 2
@@ -38,16 +42,16 @@ STDERR {
                     [--until=<point>] [--glob <target>]... [--exclude <target>]...
                     [--dir <glob>]... [--exclude-dir <glob>]...
                     [--wishlist <file>]... [-l|--label <expr>]
-                    [--language=<name>]... [--tools=<tool>[,<tool>]]
-                    [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                    [--no-store] [--timing] [--jobs=<n>] [--strategy=<name>]
-                    [--deterministic] [--lenient=<stage[,stage]>]
-                    [--abort-on-first-fail] [--reports=<path>] [--shares=<path>]
+                    [--language=<name>]... [--toolbox <path>]...
+                    [--exclude-toolbox <path>]... [--host <name>]...
+                    [--exclude-host <name>]... [--faster-than=<sec>]
+                    [<file-glob> [choice-glob]...] [--no-store] [--timing]
+                    [--jobs=<n>] [--strategy=<name>] [--deterministic]
+                    [--lenient=<stage[,stage]>] [--abort-on-first-fail]
+                    [--reports=<path>] [--shares=<path>]
                     [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
                     [--show-timing] [--show-jobs] [--show-details]
                     [--no-failure-summary] [--brief] [--log <file>]
-                    [--toolbox <name>]... [--exclude-toolbox <name>]...
-                    [--exclude-host <name>]... [--ignore=<cap>]...
-                    [--directory=<path>] [--format=text|json]
+                    [--ignore=<cap>]... [--directory=<path>] [--format=text|json]
 }
 <hwut-end>

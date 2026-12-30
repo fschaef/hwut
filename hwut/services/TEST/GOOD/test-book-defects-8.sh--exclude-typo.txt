@@ -1,4 +1,6 @@
-$ hwut.run --plain --exclude-toolbox nosuch [exit 1]
-NOTE  --exclude-toolbox nosuch: no test below needs it -- nothing is taken out
+$ hwut.run --plain --exclude-toolbox nosuch [exit 2]
+REFUSED: '--exclude-toolbox nosuch': no 'nosuch' in the outer toolbox; nothing stands there
+$ hwut.run --plain --exclude-host nosuch [exit 1]
+NOTE  '--exclude-host nosuch': there is no hosts file
 NOTE: verdicts for revision=fixture
 <hwut-end>

@@ -1,14 +1,13 @@
 $ hwut.run --exclude-toolbox linux   [exit 0]
     RESULTS: 5 ok, 0 fail
     the container was asked: nothing
-$ hwut.run --toolbox local --toolbox linux --exclude-dir linux   [exit 0]
+$ hwut.run --exclude-dir linux   [exit 0]
     START test-g.sh                                                            ||1
     END   test-g.sh .................................................... [OK]  ||0
     NOTE  REGISTERED test-g.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
     RESULTS: 6 ok, 0 fail
     the container was asked: run -d --name hwut-linux-<run>; exec in TEST: ghdl test-g.sh; rm -f hwut-linux-<run>
 $ (none/TEST) hwut.play --exclude-toolbox linux test-g.sh   [exit 3]
-    nothing played: no case is inside the wish
-    NOTE  test-g.sh: left out: needs 'linux.ghdl', and 'linux' is not taken
+    nothing played: '--exclude-toolbox linux' does not want test-g.sh
 SUCCESS: outside the wish silent; an application on another platform than its directory's runs here with its toolbox.
 <hwut-end>

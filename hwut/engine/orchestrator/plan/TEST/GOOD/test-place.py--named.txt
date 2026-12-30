@@ -32,11 +32,6 @@
     launch:  dev
     reason:  CALL_NOT_USED
     'dev.gcc' is here only through its call => write '%( dev.gcc ... )' for 'gcc'
-## 'dev' is not taken
-    runs:    nowhere
-    tools:   dev.gcc from nobody
-    reason:  NOT_PROMISED
-    needs the tool 'dev.gcc'; 'dev' is not taken
 ## a call, and another place stated
     runs:    nowhere
     tools:   gcc from nobody, dev.gcc from nobody

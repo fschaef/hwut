@@ -17,7 +17,7 @@
 #         failing   { requirements: ["engine.orchestrator.run.host_steps"] }
 #         revision  { requirements: ["engine.orchestrator.run.host_revision"] }
 #         place     { requirements: ["engine.orchestrator.plan.one_host", "engine.orchestrator.plan.unprovided_is_nobodys"] }
-#         excluded  { requirements: ["engine.orchestrator.plan.wish_platform_words"] }
+#         excluded  { requirements: ["engine.orchestrator.plan.wish_place_words"] }
 #         words     { requirements: ["engine.orchestrator.run.hosts_file"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }

@@ -1714,7 +1714,7 @@ unenforceable-cap-refused ; engine.orchestrator.plan.unenforceable_cap_refused
 wish-far-argv ; engine.orchestrator.plan.wish_far_argv
 wish-keywords ; engine.orchestrator.plan.wish_keywords
 wish-one-reader ; engine.orchestrator.plan.wish_one_reader
-wish-platform-words ; engine.orchestrator.plan.wish_platform_words
+wish-platform-words ; engine.orchestrator.plan.wish_place_words
 wish-refused ; engine.orchestrator.plan.wish_refused
 wish-taken-by-face ; engine.orchestrator.plan.wish_taken_by_face
 orchestrator-run ; engine.orchestrator.run

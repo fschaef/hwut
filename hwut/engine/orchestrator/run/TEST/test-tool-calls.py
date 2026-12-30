@@ -56,7 +56,7 @@ from hwut.auxiliary.shown_path import root_masked                 # noqa E402
 from hwut.engine.orchestrator.exploration.explorer import explore  # noqa E402
 from hwut.engine.orchestrator.exploration.tree_explorer import (  # noqa E402
     ascended_spec)
-from hwut.engine.orchestrator.plan.bubble import (                # noqa E402
+from hwut.engine.orchestrator.plan.need import (                  # noqa E402
     case_required_tuple)
 from hwut.support.test_writing.python import fixture_root         # noqa: E402
 

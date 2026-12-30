@@ -1,0 +1,102 @@
+
+--- a tool: --toolbox dev.gcc ---
+    wish       : --toolbox dev.gcc
+    out of it  : -
+    rest       : -
+
+--- several, each once, in order: --toolbox dev --toolbox=gcc --toolbox dev --fail ---
+    wish       : --fail --toolbox dev --toolbox gcc, which asks the book
+    out of it  : -
+    rest       : -
+
+--- not wanted: --exclude-toolbox dev --exclude-toolbox=gcc ---
+    wish       : --exclude-toolbox dev --exclude-toolbox gcc
+    out of it  : -
+    rest       : -
+
+--- both: --toolbox dev --toolbox gcc --exclude-toolbox gcc ---
+    wish       : --toolbox dev --toolbox gcc --exclude-toolbox gcc
+    out of it  : -
+    rest       : -
+
+--- both of the same: --toolbox dev --exclude-toolbox=dev ---
+    REFUSED: '--toolbox dev' beside '--exclude-toolbox' of the same can want nothing
+
+--- a host, in a face that runs: --host r1 ---
+    wish       : --host r1
+    out of it  : the share of 'local', the share of 'r2'
+    rest       : -
+
+--- a host, in one that does not: --host r1 ---
+    wish       : --host r1, which asks the book
+    out of it  : -
+    rest       : -
+
+--- a host, in one that shows what a run would do: --host r1 ---
+    wish       : --host r1
+    out of it  : the share of 'local', the share of 'r2'
+    rest       : -
+
+--- two hosts: --host r1 --host=local ---
+    wish       : --host r1 --host local
+    out of it  : the share of 'r2'
+    rest       : -
+
+--- a host not wanted: --exclude-host r2 --exclude-host=r2 ---
+    wish       : --exclude-host r2
+    out of it  : the share of 'r2'
+    rest       : -
+
+--- both: --host r1 --host r2 --exclude-host r2 ---
+    wish       : --host r1 --host r2 --exclude-host r2
+    out of it  : the share of 'local', the share of 'r2'
+    rest       : -
+
+--- both of the same: --host=r1 --exclude-host=r1 ---
+    REFUSED: '--host r1' beside '--exclude-host' of the same can want nothing
+
+--- beside a label: -l slow --toolbox dev --host r1 ---
+    wish       : --label "slow" --toolbox dev --host r1, which asks the book
+    out of it  : -
+    rest       : -
+
+--- a face taking these words alone (hwut.play): --toolbox dev --fail test-a.py one ---
+    wish       : --toolbox dev
+    out of it  : -
+    rest       : --fail, test-a.py, one
+
+--- a face taking some wish words, not these (hwut.execute): --toolbox dev --dir a ---
+    wish       : --dir "a"
+    out of it  : -
+    rest       : --toolbox, dev
+
+--- no name: --exclude-toolbox ---
+    REFUSED: '--exclude-toolbox' stands without a path
+
+--- no name: --exclude-host ---
+    REFUSED: '--exclude-host' stands without a host
+
+--- no name: --toolbox ---
+    REFUSED: '--toolbox' stands without a path
+
+--- no name: --toolbox= ---
+    REFUSED: '--toolbox' names no path
+
+--- no name: --host ---
+    REFUSED: '--host' stands without a host
+
+--- the word of before: -p linux ---
+    REFUSED: '-p' is '--toolbox' now => --toolbox <path>
+
+--- the word of before: --exclude-platform=linux ---
+    REFUSED: '--exclude-platform' is '--exclude-toolbox' now => --exclude-toolbox <path>
+
+--- the word of before: --exclude-local ---
+    REFUSED: '--exclude-local' is gone => '--exclude-host local'
+
+--- the word of before: --requires=gcc ---
+    REFUSED: '--requires' is '--toolbox' now => --toolbox <path>
+
+--- the word of before: --tools=gcc,vvp ---
+    REFUSED: '--tools' is '--toolbox' now => --toolbox <path>, once per tool
+<hwut-end>

@@ -450,7 +450,7 @@ def test_refused():
     #  '--jobs' -- those stand here.
     request = run_face.Request(
         wish      = Wish(fail_f=True, glob_tuple=("test-c*",),
-                         platform_tuple=("lab",),
+                         toolbox_tuple=("lab",),
                          ignored_cap_tuple=("memory_mb",)),
         execution = run_face.Execution(worker_max_n=2,
                                        lenient_tuple=("build",),

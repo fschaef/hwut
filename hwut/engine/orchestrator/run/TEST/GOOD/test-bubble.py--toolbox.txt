@@ -1,4 +1,4 @@
-$ --exclude-toolbox local --toolbox linux
+$ --toolbox linux
     launch   linux      UNPREPARED of toolbox linux, asked for linux.iverilog, linux.ghdl
     on linux  both/TEST test-d.sh
     on linux  linux/TEST test-b.sh

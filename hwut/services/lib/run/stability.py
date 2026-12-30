@@ -420,7 +420,7 @@ def main(argv=None, write=None, write_error=None):
         return E_ExitCode.OK
 
     try:
-        wish, rest_list = parse_wish(argv)
+        wish, rest_list = parse_wish(argv, cut_f=True)
     except WishError as error:
         write_refusal(write, "REFUSED: %s" % error, USAGE)
         return E_ExitCode.REFUSED

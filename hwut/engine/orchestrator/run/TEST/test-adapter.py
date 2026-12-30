@@ -204,7 +204,7 @@ def _arrivals(parameters):
 def _required_of(parameters):
     """RETURN: tuple of str, what the bubble's case gate reads of an
     application whose header states 'parameters'."""
-    from hwut.engine.orchestrator.plan.bubble import case_required_tuple
+    from hwut.engine.orchestrator.plan.need import case_required_tuple
     app = _app(parameters)
     return case_required_tuple(_AppSet(app), app.source_file, None)
 

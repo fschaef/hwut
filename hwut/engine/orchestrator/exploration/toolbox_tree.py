@@ -84,7 +84,8 @@ class CToolTree(dict):
                 if each.rpartition(".")[2] == last]
         if near:
             return "%s; '%s' is one" % (said, "' or '".join(near))
-        return "%s => one of: %s" % (said, self._names(outer))
+        return "%s%s%s" % (said, " => one of: " if self.namespace_db[outer]
+                                 else "; ", self._names(outer))
 
     def _names(self, path):
         """RETURN: str, the paths of what stands in the namespace 'path'."""

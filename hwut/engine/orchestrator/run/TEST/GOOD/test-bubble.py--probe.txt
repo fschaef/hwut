@@ -3,8 +3,8 @@ $ --exclude-toolbox linux
     PLANNED: TEST, both/TEST, none/TEST, none/deep/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
-    EXPLORED linux/TEST         0
-    EXPLORED linux/inner/TEST   0
+    EXPLORED linux/TEST         1
+    EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
     SKIP     both/TEST test-d.sh -- toolbox local does not provide tool iverilog (not on PATH: hwut-bubble-probe; HWUT_ROOT/toolbox.conf probe)
     SKIP     none/deep/TEST test-e.sh -- toolbox local does not provide tool iverilog (not on PATH: hwut-bubble-probe; HWUT_ROOT/toolbox.conf probe)
@@ -13,8 +13,8 @@ $ --exclude-toolbox linux
     PLANNED: TEST, both/TEST, none/TEST, none/deep/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
-    EXPLORED linux/TEST         0
-    EXPLORED linux/inner/TEST   0
+    EXPLORED linux/TEST         1
+    EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
 SUCCESS: a declared tool its probe misses skips its cases, named.
 <hwut-end>

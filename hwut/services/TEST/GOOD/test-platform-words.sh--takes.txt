@@ -1,29 +1,87 @@
-$ run --plain
+$ run --toolbox box --plain --deterministic --jobs=1 --no-store
     STATUS: 0
+    END   test-b.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail
-$ run --toolbox linux --plain
+$ run --exclude-toolbox box.shell --plain --deterministic --jobs=1 --no-store
+    STATUS: 0
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail
+$ run --host local --plain --deterministic --jobs=1 --no-store
+    STATUS: 0
+    END   test-a.sh .................................................... [OK]
+    END   test-b.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail
+$ plan --toolbox box
+    STATUS: 0
+        '--- test-b.sh  on box.shell
+$ plan --exclude-toolbox box
+    STATUS: 0
+        '--- test-a.sh
+$ report --toolbox box --plain
+    STATUS: 0
+            test-b.sh ......................................................[OK]
+    RESULTS: 1 ok, 0 fail
+$ report --exclude-toolbox box.shell --plain
+    STATUS: 0
+            test-a.sh ......................................................[OK]
+    RESULTS: 1 ok, 0 fail
+$ report --host r1 --plain
+    STATUS: 0
+            test-b.sh ......................................................[OK]
+    RESULTS: 1 ok, 0 fail
+$ report --exclude-host r1 --plain
+    STATUS: 0
+            test-a.sh ......................................................[OK]
+    RESULTS: 1 ok, 0 fail
+$ lib.report.list --toolbox box
+    STATUS: 0
+    ./TEST/test-b.sh
+$ lib.report.list --exclude-toolbox box.shell
+    STATUS: 0
+    ./TEST/test-a.sh
+$ lib.report.list --host r1
+    STATUS: 0
+    ./TEST/test-b.sh
+$ lib.report.list --exclude-host r1
+    STATUS: 0
+    ./TEST/test-a.sh
+$ lib.labels.create --toolbox box named
+    STATUS: 0
+        + ./TEST/test-b.sh
+$ lib.labels.create --exclude-toolbox box named
+    STATUS: 0
+        + ./TEST/test-a.sh
+$ lib.labels.create --host r1 named
+    STATUS: 0
+        + ./TEST/test-b.sh
+$ lib.labels.create --exclude-host r1 named
+    STATUS: 0
+        + ./TEST/test-a.sh
+$ accept --toolbox box
+    STATUS: 0
+        already GOOD   test-b.sh .stdout
+$ accept --exclude-toolbox box.shell
+    STATUS: 0
+        already GOOD   test-a.sh .stdout
+$ accept --host r1
+    STATUS: 0
+        already GOOD   test-b.sh .stdout
+$ accept --exclude-host r1
+    STATUS: 0
+        already GOOD   test-a.sh .stdout
+$ lib.sanitize.propose --toolbox box -o proposal.txt
+    STATUS: 0
+$ lib.sanitize.propose --exclude-toolbox box.shell -o proposal.txt
+    STATUS: 0
+$ lib.sanitize.propose --host r1 -o proposal.txt
+    STATUS: 0
+$ lib.sanitize.propose --exclude-host r1 -o proposal.txt
+    STATUS: 0
+$ lib.run.play --toolbox box test-a.sh
     STATUS: 3
-    NOTE  --toolbox linux: no test below needs it
-    RESULTS: 0 ok, 0 fail
-$ run --toolbox local --plain
+    nothing played: '--toolbox box' does not want test-a.sh
+$ lib.run.play --toolbox box test-b.sh
     STATUS: 0
-    RESULTS: 1 ok, 0 fail
-$ run --exclude-host local --plain
-    STATUS: 2
-    REFUSED: the words of the wish leave no toolbox: defined local; excluded host 'local'
-$ run --exclude-host lab-3 --plain
-    STATUS: 0
-    NOTE  '--exclude-host lab-3': there is no hosts file
-    RESULTS: 1 ok, 0 fail
-$ run --exclude-toolbox linux --plain
-    STATUS: 0
-    NOTE  --exclude-toolbox linux: no test below needs it -- nothing is taken out
-    RESULTS: 1 ok, 0 fail
-$ lib.run.play --toolbox linux test-a.sh
-    STATUS: 3
-    NOTE  --toolbox linux: no test below needs it
-    nothing played: no case is inside the wish
-$ lib.sanitize.propose --toolbox linux --toolbox local -o proposal.txt
-    STATUS: 0
-SUCCESS: the faces that run take them.
+    RECORDED: test-b.sh.txt (digest)
+SUCCESS: every face that takes a wish takes them.
 <hwut-end>

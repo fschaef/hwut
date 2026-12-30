@@ -270,12 +270,11 @@ def _place_on(decision, needed, host):
 
 def _missing_set(decision, needed, box, host, absent_db):
     """RETURN: set of str, those of 'needed' that the toolbox 'box' does not
-    give on 'host': nobody defines them, the box is not taken, the host does
-    not provide them, or their probe is silent ('absent_db')."""
+    give on 'host': nobody defines them, the host does not provide them, or their probe is silent ('absent_db')."""
     spec    = dict(decision.defined_tuple).get(box, {})
     host_db = spec.get("host_db", {})
     return {tool for tool in needed
-            if box not in decision.specified_set or tool in absent_db
+            if tool in absent_db
             or host not in host_db.get(tool, ())}
 
 
@@ -311,9 +310,6 @@ def _no_place(decision, needed, box, host, absent_db):
         return (E_NoPlace.NOT_DEFINED,
                 "needs the tool %s; %s does not define it"
                 % (_quoted(undefined), TOOLBOX_CONF_NAME))
-    if box not in decision.specified_set:
-        return (E_NoPlace.NOT_PROMISED,
-                "needs the tool '%s'; '%s' is not taken" % (needed[0], box))
     host_db = dict(decision.defined_tuple)[box]["host_db"]
     nobody  = [tool for tool in needed if not host_db[tool]]
     if nobody:

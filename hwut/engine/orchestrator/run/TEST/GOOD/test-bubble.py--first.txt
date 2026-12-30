@@ -1,4 +1,24 @@
-$ --toolbox local --toolbox linux
+$ --toolbox iverilog --toolbox linux
+    launch   linux      UNPREPARED of toolbox linux, asked for linux.ghdl
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
+    PLANNED: both/TEST, linux/TEST, linux/inner/TEST
+    EXPLORED TEST               1
+    EXPLORED none/TEST          1
+    EXPLORED linux/TEST         1
+    EXPLORED linux/inner/TEST   1
+    EXPLORED both/TEST          1
+$ --toolbox linux.ghdl
+    launch   linux      UNPREPARED of toolbox linux, asked for linux.ghdl
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
+    PLANNED: linux/TEST, linux/inner/TEST
+    EXPLORED TEST               1
+    EXPLORED none/TEST          1
+    EXPLORED linux/TEST         1
+    EXPLORED linux/inner/TEST   1
+    EXPLORED both/TEST          1
+$ --exclude-toolbox linux.iverilog
     launch   linux      UNPREPARED of toolbox linux, asked for linux.ghdl
     on linux  linux/TEST test-b.sh
     on linux  linux/inner/TEST test-c.sh
@@ -8,12 +28,21 @@ $ --toolbox local --toolbox linux
     EXPLORED linux/TEST         1
     EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
-$ --toolbox local
-    PLANNED: TEST, both/TEST, none/TEST
+$ --toolbox linux --exclude-toolbox linux.ghdl
+    PLANNED: 
     EXPLORED TEST               1
     EXPLORED none/TEST          1
-    EXPLORED linux/TEST         0
-    EXPLORED linux/inner/TEST   0
+    EXPLORED linux/TEST         1
+    EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
+$ --toolbox ghdl
+    REFUSED: '--toolbox ghdl': no 'ghdl' in the outer toolbox; 'linux.ghdl' is one
+    EXPLORED: nothing
+$ --exclude-toolbox xyz
+    REFUSED: '--exclude-toolbox xyz': no 'xyz' in the outer toolbox => one of: iverilog, linux
+    EXPLORED: nothing
+$ --toolbox local
+    REFUSED: '--toolbox local': 'local' is a host, no toolbox => '--host local'
+    EXPLORED: nothing
 SUCCESS: a word narrows, and orders nothing.
 <hwut-end>

@@ -2,7 +2,7 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title:      "The platform words '--toolbox', '--exclude-host': who takes them"
+#     title:      "The words '--toolbox', '--host' and their opposites: who takes them"
 #     choices {
 #         takes   { requirements: ["services.platform.words_taken"] }
 #         refused { requirements: ["services.platform.words_refused"] }
@@ -11,28 +11,22 @@
 #
 # ---------------------------------------------------------------------------
 #
-# THE PLATFORM WORDS OF THE WISH (adm/WORK/spec/42-platforms.txt section 2;
-# plan/42 P-3; ruled 2026-11-26): every defined toolbox is taken;
-# '--toolbox <name>' NARROWS to those named, '--exclude-toolbox <name>'
-# takes one out, '--exclude-host <name>' what is on that host. Which bubble then runs where
-# is P-4's decision (engine/orchestrator/run/TEST test-bubble.py); this
-# page is about who takes the words.
+# FOUR WORDS OF THE WISH (intend/85 laws 34, 35): '--toolbox <path>' and
+# '--exclude-toolbox <path>' ask what a test REQUIRES; '--host <name>' and
+# '--exclude-host <name>' WHOSE it is -- where tests run, what the cut gives to
+# the host now; elsewhere, where the last verdict was made. 'test-a.sh' requires
+# nothing, 'test-b.sh' calls 'box.shell'. After one run of both, the verdict of
+# 'test-b.sh' is moved to the host 'r1' in the verdict file, as a run over a
+# hosts file books it.
 #
-# takes     the faces that run a test, and 'hwut.sanitize.propose', which
-#           names every platform and runs nothing (intend/42 ruling 12):
-#           'hwut.run --toolbox linux' on a tree whose bubble needs none
-#           and that defines no linux -- a NOTE, and nothing runs: the
-#           one bubble needs 'local' (exit 3, EMPTY); '--toolbox local' says
-#           what no '--toolbox' says here, no NOTE; '--exclude-host local' --
-#           refused, it leaves no toolbox of those defined; '--exclude-host
-#           lab-3' without a hosts file: a NOTE; '--exclude-toolbox
-#           linux' -- nothing of the defined taken out, the same RESULTS
-#           as without; 'hwut.play --toolbox linux' -- the NOTE, nothing played.
-#           MEASURED before: '--toolbox linux' ADDED, '1 ok' and the case
-#           recorded.
-# refused   every other face that reads the whole wish, by name and with
-#           the faces that take them; a face that takes only some wish
-#           words ('hwut.execute') does not know '--toolbox' at all.
+# takes     EVERY FACE THAT TAKES A WISH: each asked for what requires 'box',
+#           for the rest, for 'r1' and for all but 'r1'. MEASURED before S-14:
+#           the words were for the faces that run, and named what a run took.
+# refused   a path that 'toolbox.conf' has not, and what stands there; 'local',
+#           which is a host; a host in a face that runs, without a hosts file;
+#           '--exclude-host' of such a one is a NOTE, for nothing is lost by
+#           it; of 'local', nothing is left to run; the words of before; a face
+#           that takes only some wish words ('hwut.execute') knows none.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -43,14 +37,18 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
-#  A TREE WHOSE BUBBLE REQUIRES NO PLATFORM: 'local' alone (ruling 10).
-mkdir -p HWUT_ROOT
+mkdir -p HWUT_ROOT TEST/GOOD
 printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
-mkdir -p TEST/GOOD
+cat > HWUT_ROOT/toolbox.conf <<'END'
+toolbox { box { doc: "a place"
+                toolbox { shell { probe: "$( true )", call: "env" } } } }
+END
 printf '#! /bin/sh\n# @hwut { title: "A" }\necho hello\necho "<hwut-end>"\n' \
        > TEST/test-a.sh
-chmod +x TEST/test-a.sh
-printf 'hello\n<hwut-end>\n' > TEST/GOOD/test-a.sh.txt
+printf '#! /bin/sh\n# @hwut { title: "B", execute: "%%( box.shell ./%%.sh )" }\necho hello\necho "<hwut-end>"\n' \
+       > TEST/test-b.sh
+chmod +x TEST/test-?.sh
+for name in a b; do printf 'hello\n<hwut-end>\n' > TEST/GOOD/test-$name.sh.txt; done
 
 face() {                # <module> <args...> -- status, the lines that matter
     module=$1; shift
@@ -58,37 +56,75 @@ face() {                # <module> <args...> -- status, the lines that matter
     python3 -m "hwut.services.$module" "$@" > out.txt 2>&1
     echo "    STATUS: $?"
     #  THE MACHINE'S WORDS LEAVE THE PAGE: the seconds of RESULTS.
-    grep -E "^(NOTE  '?--|REFUSED|RESULTS|RECORDED|NOT RECORDED|nothing played)" out.txt \
+    grep -E "^(NOTE  '?--|REFUSED|RESULTS|RECORDED|NOT RECORDED|nothing played|EMPTY)|test-[ab]\.sh( |$)" out.txt \
+        | grep -vE "^NOTE  REGISTERED|START|RECORDING:|execute:| env |^=| [{]$" \
         | sed -e 's/, [0-9.]* \[sec\].*//' -e 's/(digest: [^)]*)/(digest)/' \
+              -e 's/ *||[0-9]*$//' \
         | sed 's/^/    /'
 }
 
+on_r1() {               # -- the verdict of 'test-b.sh', as the host 'r1' gave it
+    python3 - <<'END'
+import dataclasses
+from hwut.engine.bookkeeper import revision_record as record
+path = "TEST/BOOK/hwut-verdicts.csv"
+line_list = []
+for line in record.read(path, "TEST").line_list:
+    if line.test == "test-b.sh":
+        cell_list = dataclasses.replace(line, env="box,r1").cell_list()
+        line = record.CLine(*cell_list, record.check_of("TEST", cell_list))
+    line_list.append(line)
+record.write(path, record.line_db_of(line_list))
+END
+}
+
+four() {                # <module> <args...> -- the face under each word
+    module=$1; shift
+    face "$module" --toolbox box "$@"
+    face "$module" --exclude-toolbox box.shell "$@"
+    face "$module" --host r1 "$@"
+    face "$module" --exclude-host r1 "$@"
+}
+
+python3 -m hwut.services.run --plain > /dev/null 2>&1
+on_r1
+
 case "$1" in
     takes)
-        face run --plain
-        face run --toolbox linux --plain
-        face run --toolbox local --plain
-        face run --exclude-host local --plain
-        face run --exclude-host lab-3 --plain
-        face run --exclude-toolbox linux --plain
-        (cd TEST && face lib.run.play --toolbox linux test-a.sh)
-        face lib.sanitize.propose --toolbox linux --toolbox local -o proposal.txt
-        echo "SUCCESS: the faces that run take them."
+        face run --toolbox box --plain --deterministic --jobs=1 --no-store
+        face run --exclude-toolbox box.shell --plain --deterministic --jobs=1 --no-store
+        face run --host local --plain --deterministic --jobs=1 --no-store
+        on_r1
+        face plan --toolbox box
+        face plan --exclude-toolbox box
+        four report --plain
+        four lib.report.list
+        for word in "--toolbox box" "--exclude-toolbox box" "--host r1" \
+                    "--exclude-host r1"; do
+            rm -f HWUT_ROOT/labels.txt
+            face lib.labels.create $word named
+        done
+        four accept
+        four lib.sanitize.propose -o proposal.txt
+        (cd TEST && face lib.run.play --toolbox box test-a.sh
+                    face lib.run.play --toolbox box test-b.sh)
+        echo "SUCCESS: every face that takes a wish takes them."
         ;;
     refused)
-        for module in report lib.report.list accept lib.run.diff \
-                      lib.accept.interactive plan lib.run.stability \
-                      lib.cov.run lib.labels.create; do
-            face "$module" --toolbox linux
+        for word in "--toolbox shell" "--exclude-toolbox bx" "--toolbox local" \
+                    "--exclude-toolbox local"; do
+            face run $word --plain --deterministic --jobs=1
+            face lib.report.list $word
         done
-        face lib.report.list --exclude-host lab-3
-        #  'hwut.help' says first what this machine lacks -- a machine
-        #  fact; its own reading is asked directly.
-        echo "\$ help --toolbox linux"
-        python3 -c "from hwut.services import help as h; h.main(['--toolbox', 'linux'])" \
-            2>&1 | grep "^REFUSED" | sed 's/^/    /'
-        face execute --toolbox linux build
-        echo "SUCCESS: refused by name where the face does not run."
+        face run --host r1 --plain --deterministic --jobs=1
+        face run --exclude-host r1 --plain --deterministic --jobs=1
+        face run --exclude-host local --plain --deterministic --jobs=1
+        for word in "-p box" "--exclude-platform box" --exclude-local \
+                    --requires=box --tools=box; do
+            face lib.report.list $word
+        done
+        face execute --toolbox box build
+        echo "SUCCESS: refused by name, the way said."
         ;;
 esac
 echo "<hwut-end>"

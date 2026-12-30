@@ -21,7 +21,7 @@
 #
 # ---------------------------------------------------------------------------
 #
-# THE CASE DECIDES WHERE IT RUNS (spec/63 H-29), also for the platform words of
+# THE CASE IS ASKED (spec/63 H-29; intend/85 law 35), also by the toolbox words of
 # the wish: what it needs is said by its directory, its header or its choice.
 # The project has the place 'box' with the tool 'shell'; what needs no tool runs
 # on 'local'. Shown per command: the notes, each case that ran, the counts

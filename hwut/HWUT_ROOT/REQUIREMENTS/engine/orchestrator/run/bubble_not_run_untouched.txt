@@ -1,2 +1,2 @@
-A bubble not run is not explored: nothing of it interviewed, no book, no 'TMP/', no 'OUT/' written; it stands in the stream as one 'not-run' event, counted nowhere.
+Of a directory whose tests the wish leaves out nothing is run or written: no book, no 'TMP/', no 'OUT/'; it stands in no line and is counted nowhere.
 adm/WORK/spec/42-platforms.txt, sections 3, 6; intend/42 ruling 21.

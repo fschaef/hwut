@@ -478,9 +478,6 @@ def far_db_of(request):
         #  WHERE, NOT WHAT (the wish's words that state nothing of what
         #  is wanted): the host places its cases as they were placed here.
         "no_bubbles":          wish.no_bubbles_f,
-        "toolboxes":           list(wish.platform_tuple),
-        "excluded_toolboxes":  list(wish.excluded_platform_tuple),
-        "excluded_hosts":      list(wish.excluded_host_tuple),
         "ignored_caps":        list(wish.ignored_cap_tuple)}}
 
 
@@ -495,18 +492,12 @@ def handed_request_of(order, here):
     from ..engine.orchestrator.exploration.hosts_conf import handed
     from ..engine.orchestrator.exploration.configuration_tree import Caps
     run = order.get("run") or {}
-    #  THE WISH THAT WISHES NOTHING, from its one reader -- and where the
-    #  toolboxes are taken from, as the order says it.
+    #  THE WISH THAT WISHES NOTHING, from its one reader: the plan says the
+    #  cases.
     wish, _rest = parse_wish([], platform_f=True)
     wish = replace(wish,
-                   no_bubbles_f            = bool(run.get("no_bubbles")),
-                   platform_tuple          = tuple(run.get("toolboxes") or ()),
-                   excluded_platform_tuple = tuple(
-                                       run.get("excluded_toolboxes") or ()),
-                   excluded_host_tuple     = tuple(run.get("excluded_hosts")
-                                                   or ()),
-                   ignored_cap_tuple       = tuple(run.get("ignored_caps")
-                                                   or ()),
+                   no_bubbles_f      = bool(run.get("no_bubbles")),
+                   ignored_cap_tuple = tuple(run.get("ignored_caps") or ()),
                    hosts = handed(here, order.get("provides") or (),
                                   Caps.of_data(order.get("caps") or {})))
     return Request(

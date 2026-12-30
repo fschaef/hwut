@@ -8,6 +8,7 @@
 #         caps  { requirements: ["engine.orchestrator.run.caps_of_a_host"] }
 #         local { requirements: ["engine.orchestrator.run.wired_hosts_share", "services.run.cut_read"] }
 #         fallback { requirements: ["engine.orchestrator.run.fallback"] }
+#         host     { requirements: ["engine.orchestrator.run.host_wanted"] }
 #         equal    { requirements: ["engine.orchestrator.run.hosts_equal_books"] }
 #     }
 # }
@@ -25,7 +26,7 @@ THE PROJECT   that of 'spread.framed_project'. THE HOSTS are of the kind
               'loop' ('spread.Loop'): hwut's daemon on this machine, each
               host its own tree. No ssh.
 
-CHOICES: cut, tools, caps, local, fallback, equal;
+CHOICES: cut, tools, caps, local, fallback, host, equal;
 
 cut      'lab' on r1 AND r2, 'rig' on r3. What the run determines: the part
          of each host and the nodes of its plan. Then 'hwut.run ci.conf':
@@ -75,6 +76,15 @@ fallback THE FALLBACK (spec/63 S-6, D-93): WHAT IS NOT THE TEST'S FAULT GOES
          MEASURED before (main e8e0f1a3): with r1 broken and r2 in the
          list, "4 case(s) skipped, not booked", exit 4; with
          '--exclude-host r1' the toolbox 'lab' went whole, eight cases out.
+host     '--host <name>' IN A RUN (intend/85 S-15): the cut is made as ever, and
+         only what it gives to the hosts named runs; the cases of the others
+         are not asked for. 'r1'; 'local', which has the one case that needs
+         no tool; 'r1' and 'r3'; 'r1' where it fails at its bring-up --
+         r2 provides the same and does not take over, for its cases are not
+         wanted --; the cut read; 'r2' beside '--toolbox rig', nothing; a
+         host that the file has not: REFUSED. Then, after a run of the
+         whole, the same words in 'hwut.report.list': THE LAST VERDICT'S
+         HOST, and no cut.
 equal    S-7, THE PROOF (spec/63 D-94): WITH AND WITHOUT A HOSTS FILE, EQUAL
          BOOKS. The whole project -- nine cases that are ok, one that is
          red, one whose tool nobody has -- is run twice: by this host
@@ -104,6 +114,8 @@ from hwut.engine.orchestrator.run.strategy    import E_RunStrategy
 from hwut.services                            import run as run_face
 from hwut.services.lib                        import hosts_word
 from hwut.services.plan                       import main as plan_main
+from hwut.services.lib.face                   import FaceError
+from hwut.services.lib.report.list            import main as list_main
 
 #  'r3' provides 'rig'; who provides 'lab', each scene says.
 HOST  = '    %s { kind: "loop", jobs: 1, root: "%s/%s"%s }\n'
@@ -275,6 +287,40 @@ def test_fallback():
         os.chdir(HERE)
 
 
+def test_host():
+    for title, broken, word_tuple in (
+            ("r1", (), ("--host=r1",)),
+            ("this host", (), ("--host=local",)),
+            ("two of them", (), ("--host=r1", "--host=r3")),
+            ("r1 fails; r2 provides 'lab' too", ("r1",), ("--host=r1",)),
+            ("r2, and what requires 'rig'", (),
+             ("--host=r2", "--toolbox=rig")),
+            ("a host that the file has not", (), ("--host=r9",))):
+        print("=== %s: %s" % (title, " ".join(word_tuple)))
+        near, _plan = world(("r1", "r2"), broken)
+        asked = dataclasses.replace(parse_wish(word_tuple, cut_f=True)[0],
+                                    hosts=near.hosts)
+        try:
+            ran(asked)
+        except FaceError as error:
+            print("    %s" % error)
+        os.chdir(HERE)
+    print("=== the cut is read: --host=r2")
+    near, _plan = world(("r1", "local", "r2"))
+    plan_main(["ci.conf", "--shares=shares"], write=lambda line: None)
+    asked = dataclasses.replace(
+        parse_wish(["--host=r2"], cut_f=True)[0],
+        hosts=hosts_word.with_shares(near.hosts, "ci.conf", "shares"))
+    ran(asked)
+    print("=== the whole, and then 'hwut.report.list'")
+    ran(near)
+    for word_list in (["--host=r1"], ["--host=local"], ["--exclude-host=r1"],
+                      ["--host=r2", "--toolbox=lab.far"], ["--host=r9"]):
+        print("$ hwut.report.list %s" % " ".join(word_list))
+        code = list_main(word_list, write=lambda line: print("    %s" % line))
+        print("    [exit %i]" % code)
+
+
 def book_of(root):
     """RETURN: dict, the book of the tree at 'root': (directory, test,
     choice) -> (verdict, report, toolbox, host)."""
@@ -325,6 +371,7 @@ if __name__ == "__main__":
     try:
         {"cut": test_cut, "tools": test_tools, "caps": test_caps,
          "local": test_local, "fallback": test_fallback,
+         "host": test_host,
          "equal": test_equal}[sys.argv[1]]()
     finally:
         root = os.getcwd()

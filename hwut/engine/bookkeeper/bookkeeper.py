@@ -1532,6 +1532,7 @@ class Bookkeeper:
                 book["verdict"] = verdict
                 book["report"]  = line.report
                 book["time"]    = line.time
+                book["env"]     = line.env
 
     def _record_lines(self, content, standing_db, place):
         """
@@ -1765,6 +1766,7 @@ class Bookkeeper:
         choice_book["verdict"] = entry["verdict"]
         choice_book["report"]  = entry["report"]
         _measured_now(choice_book)
+        choice_book.pop("env", None)               # where it was made before
         if env is not None: choice_book["_env"] = env
         choice_book.pop("platform", None)          # P-4: never booked
         _file_rows_booked(choice_db, choice_name, result)
@@ -2236,6 +2238,22 @@ class Bookkeeper:
         if _aspirant_on_disk_f(self.directory, test, choice):
             return {"verdict": E_TestVerdict.ASPIRANT, "report": "unaccepted"}
         return None
+
+    def host_tuple(self, test, choice):
+        """
+        RETURN: tuple of str, the hosts that made the last verdict of the case
+                'test'/'choice', as its 'env' says it,
+                '<toolbox>,<host>+...'; empty, where the revision read holds
+                none.
+        """
+        key  = NO_CHOICE_KEY if choice is None else choice
+        book = self.book().get(test, {}).get("choices", {}).get(key, {})
+        if "verdict" not in book: return ()
+        from . import revision_record
+        env  = book.get("_env") or book.get("env") \
+               or revision_record.ENV_DEFAULT
+        return tuple(dict.fromkeys(pair.rpartition(",")[2]
+                                   for pair in env.split("+")))
 
     def registered_f(self, test, choice):
         """

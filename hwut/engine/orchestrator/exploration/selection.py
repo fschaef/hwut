@@ -42,13 +42,13 @@ import os
 from   dataclasses import dataclass
 
 from   .explorer         import explore
-from   .tree_explorer    import (RootConfMissing, explore_tree,
+from   .tree_explorer    import (explore_tree,
                                  explore_tree_stream,
                                  ascended_spec)
 from   .task_list       import CTestTaskListAll
 from   .task_list_query  import CTestTaskListQuery, dir_wanted_f
 from   ..plan.label      import swallowed_warning_tuple
-from   ..plan.wish       import unrequired_platform_note_tuple
+from   ..plan.wish       import host_note_tuple
 from   ...bookkeeper.api import Bookkeeper, NamingConfig
 
 
@@ -145,28 +145,12 @@ def of_directory(directory, wish, label_view=None, inherited=None,
                                       + tuple(result.fault_list),
                       warning_tuple = _warning_tuple(query, wish,
                                                      result.app_set)
-                                      + unrequired_platform_note_tuple(
-                                            wish, (_candidates_of(
-                                                       directory,
-                                                       result.app_set),)),
+                                      + host_note_tuple(wish),
                       result_db     = {".": result},
                       bookkeeper_db = {".": bookkeeper},
                       query_db      = {".": query},
                       met_set       = _met_set(query, wish,
                                                result.app_set))
-
-
-def _candidates_of(directory, app_set):
-    """
-    RETURN: set of str, the toolboxes that the cases of 'directory', its
-            tests 'app_set', can use ('plan/bubble.py' 'candidates_of');
-            'local' where no root bounds it.
-    """
-    from ..plan.bubble import candidates_of
-    try:
-        return candidates_of(directory, app_set)
-    except RootConfMissing:
-        return {"local"}
 
 
 def of_tree(root, wish, label_view=None, base_f=None):
@@ -215,13 +199,7 @@ def of_tree(root, wish, label_view=None, base_f=None):
         #  THE INNER ROOTS THE WALK STOPPED AT (RQ-1) decide nothing:
         #  said where the selection's other findings are said.
         warning_tuple = tuple(exploration.note_tuple)
-                        + swallowed_warning_tuple(met_set, visible_set)
-                        + unrequired_platform_note_tuple(
-                              wish, (_candidates_of(
-                                         os.path.join(root, directory),
-                                         result.app_set)
-                                     for directory, result
-                                         in result_db.items())),
+                        + swallowed_warning_tuple(met_set, visible_set),
         result_db     = result_db,
         bookkeeper_db = bookkeeper_db,
         query_db      = query_db,

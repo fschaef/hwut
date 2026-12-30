@@ -138,7 +138,7 @@ class CTreePlan:
     #  CNeed, directory -> its 'dependency', and the hosts file of
     #  the run (a CHosts; None: none); and 'part_of(name, case_tuple)' ->
     #  the part of a host for cases that it takes over.
-    cut_tuple:       tuple = ({}, {}, None)
+    cut_tuple:       tuple = ({}, {}, None, None)
     part_of:         object = None
     #  WHAT THE REPORTS OF THE HOSTS SAY, BY CASE ('run/report_fold.py'), read
     #  before the run starts; None: the run reads no reports.

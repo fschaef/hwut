@@ -1,6 +1,5 @@
 $ (linux/TEST) hwut.play --exclude-toolbox linux test-b.sh   [exit 3]
-    NOTE  linux/TEST/: left out: needs 'linux.ghdl', and 'linux' is not taken
-    nothing played: the directory is not run here
+    nothing played: '--exclude-toolbox linux' does not want test-b.sh
     OUT here: -
     the container was asked: nothing
 $ (linux/TEST) hwut.play test-b.sh   [exit 0]
@@ -13,8 +12,7 @@ $ (linux/TEST) hwut.play --toolbox linux test-b.sh   [exit 0]
     RECORDED: test-b.sh.txt (digest)
     OUT here: ['test-b.sh.txt']
     the container was asked: run -d --name hwut-linux-<run>; exec in TEST: ghdl test-b.sh; rm -f hwut-linux-<run>
-$ (both/TEST) hwut.play --toolbox local --toolbox linux test-d.sh   [exit 0]
-    NOTE  --toolbox linux: no test below needs it
+$ (both/TEST) hwut.play --toolbox iverilog test-d.sh   [exit 0]
          1 | test-d.sh
     RECORDED: test-d.sh.txt (digest)
     OUT here: ['test-d.sh.txt']

@@ -1,2 +1,2 @@
-Every other face that reads the whole wish refuses '--toolbox' and '--exclude-host' by name, naming the faces that take them.
-adm/WORK/spec/42-platforms.txt, section 2.
+Every face that takes a wish refuses a '--toolbox' or '--exclude-toolbox' whose path 'HWUT_ROOT/toolbox.conf' has not, and 'local'; a face that runs refuses a '--host' that no hosts file names; a face that takes only some words of the wish ('hwut.execute') knows none of the four.
+intend/85, laws 34, 35 (2026-12-29).

@@ -42,10 +42,9 @@ from .                       import directory_script
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
                                            test_directory_name_tuple)
-from ..plan.bubble                 import (NOT_RUN, RUN, case_candidate_set,
-                                           owner_of,
+from ..plan.bubble                 import (NOT_RUN, RUN,
                                            CONFIGURATION_OPENER,
-                                           PlatformRefused, _specified,
+                                           PlatformRefused,
                                            configuration_refusal_f, decider,
                                            decision_tuple)
 from ..plan.toolbox                import defined_of
@@ -70,7 +69,7 @@ from ..plan.form                   import (CTask,
 from .dispatcher                   import (PlatformStepDispatcher,
                                            verdict_named)
 from ..plan.wish                   import (LOCAL_PLATFORM,
-                                           unrequired_platform_note_tuple)
+                                           host_note_tuple)
 from ..plan.label                  import parse_expression, selects_below_f
 from ..plan.form                   import E_TaskKind
 from ..plan.confinement            import (uncapped_refusal_f,
@@ -1367,12 +1366,14 @@ class CTreeRun:
     def _taker_tuple(self, case, lost_set):
         """RETURN: tuple of str, the hosts that may take the case 'case' over,
         in the order of the hosts file: each provides what it needs, is
-        reached by a wire, is not this host and not lost in this run."""
-        need_db, _tie_db, hosts = self.tree_plan.cut_tuple
+        reached by a wire, is not this host, not lost in this run and not out
+        of it: '--host' names whose cases are wanted, so no other host gets
+        one."""
+        need_db, _tie_db, hosts, out_f = self.tree_plan.cut_tuple
         if hosts is None or case not in need_db: return ()
         return tuple(name for name in need_db[case].host_tuple
                      if name not in lost_set and name != LOCAL_PLATFORM
-                     and hosts.live_f(name))
+                     and hosts.live_f(name) and not out_f(name))
 
     def _others_f(self, part, lost_set):
         """RETURN: bool, True where another host could take a case of
@@ -1870,8 +1871,7 @@ def _determined(tree, root, wish, decision_db, here, label_view,
             as 'decision_db' says: every case with its place, the tools to be
             launched for them named; and the places of its cases.
 
-    'toolbox_tuple' is (the project's root, the toolboxes defined, those
-    taken). 'in_part_f', where given, says of a case -- (test below 'root',
+    'toolbox_tuple' is (the project's root, the toolboxes defined). 'in_part_f', where given, says of a case -- (test below 'root',
     choice) -- whether it is of the PART of the host 'here': no other case
     is in.
 
@@ -1885,9 +1885,8 @@ def _determined(tree, root, wish, decision_db, here, label_view,
     if wish.asks_base_f():
         def factory(directory):
             return Bookkeeper(os.path.normpath(os.path.join(root, directory)))
-    outermost, defined, specified = toolbox_tuple
-    places = CCasePlaces(root, outermost, defined, specified, decision_db,
-                         here)
+    outermost, defined = toolbox_tuple
+    places = CCasePlaces(root, outermost, defined, decision_db, here)
     gate   = places.gate if in_part_f is None \
              else places.part_gate(in_part_f)
     #  WHAT THE HOST STATES STANDS OVER THE LIMITS OF ITS CASES, once, before
@@ -1920,7 +1919,7 @@ def _determined(tree, root, wish, decision_db, here, label_view,
     #  skipped, exit 4 (run O-59; it stopped the run before, U-50, D-6);
     #  its setup, launch and shutdown are tasks of the run plan too
     #  ('run_plan.platform_step_of').
-    tree_plan = _provided(_inside_wish(tree_plan, wish, places), places)
+    tree_plan = _provided(tree_plan, places)
     _refused_one_deploy(tree_plan)
     return tree_plan, places
 
@@ -1945,29 +1944,30 @@ def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
 
     Raises PlatformRefused as '_determined' does.
     """
+    #  WHOSE THE CASES ARE is settled by the cut: they are this part.
     far_wish  = replace(wish, hosts=handed(name, wish.hosts.tools_of(name),
-                                           wish.hosts.caps_of(name)))
+                                           wish.hosts.caps_of(name)),
+                        host_tuple=(), excluded_host_tuple=())
     decide    = decider(root, far_wish, name, absent=())
     far_db    = {path: decide(path, tuple(decision.platform_tuple or ()))
                  for path, decision in decision_db.items()}
     outermost = root_conf_directory(root)
     defined   = defined_of(outermost, far_wish.hosts,
                            far_wish.out_host_set())
-    specified = _specified(far_wish, defined)
     tree_plan, _places = _determined(
         tree, root, far_wish, far_db, name, label_view, build_interview,
-        (outermost, defined, specified), frozenset(case_tuple).__contains__)
+        (outermost, defined), frozenset(case_tuple).__contains__)
     return replace(tree_plan, here=name)
 
 
-def _local_with_its_share(tree, root, wish, decision_db, label_view,
-                          build_interview, far_set):
+def _local_determined(tree, root, wish, decision_db, label_view,
+                      build_interview, in_part_f):
     """
-    RETURN: CTreePlan, THE SECOND DETERMINATION OF 'local' (spec/63 E-132):
+    RETURN: CTreePlan, the cases of which 'in_part_f' says True, THE SECOND DETERMINATION OF 'local' (spec/63 E-132):
             the cut gave this host a share of cases that another host before
             it in the hosts file could take too. What 'local' provides is
-            taken from this host now; the plan holds every case that is not another
-            host's -- none of 'far_set', the cases of the other shares.
+            taken from this host now; the plan holds every case that is not
+            another host's. None is in it, where '--host' names others.
 
     The first determination stands for the others: what they are handed is
     cut from it.
@@ -1976,14 +1976,13 @@ def _local_with_its_share(tree, root, wish, decision_db, label_view,
     outermost = root_conf_directory(root)
     defined   = defined_of(outermost, own_wish.hosts,
                            own_wish.out_host_set())
-    specified = _specified(own_wish, defined)
     decide    = decider(root, own_wish, LOCAL_PLATFORM)
     own_db    = {path: decide(path, tuple(decision.platform_tuple or ()))
                  for path, decision in decision_db.items()}
     return _determined(tree, root, own_wish, own_db, LOCAL_PLATFORM,
                        label_view, build_interview,
-                       (outermost, defined, specified),
-                       lambda case: case not in far_set)[0]
+                       (outermost, defined),
+                       in_part_f)[0]
 
 
 def _walked(root, wish, here=LOCAL_PLATFORM):
@@ -1993,14 +1992,10 @@ def _walked(root, wish, here=LOCAL_PLATFORM):
               [1] dict, path -> the decision RUN (here, its platform
                   'local' or a toolbox)
               [2] list, the decisions NOT RUN, each at its outermost
-              [3] list, per directory the toolboxes that what it needs can
-                  be taken from: of its cases, where it is entered; for the
-                  NOTE of a toolbox that nothing needs
     """
     decide       = decider(root, wish, here)
     decision_db  = {}                  # path -> the decision RUN
     not_run_list = []
-    candidate_list = []
 
     def gate(path):
         """RETURN: str, GATE_RUN: every level is decided by 'entry_gate'."""
@@ -2023,7 +2018,6 @@ def _walked(root, wish, here=LOCAL_PLATFORM):
         if decision.state == RUN:
             decision_db[directory] = decision
             return None
-        candidate_list.append(decision.required_tuple)
         if decision.state == NOT_RUN:
             if not _below_f(decision, not_run_list):
                 not_run_list.append(decision)
@@ -2039,13 +2033,7 @@ def _walked(root, wish, here=LOCAL_PLATFORM):
                         bubble_gate=gate,
                         wanted_f=dir_wanted_f(wish, root),
                         entry_gate=entry_gate)
-    for directory, result in tree:
-        owner = owner_of(decision_db, os.path.abspath(
-                                          os.path.join(root, directory)))
-        if owner is not None:
-            candidate_list.append(case_candidate_set(
-                owner.platform_tuple, result.app_set, owner.defined_tuple))
-    return tree, decision_db, not_run_list, candidate_list
+    return tree, decision_db, not_run_list
 
 
 def _owned_function(root, wish, label_view, walked):
@@ -2056,7 +2044,7 @@ def _owned_function(root, wish, label_view, walked):
             want -- and, with 'label_f' and a label the wish asks, of
             which the label may select a run ('label.selects_below_f').
     """
-    _, decision_db, not_run_list, _ = walked
+    _, decision_db, not_run_list = walked
     owner_list = sorted([d.path for d in not_run_list]
                         + list(decision_db), key=len, reverse=True)
     wanted_f   = dir_wanted_f(wish, root)
@@ -2160,13 +2148,15 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
     bubble's platform does not announce is not entered (o-57), its NOTE
     among the plan's warnings.
     """
+    #  '--host' ASKS THE CUT HERE, whatever face hands the wish in.
+    wish = replace(wish, cut_f=True)
     #  THE REFUSALS FIRST (o-52, o-53): raised before anything is walked.
     decision_tuple(root, wish, here)
     #  EACH DIRECTORY DECIDED ON ITS OWN (intend/45 R-4): the walk asks the
     #  gate at every level; what runs is entered, what no platform takes
     #  is not run, and said once, at its outermost directory.
     walked = _walked(root, wish, here)
-    tree, decision_db, not_run_list, candidate_list = walked
+    tree, decision_db, not_run_list = walked
     owned = _owned_function(root, wish, label_view, walked)
     #  A PLATFORM MISSING STOPS THE RUN BEFORE IT BEGINS (ruled
     #  2026-11-26): every platform is taken to stand; one a wanted
@@ -2180,44 +2170,40 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
     #  wishlist; nothing is attributed to a test run (P-4).
     outermost = root_conf_directory(root)
     defined   = defined_of(outermost, wish.hosts, wish.out_host_set())
-    specified = _specified(wish, defined)
-    #  '--tools=<tool>' ASKS FOR A TOOL NO TOOLBOX THE RUN TAKES PROMISES.
-    offered = {t for name, spec in defined if name in specified
-               for t in spec.get("tools", ())}
-    asked = tuple(t for t in wish.required_tool_tuple if t not in offered)
-    if asked:
-        raise PlatformRefused(
-            "%s '--tools=%s': no toolbox the run takes promises %s"
-            % (CONFIGURATION_OPENER, ",".join(wish.required_tool_tuple),
-               ", ".join("'%s'" % t for t in asked)))
     tree_plan, places = _determined(tree, root, wish, decision_db, here,
                                     label_view, build_interview,
-                                    (outermost, defined, specified),
+                                    (outermost, defined),
                                     None if case_set is None
                                     else case_set.__contains__)
     #  THE CUT, AND 'local' IN IT (spec/63 E-132): where this host stands
     #  behind another in the list of a toolbox, the cut gives it a share,
     #  and it is determined a second time, with that share.
-    share_tuple = _share_tuple(places, wish)
-    far_set     = frozenset(case for share in share_tuple
+    cut_tuple   = _share_tuple(places, wish)
+    far_set     = frozenset(case for share in cut_tuple
                             if share.host != LOCAL_PLATFORM
                             for case in share.case_tuple)
-    if here == LOCAL_PLATFORM and any(share.host == LOCAL_PLATFORM
-                                      and share.case_tuple
-                                      for share in share_tuple):
-        tree_plan = _local_with_its_share(tree, root, wish, decision_db,
-                                          label_view, build_interview,
-                                          far_set)
-    #  A '-p' NO DIRECTORY REQUIRES (spec/42 section 2): one NOTE each,
-    #  asked of every directory decided.
-    note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
+    #  WHOSE CASES ARE WANTED (intend/85 S-15) is asked of the cut as it was
+    #  made: what another host has is out, and falls to nobody.
+    share_tuple = tuple(replace(share, case_tuple=())
+                        if wish.host_out_f(share.host) else share
+                        for share in cut_tuple)
+    local_out_f = here == LOCAL_PLATFORM and wish.host_out_f(LOCAL_PLATFORM)
+    if wish.hosts is not None and (local_out_f or here == LOCAL_PLATFORM
+           and any(share.host == LOCAL_PLATFORM and share.case_tuple
+                   for share in share_tuple)):
+        tree_plan = _local_determined(
+                        tree, root, wish, decision_db, label_view,
+                        build_interview,
+                        lambda case: not local_out_f and case not in far_set)
+    tree_plan  = _inside_wish(tree_plan, wish, share_tuple)
+    note_tuple = host_note_tuple(wish) \
                  + pending_move_note_tuple(tree_plan) \
                  + start_note_tuple((reason for entry in tree_plan
                                      for _name, reason in entry.refused_tuple),
                                     wish.ignored_cap_tuple)
     not_run_n, said_list = 0, []
-    #  WHAT NO SPECIFIED PLATFORM TAKES IS OUTSIDE THE WISH (platforms
-    #  P-6, ruled 2026-12-01): no NOTE, no marker, not counted -- a
+    #  WHAT ONLY HOSTS THAT ARE TAKEN OUT COULD RUN IS OUTSIDE THE WISH
+    #  (platforms P-6, ruled 2026-12-01): no NOTE, no marker, not counted -- a
     #  dentist need say nothing about my digestive tract. What no DEFINED
     #  platform takes was refused above (P-2).
     for decision in (d for d in not_run_list if d.reason != "available"):
@@ -2252,7 +2238,8 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
                    host_part_tuple = part_tuple,
                    share_tuple     = share_tuple,
                    cut_tuple       = (dict(places.host_need_db),
-                                      dict(places.host_tie_db), wish.hosts),
+                                      dict(places.host_tie_db), wish.hosts,
+                                      wish.host_out_f),
                    part_of         = lambda name, case_tuple: next(iter(
                        host_part_tuple(places, wish,
                                        (CShare(name, (), case_tuple),))),
@@ -2277,25 +2264,17 @@ def _share_tuple(places, wish):
             were placed here: the file of a share holds what a wire
             brings. Empty without hosts.
 
-    THE SHARE OF A HOST THAT '--exclude-host' TAKES OUT AND THAT ANSWERS BY
-    A REPORT IS OUT OF THE RUN ('Wish.excluded_share_host_set'): it has no
-    case here. Its cases are nobody's -- not asked for, no result, not
-    counted --; the other hosts keep what the cut gave them.
+    THE CUT IS MADE WITHOUT A HOST THAT '--exclude-host' TAKES OUT: no case is
+    placed on it, the others that provide the same have its cases (spec/63
+    D-93). Where it is read, the share of such a host is in it, and out of
+    the run ('orchestrate').
 
     Raises PlatformRefused where the cut that was read leaves a case of
     this run to nobody.
     """
     hosts = wish.hosts
     if hosts is None: return ()
-    out_set = wish.excluded_share_host_set()
-    #  THE CUT IS MADE WITHOUT A HOST THAT IS TAKEN OUT: no case is placed on
-    #  it, the others that provide the same have its cases (spec/63 D-93).
-    #  Where it is READ, the share of such a host is out.
-    return tuple(_share_handed(hosts,
-                               replace(share, case_tuple=())
-                               if hosts.cut is not None
-                                  and share.host in out_set else share)
-                 for share in _cut(places, hosts))
+    return tuple(_share_handed(hosts, share) for share in _cut(places, hosts))
 
 
 def _share_handed(hosts, share):
@@ -2305,8 +2284,8 @@ def _share_handed(hosts, share):
 
 
 def _cut(places, hosts):
-    """RETURN: tuple of CShare, the cut as '_share_tuple' says it, before a
-    host is taken out of it. Raises PlatformRefused as said there."""
+    """RETURN: tuple of CShare, the cut as '_share_tuple' says it. Raises
+    PlatformRefused as said there."""
     if hosts.cut is None:
         return share_tuple_of(places.host_need_db, places.host_tie_db,
                               [name for name, _ in hosts.provide_tuple])
@@ -2361,34 +2340,39 @@ def conf_unread_tuple(tree_plan):
     return tuple(line_db) + (CONF_UNREAD_REMEDY,)
 
 
-def _inside_wish(tree_plan, wish, places):
+def _inside_wish(tree_plan, wish, share_tuple):
     """
-    RETURN: CTreePlan, 'tree_plan' without the directories of which the
-            platform words of 'wish' leave no case in: nothing of them is
+    RETURN: CTreePlan, 'tree_plan' without the directories of which the wish
+            leaves no case in by what they require or whose they are
+            ('--toolbox', '--host' and their opposites): nothing of them is
             run, said or shown, as of one that is not entered; with all of
             them, where no such word stands.
 
     One with a fault stays -- what cannot be read cannot say where it runs --,
-    and one of which a remote host runs a part ('places').
+    and one of which another host runs a part ('share_tuple').
     """
     host_set = {os.path.dirname(name) or "."
-                for case_set in places.host_part_db.values()
-                for name, _ in case_set}
+                for share in share_tuple if share.host != LOCAL_PLATFORM
+                for name, _ in share.case_tuple}
     if host_set:
         #  A DIRECTORY WHOSE CASES RUN ON ANOTHER HOST is not empty.
         tree_plan = replace(tree_plan, entry_tuple=tuple(
-            replace(entry, report_tuple=tuple(
-                        report for report in entry.report_tuple
-                        if str(report) != EMPTY_SELECTION_STR))
+            replace(entry, report_tuple=_not_empty_tuple(entry))
             if os.path.normpath(entry.directory) in host_set else entry
             for entry in tree_plan))
-    if not wish.platform_tuple and not wish.excluded_name_tuple():
-        return tree_plan
+    if not wish.asks_toolbox_f() and not wish.asks_host_f(): return tree_plan
     return replace(tree_plan, entry_tuple=tuple(
         entry for entry in tree_plan
-        if len(entry.plan) or entry.report_tuple or entry.refused_tuple
+        if len(entry.plan) or _not_empty_tuple(entry) or entry.refused_tuple
            or entry.fault_tuple or entry.conf_fault_tuple
            or os.path.normpath(entry.directory) in host_set))
+
+
+def _not_empty_tuple(entry):
+    """RETURN: tuple, the reports of the directory 'entry' of a tree plan,
+    without the one that nothing of it answers the wish."""
+    return tuple(report for report in entry.report_tuple
+                 if str(report) != EMPTY_SELECTION_STR)
 
 
 def _provided(tree_plan, places):

@@ -217,9 +217,9 @@ def test_entry_is_booked():
              if k not in ("when", "host", "records")})
     ok = _check([
         (sorted(book["demo.py"]["choices"]["<none>"])
-         == ["report", "test_id", "time", "verdict"],
-         "one row per choice (B-7): the run's verdict, report and the "
-         "instant it was MEASURED, from the revision's record (intend/53 "
+         == ["env", "report", "test_id", "time", "verdict"],
+         "one row per choice (B-7): the run's verdict, report, where and "
+         "the instant it was MEASURED, from the revision's record (intend/53 "
          "V-8) -- and no instant of acceptance (B-25)"),
         ("canonicaliser" not in outcome.entry,
          "the canonicaliser is NOT recorded (B-6): what a choice was "

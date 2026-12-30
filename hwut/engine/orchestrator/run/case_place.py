@@ -25,7 +25,6 @@ from hwut.auxiliary.shown_path   import shown_path
 
 from ..exploration.tools_conf    import HERE, tool_db_of
 from ..plan.bubble               import (CONFIGURATION_OPENER,
-                                         case_required_tuple,
                                          outside_wish_text, owner_of)
 from ..plan.determine            import OUTSIDE_WISH
 from ..plan                      import bubble
@@ -34,6 +33,7 @@ from ..plan.place                import (CNoPlaceText, E_NoPlace,
                                          handler_place_of, place_after,
                                          place_of, with_units_of)
 from ..plan.need                 import (PREPARING_ROLE_TUPLE, built_f,
+                                         case_required_tuple,
                                          preparing_required_tuple)
 from ..plan.share                import CNeed
 from ..plan.toolbox              import box_tuple_of, host_tuple_of
@@ -78,17 +78,15 @@ def place_faults_grouped(reason_list):
 
 class CCasePlaces:
     """Where the cases of a run below 'root' run. 'outermost' is the
-    project's root, 'defined' and 'specified' its toolboxes and those taken,
-    'decision_db' the directories entered, 'here' the host that decides:
+    project's root, 'defined' its toolboxes, 'decision_db' the directories entered, 'here' the host that decides:
     'local', or in the daemon of another host that host's name."""
 
-    def __init__(self, root, outermost, defined, specified, decision_db,
+    def __init__(self, root, outermost, defined, decision_db,
                  here=bubble.LOCAL_PLATFORM):
         self.root         = os.path.abspath(root)
         self.here         = here
         self.outermost    = outermost
         self.defined      = tuple(defined)
-        self.specified    = specified
         self.decision_db  = decision_db
         self.host_part_db = {}         # another host -> set of its cases,
                                        # (test below 'root', choice)
@@ -201,7 +199,7 @@ class CCasePlaces:
                    tuple((owner.platform_tuple if owner else None) or ())
                    + case_required_tuple(app_set, test, choice)
                    + preparing_required_tuple(app_set),
-                   self.defined, self.specified)
+                   self.defined)
 
     def gate(self, directory, app_set):
         """RETURN: callable, 'admit(test, choice)' -> None, where the case

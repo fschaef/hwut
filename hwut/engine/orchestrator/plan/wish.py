@@ -181,6 +181,10 @@ MONTH_INDEX   = {name.lower(): index for index, name
 #  HOW a usage line is laid out is NOT this module's business (D-8):
 #  the wrapping lives with the faces, in 'services/_core.py'.
 #  ---------------------------------------------------------------------
+PLACE_USAGE_TOKEN_TUPLE = ("[--toolbox <path>]...",
+                           "[--exclude-toolbox <path>]...",
+                           "[--host <name>]...",
+                           "[--exclude-host <name>]...")
 USAGE_TOKEN_TUPLE = ("[--fail]", "[--untested]",
                      "[--pass]", "[--since=<point>]",
                      "[--until=<point>]", "[--glob <target>]...",
@@ -188,7 +192,7 @@ USAGE_TOKEN_TUPLE = ("[--fail]", "[--untested]",
                      "[--dir <glob>]...",
                      "[--exclude-dir <glob>]...",
                      "[--wishlist <file>]...", "[-l|--label <expr>]",
-                     "[--language=<name>]...", "[--tools=<tool>[,<tool>]]",
+                     "[--language=<name>]...", *PLACE_USAGE_TOKEN_TUPLE,
                      "[--faster-than=<sec>]")
 
 #  WHERE THE VERDICTS ARE READ (intend/53 V-11): a word of the faces that
@@ -217,47 +221,53 @@ def usage_token_tuple(take_tuple=None):
                  if set(_USAGE_WORD_RE.findall(token)) & set(take_tuple))
 
 
-#  THE PLATFORM WORDS (spec/42 section 2): WHERE the selected runs run.
-#  Read by the faces that run a test -- 'hwut.run', 'hwut.play' -- and by
-#  'hwut.sanitize.propose', which names every platform and runs nothing
-#  (intend/42 ruling 12); every other face that reads the wish refuses
-#  them by name ('PLATFORM_FACE_TEXT'). Shown only by the faces that take
-#  them: their usage carries 'PLATFORM_USAGE_TOKEN_TUPLE', their help
-#  'PLATFORM_HELP'.
+#  WHAT A TEST REQUIRES, AND WHOSE IT IS (intend/85 laws 34, 35): four words of
+#  the wish, which say WHICH TESTS, as '--glob' does; each takes a name.
+PLACE_WORD_TUPLE = ("--toolbox", "--exclude-toolbox",
+                    "--host", "--exclude-host")
+
+#  A WORD OF THE FACES THAT RUN, '--ignore': every other face that reads the
+#  wish refuses it by name.
 LOCAL_PLATFORM            = "local"
 PLATFORM_FACE_TEXT        = "hwut.run, hwut.play"
-PLATFORM_WORD_TUPLE       = ("--toolbox", "--exclude-toolbox",
-                             "--exclude-host")
-PLATFORM_USAGE_TOKEN_TUPLE = ("[--toolbox <name>]...",
-                              "[--exclude-toolbox <name>]...",
-                              "[--exclude-host <name>]...",
-                              "[--ignore=<cap>]...")
+PLATFORM_USAGE_TOKEN_TUPLE = ("[--ignore=<cap>]...",)
 #  A WORD THAT MOVED (spec/63 section 7), refused by its successor.
 _GONE_WORD_DB = {
-    "-p":                 "'-p' is '--toolbox' now => --toolbox <name>",
+    "-p":                 "'-p' is '--toolbox' now => --toolbox <path>",
     "--exclude-platform": "'--exclude-platform' is '--exclude-toolbox' now "
-                          "=> --exclude-toolbox <name>",
-    "--exclude-local":    "'--exclude-local' is gone => '--exclude-toolbox "
-                          "local' (its tools), '--exclude-host local' (this "
-                          "host)",
-    "--requires":         "'--requires' is '--tools' now => "
-                          "--tools=<tool>[,<tool>]",
+                          "=> --exclude-toolbox <path>",
+    "--exclude-local":    "'--exclude-local' is gone => '--exclude-host "
+                          "local'",
+    "--requires":         "'--requires' is '--toolbox' now => "
+                          "--toolbox <path>",
+    "--tools":            "'--tools' is '--toolbox' now => "
+                          "--toolbox <path>, once per tool",
 }
-PLATFORM_HELP = """TOOLBOX -- where the selected runs take their tools from
-    EVERY TOOLBOX DEFINED is taken: this machine, 'local', and each place of
-    'HWUT_ROOT/toolbox.conf', as a container is one ('hwut.tools.list' shows
-    them). A case names its tools by their paths: they say the place. One that cannot be had -- its setup fails, a tool in it does not
-    answer -- is the machine's state, not the author's fault: its cases are
-    SKIPPED, not booked, one NOTE after RESULTS names the reason, exit 4;
-    the rest of the tree runs (run O-59).
-    --toolbox <name>    ONLY the toolboxes named are taken. May stand
-                        several times; one no test needs is a NOTE
-    --exclude-toolbox <name>
-                        takes the toolbox out of those taken: the cases
-                        needing it are not run. May stand several times
+#  WHAT THEY SAY, in the help of every face that takes them: part of 'HELP', and
+#  alone where a face takes no other word of the wish ('hwut.play').
+PLACE_HELP = """    --toolbox <path>    the runs that REQUIRE an element of the toolbox
+                        ('HWUT_ROOT/toolbox.conf'), a tool, "dev.gcc", or a
+                        namespace, "dev", that is anything in it: they name
+                        it in a call or in 'tools', their build or a handler
+                        that prepares them does. May stand several times: a
+                        union, narrowing against the rest
+    --exclude-toolbox <path>
+                        the runs that require it are not wanted
+    --host <name>       the runs of that host; 'local' is this one. Where the
+                        tests RUN, 'hwut.run <hosts file>': those that the cut
+                        gives to it now, and no other host takes them over.
+                        In every other face: those whose last verdict was made
+                        there. Several are a union
     --exclude-host <name>
-                        takes nothing on this host of the hosts file; 'local'
-                        is the one hwut runs on. May stand several times
+                        the runs of that host are not wanted. Where a run
+                        makes the cut itself, it is made without the host:
+                        another one that provides the same has them"""
+
+PLATFORM_HELP = """THE RUN -- where a tool or a limit cannot be had
+    A TOOL THAT CANNOT BE HAD -- its setup fails, it does not answer -- is the
+    machine's state, not the author's fault: its cases are SKIPPED, not
+    booked, one NOTE after RESULTS names the reason, exit 4; the rest of the
+    tree runs (run O-59). '--exclude-toolbox <path>' leaves them out.
     --ignore=<cap>      runs the cases stating a cap the supervisor cannot
                         enforce on this platform ('network: false', a
                         'file_handle_max_n', ...) WITHOUT it: the host
@@ -332,11 +342,7 @@ HELP = """SELECTION -- the wish; an absent keyword asks nothing
                         (it warns instead)
     --language=<name>   the runs of test applications of that language;
                         several are a union, narrowing against the rest
-    --tools=<tool>[,<tool>]
-                        the runs that NEED one of the tools -- by the
-                        'tools' of their language, their directory, their
-                        header or their choice; a tool no toolbox the run
-                        takes promises is refused before the run
+""" + PLACE_HELP + """
     --faster-than=<seconds>
                         the runs this machine last saw finish faster
                         than that; one this machine never saw is not
@@ -388,14 +394,16 @@ class Wish:
     #  '(<literal target>, <tag>)', the target as the list's line
     #  expanded. Read by 'hwut.accept' alone; every other face refuses.
     digest_tuple:      tuple = ()
-    #  WHERE THE RUNS RUN (spec/42 section 2; ruled 2026-11-26): the '-p'
-    #  names in order, each once -- they NARROW --, the names
-    #  '--exclude-toolbox' takes out, and '--exclude-host'. Words about
-    #  WHERE: they state nothing of what is wanted, as '--no-bubbles'
-    #  states nothing.
-    platform_tuple:    tuple = ()
-    excluded_platform_tuple: tuple = ()
-    excluded_host_tuple:     tuple = ()
+    #  WHAT A RUN REQUIRES (intend/85 laws 34, 35): paths of the toolbox, each
+    #  once, wanted and not wanted ('required_f').
+    toolbox_tuple:          tuple = ()
+    excluded_toolbox_tuple: tuple = ()
+    #  WHOSE IT IS: names of hosts, wanted and not wanted. 'cut_f': the face
+    #  runs tests, a run is of the host that the cut gives it to; else of the
+    #  host that made its last verdict.
+    host_tuple:          tuple = ()
+    excluded_host_tuple: tuple = ()
+    cut_f:               bool  = False
     #  THE HOSTS FILE OF THE RUN (spec/63 section 14), a CHosts; None: every
     #  toolbox is on this host.
     hosts:             object = None
@@ -406,70 +414,38 @@ class Wish:
     #  and only the one who runs may take it -- per run, on the command
     #  line.
     ignored_cap_tuple: tuple = ()
-    #  THE RUNS THAT REQUIRE A TOOL (platforms P-7, ruled 2026-12-01):
-    #  '--tools=<tool>[,<tool>]', spelt as the configuration key; a
-    #  run is wanted where what it requires -- its directory's
-    #  'tools' (inherited), its header's, its choice's -- holds one of
-    #  them. A UNION, like '--language'.
-    required_tool_tuple: tuple = ()
     #  NOT MEASURED ON THE REVISION READ (intend/53 V-17): '--untested'.
     untested_f:        bool  = False
     #  WHERE THE VERDICTS ARE READ (intend/53 V-11): '--revision=<R>' --
     #  a SOURCE word: it says which record answers, and wants nothing.
     revision_spec:     str | None = None
 
-    def specified_platform_set(self, defined_name_tuple=(), host_db=None):
-        """
-        RETURN: frozenset of str, S of spec/42 section 2 (ruled
-                2026-11-26) -- the '-p' names where any stands, else
-                'local' and every name of 'defined_name_tuple' (the
-                platforms the root defines); without each name
-                '--exclude-toolbox' took out, and each on a host that
-                '--exclude-host' did. 'host_db' is toolbox -> the hosts
-                that provide a tool of it; 'local' alone for one that is
-                not in it.
-
-        A HOST TAKES NO TOOLBOX WITH IT WHILE ANOTHER HOST OF THE LIST
-        STANDS (spec/63 D-93, E-181 mended): what '--exclude-host' takes
-        out is the HOST -- of the cut, where the run makes it; its share,
-        where the run reads it. A toolbox is out where EVERY host of its
-        list is.
-        """
-        base = frozenset(self.platform_tuple) if self.platform_tuple \
-               else frozenset((LOCAL_PLATFORM,) + tuple(defined_name_tuple))
-        out_set = frozenset(self.excluded_host_tuple)
-        return frozenset(
-            name for name in base if name not in self.excluded_platform_tuple
-            and not all(host in out_set
-                        for host in (host_db or {}).get(
-                            name, (LOCAL_PLATFORM,))))
-
     def out_host_set(self):
-        """RETURN: frozenset of str, the hosts that no case is placed on:
-        those that '--exclude-host' takes out. WHERE THE RUN READS THE CUT,
-        'local' alone can be one: the others keep the share that they were
-        handed, and it is out of the run ('excluded_share_host_set')."""
+        """RETURN: frozenset of str, the hosts that no case is placed on, in a
+        face that runs: those that '--exclude-host' takes out. WHERE THE RUN
+        READS THE CUT, 'local' alone can be one: the others keep the share
+        that they were handed, and it is out of the run ('host_out_f')."""
+        if not self.cut_f: return frozenset()
         out_set = frozenset(self.excluded_host_tuple)
         return out_set if getattr(self.hosts, "cut", None) is None \
                else out_set & {LOCAL_PLATFORM}
 
-    def excluded_share_host_set(self):
-        """RETURN: frozenset of str, the hosts of the hosts file that
-        '--exclude-host' takes out. Where the run READS the cut, the share
-        of such a host is out of the run -- cases that are not asked for,
-        no result and not counted (ruled 2026-12-28, 10:10; 2026-12-29);
-        where the run MAKES the cut, it is made without the host."""
-        if self.hosts is None: return frozenset()
-        return frozenset(name for name in self.excluded_host_tuple
-                         if self.hosts.host(name) is not None)
+    def host_out_f(self, name):
+        """RETURN: bool, True where, in a face that runs, the share of the
+        host 'name' is out of the run: '--exclude-host' names it, or '--host'
+        names others. Its cases are not asked for, no result and not counted
+        (ruled 2026-12-28, 10:10; 2026-12-29)."""
+        return self.cut_f and (
+                   name in self.excluded_host_tuple
+                   or bool(self.host_tuple) and name not in self.host_tuple)
 
-    def excluded_name_tuple(self):
-        """
-        RETURN: tuple of str, what is taken out, as typed: the names of
-                '--exclude-toolbox', then "host '<name>'" per '--exclude-host'.
-        """
-        return self.excluded_platform_tuple + tuple(
-                   "host '%s'" % name for name in self.excluded_host_tuple)
+    def asks_host_f(self):
+        """RETURN: bool, True where the wish says whose runs it wants."""
+        return bool(self.host_tuple or self.excluded_host_tuple)
+
+    def asks_toolbox_f(self):
+        """RETURN: bool, True where the wish says what a run requires."""
+        return bool(self.toolbox_tuple or self.excluded_toolbox_tuple)
 
     def states_nothing_f(self):
         """
@@ -491,7 +467,7 @@ class Wish:
                     or self.exclude_dir_tuple or self.dir_tuple) \
                and self.since_spec is None and self.until_spec is None \
                and self.label_spec is None and not self.language_tuple \
-               and not self.required_tool_tuple \
+               and not self.asks_toolbox_f() and not self.asks_host_f() \
                and self.faster_than_ms is None
 
     def states_no_case_rule_f(self):
@@ -510,7 +486,7 @@ class Wish:
                     or self.exclude_tuple) \
                and self.since_spec is None and self.until_spec is None \
                and self.label_spec is None and not self.language_tuple \
-               and not self.required_tool_tuple \
+               and not self.asks_toolbox_f() and not self.asks_host_f() \
                and self.faster_than_ms is None
 
     def asks_glob_f(self):
@@ -533,8 +509,16 @@ class Wish:
         RETURN: bool, True where a question can only be answered out
                 of the Bookkeeper's base or this machine's local
                 observations: --fail, --pass, --since, --until,
-                --faster-than.
+                --faster-than; --host, --exclude-host in a face that runs
+                nothing.
         """
+        return self.asks_history_f() \
+               or self.asks_host_f() and not self.cut_f
+
+    def asks_history_f(self):
+        """RETURN: bool, True where the wish asks what became of a case:
+        --fail, --pass, --untested, --unaccepted, --since, --until,
+        --faster-than."""
         return self.fail_f or self.pass_f or self.unaccepted_f \
                or self.untested_f \
                or self.since_spec is not None \
@@ -546,10 +530,7 @@ class Wish:
         RETURN: str, the wish as the command line states it; '(all)'
                 where it states nothing.
         """
-        if self.states_nothing_f() and not self.platform_tuple \
-           and not self.excluded_host_tuple \
-           and not self.excluded_platform_tuple:
-            return "(all)"
+        if self.states_nothing_f(): return "(all)"
         part_list = []
         if self.fail_f:                 part_list.append("--fail")
         if self.unaccepted_f:           part_list.append("--unaccepted")
@@ -574,64 +555,47 @@ class Wish:
             part_list.append('--label "%s"' % self.label_spec)
         part_list.extend("--language=%s" % name
                          for name in self.language_tuple)
-        if self.required_tool_tuple:
-            part_list.append("--tools=%s"
-                             % ",".join(self.required_tool_tuple))
         if self.faster_than_ms is not None:
             part_list.append("--faster-than=%g"
                              % (self.faster_than_ms / 1000.0))
-        part_list.extend("--exclude-host %s" % name
-                         for name in self.excluded_host_tuple)
-        part_list.extend("--exclude-toolbox %s" % name
-                         for name in self.excluded_platform_tuple)
-        part_list.extend("--toolbox %s" % name for name in self.platform_tuple)
+        for word, name_tuple in zip(PLACE_WORD_TUPLE, (
+                self.toolbox_tuple, self.excluded_toolbox_tuple,
+                self.host_tuple, self.excluded_host_tuple)):
+            part_list.extend("%s %s" % (word, name) for name in name_tuple)
         part_list.extend("--ignore=%s" % cap for cap in self.ignored_cap_tuple)
         return " ".join(part_list)
 
 
-def _tool_list(argument):
-    """RETURN: list of str, the tools that the word '--tools=<tool>[,<tool>]'
-    names, each once. Raises WishError where it names none, or an empty
-    one."""
-    if "=" not in argument:
-        raise WishError("'--tools' stands without a tool; write "
-                        "'--tools=<tool>[,<tool>]'")
-    tool_list = [tool.strip() for tool in argument.split("=", 1)[1].split(",")]
-    if not any(tool_list): raise WishError("'--tools=' names no tool")
-    if not all(tool_list):
-        raise WishError("'%s': an empty tool between commas" % argument)
-    return list(dict.fromkeys(tool_list))
-
-
 def _place_name(word, argument, argv, index):
     """
-    RETURN: [0] str, the name that the word 'word' -- '--toolbox',
-                '--exclude-toolbox', '--exclude-host' -- is given by
+    RETURN: [0] str, the name that the word 'word' of PLACE_WORD_TUPLE is
+                given by
                 'argument': after its '=', or as the next of 'argv', at 'index'
             [1] int, the index of what comes after it.
     Raises WishError where there is none.
     """
-    what = "host" if word == "--exclude-host" else "toolbox"
+    what = "host" if word.endswith("host") else "path"
     if argument != word: name = argument[len(word) + 1:]
     elif index < len(argv):
         name, index = argv[index], index + 1
     else:
         raise WishError("'%s' stands without a %s"
-                        % (word, "name" if word == "--toolbox" else what))
+                        % (word, what))
     if not name.strip(): raise WishError("'%s' names no %s" % (word, what))
     return name.strip(), index
 
 
 def parse_wish(argv, digest_f=False, take_tuple=None,
-               operand_ends_f=False, platform_f=False, revision_f=False):
+               operand_ends_f=False, platform_f=False, revision_f=False,
+               cut_f=None):
     """
     RETURN: [0] Wish, what the selection keywords of 'argv' state.
             [1] list[str], the arguments that are none of them, in
                 order -- the caller's own.
 
-    'platform_f' is a face that RUNS (spec/42 section 2): it alone reads
-    '--toolbox <name>' and its sisters; any other face that reads the whole
-    wish is refused them by name.
+    'platform_f' is a face that RUNS and takes '--ignore'; any other face that
+    reads the whole wish refuses it by name. 'cut_f': '--host' asks the cut of
+    a run and not the last verdict; as 'platform_f' where None.
 
     'revision_f' is a face that READS verdicts and writes none (intend/53
     V-11): it alone takes '--revision=<R>', and its parse states the
@@ -678,11 +642,8 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
     digest_list      = []
     label_spec       = None
     language_list    = []
-    required_tool_list = []
     faster_than_ms   = None
-    platform_list    = []
-    excluded_list    = []
-    excluded_host_list = []
+    place_db         = {word: [] for word in PLACE_WORD_TUPLE}
     ignored_cap_list = []
     rest_list        = []
     #  THE FIRST WORD OF THE WISHLIST FAMILY, as typed: '-l' beside it
@@ -740,16 +701,10 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
             if cap not in ignored_cap_list: ignored_cap_list.append(cap)
         elif argument.split("=", 1)[0] in _GONE_WORD_DB:
             raise WishError(_GONE_WORD_DB[argument.split("=", 1)[0]])
-        elif argument.split("=", 1)[0] in PLATFORM_WORD_TUPLE:
+        elif argument.split("=", 1)[0] in PLACE_WORD_TUPLE:
             word = argument.split("=", 1)[0]
-            if not platform_f:
-                raise WishError("'%s' is for the faces that run: %s"
-                                % (word, PLATFORM_FACE_TEXT))
             name, index = _place_name(word, argument, argv, index)
-            name_list   = {"--toolbox":         platform_list,
-                           "--exclude-toolbox": excluded_list,
-                           "--exclude-host":    excluded_host_list}[word]
-            if name not in name_list: name_list.append(name)
+            if name not in place_db[word]: place_db[word].append(name)
         elif argument.startswith("--since="):
             since_spec = _validated(argument[len("--since="):], argument)
         elif argument.startswith("--until="):
@@ -865,9 +820,6 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                 raise WishError("'--faster-than=%s': a span must be "
                                 "positive" % text)
             faster_than_ms = int(seconds * 1000)
-        elif argument.split("=", 1)[0] == "--tools":
-            required_tool_list += [tool for tool in _tool_list(argument)
-                                   if tool not in required_tool_list]
         elif argument == "--language":
             raise WishError("'--language' stands without a name; write "
                             "'--language=python'")
@@ -879,12 +831,12 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
         else:
             rest_list.append(argument)
 
-    #  WHAT '--toolbox' NAMES AND THE EXCLUSIONS TAKE OUT AGAIN leaves nothing:
-    #  refused here; S of the defined platforms is judged where they are
-    #  read ('plan/bubble.py').
-    if platform_list and set(platform_list) <= set(excluded_list):
-        raise WishError("the words leave no toolbox: '--toolbox %s' "
-                        "is excluded" % " --toolbox ".join(platform_list))
+    #  WHAT ONE WORD NAMES AND ITS OPPOSITE TAKES OUT AGAIN leaves nothing.
+    for word, opposite in (PLACE_WORD_TUPLE[:2], PLACE_WORD_TUPLE[2:]):
+        if place_db[word] and set(place_db[word]) <= set(place_db[opposite]):
+            raise WishError("'%s %s' beside '%s' of the same can want nothing"
+                            % (word, (" %s " % word).join(place_db[word]),
+                               opposite))
     if label_spec is not None and family_word is not None:
         raise WishError(label_mix_text(label_spec, family_word))
     if fail_f and pass_f:
@@ -915,50 +867,31 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                  faster_than_ms, unaccepted_f, tuple(dir_rule_list),
                  digest_tuple=tuple(digest_list),
                  no_bubbles_f=no_bubbles_f,
-                 platform_tuple=tuple(platform_list),
-                 excluded_platform_tuple=tuple(excluded_list),
-                 excluded_host_tuple=tuple(excluded_host_list),
+                 toolbox_tuple=tuple(place_db["--toolbox"]),
+                 excluded_toolbox_tuple=tuple(place_db["--exclude-toolbox"]),
+                 host_tuple=tuple(place_db["--host"]),
+                 excluded_host_tuple=tuple(place_db["--exclude-host"]),
+                 cut_f=platform_f if cut_f is None else cut_f,
                  ignored_cap_tuple=tuple(ignored_cap_list),
-                 required_tool_tuple=tuple(required_tool_list),
                  untested_f=untested_f,
                  revision_spec=revision_spec),
             rest_list)
 
 
-def unrequired_platform_note_tuple(wish, required_iterable):
+def host_note_tuple(wish):
     """
-    RETURN: tuple of str, one NOTE per '-p' name that no bubble can use
-            -- 'NOTE  --toolbox lab-3: no test below needs it' (spec/42
-            section 2) -- in the order the names were typed, then one per
-            '--exclude-toolbox' name that takes nothing out (B-22);
-            empty where every one is a candidate of some bubble, or no
-            such word stands.
-
-    'required_iterable' yields the names of the toolboxes that promise what
-    the cases of a directory need ('plan/bubble.py' 'case_candidate_set'),
-    or what a directory needs that is not entered.
+    RETURN: tuple of str, one NOTE per name of '--exclude-host' that takes
+            nothing out of a run (B-22): there is no hosts file, or it names
+            no such host -- a typo would else pass; empty, where there is
+            none, and in a face that runs nothing.
     """
-    if not wish.platform_tuple and not wish.excluded_platform_tuple \
-       and not wish.excluded_host_tuple:
-        return ()
-    required_set = set()
-    for name_iterable in required_iterable:
-        required_set.update(name_iterable)
-    #  AN '--exclude-toolbox' THAT TAKES NOTHING OUT is said too (B-22):
-    #  a typo would else pass, and the platform meant runs on.
-    return tuple("NOTE  --toolbox %s: no test below needs it" % name
-                 for name in wish.platform_tuple
-                 if name not in required_set) \
-           + tuple("NOTE  --exclude-toolbox %s: no test below "
-                   "needs it -- nothing is taken out" % name
-                   for name in wish.excluded_platform_tuple
-                   if name not in required_set) \
-           + tuple("NOTE  '--exclude-host %s': %s" % (
-                       name, "there is no hosts file" if wish.hosts is None
-                       else "the hosts file names no such host")
-                   for name in wish.excluded_host_tuple
-                   if name != LOCAL_PLATFORM
-                   and (wish.hosts is None or wish.hosts.host(name) is None))
+    if not wish.cut_f: return ()
+    return tuple("NOTE  '--exclude-host %s': %s" % (
+                     name, "there is no hosts file" if wish.hosts is None
+                     else "the hosts file names no such host")
+                 for name in wish.excluded_host_tuple
+                 if name != LOCAL_PLATFORM
+                 and (wish.hosts is None or wish.hosts.host(name) is None))
 
 
 #  A WISHLIST LINE MAY END IN ONE '--digest=<tag>' (E-168).

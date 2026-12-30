@@ -1,2 +1,2 @@
-'--toolbox', '--exclude-toolbox' and '--exclude-host' are taken by 'hwut.run' and 'hwut.play', and by 'hwut.sanitize.propose', which runs nothing; a '--toolbox' nothing needs is a NOTE, and words leaving no defined toolbox are refused.
-adm/WORK/spec/42-platforms.txt, section 2; intend/42 rulings 9, 12.
+'--toolbox', '--exclude-toolbox', '--host' and '--exclude-host' are taken by every face that takes a wish, those that run and those that report, label, accept or propose alike.
+intend/85, law 35 (2026-12-29): "every face that takes a wish takes them". Before: 'hwut.run', 'hwut.play' and 'hwut.sanitize.propose' alone.

@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2531
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2532
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -1544,7 +1544,7 @@ HWUT-1542 ; engine.orchestrator.plan.unenforceable_cap_refused
 HWUT-1543 ; engine.orchestrator.plan.wish_far_argv
 HWUT-1544 ; engine.orchestrator.plan.wish_keywords
 HWUT-1545 ; engine.orchestrator.plan.wish_one_reader
-HWUT-1546 ; engine.orchestrator.plan.wish_platform_words
+HWUT-1546 ; engine.orchestrator.plan.wish_place_words
 HWUT-1547 ; engine.orchestrator.plan.wish_refused
 HWUT-1548 ; engine.orchestrator.plan.wish_taken_by_face
 HWUT-1549 ; engine.orchestrator.run
@@ -2498,3 +2498,4 @@ HWUT-2527 ; engine.orchestrator.plan.unprovided_is_nobodys
 HWUT-2528 ; engine.orchestrator.run.fallback
 HWUT-2529 ; engine.orchestrator.run.hosts_equal_books
 HWUT-2530 ; adm.gh_red_of_report
+HWUT-2531 ; engine.orchestrator.run.host_wanted

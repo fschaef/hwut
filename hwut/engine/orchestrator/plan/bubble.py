@@ -13,21 +13,14 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
            needs                       hwut.conf files and its own, ADDED
                                        (o-57); said once for a subtree in
                                        a non-TEST hwut.conf (R-4)
-    S      the toolboxes taken         'Wish.specified_platform_set':
-                                       every one of D and 'local' (ruled
-                                       2026-11-26); '--toolbox' takes only
-                                       those named; '--exclude-toolbox'
-                                       takes one out
-    C(d)   the candidates              R(d) empty: {local}; else every
-                                       platform of D announcing all of
-                                       R(d), in D's order
-    F(d)   C(d) & S, in D's order      the FIRST is taken (o-58)
+    C(d)   the toolbox                 that of the first tool of R(d);
+                                       {local}, where R(d) is empty
 
-    a tool of R(d) in no toolbox   NOT RUN, reason 'available'; what a CASE
-    of S, but in one of D          needs beyond it decides for the case alone
-                                   ('outside_wish_text', H-29)
-    first of F(d) is local         run here
-    first of F(d) otherwise        run here -- WHETHER IT CAN BE HAD is
+    every host that provides       NOT RUN, reason 'available'; what a CASE
+    R(d) is taken out              needs beyond it decides for the case alone
+    ('--exclude-host')             ('outside_wish_text', H-29)
+    C(d) is local                  run here
+    C(d) otherwise                 run here -- WHETHER IT CAN BE HAD is
                                    its CHECK's, in the run (ruled
                                    2026-12-11, run O-59; NOT RUN
                                    'reachable' and the run refused
@@ -63,11 +56,11 @@ from ..exploration.task_list     import SelectionError
 from ..exploration.tree_explorer import ascended_spec, root_conf_directory
 from ..exploration.tools_conf    import tool_db_of
 from .need                       import (application_required_tuple,
-                                         case_required_tuple,
-                                         named_path_tuple,
-                                         preparing_required_tuple)
+                                         named_path_tuple)
 from .toolbox                    import (absent_tuple_of, box_of, defined_of,
                                          taken_out_f)
+from .required                   import (directory_required_tuple,
+                                         refusal_text)
 from .wish                       import LOCAL_PLATFORM
 
 RUN       = "run"
@@ -79,8 +72,6 @@ class CBubbleDecision:
     path:           str          # absolute: the directory of its root conf
     name:           str          # from the top, '/'-separated
     platform_tuple: tuple        # its 'requires' as read; None: none
-    required_tuple: tuple        # C(B), the candidates, D's order
-    feasible_tuple: tuple        # F(B), D's order
     state:          str          # RUN, NOT_RUN
     platform:       str = ""     # the platform taken; '' where none
     spec:           dict = None  # that platform's entry, 'recipe' absolute
@@ -92,7 +83,6 @@ class CBubbleDecision:
     absent_tuple:   tuple = ()   # of (tool, programs): 'local' declares
                                  # it, its probe finds not (E-226)
     defined_tuple:  tuple = ()   # D: (name, entry) as decided over
-    specified_set:  frozenset = frozenset()     # S
     root:           str = ""     # the project's, where the tools are defined
     #  THE HOST THAT DECIDED (D-12, spec/50 s.9): 'local'; where the daemon
     #  of another host decides, that host's name -- its tools are probed
@@ -114,7 +104,8 @@ def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
             in 'decider'.
 
     Raises PlatformRefused where a tool required anywhere in the project is
-    not defined by 'HWUT_ROOT/toolbox.conf' (o-52), each named;
+    not defined by 'HWUT_ROOT/toolbox.conf' (o-52), each named, or a word of
+    'wish' names what the project has not ('required.refusal_text');
     RootConfMissing where no root bounds 'top'.
     """
     top       = os.path.abspath(top)
@@ -124,15 +115,6 @@ def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
     outermost = root_conf_directory(top)
     defined   = defined_of(outermost, wish.hosts, wish.out_host_set())
     if absent is None: absent = absent_tuple_of(defined, outermost, here)
-    specified = _specified(wish, defined)
-    #  THE PLATFORM WORDS LEAVE NOTHING (ruled 2026-11-26): every defined
-    #  platform excluded is no run.
-    if not specified:
-        raise PlatformRefused("the words of the wish leave no toolbox: "
-                              "defined %s; excluded %s"
-                              % (", ".join(_defined_name_tuple(defined)),
-                                 ", ".join(wish.excluded_name_tuple())))
-
     #  A FILE AT ITS OLD PLACE IS REFUSED FIRST (CR-4), by name, with the
     #  remedy: read silently or not at all, it would be a set, a feature
     #  or a tool nobody sees.
@@ -147,14 +129,17 @@ def decision_tuple(top, wish, here=LOCAL_PLATFORM, absent=None):
         if conf_spec.requires_tuple:
             read_list.append((path, name, conf_spec.requires_tuple))
     refusal_list.extend(_unexplained_tuple(outermost, read_list))
+    #  A WORD OF THE WISH THAT NAMES WHAT THE PROJECT HAS NOT.
+    if not refusal_list:
+        refusal_list.extend(filter(None, (refusal_text(wish, outermost),)))
     if refusal_list:
         raise PlatformRefused(("\n" + " " * 9).join(refusal_list))
 
     #  THE ROOT'S OWN DECISION; every directory below is decided by the
     #  walk ('decider', intend/45 R-4).
     path, name, required = read_list[0]
-    return (_decided(path, name, required, defined, specified,
-                     outermost, absent, here),)
+    return (_decided(path, name, required, defined, outermost, absent,
+                     here),)
 
 
 def _conf_spec_tuple(outermost):
@@ -187,11 +172,8 @@ def decider(top, wish, here=LOCAL_PLATFORM, absent=None):
             misses): what 'here' promises and lacks -- None: this process
             stands on 'here' and probes; given, where the plan of another
             host is made from elsewhere and nothing of it can be probed.
-            The decision:
-            RUN where the first defined platform announcing all of it,
-            among those specified, is 'local' or passes its check; NOT_RUN
-            'reachable' where it does not; NOT_RUN 'available' where none
-            is.
+            The decision: RUN; NOT_RUN 'available' where every host that
+            provides all of it is taken out.
 
     Raises RootConfMissing where no root bounds 'top'.
     """
@@ -199,13 +181,12 @@ def decider(top, wish, here=LOCAL_PLATFORM, absent=None):
     outermost = root_conf_directory(top)
     defined   = defined_of(outermost, wish.hosts, wish.out_host_set())
     if absent is None: absent = absent_tuple_of(defined, outermost, here)
-    specified = _specified(wish, defined)
 
     def decide(directory, required):
         """RETURN: CBubbleDecision of 'directory' requiring 'required'."""
         return _decided(directory, _name_of(directory, top),
                         tuple(dict.fromkeys(required or ())), defined,
-                        specified, outermost, absent, here)
+                        outermost, absent, here)
     return decide
 
 
@@ -222,7 +203,7 @@ def governing_decision(directory, wish):
     decision_tuple(directory, wish)          # the refusals, said first
     return decider(root_conf_directory(directory), wish)(
                os.path.abspath(directory),
-               _directory_required_tuple(directory))
+               directory_required_tuple(directory))
 
 
 def declared_platform_of(directory, app_set, test):
@@ -250,7 +231,7 @@ def required_platform_of(directory, own_required=()):
     """
     root     = root_conf_directory(directory)
     defined  = defined_of(root)
-    required = _directory_required_tuple(directory) + tuple(own_required or ())
+    required = directory_required_tuple(directory) + tuple(own_required or ())
     if not required: return LOCAL_PLATFORM
     box_list = [box_of(tool, defined) for tool in required]
     return None if None in box_list else box_list[0]
@@ -288,24 +269,6 @@ def owner_of(decision_db, directory):
     return owner
 
 
-def candidates_of(directory, app_set):
-    """
-    RETURN: set of str, the toolboxes that promise a tool of a case of
-            'directory', whose tests are 'app_set'; 'local' where a case
-            needs none.
-    """
-    return case_candidate_set(_directory_required_tuple(directory), app_set,
-                              defined_of(root_conf_directory(directory)))
-
-
-def _directory_required_tuple(directory):
-    """RETURN: tuple of str, the tools 'directory' requires: inherited down
-    the hwut.conf files, then its own; a tool said twice stands twice."""
-    from ..exploration.tree_explorer import own_requires
-    return tuple(ascended_spec(directory)[0].requires_tuple or ()) \
-           + tuple(own_requires(directory))
-
-
 def tools_of(defined, platform):
     """
     RETURN: tuple of str, the tools platform 'platform' announces among
@@ -316,91 +279,39 @@ def tools_of(defined, platform):
     return ()
 
 
-def candidate_tuple(required, defined):
-    """
-    RETURN: tuple of str, the toolboxes that promise one of the tools
-            'required', in the definitions' order; ('local',) where nothing
-            is required.
-    """
-    if not required: return (LOCAL_PLATFORM,)
-    return tuple(name for name, spec in defined
-                 if set(required) & set(spec.get("tools", ())))
-
-
-def tool_outside_wish(required, defined, specified):
-    """RETURN: str, the first tool of 'required' that is promised, but by no
-    toolbox that is taken ('specified'); None, where there is none. What
-    NOBODY promises is no question of the wish."""
-    taken = {tool for name, spec in defined if name in specified
-             for tool in spec.get("tools", ())}
-    every = {tool for _, spec in defined for tool in spec.get("tools", ())}
-    return next((tool for tool in required
-                 if tool in every and tool not in taken), None)
-
-
-def outside_wish_text(required, defined, specified):
+def outside_wish_text(required, defined):
     """
     RETURN: str, why a case that needs the tools 'required' is outside the
-                 wish (P-6), for a reader: a tool of it stands only in
-                 toolboxes that are not taken; or it needs none and runs on
-                 this host, which is not taken;
-            or every host that provides what it needs is taken out;
+                 run, for a reader: every host that provides them is taken
+                 out ('--exclude-host'); a case that needs none runs on this
+                 host;
             None, where the case is inside. THE CASE IS ASKED, all it needs
-            in 'required' (spec/63 H-29) -- its directory cannot answer.
+            in 'required' (spec/63 H-29) -- its directory cannot answer. What
+            '--toolbox' wants, the query has answered before
+            ('required.py').
     """
-    out_f = taken_out_f(required, defined)
+    if not taken_out_f(required, defined): return None
     if not required:
-        return None if LOCAL_PLATFORM in specified and not out_f else \
-               "left out: needs no tool, so it runs on 'local', which is " \
-               "not taken"
-    tool = tool_outside_wish(required, defined, specified)
-    if tool is not None: return _left_out_text(tool, defined)
-    return None if not out_f else \
-           "left out: every host that provides %s is taken out" \
+        return "left out: needs no tool, so it runs on 'local', which is " \
+               "taken out"
+    return "left out: every host that provides %s is taken out" \
            % ", ".join("'%s'" % tool for tool in dict.fromkeys(required))
 
 
-def _left_out_text(tool, defined):
-    """RETURN: str, that what needs the tool 'tool' is left out: the toolbox
-    of 'defined' that has it is not taken."""
-    return "left out: needs '%s', and '%s' is not taken" \
-           % (tool, ", ".join(candidate_tuple((tool,), defined)))
-
-
-def case_candidate_set(directory_required, app_set, defined):
-    """RETURN: set of str, the toolboxes that promise a tool of a case of
-    'app_set' -- 'local' for a case that needs none --, whose directory needs
-    the tools 'directory_required' for each of them."""
-    return {name for test, app in app_set.app_db.items()
-            for choice in app.choice_db
-            for name in candidate_tuple(
-                            tuple(directory_required or ())
-                            + case_required_tuple(app_set, test, choice)
-                            + preparing_required_tuple(app_set),
-                            defined)}
-
-
-def _decided(path, name, required, defined, specified, outermost,
-             absent=(), here=LOCAL_PLATFORM):
+def _decided(path, name, required, defined, outermost, absent=(),
+             here=LOCAL_PLATFORM):
     """
-    RETURN: CBubbleDecision of one directory: RUN where the toolboxes taken
-            promise what it needs, 'platform' that of its first tool
-            -- also where nobody promises a tool of it: its cases say so
-            ('place.place_of'); NOT_RUN 'available' where only toolboxes that
-            are not taken do. What only its CASES need is theirs to say
-            ('outside_wish_text').
+    RETURN: CBubbleDecision of one directory: RUN, 'platform' the toolbox of
+            its first tool -- also where nobody promises a tool of it: its
+            cases say so ('place.place_of'); NOT_RUN 'available' where every
+            host that provides what it needs is taken out. What only its
+            CASES need is theirs to say ('outside_wish_text').
     """
-    candidates = candidate_tuple(required, defined)
     common = dict(path=path, name=name, platform_tuple=required or None,
-                  required_tuple=candidates,
-                  feasible_tuple=tuple(c for c in candidates
-                                       if c in specified),
                   absent_tuple=absent, defined_tuple=tuple(defined),
-                  specified_set=frozenset(specified), root=outermost,
-                  here=here)
+                  root=outermost, here=here)
     #  A DIRECTORY THAT NEEDS NOTHING says nothing of its cases.
-    left_out = outside_wish_text(required, defined, specified) \
-               if required else None
+    left_out = outside_wish_text(required, defined) if required else None
     if left_out is not None:
         return CBubbleDecision(state=NOT_RUN, reason="available",
                                text="%s/: %s" % (name, left_out), **common)
@@ -422,28 +333,6 @@ def _unexplained_tuple(outermost, read_list):
                    % (name, tool, tree.fault_text(tool))
                    for _path, name, required in read_list for tool in required
                    if tree.fault_text(tool) is not None)
-
-
-def _defined_name_tuple(defined):
-    """
-    RETURN: tuple of str, 'local' and the names of 'defined', in D's
-            order, each once.
-    """
-    return tuple(dict.fromkeys((LOCAL_PLATFORM,)
-                               + tuple(name for name, _ in defined)))
-
-
-def _specified(wish, defined):
-    """RETURN: frozenset of str, the toolboxes that 'wish' takes over those
-    'defined' (ruled 2026-11-26). 'local' is this host's as well: the cases
-    that need no tool run there."""
-    host_db = {name: tuple(dict.fromkeys(
-                         [host for name_tuple in spec["host_db"].values()
-                          for host in name_tuple]
-                         + ([LOCAL_PLATFORM] if name == LOCAL_PLATFORM
-                            else []))) or (LOCAL_PLATFORM,)
-               for name, spec in defined}
-    return wish.specified_platform_set(_defined_name_tuple(defined), host_db)
 
 
 def _name_of(path, top):

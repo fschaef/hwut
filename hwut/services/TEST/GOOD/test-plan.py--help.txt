@@ -10,9 +10,11 @@ $ hwut.plan --help
                   [--exclude <target>]... [--dir <glob>]...
                   [--exclude-dir <glob>]... [--wishlist <file>]...
                   [-l|--label <expr>] [--language=<name>]...
-                  [--tools=<tool>[,<tool>]] [--faster-than=<sec>]
-                  [<file-glob> [choice-glob]...] [--directory=<path>]
-                  [--deterministic] [--format=text|json] [--shares=<path>]
+                  [--toolbox <path>]... [--exclude-toolbox <path>]...
+                  [--host <name>]... [--exclude-host <name>]...
+                  [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                  [--directory=<path>] [--deterministic] [--format=text|json]
+                  [--shares=<path>]
 
     DESCRIPTION
         hwut.plan           the plan of everything the tree below the
@@ -112,11 +114,23 @@ $ hwut.plan --help
                             (it warns instead)
         --language=<name>   the runs of test applications of that language;
                             several are a union, narrowing against the rest
-        --tools=<tool>[,<tool>]
-                            the runs that NEED one of the tools -- by the
-                            'tools' of their language, their directory, their
-                            header or their choice; a tool no toolbox the run
-                            takes promises is refused before the run
+        --toolbox <path>    the runs that REQUIRE an element of the toolbox
+                            ('HWUT_ROOT/toolbox.conf'), a tool, "dev.gcc", or a
+                            namespace, "dev", that is anything in it: they name
+                            it in a call or in 'tools', their build or a handler
+                            that prepares them does. May stand several times: a
+                            union, narrowing against the rest
+        --exclude-toolbox <path>
+                            the runs that require it are not wanted
+        --host <name>       the runs of that host; 'local' is this one. Where the
+                            tests RUN, 'hwut.run <hosts file>': those that the cut
+                            gives to it now, and no other host takes them over.
+                            In every other face: those whose last verdict was made
+                            there. Several are a union
+        --exclude-host <name>
+                            the runs of that host are not wanted. Where a run
+                            makes the cut itself, it is made without the host:
+                            another one that provides the same has them
         --faster-than=<seconds>
                             the runs this machine last saw finish faster
                             than that; one this machine never saw is not

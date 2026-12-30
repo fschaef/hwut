@@ -1,4 +1,4 @@
-$ hwut.run --exclude-toolbox local --toolbox linux   [exit 4]
+$ hwut.run --toolbox linux   [exit 4]
     DIRECTORIES  (counts: 0 ok, 0 fail)
        '---. linux
            +--- TEST . . . . . . . . . . . . . . . . . . . . .       [OK]      0/0

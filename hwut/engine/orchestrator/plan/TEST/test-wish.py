@@ -10,7 +10,7 @@
 #         refused { requirements: ["engine.orchestrator.plan.wish_refused"] }
 #         take    { requirements: ["engine.orchestrator.plan.wish_taken_by_face"] }
 #         one-reader { requirements: ["engine.orchestrator.plan.wish_one_reader"] }
-#         platform { requirements: ["engine.orchestrator.plan.wish_platform_words"] }
+#         place    { requirements: ["engine.orchestrator.plan.wish_place_words"] }
 #     }
 #     interactive: true
 # }
@@ -22,7 +22,7 @@ PURPOSE: THE WISH -- the selection keywords read off a command line, and
          the cases they select out of a directory.
 
 CHOICES: parsing, anchors, refused, globs, base, take, one-reader,
-         platform;   (far: retired with the far run, plan/50 PF-C)
+         place;      (far: retired with the far run, plan/50 PF-C)
 
 DESCRIPTION:
 
@@ -59,18 +59,16 @@ one-reader
          a face that builds its own wish again moves this list. Standing
          2026-11-03: one, the comparison of 'hwut.report.features'.
 
-platform '--toolbox <platform>', '--exclude-toolbox <platform>' and
-         '--exclude-host <host>' (spec/42 section 2): read where the face runs
-         ('platform_f'), spelt back, each name once, in order; S, the
-         platforms specified, over the defined 'local, linux, win11'
-         (ruled 2026-11-26: every defined platform without '--toolbox', '--toolbox'
-         NARROWS, '--exclude-toolbox' takes out; MEASURED before: '--toolbox
-         linux' gave 'linux, local'); without a hosts file every toolbox is on
-         'local'; refused by name on a face that does not run, '--toolbox'
-         without a name, '--toolbox' names all excluded; a face taking only
-         the platform words ('hwut.play');
-         the NOTE for a '--toolbox' no bubble requires -- 'local' required
-         where a bubble says no 'platform'.
+place    '--toolbox <path>', '--exclude-toolbox <path>', '--host <name>' and
+         '--exclude-host <name>' (intend/85 laws 34, 35): read by every face
+         that takes a wish, spelt back, each name once, in order; whose
+         share is out of a RUN, over the hosts 'local', 'r1', 'r2' -- in a
+         face that runs nothing the word is asked of the last verdict, and
+         takes no share out; a word without a name, a word whose opposite
+         takes the same out again, the words of before; a face taking only
+         these words ('hwut.play'), one that takes others.
+         MEASURED before S-14: the names were toolboxes that a run took,
+         'local' one of them, and the words were for the faces that run.
 
 base     the base questions answered out of a book: '--fail', '--pass',
          '--since=' shunning the never-run, '--until=' wanting them --
@@ -93,8 +91,7 @@ from hwut.engine.orchestrator.exploration.task_list_query import \
 from hwut.engine.orchestrator.plan.wish import (Wish, WishError,
                                                cutoff_instant, parse_wish,
                                                with_targets,
-                                               PLATFORM_WORD_TUPLE,
-                                               unrequired_platform_note_tuple)
+                                               PLACE_WORD_TUPLE)
 
 
 NOW = datetime(2026, 5, 14, 15, 30, 0, tzinfo=timezone.utc)   # a Thursday
@@ -375,76 +372,58 @@ def test_take():
                                  or "-"))
 
 
-def test_platform():
-    """RETURN: None. The platform words: read, spelt back, refused."""
+def test_place():
+    """RETURN: None. What a run requires, and whose it is: the words read,
+    spelt back, refused."""
+    run = {"platform_f": True}
     for title, argv, keyword_db in (
-        ("a face that runs", ["--toolbox", "linux"], {"platform_f": True}),
+        ("a tool", ["--toolbox", "dev.gcc"], {}),
         ("several, each once, in order",
-         ["--toolbox", "linux", "--toolbox=win11", "--toolbox", "linux", "--fail"],
-         {"platform_f": True}),
-        ("a host taken out", ["--exclude-host", "lab-3", "--exclude-host=lab-4"],
-         {"platform_f": True}),
-        ("this host taken out", ["--exclude-host", "local"],
-         {"platform_f": True}),
-        ("'--toolbox local': only this machine", ["--toolbox", "local"],
-         {"platform_f": True}),
-        ("a face taking the platform words alone (hwut.play)",
-         ["--toolbox", "linux", "--fail", "test-a.py", "one"],
-         {"platform_f": True, "take_tuple": PLATFORM_WORD_TUPLE}),
+         ["--toolbox", "dev", "--toolbox=gcc", "--toolbox", "dev", "--fail"], {}),
+        ("not wanted", ["--exclude-toolbox", "dev", "--exclude-toolbox=gcc"],
+         {}),
+        ("both", ["--toolbox", "dev", "--toolbox", "gcc", "--exclude-toolbox",
+                  "gcc"], {}),
+        ("both of the same", ["--toolbox", "dev", "--exclude-toolbox=dev"], {}),
+        ("a host, in a face that runs", ["--host", "r1"], run),
+        ("a host, in one that does not", ["--host", "r1"], {}),
+        ("a host, in one that shows what a run would do", ["--host", "r1"],
+         {"cut_f": True}),
+        ("two hosts", ["--host", "r1", "--host=local"], run),
+        ("a host not wanted", ["--exclude-host", "r2", "--exclude-host=r2"],
+         run),
+        ("both", ["--host", "r1", "--host", "r2", "--exclude-host", "r2"], run),
+        ("both of the same", ["--host=r1", "--exclude-host=r1"], run),
+        ("beside a label", ["-l", "slow", "--toolbox", "dev", "--host", "r1"],
+         {}),
+        ("a face taking these words alone (hwut.play)",
+         ["--toolbox", "dev", "--fail", "test-a.py", "one"],
+         {"platform_f": True, "take_tuple": PLACE_WORD_TUPLE}),
         ("a face taking some wish words, not these (hwut.execute)",
-         ["--toolbox", "linux", "--dir", "a"],
-         {"take_tuple": ("--dir",)}),
-        ("a face that does not run", ["--toolbox", "linux"], {}),
-        ("a face that does not run", ["--exclude-host=local"], {}),
-        ("no platform word: every defined one", ["--fail"],
-         {"platform_f": True}),
-        ("'--exclude-toolbox' takes one out",
-         ["--exclude-toolbox", "linux", "--exclude-toolbox=win11"],
-         {"platform_f": True}),
-        ("'--exclude-toolbox' beside '--toolbox'",
-         ["--toolbox", "linux", "--toolbox", "win11", "--exclude-toolbox", "win11"],
-         {"platform_f": True}),
-        ("'--toolbox' all excluded", ["--toolbox", "local",
-                                      "--exclude-toolbox=local"],
-         {"platform_f": True}),
-        ("'--exclude-toolbox' without a name", ["--exclude-toolbox"],
-         {"platform_f": True}),
-        ("'--exclude-host' without a name", ["--exclude-host"],
-         {"platform_f": True}),
-        ("'--toolbox' without a name", ["--toolbox"], {"platform_f": True}),
-        ("'--toolbox=' naming nothing", ["--toolbox="], {"platform_f": True}),
-        ("the word of before", ["-p", "linux"], {"platform_f": True}),
-        ("the word of before", ["--exclude-platform=linux"],
-         {"platform_f": True}),
-        ("the word of before", ["--exclude-local"], {"platform_f": True}),
-        ("the word of before", ["--requires=gcc"], {})):
+         ["--toolbox", "dev", "--dir", "a"], {"take_tuple": ("--dir",)}),
+        ("no name", ["--exclude-toolbox"], {}),
+        ("no name", ["--exclude-host"], run),
+        ("no name", ["--toolbox"], {}),
+        ("no name", ["--toolbox="], {}),
+        ("no name", ["--host"], run),
+        ("the word of before", ["-p", "linux"], run),
+        ("the word of before", ["--exclude-platform=linux"], run),
+        ("the word of before", ["--exclude-local"], run),
+        ("the word of before", ["--requires=gcc"], {}),
+        ("the word of before", ["--tools=gcc,vvp"], {})):
         banner("%s: %s" % (title, " ".join(argv)))
         try:
             wish, rest = parse_wish(argv, **keyword_db)
         except WishError as error:
             print("    REFUSED: %s" % error)
             continue
-        print("    wish : %s" % wish)
-        print("    S    : %s" % ", ".join(sorted(
-                                     wish.specified_platform_set(
-                                         ("local", "linux", "win11")))))
-        print("    rest : %s" % (", ".join(rest) or "-"))
-
-    banner("the NOTE: a '--toolbox' no bubble can use")
-    wish, _ = parse_wish(["--toolbox", "lab-3", "--toolbox", "linux", "--toolbox", "local"],
-                         platform_f=True)
-    #  PER BUBBLE ITS CANDIDATES (intend/26 o-58): the platforms that
-    #  announce what it requires; ('local',) where it requires nothing.
-    linux = ("linux",)
-    for title, required in (("a bubble requiring nothing, one held by linux",
-                             (("local",), linux)),
-                            ("linux alone", (linux,)),
-                            ("no test directory walked", ())):
-        print("    %s:" % title)
-        for line in unrequired_platform_note_tuple(wish, required):
-            print("        %s" % line)
-    wish, _ = parse_wish([], platform_f=True)
-    print("    no '--toolbox': %r" % (unrequired_platform_note_tuple(wish, ()),))
+        print("    wish       : %s%s" % (wish, ", which asks the book"
+                                         if wish.asks_base_f() else ""))
+        print("    out of it  : %s" % (", ".join(
+                       "the share of '%s'" % name
+                       for name in ("local", "r1", "r2")
+                       if wish.host_out_f(name)) or "-"))
+        print("    rest       : %s" % (", ".join(rest) or "-"))
 
 
 def wish_build_list(top):
@@ -498,5 +477,5 @@ if __name__ == "__main__":
         "base":    test_base,
         "take":    test_take,
         "one-reader": test_one_reader,
-        "platform": test_platform,
+        "place": test_place,
     }).run()

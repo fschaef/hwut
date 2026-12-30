@@ -173,16 +173,14 @@ _TOOLBOX = """toolbox {
 """
 _TOOLBOX_WITHOUT_MAKE = "toolbox { gcc { doc: \"d\", probe: \"gcc\", " \
                         "call: \"gcc\" } }\n"
-_ALL_TUPLE = ("local", "rig", "old", "odd")
 _RIG_TUPLE = ("rig.execute", "rig.gcc", "rig.ghdl", "rig.make", "rig.lib")
 
 
-def _decision(root, needed, specified=_ALL_TUPLE, absent=()):
+def _decision(root, needed, absent=()):
     """RETURN: CBubbleDecision of a directory needing 'needed', as the walk
-    decides it, the toolboxes 'specified' taken."""
+    decides it."""
     return bubble._decided("/p/d", "d", tuple(needed), defined_of(root),
-                           set(specified), root,
-                           tuple(absent))
+                           root, tuple(absent))
 
 
 def _app_set(own, execute=None, interpreter=None, build=None):
@@ -243,9 +241,6 @@ def before(root):
                    own, build=BUILD,
                    execute="%( rig.execute ./%.exe )" if rig_f else None),
                                "test-a.x"))
-    print("## the directory: rig.ghdl, the rig excluded")
-    decision = _decision(root, ["rig.ghdl"], ("local",))
-    print("    %s: %s" % (decision.state, decision.text))
 
 
 def call(root):
@@ -351,9 +346,8 @@ def started_handler(root):
 def named(root):
     """RETURN: None. See the head of this file."""
     from hwut.engine.orchestrator.exploration.fault import Position
-    every  = ("local", "dev", "dev.deep", "far", "bare")
     line   = lambda call: None if call is None else call_line(call)
-    plain  = _decision(root, (), every)
+    plain  = _decision(root, ())
 
     def shown(title, own, call=None, decision=plain, **more):
         app_set = _app_set(own, execute=call, **more)
@@ -367,11 +361,9 @@ def named(root):
     shown("a library beside a call",   ("dev.lib",), "%( dev.gcc x.c )")
     shown("a library, and no call",    ("dev.lib",), "$( ./x )")
     shown("asked for, not called",     ("dev.gcc",), "$( gcc x.c )")
-    shown("'dev' is not taken",        (), "%( dev.gcc x.c )",
-          _decision(root, (), ("local", "far")))
     shown("a call, and another place stated", ("gcc",), "%( dev.gcc x.c )")
     shown("the directory's place is another", (), "%( gcc x.c )",
-          _decision(root, ("dev.lib",), every))
+          _decision(root, ("dev.lib",)))
     shown("a place, and one inside it", ("dev.gcc",), "%( dev.deep.gcc x.c )")
     shown("in the interpreter",        (), None,
           interpreter=line("%( far.gcc )"))
@@ -436,8 +428,6 @@ def one(root):
         ("gcc, vvp: this host has both", _decision(root, ()), ("gcc", "vvp")),
         ("gcc, vvp: vvp's probe is silent",
          _decision(root, (), absent=[("vvp", ("vvp",))]), ("gcc", "vvp")),
-        ("rig.gcc: the rig is not taken",
-         _decision(root, (), ("local",)), ("rig.gcc",)),
         ("vvp, rig.ghdl: two places",
          _decision(root, ()), ("vvp", "rig.ghdl")),
         ("the directory: vvp; the header: rig.ghdl, old.fpc -- three places",
@@ -461,7 +451,7 @@ def here(root):
     for own in (("rig.ghdl",), ("vvp",)):
         for who in ("local", "r1"):
             decision = bubble._decided("/p/d", "d", (), defined,
-                                       set(_ALL_TUPLE), root, (), who)
+                                       root, (), who)
             place = place_of(decision, _app_set(own, execute="%%( %s x )"
                                                              % own[0]),
                              "test-a.x")
@@ -505,8 +495,7 @@ def hosts(root):
             app_set.directory_spec = replace(
                 app_set.directory_spec, on_entry=(handler,))
         decision = bubble._decided("/p/d", "d", needed,
-                                   defined_of(root, file), set(_ALL_TUPLE),
-                                   root)
+                                   defined_of(root, file), root)
         place = place_of(decision, app_set, "test-a.x")
         _print(title, place)
         print("    host:    %s" % place.host)

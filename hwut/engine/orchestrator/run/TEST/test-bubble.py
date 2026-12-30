@@ -33,49 +33,52 @@ RUNS HERE; a tool the container holds is reached by its call,
 'toolbox', 'gone', 'stream' and 'sigterm' both/ calls the container's iverilog,
 in the others that of this machine.
 
-Every defined toolbox is taken; '--toolbox' narrows, '--exclude-toolbox'
-takes one out (ruled 2026-11-26). MEASURED BEFORE S-1c: the same page with
+Without a word everything runs; '--toolbox <path>' wants the tests that require
+it, '--exclude-toolbox <path>' does not want them (intend/85 law 34;
+MEASURED BEFORE S-14: they chose the toolboxes that a run took, and 'local'
+was one of them). MEASURED BEFORE S-1c: the same page with
 'platform: [...]', 'requires:' and '-p', the tools reached through stand-ins
 first on the application's PATH.
 
-local      S = {local}: '.', none/, both/ run here; linux/ and
-           linux/inner/ (it inherits ghdl; intend/45 R-4) are taken by
-           no specified platform: outside the wish, no line, not counted
+local      '--exclude-toolbox linux': '.', none/, both/ run here; linux/ and
+           linux/inner/ (it inherits ghdl; intend/45 R-4) require what is
+           not wanted: outside the wish, no line, not counted
            (platforms P-6, ruled 2026-12-01; MEASURED before: 'not-run
            ... available', '2 directories not run').
 refused    REFUSED, named: 'toolboxes', gone, in a hwut.conf below the root;
            at the call, nothing explored: a tool that 'HWUT_ROOT/toolbox.conf'
            does not define (o-52).
-first      '--toolbox' narrows and never orders (o-58): '--toolbox local
-           --toolbox linux' -- both/ needs the iverilog of this machine and
-           runs here; '--toolbox local' alone.
+first      '--toolbox <path>' WANTS WHAT REQUIRES IT (intend/85 laws 34, 35):
+           a tool; a namespace, anything in it; several are a union; beside
+           its opposite. A path that names nothing is refused, and what
+           stands there is said; 'local' is a host, the word named.
 below      a 'hwut.conf' below none/ requires ghdl, which 'local' does
            not announce: that directory is decided on its own (intend/45
-           R-4) -- for linux, not specified: outside the wish, silent
+           R-4) -- for linux, not wanted: outside the wish, silent
            (P-6); its sibling runs.
 header     THE PLATFORM OF A TEST APPLICATION (spec/50 section 3, D-4;
            U-72; plan/50 PF-2, rulings of 2026-12-08: (a), D-4 struck;
            plan P-25). One application's header requires ghdl
            (test-g.sh), another's iverilog (test-h.sh, two choices);
            their directory requires nothing and runs on 'local'.
-           linux not specified -- test-g.sh is outside the wish, silent
+           linux not wanted -- test-g.sh is outside the wish, silent
            (P-6); test-h.sh runs: 'local' announces iverilog.
-           linux specified, linux/ left out -- test-g.sh runs HERE, on
+           no word, linux/ left out -- test-g.sh runs HERE, on
            'linux': its tools from the toolbox; its directory's other
            applications on 'local' (plan/50 PF-C; MEASURED before:
            refused, 'one directory on two platforms is not run yet').
-           'hwut.play' of test-g.sh, linux not specified: outside the
+           'hwut.play' of test-g.sh, linux not wanted: outside the
            wish, nothing played, exit 3.
            MEASURED before (07afff0 + bundle 19): 'requires ghdl; local
            does not hold it' for an application and for a choice
            alike.
-excluded   '--exclude-toolbox local --toolbox linux', S = {linux}, a podman stand-in
+excluded   '--toolbox linux', a podman stand-in
            first on PATH answering 1 -- the image absent, no recipe:
            planned all the same, linux's CHECK decides in the run (run
            O-59: REFUSED before, 'PLATFORM missing: linux'). A recipe
            standing: the CHECK passes, the plan stands; the SETUP is a
-           task of the run (spec/50 section 4; plan/50 PF-3) -- 'hwut.run
-           --toolbox local --toolbox linux': the image not made, linux's three cases
+           task of the run (spec/50 section 4; plan/50 PF-3) -- 'hwut.run':
+           the image not made, linux's three cases
            SKIPPED, not booked, no line (ruled 2026-12-08 (a), as NOT
            FUNCTIONAL); local's cases run; RESULTS '2 ok, 0 fail, 3
            untested'; the NOTE after it counts them and names the log; exit
@@ -87,7 +90,7 @@ toolbox    the same, the stand-in answering 0 -- the image stands:
            linux/, linux/inner/ and both/ RUN HERE, their applications on
            'linux'; the platform set up (PREPARED), the programs of its
            tools named -- each a stand-in when it launches.
-label      S = {local, linux}, linux not reachable, a label asked: a
+label      linux not reachable, a label asked: a
            directory of which the label selects no run does not need
            its platform. 'HWUT_ROOT/labels.txt' naming test-b.sh: '-l
            on_linux' plans test-b.sh on linux; '-l "NOT on_linux"'
@@ -98,7 +101,7 @@ label      S = {local, linux}, linux not reachable, a label asked: a
            (run O-59; REFUSED before). 'hwut.help': the TOOLBOX part -- why,
            the two directories, '--exclude-toolbox', the anti-label's
            command (ruled 2026-11-27, platforms PL-3).
-untouched  'hwut.run' itself, each S: the stream's 'not-run' lines, the
+untouched  'hwut.run' itself, with each word: the stream's 'not-run' lines, the
            RESULTS, and every file below a bubble not run -- the same
            before and after: no book, no 'TMP/', no 'OUT/' (ruling 21).
            No platform word, linux not reachable: linux's cases skipped,
@@ -108,7 +111,7 @@ untouched  'hwut.run' itself, each S: the stream's 'not-run' lines, the
 stream     the toolbox, real: a 'podman' that is this machine -- 'run
            -d' starts nothing and is noted, 'exec -w <dir> <c> <prog>'
            runs <prog> of its own tool directory in <dir>, 'rm -f' is
-           noted. 'hwut.run --exclude-toolbox local --toolbox linux': every case ok,
+           noted. 'hwut.run --toolbox linux': every case ok,
            test-b.sh's 'ghdl' answered from the toolbox in its own
            directory; the container started ONCE, removed ONCE, its
            stand-ins gone after the run.
@@ -118,14 +121,14 @@ sigterm    the run ended by SIGTERM while a tool sleeps in the
 play       'hwut.play' decides its directory as 'hwut.run' does
            (ruled 2026-11-03, "yes to play"): in linux/TEST with
            '--exclude-toolbox linux', not run -- the NOTE, EMPTY;
-           without a platform word, and with '--exclude-toolbox local --toolbox linux',
+           without a platform word, and with '--toolbox linux',
            played HERE with the toolbox -- the container started and
            removed around the play; in both/TEST with '-p local -p
            linux', played here on 'local', whose tool it needs; in none/TEST, as ever.
 gone       THE CONTAINER DIES DURING THE RUN (spec/50 section 6; plan/50
            PF-4b; ruled 2026-12-08: "(b), the others skipped without an
-           entry in the book"). '--deterministic -p linux
-           --exclude-toolbox local': test-d.sh ok; test-b.sh's tool kills the
+           entry in the book"). '--deterministic
+           --toolbox linux': test-d.sh ok; test-b.sh's tool kills the
            container and fails; asked BEFORE that case is booked
            (intend/56 o-1, ruled 2026-12-16 (b2); run O-69), the
            container is gone: test-b.sh closed 'END ... [SKIP]', no book
@@ -151,11 +154,9 @@ probe      the declaration is the contract (intend/45 R-5, amending
            without it installed -- 'build failed', 10 cases 'unexpected
            stderr'.
 
-EXPLORED counts the walk's own 'explore' per test directory: zero for a
-directory whose own tools no toolbox taken holds -- nothing of it
-interviewed or read. One that states no tool is read, for its tests say
-what they need (spec/63 H-29; before S-1d it was not, book D-113), and is not
-PLANNED where none of them is inside the wish.
+EXPLORED counts the walk's own 'explore' per test directory: every one is
+read, for the wish is asked of each case, as '--glob' is (intend/85 law 35);
+one is not PLANNED where none of its cases is inside the wish.
 ______________________________________________________________________________
 """
 import os
@@ -346,7 +347,7 @@ def first_on_path(directory):
 
 
 def test_local():
-    """RETURN: None. S = {local}."""
+    """RETURN: None. What requires the container is not wanted."""
     root = tree()
     try:
         decided(root, ["--exclude-toolbox", "linux"])
@@ -374,12 +375,18 @@ def test_refused():
 
 
 def test_first():
-    """RETURN: None. '--toolbox' narrowing."""
+    """RETURN: None. '--toolbox <path>': what requires it."""
     bin_dir = podman_bin(0)          # the image stands: linux/ on linux
     root = tree()
     try:
-        decided(root, ["--toolbox", "local", "--toolbox", "linux"], first_on_path(bin_dir))
-        decided(root, ["--toolbox", "local"])
+        for word_list in (["--toolbox", "iverilog", "--toolbox", "linux"],
+                          ["--toolbox", "linux.ghdl"],
+                          ["--exclude-toolbox", "linux.iverilog"],
+                          ["--toolbox", "linux", "--exclude-toolbox",
+                           "linux.ghdl"],
+                          ["--toolbox", "ghdl"], ["--exclude-toolbox", "xyz"],
+                          ["--toolbox", "local"]):
+            decided(root, word_list, first_on_path(bin_dir))
     finally:
         remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: a word narrows, and orders nothing.")
@@ -429,13 +436,12 @@ def test_header():
                           "w") as fh:
                     fh.write("%s\n<hwut-end>\n"
                              % (good or stem.rsplit("--", 1)[1]))
-        #  linux NOT SPECIFIED: what no specified platform takes is
-        #  outside the wish -- not refused, not counted (P-6, 2026-12-01).
-        #  linux SPECIFIED, its directory left out: test-g.sh runs HERE,
+        #  linux NOT WANTED: what requires it is outside the wish -- not
+        #  refused, not counted (P-6, 2026-12-01).
+        #  NO WORD, linux's directory left out: test-g.sh runs HERE,
         #  on 'linux' -- its tool from the toolbox (plan/50 PF-C).
         for word_list in (["--exclude-toolbox", "linux"],
-                          ["--toolbox", "local", "--toolbox", "linux",
-                           "--exclude-dir", "linux"]):
+                          ["--exclude-dir", "linux"]):
             done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                    "--plain", "--jobs=1"] + word_list,
                                   cwd=root, env=environment,
@@ -472,26 +478,25 @@ def test_header():
 
 
 def test_excluded():
-    """RETURN: None. S = {linux}, the image absent: no recipe, then a
+    """RETURN: None. What requires the container, the image absent: no recipe, then a
     recipe from which no image is made."""
     root, bin_dir = tree(both=IN_LINUX), podman_bin(1)
     try:
-        decided(root, ["--exclude-toolbox", "local", "--toolbox", "linux"],
+        decided(root, ["--toolbox", "linux"],
                 first_on_path(bin_dir))
         with open(os.path.join(root, "Containerfile"), "w") as fh:
             fh.write("FROM nowhere\n")
-        decided(root, ["--exclude-toolbox", "local", "--toolbox", "linux"],
+        decided(root, ["--toolbox", "linux"],
                 first_on_path(bin_dir))
         #  THE CHECK PASSED, THE SETUP FAILS -- in the run (spec/50
         #  section 4; ruled 2026-12-05 (a)): linux's cases red, local's run.
         environment = dict(os.environ, PATH=first_on_path(bin_dir),
                            PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
         done = subprocess.run([sys.executable, "-m", "hwut.services.run",
-                               "--plain", "--jobs=1", "--toolbox", "local", "--toolbox",
-                               "linux"], cwd=root, env=environment,
+                               "--plain", "--jobs=1"], cwd=root, env=environment,
                               stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True)
-        print("$ hwut.run --toolbox local --toolbox linux   [exit %i]" % done.returncode)
+        print("$ hwut.run   [exit %i]" % done.returncode)
         for line in done.stdout.splitlines():
             if line.startswith(("BUILDING", "ERROR", "SKIP", "END",
                                 "RESULTS")) \
@@ -509,10 +514,10 @@ def test_excluded():
 
 
 def test_toolbox():
-    """RETURN: None. S = {linux}, the image stands."""
+    """RETURN: None. What requires the container, the image stands."""
     root, bin_dir = tree(both=IN_LINUX), podman_bin(0)
     try:
-        decided(root, ["--exclude-toolbox", "local", "--toolbox", "linux"],
+        decided(root, ["--toolbox", "linux"],
                 first_on_path(bin_dir))
     finally:
         remove_tree(root); remove_tree(bin_dir)
@@ -539,7 +544,7 @@ def test_untouched():
     try:
         for argv, below_tuple in ((["--exclude-toolbox", "linux"], ("linux",)),
                                   ([], ("TEST", "none", "linux", "both")),
-                                  (["--exclude-toolbox", "local", "--toolbox", "linux"],
+                                  (["--toolbox", "linux"],
                                    ("TEST", "none", "linux", "both"))):
             before = listing(root, below_tuple)
             done = subprocess.run([sys.executable, "-m", "hwut.services.run",
@@ -634,7 +639,7 @@ def test_gone():
     try:
         done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                "--plain", "--jobs=1", "--deterministic",
-                               "--toolbox", "linux", "--exclude-toolbox", "local"],
+                               "--toolbox", "linux"],
                               cwd=root, env=environment,
                               stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True)
@@ -649,7 +654,7 @@ def test_gone():
         call_list = calls_of(bin_dir)
     finally:
         remove_tree(root); remove_tree(bin_dir)
-    print("$ hwut.run --deterministic --toolbox linux --exclude-toolbox local   [exit %i]"
+    print("$ hwut.run --deterministic --toolbox linux   [exit %i]"
           % done.returncode)
     for line in done.stdout.splitlines():
         if line.startswith(("END", "RESULTS", "NOTE:")) \
@@ -717,13 +722,13 @@ def test_stream():
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     try:
         code, event_list, results = run_with_events(
-            root, ["--exclude-toolbox", "local", "--toolbox", "linux"], environment)
+            root, ["--toolbox", "linux"], environment)
         call_list = calls_of(bin_dir)
         left = [c for c in call_list[1:] if c.startswith("run ")]
     finally:
         remove_tree(root); remove_tree(bin_dir)
     verdict = verdict_list(event_list)
-    print("$ hwut.run --exclude-toolbox local --toolbox linux   [exit %i] %s"
+    print("$ hwut.run --toolbox linux   [exit %i] %s"
           % (code, results))
     for line in verdict: print("    %s" % line)
     print("the container was asked:")
@@ -770,7 +775,7 @@ def test_sigterm():
     try:
         near = subprocess.Popen([sys.executable, "-m", "hwut.services.run",
                                  "--plain", "--jobs=1", "--deterministic",
-                                 "--exclude-toolbox", "local", "--toolbox", "linux"],
+                                 "--toolbox", "linux"],
                                 cwd=root, env=environment,
                                 stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL)
@@ -808,7 +813,7 @@ def test_play():
                             ("linux/TEST", ["test-b.sh"]),
                             ("linux/TEST", ["--toolbox", "linux",
                                             "test-b.sh"]),
-                            ("both/TEST", ["--toolbox", "local", "--toolbox", "linux",
+                            ("both/TEST", ["--toolbox", "iverilog",
                                            "test-d.sh"]),
                             ("none/TEST", ["test-a.sh"])):
             done = subprocess.run([sys.executable, "-m",
