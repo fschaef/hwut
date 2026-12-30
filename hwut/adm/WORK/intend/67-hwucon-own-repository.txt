@@ -448,6 +448,11 @@ HOW STAGE 3 IS CUT (2026-12-22; spec/67 sections 7 and 8 are its detail)
   BEFORE THE FILES MOVE (S-5): eleven test pages of the ports write two
   texts of 1000 levels out line by line, some 8000 lines each. They are
   made by a loop, as VHDL's is (support/test_writing T-38).
+  BUILT 2026-12-30: the eleven 'test-structure' pages (C, C++,
+  SystemVerilog, Fortran, Go, Java, Rust, node, Perl, Erlang, Guile) make
+  the two texts by the language's own repetition; each went from some
+  8300 lines to some 330, 88 000 lines in all. No GOOD file moved: each
+  port prints all 32 choices as before.
 
 FOLDED TABLES (Frank-Rene's idea, 2026-12-23): DONE. t-1 to t-3 are built:
 the reference and the converters (T-1, T-2), the sixteen ports (T-3,
