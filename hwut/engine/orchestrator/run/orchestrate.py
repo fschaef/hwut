@@ -174,7 +174,7 @@ def _utc_now():
 class CDirDone:
     """What one unit of directory work comes to."""
     good_f: bool        # frame good, no fault, no failed node
-    fail_n: int         # how many of its nodes failed
+    fail_n: int         # how many of its cases failed; of its nodes, where no case did (D-141)
 
 
 class CDirectoryWork:
@@ -221,6 +221,7 @@ class CDirectoryWork:
         #  fault; the directory's remaining tasks are withdrawn.
         self.broken_f           = False
         self.done               = None      # CDirDone, once ended
+        self.step_fail_set      = set()     # names of failed nodes that are no case
         #  WHAT STILL HAS TO END before the directory is done, and what
         #  failed: [MISDEP] tasks are terminal from the start. A FRAME
         #  task is no verdict (2026-10-17) and fails nothing.
@@ -532,7 +533,10 @@ class CDirectoryWork:
         if node.kind is E_TaskKind.FRAME:
             return _frame_told(node, state, record, self.entry.directory,
                                self.emit)
-        if state in FAILURE_SET: self.state_db[node.name()] = state
+        if state in FAILURE_SET:
+            self.state_db[node.name()] = state
+            if node.kind is not E_TaskKind.TEST:
+                self.step_fail_set.add(node.name())
         #  SAID, THEN BOOKED (intend/82 H-4, ruled 2026-12-28 "(b)"): the
         #  bookkeeper books when the event has arrived, and says what the
         #  booking has to say itself.
@@ -755,7 +759,12 @@ class CDirectoryWork:
                   and not unaccepted_tuple
         emit("dir-done", directory=directory, good=good_f,
              fail_db=fail_db)
-        self.done = CDirDone(good_f, len(fail_db))
+        #  THE COUNT IS OF CASES (the list of errors, D-141): a build or
+        #  deploy that failed is counted by the cases it stopped, and by
+        #  itself only where no case stands red for it.
+        case_fail_n = sum(1 for name in fail_db
+                          if name not in self.step_fail_set)
+        self.done = CDirDone(good_f, case_fail_n or len(fail_db))
         return self.done
 
 

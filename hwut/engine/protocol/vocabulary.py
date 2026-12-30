@@ -177,7 +177,8 @@ _FIELD_TEXT_DB = {
                       "'platform-failed': what went wrong",
     "fail_db":        "task name -> terminal state, the failures "
                       "alone",
-    "fail_n":         "how many tasks failed, tree-wide",
+    "fail_n":         "how many cases failed, tree-wide; a build or deploy "
+                      "that failed counts only where no case is red for it",
     "skip_n":         "how many cases the wish did not want -- present in "
                       "the tree, not selected, not run. NOT ASKED FOR IS NO "
                       "RESULT: it stands in no closing number (ruled "

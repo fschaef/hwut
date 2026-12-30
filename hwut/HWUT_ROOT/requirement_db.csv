@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2538
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2539
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2505,3 +2505,4 @@ HWUT-2534 ; engine.orchestrator.plan.one_writer_of_a_file
 HWUT-2535 ; services.report.host_alone
 HWUT-2536 ; delivery.one_digest
 HWUT-2537 ; services.gate.one_hwut
+HWUT-2538 ; services.run.results_count_cases

@@ -16,6 +16,7 @@
 #         moved     { requirements: ["services.gate.changes"] }
 #         accepted  { requirements: ["services.gate.changes"] }
 #         two-hwuts { requirements: ["services.gate.one_hwut"] }
+#         build-red { requirements: ["services.run.results_count_cases"] }
 #         json      { requirements: ["services.gate.json"] }
 #         refused   { requirements: ["services.gate.answer"] }
 #     }
@@ -70,6 +71,13 @@
 #           of lines of each, NO-GO, exit 1; '--format=json' carries the
 #           item. 'hwut.verify' stays 'ok': the lines are genuine.
 #           MEASURED before (main 62441451): GO.
+# build-red THE RUN COUNTS WHAT EVERY LATER FACE CAN NAME (the list of errors,
+#           D-141): a test whose build fails. The flow shows the build and
+#           the case it stopped; RESULTS counts ONE failure, the case;
+#           'hwut.report.list --fail' names it, the gate counts it.
+#           MEASURED before (main 62441451): 'RESULTS: 2 ok, 2 fail' --
+#           the build counted beside its case --, the list one name, the
+#           gate 'failed: 1'.
 # json      the no-go of 'fail' as one document
 # refused   an unknown word, a second directory, an empty '--revision=':
 #           exit 2; a directory without cases: exit 3
@@ -229,6 +237,20 @@ END
     python3 -m hwut.services.gate --format=json | python3 -c '
 import json, sys
 for item in json.load(sys.stdin)["blocking"]: print("    json:", item["kind"])'
+    ;;
+build-red)
+    conf r0; tree
+    printf '#! /bin/bash\n# @hwut { title: "b", build { framework: "make", target: "%%.exe" } }\necho built\necho "<hwut-end>"\n' > TEST/test-b.sh
+    printf 'test-b.exe: test-b.sh\n\tcp test-b.sh test-b.exe; chmod +x test-b.exe\n' > TEST/Makefile
+    (cd TEST && $PLAY test-b.sh > /dev/null 2>&1; $ACCEPT test-b.sh > /dev/null 2>&1)
+    #  The build is broken, so the revision is another.
+    printf 'test-b.exe:\n\tfalse\n' > TEST/Makefile; rm -f TEST/test-b.exe
+    conf r1
+    (cd TEST && $RUN 2>&1 | grep "FAIL\]\|^RESULTS" | grep -v "^START" \
+        | sed 's/, [0-9.]* \[sec\].*//; s/ *||[0-9]*$//; s/  *\([a-z-]* \[FAIL\]\)/ ... \1/')
+    echo "hwut.report.list --fail:"
+    (cd TEST && "$ROOT/hwut/bin/hwut.report.list" --fail 2>&1 | sed 's/^/    /')
+    face
     ;;
 refused)
     conf r1; tree

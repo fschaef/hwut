@@ -432,6 +432,7 @@ class CPlainFlow(CRunReportReceiver):
         self.cause_db    = {}
         self.detail_db  = {}        # (directory, node) -> the report's numbers (O-19)        # (directory, node) -> cause node
         self.frame_note_list = []    # (directory, role, exit, command)
+        self.provision_set = set()   # (directory, task): a BUILD or DEPLOY that failed
         self.skipped_db  = {}        # directory -> number of its cases skipped
         self.case_run_db = {}        # directory -> {test run node}: the
         #                              N of a frame note's 'all N runs' 
@@ -939,6 +940,23 @@ class CPlainFlow(CRunReportReceiver):
                 self.announced_set.discard(key)
                 self.screen_n = max(self.screen_n - 1, 0)
 
+    def _verdict_kept(self, key, task_kind, good, verdict):
+        """
+        RETURN: None. The verdict of the run 'key' (directory, task) is
+                kept for the counts.
+
+        A PASSING PROVISION TASK IS NO CASE. BUILD and DEPLOY wrap cases;
+        counted, they would make this run's numbers disagree with the
+        cases it prints and with 'hwut.report', which counts cases. A
+        FAILING one is recorded -- a failed precondition is a test result
+        -- whatever the tier shows, and marked: it is counted only where
+        no case stands red for it ('_counted_db', D-141).
+        """
+        provision_f = task_kind in ("BUILD", "DEPLOY")
+        if good and provision_f: return
+        self.verdict_db.setdefault(key[0], {})[key[1]] = verdict
+        if provision_f: self.provision_set.add(key)
+
     def _run_ended_line(self, when, directory, task, task_kind, good,
                         verdict, cause, report, detail, began_f, key):
         """
@@ -949,13 +967,7 @@ class CPlainFlow(CRunReportReceiver):
         here is a path on which no line is written, and the caller's
         'finally' still lowers what the launch raised.
         """
-        #  A PASSING PROVISION TASK IS NO CASE. BUILD and DEPLOY wrap
-        #  cases; counted, they would make this run's numbers disagree
-        #  with the cases it prints and with 'hwut.report', which counts
-        #  cases. A FAILING one is recorded -- a failed precondition is a
-        #  test result -- whatever the tier shows.
-        if not (good and task_kind in ("BUILD", "DEPLOY")):
-            self.verdict_db.setdefault(key[0], {})[key[1]] = verdict
+        self._verdict_kept(key, task_kind, good, verdict)
         if report is not None: self.report_db[key] = report
         if cause  is not None: self.cause_db[key]  = cause
         if detail is not None: self.detail_db[key] = detail
@@ -1290,9 +1302,28 @@ class CPlainFlow(CRunReportReceiver):
         RETURN: [0] int, how many of the directory's runs ended 'ok'.
                 [1] int, how many runs the directory saw at all.
         """
-        node_db = self.verdict_db.get(directory, {})
+        node_db = self._counted_db(directory)
         return (sum(1 for verdict in node_db.values() if verdict == "ok"),
                 len(node_db))
+
+    def _counted_db(self, directory):
+        """
+        RETURN: dict, task -> verdict: what of 'directory' is COUNTED, in
+                its line of the roll-call and in RESULTS.
+
+        THE RUN COUNTS WHAT EVERY LATER FACE CAN NAME (the list of errors,
+        D-141): cases. A BUILD or DEPLOY that failed is counted by the
+        cases it stopped -- each of them red --, and by itself only where
+        no case of the directory stands red for it. MEASURED before (main
+        62441451): '3 ok, 2 fail' for one failed build and its one case;
+        'hwut.report.list --fail' named one, the gate counted one.
+        """
+        node_db = self.verdict_db.get(directory, {})
+        case_db = {task: verdict for task, verdict in node_db.items()
+                   if (directory, task) not in self.provision_set}
+        if any(verdict != "ok" for verdict in case_db.values()):
+            return case_db
+        return node_db
 
     def _directory_good_f(self, directory):
         """
@@ -1784,9 +1815,10 @@ class CPlainFlow(CRunReportReceiver):
         THE LINE ALWAYS STANDS (2026-12-01, D-81): a script reading the
         last lines finds one, '0 ok, 0 fail' included.
         """
-        ok_n   = sum(1 for node_db in self.verdict_db.values()
-                     for verdict in node_db.values() if verdict == "ok")
-        run_n  = sum(len(node_db) for node_db in self.verdict_db.values())
+        count_list = [self._count(directory)
+                      for directory in self.verdict_db]
+        ok_n   = sum(ok for ok, _ in count_list)
+        run_n  = sum(total for _, total in count_list)
         line_list = results_line_list(
                         ok_n, run_n - ok_n, w, self.ink,
                         untested_n=self.untested_n,

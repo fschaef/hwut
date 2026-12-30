@@ -25,7 +25,7 @@ END   :               nested ....................................... [OK]  ||0
 ==============================================================================
 DIRECTORIES                                             4 ok, 6 fail, 00:00:12
 ------------------------------------------------------------------------------
-   +--- time-stamping-pio-tests/TEST . . . . . . . . . . .     [FAIL]      3/9
+   +--- time-stamping-pio-tests/TEST . . . . . . . . . . .     [FAIL]      3/8
    '--- compare/TEST . . . . . . . . . . . . . . . . . . .       [OK]      1/1
 
 ==============================================================================
@@ -48,7 +48,7 @@ ENVIRONMENT -- error around the test
 HINT: use 'hwut.help' for explanation of subtle issues.
 ==============================================================================
 
-RESULTS: 4 ok, 6 fail, 12.00 [sec]
-|              ok              |                    fail                     |
+RESULTS: 4 ok, 5 fail, 12.00 [sec]
+|               ok                |                   fail                   |
 [fold: good_f=False fail_n=6 verdict_n=10 fault_n=1]
 <hwut-end>

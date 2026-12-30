@@ -14,11 +14,11 @@
     {"directory": "beta/TEST", "format": 1, "kind": "run-begun", "task": "test-z.py", "task_kind": "TEST", "when": "T12"}
     {"directory": "beta/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-z.py", "task_kind": "TEST", "verdict": "ok", "when": "T13"}
     {"directory": "beta/TEST", "fail_db": {}, "format": 1, "good": true, "kind": "dir-done", "when": "T14"}
-    {"fail_n": 3, "format": 1, "good": false, "kind": "tree-done", "when": "T15"}
+    {"fail_n": 2, "format": 1, "good": false, "kind": "tree-done", "when": "T15"}
     None
 
 --- folded ---
-    good_f=False fail_n=3
+    good_f=False fail_n=2
     directories: alpha/TEST, beta/TEST
     FAILED alpha/TEST build[make test-a.py] build-failed
     FAILED alpha/TEST test-a.py         unsupported  <= build[make test-a.py]

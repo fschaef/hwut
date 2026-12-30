@@ -7,7 +7,7 @@ $ hwut.cov.run --glob test-k.c -o <out>
     | ==============================================================================
     | DIRECTORIES                                          0 rec, 2 no rec, <h:m:s>
     | ------------------------------------------------------------------------------
-    |    suite/TEST . . . . . . . . . . . . . . . . . . . . . .   [OMITTED]      0/2
+    |    suite/TEST . . . . . . . . . . . . . . . . . . . . . .   [OMITTED]      0/1
     | 
     | ==============================================================================
     | HINTS
@@ -23,7 +23,7 @@ $ hwut.cov.run --glob test-k.c -o <out>
     | HINT: use 'hwut.help' for explanation of subtle issues.
     | ==============================================================================
     | 
-    | RESULTS: 0 rec, 2 no rec, <s> [sec], <s> [sec] total
+    | RESULTS: 0 rec, 1 no rec, <s> [sec], <s> [sec] total
     | |                                   no rec                                   |
     | COVERAGE DATA: <root>/out -- 0 test run(s), 0 source file(s)
     [status 1]

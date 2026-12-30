@@ -1,0 +1,10 @@
+END   build[make test-b.sh] ............................. ... no-build [FAIL]
+SKIP  test-b.sh ........................................... ... failed [FAIL]
+   TEST . . . . . . . . . . . . . . . . . . . . . . . . . . ...  [FAIL]      2/3
+RESULTS: 2 ok, 1 fail
+hwut.report.list --fail:
+    ./test-b.sh
+STATUS: 1
+    fail      TEST/test-b.sh  no-build
+    NO-GO: revision=r1 -- cases: 3, failed: 1, untested: 0, records not genuine: 0
+<hwut-end>

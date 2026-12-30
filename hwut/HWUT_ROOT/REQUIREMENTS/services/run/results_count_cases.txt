@@ -1,0 +1,2 @@
+RESULTS counts cases: a build or deploy that fails is counted by the cases it stopped, and by itself only where it stopped none.
+The list of errors, D-141.

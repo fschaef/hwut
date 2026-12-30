@@ -43,11 +43,11 @@
     {"directory": "suite/TEST", "format": 1, "kind": "report", "text": "REGISTERED test-tol.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)", "when": "T41"}
     {"directory": "suite/TEST", "format": 1, "good": true, "kind": "frame", "role": "on_exit", "when": "T42"}
     {"directory": "suite/TEST", "fail_db": {"build[make test-built.c]": "ENDED_BAD", "test-built.c": "UNSUPPORTED", "test-cut.sh": "ENDED_BAD", "test-dead.sh x": "ENDED_BAD", "test-diff.sh": "ENDED_BAD", "test-m.sh": "MISDEP"}, "format": 1, "good": false, "kind": "dir-done", "when": "T43"}
-    {"fail_n": 6, "format": 1, "good": false, "kind": "tree-done", "when": "T44"}
+    {"fail_n": 5, "format": 1, "good": false, "kind": "tree-done", "when": "T44"}
     None
 
 --- folded ---
-    good_f=False fail_n=6
+    good_f=False fail_n=5
     FAILED suite/TEST build[make test-built.c] build-failed
     FAILED suite/TEST test-built.c      unsupported  <= build[make test-built.c]
     FAILED suite/TEST test-cut.sh       test-failed

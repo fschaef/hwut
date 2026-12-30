@@ -1722,3 +1722,24 @@ WORDING   D-98 the HINT names both causes; D-106 '[SKIP] 0/<n>' for a
           D-139 'hwut.report --host' / '--toolbox' leaves out a directory
           without a case of theirs (HWUT-2535); D-140 'EMPTY: the wish
           selects no case in ...' after RESULTS.
+
+D-120  THE DIGEST COVERS WHAT JUDGES
+RULED     2026-12-30, 21:03: (a), 'engine/', 'services/', 'auxiliary/' and
+          the parser of 'hwucon/'. Not 'support/'. "When hwucon becomes a
+          package of its own, its version takes the place of its files."
+BUILT     'installation._source_path_list'; the two generated tables
+          ('_launch_db.py', '_complete_db.py') are left out.
+COST      every digest changes once. A launcher of 'bin/' or a file of
+          'support/' changed no longer makes another hwut.
+D-119  THE VERDICTS OF A REVISION ARE OF ONE hwut (intend/75 R-8)
+BUILT     'gate._hwut_item_list': the lines of the revision, by the hwut
+          they name; more than one is 'hwuts ...', NO-GO, exit 1.
+D-141  RESULTS COUNTS CASES
+DECIDED   (E-203, to strike) of the two ways the list names: the run does
+          not count the build beside the case it stopped. The other way
+          -- the lists and the gate name the build -- would make a build
+          a case; it has no line in the verdict file.
+BUILT     'Receiver._counted_db' (the roll-call and RESULTS),
+          'CDirDone.fail_n' ('tree-done'). A build or deploy that failed
+          counts by itself only where no case stands red for it
+          ('--lenient': its cases are untested, not red).
