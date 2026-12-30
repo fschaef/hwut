@@ -90,6 +90,20 @@ jobs:
         with:
           name: share-${{ matrix.share }}
           path: ${{ runner.temp }}/census/
+      #  WHY A CASE IS RED, into the log: the full output of a share is an
+      #  artifact, which not everybody can fetch, and a run made again may be
+      #  green (2026-12-30, 'haskell/TEST/test-access.hs sources': one red of
+      #  3320, and nobody could read why).
+      - name: what is red, and why
+        if: always()
+        working-directory: hwut
+        run: |
+          grep -E "FAIL|untested|^ERROR|^NOTE" "$OUT/census.txt" | grep -v "^RESULTS" | head -100 || true
+          while read -r path choice; do
+            [ -f "$path" ] || continue
+            echo "=== $path $choice"
+            ( cd "$(dirname "$path")" && "$GITHUB_WORKSPACE/hwut/bin/hwut.diff" "$(basename "$path")" $choice ) 2>&1 | head -80 || true
+          done < "$OUT/fail.txt"
       - name: green?
         run: |
           cat "$OUT/results.txt" "$OUT/fail.txt"
