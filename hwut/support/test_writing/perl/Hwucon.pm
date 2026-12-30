@@ -2063,7 +2063,7 @@ sub _d_factor {
     return Math::BigInt->new($value[0]);
 }
 
-sub cleandoc {
+sub _cleandoc {
     # RETURN: string, 'text' laid out as Python's 'inspect.cleandoc' lays out
     #         a docstring: tabs expanded, the first line's leading blanks and
     #         the indentation common to the other lines removed, empty lines
@@ -2107,7 +2107,7 @@ sub _parse_triple_quoted {
         if ($end >= 0) {
             push @piece, substr($text, $cursor->{i_col}, $end - $cursor->{i_col});
             $cursor->{i_col} = $end + 3;
-            return cleandoc(join("\n", @piece));
+            return _cleandoc(join("\n", @piece));
         }
         push @piece, substr($text, $cursor->{i_col});
         $cursor->skip_line;

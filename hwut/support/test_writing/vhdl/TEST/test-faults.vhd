@@ -257,13 +257,14 @@ architecture test of test_faults is
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
         variable triggered : line;
+        variable seen      : line;
         variable table            : HwuconTable;
     begin
         banner("handed in: " & written(variant_set, ""));
-        parse(VARIANT_FAULT_TEXT, "f.hocon", variant_set, NO_TABLES, document, faults, triggered, table);
+        parse(VARIANT_FAULT_TEXT, "f.hocon", variant_set, NO_TABLES, document, faults, triggered, seen, table);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         print("entries: " & integer'image(document.entry'length));
-        free(document); free(faults); free_table(table); deallocate(triggered);
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(seen);
     end procedure;
 
     procedure run_room is

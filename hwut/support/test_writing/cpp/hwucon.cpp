@@ -223,17 +223,4 @@ symbol_table(const std::vector<std::pair<std::string, SymbolValue>>& value_list)
     return Node(std::move(root), top);
 }
 
-std::string
-cleandoc(const std::string& text)
-/* RETURN: 'text' laid out as Python 3.13's 'inspect.cleandoc': tabs
- *         expanded, the indentation common to the lines after the first
- *         removed, the first line's leading blanks removed, empty lines at
- *         both ends dropped.                                               */
-{
-    char*       c_text = Hwucon_cleandoc(text.c_str());
-    std::string result(c_text);
-    std::free(c_text);
-    return result;
-}
-
 } // namespace hwucon

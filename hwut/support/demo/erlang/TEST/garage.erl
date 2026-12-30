@@ -72,7 +72,7 @@
 %% THE TREE OF 'hwucon', as its 'hwucon.hrl' states it: an escript
 %% includes what it includes when it is compiled, before 'hwut_support()'
 %% has found where the support stands.
--record(hwucon_object, {position, entry_list = [], private = none, variants = []}).
+-record(hwucon_object, {position, entry_list = [], given = none, variants = []}).
 -record(hwucon_list,  {position, item_list  = []}).
 -record(hwucon_scalar, {position, value}).
 -record(hwucon_entry,  {key, key_position, node}).

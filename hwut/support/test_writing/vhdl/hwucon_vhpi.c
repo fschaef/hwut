@@ -245,6 +245,3 @@ void hwut_vhpi_hwucon_table_free(int h)
 /* RETURN: nothing; the symbol table is gone.                               */
 { HwuconNode_free(_table(h)); HwutVhpi_handle_free(h); }
 
-void hwut_vhpi_hwucon_cleandoc(const HwutVhpi_String* text)
-/* RETURN: nothing; the result is 'text' laid out as inspect.cleandoc does. */
-{ char* t = Hwucon_cleandoc(HwutVhpi_text(0, text)); HwutVhpi_result_text(t); free(t); }

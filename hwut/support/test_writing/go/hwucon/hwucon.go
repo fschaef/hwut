@@ -2626,7 +2626,7 @@ func (self *parser) parseJoined(c *cursor, position Position, path int) *ListNod
 //
 // RETURN: (string, true), the text between three double quotes and the next
 // three, over as many lines as it takes, AS WRITTEN (no escape resolved),
-// then laid out as a docstring is ('Cleandoc'); ("", false), no closing
+// then laid out as a docstring is ('cleandoc'); ("", false), no closing
 // three quotes stand before the text's end (fault recorded).
 func (self *parser) parseTripleQuoted(c *cursor) (string, bool) {
 	begin := c.position()
@@ -2644,7 +2644,7 @@ func (self *parser) parseTripleQuoted(c *cursor) (string, bool) {
 		if end >= 0 {
 			pieceList = append(pieceList, string(text[c.iCol:end]))
 			c.iCol = end + 3
-			return Cleandoc(strings.Join(pieceList, "\n")), true
+			return cleandoc(strings.Join(pieceList, "\n")), true
 		}
 		if c.iCol < len(text) {
 			pieceList = append(pieceList, string(text[c.iCol:]))
@@ -3545,13 +3545,13 @@ func skipBlank(c *cursor) {
 	}
 }
 
-// Cleandoc
+// cleandoc
 //
 // RETURN: string, 'doc' laid out as Python's 'inspect.cleandoc' lays out a
 // docstring: tabs expanded (8), the indentation common to the lines after
 // the first removed, the first line's leading blanks removed, blank lines
 // at the beginning and the end dropped.
-func Cleandoc(doc string) string {
+func cleandoc(doc string) string {
 	lineList := strings.Split(expandTabs(doc), "\n")
 	margin := math.MaxInt
 	for _, line := range lineList[1:] {

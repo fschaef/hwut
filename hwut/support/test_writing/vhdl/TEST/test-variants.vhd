@@ -154,14 +154,15 @@ architecture test of test_variants is
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
         variable triggered : line;
+        variable seen      : line;
         variable table            : HwuconTable;
     begin
         banner(label_text & written(variant_set, "no variant"));
-        parse(text, "f.hocon", variant_set, given, document, faults, triggered, table);
+        parse(text, "f.hocon", variant_set, given, document, faults, triggered, seen, table);
         show(document);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         if triggered_f then print("triggered: " & written(triggered.all, "none")); end if;
-        free(document); free(faults); free_table(table); deallocate(triggered);
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(seen);
     end procedure;
 
     procedure run_variants is
@@ -177,19 +178,21 @@ architecture test of test_variants is
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
         variable triggered : line;
+        variable seen      : line;
         variable table            : HwuconTable;
     begin
         banner("handed in: " & written(variant_set, ""));
-        parse(VARIANT_FAULT_TEXT, "f.hocon", variant_set, NO_TABLES, document, faults, triggered, table);
+        parse(VARIANT_FAULT_TEXT, "f.hocon", variant_set, NO_TABLES, document, faults, triggered, seen, table);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         print("entries: " & integer'image(document.entry'length));
-        free(document); free(faults); free_table(table); deallocate(triggered);
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(seen);
     end procedure;
 
     procedure run_variant_faults is
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
         variable triggered : line;
+        variable seen      : line;
         variable table            : HwuconTable;
     begin
         run_for("faults, read for ", VARIANT_FAULT_TEXT, "");
@@ -199,10 +202,10 @@ architecture test of test_variants is
         run_refused("OS.WINDOWS.12");
         run_refused("WINDOWS");
         banner("a text that declares nothing, read for OS.WINDOWS");
-        parse("a: 1" & LF, "f.hocon", "OS.WINDOWS", NO_TABLES, document, faults, triggered, table);
+        parse("a: 1" & LF, "f.hocon", "OS.WINDOWS", NO_TABLES, document, faults, triggered, seen, table);
         show(document);
         print("faults: " & integer'image(faults'length) & "; triggered: " & written(triggered.all, "none"));
-        free(document); free(faults); free_table(table); deallocate(triggered);
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(seen);
     end procedure;
 
 begin

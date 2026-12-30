@@ -35,8 +35,8 @@
 # name. The parser accumulates faults and recovers at the next line; it
 # never throws.
 #
-# PYTHON'S TYPES IN .NET: an int is a [long] -- a [System.Numerics.BigInteger]
-# where it is beyond (Python's ints have no bound) --, a float a [double], a
+# PYTHON'S TYPES IN .NET: an int is a [long] -- EVERY INTEGER IS 64 BIT,
+# SIGNED (README H-32), more is a fault --, a float a [double], a
 # bool a [bool], None $null. A ScalarNode carries 'py_type' ('str', 'int',
 # 'float', 'bool', 'NoneType') and 'Repr()' writes the value as Python's '%r'
 # does ('-1500.0' for the float, '42' for the int). Columns count code
@@ -287,7 +287,7 @@ class ObjectNode {
     [System.Collections.Generic.List[Entry]] $entry_list
     # The object of its 'given { }' block (intend/61 o-7): keys that
     # templates and expressions name, no entries; $null, none.
-    [ObjectNode] $private_keys
+    [ObjectNode] $given
     # The variants a text -- or the symbol table made of it -- declares:
     # 'OS', 'OS.WINDOWS'.
     [string[]] $variants = @()
@@ -652,7 +652,7 @@ class Hwucon {
 
     <# RETURN: ObjectNode, the SYMBOL TABLE of the text 'document' came from (README H-75): the keys of its outermost 'given { }' block, and in 'variants' those it declares; $null, it states neither. #>
     static [ObjectNode] Givens([ObjectNode]$document) {
-        $table = $document.private_keys
+        $table = $document.given
         if ($null -eq $table) {
             if ($document.variants.Count -eq 0) { return $null }
             $table = [ObjectNode]::new($document.position)
@@ -755,8 +755,8 @@ class Hwucon {
     static hidden [object] MemberObject([ObjectNode]$object_node, [string]$name, [bool]$quoted_f, [string]$key,
                                         [Position]$key_position, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list) {
         if ([string]::Equals($name, 'given') -and -not $quoted_f) {
-            if ($null -eq $object_node.private_keys) { $object_node.private_keys = [ObjectNode]::new($key_position) }
-            return $object_node.private_keys
+            if ($null -eq $object_node.given) { $object_node.given = [ObjectNode]::new($key_position) }
+            return $object_node.given
         }
         $standing = $object_node.Get($name)
         if ($null -eq $standing) {
@@ -891,7 +891,7 @@ class Hwucon {
             the lines after the first removed, the first line's leading
             blanks removed, empty lines at both ends dropped.
     #>
-    static [string] Cleandoc([string]$doc) {
+    static hidden [string] Cleandoc([string]$doc) {
         $lines = [System.Collections.Generic.List[string]]::new([string[]][Hwucon]::ExpandTabs($doc).Split("`n"))
         $margin = [int]::MaxValue
         for ($i = 1; $i -lt $lines.Count; $i++) {
@@ -1172,7 +1172,7 @@ class Hwucon {
     <# RETURN: Entry, the member 'name' of 'object_node': an entry of it first, then a key of its 'given { }' block; $null, neither. #>
     static hidden [object] Member([ObjectNode]$object_node, [string]$name) {
         $entry = $object_node.Get($name)
-        if ($null -eq $entry -and $null -ne $object_node.private_keys) { $entry = $object_node.private_keys.Get($name) }
+        if ($null -eq $entry -and $null -ne $object_node.given) { $entry = $object_node.given.Get($name) }
         return $entry
     }
 
@@ -1589,7 +1589,7 @@ class HwuconParse {
         $this.cursor = [HwuconCursor]::new($line_list); $this.file = $file; $this.names = $names
         $tables = @($reading.given)
         for ($i = $tables.Count - 1; $i -ge 0; $i--) {
-            if ($tables[$i].entry_list.Count -eq 0 -and $null -eq $tables[$i].private_keys) { continue }   # a declaration of variants alone
+            if ($tables[$i].entry_list.Count -eq 0 -and $null -eq $tables[$i].given) { continue }   # a declaration of variants alone
             $this.handed = [HwuconScope]::new($this.handed, $tables[$i], $null, $true)
         }
         foreach ($table in $tables) { foreach ($name in $table.variants) { if (-not $this.declared.Contains($name)) { $this.declared.Add($name) } } }
@@ -2066,10 +2066,10 @@ class HwuconParse {
             # THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
             # expressions below, part of no result.
             if ($cur.Peek() -cne '{') { $f.phase = 'given'; $this.Value($false, $f.scope, 0, -1); return }
-            if ($null -eq $f.node.private_keys) { $f.node.private_keys = [ObjectNode]::new($f.key_position) }
+            if ($null -eq $f.node.given) { $f.node.given = [ObjectNode]::new($f.key_position) }
             $cur.Skip(1)
             $f.phase = 'done'
-            [void]$this.PushBody($f.node.private_keys, '}', $f.scope, $f.member)
+            [void]$this.PushBody($f.node.given, '}', $f.scope, $f.member)
             return
         }
         if ($null -ne $f.section) {
