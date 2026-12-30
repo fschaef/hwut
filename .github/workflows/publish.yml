@@ -29,6 +29,25 @@ jobs:
         run: |
           python3 -m pip install -r hwut/adm/requirements.lock pyserial
           python3 hwut/adm/lock.py --check
+      #  THE WHEEL FIRST, in the trial too: built here, installed into an
+      #  empty environment, and handed to 'pypi' as it is. Before, 'pypi'
+      #  built it after 37 minutes of census, without the packages the build
+      #  needs (2026-12-30: no 'rapidfuzz', 2.0.0a3 was not uploaded), and no
+      #  trial had ever built one.
+      - name: the wheel
+        run: |
+          python3 hwut/adm/packaging/build.py wheel dist/
+          python3 -m venv "$RUNNER_TEMP/empty"
+          "$RUNNER_TEMP/empty/bin/pip" install -q dist/*.whl
+          ( cd "$RUNNER_TEMP" && env -u PYTHONPATH empty/bin/hwut.about )
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+      - name: nothing left in the tree
+        run: rm -rf dist && git status -s
       #  AS THE CENSUS OF A BRANCH HAS THEM ('census.yml'): the packages of the
       #  cases outside the container, and the container's image, fetched here
       #  so that no case waits for it.
@@ -99,8 +118,8 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: python3 hwut/adm/packaging/build.py wheel dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
