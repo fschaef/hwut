@@ -20,17 +20,26 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write          # the evidence goes onto the release
+      packages: read           # the development container's image
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - name: the reference environment
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-               libvterm0 zsh openssh-client
           python3 -m pip install -r hwut/adm/requirements.lock pyserial
           python3 hwut/adm/lock.py --check
+      #  AS THE CENSUS OF A BRANCH HAS THEM ('census.yml'): the packages of the
+      #  cases outside the container, and the container's image, fetched here
+      #  so that no case waits for it.
+      - name: what the cases outside the container need
+        uses: ./.github/actions/runner-packages
+      - name: the development container's image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          hwut/bin/hwut.dev.podman.pull
       - name: the census
         run: |
           export PYTHONPATH="$GITHUB_WORKSPACE"
@@ -66,6 +75,13 @@ jobs:
               GH_TOKEN="${{ github.token }}" gh release upload "$GITHUB_REF_NAME" \
                    "$RUNNER_TEMP/evidence-$version.tar" --clobber
           fi
+          #  WHAT STOPS IT, INTO THE LOG: the evidence is an artifact, which
+          #  not everybody can fetch.
+          for f in census-normal census-meta; do
+              echo "== $f"; grep "^RESULTS" "$out/$f.txt" || true
+              grep -E "\[FAIL\]|untested|^ERROR|^NOTE|^REFUSED" "$out/$f.txt" | head -60 || true
+          done
+          for f in verify gate gate.talk records; do echo "== $f"; tail -15 "$out/$f.txt"; done
           echo "census normal: exit $normal; meta: exit $meta; verify: exit $verify; gate: exit $gate; records: exit $records"
           [ $normal = 0 ] && [ $meta = 0 ] && [ $verify = 0 ] && [ $gate = 0 ] \
               && [ $records = 0 ] || exit 1
