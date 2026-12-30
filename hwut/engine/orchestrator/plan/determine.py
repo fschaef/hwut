@@ -147,7 +147,8 @@ def determine(app_set, task_list, build_interview=None, admit=None,
         deploy_nodes(case_list, name_of, build_link_list)
     ordering_link_list, cycle_link_list = \
         _ordering_links(app_set, name_of, case_list)
-    exclusion_list     = _exclusion_sets(app_set, test_node_list)
+    exclusion_list     = _exclusion_sets(app_set, test_node_list) \
+                         + _output_exclusion_sets(test_node_list)
 
     plan = CTestPlan(build_node_list + deploy_node_list + test_node_list,
                      ordering_link_list + build_link_list
@@ -323,6 +324,37 @@ def _exclusion_sets(app_set, test_node_list):
             if any(_covers_f(member, node) for node in test_node_list)]
     if len(kept) < 2: return []
     return [CExclusionSet(tuple(kept))]
+
+
+#  The subjects that are no file of the directory ('output').
+_STREAM_NAME_SET = frozenset(("<stdout>", "stdout", "<stderr>", "stderr"))
+
+
+def _output_exclusion_sets(test_node_list):
+    """
+    RETURN: list[CExclusionSet], one set per EXTRA OUTPUT FILE that two or
+            more TEST nodes of the directory write ('output: [ ...,
+            "result.json" ]'), its members those nodes by their calls, the
+            sets in the order of the files' names; empty where every file
+            has one writer.
+
+    TWO CASES THAT WRITE ONE FILE MAY NOT RUN AT ONCE: each would read
+    back what the other wrote, or nothing. MEASURED before (main 62441451;
+    the list of errors, D-128): two choices of one test with 'output:
+    ["<stdout>", "result.json"]' under '--jobs=2' -- one of them
+    'no-output [FAIL]', a different one from run to run; '--jobs=1' both
+    ok. hwut knows the name from the header, so it keeps them apart; the
+    author states nothing.
+    """
+    writer_db = {}
+    for node in test_node_list:
+        parameters = getattr(node.payload, "parameters", None)
+        for name in getattr(parameters, "output", None) or ():
+            if name in _STREAM_NAME_SET: continue
+            writer_db.setdefault(name, []).append(node.name())
+    return [CExclusionSet(tuple(name_list))
+            for _, name_list in sorted(writer_db.items())
+            if len(name_list) >= 2]
 
 
 def _covers_f(member, node):

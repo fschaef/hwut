@@ -97,6 +97,10 @@ class CTreePlanEntry:
     system_skipped_n: int = 0    # of those: '@OS.<SYSTEM> { skip }' (N-26)
     refused_tuple: tuple = ()   # (name, reason): not run, and said so
     conf_fault_tuple: tuple = () # the unreadable configuration governing it
+    #  THE FILES WHOSE HEADER DOES NOT READ AND THAT THE WISH LEAVES OUT
+    #  ('--exclude <file>'): not asked for, so their faults are not in
+    #  'fault_tuple' -- no error, no result, no count (D-136).
+    excluded_file_tuple: tuple = ()
     #  WHERE THE CASES RUN (spec/63 section 3): 'place_of(file, choice)' ->
     #  CPlace, choice None: of the application, its build;
     #  'handler_place_of(role)' -> CPlace of a handler; 'unit_db', the tools
@@ -246,6 +250,12 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
             met_set.update(met)
             visible_set.update(visible)
         spec               = result.app_set.directory_spec
+        #  A FILE LEFT OUT IS NOT ASKED FOR (D-136): its header's fault is
+        #  not the run's.
+        excluded_file_tuple = tuple(sorted(
+            {fault.file for fault in result.fault_list
+             if getattr(fault, "file", None)
+             and task_list.file_excluded_f(fault.file)}))
         entry_list.append(CTreePlanEntry(
             directory    = directory,
             plan         = plan,
@@ -256,9 +266,12 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
             on_entry     = spec.on_entry,
             on_exit      = spec.on_exit,
             report_tuple = tuple(report_list),
-            fault_tuple  = tuple(result.fault_list),
+            fault_tuple  = tuple(fault for fault in result.fault_list
+                                 if getattr(fault, "file", None)
+                                    not in excluded_file_tuple),
             refused_tuple = tuple(refused_list),
-            conf_fault_tuple = tuple(result.conf_fault_tuple)))
+            conf_fault_tuple = tuple(result.conf_fault_tuple),
+            excluded_file_tuple = excluded_file_tuple))
     return CTreePlan(
         root          = tree_exploration.root,
         entry_tuple   = tuple(entry_list),

@@ -1,0 +1,16 @@
+
+--- three cases write 'result.json', one writes 'own.json' ---
+WISH: (all)
+TEST PLAN: 6 task(s), 0 link(s), 1 exclusion set(s)
+NODES
+    test-t.py a  TEST
+    test-t.py b  TEST
+    test-u.py    TEST
+    test-v.py    TEST
+    test-w.py a  TEST
+    test-w.py b  TEST
+LINKS
+    (none)
+EXCLUSIONS
+    { test-v.py, test-w.py a, test-w.py b }
+<hwut-end>

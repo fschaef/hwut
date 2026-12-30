@@ -142,6 +142,16 @@ def dir_wanted_f(wish, root):
     return lambda relative: not dir_ruled_out_f(relative, rooted)
 
 
+class _CFileOnly:
+    """A file of a directory by its name alone: what an '--exclude' is
+    matched against where the file's header did not read."""
+    __slots__ = ("source_file", "choice")
+
+    def __init__(self, source_file):
+        """RETURN: _CFileOnly, the file 'source_file'."""
+        self.source_file, self.choice = source_file, None
+
+
 class CTestTaskListQuery(CTestTaskList):
     """The cases of the directory that answer every question the wish
     asks. Several globs hold ONE question, OR'ed; questions of
@@ -660,6 +670,19 @@ class CTestTaskListQuery(CTestTaskList):
             choice = "" if case.choice is None else case.choice
             if fnmatch.fnmatchcase(choice, choice_glob):   return True
         return False
+
+    def file_excluded_f(self, file_name):
+        """
+        RETURN: bool, True where an '--exclude' of the wish names the file
+                'file_name' of this query's directory WHOLE, no choice
+                beside it: the file is not asked for, whatever it holds --
+                also where its header does not read and it is no case at
+                all (the list of errors, D-136).
+        """
+        case = _CFileOnly(file_name)
+        return any(not text.partition(" ")[2].strip()
+                   and self._file_hit_f(case, text.partition(" ")[0].strip())
+                   for text in self.wish.exclude_tuple)
 
     def _named_literally_f(self, case):
         """

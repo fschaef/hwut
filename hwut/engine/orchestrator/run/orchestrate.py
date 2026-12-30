@@ -1848,6 +1848,11 @@ def selected_unstood(root, entry):
                                                           entry.directory)),
                             entry.app_set, entry.fault_tuple,
                             entry.conf_fault_tuple)
+    #  A FILE THE WISH LEAVES OUT ('--exclude <file>') IS NO RESULT, though
+    #  its header does not read (D-136).
+    excluded = getattr(entry, "excluded_file_tuple", ())
+    unstood  = tuple(pair for pair in unstood
+                     if pair[0].partition(" ")[0] not in excluded)
     declared = {app.source_file for app in entry.app_set} \
                if entry.app_set is not None else set()
     selected = {node.file for node in entry.plan

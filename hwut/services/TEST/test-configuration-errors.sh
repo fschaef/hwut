@@ -11,6 +11,8 @@
 #         header-abort  { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-open-new   { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-open-known { requirements: ["services.run.header_unread_is_configuration"] }
+#         header-excluded   { requirements: ["services.run.header_unread_is_configuration"] }
+#         name-not-utf8     { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-reports { requirements: ["services.report.unstood_one_law"] }
 #         conf-reports  { requirements: ["services.report.unstood_one_law"] }
 #         header-new-reports { requirements: ["services.report.unstood_one_law"] }
@@ -70,6 +72,18 @@
 #               as 'header-known', x and y UNTESTED.
 #               MEASURED before (main 62441451): 'SKIP test-a1.sh x ...
 #               no-app [FAIL]', twice.
+# header-excluded  A FILE LEFT OUT IS NOT ASKED FOR (the list of errors,
+#               D-136): 'header-new' and 'header-known' under '--exclude
+#               <file>' -- no ERROR of the file, no result, not counted;
+#               the exit is the rest's, 0.
+#               MEASURED before (main 62441451): the file's ERROR, '1
+#               untested' (new) and '2 untested' (known), exit 2, as
+#               without the option.
+# name-not-utf8  A FILE NAME THAT IS NOT UTF-8 (D-135; 'sh ./x.exe' run on a
+#               compiled program leaves one): the file is a wallflower,
+#               listed with its bytes escaped; the verdicts stand, exit 0.
+#               MEASURED before (main 62441451): 'UnicodeEncodeError' after
+#               RESULTS, a traceback, exit 1.
 # header-abort  'header-known' under '--abort-on-first-fail' (2026-12-27,
 #               08:04): the error is known before anything runs, and the
 #               run ends on it before anything does -- no case starts,
@@ -183,6 +197,18 @@ case "$1" in
         open_header a/TEST/test-a1.sh
         ran "hwut.run"  $RUN
         ran "hwut.gate" python3 -m hwut.services.gate ;;
+    header-excluded)
+        page a/TEST/test-new.sh 'title: "new", choices: ["x", "y"]' new
+        break_header a/TEST/test-new.sh
+        ran "hwut.run --exclude test-new.sh" $RUN --exclude test-new.sh
+        rm a/TEST/test-new.sh
+        break_header a/TEST/test-a1.sh
+        ran "hwut.run --exclude test-a1.sh" $RUN --exclude test-a1.sh ;;
+    name-not-utf8)
+        touch "a/TEST/$(printf '\001\240')"
+        ran "hwut.run" $RUN
+        echo "the list of wallflowers in a/TEST:"
+        grep -v "^#" a/TEST/TMP/wallflowers.txt | sed 's/^/    /' ;;
     header-abort)
         break_header a/TEST/test-a1.sh
         ran "hwut.run --abort-on-first-fail" $RUN --abort-on-first-fail ;;

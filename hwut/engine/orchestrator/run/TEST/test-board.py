@@ -9,6 +9,7 @@
 #         one-job { requirements: ["engine.orchestrator.run.board", "engine.orchestrator.exploration.tool_jobs"] }
 #         alone   { requirements: ["engine.orchestrator.exploration.tool_jobs"] }
 #         conflict { requirements: ["engine.orchestrator.exploration.tool_jobs"] }
+#         one-dir { requirements: ["engine.orchestrator.exploration.tool_jobs"] }
 #         tool    { requirements: ["engine.orchestrator.run.board", "engine.orchestrator.plan.probe_per_system"] }
 #         scripts { requirements: ["engine.orchestrator.run.board", "engine.platforms.step_scripts"] }
 #         ready   { requirements: ["engine.orchestrator.run.board"] }
@@ -45,6 +46,17 @@
 #          the board's sessions -- three flashes, three tests -- never
 #          overlap. The instrument checked first: two sessions started
 #          at once by hand DO overlap.
+# one-dir  TWO APPLICATIONS OF ONE DIRECTORY ON THE BOARD (the list of errors,
+#          D-126): 'test-d1.sh' and 'test-e1.sh' stand in d1/TEST, each with
+#          its deploy. '--jobs=1 --deterministic', then '--deterministic':
+#          every case ok, each on its own image, no session overlaps. One
+#          directory per board is the usual layout, '--deterministic' the
+#          usual way to look into it.
+#          MEASURED before (main 62441451): "ERROR hwut's run broke off:
+#          RuntimeError: the tools hold each other: 'emu' (jobs.py:96)",
+#          '0 ok, 0 fail', exit 1 -- the one flow put both deploys before
+#          the first test, and the board is its application's alone from
+#          the deploy to its last test (D-18).
 # alone    d1's test waits for a slow test of this host, d2 does not, '--jobs=4':
 #          each finds its own image (D-18). MEASURED before (a519c43c): the
 #          board was flashed for d2 in between, d1's test ran on 'd2.img',
@@ -286,6 +298,28 @@ def _written(root, directory, name, header, body, good):
         fh.write(good + "<hwut-end>\n")
 
 
+def test_one_dir():
+    """RETURN: None. Two deployed applications in one directory, under the
+    one flow of '--deterministic': each runs on its own image."""
+    for argv in (["--jobs=1", "--deterministic"], ["--deterministic"]):
+        emulator_dir, process = board()
+        root, bin_dir = tree(emulator_dir)
+        talk = "%s %s talk %s" % (sys.executable, EMULATOR,
+                                  os.path.join(emulator_dir, "tty"))
+        _written(root, "d1", "test-e1.sh",
+                 'title: "e1", deploy: "$( hwut-emuflash e1.img )"',
+                 '%s PING "RUN e1"\n' % talk,
+                 "PONG e1.img\nOUT e1.img:e1\n")
+        try:
+            run(root, bin_dir, argv)
+        finally:
+            log = stopped(emulator_dir, process)
+            remove_tree(root); remove_tree(bin_dir)
+        print("    board sessions: %i, overlapping: %i"
+              % (sum(1 for line in log if line.endswith("begin")),
+                 overlap_n(log)))
+
+
 def test_alone():
     """RETURN: None. A test that waits for another keeps the board as its
     deploy left it."""
@@ -436,6 +470,7 @@ def test_ready():
  "one-job": test_one_job,
  "alone":   test_alone,
  "conflict": test_conflict,
+ "one-dir": test_one_dir,
  "tool":    test_tool,
  "scripts": test_scripts,
  "ready":   test_ready,

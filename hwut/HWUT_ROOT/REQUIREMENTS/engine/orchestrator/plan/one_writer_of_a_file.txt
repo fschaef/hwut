@@ -1,0 +1,2 @@
+Two cases of a directory that write the same extra output file are never run at once.
+README section 7.

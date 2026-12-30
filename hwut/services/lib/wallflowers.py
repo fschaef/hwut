@@ -44,6 +44,18 @@ HEADER = """\
 """
 
 
+def shown_name(name):
+    """
+    RETURN: str, the file name 'name' as a text of UTF-8 holds it: every
+            byte that is no UTF-8 and every control character as '\\xNN'
+            (the list of errors, D-135: a name that is not UTF-8 ended the
+            run in a traceback).
+    """
+    text = os.fsencode(name).decode("utf-8", "backslashreplace")
+    return "".join(c if c.isprintable() else "\\x%02x" % ord(c)
+                   for c in text)
+
+
 def wallflowers_writer(write_error):
     """
     RETURN: callable, taking {directory: [name, ...]} for EVERY directory
@@ -65,7 +77,7 @@ def wallflowers_writer(write_error):
                     continue
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 with open(path, "w", encoding="utf-8") as fh:
-                    fh.write(HEADER + "".join("./../%s\n" % name
+                    fh.write(HEADER + "".join("./../%s\n" % shown_name(name)
                                               for name in sorted(name_list)))
             except OSError as error:
                 write_error("FAULT: '%s' cannot be written (%s)"

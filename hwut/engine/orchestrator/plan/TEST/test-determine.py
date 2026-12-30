@@ -9,6 +9,7 @@
 #         empty         { requirements: ["engine.orchestrator.plan.empty_selection_reported"] }
 #         misdep        { requirements: ["engine.orchestrator.plan.misdep_marked"] }
 #         pruned        { requirements: ["engine.orchestrator.plan.lone_exclusion_dropped"] }
+#         one-file      { requirements: ["engine.orchestrator.plan.one_writer_of_a_file"] }
 #         whole         { requirements: ["engine.orchestrator.plan.determined"] }
 #         platform      { requirements: ["engine.orchestrator.plan.determined"] }
 #     }
@@ -21,8 +22,8 @@ ______________________________________________________________________________
 PURPOSE: DETERMINATION -- a wish and a directory turned into a plan,
          shown through the canonical print.
 
-CHOICES: whole, closure, pruned, empty, misdep, deterministic, deploy,
-         platform;
+CHOICES: whole, closure, pruned, one-file, empty, misdep, deterministic,
+         deploy, platform;
 
 DESCRIPTION:
 
@@ -36,6 +37,16 @@ closure  a wish naming ONE dependant: what it requires enters the plan
 pruned   a wish naming part of a collision group: a group left with one
          member constrains nothing and is dropped; a group keeping two
          stands.
+
+one-file TWO CASES THAT WRITE ONE FILE MAY NOT RUN AT ONCE (the list of
+         errors, D-128): 'output: ["<stdout>", "result.json"]' on a test
+         with two choices and on a second test -- one exclusion set of the
+         three cases; a file with one writer, and stdout, make none. The
+         author states no 'collision'.
+         MEASURED before (main 62441451): no exclusion set; two choices
+         under '--jobs=2' in a scratch project: one of them 'no-output
+         [FAIL]', another one from run to run; with the set: '2 ok', three
+         runs of three.
 
 platform (plan/50 PF-2; spec/50 section 3, U-72; plan P-25) THE PLATFORM
          OF A TEST APPLICATION ON ITS TEST NODES: 'place_of(file, choice)'
@@ -190,6 +201,26 @@ def test_pruned():
         remove_tree(directory, ignore_errors=True)
 
 
+def test_one_file():
+    """RETURN: None. The cases that write one extra file: an exclusion set."""
+    directory = tempfile.mkdtemp(prefix="hwut_determine_")
+    for name, content in (
+            ("test-w.py", '# @hwut { title: "W", choices: ["a", "b"]\n'
+                          '#        output: ["<stdout>", "result.json"] }\n'),
+            ("test-v.py", '# @hwut { title: "V"\n'
+                          '#        output: ["<stdout>", "result.json"] }\n'),
+            ("test-u.py", '# @hwut { title: "U"\n'
+                          '#        output: ["<stdout>", "own.json"] }\n'),
+            ("test-t.py", '# @hwut { title: "T", choices: ["a", "b"] }\n')):
+        with open(os.path.join(directory, name), "w") as fh:
+            fh.write(content)
+    try:
+        banner("three cases write 'result.json', one writes 'own.json'")
+        determined(explore(directory).app_set, Wish())
+    finally:
+        remove_tree(directory, ignore_errors=True)
+
+
 def test_empty():
     """RETURN: None. A wish matching nothing."""
     app_set, directory = build_directory()
@@ -276,6 +307,7 @@ if __name__ == "__main__":
         "whole":         test_whole,
         "closure":       test_closure,
         "pruned":        test_pruned,
+        "one-file":      test_one_file,
         "empty":         test_empty,
         "misdep":        test_misdep,
         "deterministic": test_deterministic,

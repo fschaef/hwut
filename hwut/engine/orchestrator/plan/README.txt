@@ -209,7 +209,9 @@ file's TEST nodes (intend/26 o-47); 'living_f' on the TEST nodes of an
 interactive file (P-24: no node for its process); ORDERING
 links out of 'dependency' restricted to what stands in the plan; the
 collision group as an exclusion set, pruned to the members covering a TEST
-node and dropped where fewer than two remain.
+node and dropped where fewer than two remain; and one exclusion set per extra
+output file ('output') that two or more TEST nodes write: they never run at
+once, and the author states nothing.
 
 Node order: BUILD nodes, then DEPLOY nodes, then TEST
 nodes in selection

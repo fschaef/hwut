@@ -412,6 +412,14 @@ def linear_sequence(node_list, link_list, rank_db):
             directory's nodes in a topological order over the standing
             links (ORDERING and SUPPORTS alike), the lowest rank first
             among those whose predecessors are placed.
+
+    WHAT A DEPLOY SERVES FOLLOWS IT, before anything else that is free: a
+    deploy changes its tool for everybody, and the tool is its
+    application's alone from the deploy to the last test it serves
+    ('scheduler/jobs.py', D-18). MEASURED before (main 62441451; the list
+    of errors, D-126): two deployed applications of one directory on a tool
+    with 'jobs: 1' -- the flow put both deploys before the first test, the
+    second deploy could never have the tool, and the run broke off.
     """
     directory_db = {}
     for node in node_list:
@@ -420,20 +428,36 @@ def linear_sequence(node_list, link_list, rank_db):
     before_db = {}
     for link in link_list:
         before_db.setdefault(link.target, set()).add(link.source)
+    served_db = _deploy_served_db(node_list, link_list)
 
     sequence = []
     for directory in sorted(directory_db):
-        pending = set(directory_db[directory])
+        pending, owed = set(directory_db[directory]), set()
         while pending:
             ready_list = [key for key in pending
                           if not (before_db.get(key, set()) & pending)]
             assert ready_list, \
                    "'%s': no node of %s is free of predecessors" \
                    % (directory, sorted(pending))
-            key = min(ready_list, key=rank_db.__getitem__)
+            key = min(ready_list,
+                      key=lambda k: (k not in owed, rank_db[k]))
             sequence.append(key)
             pending.discard(key)
+            owed.discard(key)
+            owed |= served_db.get(key, set()) & pending
     return sequence
+
+
+def _deploy_served_db(node_list, link_list):
+    """RETURN: dict, key of a DEPLOY node -> set of the keys it SUPPORTS:
+    the tests that run on what it put in place."""
+    deploy_set = {node.key() for node in node_list
+                  if node.kind is E_TaskKind.DEPLOY}
+    served_db  = {}
+    for link in link_list:
+        if link.kind is E_LinkKind.SUPPORTS and link.source in deploy_set:
+            served_db.setdefault(link.source, set()).add(link.target)
+    return served_db
 
 
 def _application_of(node):
