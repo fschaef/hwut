@@ -59,7 +59,6 @@ module Hwucon
     , get
     , keys
     , typeName
-    , cleandoc
     , asUnsigned64
     ) where
 

@@ -40,8 +40,9 @@
 // ScalarNode therefore carries 'py_type' -- 'str', 'int', 'float', 'bool' or
 // 'NoneType' -- the type Python's parser gives the value, and 'repr()' writes
 // the value as Python's '%r' does ('-1500.0' for the float, '42' for the
-// int). An int is a JS number where it is a safe integer, a BigInt beyond
-// (Python's ints have no bound). Columns count code points, as Python's
+// int). EVERY INTEGER IS 64 BIT, SIGNED (README H-32); more is a fault. An
+// int is a JS number where it is a safe integer, a BigInt beyond, up to
+// that range. Columns count code points, as Python's
 // string indices do.
 //_____________________________________________________________________________
 'use strict';
@@ -213,7 +214,7 @@ class ObjectNode {
     constructor(position, entry_list = []) {
         this.position   = position;
         this.entry_list = entry_list;
-        this.private    = null;      // the object of its 'given { }' block, no entry; null, none
+        this.given    = null;      // the object of its 'given { }' block, no entry; null, none
         this.variants   = null;      // the variants declared -- 'OS', 'OS.WINDOWS' --, the document's
                                      // and a symbol table's alone; null, none
     }
@@ -670,9 +671,9 @@ function parse(source, file, { variant_set = [], given = null, seen = null, trig
                        .map(table => (table instanceof ObjectNode ? table : symbolTable(table)));
     let   outer      = null;
     for (const table of [...table_list].reverse()) {
-        if (!table.entry_list.length && table.private === null) continue;   // a declaration of variants alone
+        if (!table.entry_list.length && table.given === null) continue;   // a declaration of variants alone
         const handed = new Handed(table.position, table.entry_list);
-        handed.private = table.private;
+        handed.given = table.given;
         outer = { object: handed, outer };
     }
     const declared = table_list.flatMap(table => table.variants || []);
@@ -715,11 +716,11 @@ function parse(source, file, { variant_set = [], given = null, seen = null, trig
  *         another parse; null, the text states no 'given' block and declares
  *         no variant. */
 function givens(document) {
-    const block = document.private;
+    const block = document.given;
     if (block === null && document.variants === null) return null;
     const table = new ObjectNode(block === null ? document.position : block.position,
                                  block === null ? [] : [...block.entry_list]);
-    table.private  = block === null ? null : block.private;
+    table.given  = block === null ? null : block.given;
     table.variants = document.variants;
     return table;
 }
@@ -918,8 +919,8 @@ function valueMissing(text, i) {
  *         it (fault recorded). */
 function memberObject(object_node, name, quoted_f, key, key_position, file, fault_list) {
     if (name === 'given' && !quoted_f) {
-        if (object_node.private === null) object_node.private = new ObjectNode(key_position);
-        return object_node.private;
+        if (object_node.given === null) object_node.given = new ObjectNode(key_position);
+        return object_node.given;
     }
     const standing = object_node.get(name);
     if (standing === null) {
@@ -1094,9 +1095,9 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
                 "'given' holds the keys that templates and expressions name; it is written 'given { ... }'"));
             return;
         }
-        if (object_node.private === null) object_node.private = new ObjectNode(key_position);
+        if (object_node.given === null) object_node.given = new ObjectNode(key_position);
         cursor.skip(1);
-        yield parseBody(cursor, '}', file, fault_list, scope, object_node.private, member_path);
+        yield parseBody(cursor, '}', file, fault_list, scope, object_node.given, member_path);
         return;
     }
 
@@ -1962,7 +1963,7 @@ function columnAt(cursor, i) {
  *         first, then a key of its 'given { }' block. */
 function member(object_node, name) {
     let entry = object_node.get(name);
-    if (entry === null && object_node.private !== null) entry = object_node.private.get(name);
+    if (entry === null && object_node.given !== null) entry = object_node.given.get(name);
     return entry;
 }
 
@@ -2495,4 +2496,4 @@ function skipBlank(cursor) {
 }
 
 module.exports = { parse, givens, symbolTable, E_ParseFault, Position, ParseFault,
-                   ScalarNode, ListNode, Entry, ObjectNode, cleandoc, asUnsigned64 };
+                   ScalarNode, ListNode, Entry, ObjectNode, asUnsigned64 };

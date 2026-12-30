@@ -120,7 +120,7 @@ HwuconNode_free(HwuconNode* self)
         if( node->kind == HWUCON_SCALAR && node->value_kind == HWUCON_STR ) free(node->value.s);
         for(i = 0; i < node->item_n; ++i) HWUCON_FREE_PUSH(node->item[i]);
         for(i = 0; i < node->entry_n; ++i) { free(node->entry[i].key); HWUCON_FREE_PUSH(node->entry[i].node); }
-        HWUCON_FREE_PUSH(node->private_keys);
+        HWUCON_FREE_PUSH(node->given);
         for(i = 0; i < node->variant_n; ++i) free(node->variant[i]);
         free(node->variant);
         free(node->item); free(node->entry); free(node);
@@ -315,7 +315,7 @@ _node_copy(const HwuconNode* node)
             copy->entry[i].key = strdup(from->entry[i].key);
             stack[n].from = from->entry[i].node; stack[n++].to = &copy->entry[i].node;
         }
-        if( from->private_keys ) { stack[n].from = from->private_keys; stack[n++].to = &copy->private_keys; }
+        if( from->given ) { stack[n].from = from->given; stack[n++].to = &copy->given; }
     }
     free(stack);
     return result;
@@ -330,8 +330,8 @@ Hwucon_givens(const HwuconNode* document)
 {
     HwuconNode* result;
     size_t     i;
-    if( ! document->private_keys && ! document->variant_n ) return NULL;
-    result = document->private_keys ? _node_copy(document->private_keys) : _node(HWUCON_OBJECT, document->position);
+    if( ! document->given && ! document->variant_n ) return NULL;
+    result = document->given ? _node_copy(document->given) : _node(HWUCON_OBJECT, document->position);
     result->variant_n = document->variant_n;
     result->variant   = document->variant_n ? malloc(document->variant_n * sizeof(char*)) : NULL;
     for(i = 0; i < document->variant_n; ++i) result->variant[i] = strdup(document->variant[i]);
@@ -1185,7 +1185,7 @@ _utf8_length(const char* text, size_t n, size_t i)
     return i + k <= n ? k : 1;
 }
 
-char*
+static char*
 Hwucon_cleandoc(const char* text)
 /* RETURN: a new text, 'text' laid out as Python 3.13's 'inspect.cleandoc':
  *         tabs expanded, the blank indentation common to the lines after
@@ -1568,7 +1568,7 @@ _member(const HwuconNode* object, const char* name)
  *         its 'given { }' block; NULL, neither.                          */
 {
     HwuconEntry* entry = HwuconNode_get((HwuconNode*)object, name);
-    if( ! entry && object->private_keys ) entry = HwuconNode_get(object->private_keys, name);
+    if( ! entry && object->given ) entry = HwuconNode_get(object->given, name);
     return entry;
 }
 
@@ -2223,8 +2223,8 @@ _member_object(HwuconCursor* cursor, HwuconNode* object, const char* name, int q
 {
     HwuconEntry* standing;
     if( ! strcmp(name, "given") && ! quoted_f ) {
-        if( ! object->private_keys ) object->private_keys = _node(HWUCON_OBJECT, key_position);
-        return object->private_keys;
+        if( ! object->given ) object->given = _node(HWUCON_OBJECT, key_position);
+        return object->given;
     }
     if( ! (standing = HwuconNode_get(object, name)) ) {
         HwuconNode* result = _node(HWUCON_OBJECT, key_position);
@@ -3515,10 +3515,10 @@ _entry_begin(HwuconParse* p, HwuconFrame* f)
             _value(p, 0, f->scope, 0, -1);
             return;
         }
-        if( ! f->node->private_keys ) f->node->private_keys = _node(HWUCON_OBJECT, f->key_position);
+        if( ! f->node->given ) f->node->given = _node(HWUCON_OBJECT, f->key_position);
         HwuconCursor_skip(cursor, 1);
         f->phase = HWUCON_P_DONE;
-        _push_body(p, f->node->private_keys, '}', f->scope, f->member);
+        _push_body(p, f->node->given, '}', f->scope, f->member);
         return;
     }
     if( f->section ) {
@@ -4054,7 +4054,7 @@ _parse_lines(const HwuconSourceLine* line, size_t line_n, const char* file, Hwuc
     (void)_child(cursor, 0, 'g', "");                  /* the document is path 0 */
     for(i = reading->given_n; i > 0; --i) {
         const HwuconNode* table = reading->given[i - 1];
-        if( ! table->entry_n && ! table->private_keys ) continue;   /* a declaration of variants alone */
+        if( ! table->entry_n && ! table->given ) continue;   /* a declaration of variants alone */
         outer = _scope(cursor, table, outer, NULL);
         cursor->handed_f = 1;
     }

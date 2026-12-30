@@ -31,7 +31,7 @@
 # '<doc>_value' (a scalar's: the text, the decimal, the float as written
 # without '_', 'True'/'False'), '<doc>_position' ('line:column'),
 # '<doc>_children' (an object's entries, a list's items: node numbers),
-# and for an entry's value '<doc>_key', '<doc>_key_position'; '<doc>_private',
+# and for an entry's value '<doc>_key', '<doc>_key_position'; '<doc>_given',
 # the node of an object's 'given { }' block. '<doc>' holds beside 'root' names
 # parted by blanks: 'triggered', the variants read for whose section applied,
 # and 'seen', those the text holds a section for, both sorted; 'variants',
@@ -430,10 +430,10 @@ hwucon_parse() {
     [[ ${LC_ALL-} == C ]] || local LC_ALL=C
     declare -gA "$_hx_doc"
     declare -ga "${_hx_doc}_kind" "${_hx_doc}_value" "${_hx_doc}_position" "${_hx_doc}_children" \
-                "${_hx_doc}_key" "${_hx_doc}_key_position" "${_hx_doc}_private" \
+                "${_hx_doc}_key" "${_hx_doc}_key_position" "${_hx_doc}_given" \
                 "${_hx_doc}_fault_kind" "${_hx_doc}_fault_file" "${_hx_doc}_fault_position" "${_hx_doc}_fault_message"
     local -n _hd=$_hx_doc _hk=${_hx_doc}_kind _hv=${_hx_doc}_value _hp=${_hx_doc}_position _hc=${_hx_doc}_children
-    local -n _hkey=${_hx_doc}_key _hkp=${_hx_doc}_key_position _hprivate=${_hx_doc}_private
+    local -n _hkey=${_hx_doc}_key _hkp=${_hx_doc}_key_position _hprivate=${_hx_doc}_given
     local -n _hfk=${_hx_doc}_fault_kind _hff=${_hx_doc}_fault_file _hfp=${_hx_doc}_fault_position _hfm=${_hx_doc}_fault_message
     local -a _hlt=() _hll=() _hlo=()                    # the lines: text, number, what was removed before it
     _hd=()
@@ -579,7 +579,7 @@ _hwucon_take_in() {
     #  RETURN: 0, REPLY = the node of the tree read that stands for the root of
     #             the tree '$1', all of whose nodes are copied into it.
     local -n _ht_tree=$1 _ht_k=$1_kind _ht_v=$1_value _ht_p=$1_position _ht_c=$1_children
-    local -n _ht_key=$1_key _ht_kp=$1_key_position _ht_own=$1_private
+    local -n _ht_key=$1_key _ht_kp=$1_key_position _ht_own=$1_given
     local _hx_root=${_ht_tree[root]}
     local i child offset=$_hn
     for i in "${!_ht_k[@]}"; do
@@ -598,14 +598,14 @@ hwucon_givens() {
     #             outermost 'given { }' block, '[variants]' names those the text
     #             declares;
     #          1, the text states neither.
-    local -n _hg_from=$2 _hg_own=$2_private
+    local -n _hg_from=$2 _hg_own=$2_given
     local _hx_root=${_hg_from[root]} _hx_variants=${_hg_from[variants]-}
     [[ -n ${_hg_own[_hx_root]+x} || -n $_hx_variants ]] || return 1
     _hwucon_empty_tree "$1"
-    local -n _hd=$1 _hk=$1_kind _hv=$1_value _hp=$1_position _hc=$1_children _hkey=$1_key _hkp=$1_key_position _hprivate=$1_private
-    local _hn=0 _hx_private=${_hg_own[_hx_root]-}
+    local -n _hd=$1 _hk=$1_kind _hv=$1_value _hp=$1_position _hc=$1_children _hkey=$1_key _hkp=$1_key_position _hprivate=$1_given
+    local _hn=0 _hx_given=${_hg_own[_hx_root]-}
     _hwucon_take_in "$2"
-    if [[ -n $_hx_private ]]; then _hd[root]=$_hx_private
+    if [[ -n $_hx_given ]]; then _hd[root]=$_hx_given
     else _hwucon_node object "" "${_hp[REPLY]}"; _hd[root]=$REPLY
     fi
     _hd[variants]=$_hx_variants
@@ -629,8 +629,8 @@ hwucon_symbol_table() {
 
 _hwucon_empty_tree() {
     #  RETURN: 0; the tree '$1' holds nothing.
-    declare -gA "$1"; declare -ga "$1_kind" "$1_value" "$1_position" "$1_children" "$1_key" "$1_key_position" "$1_private"
-    local -n _he_t=$1 _he_k=$1_kind _he_v=$1_value _he_p=$1_position _he_c=$1_children _he_ke=$1_key _he_kp=$1_key_position _he_o=$1_private
+    declare -gA "$1"; declare -ga "$1_kind" "$1_value" "$1_position" "$1_children" "$1_key" "$1_key_position" "$1_given"
+    local -n _he_t=$1 _he_k=$1_kind _he_v=$1_value _he_p=$1_position _he_c=$1_children _he_ke=$1_key _he_kp=$1_key_position _he_o=$1_given
     _he_t=() _he_k=() _he_v=() _he_p=() _he_c=() _he_ke=() _he_kp=() _he_o=()
 }
 
@@ -735,7 +735,7 @@ hwucon_value_repr() {
     esac
 }
 
-hwucon_cleandoc() {
+_hwucon_cleandoc() {
     #  RETURN: 0, REPLY = the text '$1' laid out as Python's
     #             'inspect.cleandoc' lays out a docstring: tabs expanded,
     #             the indentation common to the lines after the first
@@ -2363,7 +2363,7 @@ _hwucon_value_begin() {
 _hwucon_triple_quoted() {
     #  RETURN: 0, REPLY = the text between three double quotes and the next
     #             three, over as many lines as it takes, AS WRITTEN, laid
-    #             out by 'hwucon_cleandoc';
+    #             out by '_hwucon_cleandoc';
     #          1, no closing three quotes stand before the text's end
     #             (fault recorded at the opening).
     local begin rest pieces=""
@@ -2374,7 +2374,7 @@ _hwucon_triple_quoted() {
         if [[ $rest == *"$_HWUCON_TRIPLE"* ]]; then
             rest=${rest%%"$_HWUCON_TRIPLE"*}
             (( _hi_col += ${#rest} + 3 ))
-            hwucon_cleandoc "$pieces$rest"
+            _hwucon_cleandoc "$pieces$rest"
             return 0
         fi
         pieces+=$rest$'\n'

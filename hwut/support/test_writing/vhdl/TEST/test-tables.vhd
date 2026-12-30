@@ -323,14 +323,15 @@ architecture test of test_tables is
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
         variable triggered : line;
+        variable seen      : line;
         variable table            : HwuconTable;
     begin
         banner(label_text & written(variant_set, "no variant"));
-        parse(text, "f.hocon", variant_set, given, document, faults, triggered, table);
+        parse(text, "f.hocon", variant_set, given, document, faults, triggered, seen, table);
         show(document);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         if triggered_f then print("triggered: " & written(triggered.all, "none")); end if;
-        free(document); free(faults); free_table(table); deallocate(triggered);
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(seen);
     end procedure;
 
     procedure run_reads is

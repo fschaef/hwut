@@ -495,10 +495,16 @@ THE PARSER FROM THE PROGRAMMER'S SIDE (Frank-Rene, 2026-12-23).
             the fuzz in four -- THAT BOUND IS GONE (stage 2c, T-41).
        f-9  HEADS THAT ARE OUTDATED. Rust speaks of integers of 128 bit,
             node and PowerShell of integers without bound; all are 64 bit.
-       COUNTED AGAIN with S-2 (2026-12-30): f-1 and f-3 are closed. f-2
-       stands: VHDL's 'parse' hands back 'triggered', not 'seen'. f-4 to
-       f-9 were not touched by S-2 and stand as measured on 9e9b1475,
-       but for f-8's bound; they are S-3.
+       COUNTED AGAIN with S-2 (2026-12-30): f-1 and f-3 are closed.
+       S-3, FIRST PART, BUILT 2026-12-30: f-2 (VHDL's 'parse' read for
+       something hands back 'seen' beside 'triggered'), f-7 (the block is
+       'given' in the tree of C, Fortran, PowerShell, node, Erlang and
+       bash, as in Python and Rust), f-8 ('cleandoc' is inner in all
+       sixteen; no page and no demo used it), f-9 (the three heads).
+       STILL OPEN, S-3's second part: f-4 ('givens(document)' in Guile,
+       Haskell, Prolog, SystemVerilog, VHDL), f-5 (what 'symbol_table'
+       takes), f-6 ('get' gives the entry in SystemVerilog and VHDL;
+       'keys' in C, SystemVerilog and VHDL).
 
 TO THINK ABOUT, LATER (Frank-Rene, 2026-12-23): 'hwucon.sanitizer', which
 mends such things, by hints or interactively.

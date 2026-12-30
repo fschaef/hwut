@@ -167,7 +167,6 @@ std::pair<Node, std::vector<ParseFault>> parse(std::istream& stream, const std::
                                                const Reading& reading = Reading());
 std::optional<Node>                      givens(const Node& document);
 Node                                     symbol_table(const std::vector<std::pair<std::string, SymbolValue>>& value_list);
-std::string                              cleandoc(const std::string& text);
 
 } // namespace hwucon
 

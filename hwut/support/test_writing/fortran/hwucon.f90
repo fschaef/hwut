@@ -59,7 +59,7 @@ module hwucon
     implicit none
     private
 
-    public :: parse, cleandoc, Position, ParseFault, HwuconNode, HwuconDocument
+    public :: parse, Position, ParseFault, HwuconNode, HwuconDocument
     public :: FAULT_SYNTAX, FAULT_REFUSED, FAULT_READING, SCALAR_NODE, LIST_NODE, OBJECT_NODE
     public :: VALUE_NULL, VALUE_BOOL, VALUE_INT, VALUE_FLOAT, VALUE_STR
     public :: as_unsigned64, givens, HwuconReading
@@ -124,7 +124,7 @@ module hwucon
         real(real64)              :: f          = 0
         character(:), allocatable :: s
         integer, allocatable      :: child(:)               ! a list's items, an object's entries
-        integer                   :: private_keys = 0       ! an object: its 'given { }' block, no
+        integer                   :: given = 0       ! an object: its 'given { }' block, no
                                                             ! entry of it (intend/61 o-7); 0, none
     contains
         procedure :: value_repr => node_value_repr
@@ -1581,8 +1581,8 @@ contains
         integer, intent(in)      :: object
         character(*), intent(in) :: name
         k = p%document%get(object, name)
-        if( k /= 0 .or. p%document%node(object)%private_keys == 0 ) return
-        k = p%document%get(p%document%node(object)%private_keys, name)
+        if( k /= 0 .or. p%document%node(object)%given == 0 ) return
+        k = p%document%get(p%document%node(object)%given, name)
     end function
 
     integer function lookup(p, path) result(k)
@@ -4325,10 +4325,10 @@ contains
         type(Parser), intent(inout) :: p
         integer, intent(in)         :: object
         type(Position), intent(in)  :: at
-        k = p%document%node(object)%private_keys
+        k = p%document%node(object)%given
         if( k /= 0 ) return
         k = new_node(p, OBJECT_NODE, at)
-        p%document%node(object)%private_keys = k
+        p%document%node(object)%given = k
     end function
 
     integer function member_object(p, object, name, quoted_f, key, key_position) result(k)
@@ -4746,7 +4746,7 @@ contains
             do i = size(reading%given), 1, -1
                 if( reading%given(i)%root == 0 ) cycle
                 m = taken_in(p%document, reading%given(i))
-                if( size(p%document%node(m)%child) == 0 .and. p%document%node(m)%private_keys == 0 ) cycle   ! variants alone
+                if( size(p%document%node(m)%child) == 0 .and. p%document%node(m)%given == 0 ) cycle   ! variants alone
                 outer = new_scope(p, outer, SCOPE_HANDED, m)
             end do
         end if
@@ -4766,7 +4766,7 @@ contains
         do i = 1, table%node_n
             grown(n + i) = table%node(i)
             grown(n + i)%child = grown(n + i)%child + n
-            if( grown(n + i)%private_keys /= 0 ) grown(n + i)%private_keys = grown(n + i)%private_keys + n
+            if( grown(n + i)%given /= 0 ) grown(n + i)%given = grown(n + i)%given + n
         end do
         call move_alloc(grown, document%node)
         document%node_n = n + table%node_n
@@ -4804,7 +4804,7 @@ contains
         type(HwuconDocument), intent(out) :: table
         type(Parser)                     :: p
         integer                          :: own
-        own  = document%node(document%root)%private_keys
+        own  = document%node(document%root)%given
         ok_f = own /= 0 .or. size(document%variants) > 0
         if( .not. ok_f ) return
         p%document = document

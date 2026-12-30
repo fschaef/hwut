@@ -7,10 +7,10 @@
 %% true/false, none (nothing), or inf/'-inf' where a decimal exceeds the
 %% double (Python's float('inf'); Erlang holds no infinity).
 %%_____________________________________________________________________________
-%% 'private': the #hwucon_object{} of its 'given { }' block, no entry; none, none.
+%% 'given': the #hwucon_object{} of its 'given { }' block, no entry; none, none.
 %% 'variants': the variants declared -- <<"OS">>, <<"OS.WINDOWS">> --, in the order
 %% declared: the document's and a symbol table's alone.
--record(hwucon_object, {position, entry_list = [] :: list(), private = none, variants = [] :: list()}).
+-record(hwucon_object, {position, entry_list = [] :: list(), given = none, variants = [] :: list()}).
 -record(hwucon_list,  {position, item_list  = [] :: list()}).
 -record(hwucon_scalar, {position, value}).
 -record(hwucon_entry,  {key :: binary(), key_position, node}).

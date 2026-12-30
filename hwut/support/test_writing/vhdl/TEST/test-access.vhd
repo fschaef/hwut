@@ -112,14 +112,15 @@ architecture test of test_access is
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
         variable triggered : line;
+        variable seen      : line;
         variable table            : HwuconTable;
     begin
         banner(label_text & written(variant_set, "no variant"));
-        parse(text, "f.hocon", variant_set, given, document, faults, triggered, table);
+        parse(text, "f.hocon", variant_set, given, document, faults, triggered, seen, table);
         show(document);
         for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
         if triggered_f then print("triggered: " & written(triggered.all, "none")); end if;
-        free(document); free(faults); free_table(table); deallocate(triggered);
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(seen);
     end procedure;
 
     procedure run_symbol_table(variant_set : string) is
@@ -128,10 +129,11 @@ architecture test of test_access is
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
         variable triggered : line;
+        variable seen      : line;
         variable table, plain     : HwuconTable;
     begin
-        parse(SHARED_TEXT, "shared.conf", variant_set, NO_TABLES, document, faults, triggered, table);
-        free(document); free(faults); deallocate(triggered);
+        parse(SHARED_TEXT, "shared.conf", variant_set, NO_TABLES, document, faults, triggered, seen, table);
+        free(document); free(faults); deallocate(triggered); deallocate(seen);
         banner("its givens, read for " & written(variant_set, "no variant"));
         tree_of(table, document);
         show(document);
@@ -148,16 +150,17 @@ architecture test of test_access is
         variable document         : HwuconNodeAccess;
         variable faults           : HwuconFaultVectorAccess;
         variable triggered : line;
+        variable seen      : line;
         variable table            : HwuconTable;
     begin
         run("the shared text", SHARED_TEXT);
         run_symbol_table("");
         run_symbol_table("OS.WINDOWS");
         run("nothing handed in", USING_TEXT);
-        parse("a: 1" & LF, "f.hocon", "", NO_TABLES, document, faults, triggered, table);
+        parse("a: 1" & LF, "f.hocon", "", NO_TABLES, document, faults, triggered, seen, table);
         banner("a text without givens");
         if table = NO_TABLE then print("None"); else print("a table"); end if;
-        free(document); free(faults); free_table(table); deallocate(triggered);
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(seen);
     end procedure;
 
     procedure shown(variable node : inout HwuconNodeAccess; variable text : inout line; indent : natural := 0) is

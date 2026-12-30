@@ -2635,7 +2635,7 @@ public final class Hwucon {
      *          line's leading blanks removed, the blanks common to the
      *          following non-blank lines removed from each of them, blank
      *          lines at the beginning and the end dropped. */
-    public static String cleandoc(String doc) {
+    private static String cleandoc(String doc) {
         List<String> lines = new ArrayList<>(List.of(expandTabs(doc).split("\n", -1)));
         int margin = Integer.MAX_VALUE;
         for (int i = 1; i < lines.size(); ++i) {

@@ -28,7 +28,7 @@
 -- VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
 --     symbol_table(table);  add_str(table, "test", "test-a.py");
 --     parse(text, "f.hocon", "OS.WINDOWS,TRANSPORT.TCP", (0 => table),
---           document, faults, triggered, givens);
+--           document, faults, triggered, seen, givens);
 --
 -- A STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
 -- triple quotes. 'include', '${...}' and '+=' are refused by name. The parser
@@ -123,12 +123,14 @@ package hwucon is
                     variable document  : out HwuconNodeAccess;
                     variable faults    : out HwuconFaultVectorAccess;
                     variable triggered : inout line;
+                    variable seen      : inout line;
                     variable givens    : out HwuconTable;
                     fault_max : natural := 0);
     procedure parse(file stream : HwuconStream; file_name : string; variant_set : string; given : HwuconTableVector;
                     variable document  : out HwuconNodeAccess;
                     variable faults    : out HwuconFaultVectorAccess;
                     variable triggered : inout line;
+                    variable seen      : inout line;
                     variable givens    : out HwuconTable;
                     fault_max : natural := 0);
     procedure symbol_table(variable table : out HwuconTable);
@@ -142,7 +144,6 @@ package hwucon is
     procedure get(variable node : inout HwuconNodeAccess; key : string; variable found : out HwuconNodeAccess);
     procedure free(variable node : inout HwuconNodeAccess);
     procedure free(variable faults : inout HwuconFaultVectorAccess);
-    impure function cleandoc(text : string) return string;
 
     -- THE UNSIGNED READING of an integer (intend/61 o-6): its 64-bit pattern
     -- from the integer's text ('value' of a node whose 'type_name' is
@@ -193,9 +194,6 @@ package body hwucon is
     impure function hwut_vhpi_hwucon_entry(h : integer; i : integer) return integer is
     begin assert false severity failure; return 0; end function;
 
-    procedure hwut_vhpi_hwucon_cleandoc(text : string);
-    attribute foreign of hwut_vhpi_hwucon_cleandoc : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hwucon_cleandoc";
-    procedure hwut_vhpi_hwucon_cleandoc(text : string) is begin assert false severity failure; end procedure;
 
     procedure hwut_vhpi_hwucon_read_for(names : string);
     attribute foreign of hwut_vhpi_hwucon_read_for : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hwucon_read_for";
@@ -208,6 +206,9 @@ package body hwucon is
     procedure hwut_vhpi_hwucon_triggered(h : integer);
     attribute foreign of hwut_vhpi_hwucon_triggered : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hwucon_triggered";
     procedure hwut_vhpi_hwucon_triggered(h : integer) is begin assert false severity failure; end procedure;
+    procedure hwut_vhpi_hwucon_seen(h : integer);
+    attribute foreign of hwut_vhpi_hwucon_seen : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hwucon_seen";
+    procedure hwut_vhpi_hwucon_seen(h : integer) is begin assert false severity failure; end procedure;
 
     impure function hwut_vhpi_hwucon_givens(h : integer) return integer;
     attribute foreign of hwut_vhpi_hwucon_givens : function is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hwucon_givens";
@@ -394,12 +395,14 @@ package body hwucon is
                     variable document  : out HwuconNodeAccess;
                     variable faults    : out HwuconFaultVectorAccess;
                     variable triggered : inout line;
+                    variable seen      : inout line;
                     variable givens    : out HwuconTable;
                     fault_max : natural := 0) is
         -- RETURN: nothing; 'document' and 'faults' as 'parse' gives them, read
         --         for the variants 'variant_set' names with the symbol tables
         --         'given' handed in. 'triggered' is the variants whose section
-        --         applied, written as 'variant_set' is; 'givens' the text's
+        --         applied, 'seen' those the text names in a section, both
+        --         written as 'variant_set' is; 'givens' the text's
         --         own symbol table, or NO_TABLE. A READING THAT CANNOT BE is
         --         one fault of the kind HWUCON_READING, and the document is
         --         empty.
@@ -412,6 +415,9 @@ package body hwucon is
         deallocate(triggered);
         hwut_vhpi_hwucon_triggered(h);
         triggered := new string'(result);
+        deallocate(seen);
+        hwut_vhpi_hwucon_seen(h);
+        seen      := new string'(result);
         givens    := hwut_vhpi_hwucon_givens(h);
         hwut_vhpi_hwucon_free(h);
     end procedure;
@@ -433,6 +439,7 @@ package body hwucon is
                     variable document  : out HwuconNodeAccess;
                     variable faults    : out HwuconFaultVectorAccess;
                     variable triggered : inout line;
+                    variable seen      : inout line;
                     variable givens    : out HwuconTable;
                     fault_max : natural := 0) is
         -- RETURN: nothing; as 'parse' of a text, read for something: of what
@@ -440,7 +447,7 @@ package body hwucon is
         variable text : line;
     begin
         read_whole(stream, text);
-        parse(text.all, file_name, variant_set, given, document, faults, triggered, givens, fault_max);
+        parse(text.all, file_name, variant_set, given, document, faults, triggered, seen, givens, fault_max);
         deallocate(text);
     end procedure;
 
@@ -559,9 +566,4 @@ package body hwucon is
         return digits(k to digits'right);
     end function;
 
-    impure function cleandoc(text : string) return string is
-        -- RETURN: string, 'text' laid out as Python's 'inspect.cleandoc' lays
-        --         it out -- the common indentation and the blank lines at
-        --         both ends removed; what a triple-quoted value holds.
-    begin hwut_vhpi_hwucon_cleandoc(text); return result; end function;
 end package body;

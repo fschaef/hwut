@@ -57,7 +57,7 @@
             hwucon-list-items hwucon-scalar-value
             hwucon-fault-kind hwucon-fault-file hwucon-fault-position hwucon-fault-message
             hwucon-position->string hwucon-fault->string
-            hwucon-cleandoc hwucon-as-unsigned64))
+            hwucon-as-unsigned64))
 
 ;;  EVERY INTEGER IS 64-BIT SIGNED (intend/61): a decimal is a VALUE in the
 ;;  range; hexadecimal, binary and octal are 64-BIT PATTERNS in two's

@@ -78,7 +78,7 @@ typedef struct HwuconNode {
     struct HwuconNode** item;   size_t item_n, item_capacity;
     /* HWUCON_OBJECT */
     HwuconEntry*       entry;  size_t entry_n, entry_capacity;
-    struct HwuconNode*  private_keys;   /* its 'given { }' block, no entry of it; NULL, none */
+    struct HwuconNode*  given;   /* its 'given { }' block, no entry of it; NULL, none */
     /* THE VARIANTS DECLARED, the document's and a symbol table's: paths
      * without '@' -- "OS", "OS.WINDOWS" -- in the order declared.          */
     char**             variant;  size_t variant_n;
@@ -136,7 +136,6 @@ HwuconEntry* HwuconNode_get(HwuconNode* self, const char* key);
 const char* HwuconNode_type_name(const HwuconNode* self);
 char*       HwuconNode_value_repr(const HwuconNode* self, char* buffer, size_t size);
 
-char*       Hwucon_cleandoc(const char* text);
 
 /* THE UNSIGNED READING of a 64-bit integer (intend/61 o-6): its two's
  * complement pattern, 0 .. 2^64-1; -1 reads 18446744073709551615. Defined

@@ -36,7 +36,7 @@
 %%_____________________________________________________________________________
 -module(hwucon).
 -include("hwucon.hrl").
--export([parse/2, parse/3, givens/1, symbol_table/1, get/2, keys/1, position_text/1, fault_text/1, cleandoc/1, as_unsigned64/1]).
+-export([parse/2, parse/3, givens/1, symbol_table/1, get/2, keys/1, position_text/1, fault_text/1, as_unsigned64/1]).
 
 -record(source_line,  {text          :: binary(),        %% one line as read
                        line          :: pos_integer(),   %% its number in the text
@@ -153,7 +153,7 @@ parse(Source, File0, Reading) ->
                                       || {N, T} <- lists:enumerate(binary:split(Text, [<<"\r\n">>, <<"\r">>, <<"\n">>], [global]))]),
             Declared = lists:foldl(fun(V, D) -> case lists:member(V, D) of true -> D; false -> [V | D] end end, [],
                                    [V || #hwucon_object{variants = Vs} <- Given, V <- Vs]),
-            Outer    = [{handed, T} || #hwucon_object{entry_list = E, private = P} = T <- Given, E =/= [] orelse P =/= none],
+            Outer    = [{handed, T} || #hwucon_object{entry_list = E, given = P} = T <- Given, E =/= [] orelse P =/= none],
             Read     = fun(St) ->
                                C0 = enter(1, #cursor{lines = Lines, n = tuple_size(Lines), file = File, st = St}),
                                {Document, C} = body(C0, none, #hwucon_object{position = position(C0)}, Outer, #body{}),
@@ -262,9 +262,9 @@ names_wrong([Name | Rest], Before) ->
 %%         of its outermost 'given { }' block and the variants it declares, for
 %%         'given' of another reading; none, the text states no 'given' block
 %%         and declares no variant.
-givens(#hwucon_object{private = none, variants = []})                      -> none;
-givens(#hwucon_object{private = none, position = Position, variants = Vs}) -> #hwucon_object{position = Position, variants = Vs};
-givens(#hwucon_object{private = Own, variants = Vs})                       -> Own#hwucon_object{variants = Vs}.
+givens(#hwucon_object{given = none, variants = []})                      -> none;
+givens(#hwucon_object{given = none, position = Position, variants = Vs}) -> #hwucon_object{position = Position, variants = Vs};
+givens(#hwucon_object{given = Own, variants = Vs})                       -> Own#hwucon_object{variants = Vs}.
 
 %% RETURN: #hwucon_object{}, a symbol table of plain values, [{Key, Value}] -- a
 %%         value as #hwucon_scalar{} holds it --, every node at 1:1.
@@ -848,9 +848,9 @@ entry_path([Name | Rest], Object, BuildingF, Scope, {Key, KeyPosition, QuotedF, 
         _ when Rest == [] ->
             final_member(Name, Object, BuildingF, Scope, K, B#body{path = Member}, GeneralF, C);
         _ when GivenF ->
-            Own = case Object#hwucon_object.private of none -> #hwucon_object{position = KeyPosition}; P -> P end,
+            Own = case Object#hwucon_object.given of none -> #hwucon_object{position = KeyPosition}; P -> P end,
             {Own1, C1} = entry_path(Rest, Own, false, [Own | Scope], K, B#body{path = Member}, C),
-            {Object#hwucon_object{private = Own1}, C1};
+            {Object#hwucon_object{given = Own1}, C1};
         _ ->
             C1 = case GeneralF of true -> general_kind(Member, object, C); false -> C end,
             Step = fun(Child) -> entry_path(Rest, Child, false, [Child | Scope], K, B#body{path = Member}, C1) end,
@@ -880,12 +880,12 @@ final_member(<<"given">>, Object, _, Scope, {_, KeyPosition, false, _}, #body{pa
     %  expressions below, part of no result.
     case peek(C) of
         ${ ->
-            Own = case Object#hwucon_object.private of
+            Own = case Object#hwucon_object.given of
                       none -> #hwucon_object{position = KeyPosition};
                       P    -> unfinished(P)
                   end,
             {Own1, C1} = body(skip(1, C), $}, Own, Scope, #body{path = Member}),
-            {Object#hwucon_object{private = Own1}, C1};
+            {Object#hwucon_object{given = Own1}, C1};
         _ ->
             {_, C1} = parse_value(C, false, Scope, 0),
             {Object, fault(syntax, KeyPosition, "'given' holds the keys that templates and expressions "
@@ -2026,7 +2026,7 @@ follow(_, _) -> none.
 
 %% RETURN: #hwucon_entry{} | false, the member 'Name' of 'Object': an entry
 %%         of it first, then a key of its 'given { }' block.
-member(Name, #hwucon_object{entry_list = Entries, private = Private}) ->
+member(Name, #hwucon_object{entry_list = Entries, given = Private}) ->
     case lists:keyfind(Name, #hwucon_entry.key, Entries) of
         false ->
             case Private of

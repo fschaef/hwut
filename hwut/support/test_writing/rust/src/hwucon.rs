@@ -38,8 +38,9 @@
 //
 // WHERE RUST DIFFERS: a scalar's value is a 'Value' -- Python's type is its
 // variant ('Value::type_name' says 'int', 'float', 'str', 'bool',
-// 'NoneType'). An integer is i128; Python's are unbounded, so a literal
-// beyond i128 wraps (none of the specification's numbers comes near).
+// 'NoneType'). EVERY INTEGER IS 64 BIT, SIGNED (README H-32): 'Value::Int'
+// holds an i64; the reader computes in i128 only to see what lies beyond,
+// which is a fault.
 //______________________________________________________________________________
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -3029,7 +3030,7 @@ fn skip_blank(cursor: &mut Cursor) {
 ///         expanded (to 8), the blank indentation common to the lines after
 ///         the first removed, the first line's leading blanks removed, empty
 ///         lines at both ends dropped.
-pub fn cleandoc(text: &str) -> String {
+fn cleandoc(text: &str) -> String {
     let mut expanded = String::new();
     let mut column = 0;
     for c in text.chars() {
