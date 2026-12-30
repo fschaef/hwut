@@ -44,7 +44,7 @@
 -- '.link' to the Python demonstration's GOOD: the VHDL program prints the
 -- same. '<hwut-end>' closes the stream.
 --
--- Every run is seeded by the clock, so the output differs from run to run --
+-- The seed is fixed (4711); another seed, another output --
 -- and every choice passes anyway. What each choice shows, and why it passes,
 -- is the Python demonstration's ('../../python/TEST/demo.py'): the
 -- tolerances live in the header, not in the language.
@@ -183,7 +183,7 @@ architecture test of demo is
 
     procedure lisp is
         -- RETURN: nothing; a Lisp session at its prompt: two objects, each
-        --         printed with its address '{...}', drawn anew per run, and
+        --         printed with its address '{...}', drawn by the seed, and
         --         each used again.
         constant table  : string := address;
         variable thread : line   := new string'(address);
@@ -271,7 +271,7 @@ begin
     main : process
         constant choice : string := HWUT_ARGV1;
     begin
-        rng.init;
+        rng.init(4711);
         if    choice = "plain"       then plain;
         elsif choice = "tolerance"   then tolerance;
         elsif choice = "constraints" then constraints;

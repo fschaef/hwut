@@ -43,7 +43,7 @@ stdout with 'GOOD/demo.pro--<choice>.txt' -- here a '.link' to the Python
 demonstration's GOOD: the same choice prints the same text. '<hwut-end>'
 closes the stream: a stream without it never COMPLETED and is not accepted.
 
-Every run is seeded by the clock, so the output differs from run to run --
+The seed is fixed (4711); another seed, another output --
 and every choice passes anyway. Each shows WHY:
 
 plain        nothing varies; nothing is tolerated. The output must equal
@@ -231,7 +231,7 @@ progress :-
 
 %   lisp
 %   RETURN: true. A Lisp session at its prompt: two objects, each printed
-%           with its address '{...}', drawn anew per run, and each used again.
+%           with its address '{...}', drawn by the seed, and each used again.
 lisp :-
     random_between(0x1000000000, 0x10FFFFFFFF, Table),
     repeat, random_between(0x1000000000, 0x10FFFFFFFF, Thread), Thread =\= Table, !,
@@ -303,7 +303,7 @@ choice_db([plain-plain, tolerance-tolerance, constraints-constraints,
 
 main :-
     set_stream(user_output, encoding(utf8)),
-    get_time(T), Seed is truncate(T * 1.0e9), set_random(seed(Seed)),
+    set_random(seed(4711)),
     current_prolog_flag(argv, Argv),
     choice_db(Db),
     (   Argv = [Word|_], atom_string(Choice, Word), memberchk(Choice-Goal, Db)

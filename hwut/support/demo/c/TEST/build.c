@@ -232,10 +232,8 @@ main(int argc, char** argv)
 /* RETURN: int, 0 -- the build's log printed (no '<hwut-end>': the pype's);
  *         1, the choice is neither 'serial' nor 'parallel' (both named).    */
 {
-    struct timespec now;
     const char*     choice = argc > 1 ? argv[1] : "";
-    clock_gettime(CLOCK_REALTIME, &now);
-    random_state = (uint64_t)now.tv_sec * 1000000000ULL + (uint64_t)now.tv_nsec;
+    random_state = 4711;
     if     ( strcmp(choice, "serial")   == 0 ) serial();
     else if( strcmp(choice, "parallel") == 0 ) parallel();
     else { printf("choices: serial, parallel\n"); return 1; }

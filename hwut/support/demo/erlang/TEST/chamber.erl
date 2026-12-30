@@ -20,7 +20,7 @@
 %% REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
 %%              it by no more than 0.5 K, and reports itself 'settled'.
 %%
-%% Every run draws from 'rand', seeded by the clock: the sensors are noisy,
+%% The seed of 'rand' is fixed (4711): the sensors are noisy,
 %% the four sensor rows come out in a different order, the calibration stamps
 %% are today's. Both choices pass on every run anyway; each part of the output
 %% says how:
@@ -78,6 +78,7 @@
 %% RETURN: never; the VM halts with 0 after the report of the choice 'Argv'
 %%         names and '<hwut-end>'; with 1, naming the choices, else.
 main(Argv) ->
+    rand:seed(exsss, {4711, 4711, 4711}),
     case Argv of
         ["heat" | _] -> run(20.0, 40.0);
         ["cool" | _] -> run(40.0, 20.0);

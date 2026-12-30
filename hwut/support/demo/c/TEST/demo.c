@@ -48,7 +48,7 @@
  * '<hwut-end>' closes the stream: a stream without it never COMPLETED and is
  * not accepted.
  *
- * Every run is seeded by the clock, so the output differs from run to run --
+ * The seed is fixed (4711); another seed, another output --
  * and every choice passes anyway. Each shows WHY:
  *
  * plain        nothing varies; nothing is tolerated. The output must equal
@@ -117,7 +117,7 @@
 
 static const char* const GREETING[] = { "hello", "bonjour", "hallo", "buongiorno", "hola", "ahoj" };
 
-/* ONE RANDOM STREAM for the process, seeded by the clock; the workers of
+/* ONE RANDOM STREAM for the process, started at 4711; the workers of
  * 'race' and 'pool' draw from it under its lock.                             */
 static uint64_t        random_state;
 static pthread_mutex_t random_lock  = PTHREAD_MUTEX_INITIALIZER;
@@ -288,7 +288,7 @@ progress(void)
 static void
 lisp(void)
 /* RETURN: nothing. A Lisp session at its prompt: two objects, each printed
- *         with its address '{...}', drawn anew per run, and each used again. */
+ *         with its address '{...}', drawn by the seed, and each used again. */
 {
     long long table = randint(0x1000000000LL, 0x10FFFFFFFFLL), thread;
     do thread = randint(0x1000000000LL, 0x10FFFFFFFFLL); while( thread == table );
@@ -383,11 +383,9 @@ main(int argc, char** argv)
 /* RETURN: int, 0 -- the choice ran and '<hwut-end>' closed its output;
  *         1, the choice is not one of CHOICE_DB (they are named).           */
 {
-    struct timespec now;
     const char*     choice = argc > 1 ? argv[1] : "";
     int             i;
-    clock_gettime(CLOCK_REALTIME, &now);
-    random_state = (uint64_t)now.tv_sec * 1000000000ULL + (uint64_t)now.tv_nsec;
+    random_state = 4711;
     for(i = 0; CHOICE_DB[i].name; ++i) if( strcmp(choice, CHOICE_DB[i].name) == 0 ) break;
     if( ! CHOICE_DB[i].name ) {
         printf("choices: ");

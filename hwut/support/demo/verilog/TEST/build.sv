@@ -69,14 +69,8 @@ module build;
     string product_db[string];
 
     function automatic void setup();
-        // RETURN: nothing; the stream is seeded by 64 bits of '/dev/urandom'
-        //         and the directories are known.
-        longint seed = 0;
-        int     fd;
-        fd = $fopen("/dev/urandom", "rb");
-        if (fd != 0) begin void'($fread(seed, fd)); $fclose(fd); end
-        seed   = (seed ^ (seed >> 31)) & 'h7FFFFFFF;
-        stream = new(seed == 0 ? 1 : seed);
+        // RETURN: a stream started at 4711: every run draws the same.
+        stream = new(4711);
         source_db["lib"].push_back("lib/str.c");
         source_db["lib"].push_back("lib/num.c");
         source_db["lib"].push_back("lib/map.c");

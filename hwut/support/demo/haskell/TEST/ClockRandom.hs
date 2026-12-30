@@ -17,6 +17,7 @@
 module ClockRandom
     ( Rng
     , newRng
+    , seededRng
     , random
     , uniform
     , randint
@@ -33,6 +34,10 @@ import Data.Word             (Word64)
 
 -- | A generator: its state, shared by whoever holds it.
 newtype Rng = Rng (IORef Word64)
+
+-- | RETURN: IO Rng, a generator that starts at 'seed': every run draws the same.
+seededRng :: Word64 -> IO Rng
+seededRng seed = Rng <$> newIORef seed
 
 -- | RETURN: IO Rng, a generator seeded by the clock's nanoseconds.
 newRng :: IO Rng

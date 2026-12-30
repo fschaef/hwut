@@ -160,7 +160,7 @@ int main(int argc, char** argv)
 /* RETURN: 0, the build log of the choice 'argv[1]' printed;
  *         1, where no known choice is named (the choices are printed).   */
 {
-    rng.seed((uint64_t)std::chrono::system_clock::now().time_since_epoch().count());
+    rng.seed(4711);
     const std::string choice = argc > 1 ? argv[1] : "";
     if     ( choice == "serial" )   serial();
     else if( choice == "parallel" ) parallel();

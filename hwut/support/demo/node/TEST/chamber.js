@@ -23,7 +23,7 @@ SUBJECT  a climate chamber driven from one temperature to another by a PI
 REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
              it by no more than 0.5 K, and reports itself 'settled'.
 
-Every run is seeded by the clock: the sensors are noisy, the four sensor
+The seed is fixed (4711): the sensors are noisy, the four sensor
 rows come out in a different order, the calibration stamps are today's.
 Both choices pass on every run anyway; each part of the output says how:
 
@@ -88,15 +88,25 @@ const CONFIG_TEXT = [
 //  Offset of each sensor against the air in the middle of the chamber.
 const SENSOR_OFFSET_DB = { top: +0.10, middle: 0.00, bottom: -0.10, door: -0.40 };
 
+/* The run's random numbers: 'Math.random' cannot be seeded, so a generator
+ * of its own (mulberry32), started at 4711 -- every run draws the same.
+ * RETURN: number, drawn evenly from [0, 1). */
+let random_state = 4711;
+const random = () => {
+    let t = (random_state += 0x6D2B79F5) >>> 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 const say   = text => console.log(text);
 /* RETURN: string, 'x' with 'digits' decimals, right-aligned in 'width'
  *         columns -- Python's '%<width>.<digits>f'. */
 const fixed = (x, digits, width = 0) => x.toFixed(digits).padStart(width);
 
 /* RETURN: number, a float drawn from the normal distribution of 'mu' and
- *         'sigma' (Box-Muller over 'Math.random', seeded by the clock). */
+ *         'sigma' (Box-Muller over 'random', started at 4711). */
 function gauss(mu, sigma) {
-    const u = 1.0 - Math.random(), v = Math.random();
+    const u = 1.0 - random(), v = random();
     return mu + sigma * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
 }
 
@@ -157,7 +167,7 @@ function printSensors(setpoint_C) {
     say('##! table key=0 ignore=1 numeric={2:0.0005}');
     const nameList = Object.keys(SENSOR_OFFSET_DB);
     for (let i = nameList.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(random() * (i + 1));
         [nameList[i], nameList[j]] = [nameList[j], nameList[i]];
     }
     const stamp = stampNow();

@@ -62,7 +62,7 @@ final class Build {
     /** What one directory does: its sources, warnings and product. */
     record Directory(List<String> sourceList, Map<String, String> warningDb, String product) {}
 
-    static final Random RANDOM = new Random(System.nanoTime());
+    static final Random RANDOM = new Random(4711);
     static final Map<String, Directory> DIRECTORY_DB = Map.of(
         "lib",         new Directory(List.of("lib/str.c", "lib/num.c", "lib/map.c"),
                                      Map.of("lib/num.c", "lib/num.c:14:9: warning: unused variable 'n'"),

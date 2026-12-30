@@ -41,7 +41,7 @@
 // 'demo.exe <choice>' and compares what it prints on stdout with
 // 'GOOD/demo.go--<choice>.txt' -- a '.link' to Python's text.
 //
-// Every run is seeded by the clock, so the output differs from run to run --
+// The seed is fixed (4711); another seed, another output --
 // and every choice passes anyway. What each shows is said in '../../python/
 // TEST/demo.py', word for word the same:
 //
@@ -75,16 +75,31 @@ import (
 	"hwut/support/test_writing/go/deterministicrandom"
 )
 
+// The run's random numbers: started at 4711, every run draws the same.
+// The package's own stream ('rand.Float64') cannot be seeded.
+var (
+	random     = rand.New(rand.NewPCG(4711, 4711))
+	randomLock sync.Mutex
+)
+
+// RETURN: float64, what 'take' draws from the run's stream; one goroutine
+// at a time.
+func draw(take func(*rand.Rand) float64) float64 {
+	randomLock.Lock()
+	defer randomLock.Unlock()
+	return take(random)
+}
+
 var greetingList = []string{"hello", "bonjour", "hallo", "buongiorno", "hola", "ahoj"}
 
 // RETURN: float64, drawn uniformly from [low, high].
 func uniform(low, high float64) float64 {
-	return low + (high-low)*rand.Float64()
+	return low + (high-low)*draw(func(r *rand.Rand) float64 { return r.Float64() })
 }
 
 // RETURN: int, drawn uniformly from [low, high], both included.
 func randint(low, high int) int {
-	return low + rand.IntN(high-low+1)
+	return low + int(draw(func(r *rand.Rand) float64 { return float64(r.IntN(high - low + 1)) }))
 }
 
 // RETURN: nothing. Prints what never varies.
@@ -95,7 +110,7 @@ func plain() {
 
 // RETURN: nothing. Prints a greeting and a value, both drawn at random.
 func tolerance() {
-	fmt.Printf("greeting: %s, world\n", greetingList[rand.IntN(len(greetingList))])
+	fmt.Printf("greeting: %s, world\n", greetingList[randint(0, len(greetingList)-1)])
 	fmt.Printf("value:    %.2f\n", uniform(19.91, 20.09))
 }
 
@@ -110,9 +125,9 @@ func constraints() {
 
 // RETURN: (int, int), two different numbers drawn from [low, high).
 func twoDifferent(low, high int64) (int64, int64) {
-	first := low + rand.Int64N(high-low)
+	first := low + int64(draw(func(r *rand.Rand) float64 { return float64(r.Int64N(high - low)) }))
 	for {
-		second := low + rand.Int64N(high-low)
+		second := low + int64(draw(func(r *rand.Rand) float64 { return float64(r.Int64N(high - low)) }))
 		if second != first {
 			return first, second
 		}
@@ -201,7 +216,7 @@ func progress() {
 }
 
 // RETURN: nothing. A Lisp session at its prompt: two objects, each printed
-// with its address '{...}', drawn anew per run, and each used again.
+// with its address '{...}', drawn by the seed, and each used again.
 func lisp() {
 	table, thread := twoDifferent(0x1000000000, 0x1100000000)
 	fmt.Println("* (defvar *cache* (make-hash-table))")

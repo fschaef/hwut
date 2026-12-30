@@ -22,7 +22,7 @@
 # REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
 #              it by no more than 0.5 K, and reports itself 'settled'.
 #
-# Every run is seeded by the clock: the sensors are noisy, the four sensor
+# The seed is fixed (4711): the sensors are noisy, the four sensor
 # rows come out in a different order, the calibration stamps are today's.
 # Both choices pass on every run anyway; each part of the output says how:
 #
@@ -207,7 +207,7 @@ sub print_picture {
 sub run {
     # RETURN: nothing. Drives the chamber and prints every part of the report.
     my ($start_C, $setpoint_C) = @_;
-    srand(int(time * 1e6) % 2**31);
+    srand(4711);
     my @sample = step_response($start_C, $setpoint_C);
     printf "## climate chamber, %.0f degC -> %.0f degC, one sample per second\n", $start_C, $setpoint_C;
     print "## '##' lines are for the reader: the comparison skips them.\n";

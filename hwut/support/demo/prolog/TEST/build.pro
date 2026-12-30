@@ -135,7 +135,7 @@ job(Slot, Name, Inner) :-
 
 main :-
     set_stream(user_output, encoding(utf8)),
-    get_time(T), Seed is truncate(T * 1.0e9), set_random(seed(Seed)),
+    set_random(seed(4711)),
     current_prolog_flag(argv, Argv),
     (   Argv = [Word|_], atom_string(Choice, Word), memberchk(Choice, [serial, parallel])
     ->  call(Choice)

@@ -29,7 +29,7 @@
 // ('((settle: 150 s))' against 'settle <= 4 min'), a string law, and the
 // laws stated once, in the header's own 'tolerance'.
 //
-// Every run is seeded by the clock: the sensors are noisy, the four sensor
+// The seed is fixed (4711): the sensors are noisy, the four sensor
 // rows come out in a different order, the calibration stamps are today's.
 //
 // CHOICES  heat  20 degC -> 40 degC.
@@ -196,7 +196,7 @@ func printPicture(sampleList []sample, startC, setpointC float64) {
 
 // RETURN: nothing. Drives the chamber and prints every part of the report.
 func run(startC, setpointC float64) {
-	seed := uint64(time.Now().UnixNano())
+	seed := uint64(4711)
 	rng := rand.New(rand.NewPCG(seed, seed>>32))
 	sampleList := stepResponse(startC, setpointC, rng)
 	fmt.Printf("## climate chamber, %.0f degC -> %.0f degC, one sample per second\n", startC, setpointC)

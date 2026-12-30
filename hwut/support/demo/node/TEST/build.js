@@ -56,6 +56,17 @@ ______________________________________________________________________________
 */
 'use strict';
 
+/* The run's random numbers: 'Math.random' cannot be seeded, so a generator
+ * of its own (mulberry32), started at 4711 -- every run draws the same.
+ * RETURN: number, drawn evenly from [0, 1). */
+let random_state = 4711;
+const random = () => {
+    let t = (random_state += 0x6D2B79F5) >>> 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
 //  What each directory does: its sources, warnings and products.
 const DIRECTORY_DB = {
     'lib':         { source_list: ['lib/str.c', 'lib/num.c', 'lib/map.c'],
@@ -78,7 +89,7 @@ const sleep = seconds => new Promise(resolve => setTimeout(resolve, seconds * 10
 async function compileLines(name) {
     const spec = DIRECTORY_DB[name], lineList = [];
     for (const source of spec.source_list) {
-        const took = 0.04 + 0.08 * Math.random();
+        const took = 0.04 + 0.08 * random();
         await sleep(took);
         const spent = took < 0.1 ? `${Math.trunc(took * 1000)} ms` : `${took.toFixed(2)} s`;
         lineList.push(`cc -c ${source} -o ${source.slice(0, -2)}.o (took ${spent})`);

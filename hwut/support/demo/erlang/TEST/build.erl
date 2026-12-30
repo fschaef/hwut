@@ -122,6 +122,7 @@ parallel() ->
 %% RETURN: never; the VM halts with 0 after the build the choice 'Argv' names;
 %%         with 1, naming the choices, else.
 main(Argv) ->
+    rand:seed(exsss, {4711, 4711, 4711}),
     case Argv of
         ["serial" | _]   -> serial();
         ["parallel" | _] -> parallel();

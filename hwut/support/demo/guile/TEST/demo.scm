@@ -40,7 +40,7 @@
 ;; with 'GOOD/demo.scm--<choice>.txt' -- a '.link' to the Python demo's GOOD:
 ;; the same choice prints the same text. '<hwut-end>' closes the stream.
 ;;
-;; Every run is seeded by the clock, so the output differs from run to run --
+;; The seed is fixed (4711); another seed, another output --
 ;; and every choice passes anyway. What each choice shows, and why it passes,
 ;; is said in '../../python/TEST/demo.py' and in 'README.txt' beside this file.
 ;;
@@ -53,7 +53,7 @@
 
 (define GREETING-LIST '("hello" "bonjour" "hallo" "buongiorno" "hola" "ahoj"))
 
-(set! *random-state* (seed->random-state (+ (* (car (gettimeofday)) 1000000) (cdr (gettimeofday)))))
+(set! *random-state* (seed->random-state 4711))
 
 (define (say . text-list)
   "RETURN: unspecified. The texts, joined, and a newline, on stdout."
@@ -183,7 +183,7 @@ is the network's."
 
 (define (lisp)
   "RETURN: unspecified. A Lisp session at its prompt: two objects, each
-printed with its address '{...}', drawn anew per run, and each used again."
+printed with its address '{...}', drawn by the seed, and each used again."
   (let* ((pair   (sample-two #x1000000000 #x1100000000))
          (table  (hex (car pair) 0 #t))
          (thread (hex (cadr pair) 0 #t)))

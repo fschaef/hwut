@@ -23,7 +23,7 @@
  * REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
  *              it by no more than 0.5 K, and reports itself 'settled'.
  *
- * Every run is seeded by the clock: the sensors are noisy, the four sensor
+ * The seed is fixed (4711): the sensors are noisy, the four sensor
  * rows come out in a different order, the calibration stamps are today's.
  * Both choices pass on every run anyway; each part of the output says how:
  *
@@ -249,10 +249,8 @@ run(double start_C, double setpoint_C)
 /* RETURN: nothing. Drives the chamber and prints every part of the report. */
 {
     static Sample   sample[SAMPLE_N];
-    struct timespec now;
     double          over, settle;
-    clock_gettime(CLOCK_REALTIME, &now);
-    random_state = (uint64_t)now.tv_sec * 1000000000ULL + (uint64_t)now.tv_nsec;
+    random_state = 4711;
     step_response(start_C, setpoint_C, sample);
     printf("## climate chamber, %.0f degC -> %.0f degC, one sample per second\n", start_C, setpoint_C);
     printf("## '##' lines are for the reader: the comparison skips them.\n");

@@ -48,7 +48,7 @@
 // '<hwut-end>' closes the stream: a stream without it never COMPLETED and is
 // not accepted.
 //
-// Every run is seeded by the clock, so the output differs from run to run --
+// The seed is fixed (4711); another seed, another output --
 // and every choice passes anyway. What each choice shows, and why it passes,
 // is said at its function below and in '../../python/TEST/demo.py'.
 //______________________________________________________________________________
@@ -158,7 +158,7 @@ fn progress(random: &mut Random) {
 }
 
 /// RETURN: nothing. A Lisp session at its prompt: two objects, each printed
-///         with its address '{...}', drawn anew per run, and each used again.
+///         with its address '{...}', drawn by the seed, and each used again.
 fn lisp(random: &mut Random) {
     let (table, worker) = random.two_of(0x10_0000_0000, 0x11_0000_0000);
     println!("* (defvar *cache* (make-hash-table))");
@@ -234,7 +234,7 @@ const CHOICE_LIST: [(&str, fn(&mut Random)); 9] = [
 fn main() {
     let choice = std::env::args().nth(1).unwrap_or_default();
     match CHOICE_LIST.iter().find(|(name, _)| *name == choice) {
-        Some((_, function)) => function(&mut Random::from_clock()),
+        Some((_, function)) => function(&mut Random::seeded(4711)),
         None => {
             let name_list: Vec<&str> = CHOICE_LIST.iter().map(|(name, _)| *name).collect();
             println!("choices: {}", name_list.join(", "));

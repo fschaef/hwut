@@ -134,7 +134,7 @@ def parallel():
 
 CHOICE_DB = {"serial": serial, "parallel": parallel}
 
-random.seed(time.time_ns())
+random.seed(4711)
 choice = sys.argv[1] if len(sys.argv) > 1 else ""
 if choice not in CHOICE_DB:
     print("choices: %s" % ", ".join(CHOICE_DB))

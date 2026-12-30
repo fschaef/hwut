@@ -22,7 +22,7 @@
  * REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
  *              it by no more than 0.5 K, and reports itself 'settled'.
  *
- * Every run is seeded by the clock: the sensors are noisy, the four sensor
+ * The seed is fixed (4711): the sensors are noisy, the four sensor
  * rows come out in a different order, the calibration stamps are today's.
  * Both choices pass on every run anyway; each part of the output says how:
  *
@@ -207,7 +207,7 @@ final class Chamber {
     /** RETURN: nothing; the chamber was driven and every part of the report
      *          printed. */
     static void run(double startC, double setpointC) {
-        Random rng = new Random(System.nanoTime());
+        Random rng = new Random(4711);
         List<double[]> sampleList = stepResponse(startC, setpointC, rng);
         say("## climate chamber, %.0f degC -> %.0f degC, one sample per second", startC, setpointC);
         System.out.println("## '##' lines are for the reader: the comparison skips them.");

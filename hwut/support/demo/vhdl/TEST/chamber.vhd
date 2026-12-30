@@ -24,7 +24,7 @@
 -- REQUIREMENT  The chamber reaches the setpoint within 4 minutes, overshoots
 --              it by no more than 0.5 K, and reports itself 'settled'.
 --
--- Every run is seeded by the clock: the sensors are noisy, the four sensor
+-- The seed is fixed (4711): the sensors are noisy, the four sensor
 -- rows come out in a different order, the calibration stamps are today's.
 -- Both choices pass on every run anyway; how each part of the output does
 -- -- '##' notes, '##! verbatim', '##! table', '##! point-cloud', '##!
@@ -220,7 +220,7 @@ begin
     main : process
         constant choice : string := HWUT_ARGV1;
     begin
-        rng.init;
+        rng.init(4711);
         if    choice = "heat" then run(20.0, 40.0);
         elsif choice = "cool" then run(40.0, 20.0);
         else

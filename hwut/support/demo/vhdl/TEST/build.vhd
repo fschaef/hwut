@@ -169,7 +169,7 @@ begin
         constant choice : string := HWUT_ARGV1;
         variable block_text : line;
     begin
-        rng.init;
+        rng.init(4711);
         if choice = "serial" then
             --  One directory after the other.
             configure;

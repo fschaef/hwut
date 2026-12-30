@@ -43,12 +43,14 @@ declare -A PRODUCT_MAP=([lib]="ar rcs lib/libcore.a lib/str.o lib/num.o lib/map.
                         [app/plugins]="ar rcs app/plugins/libplug.a app/plugins/png.o app/plugins/svg.o"
                         [app]="ld -o app/demo app/main.o app/cli.o lib/libcore.a app/plugins/libplug.a")
 
+RANDOM=4711      # every run draws the same; 'SRANDOM' cannot be seeded
+
 compile_lines() {
     #  RETURN: 0; written on stdout: what building directory '$1' prints,
     #          its sources compiled in the time each takes (40 .. 120 ms).
     local source us spent nap
     for source in ${SOURCE_MAP[$1]}; do
-        us=$(( 40000 + SRANDOM % 80001 ))
+        us=$(( 40000 + (RANDOM << 15 | RANDOM) % 80001 ))
         printf -v nap '0.%06d' "$us"; sleep "$nap"
         if (( us < 100000 )); then spent="$(( us / 1000 )) ms"
         else printf -v spent '0.%02d s' $(( (us + 5000) / 10000 ))

@@ -27,6 +27,7 @@ use work.hwut_pytext.all;
 package demo_vhpi is
     type ClockRandom is protected
         procedure init;
+        procedure init(seed : positive);
         impure function uniform(low : real; high : real) return real;
         impure function randint(low : integer; high : integer) return integer;
         impure function gauss(mu : real; sigma : real) return real;
@@ -116,6 +117,13 @@ package body demo_vhpi is
         begin
             seed1 := demo_vhpi_seed(1);
             seed2 := 1 + demo_vhpi_seed(2) mod 2147483397;
+        end procedure;
+
+        procedure init(seed : positive) is
+            -- RETURN: nothing; the stream starts at 'seed': every run draws the same.
+        begin
+            seed1 := seed;
+            seed2 := seed;
         end procedure;
 
         impure function uniform(low : real; high : real) return real is

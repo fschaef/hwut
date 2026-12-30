@@ -46,8 +46,7 @@ GOOD: the same choice prints the same text in either language.
 '<hwut-end>' closes the stream: a stream without it never COMPLETED and is
 not accepted.
 
-Every run is seeded by the clock ('Math.random'), so the output differs
-from run to run -- and every choice passes anyway. Each shows WHY:
+The seed is fixed (4711); another seed, another output -- and every choice passes anyway. Each shows WHY:
 
 plain        nothing varies; nothing is tolerated. The output must equal
              GOOD, line by line.
@@ -113,12 +112,22 @@ const { DeterministicStream } = require('./hwut_support.js')('deterministic_rand
 const GREETING_LIST = ['hello', 'bonjour', 'hallo', 'buongiorno', 'hola', 'ahoj'];
 const say = text => console.log(text);
 
+/* The run's random numbers: 'Math.random' cannot be seeded, so a generator
+ * of its own (mulberry32), started at 4711 -- every run draws the same.
+ * RETURN: number, drawn evenly from [0, 1). */
+let random_state = 4711;
+const random = () => {
+    let t = (random_state += 0x6D2B79F5) >>> 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 /* RETURN: number, a float drawn evenly from [low, high]. */
-const uniform = (low, high) => low + (high - low) * Math.random();
+const uniform = (low, high) => low + (high - low) * random();
 /* RETURN: number, an integer drawn evenly from [low, high], both included. */
-const randint = (low, high) => low + Math.floor(Math.random() * (high - low + 1));
+const randint = (low, high) => low + Math.floor(random() * (high - low + 1));
 /* RETURN: any, one element of 'list', drawn evenly. */
-const choice  = list => list[Math.floor(Math.random() * list.length)];
+const choice  = list => list[Math.floor(random() * list.length)];
 /* RETURN: Promise, resolved after 'seconds'. */
 const sleep   = seconds => new Promise(resolve => setTimeout(resolve, seconds * 1000));
 /* RETURN: string, 'x' with 'digits' decimals, right-aligned in 'width'
@@ -213,7 +222,7 @@ function progress() {
 }
 
 /* RETURN: undefined. A Lisp session at its prompt: two objects, each printed
- *         with its address '{...}', drawn anew per run, and each used again. */
+ *         with its address '{...}', drawn by the seed, and each used again. */
 function lisp() {
     const [table, thread] = sampleTwo(0x1000000000, 0x1100000000).map(n => n.toString(16).toUpperCase());
     say('* (defvar *cache* (make-hash-table))');

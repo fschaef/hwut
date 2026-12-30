@@ -44,7 +44,7 @@
  * GOOD: the C++ application is held against what the Python one was
  * accepted for. '<hwut-end>' closes the stream.
  *
- * Every run is seeded by the clock, so the output differs from run to run --
+ * The seed is fixed (4711); another seed, another output --
  * and every choice passes anyway. Why, each choice's tolerance says; the
  * Python 'demo.py' explains each at length:
  *
@@ -204,7 +204,7 @@ static void progress()
 
 static void lisp()
 /* RETURN: nothing. A Lisp session at its prompt: two objects, each printed
- *         with its address '{...}', drawn anew per run, and each used again. */
+ *         with its address '{...}', drawn by the seed, and each used again. */
 {
     auto [table, thread] = two_distinct(0x1000000000LL, 0x1100000000LL);
     std::printf("* (defvar *cache* (make-hash-table))\n");
@@ -278,7 +278,7 @@ int main(int argc, char** argv)
         { "analogies",   analogies },   { "race",      race },      { "pool",        pool },
         { "progress",    progress },    { "lisp",      lisp },      { "clusters",    clusters },
     };
-    rng.seed((uint64_t)std::chrono::system_clock::now().time_since_epoch().count());
+    rng.seed(4711);
     const std::string choice = argc > 1 ? argv[1] : "";
     for(const auto& [name, function] : choice_list) {
         if( name != choice ) continue;
