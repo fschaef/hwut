@@ -1,0 +1,2 @@
+'adm/gh/red-of-report.py <host>.report' says of the report of a host every record with a subject that does not agree with its nominal -- the directory, the test, the choice -- and lets 'hwut.diff' say that case in its directory. The workflow 'census-hosts.yml' calls it in the job of every host, so that what a red case printed stands in the log of the job. A report without such a record says so, exit 0; a file that is no report, or none, exit 2.
+Measured 2026-12-29 ('census-hosts' of 94b140e9: a case red once, and what it had printed to be read nowhere); spec/63 D-95.

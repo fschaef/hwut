@@ -5,6 +5,7 @@
 #     choices {
 #         hosts    { requirements: ["adm.census_hosts_stand"] }
 #         workflow { requirements: ["adm.census_hosts_stand"] }
+#         red      { requirements: ["adm.gh_red_of_report"] }
 #     }
 # }
 #
@@ -16,7 +17,7 @@ PURPOSE: WHAT '.github/workflows/census-hosts.yml' STANDS ON, ASKED OF THE
          a face or an option that is renamed here would break it there
          without a red case.
 
-CHOICES: hosts, workflow;
+CHOICES: hosts, workflow, red;
 
 hosts     'adm/census-hosts.conf', read by hwut's own reader for this root:
           it reads; every host answers by a report -- nothing of it is
@@ -28,6 +29,14 @@ workflow  every face that the workflow calls stands in 'bin/'; every option
           that it passes to a face stands in the help of that face; the
           hosts file that it names is the one of 'hosts'; its three jobs
           are 'plan', 'host' and 'collect', each needing the one before.
+red       'adm/gh/red-of-report.py': the workflow calls it; of a report with
+          three records, one of them red, it names that one and has
+          'hwut.diff' say it in its directory (a stand-in here, which says
+          how and where it was called); a report without a red record; a
+          file that is no report; no word.
+          MEASURED before (2026-12-29, 'census-hosts' of 94b140e9): a case
+          red on a host was a name in the log of 'collect', and what it
+          had printed was to be read nowhere.
 ______________________________________________________________________________
 """
 import os
@@ -129,6 +138,52 @@ def test_workflow():
                     else "") for job in job_list))
 
 
+def record(test, choice, ok_f):
+    """RETURN: str, a line of a report: the record of the case 'test'
+    'choice' of 'one/TEST', its stdout agreeing with the nominal or not."""
+    import json
+    return json.dumps({"kind": "platform.record", "directory": "one/TEST",
+                       "test": test, "choice": choice,
+                       "subjects": {"stdout": ok_f}}) + "\n"
+
+
+def test_red():
+    """RETURN: None. See the head of this file."""
+    import shutil
+    import tempfile
+    text = open(WORKFLOW, encoding="utf-8").read()
+    said("the workflow calls it for the report of a host",
+         "adm/gh/red-of-report.py" in text)
+    root = tempfile.mkdtemp(prefix="hwut_red_")
+    os.makedirs(os.path.join(root, "bin"))
+    os.makedirs(os.path.join(root, "one", "TEST"))
+    with open(os.path.join(root, "bin", "hwut.diff"), "w") as handle:
+        handle.write('#! /bin/sh\necho "    hwut.diff $* -- in $(basename '
+                     '$(dirname $PWD))/$(basename $PWD)"\n')
+    os.chmod(os.path.join(root, "bin", "hwut.diff"), 0o755)
+    head = '{"kind": "report.head", "host": "r1"}\n'
+    done = '{"kind": "plan.done", "exit": 0}\n'
+    for name, body in (
+            ("red.report",   head + record("test-a.sh", "x", True)
+                             + record("test-a.sh", "y", False)
+                             + record("test-b.sh", None, False) + done),
+            ("green.report", head + record("test-a.sh", "x", True) + done),
+            ("none.report",  "no JSON\n")):
+        with open(os.path.join(root, name), "w") as handle: handle.write(body)
+    script = os.path.join(HWUT, "adm", "gh", "red-of-report.py")
+    for word_list in (["red.report"], ["green.report"], ["none.report"],
+                      ["absent.report"], []):
+        ran = subprocess.run([sys.executable, script] + word_list, cwd=root,
+                             capture_output=True, text=True, timeout=600)
+        print("$ red-of-report.py %s   [exit %i]"
+              % (" ".join(word_list), ran.returncode))
+        for line in (ran.stdout + ran.stderr).splitlines():
+            print("    %s" % line.split(": Expecting")[0]
+                               .split(": [Errno")[0])
+    shutil.rmtree(root)
+
+
 if __name__ == "__main__":
-    {"hosts": test_hosts, "workflow": test_workflow}[sys.argv[1]]()
+    {"hosts": test_hosts, "workflow": test_workflow,
+     "red": test_red}[sys.argv[1]]()
     print("<hwut-end>")

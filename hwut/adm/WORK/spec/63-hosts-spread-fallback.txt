@@ -2,7 +2,7 @@
 spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
 ==============================================================================
 
-VERSION: 60  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
+VERSION: 61  (2026-12-30; read against 4b097b2d). BUILT: S-0a to S-1g, S-3b,
          S-3c0, S-3c (D-61), S-4a, S-5a to S-5b3, the demonstration 'protocol
          slow' (D-62), E-58 (E-53 mended), S-5c, D-64 (F-3 of intend/80: one
          toolbox serves a case), D-66 (F-5: one way to a tool), D-67 (F-4:
@@ -10,6 +10,7 @@ VERSION: 60  (2026-12-29; read against 99b60214). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 61: the log of a host says what is red there ([D-95]).
          Version 60: S-7, THE PROOF ([D-94]): with and without a hosts
          file, equal books. WITH IT intend/63 IS BUILT; what stays open is
          in section "NOT BUILT, AND WHAT WAITS FOR A WORD" below [D-94].
@@ -4109,6 +4110,44 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     ID    HWUT-2529 'engine.orchestrator.run.hosts_equal_books'
           (hwurq.sync on 99b60214 with [D-91] to [D-93]; the counter
           stands at 2530).
+
+  [D-95] THE LOG OF A HOST SAYS WHAT IS RED THERE: BUILT 2026-12-30. On main
+    4b097b2d. After intend/63 was closed; found by its first census on main.
+    'census-hosts' of 94b140e9, twice on one revision:
+        first    3288 ok, 1 fail, 0 untested    NO-GO
+        again    3289 ok, 0 fail, 0 untested    GO
+    The red: 'support/demo/vhdl/TEST demo.vhd clusters'. A HOST WRITES NO
+    VERDICT and ends with 0; 'collect' says the name of the case. What it
+    had PRINTED stood on the runner alone, and nothing but the log of a job
+    can be fetched from there. So the red could be named and not read.
+    BUILT: 'adm/gh/red-of-report.py <host>.report' -- per record with a
+    subject that does not agree, the case and 'hwut.diff' of it, in its
+    directory; a step of every host's job calls it ('if: always()', its
+    exit not obeyed).
+    WHAT THE RED PROBABLY WAS (not confirmed, for the reason above): the
+    demo is seeded by the clock on purpose; its nominal -- the Python
+    demo's, linked by sixteen demos -- holds centroids up to 0.09 off the
+    centres (1/1, 5/4, 9/1), the limit is 0.3. The same algorithm, run
+    300 000 times here: 23 outside the limit; about 1 run in 13 000, 1
+    census in 800.
+    THE NOMINAL RE-CENTRED (ordered 2026-12-30, 06:43: "through hwut's own
+    faces"): 'support/demo/python/TEST demo.py clusters', the one nominal
+    that sixteen demos link. A nominal is a recording and every recording
+    is a draw; so it was RECORDED UNTIL A DRAW SAT ON THE CENTRES --
+    'hwut.play' 28 times, the first whose centroids are all within 0.02 of
+    1/1, 5/4, 9/1, then 'hwut.accept --whole':
+                    before               now
+        centroids   5.02 3.97            0.99 0.98
+                    0.96 0.94            8.99 0.98
+                    8.91 1.05            5.01 4.00
+        room left   0.21                 0.28
+        outside     23 of 300 000        1 of 400 000   (simulated here)
+    "The full 0.3" is what a nominal written by hand would leave; a
+    recorded one leaves 0.28. E-200, TO STRIKE: a draw within 0.02 was
+    taken; one within 0.01 is about 1 recording in 10 000.
+    NEW: 'adm/TEST/test-census-hosts.py red'.
+    ID    HWUT-2530 'adm.gh_red_of_report' (hwurq.sync on 94b140e9, still free on
+          4b097b2d; the counter stands at 2531).
 
   NOT BUILT, AND WHAT WAITS FOR A WORD (intend/63 at its end)
     NOT BUILT, each said where it was decided:

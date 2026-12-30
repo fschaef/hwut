@@ -105,6 +105,12 @@ jobs:
             echo "-- git status -s:"; git status -s
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: what is red here
+        #  A host writes no verdict; what a red case PRINTED stands here
+        #  alone, and the log of this job is all that is fetched afterwards.
+        if: always()
+        working-directory: hwut
+        run: python3 adm/gh/red-of-report.py "$RUNNER_TEMP/reports/${{ matrix.host }}.report" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

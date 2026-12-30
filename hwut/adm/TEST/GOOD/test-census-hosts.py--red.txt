@@ -1,0 +1,16 @@
+  the workflow calls it for the report of a host                 yes
+$ red-of-report.py red.report   [exit 0]
+    RED IN THIS REPORT: 2
+    === one/TEST: test-a.sh y
+        hwut.diff test-a.sh y -- in one/TEST
+    === one/TEST: test-b.sh
+        hwut.diff test-b.sh -- in one/TEST
+$ red-of-report.py green.report   [exit 0]
+    RED IN THIS REPORT: 0
+$ red-of-report.py none.report   [exit 2]
+    STOP: the report 'none.report' cannot be read
+$ red-of-report.py absent.report   [exit 2]
+    STOP: the report 'absent.report' cannot be read
+$ red-of-report.py    [exit 2]
+    usage: python3 adm/gh/red-of-report.py <host>.report
+<hwut-end>

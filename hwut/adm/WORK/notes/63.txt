@@ -1638,3 +1638,20 @@ LEARNT    THE PROOF NEEDED LAW 26 TO BE SAYABLE. "Without a hosts file"
 LEARNT    EQUAL BOOKS MEANS EQUAL BUT FOR ONE COLUMN, and the page says
           which: the host in 'env'. A proof that hid the column would
           have proved less than it showed.
+
+==============================================================================
+D-95  THE LOG OF A HOST SAYS WHAT IS RED THERE
+      (2026-12-30; spec/63 D-95)
+==============================================================================
+on main 4b097b2d. HWUT-2530 'adm.gh_red_of_report'.
+moved     'adm/gh/red-of-report.py' (new); '.github/workflows/
+          census-hosts.yml': a step of the job 'host'.
+          'support/demo/python/TEST/GOOD/demo.py--clusters.txt': recorded
+            anew, a draw on the centres.
+LEARNT    WHO HAS NO VERDICT HAS THE EVIDENCE. The host compares and does
+          not judge; the job that judges has the name and not the output.
+          Between the two a red case was a word. What can be fetched
+          decides where a thing must be said.
+LEARNT    A DEMO THAT IS RANDOM ON PURPOSE HAS A RATE, AND A CENSUS OF
+          3289 CASES MEETS IT. 1 in 13 000 is nothing for a reader of the
+          demo and one red census in 800.
