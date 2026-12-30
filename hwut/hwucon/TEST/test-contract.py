@@ -96,6 +96,10 @@ def test_inside():
 
 
 PORTS = os.path.join(_cur, "support", "test_writing")
+#  WHAT A BUILD LEAVES beside the sources, as 'support/.gitignore' has it: a
+#  second run on one tree finds 'erlang/hwucon.beam' of the first.
+BUILT_SUFFIXES = (".beam", ".class", ".dyn_hi", ".dyn_o", ".exe", ".hi", ".mod",
+                  ".o", ".pyc", ".rlib", ".so")
 NOT_A_MODULE = ("README", "RATIONALE", "INTERNALS", "hwut", "Makefile", "go")
 
 
@@ -110,6 +114,7 @@ def port_file_db(port):
         #  'hwucon.cpython-*.pyc' once the port was imported.
         name_list[:] = sorted(n for n in name_list
                               if n not in ("TEST", "__pycache__"))
+        file_list = [n for n in file_list if not n.endswith(BUILT_SUFFIXES)]
         for name in sorted(file_list) + name_list:
             stem = name.split(".")[0]
             if "hwucon" in name.lower():
