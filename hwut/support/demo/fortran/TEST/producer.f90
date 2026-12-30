@@ -26,21 +26,28 @@ program producer
         call random_number(took)
         !$omp end critical (draw)
         ignored = c_usleep(int(took(1) * 0.02_real64 * 1.0e6_real64))
-        call said("request " // str(n))
+        call said("request ", n)
         ignored = c_usleep(int(took(2) * 0.02_real64 * 1.0e6_real64))
-        call said("response " // str(n))
+        call said("response ", n)
     end do
     !$omp end parallel do
     call said("shutdown")
 
 contains
 
-    subroutine said(text)
-        ! RETURN: nothing; 'text' is one line on stdout, flushed, whole --
-        !         one thread at a time.
-        character(*), intent(in) :: text
+    subroutine said(text, number)
+        ! RETURN: nothing; 'text', and 'number' behind it where given, is one
+        !         line on stdout, flushed, whole -- one thread at a time.
+        ! 'str' IS ASKED IN HERE: gfortran keeps the length of the text a
+        ! function returns in a cell that all threads share.
+        character(*), intent(in)      :: text
+        integer, intent(in), optional :: number
         !$omp critical (output)
-        call say(text)
+        if( present(number) ) then
+            call say(text // str(number))
+        else
+            call say(text)
+        end if
         flush(output_unit)
         !$omp end critical (output)
     end subroutine

@@ -103,11 +103,19 @@ contains
         integer, intent(in)                      :: level
         type(string), allocatable, intent(inout) :: line_list(:)
         character(*), intent(in), optional       :: inner
-        call push(line_list, "make[" // str(level) // "]: Entering directory '" // name // "'")
+        character(:), allocatable                :: at_level, product
+        ! ONE THREAD AT A TIME asks a function for a text whose length it
+        ! decides: gfortran keeps that length in a static cell of the caller,
+        ! which the two jobs share ('Entering directory 'li'', 2026-12-30).
+        !$omp critical (text)
+        at_level = "make[" // str(level) // "]: "
+        product  = product_of(name)
+        !$omp end critical (text)
+        call push(line_list, at_level // "Entering directory '" // name // "'")
         call compile_lines(name, line_list)
         if( present(inner) ) call directory_block(inner, level + 1, line_list)
-        call push(line_list, product_of(name))
-        call push(line_list, "make[" // str(level) // "]: Leaving directory '" // name // "'")
+        call push(line_list, product)
+        call push(line_list, at_level // "Leaving directory '" // name // "'")
     end subroutine
 
     subroutine configure()
