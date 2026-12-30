@@ -63,12 +63,20 @@
 #           a 'BOOK/' the revision system names whole: its register was
 #           never committed. NOTE names the first three changed files
 #           and counts the rest.
-# doubled   A REGISTER MERGED FROM TWO BRANCHES (intend/79, D-125): two
-#           tests bear one id. MEASURED before (2cdd8654): the verdict
-#           file held ONE line for the two, the green test's over the red
-#           one's; the report said 2 ok, the gate GO. Now each test has
-#           its line, by its name; the red one reads FAIL, the gate says
-#           NO-GO, and the run names the id and its two bearers.
+# doubled   A REGISTER IN WHICH AN ID STANDS TWICE IS REFUSED (the list of
+#           errors, D-130; ruled 2026-12-26, 12:18, on "we should not work
+#           on trash. if a register is broken, we should refuse!": (a), an
+#           id that stands twice is broken). Two branches each issued id 0
+#           to their own test; the merge of the rows is clean. Run, report
+#           and gate each end with the id and its bearers, exit 2; the
+#           file stands as it stood; hwut repairs nothing. Set right by a
+#           person -- the rows of one test out --, the next run registers
+#           what is missing.
+#           MEASURED before (main 62441451): two ERROR lines, the run went
+#           on, exit 0, and WROTE THE REGISTER ANEW with a choice of one
+#           test under the name of the other ('test-a.sh;k;;0;0'); the
+#           next run: 'no-choice [FAIL]'. (Before 2cdd8654 the two tests
+#           shared one verdict line as well: D-125.)
 # renamed   THE LINES FOLLOW A RENAME (intend/79): 'hwut.rename' of a test,
 #           then of a choice -- every line of the old name stands under
 #           the new one, also the line of another variant; verdict,
@@ -328,21 +336,27 @@ EOF
     ;;
 doubled)
     conf ""; mkdir TEST; cd TEST
-    for name in one two; do
-        printf '#! /bin/bash\n# @hwut { title: "%s" }\necho "%s"\necho "<hwut-end>"\n' \
-               $name $name > test-$name.sh
-        $PLAY test-$name.sh > /dev/null && $ACCEPT test-$name.sh > /dev/null
+    printf '#! /bin/bash\n# @hwut { title: "a", choices: ["p", "q"] }\necho "a $1"\necho "<hwut-end>"\n' > test-a.sh
+    printf '#! /bin/bash\n# @hwut { title: "z", choices: ["k"] }\necho "z $1"\necho "<hwut-end>"\n' > test-z.sh
+    for word in "test-a.sh p" "test-a.sh q" "test-z.sh k"; do
+        $PLAY $word > /dev/null && $ACCEPT $word > /dev/null
     done
-    #  WHAT A MERGE LEAVES: each branch issued id 0 to its own test.
+    #  WHAT A MERGE LEAVES: each branch issued id 0 to its own test. git
+    #  merges the rows by itself; the conflict stands in the head line
+    #  alone, and whoever resolves it has a register that reads.
     chmod u+w BOOK/book.csv
-    sed -i -e 's/^test-two\.sh;;;1$/test-two.sh;;;0/' BOOK/book.csv
-    #  THE FIRST TEST BREAKS.
-    sed -i 's/echo "one"/echo "one, moved"/' test-one.sh
-    face $RUN
+    sed -i -e 's/^test-z\.sh;k;;1;0$/test-z.sh;k;;0;0/' BOOK/book.csv
+    cp BOOK/book.csv "$WORK/doubled"
     show BOOK/book.csv
-    show $V
-    echo "## hwut.gate"
-    (cd .. && face $GATE)
+    for word in "$RUN" "$REPORT" "$GATE"; do
+        echo "## ${word##*/bin/}" | sed "s|$ROOT|<root>|g"
+        face $word
+    done
+    echo "## the file: $(cmp -s BOOK/book.csv "$WORK/doubled" && echo as it stood || echo CHANGED)"
+    echo "## set right by a person: the rows of one of the two tests out; the next run registers it"
+    sed -i -e '/^test-z\.sh;/d' BOOK/book.csv
+    face $RUN | grep -E "STATUS|RESULTS|REGISTERED|REFUSED"
+    show BOOK/book.csv
     ;;
 renamed)
     conf ""

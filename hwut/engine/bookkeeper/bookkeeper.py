@@ -210,12 +210,48 @@ def this_host():
 
 class RegisterFault(Exception):
     """A register that is no register: 'path', the number and the text of
-    the first line that is no line of one, and why."""
+    the first line that is no line of one, and why -- or, with 'line_n'
+    None, 'why' alone: what the register as a whole says wrong. 'remedy'
+    is what a person does about it."""
 
-    def __init__(self, path, line_n, line, why):
+    REMEDY_LINE   = ("the register holds what is no line of one (a merge "
+                     "not resolved?);\n            set it right, then call "
+                     "again")
+    REMEDY_DOUBLE = ("an id that stands twice is what two branches leave, "
+                     "each having issued it;\n            keep one side's "
+                     "register whole, or take the rows of one of the "
+                     "tests out:\n            the next run registers what "
+                     "is missing")
+
+    def __init__(self, path, line_n, line, why, remedy=None):
         """RETURN: RegisterFault, saying file, line and reason."""
-        super().__init__("%s:%i: %s: '%s'" % (path, line_n, why, line))
+        super().__init__("%s:%i: %s: '%s'" % (path, line_n, why, line)
+                         if line_n is not None else "%s: %s" % (path, why))
         self.path, self.line_n, self.line, self.why = path, line_n, line, why
+        self.remedy = remedy or self.REMEDY_LINE
+
+
+def doubled_id_fault_of(path, content):
+    """
+    RETURN: RegisterFault, naming the first id of the register at 'path'
+                (its book model 'content') that more than one name bears,
+                and its bearers;
+            None, where every id names one.
+
+    AN ID THAT STANDS TWICE IS A BROKEN REGISTER (ruled 2026-12-26, 12:18;
+    the list of errors, D-130): registering goes by id, so a run on such a
+    register wrote a choice of one test under the name of the other. It is
+    refused by every face until a person has set it right; hwut repairs
+    nothing.
+    """
+    doubled_list = doubled_id_list(content)
+    if not doubled_list: return None
+    id_text, name_tuple = doubled_list[0]
+    return RegisterFault(path, None, None,
+                         "id %s stands for %s"
+                         % (id_text, " and ".join("'%s'" % name
+                                                  for name in name_tuple)),
+                         RegisterFault.REMEDY_DOUBLE)
 
 
 def register_fault_of(path, line_list):
@@ -858,26 +894,6 @@ def doubled_id_list(content):
                   for id_text, name_set in db.items() if len(name_set) > 1)
 
 
-def _doubled_id_said(path, content, _said=set()):
-    """
-    RETURN: None. Said once per process and register on stderr: every id
-            of the register at 'path' that more than one name bears, with
-            what it means -- the verdicts are not touched, they go by test
-            and choice; what is kept BY id is laid on one.
-    """
-    if path in _said: return
-    _said.add(path)
-    for id_text, name_tuple in doubled_id_list(content):
-        sys.stderr.write(
-            "ERROR: %s: id %s stands for %s\n"
-            "       => the verdicts are not touched: they go by test and "
-            "choice.\n"
-            "          What is kept by id -- coverage -- is laid on one id "
-            "for all of them\n"
-            % (shown_path(os.path.relpath(path)), id_text,
-               " and ".join("'%s'" % name for name in name_tuple)))
-
-
 def _variant_text():
     """RETURN: str, the variants '--variant' selected for this process,
     ',' between them; '' for none: the 'variant' of a verdict's line."""
@@ -1478,6 +1494,10 @@ class Bookkeeper:
             content = _model_of_rows(csv.DictReader(body, delimiter=delimiter))
         except Exception:
             return {}
+        #  AN ID THAT STANDS TWICE IS REFUSED AS WELL (D-130).
+        fault = doubled_id_fault_of(shown_path(os.path.relpath(str(path))),
+                                    content)
+        if fault is not None: raise fault
         self._overlay_record(content)
         return content
 
@@ -1731,7 +1751,6 @@ class Bookkeeper:
         os.replace(temporary, path)
         os.chmod(path, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
         #  THE VERDICTS GO TO THE REVISION'S RECORD (intend/53 V-12).
-        _doubled_id_said(str(path), content)
         self._write_record(content)
         #  THE ROSTER FOLLOWS THE BOOK (CR-2): the tree's one record above
         #  the directories learns of a directory's first record and of its

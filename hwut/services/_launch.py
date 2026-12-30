@@ -217,11 +217,8 @@ def run_face(module, face):
     except RegisterFault as fault:
         #  A REGISTER THAT IS NONE (bookkeeper B-44): every face ends here,
         #  with the file and the line, and touches nothing.
-        sys.stderr.write("REFUSED: %s\n"
-                         "         => the register holds what is no line of "
-                         "one (a merge not resolved?);\n"
-                         "            set it right, then call again\n"
-                         % fault)
+        sys.stderr.write("REFUSED: %s\n         => %s\n"
+                         % (fault, fault.remedy))
         sys.exit(2)
     except ModuleNotFoundError as error:
         top = (error.name or "").split(".")[0]
