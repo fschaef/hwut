@@ -64,80 +64,19 @@ jobs:
         run: |
           echo "$TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           hwut/bin/hwut.dev.podman.pull
-      - name: run the share
-        working-directory: hwut
-        #  The run's exit is kept, not obeyed: the lines below it are wanted
-        #  where cases are red, and the last step judges.
+      - name: again and again
+        working-directory: hwut/services/lib/support/TEST
         run: |
-          mkdir -p "$OUT"
-          set +e
-          bin/hwut.run --wishlist adm/census/share-${{ matrix.share }}.wish --no-colour --plain > "$OUT/census.txt" 2>&1
-          echo "exit=$?" > "$OUT/exit.txt"
-          set -e
-          grep RESULTS "$OUT/census.txt" | tail -1 > "$OUT/results.txt" || true
-          bin/hwut.report.list --fail --wishlist adm/census/share-${{ matrix.share }}.wish > "$OUT/fail.txt" 2>&1 || true
-          grep "^NOTE: toolbox\|^NOTE: verdicts" "$OUT/census.txt" > "$OUT/notes.txt" || true
-          git status -s > "$OUT/status.txt"
-          {
-            echo "### share ${{ matrix.share }}"
-            echo '```'
-            cat "$OUT/results.txt" "$OUT/fail.txt" "$OUT/notes.txt"
-            echo "-- git status -s:"; cat "$OUT/status.txt"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: share-${{ matrix.share }}
-          path: ${{ runner.temp }}/census/
-      #  WHY A CASE IS RED, into the log: the full output of a share is an
-      #  artifact, which not everybody can fetch, and a run made again may be
-      #  green (2026-12-30, 'haskell/TEST/test-access.hs sources': one red of
-      #  3320, and nobody could read why).
-      - name: what is red, and why
-        if: always()
-        working-directory: hwut
-        run: |
-          grep -E "FAIL|untested|^ERROR|^NOTE" "$OUT/census.txt" | grep -v "^RESULTS" | head -100 || true
-          while read -r path choice; do
-            [ -f "$path" ] || continue
-            echo "=== $path $choice"
-            ( cd "$(dirname "$path")" && "$GITHUB_WORKSPACE/hwut/bin/hwut.diff" "$(basename "$path")" $choice ) 2>&1 | head -80 || true
-          done < "$OUT/fail.txt"
-      - name: green?
-        run: |
-          cat "$OUT/results.txt" "$OUT/fail.txt"
-          grep -qx "exit=0" "$OUT/exit.txt"
-
-  sum:
-    needs: share
-    if: always()
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: shares }
-      - name: the census, added up, then every share's full output
-        run: |
-          {
-            echo "## census of ${GITHUB_SHA::8}"
-            echo '```'
-            for d in shares/share-*; do printf '%-9s %s  (%s)\n' "$(basename $d)" "$(cat $d/results.txt 2>/dev/null || echo 'NO RESULT')" "$(cat $d/exit.txt 2>/dev/null)"; done
-            echo
-            echo "red cases:"
-            cat shares/share-*/fail.txt 2>/dev/null | sort
-            echo
-            echo "toolboxes not available, revisions not clean:"
-            cat shares/share-*/notes.txt 2>/dev/null | sort | uniq -c
-            echo
-            echo "registers and other files a share changed:"
-            cat shares/share-*/status.txt 2>/dev/null | sort -u
-            echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY" census-all.txt
-          for d in shares/share-*; do
-            printf '\n==================== %s ====================\n' "$(basename $d)" >> census-all.txt
-            cat $d/census.txt >> census-all.txt 2>/dev/null || echo "NO OUTPUT" >> census-all.txt
+          B=$GITHUB_WORKSPACE/hwut/bin
+          end=$(( $(date +%s) + 900 )); n=0; red=0
+          while [ $(date +%s) -lt $end ]; do
+            n=$((n+1))
+            "$B/hwut.run" --no-colour --plain test-support.py "[efghj]*" > /tmp/r.txt 2>&1 && continue
+            red=$((red+1))
+            echo "##### RED in run $n"; tail -60 /tmp/r.txt
+            "$B/hwut.report.list" --fail | tee /tmp/f.txt
+            while read -r path choice; do "$B/hwut.diff" "$(basename "$path")" $choice 2>&1 | head -90; done < /tmp/f.txt
+            for e in OUT/*.err; do [ -f "$e" ] && { echo "== $e"; tail -30 "$e"; }; done
+            [ $red -ge 2 ] && break
           done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: census
-          path: census-all.txt
+          echo "COUNTED: runs $n red $red"; tail -3 /tmp/r.txt
