@@ -47,6 +47,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from   unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 
@@ -55,6 +56,7 @@ from   config import HwutRunner                                  # noqa F401,E40
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.operations.result import E_TestRunResult  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
+from hwut.engine.operations.run.core import read_all_timed      # noqa E402
 from hwut.engine.operations.configuration import (              # noqa E402
                                                    TestConfiguration,
                                                    TestChoiceConfiguration,
@@ -336,14 +338,43 @@ def test_goal_selects():
     _verdict(ok, "a caller asks for an outcome, not for a class.")
 
 
+def _cadence_of(arrival_list):
+    """RETURN: tuple of float, the cadence that 'read_all_timed' takes from
+    a stream whose lines arrive at the seconds 'arrival_list', the first
+    read being at second 0.
+
+    THE CLOCK IS GIVEN, NOT WAITED FOR: a gap between two lines of a real
+    process shrinks where the reader is held up before the first of them,
+    and the verdict would be the machine's (red twice on GitHub, green on
+    the same revision again)."""
+    pending = list(arrival_list)
+    clock   = iter([0.0] + pending)
+
+    class Reader:
+        def at_eof(self): return not pending
+        async def readline(self):
+            pending.pop(0)
+            return b"line\n"
+
+    #  Nothing in it waits, so no event loop is needed -- one would ask
+    #  the same clock.
+    reading = read_all_timed(Reader())
+    with mock.patch("time.monotonic", lambda: next(clock)):
+        try:
+            reading.send(None)
+        except StopIteration as done:
+            return done.value[1]
+    raise AssertionError("the reading waited for something")
+
+
 def test_recording_sidecars():
     """'record_raw' and 'record_timing' keep the material of README 4.
     The CADENCE is stored SEPARATELY, so the pipe into compare is
     untouched by construction rather than by care."""
     directory = tempfile.mkdtemp(prefix="hwut_sess_")
     with open(os.path.join(directory, "demo.py"), "w") as fh:
-        fh.write("import time\n"
-                 "print('zebra'); time.sleep(0.05); print('apple')\n")
+        fh.write("print('zebra'); print('apple')\n")
+    given     = _cadence_of([0.5, 2.0, 2.25])
     with open(os.path.join(directory, "sort.pype"), "w") as fh:
         fh.write("on: <bof> => {\n    kept = []\n}\n"
                  "on: <else> => {\n    kept.append(pype.line())\n}\n"
@@ -384,7 +415,7 @@ def test_recording_sidecars():
          "the RAW stream is kept beside it, in the order emitted"),
         (cadence is not None and len(cadence) == 2,
          "one cadence entry per RAW line"),
-        (cadence[1] >= 0.04,
+        (given == (0.5, 1.5, 0.25),
          "and it measured the real gap between them"),
     ])
     remove_tree(directory, ignore_errors=True)
