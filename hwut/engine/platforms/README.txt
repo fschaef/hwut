@@ -16,7 +16,7 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
     __init__.py     the names below, for the engine
     platform.py     Platform, E_PlatformStage, E_PlatformFailure,
                     CStepResult
-    launched_tool.py LaunchedTool: a tool of 'tools.conf' with scripts, with
+    launched_tool.py LaunchedTool: an entry of 'toolbox.conf' with scripts, with
                     'jobs' or with a '$( )' as probe -- a container that
                     holds others, a board -- for one run: its own probe,
                     its scripts. WHAT IT HOLDS IS ASKED WHERE A CASE ENDS RED
@@ -85,7 +85,7 @@ step's name says, its exit and last line the remedy.
 
     tool        check     its own 'probe', on its host
                 setup, launch, shutdown, teardown
-                          the scripts of its entry in 'HWUT_ROOT/tools.conf',
+                          the scripts of its entry in 'HWUT_ROOT/toolbox.conf',
                           here, in the project's root; the output of a
                           failed one in 'TMP/platform-<name>.log'
                 functional
@@ -133,7 +133,7 @@ WHAT IS THE SAME ON BOTH SIDES OF THE WIRE: hwut, its compare, the revision
 of the tree -- and THE PLAN: the daemon is handed the nodes of its host and
 operates them (intend/82 H-2). It chooses nothing; it is told the tools
 that the hosts file says it has, to place the cases of its plan as this side
-placed them.
+placed them, and the limits that it states.
 
 SPEC:  adm/WORK/spec/63-hosts-spread-fallback.txt, sections 4, 13, 14, 15;
        adm/WORK/spec/50-platform.txt, sections 1 and 9.

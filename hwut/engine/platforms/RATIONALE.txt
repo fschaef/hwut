@@ -335,3 +335,15 @@ DECISION  'Board.functional' runs the entry's 'check' command again:
           MEASURED: run test-board.py 'lost', 'red'.
 COST      One 'check' per red case of a board, run while the board's one
           job is still held.
+
+
+PL-11 A PLACE WITHOUT A SCRIPT IS ASKED FOR ITS TOOLS TOO       (2026-12-29)
+      (intend/85 S-8)
+----------------------------------------------------------------------------
+PROBLEM   A place that is always up has the start word and no 'launch'. Where a
+          case in it ended red nobody asked whether its tools are there: the
+          test was told to have failed.
+DECISION  It is a unit of the run like one that is launched ('plan/place.py
+          _unit_f'): nothing is started, its tools are asked where a case ends
+          red. One is silent: the case is untested.
+COST      One probe per tool of a red case.

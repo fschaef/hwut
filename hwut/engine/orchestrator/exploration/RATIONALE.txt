@@ -3233,3 +3233,83 @@ GRAVEYARD - Exchanging the target's name in the call, as under coverage
 PINNED    'exploration/TEST/test-variant.py';
           'run/TEST/test-execute-per-choice.sh variant' reads what RAN.
 
+
+R-114 ONE FILE, ONE TREE: 'HWUT_ROOT/toolbox.conf'                (2026-12-29)
+      (intend/85 laws 17 to 22; ruled 2026-12-29 by voice: "Linux would have to
+      be a tool. And currently it's more like a nest for other tools. And this
+      is wrong"; "nobody keeps you from calling it just [dev]")
+----------------------------------------------------------------------------
+PROBLEM   'tools.conf' said how a tool is started, 'toolboxes { }' of
+          'setup.conf' who has it; a container was a tool that holds tools and
+          stood in a toolbox 'linux', a category that did nothing. A test asked
+          for 'gcc', and an order of toolboxes decided which one it got.
+          MEASURED: 91 of 97 red cases on GitHub were programs built in the
+          container and started on the host.
+DECISION  1  One tree under the word 'toolbox', the same word at every level. An
+             entry with a 'toolbox' is a NAMESPACE -- a name, a scope for its
+             'given', what is in it --, any other a TOOL.
+          2  A tool is named by its PATH, 'dev.gcc'. The tools of this machine
+             stand in the outer toolbox: 'make'.
+          3  A PLACE is a namespace with a script OR with a tool 'execute'. By a
+             script alone, one that is always up ('call: "ssh board gcc"') would
+             be a grouping, and what is built there would start here, unseen.
+          4  'local' is no name in it: it is a host (law 32).
+          5  A grouping with a 'probe' or 'jobs' is refused: nobody would ask it.
+          6  'tools.conf', 'toolboxes { }' are refused, each with what to write.
+          This tree: libvterm and make of this machine, the container 'dev'. The
+          18 other entries of this machine went; nobody had promised them.
+          MEASURED: the place and the tools of every case and handler before and
+          after, 3974 records: one test moved, whose build now says its 'make'.
+COST      A test that names 'dev.gcc' does not run on a machine that has the
+          compiler and no container. That is what "absolutely specific" buys.
+          What hwut cannot see: a place without scripts and without 'execute'.
+GRAVEYARD - 'toolbox_providers', toolbox -> hosts: the host says it (R-116).
+          - 'toolbox.local.gcc' for this machine.
+PINNED    'exploration/TEST/test-toolbox_conf.py'; 'services/lib/tools/TEST/
+          test-tools.py tree'.
+
+
+R-115 A TOOL CALL HAS A BRACKET OF ITS OWN: '%( <path> ... )'     (2026-12-29)
+      (intend/85 laws 20, 27 to 30; ruled 2026-12-29 in writing: "may be have the
+      "$( ... )" remain a system call and "%( ... )" become a tool call")
+----------------------------------------------------------------------------
+PROBLEM   '$( %{call.gcc} ... )' was a system call that borrowed a tool's words;
+          which 'gcc', the place of the case decided. A tool whose file must
+          stand in the middle of its line could not be called.
+DECISION  1  '%( dev.gcc -c a.c )': the first word is the path, the rest its
+             arguments. THE CALL IS THE NEED: 'tools:' is for what is not called.
+          2  A tool names its arguments in its call, '%{kernel}', in the order of
+             first appearance; one too few or too many is refused. No list
+             beside it: "they come out of the call string itself".
+          3  THE BRACKET FALLS WHERE THE CONFIGURATION IS READ. MEASURED: '%'
+             alone is the stem, '%( x )' of 'hello.c' read 'hello( x )'.
+          4  '%{call.<tool>}', '%{probe.<tool>}' are refused, with the line.
+          An 'interpreter' has the file and the choice as its arguments.
+COST      A misspelt word of hwut, '%{rot}', reads as an argument; the first call
+          says so: "'x' takes rot". A tool call cannot be handed on as text: a
+          script that needs it goes inside, '%( dev.execute bash ./p.sh )'.
+GRAVEYARD - '%{toolbox.dev.gcc}', the variable: two ways to write one thing.
+          - '%1', '%2': '%' is the stem, '%1' reads "<stem>1".
+          - 'name=value' at the call: 'make CC=gcc' is an argument already.
+PINNED    'exploration/TEST/test-toolbox_conf.py'; 'services/TEST/
+          test-toolbox-case.sh named', 'refused'.
+
+
+R-116 A HOST SAYS WHAT IT PROVIDES, BY PATHS                      (2026-12-29)
+      (intend/85 laws 23 to 26; ruled 2026-12-29 by voice: "before we had
+      providers where we would map from toolbox name to host name, and I think we
+      should go the other way around"; "that is sound")
+----------------------------------------------------------------------------
+PROBLEM   A toolbox named its hosts, in 'toolboxes { }' of the hosts file. Two
+          hosts of one toolbox had to have the same tools, and what the file did
+          not name was on 'local' unseen.
+DECISION  'provides: [ "dev", "make" ]' at the host: a tool, or a namespace, that
+          is every tool in it at any depth. The order of the file is the order of
+          preference. WHAT NO HOST PROVIDES, NO HOST HAS; without a hosts file
+          this host has the whole toolbox. "local" is refused in a 'provides': it
+          is a host, its tools are named.
+          The wire and the file of a share say 'provides' (RECORD_FORM 4).
+COST      An order of its own per toolbox is gone. A host cannot take the cases
+          that need no tool: they run on 'local', always.
+PINNED    'exploration/TEST/test-hosts_conf.py'; 'services/TEST/
+          test-cut-wired.py tools'.

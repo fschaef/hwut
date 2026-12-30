@@ -36,7 +36,7 @@ the order of preference. They have a wire, or they answer by a report: the
 hosts of one tool are of one sort.
 
 THE NAME OF A HOST is what ssh is given. 'local' is this host: it states
-'provides' and nothing else, and is no name in a 'provides': its tools are named
+'provides' and 'caps', nothing else, and is no name in a 'provides': its tools are named
 there. WHAT NO HOST PROVIDES, NO HOST HAS: a tool that no entry names is not on
 'local' either. A case that needs no tool runs on 'local'.
 

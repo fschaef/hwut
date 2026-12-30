@@ -31,7 +31,7 @@ D-69):
                           the run goes on; the face ends 2.
     the host's            'PROVISION_SET': an interpreter, a tool, room on
                           the disk before a case and under it. Skipped,
-                          never booked, one NOTE per toolbox and cause.
+                          never booked, one NOTE per place and cause.
     the test's            every other report: FAIL, booked.
 
 
@@ -246,7 +246,7 @@ names any that reaches nothing.
 THE PART OF ANOTHER HOST -- 'host_part.py'
 ==============================================================================
 
-A case whose toolbox is on another host ('hwut.run <hosts file>') is no task of
+A case that another host provides for ('hwut.run <hosts file>') is no task of
 this host's run plan: the cases of one host are one PART, and EVERY HOST HAS
 ITS PLAN, made here ('CTreePlan.host_plan_of', 'plan_made_of'; intend/82
 H-2). 'CHostPart' is the PROXY of a host: it walks the host through its steps
@@ -265,8 +265,14 @@ A HOST THAT ANSWERS BY A REPORT ('hwut.run <hosts file> --reports=<dir>';
 spec/63 D-55) is a part as well, walked through the same steps
 ('platforms/reported_host.py') -- asked of its report, nothing started. Its
 cases are its SHARE of the cut ('plan/share.py'), whose plan 'hwut.plan
---shares' wrote for it ('<host>.plan.json'). Of a toolbox with a wire the first host of its list has all
-the cases, as before.
+--shares' wrote for it ('<host>.plan.json').
+
+WHOSE CASES ARE WANTED -- '--host', '--exclude-host' -- IS ASKED OF THE CUT
+('orchestrate'). '--exclude-host': it is made without the host, and another
+that provides the same has its cases; where the cut is read, its share is out.
+'--host': it is made as ever, and the shares of the others are emptied after
+it. What is out is not asked for, no result, not counted; and no other host
+takes over what a named one leaves.
 
 WHAT SEVERAL HOSTS SAY OF ONE CASE -- 'report_fold.py' (R-3, D-57, D-60).
 The reports are read before the run starts ('report_fold_of'), so that the

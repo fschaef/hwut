@@ -63,13 +63,14 @@ The faces:
     hwut.tools.list          (lib/tools/list.py)
     hwut.tools.dependencies  (lib/tools/dependencies.py)
     hwut.tools.probe         (lib/tools/probe.py)
-                 the tools of 'HWUT_ROOT/tools.conf' and the toolboxes that
-                 promise them (intend/63 H-39). 'list': who promises a
-                 tool, where, and its call; it starts nothing.
+                 the tools of 'HWUT_ROOT/toolbox.conf', by their paths
+                 (intend/63 H-39). 'list': where a tool is, its call,
+                 and, with a hosts file, who provides it; it starts
+                 nothing.
                  'dependencies': which test runs need which tool and who
                  states the need; '--runs' the other way round; under NO
-                 PLACE the runs that no toolbox can serve -- a tool promised
-                 by nobody, tools promised by no toolbox together. Those
+                 PLACE the runs that nothing can serve -- a tool that is
+                 not defined, tools of two places. Those
                  REFUSE 'hwut.run', 'hwut.plan' and 'hwut.play' (intend/80
                  F-3); this face starts nothing and lists them. 'probe':
                  what answers now; a tool that holds others is launched
@@ -83,8 +84,10 @@ The faces:
                  what supports them, a living application as one
                  process, the exclusion sets (plan/50 P-3). The
                  selection keywords state the wish: '--fail', '--pass',
-                 '--since=<point>', '--until=<point>', '--glob
-                 <target>' (several times, OR'ed among themselves;
+                 '--since=<point>', '--until=<point>', '--toolbox <path>'
+                 (what requires that tool, or anything in that
+                 namespace), '--host <name>', '--glob <target>'
+                 (several times, OR'ed among themselves;
                  kinds AND'ed). A point is a span ('2h') or an anchor
                  ('yesterday', 'last-week', 'monday', 'january'),
                  reckoned in UTC. The plan is printed, never read back:

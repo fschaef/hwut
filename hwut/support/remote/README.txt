@@ -4,7 +4,7 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
 
     A test application on the host drives a unit under test on a target --
     a board, a simulator, an emulator -- through an agent beside the UUT.
-    hwut runs the test on a platform holding the tools it requires; the
+    hwut runs the test where the tools it requires are; the
     board is a device the test reaches itself. hwut knows nothing else of
     it: hwut imports nothing of this directory, and this directory imports
     nothing of hwut.
@@ -31,7 +31,7 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
     (5), 'can' (9), capture.py (7), 'visa' and VisaHub (12); the other
     prototypes. The bus (map 100 and above) is not built in the Verilog
     agent. hwut's side -- 'deploy', 'target', 'tools',
-    HWUT_ROOT/tools.conf, a board's 'probe' asked again where a case ends
+    HWUT_ROOT/toolbox.conf, a board's 'probe' asked again where a case ends
     red -- is built (the book's D-87; intend/56).
 
 
@@ -65,9 +65,9 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
            |                    puts the image on the target
            v
     the test         max10.conf: link, loader, ...: create_hub's (2)
-    HWUT_ROOT/setup.conf   the project's one root: toolboxes { <name>:
-                     [ <tool> ] }; below, in hwut.conf: tools:
-                     [ <tool> ] (o-51 .. o-53; intend/45 R-1, R-4)
+    HWUT_ROOT/toolbox.conf   the tools of the project; below, in hwut.conf:
+                     tools: [ <path> ] (o-51 .. o-53; intend/45 R-1, R-4;
+                     intend/85)
 
     host           the machine that runs hwut and the test application
     hwut_remote    the Python package the writer imports, in
@@ -86,8 +86,9 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
                    through its loader module
     bench          a target, its link and
                    its loader
-    platform       an environment holding the TOOLS a subtree needs, defined
-                   in the project's HWUT_ROOT/setup.conf (o-49, o-51; spec/42)
+    place          where the TOOLS of a test are: this machine, or a namespace
+                   of the project's HWUT_ROOT/toolbox.conf (o-49, o-51;
+                   intend/85)
     device         what ONE test talks to: a board, a simulator; reached
                    by the test, never by hwut (o-49)
 
@@ -129,8 +130,8 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
 
     The host reads and writes bytes of a map; one verb, 'x', applies a
     stimulus and returns the outcome and the report. Every reply is the
-    content of a read. hwut learns one thing: which platform holds the
-    tools a subtree requires. No exit status tells it anything about the
+    content of a read. hwut learns one thing: where the tools are that
+    a subtree requires. No exit status tells it anything about the
     device (intend/56): whether a board is there is said by the board's
     'check' (section 7).
     It holds no bench, looks for no device and never talks to a board.
@@ -496,23 +497,19 @@ KEYS -- closed; an unknown key is refused
     The tests of one board are a collision group (R-32); the group covers
     the board's deploy too (section 5, plan P-20).
 
-    A BOARD IS A DEVICE THE TEST TALKS TO; it MAY ALSO BE A PLATFORM of
-    its own (spec/50 section 8; run O-49). A TOOLBOX promises the tools a
-    subtree needs (quartus, iverilog) and is defined once, in the
-    project's HWUT_ROOT/setup.conf, 'toolboxes { <name>: [ ... ] }'; a
-    hwut.conf below says 'tools: [ <tool> ... ]', and every hwut.conf
-    below adds to it (o-50 .. o-58; intend/45 R-4): a case takes its
-    tools from the first toolbox that promises them, '--toolbox'
-    narrowing; one that promises a tool it lacks skips the cases
-    needing it, named (R-5). A device is what one test talks to; the
-    test reaches it itself, through its hub -- hwut is not on that line.
+    A BOARD IS A DEVICE THE TEST TALKS TO: the test reaches it itself, through
+    its hub; hwut is not on that line. IT IS A TOOL TOO (intend/63 H-14): that
+    is what hwut CAN know of it. The tools of a project stand in ONE file,
+    each named by its path; a hwut.conf says 'tools: [ <path> ... ]', and every
+    hwut.conf below adds to it (o-50 .. o-58; intend/45 R-4). Nothing is
+    searched. A tool that does not answer skips the cases that need it, named
+    (R-5).
 
-    A BOARD IS A TOOL TOO (intend/63 H-14): what hwut CAN know of it.
-
-        # HWUT_ROOT/tools.conf
-        de10 { doc: "A DE10 on USB.", probe: "$( jtagconfig )", jobs: 1 }
-        # HWUT_ROOT/setup.conf
-        toolboxes { lab: [ "quartus", "de10" ] }
+        # HWUT_ROOT/toolbox.conf
+        toolbox {
+            quartus { doc: "Quartus.", probe: "quartus_sh", call: "quartus_sh" }
+            de10    { doc: "A DE10 on USB.", probe: "$( jtagconfig )", jobs: 1 }
+        }
         # the head of a test that talks to it
         tools: [ "quartus", "de10" ]
 
@@ -541,9 +538,11 @@ KEYS -- closed; an unknown key is refused
 
         END   test-d2.sh ................................... [SKIP]
         RESULTS: 2 ok, 0 fail, 2 untested
-        NOTE: toolbox 'lab' NOT FUNCTIONAL (active): 'emu' -- its probe
+        NOTE: host 'local' NOT FUNCTIONAL (active): 'emu' -- its probe
               'test -e .../tty' exited 1: no output; 2 case(s) skipped, not
-              booked; take it out: '--exclude-toolbox lab'.
+              booked.
+
+    '--exclude-toolbox emu' leaves out what needs it.
 
     A device that no test names among its 'tools:' has nobody to ask: its
     absence is red and booked. The same from a deploy is DEPLOY_FAILED.
@@ -646,7 +645,7 @@ KEYS -- closed; an unknown key is refused
     Nothing runs at import: a choice that is not run needs no build and
     no board.
     The directory's hwut.conf says tools: [ "quartus" ]; the
-    test names its configuration file, never the platform. The hub finds
+    test names its configuration file, never the place. The hub finds
     the bench reset by 'loader'. The board absent: exit 1 (section 7).
     The writer never sees a token, a CRC, a byte order or a recovery.
 
@@ -832,8 +831,8 @@ KEYS -- closed; an unknown key is refused
 
     Each holds: README.txt (board, wiring, host setup), the Makefile with
     host/image_id.mk, the top level or port, the configuration file, the
-    platform's 'tools' as a snippet for the project's HWUT_ROOT/setup.conf, the
-    directory's hwut.conf saying 'requires', the test application. A GOOD is
+    tools as a snippet for the project's HWUT_ROOT/toolbox.conf, the
+    directory's hwut.conf saying 'tools', the test application. A GOOD is
     recorded where the board stands; iverilog, qemu and scpi-sim record
     theirs on
     every host. tcp and power are configuration variants, documented in the

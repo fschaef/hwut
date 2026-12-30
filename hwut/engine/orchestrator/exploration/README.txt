@@ -191,10 +191,11 @@ is an action demanded of it. 'execute' says how it is called for that action.
                     is refused by name.
 
     TOOLS
-        tools       the tools this test -- or this choice -- needs beyond
-                    its language's and its directory's (section 16): names
-                    of 'HWUT_ROOT/tools.conf'. A case of which a tool is not
-                    to be had is skipped, named, never booked
+        tools       the tools this test -- or this choice -- needs and NO
+                    CALL BESIDE IT NAMES, beyond its language's and its
+                    directory's: paths of 'HWUT_ROOT/toolbox.conf',
+                    "dev.libvterm" (section 16). A case of which a tool is
+                    not to be had is skipped, named, never booked
                     (plan/place.py 'place_of'). 'requires' is refused.
 
     DEPLOY (AT THE ROOT ONLY)
@@ -329,6 +330,14 @@ is an action demanded of it. 'execute' says how it is called for that action.
                     'caps' stands in two places: inside 'build' it caps
                     the build process, at parameter level it caps the run.
                     One noun, one meaning.
+
+                    A LIMIT NAMES NO TOOLBOX AND NO HOST: 'caps { toolbox
+                    { ... } }' is refused. A host states its own limits in
+                    the hosts file, and field by field THE LARGER COUNTS
+                    (section 15; plan/host_caps.py): a test gets what it
+                    asks for, and on a host at least what that host gives.
+                    So a LOW limit does not hold on a host that states a
+                    higher one.
 
                     A cap procsitter cannot enforce on a given platform
                     refuses the test: a cap that does not cap is worse
@@ -493,7 +502,7 @@ redirection -- who needs more writes '$( <interpreter> <script> )'
 -- these four and the targets of 'hwut.execute' -- runs under the
 procsitter with 'script_caps { ... }', the words of 'caps { }', a minute
 of wall clock where it states none; it flows down the tree (services
-E-161).
+E-161). What a host states in its 'caps' stands over it as over a test's.
 'admit' takes glob expressions OUT of the ignored ones -- the default set,
 the backup-shaped names ('*~', '*.orig', '*.bak', ... -- finder.py, read as
 wallflowers, R-103) and 'ignore''s own; a backup-shaped name meant as a
@@ -1148,20 +1157,53 @@ file and the map of before in 'HWUT_ROOT/', a TEST directory's
 
 ______________________________________________________________________________
 
-14  THE TOOLS OF A PROJECT -- 'tools_conf.py'
+14  THE TOOLBOX OF A PROJECT -- 'toolbox_conf.py', 'toolbox_tree.py',
+    'tools_conf.py'
 ______________________________________________________________________________
 
-    tool_db_of(root)              -> {name: CTool}, faults
-    read_tools(text, file, ...)   -> the same, of a text
+    tool_db_of(root)              -> CToolTree, faults
+    read_toolbox(text, file, ...) -> the same, of a text
 
-'HWUT_ROOT/tools.conf' defines what a test may ask for: per tool its 'doc',
-its 'probe' (how one sees that it is there), its 'call', its 'jobs' (how
-many cases use it at a time; a deploy has it alone to its last test), the
-scripts that make it ready once per run, its 'alive' (how one sees, after
-its 'launch', that it still stands: owed by every tool that holds tools and
-is launched; intend/80 F-4), and the tools it holds -- a container
-is a tool that holds tools, a board one with a "$( )" as probe and 'jobs: 1'. The head of the module gives the form. The variables of
-hwut in it stay as written (CText).
+'HWUT_ROOT/toolbox.conf' says what a test may ask for: ONE TREE under the word
+'toolbox', any depth (intend/85).
+
+    toolbox {
+        make { doc: "GNU make.", probe: "make", call: "make" }
+        dev  { doc:      "The compilers, in a container."
+               given     { in: $"podman exec -i -w %{{directory}} dev-%{{run}}" }
+               probe:    "podman"
+               launch:   "$( podman run -d --name dev-%{run} image sleep inf )"
+               alive:    "$( podman exec dev-%{run} true )"
+               shutdown: "$( podman rm -f dev-%{run} )"
+               toolbox { gcc     { probe: $"$( {in} which gcc )"
+                                   call:  $"{in} gcc" }
+                         execute { probe: $"$( {in} true )"
+                                   call:  $"{in}" } } }
+    }
+
+A NAMESPACE has a 'toolbox' of its own: a name, a scope for its variables
+('given'), and what is in it. Every other entry is a TOOL: its 'probe' (how
+one sees that it is there), its 'call', where it can be called, its 'jobs'
+(how many cases use it at a time; a deploy has it alone to its last test).
+'doc' is owed in the outer toolbox. A TOOL IS NAMED BY ITS PATH, the names
+from the outer toolbox down: 'make', 'dev.gcc'. A path is one tool; nothing is
+searched.
+
+A PLACE is a namespace with a script -- 'setup', 'launch', 'alive',
+'shutdown', 'teardown', once per run -- or with a tool 'execute', the START
+WORD, "start this inside me". What is in it is there and not here; what is
+built in it is started in it (plan, section 11). A namespace with neither is a
+grouping: its tools are where it is. A place may stand in another: the outer
+one is launched first and shut down last. 'alive' is owed by every place that
+is launched (intend/80 F-4).
+
+'local' and 'toolbox' are no names in a toolbox: the one is a host.
+'tools.conf' and 'toolboxes { }' of 'setup.conf' are refused, with what to
+write.
+
+What is handed on ('CToolTree'): the tools of this machine under their paths,
+and each place under its path, its tools held by it under theirs. The
+variables of hwut in it stay as written (CText).
 
 ______________________________________________________________________________
 
@@ -1169,12 +1211,29 @@ ______________________________________________________________________________
 ______________________________________________________________________________
 
     told_f(path)                 -> bool, the word of a command line is one
-    hosts_of(path, toolboxes)    -> CHosts; HostsRefused with every fault
+    hosts_of(path, tree)         -> CHosts; HostsRefused with every fault
 
-The hosts file is no part of the project: 'hwut.run <file>' names it. It says
-which hosts there are -- 'kind', login, 'root', 'jobs', the scripts of the
-bring-up -- and which toolbox is on which. The head of the module gives the
-form.
+The hosts file is no part of the project: 'hwut.run <file>' names it. It holds
+'hosts { }' and nothing else: which hosts there are, how each is reached --
+'kind', login, 'root', 'jobs', the scripts of the bring-up --, what it
+PROVIDES and what it gives.
+
+    hosts {
+        local { provides: [ "make" ] }
+        r1    { provides: [ "dev" ], caps { timeout_sec: 900 } }
+        r2    { provides: [ "dev.gcc", "dev.execute" ] }
+    }
+
+'provides' takes paths of the toolbox: a tool, or a namespace, that is every
+tool in it. 'local' is this host, and states 'provides' and 'caps' alone. WHAT
+NO HOST PROVIDES, NO HOST HAS; without a hosts file this host has the whole
+toolbox. The order of the file is the order of preference.
+
+'caps' are the limits of a case there: over what the test states, field by
+field, the larger holds -- 'none' the largest, a given 'network' counts, of
+two lists of directories both --, and both stand over 'HWUT_ROOT/setup.conf'.
+They hold for the run of a case, its build, its deploy and the scripts of its
+directory.
 
     key_tuple_of(kind)           -> the keys that a host of that kind may state
 
@@ -1187,32 +1246,44 @@ knows no kind itself (spec/42 ruling 14: the keys are the kind's).
         launch, shutdown, teardown
 ______________________________________________________________________________
 
-16  A TOOL BY ITS NAME -- 'variables.py'
+16  A TOOL CALL -- 'variables.py', 'auxiliary/hwucon_facade.py'
 ______________________________________________________________________________
 
-    # HWUT_ROOT/setup.conf    who has it
-    toolboxes { local: ["make"], linux: ["erlang"] }
+TWO BRACKETS, EACH SAYS WHO RUNS IT (intend/85 law 27):
 
-    # HWUT_ROOT/tools.conf    how it is started
-    erlang { probe: "escript", call: "escript", doc: "Erlang/OTP." }
+    $( <program> <argument>... )    a system call: this machine, as written
+    %( <path> <argument>... )       a tool call: the tool of that path
 
-    # who needs it says so    # who calls it writes
-    language-setup { erlang { tools: ["erlang"]
-                              interpreter: "$( %{call.erlang} )" } }
-    choices { slow { tools:   ["erlang"]
-                     execute: "$( %{call.erlang} shop.erl %{choice} )" } }
-    hwut { on_entry { tools:   ["erlang"]
-                      execute: "$( %{call.erlang} fixture.erl )" } }
+    language-setup { erlang { interpreter: "%( dev.erlang )" } }
+    choices        { slow   { execute: "%( dev.erlang shop.erl %{choice} )" } }
+    hwut           { on_entry: "%( dev.erlang fixture.erl )" }
+
+A TOOL CALL IS THE NEED: what it names is not said again in 'tools:'. It
+stands in 'execute' -- a header's, a choice's, that of 'app_defaults' --, in
+'interpreter', in the four handlers and in the targets of 'hwut.execute'. Not
+in 'toolbox.conf', a script of a host, 'get_data' or a deploy: this machine
+runs those, and they say how a tool is reached.
+
+A TOOL MAY NAME ITS ARGUMENTS, in its call: 'sim { call: "qemu -kernel
+%{kernel} -D %{log}" }' has those of '%( sim ./a.elf run.log )' at their
+places, in the order of first appearance; one too few or too many is refused.
+A tool that names none has them all behind it. Behind an 'interpreter' hwut
+gives the file and the choice.
+
+THE BRACKET FALLS WHERE THE CONFIGURATION IS READ, before '%' is the stem of a
+file: 'call_line' makes of it a line whose first word is the variable
+'%{toolbox.<path>}', which no author writes; 'call_text' writes the bracket
+back.
 
 'tools:' stands with a language, in a 'hwut.conf', with a test, with a choice
 and with a handler. A case needs all of them together: its language's, its
 directories', its own, its choice's. A handler needs its own and its directory's.
 
     %{choice}         'execute'
-    %{call.<tool>}    'execute', 'interpreter', the four handlers
-    %{probe.<tool>}   the same; where the probe is a "$( )"
 
 The line is split into words first: a choice with a blank stays one word, a
-call becomes as many words as it has. Refused at the reading: a name that is
-none of these, a tool that is not stated or has no 'call', '%{choice}'
-without choices. In a handler '%' is a character; '%%{' says '%{'.
+call becomes as many words as it has. Refused at the reading, each with what
+stands there or the line to write: a path that names no tool, or a namespace;
+a tool without a 'call'; '%{choice}' without choices; '%{call.<tool>}' and
+'%{probe.<tool>}', the spelling of before. In a handler '%' is a character;
+'%%{' says '%{'.

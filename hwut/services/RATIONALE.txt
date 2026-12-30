@@ -9819,3 +9819,36 @@ DECISION  A CASE is a test and a choice. The gate's 'failed' and
 COST      'failed' is no longer the number of FAIL lines above it.
 GRAVEYARD Counting the files among the cases (a test with three files
           would be four cases for the gate and one for 'hwut.run').
+
+
+E-269  A TARGET OF 'hwut.execute' CALLS TOOLS AS A TEST DOES   (2026-12-29)
+PROBLEM   A target was a system call: the nine that build and start the fixture
+          of a demonstration reached the container's compiler by no word.
+DECISION  A target takes tool calls, '%( dev.make -s fixture.exe )'. It states no
+          'tools:'; the call is the need. One place serves it. What it needs is
+          launched once for all directories, after every refusal, and shut down
+          at the end ('services/lib/run/target_place.py').
+          Words given behind a target go behind its first call, also where the
+          tool names its arguments.
+COST      A target of tools of two places is two targets.
+
+E-270  A COPIED DEMONSTRATION BRINGS A 'toolbox.conf' OF ITS OWN   (2026-12-29)
+PROBLEM   The files of a demonstration name tools by path, 'dev.gcc'; the receiver
+          has no container 'dev'.
+DECISION  'hwut.support <language> <directory>' writes the namespaces that the
+          copied files name, filled with the tools of the receiver's machine,
+          'execute' as 'env'. No header is changed; who has a container writes it
+          into that one file.
+COST      'dev' reads as a container and is this machine there.
+
+E-271  'local' IS SAID AS A HOST, A TOOL BY ITS PATH   (2026-12-30)
+PROBLEM   "toolbox 'local' NOT PROVIDED ... toolbox local does not provide tool
+          vvp": 'local' is no toolbox (intend/85 law 32). MEASURED ('run/TEST/
+          test-ssh-host.py probe'): what the host 'pc-lab3' lacked was said of
+          'local' too.
+DECISION  "host 'local' NOT PROVIDED (provide): a tool that is not to be had
+          ('vvp' is not here (not on PATH: vvp; ...))"; for another host its name.
+          'hwut.tools.list' heads PLACES: 'this machine', 'dev'.
+          "toolbox 'dev' NOT AVAILABLE" stays: 'dev' is what '--exclude-toolbox'
+          takes.
+COST      Who reads the NOTE by its words meets new ones.
