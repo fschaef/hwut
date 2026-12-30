@@ -2638,3 +2638,62 @@ COST      A test that means a U+200B or a soft hyphen reads '␛u200b',
           shows its parts.
 GRAVEYARD (b) left as they stand: a diff can lie to the eye.
 
+
+O-74  A PLACE INSIDE ANOTHER STANDS IN ITS LIFE                   (2026-12-29)
+      (intend/85 law 19; spec/85 section 5.2)
+----------------------------------------------------------------------------
+PROBLEM   MEASURED: 'lab' and 'lab.dev', each with a 'launch', were launched at
+          once, and 'podman exec lab ...' met a 'lab' that was not there.
+DECISION  launch[lab] supports check[lab.dev]; shutdown[lab.dev] and its teardown
+          come before shutdown[lab] ('plan/run_plan.py'). A case of 'lab.dev'
+          states both, the outer one first. That one stands in the other is read
+          off the path. check[lab.dev] is not waited for by 'start-tests', else
+          every test without a tool would wait for 'lab'. Where 'lab' does not
+          start, 'lab.dev' is not asked and 'lab' is said.
+          'hwut.play' and a target of 'hwut.execute' launch by themselves, in the
+          same order.
+COST      None seen.
+PINNED    'services/TEST/test-toolbox-case.sh nested'.
+
+
+O-75  WHAT PREPARES A CASE, IT NEEDS                              (2026-12-29)
+      (book D-121; read out of the ruling of 2026-12-28, "a dependency failure is
+      no result"; confirmed 2026-12-30)
+----------------------------------------------------------------------------
+PROBLEM   A tool of 'on_entry' or 'on_before_test' that was not to be had: the
+          handler did not run, the case did, and was booked [FAIL].
+DECISION  The case is UNTESTED and the handler is named. Its host provides the
+          handlers' tools too, and '--toolbox' asks them. 'on_exit' and
+          'on_after_test' move no verdict: a line.
+COST      One handler's tool leaves a whole directory without a result.
+PINNED    'services/TEST/test-toolbox-case.sh prepared'.
+
+
+O-76  LIMITS ARE THE HOST'S, AND THE LARGER COUNTS                (2026-12-30)
+      (intend/85 laws 31, 33; ruled 2026-12-29 in writing: "caps are not a matter
+      of the toolbox they are a matter of the host"; "the larger counts")
+      TAKES BACK O-45, O-47 (PF-5, PF-5c) and D-114, D-115: no limit names a
+      platform or a toolbox.
+----------------------------------------------------------------------------
+PROBLEM   'caps { toolbox { linux { } } }' stood in 102 blocks of 81 files, for a
+          category that is gone. What makes a limit narrow or wide is the machine,
+          and a test does not know on which one it runs.
+DECISION  A test states its limits without a name, 'caps { timeout_sec: 600 }', in
+          a header, a choice, a 'hwut.conf'; a host its own in the hosts file,
+          'r1 { caps { timeout_sec: 900 } }'. FIELD BY FIELD THE LARGER HOLDS:
+          'none' is the largest, a given 'network' counts, of two lists of
+          directories both. Both stand over 'HWUT_ROOT/setup.conf'. For the run,
+          the build, the deploy and the scripts of the directory. ONE PLACE,
+          'plan/host_caps.py': the explored tree is rewritten before the plan of a
+          host is determined from it.
+          'caps { toolbox { } }', 'script_caps { toolbox { } }' are refused;
+          'hwut.renovate' writes them without the name, and leaves what two
+          toolboxes state differently, said. 'hwut.sanitize.move_caps' is gone.
+          The wire and the file of a share say 'caps' (RECORD_FORM 5).
+          MEASURED: what every case, build and script of this tree runs under,
+          3999 records before and after the names went: none differs.
+COST      A test that wants a LOW limit does not get it on a host that states a
+          higher one.
+GRAVEYARD A host that holds a test DOWN: a word of its own, when a machine needs
+          it.
+PINNED    'run/TEST/test-caps-host.py'; 'services/TEST/test-cut-wired.py caps'.

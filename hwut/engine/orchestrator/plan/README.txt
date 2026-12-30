@@ -157,6 +157,14 @@ back a 'Wish' and the arguments that are none of them.
                         '[ ]' in either member; may stand several times.
                         A path member is matched level by level: '*'
                         inside one level, '**' any number (E-206)
+    --toolbox <path>    the case REQUIRES that element of 'toolbox.conf': a
+                        tool, or anything in a namespace ('required.py');
+                        what is required: section 11
+    --exclude-toolbox <path>   it does not
+    --host <name>       the case is of that host: in a face that runs, or shows
+                        what a run would do ('cut_f'), the one that the cut
+                        gives it to; else the one that made its last verdict
+    --exclude-host <name>      it is not
 
 A <point> is a SPAN back from now -- a number and one of 's', 'm', 'h',
 'd' -- or an ANCHOR reckoned in UTC: 'today', 'yesterday' (that day,
@@ -165,9 +173,14 @@ the month before), a weekday (the most recent such day, today counted), a
 month (the 1st of the most recent such month, this one counted).
 'cutoff_instant(spec, now)' answers the instant a point names.
 
-Several '--glob' occurrences hold ONE question and are OR'ed among
-themselves; keywords of different kinds are AND'ed. A wish stating nothing
-wants everything; 'str(wish)' writes it back as a command line.
+Several '--glob' occurrences hold ONE question and are OR'ed among themselves,
+and so are several '--toolbox' and several '--host'; keywords of different
+kinds are AND'ed. A wish stating nothing wants everything; 'str(wish)' writes
+it back as a command line.
+
+A path that 'toolbox.conf' has not, 'local' as a toolbox, and in a run a
+'--host' that the hosts file has not are refused where the project is at hand
+('required.refusal_text').
 
 WishError, naming the argument: an unreadable point; '--glob', '--since' or
 '--until' without a value; '--fail' beside '--pass'; a span pair whose
@@ -287,30 +300,40 @@ ______________________________________________________________________________
     configuration_f(place)                      nowhere, by a fault of the
                                                 configuration
 
-Every face that starts a case asks these, 'hwut.run' and 'hwut.play'.
-'name' is the ONE toolbox that serves the case ('toolbox.box_of'): its caps and
-its NOTE are counted under it. 'source_tuple' names, per tool the case needs,
-who serves it: this host or the tool that holds it, out of as few sources of
-that toolbox as possible ('toolbox.taken_from', H-38); 'unit_tuple' what must
-be launched for it. 'reason' None: the case runs. Else it runs nowhere,
-'reason' is an E_NoPlace and 'text' says it to a reader: the run skips the
-case, the play answers ERROR -- or, where 'configuration_f' says so, both
-REFUSE.
+Every face that starts a case asks these, 'hwut.run' and 'hwut.play'. THE PATH
+OF A TOOL SAYS THE PLACE, nothing is searched (intend/85). 'name' is the ONE
+place that serves the case ('toolbox.box_of'): 'local', this machine, or a
+namespace of 'HWUT_ROOT/toolbox.conf' that is one of its own; its NOTE is
+counted under it. 'source_tuple' pairs the path of each tool with the place
+that has it; 'unit_tuple' is what must be launched for the case, the outer
+place first. 'reason' None: the case runs. Else it runs nowhere, 'reason' is
+an E_NoPlace and 'text' says it to a reader: the run skips the case, the play
+answers ERROR -- or, where 'configuration_f' says so, both REFUSE.
 
-ONE TOOLBOX SERVES A CASE (intend/80 F-3; ruled 2026-12-26). Of the toolboxes
-that promise every tool of the case, in the order of the definitions: the
-first whose sources have them all; else the first that is taken; else the
-first. A tool that it promises and lacks is not taken from another toolbox.
-    NO_ONE_TOOLBOX   each tool is promised, by no toolbox all together
-    NOT_PROMISED     a tool that no toolbox promises at all (or one whose
-                     toolbox is not taken, or is elsewhere: no fault)
-The first, and the second where nobody promises, are FAULTS OF THE
-CONFIGURATION ('configuration_f'): the gate of the run ('run/case_place.py')
-turns them into a refusal of the tree, before anything runs.
+WHAT A CASE NEEDS ('need.py') is what its calls name and what 'tools:' states,
+of its language, its directory, its header, its choice; the 'make' of the
+place where it is built; and the tools of the handlers that prepare it,
+'on_entry' and 'on_before_test': where one is not to be had the case is
+untested, no failure.
 
-ONE CASE, ONE HOST follows. Every toolbox is on a host: 'local', unless a
-hosts file sends it ('exploration/hosts_conf.py'); the sources of a case are
-those of one toolbox, so on one host: 'host' of its place.
+ONE PLACE SERVES A CASE (intend/80 F-3), its build and its start: all calls of an
+application and all tools that a case states are of one place.
+    NOT_DEFINED       'toolbox.conf' has no such tool
+    NO_ONE_TOOLBOX    tools of two places
+    STARTED_ELSEWHERE built in a place, and started by a line that names no call
+                      of the same place; a handler alike. The text is the line
+                      to write: '%( dev.execute ./x.exe )'
+These are FAULTS OF THE CONFIGURATION ('configuration_f'): the gate of the run
+('run/case_place.py') turns them into a refusal of the tree, before anything
+runs. No fault of it:
+    NOT_PROMISED      no host, or no single one, provides the tools
+    PROMISE_BROKEN    the probe of one does not answer on the host
+
+ONE CASE, ONE HOST ('toolbox.host_tuple_of'): the first in the hosts file that
+provides EVERY tool the case needs, or the one that the cut says (section 12);
+'local' without a hosts file, and for a case that needs no tool.
+'--exclude-host' takes hosts out ('taken_out_f'): what only such ones could
+run is outside the run.
 
 The decision of the DIRECTORY comes first and is 'bubble.py''s
 ('governing_decision', 'decider').
@@ -319,16 +342,17 @@ ______________________________________________________________________________
 12  THE SHARES OF THE HOSTS  (share.py)
 ______________________________________________________________________________
 
-    share_tuple_of(box_db, tie_db, hosts)
+    share_tuple_of(need_db, tie_db, order)
         -> (CShare(host, toolbox_tuple, case_tuple), ...)
+    share_tuple_read(cut, need_db)      the cut that was written, for this run
 
-THE CUT OF A RUN AMONG THE HOSTS OF A TOOLBOX (spec/63 D-43), where a hosts
-file gives a toolbox a LIST of hosts. 'box_db' says per case of another host
-the toolbox that serves it (one, since intend/80 F-3), 'tie_db' per
-directory what 'dependency' ties; both are filled by the gate of the run
-('run/case_place.py'), so 'hwut.plan' and 'hwut.run' cut the same.
+THE CUT OF A RUN AMONG ITS HOSTS (spec/63 D-43), where several provide what a
+case needs. 'need_db' says per case of another host which hosts those are and
+of which place its tools ('CNeed'), 'tie_db' per directory what 'dependency'
+ties; both are filled by the gate of the run ('run/case_place.py'), so
+'hwut.plan' and 'hwut.run' cut the same. 'order' is that of the hosts file.
 
-    WHO MAY TAKE A CASE   a host in the list of EVERY toolbox of the case
+    WHO MAY TAKE A CASE   a host that provides EVERY tool it needs
     THE UNIT              a test application with all its choices, and the
                           applications of its directory that 'dependency'
                           ties to it: what is tied is not torn apart
@@ -338,7 +362,7 @@ directory what 'dependency' ties; both are filled by the gate of the run
 
 Nothing in it is measured: no duration, no load of a host. The same tree, the
 same hosts file and the same selection give the same shares, in whatever order
-the cases are asked. A host that no toolbox of the run names is not in the
+the cases are asked. A host that provides nothing the run needs is not in the
 cut; one that gets no case is, with none. A case that no host may take is in
 no share; who writes the shares says so ('services/plan.py', 'none.txt').
 

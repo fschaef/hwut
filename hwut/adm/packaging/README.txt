@@ -15,7 +15,7 @@ Beside it, in 'adm/':
     requirements.lock     the reference environment: every Python package
                           pinned (intend/54 P-2); 'adm/lock.py' writes it,
                           and its pins into 'adm/container/Containerfile'
-    container/            the dev image -- the 'linux' platform
+    container/            the dev image -- 'dev' of 'HWUT_ROOT/toolbox.conf'
 
 and '.github/workflows/publish.yml', which a published release runs.
 
@@ -27,8 +27,8 @@ GitHub runs 'publish.yml', two jobs, the second only when the first is
 green:
 
     census   on ubuntu-24.04, Python 3.13 and the packages of the lock
-             ('adm/lock.py --check' first), the directories of the 'linux'
-             platform in the dev image:
+             ('adm/lock.py --check' first), the tools of 'dev' in the dev
+             image:
                1. hwut.run, the normal pass and the meta pass;
                2. every TEST directory's 'BOOK/hwut-verdicts.csv'
                   written, each line naming the commit, the hwut that
@@ -43,7 +43,7 @@ green:
                   does), and
                   'records.tar' with every verdict file
                   ('release-records.sh'; 'records.txt' their count).
-             A failed case, a platform not reached (exit 4), a verdict
+             A failed case, a place not reached (exit 4), a verdict
              file not 'ok', or NO verdict file at all fails the job. NO KEY STANDS IN THE JOB: hwut signs
              nothing (intend/58).
 

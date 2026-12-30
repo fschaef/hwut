@@ -611,3 +611,77 @@ COST      The page-level 'requires' (P-25) skips a page's 'missing'
 GRAVEYARD A label and a label expression for the Windows run: chosen by
           hand per run, and Linux without the library stays red.
 
+
+P-31 NOTHING IS SEARCHED: THE PATH OF A TOOL SAYS THE PLACE       (2026-12-29)
+     (intend/85 laws 6 to 8, 20; ruled 2026-12-29: "tools in tools should not be
+     chosen implicitly")
+----------------------------------------------------------------------------
+PROBLEM   'box_of' over a list, 'taken_from', '_by_most': a case that asked for
+          'gcc' and 'make' was given the toolbox, and in it the source, that had
+          most of them. An added entry could move a case, and nobody was told.
+DECISION  The search is gone. All tool calls of an application and all tools that
+          a case states are of ONE place ('NO_ONE_TOOLBOX' else, the line to
+          write where the place has a tool of that name). THE BUILD FOLLOWS: the
+          'make' of that place.
+          A case runs on ONE host, that provides EVERY tool it needs
+          ('toolbox.host_tuple_of'): the cut, the fallback and '--exclude-host'
+          ask the same table.
+          WHAT ANOTHER CHOICE CALLS IS NOTHING TO THIS ONE: the place of the
+          application counts for a case only where it is built.
+          MEASURED: the places of 3973 cases before and after, none moved.
+COST      Tools of two places in one test application need two applications.
+GRAVEYARD "Two ways to one tool" as a fault (intend/80 F-5): a path is one tool.
+PINNED    'plan/TEST/test-place.py'; 'services/TEST/test-toolbox-case.sh apart'.
+
+
+P-32 BUILT THERE, STARTED THERE: WRITTEN BY THE AUTHOR, CHECKED BY hwut
+     (2026-12-29)
+     (intend/85 laws 1, 2, 7; ruled 2026-12-28 by voice: "we are again in this
+     implicity trap. Things happen implicitly, and that causes confusion.")
+----------------------------------------------------------------------------
+PROBLEM   'build' went through the container's 'make', './x.exe' started on the
+          host: exit 127, "error while loading shared libraries".
+DECISION  hwut puts nothing before a command. A place has a start word, the tool
+          'execute', whose call is the prefix alone: '%( dev.execute ./x.exe )'. A
+          case that is built in a place and whose start names no call of THE
+          SAME place is refused before anything runs, exit 2, with the line to
+          write (STARTED_ELSEWHERE); so is a directory with such a handler. A
+          place without the start word is no exception: the line is that entry.
+          "Names a call", not "begins with the start word".
+COST      A start through 'podman exec': the caps measure 'podman', the
+          environment of the caller does not reach the program. What a script
+          starts, hwut does not see.
+LEARNT    A START INSIDE A SCRIPT IS SEEN BY NO CHECK OF A CONFIGURATION: a
+          first measurement said "none on the host" and missed the 'producer.exe'
+          of six directories.
+GRAVEYARD A 'directory' section with a prefix that hwut adds unseen.
+PINNED    'services/TEST/test-toolbox-case.sh started'.
+
+
+P-33 WHAT A TEST REQUIRES AND WHOSE IT IS ARE A WISH              (2026-12-30)
+     (intend/85 laws 34, 35; ruled 2026-12-29 in writing: "'--toolbox <name>' is a
+     wish spec. it defines those tests that require the toolbox element <name>. It
+     cannot be local, since local is not a toolbox but a host"; of '--host': "(a)
+     in run, (b) in report")
+----------------------------------------------------------------------------
+PROBLEM   '--toolbox' chose the toolboxes that a run took; the choice was carried
+          through the plan and decided in three places, for the faces that run
+          alone. '--tools=' asked nearly the same, in the query.
+DECISION  '--toolbox <path>', '--exclude-toolbox <path>' are answered by the query
+          beside '--glob' ('required.py'), in every face that takes a wish:
+          required is what the directory, the header, the choice, the language
+          and the build say, and the handlers that prepare the case. A case left
+          out is not asked for: no result, not counted, no NOTE. '--tools=' is
+          refused, the successor named.
+          '--host <name>', '--exclude-host <name>': in a run, and in 'hwut.plan',
+          the cases that the cut gives to it; in every other face those whose
+          last verdict was made there ('env'). A run never asks the register for
+          it, a report never the cut.
+          Read out: no other host takes over what a named one leaves.
+COST      A directory left out is explored all the same, for the wish is asked of
+          each case. '--exclude-host local' without a hosts file leaves nothing:
+          EMPTY, exit 3.
+GRAVEYARD The set S of spec/42 section 2, the toolboxes "specified"; the NOTE "no
+          test below needs it"; "the words of the wish leave no toolbox".
+PINNED    'plan/TEST/test-wish.py place'; 'services/TEST/test-platform-words.sh';
+          'services/TEST/test-cut-wired.py host'.

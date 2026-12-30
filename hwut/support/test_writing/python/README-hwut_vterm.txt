@@ -211,8 +211,8 @@ library is absent its cases are SKIPPED, never booked, instead of red
 
     #     tools: ["libvterm"]
 
-The NOTE of such a run names it: 'toolbox local does not provide tool
-libvterm (not found: library:vterm; ...)'. 'HWUT_LIBVTERM' counts there
+The NOTE of such a run names it: "'libvterm' is not here (not found:
+library:vterm; ...)". 'HWUT_LIBVTERM' counts there
 as it counts here.
 
 WHERE IT RUNS. 'Screen' needs the library alone. 'Terminal' (section 2)
