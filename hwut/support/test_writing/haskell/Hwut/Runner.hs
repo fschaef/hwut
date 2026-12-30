@@ -149,19 +149,19 @@ modeInteractive options title choices = do
             case next of
                 Nothing   -> return ()
                 Just line -> do
-                    continueF <- interprete up controlFd line
+                    continueF <- interprete up control line
                     if continueF then loop else return ()
     loop
     up "bye"
   where
-    interprete :: (String -> IO ()) -> Fd -> String -> IO Bool
-    interprete up controlFd line = case wireWords line of
+    interprete :: (String -> IO ()) -> Handle -> String -> IO Bool
+    interprete up control line = case wireWords line of
         [w] | w `elem` ["quit", "q", "exit"] -> return False
         ["run", token, sinkOut, sinkErr] -> do
             case findChoice token of
                 Nothing     -> up ("fail " ++ token ++ " unknown-choice")
                 Just action -> do
-                    status <- runIntoSinks controlFd action sinkOut sinkErr
+                    status <- runIntoSinks control action sinkOut sinkErr
                     up ("done " ++ token ++ " " ++ show status)
             return True
         _ -> up "fail - bad-command" >> return True
@@ -192,15 +192,21 @@ readCommand = do
 --           of an 'exitWith', 1 where it raised (the exception on the error
 --           sink), minus the signal that killed it. The child's output is
 --           complete when this returns: it has ended.
-runIntoSinks :: Fd -> IO () -> FilePath -> FilePath -> IO Int
-runIntoSinks controlFd action sinkOut sinkErr = do
+--
+--   THE CHILD CLOSES 'control' AS A HANDLE, never by its descriptor: a handle
+--   that nobody closed closes its descriptor when it is collected, and by
+--   then the number may be that of a file the choice has opened. MEASURED
+--   2026-12-30: 'Bad file descriptor' in 325 of 3000 starts of a choice that
+--   writes and reads some twenty files.
+runIntoSinks :: Handle -> IO () -> FilePath -> FilePath -> IO Int
+runIntoSinks control action sinkOut sinkErr = do
     hFlush stdout >> hFlush stderr
     pid <- forkProcess $ do
         out <- openFd sinkOut WriteOnly (Just 0o644) defaultFileFlags { trunc = True }
         err <- openFd sinkErr WriteOnly (Just 0o644) defaultFileFlags { trunc = True }
         _   <- dupTo out stdOutput
         _   <- dupTo err stdError
-        closeFd out >> closeFd err >> closeFd controlFd
+        closeFd out >> closeFd err >> hClose control
         result <- try action
         code <- case result of
             Right () -> do
