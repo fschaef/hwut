@@ -27,16 +27,16 @@ PURPOSE: the three faces of intend/63 H-39 on one small tree.
 
 CHOICES:
 
-list      the toolboxes, then every tool: what it is, who promises it, its
+list      the places, then every tool: what it is, where it is, its
           call at each place; one tool alone. Nothing is started: 'up.txt',
           which the launch of 'cave' writes, does not stand after it.
-hosts     'hwut.tools.list hosts.conf': the hosts that provide each toolbox; its
+hosts     'hwut.tools.list hosts.conf': the hosts that provide each tool; its
           tools by host where the hosts have not the same (intend/85 law 24);
           a tool that no host provides.
 needs     per tool the runs that need it and who states the need; whom nobody
           needs; the run without a place; the same below a/ for one tool.
 runs      '--runs': per test run its tools, each with who states it.
-probe     each promised tool asked, those in 'cave' while it stands: launched
+probe     each tool asked, those in 'cave' while it stands: launched
           once, shut down after it; 'saw' alone: 'awk' is not asked.
 silent    'rasp' does not answer in 'cave': NO ANSWER, exit 4; 'cave' does not
           start: nothing in it is asked.

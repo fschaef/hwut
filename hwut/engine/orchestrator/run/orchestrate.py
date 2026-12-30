@@ -1871,9 +1871,9 @@ def _determined(tree, root, wish, decision_db, here, label_view,
             as 'decision_db' says: every case with its place, the tools to be
             launched for them named; and the places of its cases.
 
-    'toolbox_tuple' is (the project's root, the toolboxes defined). 'in_part_f', where given, says of a case -- (test below 'root',
-    choice) -- whether it is of the PART of the host 'here': no other case
-    is in.
+    'toolbox_tuple' is (the project's root, the toolboxes defined).
+    'in_part_f', where given, says of a case -- (test below 'root', choice) --
+    whether it is of the PART of the host 'here': no other case is in.
 
     ONE FUNCTION FOR EVERY HOST (intend/82 H-2): the tree plan of 'local' and
     the one made here for the part of another host are determined by it.
@@ -1963,8 +1963,8 @@ def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
 def _local_determined(tree, root, wish, decision_db, label_view,
                       build_interview, in_part_f):
     """
-    RETURN: CTreePlan, the cases of which 'in_part_f' says True, THE SECOND DETERMINATION OF 'local' (spec/63 E-132):
-            the cut gave this host a share of cases that another host before
+    RETURN: CTreePlan, the cases of which 'in_part_f' says True: THE SECOND
+            DETERMINATION OF 'local' (spec/63 E-132): the cut gave this host a share of cases that another host before
             it in the hosts file could take too. What 'local' provides is
             taken from this host now; the plan holds every case that is not
             another host's. None is in it, where '--host' names others.

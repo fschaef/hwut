@@ -1,8 +1,8 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE 'hwut.tools.list' COMMAND LINE (intend/63 H-39): which toolboxes
-         there are, what each promises, what each tool is and who holds it.
+PURPOSE: THE 'hwut.tools.list' COMMAND LINE (intend/63 H-39): which places
+         there are, the tools of each, and what each tool is.
          IT READS THE FILES AND STARTS NOTHING: its page is the same on every
          host.
 ______________________________________________________________________________
@@ -19,29 +19,28 @@ from ....engine.orchestrator.exploration.tools_conf import (
 from ....engine.orchestrator.plan.toolbox import defined_of
 
 USAGE = "usage: hwut.tools.list [<hosts file>] [<tool>...] [--help]"
-HELP = """hwut.tools.list -- the toolboxes, their tools, and who holds a tool
+HELP = """hwut.tools.list -- the tools of the project, and where each is
 
-    hwut.tools.list             every toolbox, then every tool
+    hwut.tools.list             every place, then every tool
     hwut.tools.list <tool>...   those tools alone
     hwut.tools.list <hosts file> ...
-                                the same, and the hosts that provide each
-                                toolbox, as 'hwut.run <hosts file>' takes them
+                                the same, and the hosts that provide them,
+                                as 'hwut.run <hosts file>' takes them
 
     'HWUT_ROOT/toolbox.conf' says what there is. A TOOL is named by its path,
     'make', 'dev.gcc': what it is, how one sees it ('probe') and how it is
-    started ('call'). A TOOLBOX is this machine, 'local', or a namespace that is
-    a place of its own, 'dev': a promise, its tools are there.
+    started ('call'). A PLACE is this machine, or a namespace that is one of its
+    own, 'dev': what is built in it is started in it.
 
-    Per tool: what it is, then who promises it -- 'local (here)', 'dev (in
-    dev)' --, and its call there. 'jobs' is how many cases use it at a time,
-    where that is bounded.
+    Per tool: what it is, then where it is -- 'here', 'in dev' --, and its call.
+    'jobs' is how many cases use it at a time, where that is bounded.
     Nothing is started: whether a tool answers now is 'hwut.tools.probe'; who
     needs it is 'hwut.tools.dependencies'."""
 """The page of '--help'."""
 
 
 def promise_list(defined, name):
-    """RETURN: list of str, the toolbox that the tool 'name' is in; empty,
+    """RETURN: list of str, the place that the tool 'name' is in; empty,
     where 'defined', the definitions, have none."""
     return [box for box, spec in defined if name in spec["tools"]]
 
@@ -72,25 +71,28 @@ def name_tuple_of(tool_db):
 
 
 def _box_line_list(defined, tool_db):
-    """RETURN: list of str, the toolboxes and what each names."""
-    line_list = ["TOOLBOXES"]
+    """RETURN: list of str, the places and the tools of each."""
+    line_list = ["PLACES"]
     for box, spec in defined:
         #  THE TOOLS OF ONE BOX BY WHO PROVIDES THEM: most are one group.
         group_db = {}
         for tool in spec["tools"]:
             group_db.setdefault(spec["host_db"][tool], []).append(tool)
         whole_f = len(group_db) == 1
-        line_list.append("    %s%s" % (box, _host_text(next(iter(group_db)))
+        line_list.append("    %s%s" % (_place_said(box), _host_text(next(iter(group_db)))
                                             if whole_f else ""))
         for name_tuple, tool_list in group_db.items():
-            head = ("here" if box == HERE else "in %s" % box) \
-                   + ("" if whole_f else _host_text(name_tuple))
-            line_list += textwrap.wrap("%s: %s" % (head,
-                                                   ", ".join(tool_list)),
-                                       78, initial_indent=" " * 8,
+            head = "" if whole_f else "%s: " % (
+                       _host_text(name_tuple)[2:] or "here")
+            line_list += textwrap.wrap(head + ", ".join(tool_list), 78, initial_indent=" " * 8,
                                        subsequent_indent=" " * 12)
         if not spec["tools"]: line_list.append("        nothing")
     return line_list
+
+
+def _place_said(box):
+    """RETURN: str, the place 'box' as the page heads its tools."""
+    return "this machine" if box == HERE else box
 
 
 def _host_text(name_tuple):
@@ -103,8 +105,8 @@ def _host_text(name_tuple):
 
 
 def _tool_line_list(defined, tool_db, name):
-    """RETURN: list of str, the tool 'name': what it is, who promises it, and
-    how it is called there."""
+    """RETURN: list of str, the tool 'name': what it is, where it is, and how
+    it is called there."""
     line_list = textwrap.wrap(doc_of(tool_db, name), 78,
                               initial_indent="    %-14s " % name,
                               subsequent_indent=" " * 19) \
@@ -123,9 +125,10 @@ def _tool_line_list(defined, tool_db, name):
         tool = _tool_at(tool_db, name, box)
         call = "" if tool is None or tool.call is None \
                else ": %s" % tool.call.raw
-        line_list.append("%19s%s (%s)%s" % (
-            "", box, "here" if box == HERE else "in %s" % box, call))
-    if not found: line_list.append("%19sno toolbox promises it" % "")
+        line_list.append("%19s%s%s" % (
+            "", "here" if box == HERE else "in %s" % box, call))
+    if not found: line_list.append("%19s%s has no such tool"
+                                   % ("", TOOLBOX_CONF_NAME))
     return line_list
 
 

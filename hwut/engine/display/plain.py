@@ -1706,7 +1706,7 @@ class CPlainFlow(CRunReportReceiver):
         said = set()
         for name, step, failure, text, log, host_f \
             in self.platform_failure_list:
-            #  What a toolbox does not provide: one NOTE per cause.
+            #  What is not to be had: one NOTE per cause.
             key = (name, step, failure, text if step == "provide" else None,
                    host_f)
             if key in said: continue
@@ -1998,17 +1998,18 @@ def _toolbox_note(name, step, failure, text, host_f=False):
             toolbox is concerned ('name' is ''). 'host_f': 'name' is a host.
 
     THE WAY PAST IS NAMED ONLY WHERE IT TAKES OUT WHAT IS NOT TO BE HAD (book
-    D-116): a toolbox that did not come up. One that lacks a tool serves its
-    other cases; without 'local' no case runs that needs no tool.
+    D-116): a toolbox, or a host, that did not come up. One that lacks a tool
+    serves its other cases. 'local' IS A HOST, NO TOOLBOX (intend/85 law 32):
+    this machine, without which no case runs that needs no tool.
     """
     if not name: return text
-    if host_f:
+    if host_f or name == "local":
         note = "host '%s' %s (%s): %s" % (name, failure, step, text)
-        return note if step in ("shutdown", "teardown") else \
+        return note if name == "local" \
+                       or step in ("shutdown", "teardown", "provide") else \
                "%s; take it out: '--exclude-host %s'" % (note, name)
     note = "toolbox '%s' %s (%s): %s" % (name, failure, step, text)
-    if name == "local" or step == "provide" \
-       or failure == NOT_RENEWED: return note
+    if step == "provide" or failure == NOT_RENEWED: return note
     return "%s; take it out: '--exclude-toolbox %s'" % (note, name)
 
 

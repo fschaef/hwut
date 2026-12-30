@@ -7,7 +7,7 @@ $ hwut.plan
 $ hwut.dependencies 
     EXIT: 0
     NO PLACE: 1 run(s)
-        a/TEST/test-x.sh: no toolbox promises 'bay.lonely', 'box.shell' together
+        a/TEST/test-x.sh: 'bay.lonely', 'box.shell' are of two places
 $ hwut.play test-x.sh
     EXIT: 2
     REFUSED: test-x.sh -- takes 'bay.lonely' and 'box.shell': 'bay' is one place, 'box' another

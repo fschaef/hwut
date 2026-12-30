@@ -25,7 +25,7 @@ $ ci.conf --shares=shares   [exit 4]
      }
     ]
 --- shares/none.txt
-    # toolbox local does not provide tool lost (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
+    # 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
     four/TEST/test-h.sh
 --- shares/r1.plan.json
     kind hwut.share, host r1, toolboxes lab; its plan: 9 node(s), 15 link(s), 0 exclusion set(s)

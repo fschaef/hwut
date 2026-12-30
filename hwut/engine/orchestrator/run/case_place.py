@@ -78,8 +78,9 @@ def place_faults_grouped(reason_list):
 
 class CCasePlaces:
     """Where the cases of a run below 'root' run. 'outermost' is the
-    project's root, 'defined' its toolboxes, 'decision_db' the directories entered, 'here' the host that decides:
-    'local', or in the daemon of another host that host's name."""
+    project's root, 'defined' its toolboxes, 'decision_db' the directories
+    entered, 'here' the host that decides: 'local', or in the daemon of
+    another host that host's name."""
 
     def __init__(self, root, outermost, defined, decision_db,
                  here=bubble.LOCAL_PLATFORM):

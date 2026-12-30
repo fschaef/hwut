@@ -12,7 +12,7 @@ $ hwut.tools.dependencies    [exit 0]
         choice     a/TEST/test-two.sh y  (1)
     NOBODY NEEDS: none
     NO PLACE: 1 run(s)
-        b/TEST/test-i.sh: no toolbox promises 'idle', 'cave.saw' together
+        b/TEST/test-i.sh: 'idle', 'cave.saw' are of two places
   up.txt: none
 $ hwut.tools.dependencies cave.saw   [exit 0]
     cave.saw       3 run(s)

@@ -27,12 +27,12 @@
     runs:    nowhere
     tools:   vvp from nobody
     reason:  PROMISE_BROKEN
-    toolbox local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/toolbox.conf probe)
+    'vvp' is not here (not on PATH: vvp; HWUT_ROOT/toolbox.conf probe)
 ## the directory: gcc, its probe silent here: that of the rig is another
     runs:    nowhere
     tools:   gcc from nobody
     reason:  PROMISE_BROKEN
-    toolbox local does not provide tool gcc (not on PATH: gcc; HWUT_ROOT/toolbox.conf probe)
+    'gcc' is not here (not on PATH: gcc; HWUT_ROOT/toolbox.conf probe)
 ## the directory: gcc -- vvp's absence is not its affair
     runs:    toolbox local
     tools:   gcc from local

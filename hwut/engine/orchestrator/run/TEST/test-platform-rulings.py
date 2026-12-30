@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:      "A tool nobody defines refuses the run, and so does one no toolbox promises"
+#     title:      "A tool nobody defines refuses the run"
 #     choices {
 #         directory { requirements: ["engine.orchestrator.run.bubble_refused"] }
 #         header    { requirements: ["engine.orchestrator.run.bubble_refused"] }

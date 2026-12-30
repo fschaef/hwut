@@ -2,7 +2,7 @@
 $ probe: "library:hwutnolib"
   on PATH: none   [exit 4]
     RESULTS: 0 ok, 0 fail, 1 untested, <t>
-    NOTE: toolbox 'local' NOT PROVIDED (provide): a tool that is not to be had (toolbox local does not provide tool pwsh (not found: library:hwutnolib; HWUT_ROOT/toolbox.conf probe)); 1 case(s) skipped, not booked.
+    NOTE: host 'local' NOT PROVIDED (provide): a tool that is not to be had ('pwsh' is not here (not found: library:hwutnolib; HWUT_ROOT/toolbox.conf probe)); 1 case(s) skipped, not booked.
 --- the library named by HWUT_LIBHWUTNOLIB
 $ probe: "library:hwutnolib"
   on PATH: none   [exit 0]

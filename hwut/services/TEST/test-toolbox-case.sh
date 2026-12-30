@@ -146,7 +146,7 @@ face() {                # <module> <args...> -- status, the lines that matter
     echo "\$ hwut.${module##*.} $*"
     python3 -m "hwut.services.$module" "$@" > "$WORK/out.txt" 2>&1
     echo "    EXIT: $?"
-    grep -E "^(NOTE|REFUSED|ERROR|RESULTS|RECORDED|nothing played| +=> | +CONFIGURATION:|NO PLACE| +[a-z]/TEST/[^ ]+: no toolbox)|\[(OK|FAIL|SKIP)\]|  on [a-z]+\$" "$WORK/out.txt" \
+    grep -E "^(NOTE|REFUSED|ERROR|RESULTS|RECORDED|nothing played| +=> | +CONFIGURATION:|NO PLACE| +[a-z]/TEST/[^ ]+: .*( are of two places| has no '))|\[(OK|FAIL|SKIP)\]|  on [a-z]+\$" "$WORK/out.txt" \
         | grep -v -e "^NOTE  REGISTERED" -e "^NOTE: verdicts for" \
         | sed -e 's/, [0-9.]* \[sec\].*//' -e 's/(digest: [^)]*)/(digest)/' \
               -e 's/ *||[0-9]*$//' -e "s#$WORK#<root>#g" \

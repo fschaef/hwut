@@ -1,5 +1,5 @@
 $ hwut.tools.probe    [exit 4]
-    local
+    this machine
         awk            ready
         idle           ready
     cave
@@ -16,7 +16,7 @@ $ hwut.tools.probe cave   [exit 4]
           cave.rasp    not asked
   up.txt: up
 $ hwut.tools.probe idle   [exit 0]
-    local
+    this machine
         idle           ready
   up.txt: none
 <hwut-end>
