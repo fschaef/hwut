@@ -9,6 +9,7 @@
 #         pyped   { requirements: ["services.play.views"] }
 #         reading { }
 #         refused { requirements: ["services.face.refusal_by_name", "services.face.choice_roster"] }
+#         session { requirements: ["services.play.one_choice"] }
 #         silent  { requirements: ["services.play.empty_explained"] }
 #         solo    { requirements: ["services.play.one_choice", "services.face.choice_roster"] }
 #         stderr  { requirements: ["services.play.stderr_view"] }
@@ -26,6 +27,15 @@
 #           produced; '--pyped' what the pype made of it. Each is a
 #           named region. A test WITH a pype shows three different
 #           pictures; the middle one is what the filter did.
+# session   ONE CHOICE OF AN APPLICATION THAT SERVES ITS CHOICES IN A SESSION
+#           ('interactive: true'), its call stated for the directory
+#           ('app_defaults { execute: ... }'): the call names no choice --
+#           a run hands the choices over the session's port --, so a play
+#           of ONE choice hands it over as the application's argument.
+#           MEASURED before (main 5fe2b6ce; found by the agent of
+#           intend/67 on 'haskell/TEST/test-space-iterator.hs product'):
+#           the program was started without the choice, said 'a choice is
+#           required' and nothing was recorded. 'hwut.run' was fine.
 # reading   the test's declared tolerance governs, not the command
 #           line's: a number is marked '{numeric}' where the
 #           application declares a tolerance, and stands plain where
@@ -151,6 +161,22 @@ pyped)
     face --directory=suite/TEST test-plainly.sh --pyped
     ;;
 
+session)
+    fixture
+    printf 'toolbox { starter { doc: "starts", probe: "$( true )", call: "env" } }\n' > HWUT_ROOT/toolbox.conf
+    printf 'hwut {\n    app_defaults { execute: "%%( starter python3 ./%%.py )" }\n}\n' > suite/TEST/hwut.conf
+    cat > suite/TEST/test-s.py <<'END'
+#! /usr/bin/env python3
+# @hwut { title: "S", choices: ["one", "two"], interactive: true }
+import sys
+from hwut.support.test_writing.python.hwut_runner import HwutRunner
+HwutRunner(argv=sys.argv, title="S",
+           choice_map={"one": lambda: print("the first"),
+                       "two": lambda: print("the second")}).run()
+END
+    face --directory=suite/TEST test-s.py two \
+        | grep -E "^STATUS|REQUEST|^         1 \||RECORDED|^ST[A-Z]* \{|^\}"
+    ;;
 solo)
     fixture
     app test-one.sh   'title: "One"'                  'echo "only"'

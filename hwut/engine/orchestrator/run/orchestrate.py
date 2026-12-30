@@ -222,6 +222,10 @@ class CDirectoryWork:
         self.broken_f           = False
         self.done               = None      # CDirDone, once ended
         self.step_fail_set      = set()     # names of failed nodes that are no case
+        #  THE CASES THAT ENDED WITHOUT A LINE: their toolbox was not to be
+        #  had, or the run ended before them. The directory's end counts
+        #  them ('skipped_n'), so that its line is not green (D-106).
+        self.silent_set         = set()
         #  WHAT STILL HAS TO END before the directory is done, and what
         #  failed: [MISDEP] tasks are terminal from the start. A FRAME
         #  task is no verdict (2026-10-17) and fails nothing.
@@ -566,6 +570,8 @@ class CDirectoryWork:
             emit("run-ended", directory=directory,
                  task=node.name(), task_kind=node.kind.name,
                  good=False, verdict="skipped", skipped=True)
+        elif node.kind is E_TaskKind.TEST:
+            self.silent_set.add(node.name())
         return
 
     def _platforms_f(self, node, state, cause, record):
@@ -586,6 +592,8 @@ class CDirectoryWork:
                           task=node.name(), task_kind=node.kind.name,
                           good=False, verdict="skipped", report=None,
                           skipped=True)
+            elif node.kind is E_TaskKind.TEST:
+                self.silent_set.add(node.name())
             return True
         #  A PROVISION ERROR IS THE PLATFORM'S (O-43): no verdict, no
         #  booking, no line.
@@ -613,6 +621,8 @@ class CDirectoryWork:
                 reached = self.unreached_db[breaker.name()]
                 if node.kind is E_TaskKind.DEPLOY:
                     self.unreached_db[node.name()] = reached
+                else:
+                    self.silent_set.add(node.name())
                 self.provision_note(node, *reached)
                 return True
         return False
@@ -757,15 +767,47 @@ class CDirectoryWork:
         good_f  = not fail_db and not fault_f \
                   and not unstood and not no_good_tuple and not uncapped_db \
                   and not unaccepted_tuple
-        emit("dir-done", directory=directory, good=good_f,
-             fail_db=fail_db)
         #  THE COUNT IS OF CASES (the list of errors, D-141): a build or
-        #  deploy that failed is counted by the cases it stopped, and by
-        #  itself only where no case stands red for it.
-        case_fail_n = sum(1 for name in fail_db
-                          if name not in self.step_fail_set)
-        self.done = CDirDone(good_f, case_fail_n or len(fail_db))
+        #  deploy that failed is counted by the cases that are red FOR IT,
+        #  and by itself where there is none.
+        by_case  = self._by_case_list(fail_db)
+        optional = {}
+        if by_case:         optional["by_case"]   = by_case
+        if self.silent_set: optional["skipped_n"] = len(self.silent_set)
+        emit("dir-done", directory=directory, good=good_f,
+             fail_db=fail_db, **optional)
+        self.done = CDirDone(good_f, len(fail_db) - len(by_case))
         return self.done
+
+    def _by_case_list(self, fail_db):
+        """
+        RETURN: list of str, the names of the failed BUILD and DEPLOY nodes
+                of this directory that A CASE IS RED FOR: a TEST that the
+                node supports, itself or by way of a deploy, stands in
+                'fail_db'; sorted. Such a node is counted by that case.
+
+        FOR THIS NODE, not for any (ruled 2026-12-30, 23:02): under
+        '--lenient' the cases of a failed build are untested, not red; an
+        unrelated red case beside it does not take the build out of the
+        count. MEASURED before (main 5fe2b6ce): it did -- '1 ok, 1 fail, 1
+        untested' for a red case and a failed build.
+        """
+        plan    = self.entry.plan
+        node_db = {node.name(): node for node in plan}
+        result  = []
+        for name in sorted(self.step_fail_set & set(fail_db)):
+            pending, seen = [node_db[name].key()], set()
+            while pending:
+                key = pending.pop()
+                if key in seen: continue
+                seen.add(key)
+                target = plan.node(key)
+                if target is not None and target.kind is E_TaskKind.TEST \
+                   and target.name() in fail_db:
+                    result.append(name)
+                    break
+                pending.extend(plan.supports_db.get(key, ()))
+        return result
 
 
 class CTreeScheduler:

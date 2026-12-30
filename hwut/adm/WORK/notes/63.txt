@@ -1743,3 +1743,19 @@ BUILT     'Receiver._counted_db' (the roll-call and RESULTS),
           'CDirDone.fail_n' ('tree-done'). A build or deploy that failed
           counts by itself only where no case stands red for it
           ('--lenient': its cases are untested, not red).
+
+D-141, SECOND CUT  A CASE RED FOR THIS BUILD (ruled 2026-12-30, 23:02)
+BUILT     'CDirectoryUnit._by_case_list': the failed builds and deploys a
+          supported TEST is red for; 'dir-done' names them ('by_case'),
+          the display counts by them. The first cut asked whether ANY
+          case of the directory was red.
+LEARNT    The display has no plan. What it is to count by, the event says.
+D-106, SECOND HALF  A TOOLBOX NOT TO BE HAD
+BUILT     'CDirectoryUnit.silent_set': the cases that end without a line
+          (their toolbox gone, or the run over at its first failure);
+          'dir-done' counts them ('skipped_n'); the roll-call reads
+          '[SKIP] 0/<n>'.
+PLAY OF ONE CHOICE OF A SESSION'S APPLICATION (found by the agent of 67)
+BUILT     'adapter._choice_execute_of': the call of a session names no
+          choice; started for one choice it is handed the choice, as
+          '--interactive' is handed to it in a run.

@@ -160,8 +160,11 @@ class CRunReportReceiver:
         does not care ignores it."""
         pass
 
-    def on_dir_done(self, when, directory, good, fail_db):
-        """RETURN: None. One directory's run ended."""
+    def on_dir_done(self, when, directory, good, fail_db, by_case=None,
+                    skipped_n=None):
+        """RETURN: None. One directory's run ended; 'by_case' names the
+        failed builds and deploys of 'fail_db' that a case is red for,
+        'skipped_n' counts its cases that ended without a line."""
 
     def on_not_run(self, when, directory, platform, reason, text):
         """RETURN: None. A bubble not run here (spec/42): 'reason'

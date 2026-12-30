@@ -432,7 +432,7 @@ class CPlainFlow(CRunReportReceiver):
         self.cause_db    = {}
         self.detail_db  = {}        # (directory, node) -> the report's numbers (O-19)        # (directory, node) -> cause node
         self.frame_note_list = []    # (directory, role, exit, command)
-        self.provision_set = set()   # (directory, task): a BUILD or DEPLOY that failed
+        self.by_case_db  = {}        # directory -> names of failed builds and deploys a case is red for
         self.skipped_db  = {}        # directory -> number of its cases skipped
         self.case_run_db = {}        # directory -> {test run node}: the
         #                              N of a frame note's 'all N runs' 
@@ -949,13 +949,11 @@ class CPlainFlow(CRunReportReceiver):
         counted, they would make this run's numbers disagree with the
         cases it prints and with 'hwut.report', which counts cases. A
         FAILING one is recorded -- a failed precondition is a test result
-        -- whatever the tier shows, and marked: it is counted only where
-        no case stands red for it ('_counted_db', D-141).
+        -- whatever the tier shows; it is counted unless a case is red
+        for it ('_counted_db', D-141).
         """
-        provision_f = task_kind in ("BUILD", "DEPLOY")
-        if good and provision_f: return
+        if good and task_kind in ("BUILD", "DEPLOY"): return
         self.verdict_db.setdefault(key[0], {})[key[1]] = verdict
-        if provision_f: self.provision_set.add(key)
 
     def _run_ended_line(self, when, directory, task, task_kind, good,
                         verdict, cause, report, detail, began_f, key):
@@ -1216,10 +1214,18 @@ class CPlainFlow(CRunReportReceiver):
         for the closing block -- in every tier but SILENT (D-81)."""
         self.no_test_db[directory] = text
 
-    def on_dir_done(self, when, directory, good, fail_db):
+    def on_dir_done(self, when, directory, good, fail_db, by_case=None,
+                    skipped_n=None):
         """RETURN: None. Accounted for the roll-call; a line in the
         VERBOSE tier alone -- badge 'ROLL ', distinct from a single
-        run's own 'DONE ' (they used to share the word)."""
+        run's own 'DONE ' (they used to share the word). 'by_case': the
+        failed builds and deploys that a case is red for ('_counted_db')."""
+        self.by_case_db[directory] = frozenset(by_case or ())
+        #  THE CASES THAT ENDED WITHOUT A LINE -- their toolbox not to be
+        #  had -- are skipped as well (D-106).
+        if skipped_n:
+            self.skipped_db[directory] = self.skipped_db.get(directory, 0) \
+                                         + skipped_n
         if directory not in self.dir_order:
             self.dir_order.append(directory)
         self.dir_good_db[directory] = good
@@ -1313,17 +1319,19 @@ class CPlainFlow(CRunReportReceiver):
 
         THE RUN COUNTS WHAT EVERY LATER FACE CAN NAME (the list of errors,
         D-141): cases. A BUILD or DEPLOY that failed is counted by the
-        cases it stopped -- each of them red --, and by itself only where
-        no case of the directory stands red for it. MEASURED before (main
-        62441451): '3 ok, 2 fail' for one failed build and its one case;
-        'hwut.report.list --fail' named one, the gate counted one.
+        cases that are red FOR IT -- the directory's end names such a
+        node ('by_case') --, and by itself where there is none: under
+        '--lenient' its cases are untested, and a red case of another
+        matter beside it does not take it out of the count (ruled
+        2026-12-30, 23:02). MEASURED before (main 62441451): '3 ok, 2
+        fail' for one failed build and its one case; 'hwut.report.list
+        --fail' named one, the gate counted one.
         """
-        node_db = self.verdict_db.get(directory, {})
-        case_db = {task: verdict for task, verdict in node_db.items()
-                   if (directory, task) not in self.provision_set}
-        if any(verdict != "ok" for verdict in case_db.values()):
-            return case_db
-        return node_db
+        by_case = self.by_case_db.get(directory, ())
+        return {task: verdict
+                for task, verdict in self.verdict_db.get(directory,
+                                                         {}).items()
+                if task not in by_case}
 
     def _directory_good_f(self, directory):
         """

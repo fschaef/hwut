@@ -10,6 +10,7 @@
 #         play      { requirements: ["services.platform.words_taken"] }
 #         nobody    { requirements: ["services.platform.words_taken"] }
 #         nothing-left { requirements: ["services.platform.words_taken"] }
+#         not-available { requirements: ["services.platform.words_taken"] }
 #         undefined { requirements: ["services.platform.words_taken"] }
 #         way       { requirements: ["services.platform.words_taken"] }
 #         apart     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
@@ -48,6 +49,14 @@
 #            and the line 'EMPTY: the wish selects no case in ...', as
 #            'hwut.report' says it. MEASURED before (main 62441451):
 #            'RESULTS: 0 ok, 0 fail', exit 3, and no word why.
+# not-available  A DIRECTORY WHOSE TOOLBOX IS NOT TO BE HAD IS NOT GREEN (the
+#            list of errors, D-106, second half; ruled 2026-12-30, 23:02):
+#            the holder's program is not on PATH (no podman), three cases
+#            need a tool of it -- 'b/TEST [SKIP] 0/3', beside the NOTE
+#            'NOT AVAILABLE ... 3 case(s) skipped' and exit 4.
+#            MEASURED before (main 5fe2b6ce): 'b/TEST [OK] 0/0'. The first
+#            half counted the cases that END with a line '[SKIP]'; these
+#            end without one.
 # undefined  A TOOL PATH WHOSE FIRST NAME NOBODY DEFINES, in an empty
 #            'toolbox.conf' (D-138): the refusal names the remedy.
 #            MEASURED before (main 94b140e9): "no 'dev' in the outer toolbox
@@ -203,6 +212,13 @@ case "$1" in
     nothing-left)
         app a/TEST/test-y.sh 'title: "Y"'
         face run --plain --deterministic --jobs=1 --toolbox box
+        face run --plain --deterministic --jobs=1
+        ;;
+    not-available)
+        sed -i 's/box { doc: "a place"/box { doc: "a place", probe: "hwut-no-such-program", launch: "$( true )", alive: "$( true )"/' HWUT_ROOT/toolbox.conf
+        app a/TEST/test-y.sh 'title: "Y"'
+        app b/TEST/test-x.sh 'title: "X", choices: ["one", "two", "three"]' one two three
+        echo 'hwut { on_before_test: "%( box.shell true )" }' > b/TEST/hwut.conf
         face run --plain --deterministic --jobs=1
         ;;
     undefined)

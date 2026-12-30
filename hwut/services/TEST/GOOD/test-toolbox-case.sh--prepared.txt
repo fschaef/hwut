@@ -2,7 +2,7 @@ $ hwut.run --plain --deterministic --jobs=1
     EXIT: 4
     END   test-c.sh .................................................... [OK]
        +--- a/TEST . . . . . . . . . . . . . . . . . . . . . .     [SKIP]      0/1
-       +--- b/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
+       +--- b/TEST . . . . . . . . . . . . . . . . . . . . . .     [SKIP]      0/1
        '--- c/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     NOTE  frame scripts that did not end well (helpers, no verdict):
     RESULTS: 1 ok, 0 fail, 2 untested

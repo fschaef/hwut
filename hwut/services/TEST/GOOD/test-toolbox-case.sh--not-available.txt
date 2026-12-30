@@ -1,0 +1,8 @@
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 4
+    END   test-y.sh .................................................... [OK]
+       +--- a/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
+       '--- b/TEST . . . . . . . . . . . . . . . . . . . . . .     [SKIP]      0/3
+    RESULTS: 1 ok, 0 fail, 3 untested
+    NOTE: toolbox 'box' NOT AVAILABLE (check): not found: hwut-no-such-program; 3 case(s) skipped, not booked; take it out: '--exclude-toolbox box'.
+<hwut-end>

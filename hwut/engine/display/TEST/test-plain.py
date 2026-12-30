@@ -198,8 +198,11 @@ def _mixed_stream():
               task_kind="TEST", good=True, verdict="ok"),
         event("frame",      when(10), directory=d1, role="on_exit",
               good=True),
+        #  'by_case', as the orchestrator says it: 'test-built.c' is red
+        #  for the failed build, which is counted by it (D-141).
         event("dir-done",   when(10), directory=d1, good=False,
-              fail_db={"test-m.sh": "MISDEP"}),
+              fail_db={"test-m.sh": "MISDEP"},
+              by_case=["build[make test-built.c]"]),
         event("dir-begun",  when(10), directory=d2, task_n=1),
         event("frame",      when(10), directory=d2, role="on_entry",
               good=True),

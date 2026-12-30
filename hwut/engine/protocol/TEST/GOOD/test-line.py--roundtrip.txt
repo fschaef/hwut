@@ -1,5 +1,5 @@
   0.41:dir-begun:sample text,7,sample text
-  0.41:dir-done:{"directory": "sample text", "good": true, "fail_db": {"k": "v", "test-b.sh": "FAILED"}, "platform": "sample text"}
+  0.41:dir-done:{"directory": "sample text", "good": true, "fail_db": {"k": "v", "test-b.sh": "FAILED"}, "by_case": ["a", "b c"], "skipped_n": 7, "platform": "sample text"}
   0.41:fault:"sample text" "sample text": sample text
   0.41:file-ended:sample text,sample text,sample text,sample text,true,sample text
   0.41:frame:sample text,sample text,true,sample text,sample text,sample text

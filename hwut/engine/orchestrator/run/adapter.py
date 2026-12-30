@@ -153,8 +153,9 @@ def test_configuration_of(app, directory, timing_f=False, language_setup=None,
     choice_db = {choice: replace(_choice_of(parameters,
                                             _caps_of(parameters, caps),
                                             directory),
-                                 execute=_execute_of(parameters,
-                                                     values_of(choice))
+                                 execute=_choice_execute_of(parameters,
+                                                            values_of(choice),
+                                                            choice)
                                          or interpreter
                                          and _started_by_tool(
                                                  app, language_setup,
@@ -206,6 +207,27 @@ def _execute_of(parameters, values):
     """
     if parameters.execute is None: return None
     return tuple(filled_word_list(parameters.execute.raw, values))
+
+
+def _choice_execute_of(parameters, values, choice):
+    """
+    RETURN: tuple[str], the words of the call that starts the ONE choice
+                        'choice' by the 'execute' that 'parameters' state;
+            None, where they state none.
+
+    THE CALL OF A SESSION NAMES NO CHOICE ('interactive' beside an 'execute'
+    through a tool, spec/63 section 6: "the same for every choice"): a run
+    appends '--interactive' and hands the choices over the session's port.
+    Started for ONE choice -- 'hwut.play', a case run outside a session --
+    it is handed the choice as the runner is: appended. MEASURED before
+    (main 5fe2b6ce; 'haskell/TEST/test-space-iterator.hs product'): the
+    program started without it, 'a choice is required', nothing recorded.
+    Any other stated call is whole (intend/66): nothing is appended.
+    """
+    word_tuple = _execute_of(parameters, values)
+    if word_tuple is None or choice is None or not parameters.interactive:
+        return word_tuple
+    return word_tuple + (str(choice),)
 
 
 def _with_build_call(configuration, tool_word_db_of):

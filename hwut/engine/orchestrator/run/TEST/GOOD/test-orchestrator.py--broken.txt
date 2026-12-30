@@ -9,7 +9,7 @@
     {"cause": "build[make test-a.py]", "directory": "alpha/TEST", "format": 1, "good": false, "kind": "run-ended", "task": "test-a.py", "task_kind": "TEST", "verdict": "unsupported", "when": "T07"}
     {"directory": "alpha/TEST", "format": 1, "kind": "run-begun", "task": "test-b.py", "task_kind": "TEST", "when": "T08"}
     {"directory": "alpha/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-b.py", "task_kind": "TEST", "verdict": "ok", "when": "T09"}
-    {"directory": "alpha/TEST", "fail_db": {"build[make test-a.py]": "ENDED_BAD", "test-a.py": "UNSUPPORTED", "test-m.py": "MISDEP"}, "format": 1, "good": false, "kind": "dir-done", "when": "T10"}
+    {"by_case": ["build[make test-a.py]"], "directory": "alpha/TEST", "fail_db": {"build[make test-a.py]": "ENDED_BAD", "test-a.py": "UNSUPPORTED", "test-m.py": "MISDEP"}, "format": 1, "good": false, "kind": "dir-done", "when": "T10"}
     {"directory": "beta/TEST", "format": 1, "kind": "dir-begun", "task_n": 1, "when": "T11"}
     {"directory": "beta/TEST", "format": 1, "kind": "run-begun", "task": "test-z.py", "task_kind": "TEST", "when": "T12"}
     {"directory": "beta/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-z.py", "task_kind": "TEST", "verdict": "ok", "when": "T13"}

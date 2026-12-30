@@ -1,0 +1,6 @@
+STATUS: 0
+STDOUT {
+         1 | the second
+    RECORDED: test-s.py--two.txt (digest: <tag>)
+}
+<hwut-end>

@@ -65,7 +65,8 @@ KIND_DB = {
     #  RESULT -- a case without one -- and no word for a directory.
     "no-test":    ({"directory": str, "text": str}, {}),
     "dir-done":   ({"directory": str, "good": bool,
-                    "fail_db": dict}, {}),
+                    "fail_db": dict}, {"by_case": list,
+                                       "skipped_n": int}),
     "tree-done":  ({"good": bool, "fail_n": int}, {"meta_n": int,
                                                      "skip_n": int,
                                                      "untested_n": int,
@@ -177,6 +178,10 @@ _FIELD_TEXT_DB = {
                       "'platform-failed': what went wrong",
     "fail_db":        "task name -> terminal state, the failures "
                       "alone",
+    "skipped_n":      "how many cases of the directory ended without a "
+                      "line: their toolbox not to be had, or the run over",
+    "by_case":        "the failed builds and deploys of 'fail_db' that a "
+                      "case is red for: counted by that case, not beside it",
     "fail_n":         "how many cases failed, tree-wide; a build or deploy "
                       "that failed counts only where no case is red for it",
     "skip_n":         "how many cases the wish did not want -- present in "

@@ -17,6 +17,7 @@
 #         accepted  { requirements: ["services.gate.changes"] }
 #         two-hwuts { requirements: ["services.gate.one_hwut"] }
 #         build-red { requirements: ["services.run.results_count_cases"] }
+#         build-red-lenient { requirements: ["services.run.results_count_cases"] }
 #         json      { requirements: ["services.gate.json"] }
 #         refused   { requirements: ["services.gate.answer"] }
 #     }
@@ -78,6 +79,13 @@
 #           MEASURED before (main 62441451): 'RESULTS: 2 ok, 2 fail' --
 #           the build counted beside its case --, the list one name, the
 #           gate 'failed: 1'.
+# build-red-lenient  A FAILED BUILD IS UNCOUNTED ONLY WHERE A CASE IS RED FOR
+#           IT (ruled 2026-12-30, 23:02). Under '--lenient=build' the case of
+#           the failed build is untested, not red; beside it 'y' is red
+#           for a reason of its own. The build is counted: 2 fail.
+#           MEASURED before (main 5fe2b6ce): '1 ok, 1 fail, 1 untested'
+#           -- the count asked whether ANY case of the directory is red,
+#           and the red build was lost behind an unrelated case.
 # json      the no-go of 'fail' as one document
 # refused   an unknown word, a second directory, an empty '--revision=':
 #           exit 2; a directory without cases: exit 3
@@ -251,6 +259,18 @@ build-red)
     echo "hwut.report.list --fail:"
     (cd TEST && "$ROOT/hwut/bin/hwut.report.list" --fail 2>&1 | sed 's/^/    /')
     face
+    ;;
+build-red-lenient)
+    conf r0; tree
+    printf '#! /bin/bash\n# @hwut { title: "b", build { framework: "make", target: "%%.exe" } }\necho built\necho "<hwut-end>"\n' > TEST/test-b.sh
+    printf 'test-b.exe: test-b.sh\n\tcp test-b.sh test-b.exe; chmod +x test-b.exe\n' > TEST/Makefile
+    (cd TEST && $PLAY test-b.sh > /dev/null 2>&1; $ACCEPT test-b.sh > /dev/null 2>&1)
+    #  The build is broken and 'y' says another thing: another revision.
+    printf 'test-b.exe:\n\tfalse\n' > TEST/Makefile; rm -f TEST/test-b.exe
+    sed -i 's/echo "case \$1"/echo "case \$1$([ \$1 = y ] \&\& echo ", moved")"/' TEST/test-a.sh
+    conf r1
+    (cd TEST && $RUN --lenient=build 2>&1 | grep "FAIL\]\|^RESULTS" | grep -v "^START" \
+        | sed 's/, [0-9.]* \[sec\].*//; s/ *||[0-9]*$//; s/  *\([a-z-]* \[FAIL\]\)/ ... \1/')
     ;;
 refused)
     conf r1; tree
