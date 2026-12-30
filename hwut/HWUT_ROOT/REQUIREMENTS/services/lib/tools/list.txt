@@ -1,2 +1,2 @@
-'hwut.tools.list' shows the toolboxes in the order they are asked, and per tool of 'HWUT_ROOT/toolbox.conf' what it is, which toolbox promises it and at which source, and its call there; it starts nothing.
+'hwut.tools.list' shows the places in the order of 'HWUT_ROOT/toolbox.conf' -- this machine, then each namespace that is a place of its own --, and per tool what it is, where it is, and its call there; with a hosts file, the hosts that provide it; it starts nothing.
 intend/63 H-39; spec/63 section 7.

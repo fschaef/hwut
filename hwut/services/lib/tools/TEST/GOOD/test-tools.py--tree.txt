@@ -1,11 +1,11 @@
 $ hwut.tools.list    [exit 0]
-    TOOLBOXES
-        local
-            here: saw
+    PLACES
+        this machine
+            saw
         cave
-            in cave: cave.saw, cave.old.saw
+            cave.saw, cave.old.saw
         cave.deep
-            in cave.deep: cave.deep.pick
+            cave.deep.pick
     
     TOOLS (HWUT_ROOT/toolbox.conf)
         cave           It holds tools.
@@ -13,21 +13,21 @@ $ hwut.tools.list    [exit 0]
         cave.deep
                        holds: cave.deep.pick
         saw            Of this machine.
-                       local (here): saw
+                       here: saw
         cave.saw       Cuts wood.
-                       cave (in cave): cave saw
+                       in cave: cave saw
         cave.old.saw
-                       cave (in cave): old saw
+                       in cave: old saw
         cave.deep.pick
-                       cave.deep (in cave.deep): pick %{ore}
+                       in cave.deep: pick %{ore}
   up.txt: none
 $ hwut.tools.list cave.saw cave.deep cave.old   [exit 0]
         cave.saw       Cuts wood.
-                       cave (in cave): cave saw
+                       in cave: cave saw
         cave.deep
                        holds: cave.deep.pick
         cave.old.saw
-                       cave (in cave): old saw
+                       in cave: old saw
   up.txt: none
 $ hwut.tools.list cave.axe   [exit 2]
     REFUSED: HWUT_ROOT/toolbox.conf: 'cave' has no 'axe' => one of: cave.saw, cave.old, cave.deep
@@ -52,7 +52,7 @@ $ hwut.tools.dependencies --runs   [exit 0]
     NO PLACE: none
   up.txt: none
 $ hwut.tools.probe    [exit 4]
-    local
+    this machine
         saw            ready
     cave
         cave           ready

@@ -118,9 +118,9 @@ for _required_db, _optional_db in KIND_DB.values():
 
 _FIELD_TEXT_DB = {
     "name":           "on 'platform-failed': the name of the toolbox, or of "
-                      "the host",
+                      "the host; 'local' is this machine",
     "host":           "on 'platform-failed': true where 'name' is a host of "
-                      "the hosts file; absent else",
+                      "the hosts file; absent else, for 'local' too",
     "taken_over":     "on 'platform-failed': true where every case that the "
                       "failure left without a result may still get one from "
                       "another host (the fallback): the run is not "

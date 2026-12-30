@@ -176,7 +176,7 @@ def run(root, bin_dir, argv, sort_f=False):
         line = re.sub(r"\s+\|\|\d+$", "", line)
         line = re.sub(r"\d+\.\d+ \[sec\].*$", "<t>", line.rstrip())
         if re.match(r"(END |SKIP |RESULTS:|NOTE: |REFUSED|ERROR |"
-                    r"\s+\S.*does not provide)", line):
+                    r"\s+\S.*(is|are) not here )", line):
             shown.append(line)
     print("$ hwut.run %s   [exit %i]" % (" ".join(argv), done.returncode))
     for line in (sorted(shown, key=lambda l: l.startswith("RESULTS"))

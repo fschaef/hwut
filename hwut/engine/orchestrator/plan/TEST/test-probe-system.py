@@ -97,7 +97,7 @@ def run(probe, program_list, title, variable_db=None):
         line = re.sub(r"\s+\|\|\d+$", "", line.replace(root, "<root>"))
         line = re.sub(r"\d+\.\d+ \[sec\].*$", "<t>", line.rstrip())
         if re.match(r"(END |RESULTS:|NOTE: |REFUSED| {6}\S|\s+\S.*"
-                    r"does not provide)", line):
+                    r"(is|are) not here )", line):
             print("    %s" % line)
 
 

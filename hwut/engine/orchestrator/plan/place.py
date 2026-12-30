@@ -57,7 +57,7 @@ from ....auxiliary.hwucon_facade import call_line, started_line
 class E_NoPlace(Enum):
     """Why a case runs nowhere (spec/63 section 3)."""
     NOT_DEFINED    = "toolbox.conf does not know the tool"
-    NOT_PROMISED   = "no toolbox promises the tool"
+    NOT_PROMISED   = "no host provides the tools"
     PROMISE_BROKEN = "promised, and its probe does not answer"
     NO_ONE_TOOLBOX = "its tools are of two places"
     PROVIDER_DOWN  = "the tool that holds it did not start"
@@ -270,7 +270,8 @@ def _place_on(decision, needed, host):
 
 def _missing_set(decision, needed, box, host, absent_db):
     """RETURN: set of str, those of 'needed' that the toolbox 'box' does not
-    give on 'host': nobody defines them, the host does not provide them, or their probe is silent ('absent_db')."""
+    give on 'host': nobody defines them, the host does not provide them, or
+    their probe is silent ('absent_db')."""
     spec    = dict(decision.defined_tuple).get(box, {})
     host_db = spec.get("host_db", {})
     return {tool for tool in needed
@@ -329,9 +330,9 @@ def _no_place(decision, needed, box, host, absent_db):
     where = "not on PATH" if not any(" " in each or ":" in each
                                      for each in lacking) else "not found"
     return (E_NoPlace.PROMISE_BROKEN,
-            "toolbox %s does not provide tool %s (%s: %s; %s probe)"
-            % (box, ", ".join(missing), where, ", ".join(lacking),
-               TOOLBOX_CONF_NAME))
+            "%s %s not here (%s: %s; %s probe)"
+            % (_quoted(missing), "is" if len(missing) == 1 else "are", where,
+               ", ".join(lacking), TOOLBOX_CONF_NAME))
 
 
 def _elsewhere_text(needed, host_db, host):

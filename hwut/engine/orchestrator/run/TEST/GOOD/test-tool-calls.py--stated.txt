@@ -8,5 +8,5 @@ $ hwut.play test-a.talk near   [exit 0]
          4 | [near]
          5 | <hwut-end>
 $ hwut.play test-a.talk far   [exit 2]
-    ERROR: test-a.talk far -- toolbox local does not provide tool de10 (not on PATH: hwut-no-such-program; HWUT_ROOT/toolbox.conf probe)
+    ERROR: test-a.talk far -- 'de10' is not here (not on PATH: hwut-no-such-program; HWUT_ROOT/toolbox.conf probe)
 <hwut-end>

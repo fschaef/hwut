@@ -113,12 +113,12 @@ not-run
     text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
 
 platform-failed
-    name             str    on 'platform-failed': the name of the toolbox, or of the host
+    name             str    on 'platform-failed': the name of the toolbox, or of the host; 'local' is this machine
     step             str    on 'platform-failed': the step it stopped at -- 'check', 'setup', 'launch', 'shutdown', 'teardown'
     failure          str    on 'platform-failed': the failure's name -- 'NOT PROVIDED', 'NOT LAUNCHABLE', 'NOT TERMINABLE', ...
     text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
     log              str    (optional) on 'platform-failed': the file holding the step's raw output, relative to the project's root; absent where none was written
-    host             bool   (optional) on 'platform-failed': true where 'name' is a host of the hosts file; absent else
+    host             bool   (optional) on 'platform-failed': true where 'name' is a host of the hosts file; absent else, for 'local' too
     taken_over       bool   (optional) on 'platform-failed': true where every case that the failure left without a result may still get one from another host (the fallback): the run is not incomplete by this failure
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 

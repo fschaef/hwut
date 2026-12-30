@@ -2,7 +2,7 @@
 ______________________________________________________________________________
 
 PURPOSE: THE 'hwut.tools.probe' COMMAND LINE (intend/63 H-39): what stands
-         ready NOW. Every promised tool is asked by its 'probe:'; a tool that
+         ready NOW. Every tool is asked by its 'probe:'; a tool that
          holds others is launched, the held ones are asked in it, and it is
          shut down again -- by the module that launches it for a run
          ('engine/platforms/launched_tool.py').
@@ -12,26 +12,27 @@ import sys
 
 from   ..._exit import E_ExitCode, guarded
 from   ._line   import read
-from   .list    import promise_list
-from ....engine.orchestrator.exploration.tools_conf import HERE, tool_db_of
+from   .list    import _place_said, promise_list
+from ....engine.orchestrator.exploration.tools_conf import (
+                                          HERE, TOOLBOX_CONF_NAME, tool_db_of)
 from ....engine.orchestrator.plan.toolbox import defined_of, lacking_of
 from ....engine.platforms import LaunchedTool
 
 USAGE = "usage: hwut.tools.probe [<tool>...] [--help]"
-HELP = """hwut.tools.probe -- which of the promised tools answer now
+HELP = """hwut.tools.probe -- which tools of the project answer now
 
-    hwut.tools.probe            every tool that a toolbox promises
+    hwut.tools.probe            every tool of 'toolbox.conf'
     hwut.tools.probe <tool>...  those alone; a tool that holds others stands
                                 for all it holds
 
-    Per toolbox, each tool: 'ready', or 'NO ANSWER' and what its probe misses.
+    Per place, each tool: 'ready', or 'NO ANSWER' and what its probe misses.
     A TOOL THAT HOLDS OTHERS IS STARTED for it, as for a run: its 'setup' --
     which may fetch an image, and take minutes --, its 'launch', the probes of
     what it holds, its 'shutdown' and 'teardown'. Remote hosts are not asked
     here.
 
     EXIT 0, all asked answer; 4, one does not: a run would skip the cases that
-    need it. What is promised at all: 'hwut.tools.list'."""
+    need it. What there is: 'hwut.tools.list'."""
 
 
 def _said(write, name, lacking):
@@ -95,7 +96,7 @@ def _box_ready_f(root, box, spec, tool_db, wanted_f, write):
     asked = tuple(name for name in spec["tools"]
                   if wanted_f(name) or wanted_f(box))
     if not asked: return True
-    write(box)
+    write(_place_said(box))
     if box != HERE:
         return _held_ready_f(root, box, tool_db, box, asked, write)
     #  EVERY ONE IS ASKED AND SAID, whatever the one before answered.
@@ -106,7 +107,7 @@ def _box_ready_f(root, box, spec, tool_db, wanted_f, write):
 def main(argv=None, write=None):
     """
     RETURN: E_ExitCode, OK where every tool asked answers; INCOMPLETE where
-            one does not, or no toolbox promises it; REFUSED and FAULT as
+            one does not, or there is none of its name; REFUSED and FAULT as
             'hwut.tools.list'.
     """
     if write is None: write = print
@@ -130,7 +131,7 @@ def main(argv=None, write=None):
         if promise_list(defined, name) or tool_db.get(name) is not None \
            and tool_db[name].namespace_f:
             continue
-        write("%s: no toolbox promises it" % name)
+        write("%s: %s has no such tool" % (name, TOOLBOX_CONF_NAME))
         ready_f = False
     return E_ExitCode.OK if ready_f else E_ExitCode.INCOMPLETE
 

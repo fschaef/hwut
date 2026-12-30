@@ -6,7 +6,7 @@ $ hwut.tools.dependencies --runs   [exit 0]
     b/TEST/test-i.sh: idle (test), cave.saw (test)
     NOBODY NEEDS: none
     NO PLACE: 1 run(s)
-        b/TEST/test-i.sh: no toolbox promises 'idle', 'cave.saw' together
+        b/TEST/test-i.sh: 'idle', 'cave.saw' are of two places
   up.txt: none
 $ hwut.tools.dependencies --runs cave.rasp   [exit 0]
     a/TEST/test-two.sh y: cave.saw (directory), cave.rasp (choice)

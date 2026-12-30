@@ -15,7 +15,8 @@ from   ._line   import read
 from   .list    import name_tuple_of, promise_list
 from ....auxiliary.shown_path import shown_path
 from ....engine.orchestrator.exploration.task_list import SelectionError
-from ....engine.orchestrator.exploration.tools_conf import tool_db_of
+from ....engine.orchestrator.exploration.tools_conf import (TOOLBOX_CONF_NAME,
+                                                           tool_db_of)
 from ....engine.orchestrator.plan.need import (line_text_of, named_path_tuple,
                                                path_tuple_of)
 from ....engine.orchestrator.plan.toolbox import box_tuple_of, defined_of
@@ -36,8 +37,8 @@ HELP = """hwut.tools.dependencies -- which test runs need which tool
     in what starts the test. A run needs the tools of all of them.
 
     After the tools: those that NOBODY NEEDS below here, and the test runs that
-    find NO PLACE: no toolbox promises a tool they need, or no toolbox promises
-    their tools together -- ONE TOOLBOX SERVES A TEST RUN. Such a run refuses
+    find NO PLACE: 'toolbox.conf' has not the tool they need, or their tools are
+    of two places -- ONE PLACE SERVES A TEST RUN. Such a run refuses
     'hwut.run', 'hwut.plan' and 'hwut.play'; here it is listed. A test run is
     a test with one of its choices."""
 
@@ -130,8 +131,8 @@ def _write_rest(need_list, known_tuple, defined, write):
     write("NOBODY NEEDS: %s" % (", ".join(idle) or "none"))
     lost = {need.run: need.tool for need in need_list
             if need.run is not None and not promise_list(defined, need.tool)}
-    #  ONE TOOLBOX SERVES A RUN (intend/80 F-3): tools that are each
-    #  promised, and by no toolbox together.
+    #  ONE PLACE SERVES A RUN (intend/80 F-3): tools that are each
+    #  defined, in two places.
     run_db = {}
     for need in need_list:
         if need.run is not None and need.run not in lost:
@@ -141,9 +142,9 @@ def _write_rest(need_list, known_tuple, defined, write):
     write("NO PLACE: %s" % ("none" if not lost and not apart
                             else "%i run(s)" % (len(lost) + len(apart))))
     for run, tool in lost.items():
-        write("    %s: no toolbox promises '%s'" % (run, tool))
+        write("    %s: %s has no '%s'" % (run, TOOLBOX_CONF_NAME, tool))
     for run, tool_list in apart.items():
-        write("    %s: no toolbox promises %s together"
+        write("    %s: %s are of two places"
               % (run, ", ".join("'%s'" % tool for tool in tool_list)))
 
 

@@ -282,6 +282,10 @@ class CHostPart:
             self._handed_on_set.add((event.get("directory"),
                                      event.get("task")))
         else:
+            #  WHAT THE DAEMON CALLS 'local' IS ITS HOST, not this one.
+            if event.get("kind") == "platform-failed" \
+               and event.get("name") == LOCAL_PLATFORM:
+                event.update(name=self.name, host=True)
             if event.get("kind") == "platform-failed" and self._others_f:
                 #  WHAT THE HOST DID NOT PROVIDE IS ASKED ELSEWHERE: the
                 #  run is not incomplete by it; where nobody is left, the

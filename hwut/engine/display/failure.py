@@ -624,13 +624,12 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "A dependency's acquisition command failed.",
              "Run the command by hand to see why."),
     _failure(_F.TOOL_NOT_PROVIDED, "a tool that is not to be had; not run",
-             "The case needs a tool that no toolbox taken has, or whose "
+             "The case needs a tool that no host provides, or whose "
              "'probe:' in 'HWUT_ROOT/toolbox.conf' does not "
-             "answer: the promise is the toolbox's, its breach too -- the "
-             "case is skipped, never booked, the NOTE names the tool (run "
-             "O-55).",
-             "Install what the reason names, or take the tool out of its "
-             "toolbox in 'HWUT_ROOT/setup.conf'."),
+             "answer: that is the machine's, not the test's -- the case is "
+             "skipped, never booked, the NOTE names the tool (run O-55).",
+             "Install what the reason names; or run without what needs it: "
+             "'--exclude-toolbox <tool>'."),
     _failure(_F.UNCAPPED, "cap not enforceable here; not run",
              "The test states a cap the supervisor cannot watch on this "
              "machine, and 'HWUT_ROOT/setup.conf' does not acknowledge it: the "

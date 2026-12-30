@@ -146,8 +146,8 @@ probe      the declaration is the contract (intend/45 R-5, amending
            E-226, 2026-11-15): 'HWUT_ROOT/toolbox.conf' gives iverilog 'probe:
            hwut-bubble-probe'. Not on PATH: both/ and a directory below
            none/ requiring iverilog run here as declared, their cases
-           SKIPPED, never booked -- 'toolbox local does not provide tool
-           iverilog', the program named; the platform's (ruled
+           SKIPPED, never booked -- "'iverilog' is not here", the
+           program named; the machine's, not the test's (ruled
            2026-12-10, run O-55; before: FAIL, counted). A stand-in first on PATH: they run. ghdl has
            no 'probe:' line: linux/ keeps its words. MEASURED before
            (4e03ee5, the author's machine): 'local' declaring iverilog

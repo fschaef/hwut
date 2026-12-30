@@ -1,5 +1,5 @@
 $ hwut.tools.probe    [exit 0]
-    local
+    this machine
         awk            ready
         idle           ready
     cave

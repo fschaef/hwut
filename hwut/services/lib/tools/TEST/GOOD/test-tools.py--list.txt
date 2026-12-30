@@ -1,27 +1,27 @@
 $ hwut.tools.list    [exit 0]
-    TOOLBOXES
-        local
-            here: awk, idle
+    PLACES
+        this machine
+            awk, idle
         cave
-            in cave: cave.awk, cave.saw, cave.rasp
+            cave.awk, cave.saw, cave.rasp
     
     TOOLS (HWUT_ROOT/toolbox.conf)
         cave           It holds tools.
                        holds: cave.awk, cave.saw, cave.rasp
         awk            Cuts lines into words.
-                       local (here): awk
+                       here: awk
         idle           Nobody needs it alone.
                        jobs: 2
-                       local (here): sh
+                       here: sh
         cave.awk
-                       cave (in cave): cave awk
+                       in cave: cave awk
         cave.saw       Cuts wood.
-                       cave (in cave): cave saw
+                       in cave: cave saw
         cave.rasp
-                       cave (in cave): cave rasp
+                       in cave: cave rasp
   up.txt: none
 $ hwut.tools.list awk   [exit 0]
         awk            Cuts lines into words.
-                       local (here): awk
+                       here: awk
   up.txt: none
 <hwut-end>

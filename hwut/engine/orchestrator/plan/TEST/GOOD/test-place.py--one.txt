@@ -6,7 +6,7 @@
     runs:    nowhere
     tools:   gcc from local, vvp from nobody
     reason:  PROMISE_BROKEN
-    toolbox local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/toolbox.conf probe)
+    'vvp' is not here (not on PATH: vvp; HWUT_ROOT/toolbox.conf probe)
     a fault of the configuration: no
 ## vvp, rig.ghdl: two places
     runs:    nowhere

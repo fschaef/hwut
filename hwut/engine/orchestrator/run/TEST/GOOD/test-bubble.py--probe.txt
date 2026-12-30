@@ -6,8 +6,8 @@ $ --exclude-toolbox linux
     EXPLORED linux/TEST         1
     EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
-    SKIP     both/TEST test-d.sh -- toolbox local does not provide tool iverilog (not on PATH: hwut-bubble-probe; HWUT_ROOT/toolbox.conf probe)
-    SKIP     none/deep/TEST test-e.sh -- toolbox local does not provide tool iverilog (not on PATH: hwut-bubble-probe; HWUT_ROOT/toolbox.conf probe)
+    SKIP     both/TEST test-d.sh -- 'iverilog' is not here (not on PATH: hwut-bubble-probe; HWUT_ROOT/toolbox.conf probe)
+    SKIP     none/deep/TEST test-e.sh -- 'iverilog' is not here (not on PATH: hwut-bubble-probe; HWUT_ROOT/toolbox.conf probe)
 --- a stand-in first on PATH
 $ --exclude-toolbox linux
     PLANNED: TEST, both/TEST, none/TEST, none/deep/TEST
