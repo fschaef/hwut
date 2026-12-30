@@ -14,6 +14,7 @@
 #         commit    { requirements: ["engine.bookkeeper.verdicts_by_revision"] }
 #         variant   { requirements: ["engine.bookkeeper.verdict_names_variant"] }
 #         broken    { requirements: ["engine.bookkeeper.checksum"] }
+#         moved     { requirements: ["engine.bookkeeper.checksum"] }
 #         places    { requirements: ["auxiliary.own_records_by_exact_place",
 #                                 "services.run.revision_note"] }
 #         doubled   { requirements: ["engine.bookkeeper.verdict_names_its_run",
@@ -56,6 +57,13 @@
 #           stand, and the plain report still says FAIL.
 # broken    a line changed by hand does not sum: said once on stderr,
 #           its case is UNTESTED; the next run writes the line anew.
+# moved     A TEST DIRECTORY MOVED WITH ITS VERDICT FILE (the list of errors,
+#           D-122): the check covers the directory, so NO line sums any
+#           more. Untested is right; nobody changed a line. A NOTE says
+#           what is likely -- moved or copied --, the report says
+#           untested, the next run writes the file anew.
+#           MEASURED before (main 62441451): 'ERROR: ...: 2 line(s) do not
+#           sum to their check', the word for a line somebody changed.
 # places    WHAT COUNTS AS A LOCAL CHANGE (intend/76 FS-1): the files hwut
 #           writes itself are no change, each by its exact place -- the
 #           register, the verdict file, the roster. A source below a
@@ -382,6 +390,15 @@ renamed)
                          | diff -q - "$WORK/after" > /dev/null && echo kept || echo CHANGED)"
     face $REPORT
     (cd .. && face $VERIFY)
+    ;;
+moved)
+    conf ""; tree; (cd TEST && $RUN > /dev/null 2>&1)
+    mkdir d && mv TEST d/TEST
+    printf './d/TEST\n' > HWUT_ROOT/directories.txt
+    cd d/TEST
+    face $REPORT | grep -E "STATUS|RESULTS|stderr|UNTESTED|\[OK\]"
+    echo "## the next run writes it anew"
+    face $RUN | grep -E "STATUS|RESULTS|stderr: (ERROR|NOTE:.*check|   )"
     ;;
 broken)
     conf ""; tree; cd TEST

@@ -13,6 +13,7 @@
 #         own       { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
 #         shares    { requirements: ["services.run.cut_read"] }
 #         excluded  { requirements: ["services.run.report_host_excluded"] }
+#         host-report { requirements: ["services.report.host_alone"] }
 #         refused   { requirements: ["services.run.reports_refused"] }
 #     }
 # }
@@ -91,6 +92,15 @@ shares    THE CUT IS READ, NOT MADE AGAIN (spec/63 o-24 (a), read out of
           file; what is no directory; a share of no host of the file; a
           share that does not read; and a cut that leaves a case of this
           run to nobody (the share of r2 taken away).
+host-report  'hwut.report --host <host>' NAMES THE DIRECTORIES OF THAT HOST
+          ALONE (the list of errors, D-139; note of intend/85: "a test left
+          out is not asked for: not run, not counted, not said"). Every
+          host reported, the run booked; '--host r1': the directory r1 ran
+          in, its cases, one line in SUMMARY.
+          MEASURED before (main 62441451): the three directories of the
+          other hosts beside it, each with a head and '(no case selected
+          here)', each with a line '0 [OK]' in SUMMARY.
+
 excluded  '--exclude-host <host>' TAKES OUT A HOST THAT ANSWERS BY A REPORT
           (ruled 2026-12-29; the book's D-134). Its share is out of the
           run: its cases are not asked for -- no result, not counted, no
@@ -247,6 +257,28 @@ def all_reported(root, **word_db):
     reported(root, "r1", "lab", **word_db)
     reported(root, "r2", "lab")
     reported(root, "r3", "rig")
+
+
+def test_host_report():
+    """RETURN: None. See the head of this file."""
+    import contextlib
+    import io
+    root = cut()
+    with contextlib.redirect_stdout(io.StringIO()):
+        all_reported(root)
+        collected(root)
+    done = subprocess.run(
+        [os.path.join(config.HWUT_DIRECTORY, "bin", "hwut.report"),
+         "--host", "r1", "--plain"],
+        cwd=root, capture_output=True, text=True, timeout=600,
+        env=dict(os.environ,
+                 PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY)))
+    print("$ hwut.report --host r1   [exit %i]" % done.returncode)
+    for line in done.stdout.splitlines():
+        if re.search(r"TEST|selected here|RESULTS|\[OK\]|tests\)", line):
+            print("    %s" % re.sub(r"\s+\d+y\d+m\d+d \d+h\d+$", "",
+                                    line.rstrip()))
+    remove_tree(root)
 
 
 def test_collected():
@@ -474,7 +506,7 @@ def test_refused():
              there.wish.hosts.provide_tuple))
 
 
-{"collected": test_collected, "red": test_red, "missing": test_missing,
+{"collected": test_collected, "host-report": test_host_report, "red": test_red, "missing": test_missing,
  "other": test_other, "cut": test_cut, "twice": test_twice,
  "foreign": test_foreign, "own": test_own, "shares": test_shares,
  "excluded": test_excluded,

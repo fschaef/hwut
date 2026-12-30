@@ -337,9 +337,13 @@ class CDirectoryWork:
             #  records and the tree no longer declares is a case of the
             #  selection -- it fails, and is shown (2026-10-19, "the
             #  selection is not empty, but fail is true"). NOR SAID EMPTY
-            #  WHERE A FILE DOES NOT READ: its fault stands above.
+            #  WHERE A FILE DOES NOT READ: its fault stands above. NOR IN A
+            #  DIRECTORY WITHOUT A TEST: no wish left anything out there,
+            #  and the HINT 'TEST directories without a test' says what
+            #  is the matter (the list of errors, D-108).
             if str(report) == EMPTY_SELECTION_STR \
-               and (unstood or self.configuration_tuple): continue
+               and (unstood or self.configuration_tuple
+                    or untested_text(directory, entry) is not None): continue
             emit("report", directory=directory, text=str(report))
         return unstood
 

@@ -4,9 +4,9 @@ ERROR test-c.py:5:47: REFUSED: constraint 'min > 5': 'min' is a function of the 
 ==============================================================================
 DIRECTORIES                                             0 ok, 0 fail
 ------------------------------------------------------------------------------
-   a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
+   a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [SKIP]      0/1
 ==============================================================================
 
 |                                  untested                                  |
-NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
+NOTE: 1 test file(s) not taken as a test (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
 <hwut-end>

@@ -1,0 +1,14 @@
+$ hwut.run
+ERROR c.xyz:1:10: TYPE: no interpreter for 'c.xyz': state 'language' in its header, name its extension in 'language-setup', or state 'execute'
+
+==============================================================================
+------------------------------------------------------------------------------
+   +--- a/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      3/3
+   '--- b/TEST . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
+==============================================================================
+
+RESULTS: 4 ok, 0 fail, 1 untested, <t> [sec], <t> [sec] total
+|                             ok                             |   untested    |
+NOTE: 1 test file(s) not taken as a test (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
+[exit 2]
+<hwut-end>

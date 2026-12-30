@@ -358,6 +358,9 @@ class Tally:
     #  A PLATFORM FAILED AND ITS CASES WERE SKIPPED (spec/50 D-9): the run
     #  is INCOMPLETE whatever else passed.
     incomplete_f: bool = False
+    #  A DIRECTORY SAID THAT NO CASE OF IT ANSWERS THE WISH: the run does
+    #  not say 'EMPTY' a second time (D-140).
+    empty_said_f: bool = False
     #  OF THOSE, FOR WANT OF AN ENFORCEABLE CAP (exploration R-80): the
     #  run is REFUSED whatever else passed -- a suite may not read green
     #  while tests the author confined did not run.
@@ -634,6 +637,10 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None,
                      + sum(item.get("unread_n") or 0 for item in event_list
                            if isinstance(item, dict)
                            and item.get("kind") == "tree-done"),
+                 empty_said_f = any(
+                     isinstance(item, dict) and item.get("kind") == "report"
+                     and "selection is empty" in str(item.get("text"))
+                     for item in event_list),
                  incomplete_f = any(
                      (item.get("kind") == "platform-failed"
                       and item.get("step") != "shutdown"
@@ -992,6 +999,15 @@ def _said_after(tally, directory, wish, word_list, arguments, write):
     if tally.empty_f:
         hint = _label_hint(directory, wish, word_list)
         if hint is not None: write(hint)
+        #  A WISH THAT LEFT NOTHING IS SAID, as 'hwut.report' says it (the
+        #  list of errors, D-140). MEASURED before: '--toolbox <path>' that
+        #  no test needs -- '(no directory ran)', '0 ok, 0 fail', exit 3,
+        #  and no word why. Without a wish there is none to name; where
+        #  a directory said it already, it is not said twice.
+        if not wish.states_nothing_f() and not tally.refused_n \
+           and not tally.configuration_n and not tally.empty_said_f:
+            write("EMPTY: the wish selects no case in '%s'"
+                  % shown_path(os.path.relpath(directory)))
     for line in _link_error_line_list(directory):
         write(line)
     note = variants_idle_note()

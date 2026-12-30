@@ -13,6 +13,8 @@
 #         header-open-known { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-excluded   { requirements: ["services.run.header_unread_is_configuration"] }
 #         name-not-utf8     { requirements: ["services.run.header_unread_is_configuration"] }
+#         no-test           { requirements: ["services.run.header_unread_is_configuration"] }
+#         unknown-extension { requirements: ["services.run.header_unread_is_configuration"] }
 #         header-reports { requirements: ["services.report.unstood_one_law"] }
 #         conf-reports  { requirements: ["services.report.unstood_one_law"] }
 #         header-new-reports { requirements: ["services.report.unstood_one_law"] }
@@ -84,6 +86,16 @@
 #               listed with its bytes escaped; the verdicts stand, exit 0.
 #               MEASURED before (main 62441451): 'UnicodeEncodeError' after
 #               RESULTS, a traceback, exit 1.
+# no-test       A TEST DIRECTORY WITHOUT A TEST, AND NO WISH (D-108): the HINT
+#               'TEST directories without a test' says it; nothing is said
+#               of a wish, for none was stated.
+#               MEASURED before (main 62441451): 'NOTE the selection is
+#               empty: no test case answers the wish' above it.
+# unknown-extension  A FILE NO LANGUAGE NAMES, ITS HEADER SOUND (D-133): the
+#               ERROR line says the cause and its three remedies; the NOTE
+#               after RESULTS says 'not taken as a test'.
+#               MEASURED before (main 62441451): 'header not read (ERROR
+#               above)', and the header reads.
 # header-abort  'header-known' under '--abort-on-first-fail' (2026-12-27,
 #               08:04): the error is known before anything runs, and the
 #               run ends on it before anything does -- no case starts,
@@ -209,6 +221,12 @@ case "$1" in
         ran "hwut.run" $RUN
         echo "the list of wallflowers in a/TEST:"
         grep -v "^#" a/TEST/TMP/wallflowers.txt | sed 's/^/    /' ;;
+    no-test)
+        mkdir -p c/TEST; printf './c/TEST\n' >> HWUT_ROOT/directories.txt
+        (cd c/TEST && ran "hwut.run" $RUN) ;;
+    unknown-extension)
+        printf '# @hwut { title: "an unknown extension" }\necho x\n' > a/TEST/c.xyz
+        ran "hwut.run" $RUN | grep -v "^START\|^END\|^DIR" ;;
     header-abort)
         break_header a/TEST/test-a1.sh
         ran "hwut.run --abort-on-first-fail" $RUN --abort-on-first-fail ;;

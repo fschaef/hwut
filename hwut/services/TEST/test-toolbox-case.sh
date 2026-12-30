@@ -9,6 +9,8 @@
 #         choice    { requirements: ["services.platform.words_taken"] }
 #         play      { requirements: ["services.platform.words_taken"] }
 #         nobody    { requirements: ["services.platform.words_taken"] }
+#         nothing-left { requirements: ["services.platform.words_taken"] }
+#         undefined { requirements: ["services.platform.words_taken"] }
 #         way       { requirements: ["services.platform.words_taken"] }
 #         apart     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         named     { requirements: ["engine.orchestrator.plan.one_toolbox_per_case", "engine.orchestrator.plan.one_way_to_a_tool"] }
@@ -41,6 +43,15 @@
 #            'hwut.conf': REFUSED, whatever the words of the command line;
 #            'hwut.play' refuses with the same words (ruled 2026-12-26, 22:22:
 #            "a tool that no one holds is a failed dependency").
+# nothing-left  A WISH THAT LEAVES NO TEST SAYS SO (the list of errors, D-140):
+#            '--toolbox box' where no test needs a tool of 'box' -- exit 3
+#            and the line 'EMPTY: the wish selects no case in ...', as
+#            'hwut.report' says it. MEASURED before (main 62441451):
+#            'RESULTS: 0 ok, 0 fail', exit 3, and no word why.
+# undefined  A TOOL PATH WHOSE FIRST NAME NOBODY DEFINES, in an empty
+#            'toolbox.conf' (D-138): the refusal names the remedy.
+#            MEASURED before (main 94b140e9): "no 'dev' in the outer toolbox
+#            => one of: nothing stands there".
 # way        a tool promised on this host whose probe does not answer: the
 #            NOTE advises nothing. MEASURED before: "take it out:
 #            '--exclude-toolbox local'", which is refused where 'local' stands alone,
@@ -146,7 +157,7 @@ face() {                # <module> <args...> -- status, the lines that matter
     echo "\$ hwut.${module##*.} $*"
     python3 -m "hwut.services.$module" "$@" > "$WORK/out.txt" 2>&1
     echo "    EXIT: $?"
-    grep -E "^(NOTE|REFUSED|ERROR|RESULTS|RECORDED|nothing played| +=> | +CONFIGURATION:|NO PLACE| +[a-z]/TEST/[^ ]+: .*( are of two places| has no '))|\[(OK|FAIL|SKIP)\]|  on [a-z]+\$" "$WORK/out.txt" \
+    grep -E "^(NOTE|REFUSED|ERROR|RESULTS|EMPTY|RECORDED|nothing played| +=> | +CONFIGURATION:|NO PLACE| +[a-z]/TEST/[^ ]+: .*( are of two places| has no '))|\[(OK|FAIL|SKIP)\]|  on [a-z]+\$" "$WORK/out.txt" \
         | grep -v -e "^NOTE  REGISTERED" -e "^NOTE: verdicts for" \
         | sed -e 's/, [0-9.]* \[sec\].*//' -e 's/(digest: [^)]*)/(digest)/' \
               -e 's/ *||[0-9]*$//' -e "s#$WORK#<root>#g" \
@@ -188,6 +199,17 @@ case "$1" in
             face lib.run.play $word box test-y.sh
             face lib.run.play $word box --all
         done
+        ;;
+    nothing-left)
+        app a/TEST/test-y.sh 'title: "Y"'
+        face run --plain --deterministic --jobs=1 --toolbox box
+        face run --plain --deterministic --jobs=1
+        ;;
+    undefined)
+        printf 'toolbox { }\n' > HWUT_ROOT/toolbox.conf
+        app a/TEST/test-y.sh 'title: "Y"'
+        echo 'hwut { tools: ["dev.iverilog"] }' > a/TEST/hwut.conf
+        face run --plain --deterministic --jobs=1
         ;;
     nobody)
         app a/TEST/test-x.sh 'title: "X", tools: ["nosuch"]'

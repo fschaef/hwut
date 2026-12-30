@@ -65,7 +65,11 @@ FEATURE_MARK      = "~"
 OLD_TABLE_NAME    = "requirement-old-to-new.csv"
 
 #  THE WAYS OUT, as a refusal or a hint names them (spec/47 2.1).
-STALE_HINT = "HINT  %s may be stale -- 'hwurq.sync' writes it anew"
+#  BOTH CAUSES (the list of errors, D-98): after 'hwurq.retire' the file is
+#  fresh, and it is the link that names what is gone.
+STALE_HINT = ("HINT  %s may be stale ('hwurq.sync' writes it anew), or the "
+              "requirement was retired ('hwut.sanitize.propose --relations' "
+              "says what to do with its links)")
 
 #  WHY A LINK NAMES NO FEATURE, as the page says it.
 OUTSIDE_UNKNOWN    = "names no requirement"

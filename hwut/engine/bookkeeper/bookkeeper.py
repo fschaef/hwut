@@ -854,18 +854,32 @@ def _root_below_ground(directory):
         here = parent
 
 
-def _record_broken_said(path, broken_n, _said=set()):
+def _record_broken_said(path, broken_n, sound_n, _said=set()):
     """
     RETURN: None. Said once per process and file on stderr: the verdict
             file at 'path' holds 'broken_n' lines that are no verdict --
-            cells missing, or a check that does not hold.
+            cells missing, or a check that does not hold -- beside
+            'sound_n' that are.
+
+    WHERE NO LINE SUMS IT IS A NOTE, NOT AN ERROR (the list of errors,
+    D-122): the check covers the directory, so a TEST directory moved or
+    copied with its verdict file breaks every line at once. ERROR is the
+    word for a line somebody changed among lines that hold.
     """
     if path in _said: return
     _said.add(path)
+    shown = shown_path(os.path.relpath(path))
+    if sound_n == 0:
+        sys.stderr.write(
+            "NOTE: %s: none of its %i line(s) sums to its check -- the "
+            "directory was moved, or the file copied from another one?\n"
+            "      => no verdict of theirs is taken: untested until run\n"
+            % (shown, broken_n))
+        return
     sys.stderr.write(
         "ERROR: %s: %i line(s) do not sum to their check\n"
         "       => no verdict of theirs is taken: untested until run\n"
-        % (shown_path(os.path.relpath(path)), broken_n))
+        % (shown, broken_n))
 
 
 def doubled_id_list(content):
@@ -1537,7 +1551,9 @@ class Bookkeeper:
         """
         from . import revision_record
         record = revision_record.read(place.path, place.dir_name)
-        if record.broken_n: _record_broken_said(place.path, record.broken_n)
+        if record.broken_n:
+            _record_broken_said(place.path, record.broken_n,
+                                len(record.line_list))
         return record
 
     def _overlay_record(self, content):

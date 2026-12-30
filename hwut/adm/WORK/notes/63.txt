@@ -1675,3 +1675,50 @@ BUILT     4711 for the clock, in the language's own generator; the
           seedable one beside it where the own cannot be seeded.
 LEARNT    'srand' OF awk IS NO PROMISE: a mawk built on arc4random ignores
           it. A seed is proved by two runs, not by the call.
+
+THE LIST OF ERRORS, 2026-12-30 ('claude/ERRORS-for-development.md';
+ordered 13:19; measured again on main 62441451 before anything was built)
+
+D-118  A HEADER OPENED AND NEVER CLOSED IS A TEST THAT DOES NOT READ
+RULED     2026-12-28, 19:36: "it will block".
+BUILT     'hwucon_head.unclosed', 'reader._unclosed_fault_list': the
+          file's ERROR, untested, exit 2, the gate NO-GO. Not 'spec
+          [FAIL]' as the list expected: a file that does not read fails
+          nothing since 2026-12-28 ("nothing failed"); it blocks all the
+          same.
+D-123  THE REVISION IS ASKED ONCE MORE WHEN A RUN ENDS (intend/76 FS-2)
+BUILT     'revision.moved_within', 'revision_record.marked_changed',
+          'run._moved_within_marked': the lines of the run name
+          '<revision>+changes', the closing NOTE says so.
+STAYS     a change made and taken back within the run.
+D-124  GREEN AND RED ON ONE CLEAN REVISION IS A STAIN (intend/76 FS-3)
+BUILT     'Bookkeeper._flips_stained': '2 repeat'. Like with like:
+          revision, variant, place, hwut. None under '+changes', under a
+          revision asked for, or under one named by hand.
+LEARNT    A PAGE THAT CHANGES A SOURCE AND KEEPS THE REVISION LIES TO THE
+          BOOK: 'test-gate.sh fail' and 'json' did, and were stained.
+          They change the revision with the source now.
+D-130  AN ID THAT STANDS TWICE IS A BROKEN REGISTER
+RULED     2026-12-26, 12:18: (a), refused like foreign lines.
+BUILT     'doubled_id_fault_of' in the reading of the book; 'RegisterFault'
+          carries its remedy. '_doubled_id_said' is gone: nothing goes on
+          after it any more.
+D-126  WHAT A DEPLOY SERVES FOLLOWS IT IN THE ONE FLOW
+BUILT     'run_plan.linear_sequence'.
+D-128  ONE WRITER OF A FILE AT A TIME
+BUILT     'determine._output_exclusion_sets': an exclusion set per extra
+          output file with two writers or more. HWUT-2534.
+COST      cases that wrote one file ran at once before, and do not now.
+D-135  'wallflowers.shown_name': a name that is not UTF-8 is escaped.
+D-136  '--exclude <file>' LEAVES OUT A FILE THAT DOES NOT READ
+BUILT     'CTreePlanEntry.excluded_file_tuple'; its faults are not the
+          entry's. The run alone: the reports say every file that does not
+          read, whatever the wish (services E-128) -- not changed.
+WORDING   D-98 the HINT names both causes; D-106 '[SKIP] 0/<n>' for a
+          directory whose cases were all skipped; D-108 no NOTE of a wish
+          in a directory without a test; D-122 a NOTE where no line of a
+          verdict file sums; D-133 "not taken as a test" for "header not
+          read"; D-138 the remedy where nothing stands in the toolbox;
+          D-139 'hwut.report --host' / '--toolbox' leaves out a directory
+          without a case of theirs (HWUT-2535); D-140 'EMPTY: the wish
+          selects no case in ...' after RESULTS.

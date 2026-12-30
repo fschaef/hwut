@@ -1,0 +1,4 @@
+$ hwut.run --plain --deterministic --jobs=1
+    EXIT: 2
+    REFUSED: a/TEST/ needs the tool 'dev.iverilog': no 'dev' in the outer toolbox; nothing stands there => define 'dev.iverilog' in 'HWUT_ROOT/toolbox.conf'
+<hwut-end>

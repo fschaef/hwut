@@ -34,6 +34,7 @@ $ run --exclude-host r1 --plain --deterministic --jobs=1
 $ run --exclude-host local --plain --deterministic --jobs=1
     STATUS: 3
     RESULTS: 0 ok, 0 fail
+    EMPTY: the wish selects no case in '.'
 $ lib.report.list -p box
     STATUS: 2
     REFUSED: '-p' is '--toolbox' now => --toolbox <path>

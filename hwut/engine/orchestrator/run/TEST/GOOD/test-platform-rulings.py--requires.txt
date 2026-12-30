@@ -7,6 +7,7 @@ $ hwut.run --exclude-toolbox linux --toolbox linux.ghdl   [exit 3]
     DIRECTORIES                                             0 ok, 0 fail,
         (no directory ran)
     RESULTS: 0 ok, 0 fail
+    EMPTY: the wish selects no case in '.'
 $ hwut.run --exclude-toolbox linux --toolbox linux   [exit 2]
     REFUSED: '--toolbox linux' beside '--exclude-toolbox' of the same can want nothing
 $ hwut.run --exclude-toolbox linux --tools=iverilog   [exit 2]

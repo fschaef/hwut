@@ -215,6 +215,22 @@ def _dot_space_fill(width):
     return (". " * (width // 2 + 1))[:width]
 
 
+#  The badge of a directory none of whose cases came to a result, cases of
+#  it having been skipped (D-106).
+TAG_SKIP = "[SKIP]"
+
+
+def _connector(junction_f, branch_f, last_f):
+    """RETURN: str, what joins a node of the final tree to the bar above it:
+    a JUNCTION ('junction_f') ends in a dot, a LEAF in one blank, a place
+    that also branches ('branch_f') in two; the last of its level
+    ('last_f') hangs on a corner."""
+    if junction_f:  end = ". "
+    elif branch_f:  end = "  "
+    else:           end = " "
+    return ("'---%s" if last_f else "+---%s") % end
+
+
 def _tag_and_count(tag, counts, good, ink, tag_width=TAG_WIDTH):
     """
     RETURN: [0] str, the right side UNPAINTED -- the tag and the count
@@ -416,6 +432,7 @@ class CPlainFlow(CRunReportReceiver):
         self.cause_db    = {}
         self.detail_db  = {}        # (directory, node) -> the report's numbers (O-19)        # (directory, node) -> cause node
         self.frame_note_list = []    # (directory, role, exit, command)
+        self.skipped_db  = {}        # directory -> number of its cases skipped
         self.case_run_db = {}        # directory -> {test run node}: the
         #                              N of a frame note's 'all N runs' 
         self.fault_list  = []        # (directory, rendered fault line),
@@ -900,6 +917,7 @@ class CPlainFlow(CRunReportReceiver):
         """
         key      = (directory, task)
         if skipped:
+            self.skipped_db[directory] = self.skipped_db.get(directory, 0) + 1
             self._skipped_line(when, directory, task, report, key)
             return
         if task_kind not in ("BUILD", "DEPLOY"):
@@ -1291,6 +1309,26 @@ class CPlainFlow(CRunReportReceiver):
         ok_n, total_n = self._count(directory)
         return bool(self.dir_good_db.get(directory)) and ok_n == total_n
 
+    def _tag_of(self, directory):
+        """
+        RETURN: (bool, str, str), of 'directory' in the roll-call: whether
+                it is good, its badge, and its count '<ok>/<total>'.
+
+        A DIRECTORY WHOSE CASES WERE ALL SKIPPED IS NOT GREEN (the list of
+        errors, D-106): where no case of it came to a result and cases of
+        it were skipped -- a tool that is not to be had --, the badge is
+        TAG_SKIP and the count '0/<skipped>'. MEASURED before (main
+        62441451): '[OK] 0/0' beside the NOTE '1 case(s) skipped' and
+        exit 4.
+        """
+        ok_n, total_n = self._count(directory)
+        skipped_n     = self.skipped_db.get(directory, 0)
+        if total_n == 0 and skipped_n:
+            return False, TAG_SKIP, "0/%d" % skipped_n
+        good = self._directory_good_f(directory)
+        return (good, self.vocabulary.directory_tag(good, ok_n, total_n),
+                "%d/%d" % (ok_n, total_n))
+
     def _failure_key_list(self, directory):
         """
         RETURN: list, the (directory, node) keys of the directory's
@@ -1462,10 +1500,8 @@ class CPlainFlow(CRunReportReceiver):
                 #  so that the indent of what hangs below it -- four
                 #  per level -- is unmoved. A leaf hangs nothing, so
                 #  its width need not match.
-                if directory is None and not_run is None: end = ". "
-                elif branch_f:                            end = "  "
-                else:                   end = " "
-                connector = ("'---%s" if last_f else "+---%s") % end
+                connector = _connector(directory is None and not_run is None,
+                                       branch_f, last_f)
                 left      = "%s%s%s%s" % (TREE_INDENT, indent,
                                           connector, label)
                 #  THE INK: everything that is TREE -- the indent's
@@ -1490,10 +1526,7 @@ class CPlainFlow(CRunReportReceiver):
                         "%s%s" % (tree_ink, self.ink.directory(label + "/")),
                         not_run))
                 if directory is not None:
-                    good   = self._directory_good_f(directory)
-                    tag    = self.vocabulary.directory_tag(
-                                 good, *self._count(directory))
-                    counts = "%d/%d" % self._count(directory)
+                    good, tag, counts = self._tag_of(directory)
                     right, right_ink = _tag_and_count(
                         tag, counts, good, self.ink,
                         self.vocabulary.tag_width(TAG_WIDTH))
@@ -1515,23 +1548,25 @@ class CPlainFlow(CRunReportReceiver):
                 self.not_run_db[path_list[0]]))
             return
         if len(path_list) == 1:
-            directory = path_list[0]
-            good      = self._directory_good_f(directory)
-            tag       = self.vocabulary.directory_tag(
-                            good, *self._count(directory))
-            counts    = "%d/%d" % self._count(directory)
-            where     = self._where(directory)
-            left      = "%s%s%s" % (TREE_INDENT, self._named(directory), where)
-            right, right_ink = _tag_and_count(
-                tag, counts, good, self.ink,
-                self.vocabulary.tag_width(TAG_WIDTH))
-            fill = max(w - len(left) - len(right) - 2, 1)
-            write("%s%s %s %s" % (left[:len(left) - len(where)],
-                                  self.ink.dim(where),
-                                  self.ink.dim(_dot_space_fill(fill)),
-                                  right_ink))
+            self._write_lone_directory(write, w, path_list[0])
             return
         recurse(self._directory_tree(), "")
+
+    def _write_lone_directory(self, write, w, directory):
+        """RETURN: None. The line of the run's one directory went out by
+        'write', 'w' columns wide: its name at the indent, no connector, and
+        the right side as in the tree."""
+        good, tag, counts = self._tag_of(directory)
+        where     = self._where(directory)
+        left      = "%s%s%s" % (TREE_INDENT, self._named(directory), where)
+        right, right_ink = _tag_and_count(
+            tag, counts, good, self.ink,
+            self.vocabulary.tag_width(TAG_WIDTH))
+        fill = max(w - len(left) - len(right) - 2, 1)
+        write("%s%s %s %s" % (left[:len(left) - len(where)],
+                              self.ink.dim(where),
+                              self.ink.dim(_dot_space_fill(fill)),
+                              right_ink))
 
     def _where(self, directory):
         """
@@ -1698,7 +1733,10 @@ class CPlainFlow(CRunReportReceiver):
                   "('--abort-on-first-fail'): %i case(s) not run, not "
                   "booked." % self.aborted_n)
         if getattr(self, "unread_n", 0):
-            write("NOTE: %i test file(s), header not read (ERROR above): "
+            #  "NOT TAKEN AS A TEST", not "header not read": a header may
+            #  read and the file still be no test -- no language names
+            #  its extension (the list of errors, D-133).
+            write("NOTE: %i test file(s) not taken as a test (ERROR above): "
                   "untested, not booked -- its cases in 'BOOK/book.csv'; "
                   "one run without a choice where that holds none. => set "
                   "it right ('hwut.config.show <file>' reads it back)"

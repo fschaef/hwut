@@ -525,7 +525,8 @@ def entry_stream_of(root, wish, silent_db=None, reach=None):
 
     A directory the wish empties is yielded with an EMPTY row list: a
     report on a tree half of which was never asked for should still
-    say which halves those are.
+    say which halves those are. NOT SO where the wish names a host or a
+    toolbox: a directory without a case of theirs is left out (D-139).
     """
     #  ONE ACTION, ONE PLACE ('exploration/selection.py'). The
     #  Bookkeeper this face reads the book from is the one THE
@@ -589,6 +590,14 @@ def entry_stream_of(root, wish, silent_db=None, reach=None):
                               for case in CTestTaskListAll()
                                           .get_test_cases(result.app_set))
             if when)
+        #  A DIRECTORY WHERE THE HOST OR THE TOOLBOX ASKED FOR HAS NO CASE
+        #  IS NOT SAID (the list of errors, D-139; note of intend/85: "a
+        #  test left out is not asked for: not run, not counted, not
+        #  said"). MEASURED before: 'hwut.report --host r1' named every
+        #  directory of the other hosts with '(no case selected here)' and
+        #  a line '0 [OK]' in SUMMARY.
+        if not row_list and (wish.asks_host_f() or wish.asks_toolbox_f()):
+            continue
         yield (directory, directory_title(whole), row_list)
     #  A DIRECTORY THE ROSTER RECORDS AND THE DISK DOES NOT HOLD (CR-2):
     #  the run fails it as one case, so the report says so -- and

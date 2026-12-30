@@ -1,0 +1,14 @@
+STATUS: 0
+            test-a.sh x ..............................................[UNTESTED]
+                      y ..............................................[UNTESTED]
+                       2 2    [UNTESTED] d/TEST
+    RESULTS: 0 ok, 0 fail, 2 untested
+    stderr: NOTE: BOOK/hwut-verdicts.csv: none of its 2 line(s) sums to its check -- the directory was moved, or the file copied from another one?
+    stderr:       => no verdict of theirs is taken: untested until run
+    stderr: NOTE: verdicts for revision=r1
+## the next run writes it anew
+STATUS: 0
+    RESULTS: 2 ok, 0 fail, <s> [sec], <s> [sec] total
+    stderr: NOTE: BOOK/hwut-verdicts.csv: none of its 2 line(s) sums to its check -- the directory was moved, or the file copied from another one?
+    stderr:       => no verdict of theirs is taken: untested until run
+<hwut-end>

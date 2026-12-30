@@ -8,7 +8,7 @@
     LINK ERROR  test-ship.sh [slip]: 'play.ship.cost' names no requirement -- did you mean 'play.ship.coast'?
     LINK ERROR  test-ship.sh [old]: 'play.ship.drag' names no requirement -- renamed 'play.ship.damping'
     LINK ERROR  test-ship.sh [mark]: '~SR 4711' names no requirement -- 'SR 4711' is a ReqIF id; '~' names the requirement column
-    HINT  HWUT_ROOT/requirement_db.csv may be stale -- 'hwurq.sync' writes it anew
+    HINT  HWUT_ROOT/requirement_db.csv may be stale ('hwurq.sync' writes it anew), or the requirement was retired ('hwut.sanitize.propose --relations' says what to do with its links)
     NOTE: verdicts for revision=fixture
     (end)
 --- a faulty file, said once ------------------------------------

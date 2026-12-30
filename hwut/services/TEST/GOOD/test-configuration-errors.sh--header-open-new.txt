@@ -20,7 +20,7 @@ DIRECTORIES                                             4 ok, 0 fail, <t>
 
 RESULTS: 4 ok, 0 fail, 1 untested, <t> [sec], <t> [sec] total
 |                             ok                             |   untested    |
-NOTE: 1 test file(s), header not read (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
+NOTE: 1 test file(s) not taken as a test (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
 [exit 2]
 $ hwut.gate
 untested  a/TEST/test-new.sh  spec

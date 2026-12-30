@@ -84,8 +84,12 @@ class CToolTree(dict):
                 if each.rpartition(".")[2] == last]
         if near:
             return "%s; '%s' is one" % (said, "' or '".join(near))
-        return "%s%s%s" % (said, " => one of: " if self.namespace_db[outer]
-                                 else "; ", self._names(outer))
+        if self.namespace_db[outer]:
+            return "%s => one of: %s" % (said, self._names(outer))
+        #  NOTHING TO CHOOSE FROM: the remedy is to define it (the list of
+        #  errors, D-138; before: "... => one of: nothing stands there").
+        return "%s; %s => define '%s' in 'HWUT_ROOT/toolbox.conf'" \
+               % (said, self._names(outer), path)
 
     def _names(self, path):
         """RETURN: str, the paths of what stands in the namespace 'path'."""
