@@ -15,6 +15,7 @@
 #         flip-changes { requirements: ["services.gate.answer"] }
 #         moved     { requirements: ["services.gate.changes"] }
 #         accepted  { requirements: ["services.gate.changes"] }
+#         two-hwuts { requirements: ["services.gate.one_hwut"] }
 #         json      { requirements: ["services.gate.json"] }
 #         refused   { requirements: ["services.gate.answer"] }
 #     }
@@ -63,6 +64,12 @@
 #           MEASURED before (2026-12-30, 'flip' built and this not): the
 #           green line of the acceptance named r1, asked before the GOOD
 #           was written; the case was stained '2 repeat' and 'unstable'.
+# two-hwuts THE VERDICTS OF A REVISION ARE OF ONE hwut (the list of errors,
+#           D-119; intend/75 R-8): both cases green on r1, the line of 'y'
+#           given by another hwut -- the gate names both and the number
+#           of lines of each, NO-GO, exit 1; '--format=json' carries the
+#           item. 'hwut.verify' stays 'ok': the lines are genuine.
+#           MEASURED before (main 62441451): GO.
 # json      the no-go of 'fail' as one document
 # refused   an unknown word, a second directory, an empty '--revision=':
 #           exit 2; a directory without cases: exit 3
@@ -200,6 +207,28 @@ accepted)
     conf r2 '$(sh '"$WORK"'/detect.sh)'
     (cd TEST && $RUN 2>&1 | grep "^RESULTS" | sed 's/, [0-9.]* \[sec\].*//')
     face
+    ;;
+two-hwuts)
+    conf r1; tree
+    #  What another hwut would have written: the line of 'y' with that
+    #  hwut's name, its check summed as a line's is.
+    (cd TEST && python3 - << 'END'
+from hwut.engine.bookkeeper import revision_record as record
+path    = record.path_of(".")
+line_db = record.line_db_of(record.read(path, "TEST").line_list)
+for key, line in list(line_db.items()):
+    if line.choice != "y": continue
+    cell_list = line.cell_list()
+    cell_list[record.RECORD_COLUMN_TUPLE.index("hwut")] = "2.0.0a0-OTHER0"
+    line_db[key] = record.CLine(*cell_list, record.check_of("TEST", cell_list))
+record.write(path, line_db)
+END
+    )
+    face | sed 's/2\.0\.0a0-OTHER0 (/<another hwut> (/; s/[0-9][0-9.a-z]*-[A-Za-z0-9_-]\{6\} (/<this hwut> (/'
+    python3 -m hwut.services.verify 2>&1 | sed 's/^/    /'
+    python3 -m hwut.services.gate --format=json | python3 -c '
+import json, sys
+for item in json.load(sys.stdin)["blocking"]: print("    json:", item["kind"])'
     ;;
 refused)
     conf r1; tree

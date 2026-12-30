@@ -10,6 +10,7 @@
 #         help-missing { requirements: ["delivery.help_names_missing"] }
 #         notice-width { requirements: ["delivery.help_names_missing"] }
 #         deb          { requirements: ["delivery.one_version", "delivery.one_requirement_list"] }
+#         digest       { requirements: ["delivery.one_digest"] }
 #     }
 # }
 #
@@ -29,6 +30,18 @@ the census.
     requirements  the wheel's dependencies and the Debian 'Depends' are
                   the census rows of 'adm/requirement-list.txt', read here
                   by a reader of this page's own
+    digest        THE WHEEL AND THE TREE IT WAS BUILT FROM ARE ONE hwut (the
+                  list of errors, D-120; ruled 2026-12-30, 21:03: "the
+                  digest covers engine/, services/, auxiliary/ and the
+                  parser of hwucon/. Not support/"): 'source_digest' of
+                  the stage and of the tree, each asked in a process of
+                  its own -- the same; and a launcher of 'bin/' or a file
+                  of 'adm/' or 'support/' changed in a copy of the stage
+                  changes nothing, a file of 'engine/' does.
+                  MEASURED before (main 62441451): tree 545 files, stage
+                  436 files, two digests -- a desk on the tree and a
+                  runner on the wheel could never be one hwut to the
+                  gate.
     help-missing  'hwut.help' in an interpreter that has none of them:
                   each named with how to install it, status 1; then the
                   '<hwut-system>' block of the urgency report (services
@@ -105,6 +118,45 @@ def census_python_rows():
             m = re.match(r"^python\s+(\S+)\s+census\s+(\S+)", line)
             if m: result.append(m.groups())
     return result
+
+
+def digest_of(package_parent):
+    """RETURN: str, what 'source_digest' of the 'hwut' package below
+    'package_parent' answers, asked in an interpreter of its own:
+    '<n> files, <digest>'."""
+    done = subprocess.run(
+        [sys.executable, "-c",
+         "from hwut.auxiliary.installation import source_digest;"
+         "print('%i files, %s' % source_digest())"],
+        cwd=package_parent, capture_output=True, text=True,
+        env=dict(os.environ, PYTHONPATH=package_parent))
+    return (done.stdout.strip() or done.stderr.strip().splitlines()[-1])
+
+
+def test_digest():
+    stage = staged()
+    try:
+        tree_text, stage_text = digest_of(os.path.dirname(HWUT)), \
+                                digest_of(stage)
+        banner("the wheel's stage and the tree it was read off")
+        print("    the same digest:    %s" % (tree_text == stage_text))
+        if tree_text != stage_text:
+            print("    tree   %s\n    stage  %s" % (tree_text, stage_text))
+        banner("what changes it, in the stage")
+        package = os.path.join(stage, "hwut")
+        for name in ("adm/version.py", "hwucon/README.txt",
+                     "services/_launch_db.py", "hwucon/parser.py",
+                     "engine/bookkeeper/api.py", "auxiliary/installation.py",
+                     "services/run.py"):
+            path = os.path.join(package, *name.split("/"))
+            with open(path) as fh: text = fh.read()
+            with open(path, "a") as fh: fh.write("\n# touched\n")
+            print("    %-28s %s" % (name, "another hwut"
+                                    if digest_of(stage) != stage_text
+                                    else "the same hwut"))
+            with open(path, "w") as fh: fh.write(text)
+    finally:
+        remove_tree(os.path.dirname(stage))
 
 
 def test_version():
@@ -312,4 +364,5 @@ if __name__ == "__main__":
             "help-missing": test_help_missing,
             "notice-width": test_notice_width,
             "deb":          test_deb,
+            "digest":       test_digest,
         }).run()

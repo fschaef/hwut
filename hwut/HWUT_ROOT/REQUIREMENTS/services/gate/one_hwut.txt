@@ -1,0 +1,2 @@
+The gate says GO only where every verdict line of the revision names the same hwut.
+intend/75 R-8; the list of errors, D-119.

@@ -1,0 +1,2 @@
+A wheel and the tree it was built from print the same source digest: it covers the code that judges ('engine/', 'services/', 'auxiliary/', the parser of 'hwucon/'), and nothing a form of delivery adds or leaves out.
+The list of errors, D-120; intend/75 R-8.

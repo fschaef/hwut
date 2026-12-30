@@ -1,0 +1,7 @@
+STATUS: 1
+    hwuts     <another hwut> (1 line), <this hwut> (1 line): the verdicts are of 2 hwuts -- run with one
+    NO-GO: revision=r1 -- cases: 2, failed: 0, untested: 0, records not genuine: 0, more than one hwut
+    TEST/BOOK/hwut-verdicts.csv  ok
+    RESULTS: 1 ok, 0 changed
+    json: hwuts
+<hwut-end>

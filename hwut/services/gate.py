@@ -21,6 +21,8 @@ the one '--revision=<R>' names:
        '[FAIL]' in every form the report knows (deviation, no GOOD file,
        not in book, misdep, uncapped, ...).
     4. EVERY CASE IS MEASURED on R: none '[UNTESTED]' (V-16).
+    5. THE VERDICTS ARE OF ONE hwut: every line of R names the same
+       (intend/75 R-8). A wheel and the tree it was built from are one.
 
 On stdout, one line per case or record that blocks the release, then
 the answer: 'GO: ...' or 'NO-GO: ...'. '--format json' writes the same
@@ -29,7 +31,8 @@ as one document (intend/55 o-2..o-4).
 EXIT STATUS:
 
     0  go: every record genuine, every case passed on R
-    1  no-go: a record not genuine, the files not R, or a case failed
+    1  no-go: a record not genuine, the files not R, a case failed, or
+       the verdicts of more than one hwut
     2  refused: the command line, the root or its 'get_data'
     3  the directory holds no case
     4  no-go: nothing failed, and a case is untested on R
@@ -49,7 +52,7 @@ from hwut.auxiliary import revision
 from hwut.engine.orchestrator.plan.wish import (parse_wish, WishError,
                                                 REVISION_USAGE_TOKEN)
 from hwut.engine.orchestrator.exploration.tree_explorer \
-     import RootConfMissing
+     import RootConfMissing, root_conf_directory
 
 NAME  = "hwut.gate"
 USAGE = ("usage: %s [<directory>] %s [--format=text|json] | --help"
@@ -62,6 +65,7 @@ FAIL     = "fail"
 UNTESTED = "untested"
 RECORD   = "record"
 CHANGES  = "changes"
+HWUTS    = "hwuts"
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +137,40 @@ def _record_item_list(directory, revision_name):
             if finding.kind != _verify.OK]
 
 
+def _hwut_item_list(directory, revision_name):
+    """
+    RETURN: list of dict, ONE item where the verdict lines of
+            'revision_name' below 'directory' name more than one hwut --
+            each hwut with the number of its lines, the most lines first;
+            [] where they name one, or there is no line.
+
+    THE VERDICTS OF A REVISION ARE OF ONE hwut (intend/75 R-8; the list of
+    errors, D-119): two hwuts may judge the same output differently, so
+    their lines do not add up to one answer. A wheel and the tree it was
+    built from are ONE hwut ('installation.source_digest', D-120).
+    """
+    from hwut.engine.bookkeeper import revision_record
+    count_db = {}
+    for path in sorted(set(os.path.realpath(path) for path
+                           in _verify._record_path_list(directory))):
+        test_directory = os.path.dirname(os.path.dirname(path))
+        dir_name = revision_record.dir_name_of(
+                       test_directory, root_conf_directory(test_directory))
+        for line in revision_record.read(path, dir_name).line_list:
+            if line.revision != revision_name: continue
+            count_db[line.hwut] = count_db.get(line.hwut, 0) + 1
+    if len(count_db) < 2: return []
+    hwut_list = sorted(count_db.items(), key=lambda pair: (-pair[1], pair[0]))
+    return [{"kind": HWUTS,
+             "hwut_list": [{"hwut": name, "line_n": n}
+                           for name, n in hwut_list],
+             "text": "%s: the verdicts are of %i hwuts -- run with one"
+                     % (", ".join("%s (%i line%s)"
+                                  % (name, n, "" if n == 1 else "s")
+                                  for name, n in hwut_list),
+                        len(hwut_list))}]
+
+
 def _case_item(row, kind):
     """RETURN: dict, one case blocking the release: where it is, and why,
     in the words of the one table (D-34) -- for a failure, and for an
@@ -172,6 +210,7 @@ def do(request):
                      case_n=sum(1 for row in case_list
                                 if not row.file_row_f))
     answer.blocking_list.extend(_record_item_list(request.directory, name))
+    answer.blocking_list.extend(_hwut_item_list(request.directory, name))
     if name.endswith(revision.CHANGES_SUFFIX):
         answer.blocking_list.append(
             {"kind": CHANGES, "text": "the files differ from %s: the "
@@ -197,6 +236,8 @@ def _text_line_list(answer):
                                 else ""))
         elif item["kind"] == CHANGES:
             line_list.append("files     %s" % item["text"])
+        elif item["kind"] == HWUTS:
+            line_list.append("hwuts     %s" % item["text"])
         else:
             case = os.path.join(item["directory"], item["file"]) \
                    .replace(os.sep, "/")
@@ -209,7 +250,8 @@ def _text_line_list(answer):
             "%i%s" % (answer.case_n, answer.case_count(FAIL),
                       answer.case_count(UNTESTED), answer.count(RECORD),
                       ", files not the revision" if answer.count(CHANGES)
-                      else "")
+                      else "") \
+            + (", more than one hwut" if answer.count(HWUTS) else "")
     line_list.append("%s: revision=%s -- %s"
                      % ("GO" if not answer.blocking_list else "NO-GO",
                         answer.revision_name, count))
