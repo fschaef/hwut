@@ -57,6 +57,8 @@
 ! progress     'nothing': lines of dots count as no line.
 ! lisp         'analogy = ["{", "}"]': addresses in braces.
 ! clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids.
+!              NOT SEEDED BY THE CLOCK: the points are drawn by hwut's
+!              deterministic stream, seeded 4711 -- every run finds the same.
 !
 ! THREADS ARE OPENMP'S ('-fopenmp'): Fortran 2018 has no thread of its own --
 ! 'do concurrent' promises no concurrency, coarrays are images, not threads.
@@ -65,6 +67,7 @@ module demo_choices
     use, intrinsic :: iso_fortran_env, only: int64, real64, output_unit
     use hwut_text
     use hwut_posix, only: c_usleep
+    use deterministic_random           ! the stream of 'clusters'
     implicit none
     private
     public :: plain, tolerance, constraints, analogies, race, pool, progress, lisp, clusters
@@ -89,17 +92,6 @@ contains
         real(real64)               :: u
         call random_number(u)
         randint = low + min(high - low, int(u * real(high - low + 1, real64), int64))
-    end function
-
-    real(real64) function gauss(mu, sigma)
-        ! RETURN: a number drawn from the normal distribution (mu, sigma),
-        !         by Box and Muller.
-        real(real64), intent(in) :: mu, sigma
-        real(real64)             :: u1, u2
-        call random_number(u1)
-        call random_number(u2)
-        gauss = mu + sigma * sqrt(-2.0_real64 * log(1.0_real64 - u1)) &
-                           * cos(2.0_real64 * acos(-1.0_real64) * u2)
     end function
 
     subroutine sleep_s(seconds)
@@ -300,20 +292,25 @@ contains
                                                            9.0_real64, 1.0_real64], [2, 3])
         real(real64) :: point(2, 90), centroid(2, 3), swap(2), nearest_d, d, best
         integer      :: member(90), c, i, j, k, round, far
+        ! NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711.
+        ! Every run has the same 90 points, in the same order, and the same
+        ! start.
+        type(DeterministicStream) :: stream
+        stream = DeterministicStream(4711)
         do c = 1, 3
             do k = 1, 30
                 i = (c - 1) * 30 + k
-                point(1, i) = CENTRE(1, c) + gauss(0.0_real64, 0.3_real64)
-                point(2, i) = CENTRE(2, c) + gauss(0.0_real64, 0.3_real64)
+                point(1, i) = CENTRE(1, c) + real(stream%next_int(-300, 300), real64) / 1000.0_real64
+                point(2, i) = CENTRE(2, c) + real(stream%next_int(-300, 300), real64) / 1000.0_real64
             end do
         end do
         do i = 90, 2, -1                                   ! shuffled
-            j = int(randint(1_int64, int(i, int64)))
+            j = stream%next_int(0, i - 1) + 1
             swap = point(:, i); point(:, i) = point(:, j); point(:, j) = swap
         end do
-        ! The start: one point at random, then twice the point farthest from
-        ! every start chosen so far -- one start per cluster.
-        centroid(:, 1) = point(:, randint(1_int64, 90_int64))
+        ! The start: one point of the stream, then twice the point farthest
+        ! from every start chosen so far -- one start per cluster.
+        centroid(:, 1) = point(:, stream%next_int(0, 89) + 1)
         do c = 2, 3
             best = -1.0_real64
             far  = 1

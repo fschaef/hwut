@@ -92,11 +92,16 @@
 %%              per run, and must be the same object throughout.
 %%
 %% clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids of
-%%              a clustering, in whatever order the run finds them. 'pair':
+%%              a clustering. NOT SEEDED BY THE CLOCK: its points are drawn by
+%%              hwut's deterministic stream, seeded 4711, so every run finds the
+%%              same -- a test decides in one run. What the cloud tolerates is
+%%              what another implementation of the clustering may differ by: the
+%%              order in which it finds the centroids, their last digits. 'pair':
 %%              each centroid pairs with ONE point of GOOD -- two centroids in
 %%              one cluster are red. 'dist=Linf': within 0.3 in x AND in y.
 %%_____________________________________________________________________________
 -mode(compile).
+-include("hwut_support.hrl").          %% the stream of 'clusters'
 
 -define(GREETINGS, ["hello", "bonjour", "hallo", "buongiorno", "hola", "ahoj"]).
 
@@ -247,14 +252,31 @@ distance2({X1, Y1}, {X2, Y2}) -> (X1 - X2) * (X1 - X2) + (Y1 - Y2) * (Y1 - Y2).
 %% RETURN: ok; clusters 90 noisy points around three centres and prints the
 %%         centroids in the order the run found them.
 clusters() ->
-    Points0 = [{X + 0.3 * rand:normal(), Y + 0.3 * rand:normal()}
-               || {X, Y} <- [{1.0, 1.0}, {5.0, 4.0}, {9.0, 1.0}], _ <- lists:seq(1, 30)],
-    Points  = [P || {_, P} <- lists:sort([{rand:uniform(), P} || P <- Points0])],
-    %% The start: one point at random, then twice the point farthest from
-    %% every start chosen so far -- one start per cluster.
+    hwut_support(),
+    %% NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    %% run has the same 90 points, in the same order, and the same start.
+    {Points0, S1} = lists:foldl(
+        fun({X, Y}, {Acc, S}) ->
+            {Dx, Sx} = deterministic_random:next_int(-300, 300, S),
+            {Dy, Sy} = deterministic_random:next_int(-300, 300, Sx),
+            {[{X + Dx / 1000.0, Y + Dy / 1000.0} | Acc], Sy}
+        end,
+        {[], deterministic_random:new(4711)},
+        [C || C <- [{1.0, 1.0}, {5.0, 4.0}, {9.0, 1.0}], _ <- lists:seq(1, 30)]),
+    {Shuffled, S2} = lists:foldl(
+        fun(I, {A, S}) ->
+            {K, Sn} = deterministic_random:next_int(0, I, S),
+            Pi = array:get(I, A), Pk = array:get(K, A),
+            {array:set(K, Pi, array:set(I, Pk, A)), Sn}
+        end,
+        {array:from_list(lists:reverse(Points0)), S1}, lists:seq(89, 1, -1)),
+    Points  = array:to_list(Shuffled),
+    {Start, _} = deterministic_random:next_int(0, 89, S2),
+    %% The start: one point of the stream, then twice the point farthest
+    %% from every start chosen so far -- one start per cluster.
     Nearest = fun(P, Cs) -> lists:min([distance2(P, C) || C <- Cs]) end,
     Farthest = fun(Cs) -> element(2, lists:max([{Nearest(P, Cs), P} || P <- Points])) end,
-    Start1  = [lists:nth(rand:uniform(length(Points)), Points)],
+    Start1  = [lists:nth(Start + 1, Points)],
     Start2  = Start1 ++ [Farthest(Start1)],
     Start3  = Start2 ++ [Farthest(Start2)],
     Centroids = lists:foldl(fun(_, Cs) -> step(Points, Cs) end, Start3, lists:seq(1, 10)),

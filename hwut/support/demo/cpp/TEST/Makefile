@@ -38,7 +38,11 @@ define build
 endef
 
 #  NO SUPPORT: the application alone.
-demo.exe chamber.exe door.exe build.exe protocol.exe viewer.exe: %.exe: %.cpp
+chamber.exe door.exe build.exe protocol.exe viewer.exe: %.exe: %.cpp
+	$(call build,-pthread)
+
+#  THE STREAM OF 'clusters': hwut's deterministic random.
+demo.exe: demo.cpp $(SUPPORT)/deterministic_random.cpp $(C_SUPPORT)/deterministic_random.c
 	$(call build,-pthread)
 
 #  THE SHOP: SQLite. 'delivery.exe' is 'shop.cpp' again, a target of its own

@@ -102,6 +102,8 @@ ______________________________________________________________________________
 */
 :- encoding(utf8).
 :- initialization(main, main).
+:- use_module('support_path.pro').
+:- use_module(hwut('deterministic_random.pro')).     % the stream of 'clusters'
 
 greeting_list([hello, bonjour, hallo, buongiorno, hola, ahoj]).
 
@@ -109,12 +111,28 @@ greeting_list([hello, bonjour, hallo, buongiorno, hola, ahoj]).
 %   RETURN: X, a float drawn uniformly from [Low, High].
 uniform(Low, High, X) :- random(U), X is Low + (High - Low) * U.
 
-%   gauss(+Mu, +Sigma, -X)
-%   RETURN: X, a float drawn from the normal distribution (Mu, Sigma)
-%           -- Box-Muller.
-gauss(Mu, Sigma, X) :-
-    random(U1), random(U2),
-    X is Mu + Sigma * sqrt(-2.0 * log(1.0 - U1)) * cos(2.0 * pi * U2).
+%   drawn_points(+Centres, -Points, +Stream0, -Stream)
+%   RETURN: Points, one per centre of Centres: the centre moved by two draws
+%           of the stream, each within 0.3.
+drawn_points([], [], S, S).
+drawn_points([CX-CY | Centres], [X-Y | Points], S0, S) :-
+    dr_next_int(-300, 300, DX, S0, S1),
+    dr_next_int(-300, 300, DY, S1, S2),
+    X is CX + DX / 1000.0,
+    Y is CY + DY / 1000.0,
+    drawn_points(Centres, Points, S2, S).
+
+%   shuffled(+I, +Points0, -Points, +Stream0, -Stream)
+%   RETURN: Points, Points0 shuffled from the index I down to 1: each swapped
+%           with one the stream draws at or below it (Fisher-Yates).
+shuffled(0, Points, Points, S, S) :- !.
+shuffled(I, Points0, Points, S0, S) :-
+    dr_next_int(0, I, K, S0, S1),
+    nth0(I, Points0, AtI), nth0(K, Points0, AtK),
+    findall(P, ( nth0(J, Points0, P0),
+                 ( J =:= I -> P = AtK ; J =:= K -> P = AtI ; P = P0 ) ), Points1),
+    I1 is I - 1,
+    shuffled(I1, Points1, Points, S1, S).
 
 %   plain
 %   RETURN: true. Prints what never varies.
@@ -230,12 +248,16 @@ lisp :-
 %   RETURN: true. Clusters 90 noisy points around three centres and prints
 %           the centroids in the order the run found them.
 clusters :-
-    findall(X-Y, ( member(CX-CY, [1.0-1.0, 5.0-4.0, 9.0-1.0]), between(1, 30, _),
-                   gauss(CX, 0.3, X), gauss(CY, 0.3, Y) ), Points0),
-    random_permutation(Points0, Points),
-    %  The start: one point at random, then twice the point farthest from
-    %  every start chosen so far -- one start per cluster.
-    random_member(Start, Points),
+    %  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    %  run has the same 90 points, in the same order, and the same start.
+    dr_stream_new(4711, S0),
+    findall(C, ( member(C, [1.0-1.0, 5.0-4.0, 9.0-1.0]), between(1, 30, _) ), Centres),
+    drawn_points(Centres, Points0, S0, S1),
+    shuffled(89, Points0, Points, S1, S2),
+    %  The start: one point of the stream, then twice the point farthest
+    %  from every start chosen so far -- one start per cluster.
+    dr_next_int(0, 89, StartAt, S2, _),
+    nth0(StartAt, Points, Start),
     farthest_starts(Points, [Start], Starts),
     k_means(10, Points, Starts, Centroids),
     format("centroids (x y), in the order found:~n"),

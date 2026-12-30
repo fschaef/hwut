@@ -58,6 +58,8 @@
  * progress     'nothing': lines of dots count as no line.
  * lisp         'analogy = ["{", "}"]': '{10044C1F33}' a placeholder.
  * clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids.
+ *              NOT SEEDED BY THE CLOCK: the points are drawn by hwut's
+ *              deterministic stream, seeded 4711 -- every run finds the same.
  * _____________________________________________________________________________
  */
 #include <algorithm>
@@ -73,6 +75,8 @@
 #include <utility>
 #include <vector>
 
+#include "deterministic_random.hpp"
+
 static std::mt19937_64 rng;
 
 static double uniform(double low, double high)
@@ -82,10 +86,6 @@ static double uniform(double low, double high)
 static long long randint(long long low, long long high)
 /* RETURN: long long, drawn uniformly from [low, high], both included. */
 { return std::uniform_int_distribution<long long>(low, high)(rng); }
-
-static double gauss(double mu, double sigma)
-/* RETURN: double, drawn from the normal distribution (mu, sigma). */
-{ return std::normal_distribution<double>(mu, sigma)(rng); }
 
 static std::pair<long long, long long> two_distinct(long long low, long long high)
 /* RETURN: two distinct values, each drawn uniformly from [low, high). */
@@ -224,15 +224,22 @@ static void clusters()
     using Point = std::pair<double, double>;
     const std::vector<Point> centre_list = { { 1.0, 1.0 }, { 5.0, 4.0 }, { 9.0, 1.0 } };
     std::vector<Point> point_list;
+    //  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    //  run has the same 90 points, in the same order, and the same start.
+    hwut::DeterministicStream stream(4711);
     for(const Point& c : centre_list)
-        for(int i = 0; i < 30; ++i) point_list.push_back({ c.first + gauss(0.0, 0.3), c.second + gauss(0.0, 0.3) });
-    std::shuffle(point_list.begin(), point_list.end(), rng);
+        for(int i = 0; i < 30; ++i) {
+            const double dx = (double)stream.next_int(-300, 300) / 1000.0;
+            const double dy = (double)stream.next_int(-300, 300) / 1000.0;
+            point_list.push_back({ c.first + dx, c.second + dy });
+        }
+    for(int i = 89; i > 0; --i) std::swap(point_list[(size_t)i], point_list[(size_t)stream.next_int(0, i)]);
     auto distance2 = [](const Point& p, const Point& c) {
         return (p.first - c.first) * (p.first - c.first) + (p.second - c.second) * (p.second - c.second);
     };
-    //  The start: one point at random, then twice the point farthest from
-    //  every start chosen so far -- one start per cluster.
-    std::vector<Point> centroid_list = { point_list[(size_t)randint(0, (long long)point_list.size() - 1)] };
+    //  The start: one point of the stream, then twice the point farthest
+    //  from every start chosen so far -- one start per cluster.
+    std::vector<Point> centroid_list = { point_list[(size_t)stream.next_int(0, 89)] };
     while( centroid_list.size() < 3 ) {
         auto nearest = [&](const Point& p) {
             double d = distance2(p, centroid_list[0]);

@@ -44,10 +44,12 @@
 ;; and every choice passes anyway. What each choice shows, and why it passes,
 ;; is said in '../../python/TEST/demo.py' and in 'README.txt' beside this file.
 ;;
-;; This file needs no test support: Guile's own threads, mutexes and random
-;; state. The workers of 'race' and 'pool' are POSIX threads.
+;; Guile's own threads, mutexes and random state; of the test support only the
+;; deterministic stream, for 'clusters': NOT SEEDED BY THE CLOCK, every run
+;; finds the same. The workers of 'race' and 'pool' are POSIX threads.
 ;; _____________________________________________________________________________
-(use-modules (ice-9 threads) (srfi srfi-1))
+(load "support-path.scm")
+(use-modules (ice-9 threads) (srfi srfi-1) (hwut deterministic-random))
 
 (define GREETING-LIST '("hello" "bonjour" "hallo" "buongiorno" "hola" "ahoj"))
 
@@ -207,22 +209,26 @@ first of equals, as Python's 'min'/'max' with 'key'."
 (define (clusters)
   "RETURN: unspecified. Clusters 90 noisy points around three centres and
 prints the centroids in the order the run found them."
-  (let* ((centre-list '((1.0 . 1.0) (5.0 . 4.0) (9.0 . 1.0)))
-         (point-list  (list->vector
-                       (append-map (lambda (c)
-                                     (map (lambda (_) (cons (+ (car c) (* 0.3 (random:normal)))
-                                                            (+ (cdr c) (* 0.3 (random:normal)))))
-                                          (iota 30)))
-                                   centre-list))))
-    ;;  Fisher-Yates, as Python's 'shuffle'.
-    (do ((i (- (vector-length point-list) 1) (- i 1))) ((< i 1))
-      (let* ((j (random (+ i 1))) (t (vector-ref point-list i)))
+  ;;  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+  ;;  run has the same 90 points, in the same order, and the same start.
+  (let* ((stream      (make-deterministic-stream 4711))
+         (centre-v    (vector '(1.0 . 1.0) '(5.0 . 4.0) '(9.0 . 1.0)))
+         (point-list  (make-vector 90 #f)))
+    (do ((n 0 (+ n 1))) ((= n 90))
+      (let* ((c  (vector-ref centre-v (quotient n 30)))
+             (dx (/ (stream-next-int stream -300 300) 1000.0))
+             (dy (/ (stream-next-int stream -300 300) 1000.0)))
+        (vector-set! point-list n (cons (+ (car c) dx) (+ (cdr c) dy)))))
+    ;;  Fisher-Yates.
+    (do ((i 89 (- i 1))) ((< i 1))
+      (let* ((j (stream-next-int stream 0 i)) (t (vector-ref point-list i)))
         (vector-set! point-list i (vector-ref point-list j))
         (vector-set! point-list j t)))
     (let* ((point-list (vector->list point-list))
-           ;;  The start: one point at random, then twice the point farthest
-           ;;  from every start chosen so far -- one start per cluster.
-           (start-list (let loop ((s (list (list-ref point-list (random 90)))))
+           (start      (stream-next-int stream 0 89))
+           ;;  The start: one point of the stream, then twice the point
+           ;;  farthest from every start chosen so far -- one start per cluster.
+           (start-list (let loop ((s (list (list-ref point-list start))))
                          (if (= (length s) 3)
                              s
                              (loop (append s (list (arg-best point-list

@@ -60,6 +60,7 @@ use std.textio.all;
 use work.hwut_vhpi.all;
 use work.hwut_pytext.all;
 use work.demo_vhpi.all;
+use work.deterministic_random.all;     -- the stream of 'clusters'
 
 entity demo is
     generic (HWUT_ARGC : natural := 0; HWUT_ARGV1 : string := ""; HERE : string := ".");
@@ -204,25 +205,33 @@ architecture test of demo is
         type real_vector is array (natural range <>) of real;
         constant CX : real_vector(0 to 2) := (1.0, 5.0, 9.0);
         constant CY : real_vector(0 to 2) := (1.0, 4.0, 1.0);
-        variable px, py, qx, qy : real_vector(0 to 89);
-        variable order          : integer_vector(0 to 89);
+        variable px, py         : real_vector(0 to 89);
+        variable tx, ty         : real;
+        variable stream         : DeterministicStream;
         variable mx, my         : real_vector(0 to 2);
         variable sx, sy         : real_vector(0 to 2);
         variable count          : integer_vector(0 to 2);
         variable k, best, nearest : integer;
         variable d, d_min, far  : real;
     begin
+        --  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711.
+        --  Every run has the same 90 points, in the same order, and the same
+        --  start.
+        stream.init(4711);
         for c in 0 to 2 loop
             for i in 0 to 29 loop
-                qx(30 * c + i) := CX(c) + rng.gauss(0.0, 0.3);
-                qy(30 * c + i) := CY(c) + rng.gauss(0.0, 0.3);
+                px(30 * c + i) := CX(c) + real(stream.next_int(-300, 300)) / 1000.0;
+                py(30 * c + i) := CY(c) + real(stream.next_int(-300, 300)) / 1000.0;
             end loop;
         end loop;
-        order := rng.permutation(90);
-        for i in 0 to 89 loop px(i) := qx(order(i)); py(i) := qy(order(i)); end loop;
-        --  The start: one point at random, then twice the point farthest
+        for i in 89 downto 1 loop
+            k  := stream.next_int(0, i);
+            tx := px(i); px(i) := px(k); px(k) := tx;
+            ty := py(i); py(i) := py(k); py(k) := ty;
+        end loop;
+        --  The start: one point of the stream, then twice the point farthest
         --  from every start chosen so far -- one start per cluster.
-        k := rng.randint(0, 89);
+        k := stream.next_int(0, 89);
         mx(0) := px(k); my(0) := py(k);
         for n in 1 to 2 loop
             far := -1.0; best := 0;

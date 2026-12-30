@@ -93,7 +93,11 @@
 --              per run, and must be the same object throughout.
 --
 -- clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids of
---              a clustering, in whatever order the run finds them. 'pair':
+--              a clustering. NOT SEEDED BY THE CLOCK: its points are drawn by
+--              hwut's deterministic stream, seeded 4711, so every run finds the
+--              same -- a test decides in one run. What the cloud tolerates is
+--              what another implementation of the clustering may differ by: the
+--              order in which it finds the centroids, their last digits. 'pair':
 --              each centroid pairs with ONE point of GOOD -- two centroids in
 --              one cluster are red. 'dist=Linf': within 0.3 in x AND in y.
 --
@@ -105,7 +109,8 @@ module Main (main) where
 import Control.Concurrent      (forkIO, threadDelay)
 import Control.Concurrent.MVar (MVar, modifyMVar, modifyMVar_, newEmptyMVar, newMVar,
                                 putMVar, readMVar, takeMVar, withMVar)
-import Control.Monad           (forM, forM_, replicateM_, when)
+import Control.Monad           (forM, forM_, replicateM, replicateM_, when)
+import Control.Monad.State     (evalState)
 import Data.List               (minimumBy, maximumBy)
 import Data.Ord                (comparing)
 import System.Environment      (getArgs)
@@ -114,6 +119,7 @@ import System.IO               (hFlush, stdout)
 import Text.Printf             (printf)
 
 import ClockRandom
+import Hwut.DeterministicRandom (deterministicStream, nextInt)   -- the stream of 'clusters'
 
 greetingList :: [String]
 greetingList = ["hello", "bonjour", "hallo", "buongiorno", "hola", "ahoj"]
@@ -240,14 +246,25 @@ distance2 (px, py) (qx, qy) = (px - qx) ^ (2 :: Int) + (py - qy) ^ (2 :: Int)
 -- | RETURN: IO (); 90 noisy points clustered around three centres, the
 --           centroids printed in the order the run found them.
 clusters :: Rng -> IO ()
-clusters rng = do
-    let centreList = [(1.0, 1.0), (5.0, 4.0), (9.0, 1.0)]
-    pointList <- shuffle rng =<< sequence
-        [ (,) <$> ((x +) <$> gauss rng 0.0 0.3) <*> ((y +) <$> gauss rng 0.0 0.3)
-        | (x, y) <- centreList, _ <- [1 .. 30 :: Int] ]
-    --  The start: one point at random, then twice the point farthest from
-    --  every start chosen so far -- one start per cluster.
-    first <- choice rng pointList
+clusters _rng = do
+    --  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    --  run has the same 90 points, in the same order, and the same start:
+    --  180 offsets in thousandths, the 89 swaps of the shuffle, the start.
+    let centreList = [(1.0, 1.0), (5.0, 4.0), (9.0, 1.0)] :: [(Double, Double)]
+        drawn = do
+            offsetList <- replicateM 90 ((,) <$> nextInt (-300) 300 <*> nextInt (-300) 300)
+            swapList   <- mapM (nextInt 0) [89, 88 .. 1]
+            start      <- nextInt 0 89
+            return (offsetList, swapList, start)
+        (offsets, swaps, startAt) = evalState drawn (deterministicStream 4711)
+        drawnList = [ (x + fromIntegral dx / 1000.0, y + fromIntegral dy / 1000.0)
+                    | ((x, y), (dx, dy)) <- zip (concatMap (replicate 30) centreList) offsets ]
+        swapped ps (i, k) = [ if j == i then ps !! k else if j == k then ps !! i else p
+                            | (j, p) <- zip [0 ..] ps ]
+        pointList = foldl swapped drawnList (zip [89, 88 .. 1 :: Int] swaps)
+        --  The start: one point of the stream, then twice the point farthest
+        --  from every start chosen so far -- one start per cluster.
+        first = pointList !! startAt
     let farthest cs = maximumBy (comparing (\p -> minimum (map (distance2 p) cs))) pointList
         startList   = until ((== 3) . length) (\cs -> cs ++ [farthest cs]) [first]
         nearest cs p = minimumBy (comparing (\i -> distance2 p (cs !! i))) [0 .. 2]

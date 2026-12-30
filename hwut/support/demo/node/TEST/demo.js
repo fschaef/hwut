@@ -96,12 +96,19 @@ lisp         'analogy = ["{", "}"]': the output is Lisp, where '((' is
              per run, and must be the same object throughout.
 
 clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids of
-             a clustering, in whatever order the run finds them. 'pair':
+             a clustering. NOT SEEDED BY THE CLOCK: its points are drawn by
+             hwut's deterministic stream, seeded 4711, so every run finds the
+             same -- a test decides in one run. What the cloud tolerates is
+             what another implementation of the clustering may differ by: the
+             order in which it finds the centroids, their last digits. 'pair':
              each centroid pairs with ONE point of GOOD -- two centroids in
              one cluster are red. 'dist=Linf': within 0.3 in x AND in y.
 ______________________________________________________________________________
 */
 'use strict';
+
+//  THE STREAM OF 'clusters': hwut's deterministic random.
+const { DeterministicStream } = require('./hwut_support.js')('deterministic_random');
 
 const GREETING_LIST = ['hello', 'bonjour', 'hallo', 'buongiorno', 'hola', 'ahoj'];
 const say = text => console.log(text);
@@ -117,13 +124,6 @@ const sleep   = seconds => new Promise(resolve => setTimeout(resolve, seconds * 
 /* RETURN: string, 'x' with 'digits' decimals, right-aligned in 'width'
  *         columns -- Python's '%<width>.<digits>f'. */
 const fixed   = (x, digits, width = 0) => x.toFixed(digits).padStart(width);
-
-/* RETURN: number, a float drawn from the normal distribution of 'mu' and
- *         'sigma' (Box-Muller). */
-function gauss(mu, sigma) {
-    const u = 1.0 - Math.random(), v = Math.random();
-    return mu + sigma * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
-}
 
 /* RETURN: array of two integers, distinct, drawn evenly from [low, high). */
 function sampleTwo(low, high) {
@@ -231,16 +231,23 @@ function lisp() {
 function clusters() {
     const centreList = [[1.0, 1.0], [5.0, 4.0], [9.0, 1.0]];
     const pointList  = [];
+    //  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    //  run has the same 90 points, in the same order, and the same start.
+    const stream = new DeterministicStream(4711);
     for (const [x, y] of centreList)
-        for (let i = 0; i < 30; i += 1) pointList.push([x + gauss(0.0, 0.3), y + gauss(0.0, 0.3)]);
-    for (let i = pointList.length - 1; i > 0; i -= 1) {           // shuffled
-        const j = Math.floor(Math.random() * (i + 1));
+        for (let i = 0; i < 30; i += 1) {
+            const dx = stream.next_int(-300, 300) / 1000.0;
+            const dy = stream.next_int(-300, 300) / 1000.0;
+            pointList.push([x + dx, y + dy]);
+        }
+    for (let i = 89; i > 0; i -= 1) {                             // shuffled
+        const j = stream.next_int(0, i);
         [pointList[i], pointList[j]] = [pointList[j], pointList[i]];
     }
     const d2 = (p, c) => (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2;
-    //  The start: one point at random, then twice the point farthest from
-    //  every start chosen so far -- one start per cluster.
-    let centroidList = [choice(pointList)];
+    //  The start: one point of the stream, then twice the point farthest
+    //  from every start chosen so far -- one start per cluster.
+    let centroidList = [pointList[stream.next_int(0, 89)]];
     while (centroidList.length < 3) {
         const far = p => Math.min(...centroidList.map(c => d2(p, c)));
         centroidList.push(pointList.reduce((best, p) => far(p) > far(best) ? p : best));

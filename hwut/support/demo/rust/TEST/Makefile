@@ -36,8 +36,14 @@ garage.exe screen.exe: %.exe: %.rs $(LIBRARY_RS)
 	+$(RUSTC) $(RUSTFLAGS) --crate-type rlib --crate-name hwut -o build-$*/libhwut.rlib $(SUPPORT)/src/lib.rs
 	+$(RUSTC) $(RUSTFLAGS) --crate-type bin --extern hwut=build-$*/libhwut.rlib -L build-$* -o $@ $<
 
+#  'demo.exe' links the support crate for the stream of 'clusters'.
+demo.exe: %.exe: %.rs clock_random.rs $(LIBRARY_RS)
+	mkdir -p build-$*
+	+$(RUSTC) $(RUSTFLAGS) --crate-type rlib --crate-name hwut -o build-$*/libhwut.rlib $(SUPPORT)/src/lib.rs
+	+$(RUSTC) $(RUSTFLAGS) --crate-type bin --extern hwut=build-$*/libhwut.rlib -L build-$* -o $@ $<
+
 #  The programs that stand alone; their modules are sources, not outputs.
-demo.exe chamber.exe build.exe producer.exe: %.exe: %.rs clock_random.rs
+chamber.exe build.exe producer.exe: %.exe: %.rs clock_random.rs
 	+$(RUSTC) $(RUSTFLAGS) --crate-type bin -o $@ $<
 
 shop.exe fixture.exe: %.exe: %.rs shop_db.rs

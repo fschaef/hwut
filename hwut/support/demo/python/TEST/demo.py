@@ -91,7 +91,12 @@ lisp         'analogy: ["{", "}"]': the output is Lisp, where '((' is
              per run, and must be the same object throughout.
 
 clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids of
-             a clustering, in whatever order the run finds them. 'pair':
+             a clustering. NOT SEEDED BY THE CLOCK: its points are drawn by
+             'DeterministicStream(4711)', so every run finds the same -- a
+             test decides in one run. What the cloud tolerates is what
+             another implementation of the clustering may differ by: the
+             order in which it finds the centroids, their last digits.
+             'pair':
              each centroid pairs with ONE point of GOOD -- two centroids in
              one cluster are red. 'dist=Linf': within 0.3 in x AND in y.
 ______________________________________________________________________________
@@ -100,6 +105,8 @@ import random
 import sys
 import threading
 import time
+
+from hwut.support.test_writing.python.deterministic_random import DeterministicStream
 
 GREETING_TUPLE = ("hello", "bonjour", "hallo", "buongiorno", "hola", "ahoj")
 
@@ -218,13 +225,22 @@ def lisp():
 def clusters():
     """RETURN: None. Clusters 90 noisy points around three centres and
     prints the centroids in the order the run found them."""
+    #  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    #  run has the same 90 points, in the same order, and the same start.
+    stream = DeterministicStream(4711)
     centre_list = [(1.0, 1.0), (5.0, 4.0), (9.0, 1.0)]
-    point_list = [(x + random.gauss(0.0, 0.3), y + random.gauss(0.0, 0.3))
-                  for x, y in centre_list for _ in range(30)]
-    random.shuffle(point_list)
-    #  The start: one point at random, then twice the point farthest from
-    #  every start chosen so far -- one start per cluster.
-    centroid_list = [random.choice(point_list)]
+    point_list = []
+    for x, y in centre_list:
+        for _ in range(30):
+            dx = stream.next_int(-300, 300) / 1000.0
+            dy = stream.next_int(-300, 300) / 1000.0
+            point_list.append((x + dx, y + dy))
+    for i in range(89, 0, -1):
+        k = stream.next_int(0, i)
+        point_list[i], point_list[k] = point_list[k], point_list[i]
+    #  The start: one point of the stream, then twice the point farthest
+    #  from every start chosen so far -- one start per cluster.
+    centroid_list = [point_list[stream.next_int(0, 89)]]
     while len(centroid_list) < 3:
         centroid_list.append(max(point_list, key=lambda p: min(
             (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 for c in centroid_list)))

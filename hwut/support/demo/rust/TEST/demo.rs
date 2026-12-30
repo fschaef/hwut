@@ -58,6 +58,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use clock_random::Random;
+use hwut::deterministic_random::DeterministicStream;   // the stream of 'clusters'
 
 const GREETING_LIST: [&str; 6] = ["hello", "bonjour", "hallo", "buongiorno", "hola", "ahoj"];
 
@@ -176,16 +177,26 @@ fn distance2(p: (f64, f64), c: (f64, f64)) -> f64 { (p.0 - c.0).powi(2) + (p.1 -
 /// RETURN: nothing. Clusters 90 noisy points around three centres and prints
 ///         the centroids in the order the run found them:
 ///         '##! point-cloud limit=0.3 pair dist=Linf'.
-fn clusters(random: &mut Random) {
+fn clusters(_random: &mut Random) {
     let centre_list = [(1.0, 1.0), (5.0, 4.0), (9.0, 1.0)];
     let mut point_list: Vec<(f64, f64)> = Vec::new();
+    //  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    //  run has the same 90 points, in the same order, and the same start.
+    let mut stream = DeterministicStream::new(4711);
     for (x, y) in centre_list {
-        for _ in 0..30 { point_list.push((x + random.gauss(0.0, 0.3), y + random.gauss(0.0, 0.3))); }
+        for _ in 0..30 {
+            let dx = stream.next_int(-300, 300) as f64 / 1000.0;
+            let dy = stream.next_int(-300, 300) as f64 / 1000.0;
+            point_list.push((x + dx, y + dy));
+        }
     }
-    random.shuffle(&mut point_list);
-    //  The start: one point at random, then twice the point farthest from
-    //  every start chosen so far -- one start per cluster.
-    let mut centroid_list = vec![*random.choice(&point_list)];
+    for i in (1..90usize).rev() {
+        let k = stream.next_int(0, i as i64) as usize;
+        point_list.swap(i, k);
+    }
+    //  The start: one point of the stream, then twice the point farthest
+    //  from every start chosen so far -- one start per cluster.
+    let mut centroid_list = vec![point_list[stream.next_int(0, 89) as usize]];
     while centroid_list.len() < 3 {
         let nearest = |p: (f64, f64)| centroid_list.iter().map(|c| distance2(p, *c)).fold(f64::INFINITY, f64::min);
         let farthest = point_list.iter().copied()

@@ -48,7 +48,7 @@ VTERM    = $(POSIX) $(SUPPORT)/hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.c
 
 # WHAT EACH PROGRAM IS MADE OF: '<stem>_SOURCES', and where it wants more,
 # '<stem>_FLAGS' (compile and link) and '<stem>_LIBS' (link).
-demo_SOURCES     = $(POSIX) demo.f90
+demo_SOURCES     = $(POSIX) $(SUPPORT)/hwut_pytext.f90 $(SUPPORT)/deterministic_random.f90 demo.f90
 demo_FLAGS       = $(OPENMP)
 chamber_SOURCES  = $(TEXT) chamber.f90
 door_SOURCES     = $(TEXT) door.f90

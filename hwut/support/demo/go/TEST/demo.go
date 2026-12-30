@@ -54,6 +54,8 @@
 //     progress     'nothing': lines that count as none
 //     lisp         'analogy' markers of one's own
 //     clusters     '##! point-cloud limit=0.3 pair dist=Linf'
+//                  NOT SEEDED BY THE CLOCK: the points are drawn by hwut's
+//                  deterministic stream, seeded 4711 -- every run finds the same.
 //
 // The 'build' scope's 'file_size_mb': on a cold cache Go writes its runtime's
 // archive, above the default cap of 10 MB per file (services E-212).
@@ -69,6 +71,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"hwut/support/test_writing/go/deterministicrandom"
 )
 
 var greetingList = []string{"hello", "bonjour", "hallo", "buongiorno", "hola", "ahoj"}
@@ -222,15 +226,23 @@ func distance2(p, q point) float64 {
 func clusters() {
 	centreList := []point{{1.0, 1.0}, {5.0, 4.0}, {9.0, 1.0}}
 	var pointList []point
+	// NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+	// run has the same 90 points, in the same order, and the same start.
+	stream := deterministicrandom.New(4711)
 	for _, c := range centreList {
 		for i := 0; i < 30; i++ {
-			pointList = append(pointList, point{c.x + rand.NormFloat64()*0.3, c.y + rand.NormFloat64()*0.3})
+			dx := float64(stream.NextInt(-300, 300)) / 1000.0
+			dy := float64(stream.NextInt(-300, 300)) / 1000.0
+			pointList = append(pointList, point{c.x + dx, c.y + dy})
 		}
 	}
-	rand.Shuffle(len(pointList), func(i, j int) { pointList[i], pointList[j] = pointList[j], pointList[i] })
-	// The start: one point at random, then twice the point farthest from
-	// every start chosen so far -- one start per cluster.
-	centroidList := []point{pointList[rand.IntN(len(pointList))]}
+	for i := 89; i > 0; i-- {
+		k := stream.NextInt(0, i)
+		pointList[i], pointList[k] = pointList[k], pointList[i]
+	}
+	// The start: one point of the stream, then twice the point farthest
+	// from every start chosen so far -- one start per cluster.
+	centroidList := []point{pointList[stream.NextInt(0, 89)]}
 	for len(centroidList) < 3 {
 		best, bestD := pointList[0], -1.0
 		for _, p := range pointList {

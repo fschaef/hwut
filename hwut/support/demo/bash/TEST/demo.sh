@@ -61,9 +61,16 @@
 #     progress     'nothing': lines that count as none
 #     lisp         'analogy: ["{", "}"]': markers of one's own
 #     clusters     '##! point-cloud ... pair dist=Linf' -- the clustering in
-#                  awk: bash has no float
+#                  awk: bash has no float.
+#                  NOT SEEDED BY THE CLOCK: the points are drawn by hwut's
+#                  deterministic stream, seeded 4711 -- every run finds the same.
 #______________________________________________________________________________
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+#  THE STREAM OF 'clusters': hwut's deterministic random ('support.sh' says
+#  where the bash test support stands).
+source "$(dirname "${BASH_SOURCE[0]}")/support.sh"
+source deterministic_random.sh
 
 GREETING_LIST=(hello bonjour hallo buongiorno hola ahoj)
 
@@ -186,22 +193,33 @@ clusters() {
     #  RETURN: 0; clusters 90 noisy points around three centres and prints
     #          the centroids in the order the run found them. The numbers
     #          are awk's: bash has no float.
+    #  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    #  run has the same 90 points, in the same order, and the same start:
+    #  180 offsets in thousandths, the 89 swaps of the shuffle, the start.
+    local draw_list=() i
+    dr_stream_new stream 4711
+    for (( i = 0; i < 180; ++i )); do dr_stream_next_int stream -300 300; draw_list+=("$REPLY"); done
+    for (( i = 89; i > 0; --i )); do  dr_stream_next_int stream 0 "$i";   draw_list+=("$REPLY"); done
+    dr_stream_next_int stream 0 89; draw_list+=("$REPLY")
     echo "centroids (x y), in the order found:"
     echo "##! point-cloud limit=0.3 pair dist=Linf"
-    awk -v seed=$SRANDOM '
-        function gauss(mu, sigma) {
-            return mu + sigma * sqrt(-2 * log(1 - rand())) * cos(6.283185307179586 * rand())
-        }
+    awk -v draws="${draw_list[*]}" '
         function d2(i, k) { return (px[i] - cx[k]) ^ 2 + (py[i] - cy[k]) ^ 2 }
         BEGIN {
-            srand(seed)
+            split(draws, draw, " "); t = 1
             split("1 5 9", centre_x, " "); split("1 4 1", centre_y, " ")
             n = 0
             for (c = 1; c <= 3; ++c)
-                for (j = 0; j < 30; ++j) { px[n] = gauss(centre_x[c], 0.3); py[n] = gauss(centre_y[c], 0.3); ++n }
-            # The start: one point at random, then twice the point farthest
-            # from every start chosen so far -- one start per cluster.
-            s = int(rand() * n); cx[0] = px[s]; cy[0] = py[s]; k_n = 1
+                for (j = 0; j < 30; ++j) {
+                    px[n] = centre_x[c] + draw[t++] / 1000; py[n] = centre_y[c] + draw[t++] / 1000; ++n
+                }
+            for (i = 89; i > 0; --i) {
+                k = draw[t++]
+                x = px[i]; px[i] = px[k]; px[k] = x; y = py[i]; py[i] = py[k]; py[k] = y
+            }
+            # The start: one point of the stream, then twice the point
+            # farthest from every start chosen so far -- one start per cluster.
+            s = draw[t++]; cx[0] = px[s]; cy[0] = py[s]; k_n = 1
             while (k_n < 3) {
                 best = -1
                 for (i = 0; i < n; ++i) {

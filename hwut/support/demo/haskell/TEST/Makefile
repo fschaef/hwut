@@ -40,7 +40,11 @@ GHC_ALL   = $(GHCFLAGS) -dynamic -package-env - -i$(SUPPORT) -outputdir build-$*
 	$(GHC) $(GHC_ALL) $<
 
 #  Threads of their own: the threaded runtime.
-demo.exe build.exe producer.exe: %.exe: %.hs ClockRandom.hs
+build.exe producer.exe: %.exe: %.hs ClockRandom.hs
+	$(GHC) $(GHC_ALL) -threaded $<
+
+#  'demo.exe' takes the stream of 'clusters' from the support.
+demo.exe: %.exe: %.hs ClockRandom.hs $(LIBRARY)
 	$(GHC) $(GHC_ALL) -threaded $<
 
 chamber.exe: %.exe: %.hs ClockRandom.hs $(LIBRARY)

@@ -90,7 +90,11 @@
 #              per run, and must be the same object throughout.
 #
 # clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids of
-#              a clustering, in whatever order the run finds them. 'pair':
+#              a clustering. NOT SEEDED BY THE CLOCK: its points are drawn by
+#              hwut's deterministic stream, seeded 4711, so every run finds the
+#              same -- a test decides in one run. What the cloud tolerates is
+#              what another implementation of the clustering may differ by: the
+#              order in which it finds the centroids, their last digits. 'pair':
 #              each centroid pairs with ONE point of GOOD -- two centroids in
 #              one cluster are red. 'dist=Linf': within 0.3 in x AND in y.
 #______________________________________________________________________________
@@ -101,11 +105,14 @@ use threads;
 use threads::shared;
 use Thread::Queue;
 use Time::HiRes qw(sleep time);
-use List::Util qw(shuffle min max sum);
+use List::Util qw(min max sum);
+use FindBin;
+use lib $FindBin::Bin;
+use SupportPath;
+use Hwut::DeterministicRandom;        # the stream of 'clusters'
 
 $| = 1;
 my @GREETING = qw(hello bonjour hallo buongiorno hola ahoj);
-my $PI       = 4 * atan2(1, 1);
 
 
 sub uniform {
@@ -118,14 +125,6 @@ sub randint {
     # RETURN: integer, drawn uniformly from [low, high], both included.
     my ($low, $high) = @_;
     return $low + int(rand($high - $low + 1));
-}
-
-sub gauss {
-    # RETURN: number, a draw of the normal distribution (mu, sigma), by the
-    #         Box-Muller transform over 'rand'.
-    my ($mu, $sigma) = @_;
-    my $u1 = 1.0 - rand();                               # in (0, 1]
-    return $mu + $sigma * sqrt(-2.0 * log($u1)) * cos(2.0 * $PI * rand());
 }
 
 sub sample_two {
@@ -246,12 +245,25 @@ sub clusters {
     # RETURN: nothing. Clusters 90 noisy points around three centres and
     #         prints the centroids in the order the run found them.
     my @centre = ([1.0, 1.0], [5.0, 4.0], [9.0, 1.0]);
-    my @point  = shuffle map { my $c = $_; map { [$c->[0] + gauss(0.0, 0.3),
-                                                  $c->[1] + gauss(0.0, 0.3)] } 1 .. 30 } @centre;
+    #  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    #  run has the same 90 points, in the same order, and the same start.
+    my $stream = Hwut::DeterministicStream->new(4711);
+    my @point;
+    for my $c (@centre) {
+        for (1 .. 30) {
+            my $dx = $stream->next_int(-300, 300) / 1000.0;
+            my $dy = $stream->next_int(-300, 300) / 1000.0;
+            push @point, [$c->[0] + $dx, $c->[1] + $dy];
+        }
+    }
+    for (my $i = 89; $i > 0; --$i) {
+        my $k = $stream->next_int(0, $i);
+        @point[$i, $k] = @point[$k, $i];
+    }
     my $d2 = sub { ($_[0][0] - $_[1][0]) ** 2 + ($_[0][1] - $_[1][1]) ** 2 };
-    #  The start: one point at random, then twice the point farthest from
-    #  every start chosen so far -- one start per cluster.
-    my @centroid = ($point[int rand @point]);
+    #  The start: one point of the stream, then twice the point farthest
+    #  from every start chosen so far -- one start per cluster.
+    my @centroid = ($point[$stream->next_int(0, 89)]);
     while (@centroid < 3) {
         my ($best, $best_d) = (undef, -1);
         for my $p (@point) {

@@ -10,6 +10,8 @@ VERSION: 61  (2026-12-30; read against 4b097b2d). BUILT: S-0a to S-1g, S-3b,
          run reads the table), all in main; D-70 ('tools.conf' read once), D-71
          (one law for the run and the reports), D-72 (H-1: the plan as
          data and back).
+         Version 62: 'clusters' draws from hwut's own stream ([D-96]); the
+         re-centred nominal of [D-95] and E-200 are TAKEN BACK.
          Version 61: the log of a host says what is red there ([D-95]).
          Version 60: S-7, THE PROOF ([D-94]): with and without a hosts
          file, equal books. WITH IT intend/63 IS BUILT; what stays open is
@@ -4148,6 +4150,38 @@ RULED 2026-12-26, 21:00 (Frank-Rene), on what S-3c left to strike:
     NEW: 'adm/TEST/test-census-hosts.py red'.
     ID    HWUT-2530 'adm.gh_red_of_report' (hwurq.sync on 94b140e9, still free on
           4b097b2d; the counter stands at 2531).
+
+  [D-96] 'clusters' DRAWS FROM hwut's OWN STREAM: BUILT 2026-12-30. On main
+    3cb3a493. Ordered 2026-12-30, 08:38: "no draw seeded by the clock ...
+    One run decides, and every run of a revision gives the same verdict."
+    TAKEN BACK: the re-centred nominal of [D-95] and E-200. It lowered a
+    rate (1 red in 13 000 to 1 in 400 000) and left the fault: a test whose
+    verdict is a draw. The law (2026-12-30, 08:00): a test covers its
+    scenarios in ONE run; N repetitions are no part of a test.
+    BUILT, in all 17 demos ('support/demo/<language>/TEST/demo.*'):
+        stream   DeterministicStream(4711), of 'support/test_writing'
+        draws    INTEGER ONLY ('next_int'); 'gauss' of the stream is not
+                 bit-portable (libm) and is not used
+        order    per centre (1/1, 5/4, 9/1), 30 times: dx, then dy, each
+                 next_int(-300, 300) / 1000.0
+                 then the shuffle: for i = 89 down to 1, swap i with
+                 next_int(0, i)
+                 then the start of k-means: point next_int(0, 89)
+        prints   1.00 0.97 / 8.98 1.02 / 5.00 3.99, in every language
+    The noise is uniform within 0.3 of a centre, no longer normal. The
+    tolerance 'point-cloud limit=0.3 pair dist=Linf' stays in the output:
+    it is what the demo shows, and it is no longer what makes the case
+    green. Nearest edge of a rounding: 0.093 of a hundredth (a platform
+    whose arithmetic differs in the last bits prints the same digits).
+    GOOD MOVED: 'support/demo/python/TEST/GOOD/demo.py--clusters.txt', by
+    'hwut.play' and 'hwut.accept --whole'; the sixteen others link it.
+    MEASURED here, 'hwut.run <demo> --plain' per directory: 9 ok, 0 fail in
+    16 demos. 'powershell' is absent here: its demo is proved on GitHub
+    alone.
+    E-201, TO STRIKE: uniform noise, not normal -- the price of integer
+    draws. E-202, TO STRIKE: seed 4711, as 'garage random'.
+    NOT TOUCHED: every other choice seeded by the clock (order of 08:38,
+    point 2: a table first, then his word).
 
   NOT BUILT, AND WHAT WAITS FOR A WORD (intend/63 at its end)
     NOT BUILT, each said where it was decided:

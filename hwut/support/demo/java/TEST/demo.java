@@ -93,11 +93,17 @@
  *              per run, and must be the same object throughout.
  *
  * clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids of
- *              a clustering, in whatever order the run finds them. 'pair':
+ *              a clustering. NOT SEEDED BY THE CLOCK: its points are drawn by
+ *              hwut's deterministic stream, seeded 4711, so every run finds the
+ *              same -- a test decides in one run. What the cloud tolerates is
+ *              what another implementation of the clustering may differ by: the
+ *              order in which it finds the centroids, their last digits. 'pair':
  *              each centroid pairs with ONE point of GOOD -- two centroids in
  *              one cluster are red. 'dist=Linf': within 0.3 in x AND in y.
  * ______________________________________________________________________________
  */
+import hwut.DeterministicStream;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -263,14 +269,21 @@ final class Demo {
     static void clusters() {
         double[][] centreList = { { 1.0, 1.0 }, { 5.0, 4.0 }, { 9.0, 1.0 } };
         List<double[]> pointList = new ArrayList<>();
+        //  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711.
+        //  Every run has the same 90 points, in the same order, and the same
+        //  start.
+        DeterministicStream stream = new DeterministicStream(4711);
         for (double[] c : centreList)
-            for (int i = 0; i < 30; ++i)
-                pointList.add(new double[] { c[0] + 0.3 * RANDOM.nextGaussian(), c[1] + 0.3 * RANDOM.nextGaussian() });
-        Collections.shuffle(pointList, RANDOM);
-        //  The start: one point at random, then twice the point farthest from
-        //  every start chosen so far -- one start per cluster.
+            for (int i = 0; i < 30; ++i) {
+                double dx = stream.nextInt(-300, 300) / 1000.0;
+                double dy = stream.nextInt(-300, 300) / 1000.0;
+                pointList.add(new double[] { c[0] + dx, c[1] + dy });
+            }
+        for (int i = 89; i > 0; --i) Collections.swap(pointList, i, stream.nextInt(0, i));
+        //  The start: one point of the stream, then twice the point farthest
+        //  from every start chosen so far -- one start per cluster.
         List<double[]> centroidList = new ArrayList<>();
-        centroidList.add(pointList.get(RANDOM.nextInt(pointList.size())));
+        centroidList.add(pointList.get(stream.nextInt(0, 89)));
         while (centroidList.size() < 3) {
             double[] best = null; double bestD = -1.0;
             for (double[] p : pointList) {

@@ -130,11 +130,6 @@ class Draw;
         // RETURN: an integer drawn from [low, high].
         return int'(stream.next_int(low, high));
     endfunction
-
-    function real gauss(real mu, real sigma);
-        // RETURN: a draw of the normal distribution (mu, sigma).
-        return stream.gauss(mu, sigma);
-    endfunction
 endclass
 
 module demo;
@@ -288,20 +283,28 @@ module demo;
         real centre_x[3] = '{1.0, 5.0, 9.0};
         real centre_y[3] = '{1.0, 4.0, 1.0};
         int  start;
+        //  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711.
+        //  Every run has the same 90 points, in the same order, and the same
+        //  start.
+        DeterministicStream fixed = new(4711);
         for (int c = 0; c < 3; c++)
             for (int k = 0; k < 30; k++) begin
-                px.push_back(centre_x[c] + draw.gauss(0.0, 0.3));
-                py.push_back(centre_y[c] + draw.gauss(0.0, 0.3));
+                real dx, dy;
+                dx = real'(fixed.next_int(-300, 300)) / 1000.0;
+                dy = real'(fixed.next_int(-300, 300)) / 1000.0;
+                px.push_back(centre_x[c] + dx);
+                py.push_back(centre_y[c] + dy);
             end
-        for (int i = px.size() - 1; i > 0; i--) begin           // the shuffle
-            int  j = draw.randint(0, i);
+        for (int i = 89; i > 0; i--) begin                      // the shuffle
+            int  j;
             real t;
+            j = int'(fixed.next_int(0, i));
             t = px[i]; px[i] = px[j]; px[j] = t;
             t = py[i]; py[i] = py[j]; py[j] = t;
         end
-        //  The start: one point at random, then twice the point farthest from
-        //  every start chosen so far -- one start per cluster.
-        start = draw.randint(0, px.size() - 1);
+        //  The start: one point of the stream, then twice the point farthest
+        //  from every start chosen so far -- one start per cluster.
+        start = int'(fixed.next_int(0, 89));
         cx.push_back(px[start]);
         cy.push_back(py[start]);
         while (cx.size() < 3) begin

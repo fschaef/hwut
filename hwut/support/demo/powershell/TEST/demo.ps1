@@ -92,7 +92,11 @@ lisp         'analogy = ["{", "}"]': the output is Lisp, where '((' is
              per run, and must be the same object throughout.
 
 clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids of
-             a clustering, in whatever order the run finds them. 'pair':
+             a clustering. NOT SEEDED BY THE CLOCK: its points are drawn by
+             hwut's deterministic stream, seeded 4711, so every run finds the
+             same -- a test decides in one run. What the cloud tolerates is
+             what another implementation of the clustering may differ by: the
+             order in which it finds the centroids, their last digits. 'pair':
              each centroid pairs with ONE point of GOOD -- two centroids in
              one cluster are red. 'dist=Linf': within 0.3 in x AND in y.
 
@@ -100,19 +104,13 @@ THREADS are 'ForEach-Object -Parallel': one runspace per worker. They write
 through [Console]::Out, which .NET synchronises -- a line is never torn.
 ______________________________________________________________________________
 #>
-. "$PSScriptRoot/hwut_support.ps1"
+. "$PSScriptRoot/hwut_support.ps1" deterministic_random     # the stream of 'clusters'
 
 $GREETING_LIST = @('hello', 'bonjour', 'hallo', 'buongiorno', 'hola', 'ahoj')
 $script:rng    = [Random]::new([int]([DateTime]::UtcNow.Ticks % [int]::MaxValue))
 
 <# RETURN: double, drawn uniformly from ['low', 'high']. #>
 function uniform([double]$low, [double]$high) { $low + ($high - $low) * $script:rng.NextDouble() }
-
-<# RETURN: double, drawn from the normal distribution of 'mu' and 'sigma' (Box-Muller). #>
-function gauss([double]$mu, [double]$sigma) {
-    $u = 1.0 - $script:rng.NextDouble()
-    $mu + $sigma * [Math]::Sqrt(-2.0 * [Math]::Log($u)) * [Math]::Cos(2.0 * [Math]::PI * $script:rng.NextDouble())
-}
 
 <# RETURN: nothing. Prints what never varies. #>
 function plain {
@@ -222,15 +220,26 @@ RETURN: nothing. Clusters 90 noisy points around three centres and prints
         the centroids in the order the run found them.
 #>
 function clusters {
+    #  NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+    #  run has the same 90 points, in the same order, and the same start.
+    $stream     = [DeterministicStream]::new(4711)
     $point_list = [System.Collections.Generic.List[object]]::new()
     foreach ($centre in @(@(1.0, 1.0), @(5.0, 4.0), @(9.0, 1.0))) {
-        for ($i = 0; $i -lt 30; $i++) { $point_list.Add(@(($centre[0] + (gauss 0.0 0.3)), ($centre[1] + (gauss 0.0 0.3)))) }
+        for ($i = 0; $i -lt 30; $i++) {
+            $dx = $stream.NextInt(-300, 300) / 1000.0
+            $dy = $stream.NextInt(-300, 300) / 1000.0
+            $point_list.Add(@(($centre[0] + $dx), ($centre[1] + $dy)))
+        }
     }
-    $point_list = [object[]]($point_list | Sort-Object { $script:rng.Next() })
-    #  The start: one point at random, then twice the point farthest from
-    #  every start chosen so far -- one start per cluster.
+    $point_list = [object[]]$point_list
+    for ($i = 89; $i -gt 0; $i--) {
+        $k = [int]$stream.NextInt(0, $i)
+        $swap = $point_list[$i]; $point_list[$i] = $point_list[$k]; $point_list[$k] = $swap
+    }
+    #  The start: one point of the stream, then twice the point farthest
+    #  from every start chosen so far -- one start per cluster.
     $centroid_list = [System.Collections.Generic.List[object]]::new()
-    $centroid_list.Add($point_list[$script:rng.Next($point_list.Count)])
+    $centroid_list.Add($point_list[[int]$stream.NextInt(0, 89)])
     while ($centroid_list.Count -lt 3) {
         $best, $best_d = $null, -1.0
         foreach ($p in $point_list) {

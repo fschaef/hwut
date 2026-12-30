@@ -95,7 +95,11 @@
  *              per run, and must be the same object throughout.
  *
  * clusters     '##! point-cloud limit=0.3 pair dist=Linf': three centroids of
- *              a clustering, in whatever order the run finds them. 'pair':
+ *              a clustering. NOT SEEDED BY THE CLOCK: its points are drawn by
+ *              hwut's deterministic stream, seeded 4711, so every run finds the
+ *              same -- a test decides in one run. What the cloud tolerates is
+ *              what another implementation of the clustering may differ by: the
+ *              order in which it finds the centroids, their last digits. 'pair':
  *              each centroid pairs with ONE point of GOOD -- two centroids in
  *              one cluster are red. 'dist=Linf': within 0.3 in x AND in y.
  * _____________________________________________________________________________
@@ -108,6 +112,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+
+#include "deterministic_random.h"
 
 static const char* const GREETING[] = { "hello", "bonjour", "hallo", "buongiorno", "hola", "ahoj" };
 
@@ -139,14 +145,6 @@ static long long
 randint(long long low, long long high)
 /* RETURN: long long, drawn evenly from [low, high], both included. */
 { return low + (long long)(random_next() % (uint64_t)(high - low + 1)); }
-
-static double
-gauss(double mu, double sigma)
-/* RETURN: double, drawn from the normal distribution (mu, sigma); Box-Muller. */
-{
-    double u = 1.0 - uniform(0.0, 1.0), v = uniform(0.0, 1.0);
-    return mu + sigma * sqrt(-2.0 * log(u)) * cos(2.0 * M_PI * v);
-}
 
 static void
 sleep_s(double seconds)
@@ -320,18 +318,22 @@ clusters(void)
     Point  point[90], centroid[3], swap, sum[3];
     int    member_n[3], i, k, round, nearest, best;
     double nearest_d, d, best_d;
+    /* NO DRAW OF THE CLOCK: hwut's deterministic stream, seeded 4711. Every
+     * run has the same 90 points, in the same order, and the same start.    */
+    DeterministicStream stream;
+    DeterministicStream_init(&stream, 4711);
     for(k = 0; k < 3; ++k)
         for(i = 0; i < 30; ++i) {
-            point[30 * k + i].x = centre[k].x + gauss(0.0, 0.3);
-            point[30 * k + i].y = centre[k].y + gauss(0.0, 0.3);
+            point[30 * k + i].x = centre[k].x + (double)DeterministicStream_next_int(&stream, -300, 300) / 1000.0;
+            point[30 * k + i].y = centre[k].y + (double)DeterministicStream_next_int(&stream, -300, 300) / 1000.0;
         }
     for(i = 89; i > 0; --i) {
-        k = (int)randint(0, i);
+        k = (int)DeterministicStream_next_int(&stream, 0, i);
         swap = point[i]; point[i] = point[k]; point[k] = swap;
     }
-    /* The start: one point at random, then twice the point farthest from
-     * every start chosen so far -- one start per cluster.                   */
-    centroid[0] = point[randint(0, 89)];
+    /* The start: one point of the stream, then twice the point farthest
+     * from every start chosen so far -- one start per cluster.              */
+    centroid[0] = point[DeterministicStream_next_int(&stream, 0, 89)];
     for(k = 1; k < 3; ++k) {
         best = 0; best_d = -1.0;
         for(i = 0; i < 90; ++i) {

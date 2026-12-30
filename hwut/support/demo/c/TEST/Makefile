@@ -24,8 +24,8 @@ HEADER   = $(wildcard $(SUPPORT)/*.h)
 RUNNER   = $(SUPPORT)/hwut_runner.c $(SUPPORT)/hwut_pytext.c
 COMPILE  = $(CC) $(CFLAGS) -I$(SUPPORT) -o $@
 
-demo.exe: demo.c
-	$(COMPILE) $< -lpthread -lm
+demo.exe: demo.c $(SUPPORT)/deterministic_random.c $(HEADER)
+	$(COMPILE) $< $(SUPPORT)/deterministic_random.c -lpthread -lm
 
 chamber.exe: chamber.c $(SUPPORT)/hwut_pytext.c $(HEADER)
 	$(COMPILE) $< $(SUPPORT)/hwut_pytext.c -lm
