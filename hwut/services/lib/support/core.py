@@ -9,7 +9,7 @@ PURPOSE: THE 'hwut.support' COMMAND LINE -- the test writing support of one
     hwut.support <language>-vterm <dir>
 
 <language> is one of 'support/test_writing/LANGUAGES.conf': python, perl,
-c, cpp, java, rust, go, node, verilog, vhdl, bash, powershell, erlang,
+c, cpp, java, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang,
 guile, haskell, prolog, fortran. '<language>-vterm' writes the TERMINAL
 demonstration of that language instead (intend/59 N-13): a full-screen
 program driven by hwut_vterm, which needs libvterm -- pip does not install

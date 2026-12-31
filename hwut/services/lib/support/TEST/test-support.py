@@ -21,8 +21,8 @@
 #         rust       { tools: ["dev.rustc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         go         { tools: ["dev.go"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         node       { tools: ["dev.node"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         verilog    { tools: ["dev.verilator"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         vhdl       { tools: ["dev.ghdl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         verilog_c_testbench { tools: ["dev.verilator"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         vhdl_c_testbench { tools: ["dev.ghdl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         bash       { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         powershell { tools: ["dev.pwsh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"]
 #                      caps { file_size_mb: 2097152 } }   # .NET maps a 2 TiB file (W^X), as the demonstration says

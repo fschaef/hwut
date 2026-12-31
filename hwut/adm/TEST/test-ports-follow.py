@@ -5,7 +5,7 @@
 #     choices: ["python",
 #               "bash", "c", "cpp", "erlang", "fortran", "go", "guile", "haskell",
 #               "java", "node", "perl", "powershell", "prolog", "rust",
-#               "verilog", "vhdl",
+#               "verilog_c_testbench", "vhdl_c_testbench",
 #               "every-port"]
 # }
 #

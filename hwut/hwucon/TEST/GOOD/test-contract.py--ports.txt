@@ -14,7 +14,7 @@
     prolog      1 file(s): nothing
     python      2 file(s): nothing
     rust        1 file(s): nothing
-    verilog     2 file(s): nothing
-    vhdl        2 file(s): hwut_vhpi
+    verilog_c_testbench 2 file(s): nothing
+    vhdl_c_testbench 2 file(s): hwut_vhpi
 ## ports whose parser names nothing of hwut's support: 15 of 17
 <hwut-end>

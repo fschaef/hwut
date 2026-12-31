@@ -1086,3 +1086,28 @@ GRAVEYARD Removing the file at the session's end alone: a session that is
           killed leaves it. A probe that merely opens twenty files: the
           collection does not come while one is open, and the old runner
           passed 900 of 900 starts.
+
+T-49  TWO PORTS ARE NAMED FOR WHAT THEY ARE: 'verilog_c_testbench', 'vhdl_c_testbench' (2026-12-31)
+PROBLEM   'support/test_writing/verilog' and '.../vhdl' read as a test
+          writing support WRITTEN in SystemVerilog and in VHDL. They are
+          bindings: the runner, the parser and the utilities are the C
+          ones, reached by DPI-C and by VHPIDIRECT; what is written in the
+          language is the test bench around them, and it runs in a
+          simulator. Nothing of it can be synthesised.
+DECISION  Ruled 2026-12-31: the directory is not to be called 'verilog',
+          "sondern sowas wie Verilog C Testbench oder VHDL C Testbench", in
+          hwut and in fschaef/hwucon alike. The ports and their
+          demonstrations are 'verilog_c_testbench' and 'vhdl_c_testbench':
+          the directories, the keys of 'LANGUAGES.conf' (so the word of
+          'hwut.support'), the requirement directories, the choices of
+          'services/lib/support/TEST/test-support.py'. 'cpp' stands: a C++
+          test is written in C++.
+          'verilog' and 'vhdl' as SOURCE LANGUAGES (setup.conf 'languages',
+          the coverage readers, 'support/remote/iverilog') are untouched,
+          and so are 'HWUT_SUPPORT_VERILOG' and 'HWUT_SUPPORT_VHDL'.
+COST      An underscore, not a hyphen: a requirement name is
+          '[A-Za-z0-9_]+', and one word names the port everywhere.
+          'hwut.support verilog' is refused from now on; the refusal lists
+          the new word. Earlier entries of this file speak of 'verilog/'
+          and 'vhdl/'.
+GRAVEYARD An alias for the old word: two words for one port.

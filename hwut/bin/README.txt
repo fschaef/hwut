@@ -45,7 +45,7 @@ no 'python3' stands on PATH, 'services/_no_python.sh', which says so
                         hwut.pype
                         hwut.support (<language> <dir>, the language one
                         of 17: python, perl, c, cpp, java, rust, go, node,
-                        verilog, vhdl, bash, powershell, erlang, guile,
+                        verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang, guile,
                         haskell, prolog, fortran; '<language>-vterm' the
                         terminal demonstration)
 

@@ -9,4 +9,4 @@ support/demo/go/TEST/
 support/demo/python/TEST/
 support/remote/iverilog/TEST/
 support/test_writing/guile/TEST/
-support/test_writing/verilog/TEST/
+support/test_writing/verilog_c_testbench/TEST/

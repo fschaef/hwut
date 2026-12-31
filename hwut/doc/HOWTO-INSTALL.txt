@@ -36,7 +36,7 @@ A FIRST GREEN RUN, in any form:
 
 THE TEST WRITING SUPPORT OF ANOTHER LANGUAGE comes the same way, with the
 same demonstration in that language: 'hwut.support <language> <dir>', the
-language one of python, perl, c, cpp, java, rust, go, node, verilog, vhdl, bash,
+language one of python, perl, c, cpp, java, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash,
 powershell, erlang, guile, haskell, prolog, fortran. The face ends with
 MAKE IT IMPORTABLE: the lines that make '<dir>/<language>' reach a test of
 your own, and the line such a test then writes.
