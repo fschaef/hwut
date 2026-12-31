@@ -1,4 +1,8 @@
 #  Written by 'adm/census-shares.py 19'; share 0 of 20. Not edited by hand.
 #  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
-#  Weighs 526.3 s by the traces of the machine that wrote it.
+#  Weighs 298.6 s by the traces of the machine that wrote it.
+adm/packaging/TEST/
+engine/orchestrator/plan/TEST/
 engine/orchestrator/run/TEST/
+support/demo/fortran/TEST/
+support/demo/guile-vterm/TEST/
