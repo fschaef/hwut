@@ -1,0 +1,34 @@
+==============================================================================
+notes/59 -- WHAT THE CUTS OF intend/59 CHANGE, FOR THE BINS
+==============================================================================
+Rolled out to README, RATIONALE and INTERNALS when intend/59 is blessed.
+Measured before every cut: 'claude/MEASURED-every-os-2026-12-31.md'.
+
+CUT 1 (2026-12-31)  THE STALE SKIP NAMES, AND THE PAGE THAT GUARDS THEM
+----------------------------------------------------------------------------
+PROBLEM   '@OS.WINDOWS { skip }' of 'engine/orchestrator/run/TEST/hwut.conf'
+          and 'engine/platforms/TEST/hwut.conf' named five cases of three
+          pages that left the tree on 2026-12-25 (intend/63 S-4a).
+          hwut refuses a run for such a name (N-26) -- on the system of the
+          section alone. 'hwut.run' of the tree: REFUSED whole on Windows,
+          exit 2, for six days; the census runs on Linux.
+DECISION  The names are out. 'adm/TEST/test-system-sections.py', one choice
+          per system that is not the census's: every 'hwut.conf' with an
+          '@OS.' section is planned by hwut's own planner in a process that
+          takes its system to be the choice's ('auxiliary.command.
+          system_name' is the one place that says it). THE JUDGEMENT IS
+          hwut's, NOT THE PAGE'S; the page shows the refusals. Red before:
+          the two directories, by name. Requirement HWUT-2590.
+COST      8 s of the census. The page asks 'skip' alone: another refusal
+          under a system that is only named may be the naming's own.
+LEARNT    A judgement that is made on one system alone needs a page on the
+          system where the census runs. Who removes a page greps the skip
+          lists for its name.
+BIN       'adm' README; 'doc/HOWTO-HWUT-BRAINSTORM.txt' (LEARNT).
+
+THE WALK WITH THE WHEEL OF THE COMMIT (2026-12-31)
+----------------------------------------------------------------------------
+          'first-ten-minutes.yml': a job 'wheel' builds the wheel of the
+          commit ('adm/packaging/build.py wheel'); on main the walk installs
+          PyPI's hwut, elsewhere that wheel ('first-ten-minutes.py --wheel
+          <file>'). It runs on 'census/63' again.

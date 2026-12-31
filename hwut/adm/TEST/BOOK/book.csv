@@ -1,4 +1,4 @@
-# vut-register 5 generation:63 apps:11 marks:0=4,1=7,2=0,3=1,4=4,5=3,6=1,7=18,8=4,9=3,10=4
+# vut-register 5 generation:68 apps:12 marks:0=4,1=7,2=0,3=1,4=4,5=3,6=1,7=18,8=4,9=3,10=4,11=4
 test;choice;stain;test_id;choice_id
 test-book_stain.py;convert;;3;0
 test-bundle.sh;base;;0;2
@@ -50,3 +50,7 @@ test-static-analysis.sh;;;2
 test-support-layout.py;bites;;5;0
 ;this-tree;;5;1
 ;vocabulary;;5;2
+test-system-sections.py;bsd;;11;0
+;macos;;11;1
+;qnx;;11;2
+;windows;;11;3

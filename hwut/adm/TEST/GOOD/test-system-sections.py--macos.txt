@@ -1,0 +1,2 @@
+as macos: every 'skip' of an '@OS.' section names what stands
+<hwut-end>
