@@ -121,6 +121,18 @@ DECISION  'local_host.lacking_on': of a probe call that does not exit 0,
 MOVED     GOOD 'engine/platforms/TEST/test-hosts.py--probe': the failing
           witness call now reads 'its probe says: fail', and the check's
           line says so.
+          GOOD 'engine/orchestrator/run/TEST/test-launched-tool.py--
+          failing': the rig's probe prints 'no rig', and the NOTE now says
+          'its probe says: no rig'.
+          GOOD 'engine/orchestrator/run/TEST/test-board.py--ready': its
+          failing probe was 'ls /no/probe/attached'; what 'ls' says of a
+          missing file differs by system and would now stand in the GOOD.
+          The page asks 'false' instead: 'not found: false'.
+          GOOD 'engine/orchestrator/exploration/TEST/test-tools_conf.py--
+          tree': the tree's own toolbox is listed; the line of 'bash' is
+          new.
+          The last three were found red by the census on 4b4f0b6d: the
+          two directories had not been run before the push.
 COST      One 'bash -c' per run of a directory that names the tool.
           A probe that exits 255 with a line is not heard.
 BIN       'engine/platforms' README (probe), RATIONALE;

@@ -120,32 +120,26 @@ class Walk:
 
     def path_shown(self, language, test_dir):
         """RETURN: None. Where a bash finds 'hwut.pype' stands under the
-        table, asked twice: typed into the system's shell, and from a test
-        that hwut starts in 'test_dir' ('where.sh', played, then removed).
+        table: what it answers, typed into the system's shell, and the
+        files 'hwut*' that the environment's program directory holds.
         No row, no judgement: a measurement for the system where the
-        demonstration's 'protocol.sh' does not find the face (intend/59)."""
+        demonstration's 'protocol.sh' does not find the face (intend/59).
+        MEASURED 2026-12-31 on 'windows-latest': neither 'hwut.pype' nor
+        'hwut.pype.exe' is found with that directory first on PATH."""
         asked = ("command -v hwut.pype; command -v hwut.pype.exe; "
-                 "command -v python3; command -v bash; echo PATH=$PATH")
-        path  = os.path.join(test_dir, "where.sh")
-        with open(path, "w", newline="\n") as fh:
-            fh.write('# @hwut { title: "where" }\n%s\necho "<hwut-end>"\n'
-                     % asked)
-        text_list = []
-        for title, command in (("typed", 'bash -c "%s"' % asked),
-                               ("from a test", "hwut.play where.sh --plain")):
-            done = subprocess.run(command, shell=True, cwd=test_dir,
-                                  env=self.env, stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.PIPE,
-                                  stderr=subprocess.STDOUT, timeout=300)
-            text_list += ["-- %s: $ %s" % (title, command),
-                          done.stdout.decode("utf-8", "replace")
-                              .replace("\r\n", "\n").rstrip("\n")]
-        for name in ("where.sh.txt", "where.sh.err"):
-            out = os.path.join(test_dir, "OUT", name)
-            if not os.path.isfile(out): continue
-            with open(out, encoding="utf-8", errors="replace") as fh:
-                text_list += ["-- OUT/%s:" % name, fh.read().rstrip("\n")]
-        os.remove(path)
+                 "command -v hwut; command -v python; command -v python3")
+        done  = subprocess.run('bash -c "%s"' % asked, shell=True,
+                               cwd=test_dir, env=self.env,
+                               stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, timeout=300)
+        home  = self.env["PATH"].split(os.pathsep)[0]
+        text_list = ["-- typed: $ bash -c \"%s\"" % asked,
+                     done.stdout.decode("utf-8", "replace")
+                         .replace("\r\n", "\n").rstrip("\n"),
+                     "-- the files 'hwut*' in %s:" % home,
+                     " ".join(sorted(name for name in os.listdir(home)
+                                     if name.lower().startswith("hwut")))]
         self.shown_list.append((language, "where a bash finds hwut.pype",
                                 test_dir, "\n".join(text_list)))
 

@@ -23,4 +23,5 @@
         dev.libvterm   asked and called through 'podman'
     libvterm   library:vterm                      -
     make       make                               make
+    bash       $( ... )                           -
 <hwut-end>

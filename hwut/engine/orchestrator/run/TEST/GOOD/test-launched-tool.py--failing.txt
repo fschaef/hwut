@@ -16,7 +16,7 @@ $ hwut.run --plain --jobs=1 --deterministic   [exit 4]
 $ hwut.run --plain --jobs=1 --deterministic   [exit 4]
     END   test-n.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, 2 untested, <t>
-    NOTE: toolbox 'rig' NOT AVAILABLE (check): not found: sh %{root}/rig.sh probe; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox rig'.
+    NOTE: toolbox 'rig' NOT AVAILABLE (check): its probe says: no rig; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox rig'.
     the rig was told: probe
     standing after it: nothing
 <hwut-end>

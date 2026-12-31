@@ -458,7 +458,10 @@ def test_ready():
     sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
     from hwut.engine.orchestrator.exploration.toolbox_conf import read_toolbox
     from hwut.engine.platforms import LaunchedTool
-    for probe in ("$( true )", "$( ls /no/probe/attached )"):
+    #  A PROBE THAT FAILS WITHOUT A WORD is named by its call. One that
+    #  prints is quoted ('its probe says: ...', intend/59 N-38): what 'ls'
+    #  says of a missing file differs by system, so it is not asked here.
+    for probe in ("$( true )", "$( false )"):
         tool = read_toolbox('toolbox { emu { doc: "x", probe: "%s", jobs: 1 '
                             '} }' % probe, "toolbox.conf")[0]["emu"]
         print("probe %-30s %s" % (probe, LaunchedTool(tool, ".").is_ready()))

@@ -1,4 +1,4 @@
 probe $( true )                      (True, '')
-probe $( ls /no/probe/attached )     (False, 'not found: ls /no/probe/attached')
+probe $( false )                     (False, 'not found: false')
 SUCCESS: a board runs its tests here, one at a time.
 <hwut-end>
