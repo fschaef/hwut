@@ -256,3 +256,36 @@ COST      A reader of '--events' outside hwut reads 'task' now, once.
           Feature ids that say 'node' ('plan.node_kinds',
           'run.bubble_handed_*') keep their names: an id is a
           requirement's name.
+
+
+S-10 THE JOB OF A TOOL STAYS WITH THE APPLICATION FROM ITS DEPLOY TO ITS LAST
+     TEST                                                         (2026-12-25)
+      (intend/63 H-14, H-28; spec/63 section 13, D-17 to D-19; S-3b. Ruled:
+      "jobs ist der richtige Ausdruck")
+----------------------------------------------------------------------------
+PROBLEM   A board is a tool with 'jobs: 1'. The job was given back after each
+          task. MEASURED on a519c43c with the board emulator, '--jobs=4':
+          'test-d1.sh' depends on a slow test of this host; d1 flashed, d2
+          flashed over it, and 'test-d1.sh' ran on the image of d2: 'PONG
+          d2.img', [FAIL].
+DECISION  'jobs' of a tool: how many tasks use it at the same time on one host;
+          without it no bound. It is held by every DEPLOY and every TEST that
+          needs the tool, beside the job of the host; a BUILD holds none.
+          FROM THE DEPLOY TO THE LAST TEST IT SERVES THE JOB IS THE
+          APPLICATION'S ('jobs.py'): nobody flashes in between. NO NEW LOCK:
+          the scheduler's job changes its holder, from the task to the
+          application. NOBODY WAITS WHILE HOLDING IT: the deploy starts once
+          everything else has ended that its tests wait for. Where that cannot
+          be -- a test of A needs one of B and B one of A, both on the board --
+          it is refused before the run:
+              CONFIGURATION: d1/TEST/x.sh has 'emu' from its deploy to its last
+              test; 'y.sh' needs it in between => take one of the dependencies
+              out
+          A TASK TAKES THE JOBS OF ALL ITS TOOLS AT ONCE OR NONE: no case holds
+          one and waits for the other.
+COST      It holds within one run. Another run of hwut, or a colleague at the
+          board, is not seen: that is the probe's to say.
+GRAVEYARD - A lock per board: the job of the scheduler has a holder already.
+          - The job held by the deploy alone and taken again by the test:
+            another application flashes in between.
+PINNED    'run/TEST/test-board.py one-job, alone, conflict'.

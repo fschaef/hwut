@@ -347,3 +347,165 @@ DECISION  It is a unit of the run like one that is launched ('plan/place.py
           _unit_f'): nothing is started, its tools are asked where a case ends
           red. One is silent: the case is untested.
 COST      One probe per tool of a red case.
+
+
+PL-12 NO PROBE AT THE LAUNCH; THE WAY OF A RED CASE IS ASKED FROM THE TOP
+      (2026-12-26, 2026-12-27)
+      (intend/63 H-52, amending H-42; spec/63 D-61, E-40 to E-46; intend/80
+      F-4, spec/63 D-67, E-71 to E-78, taking back E-42. Ruled 2026-12-26,
+      12:45: "do not probe at all before launch, let the error checker use the
+      probe to distinghuish between bad binary, or so and required tools not
+      being installed."; 2026-12-27, 07:23: "one might start with probing tbx,
+      then x, then y, then z, the first that fails is determined as root
+      cause. then all tests that build upon it are noted as 'victim of
+      dysfunctional tools'."; 12:19: "The key is `alive`, and F-4 asks the way
+      where a build ends red too.")
+----------------------------------------------------------------------------
+PROBLEM   When a container ran, hwut asked every tool in it that the run
+          needed, one after another, before the first case: 21 calls in a
+          census, 12.3 s with 0.44 s per call. And where a case ended red,
+          nobody could tell a test that failed from a tool that is not there.
+          MEASURED in the development container on 8cf5ac59: a build that
+          failed for a tool the case declares and the container lacks read
+          'no-build [FAIL]', counted as the test's, exit 1; the next build of
+          that tool ran and failed the same way.
+DECISION  NOTHING IS ASKED AT THE LAUNCH. A case runs. WHERE A TEST OR A BUILD
+          ENDS RED, before anything is booked ('CLocalPart.probed',
+          'LaunchedTool.functional'):
+            1  the place the case took its tools from: its 'alive' (where it
+               states none, its own probe, being a '$( )'). Silent: THE ROOT IS
+               THE PLACE -- NOT FUNCTIONAL; every case through it is untested
+               without being run, one NOTE, exit 4.
+            2  each tool that THIS case took, and no other: its probe. Silent:
+               THE ROOT IS THAT TOOL -- the case is untested, not booked, and
+               so is every later case and build of that tool, without running
+               ('lacking_db'); one NOTE, exit 4.
+            3  all answer: THE FAILURE IS THE TEST'S, booked, exit 1.
+          'alive' IS OWED by every place that is launched: 'probe' says whether
+          it can be had (before the launch), 'alive' whether it stands (after).
+          A build is asked by the way of the first case it supports; its line
+          closes 'no-tool', not 'no-build'; a victim build is not run.
+          A green case is never asked about: a tool that is missing and that no
+          case misses is not said. What THIS HOST has is still looked up on
+          PATH before the run -- no call --, for it decides where a case runs.
+          'hwut.play' and 'hwut.tools.probe' ask before (plan P-34).
+COST      A case whose tool lacks runs once and ends red before it is said.
+          Since PL-11 a place without a script is asked the same way.
+GRAVEYARD - A silent tool is no source, its cases go to the next source (E-6):
+            a toolbox that promises what the image does not hold is a fault to
+            be read, not to be run around.
+          - The other tools of the run asked, to tell a tool that lacks from a
+            holder that is gone (E-42): the holder says it by its 'alive'.
+          - Every held tool probed again at every red case: 12 s each.
+NOT YET   A page for the walk on a host reached by ssh or by
+          'hwut.run.remote_agent' (the same code runs there).
+PINNED    'run/TEST/test-launched-tool.py'; 'run/TEST/test-bubble.py gone'.
+
+
+PL-13 A BOARD, A CONTAINER, A LICENCE ARE TOOLS; THERE ARE NO PLATFORM KINDS
+      (2026-12-25)
+      (intend/63 H-14, H-15, H-17, H-27; spec/63 section 13, D-20 to D-24;
+      S-1c, S-3b)
+----------------------------------------------------------------------------
+PROBLEM   'kind: "board"', 'kind: "container"', 'kind: "ssh"' were three
+          classes of a platform, each with its own keys; a test asked for a
+          tool chain and landed on the board that lent it.
+DECISION  A tool is an entry of the toolbox with a 'probe' -- owed by every
+          tool --, its scripts 'setup', 'launch', 'shutdown', 'teardown', each
+          ONCE PER RUN for all the cases that use it, and its 'jobs'
+          (scheduler S-10). THE BOARD IS NAMED BY THE TEST THAT NEEDS IT. Its
+          probe is hwut's, never the test's; powering, flashing and resetting
+          are the test application's or the directory's handlers'. A PROBE OF
+          NAMES IS NOT ASKED AGAIN: a program does not leave PATH; a board
+          needs a '$( )', for 'jtagconfig' is on PATH with no board plugged in.
+          hwut KNOWS NO podman: 'image', 'recipe', 'engine' are gone; how a
+          container is built, started and stopped stands in its scripts.
+          ONE CLASS, 'LaunchedTool', on a 'LocalHost' that runs its scripts and
+          probes ('lacking_on' is the one place that asks a probe); on another
+          host the daemon there does. 'hwut.play' and 'hwut.tools.probe' call
+          'teardown' too. 'SETUP: ...' is said only where a setup still runs
+          after 2 s.
+          REFUSED, each with its successor: 'kind: "board"', 'at_once', the
+          key 'platform:' whole.
+          MEASURED BEFORE: a tool missing on an ssh host PASSED its probe
+          ('found' answered None). It is asked there now.
+COST      'podman rm' of a container whose first process takes no SIGTERM
+          waited 10 s: '--stop-signal=KILL' in the launch is the author's line.
+PINNED    'run/TEST/test-board.py'; 'platforms/TEST/test-hosts.py'.
+
+
+PL-14 A HOST HAS A KIND; ONE BASE CLASS, THE KINDS IMPLEMENT IT   (2026-12-25)
+      (intend/78 K-1 to K-5; intend/63 H-44, H-46; spec/63 section 15, D-37,
+      D-38, D-41, D-52, E-18 to E-21, E-47 to E-49; S-5a, S-5b3. Ruled: "ein
+      host koennte vom kind 'github.action' sein und hwut weiss wie er damit
+      umgeht"; "dass es eine basis klasse fuer remote agents gibt, die
+      grundsaetzliche funktionen definiert, ssh, github.action, ... das
+      entsprechend implementieren")
+----------------------------------------------------------------------------
+PROBLEM   Every host was reached by ssh. A job of a CI takes no login: it is
+          started by its workflow and can only hand something back.
+DECISION  'kind' of a host, 'ssh' where none is stated. 'link.py', class
+          'Link': six things that 'Host' asks while it walks a host --
+          'fault_of_reach', 'fault_of_hwut', 'fault_of_root', 'sent',
+          'removed', 'daemon_argv' -- and 'live_f', whether a wire leads to it.
+          IT IS 'Ssh' GROWN, not a class beside it: 'Host', 'DaemonTalk' and
+          the daemon did not change. The base is 'Link', not 'Wire': a kind
+          that answers by a report has no wire.
+          A NEW KIND IS A CLASS IN 'LINK_DB'; its 'KEY_TUPLE' names the keys
+          that it alone reads, and the reader of the hosts file takes them from
+          there. 'github.action': its key 'runner', what the workflow's
+          'runs-on' gets. TWO WALK A HOST: 'Host' one with a wire,
+          'ReportedHost' one that answers by a report -- its steps are asked of
+          the report, nothing of it is started (run O-77).
+          WHAT EACH KIND CANNOT DO is said: 'ssh' reaches no host that takes no
+          login; 'github.action' cannot be run from a desk, shows nothing while
+          its cases run, and takes no case over where another host fails.
+COST      One list of hosts that provide the same tools holds one sort: with a
+          wire, or by a report.
+GRAVEYARD - 'github.runner': "forget the github.runner, just some word that i
+            dropped" (2026-12-26).
+          - A kind 'process' for the pages: a mock of 'ssh' may stay.
+          - 'SshHost', 'HostWire', 'tool_instance.py' (S-3a): no module made
+            one once the callers had moved.
+NOT YET   'begin' and 'end' of any host, a '$( )' each that runs HERE before the
+          first login and after the last (D-40): a node of a cloud is 'ssh'
+          with those two, and needs no class. Built when somebody needs it.
+PINNED    'platforms/TEST/test-hosts.py kinds, ssh, reported'.
+
+
+PL-15 THE BRING-UP OF A HOST; SAME REVISION OR NOTHING            (2026-12-25)
+      (spec/63 section 14, D-32, D-35, o-12 (a), o-13 (a), E-13 to E-17; S-4a.
+      Ruled: "the remote hwut-daemon is equipped with a 'check_revision(...)'
+      function; hwut would send it along and hwut-daemon would check after
+      setup -- as long as revision is not LUCA")
+----------------------------------------------------------------------------
+PROBLEM   A case run elsewhere is booked here, under this run's revision. A
+          host whose tree is another revision would put verdicts into the book
+          that are of no revision at all.
+DECISION  A host is walked through the steps of a tool: check (it answers),
+          setup (the packed daemon sent where its sha256 differs and started;
+          the host's 'setup'; 'check_revision'), launch, its part, shutdown,
+          teardown. Its scripts are those of the hosts file, run THERE, in
+          'root', under the daemon, by hwut's own rules for a '$( )': the same
+          on Windows, no shell of the login. A script to be sent:
+          'setup: "$( sh %{script.bring-up.sh} )"' -- the file stands beside the
+          hosts file, goes to '~/.hwut/script/<run>/' there and is removed
+          after the teardown.
+          'check_revision': the revision of this run and THE CALLS BY WHICH IT
+          WAS ASKED HERE travel with the order -- the 'setup.conf' there may be
+          the wrong one. The same name: the run goes on. Another, '+changes',
+          or no answer (a copy without its repository): NOTHING RUNS THERE,
+          one NOTE, exit 4. Local changes here: no other host is taken. A
+          revision NAMED BY HAND ('LUCA'): not checked; that the code is the
+          same is its author's word.
+          A launch that fails is followed by the teardown. From check to the
+          part a failure leaves the host's cases untested, not booked.
+          MEASURED with a real 'sshd' on the same machine, another user, and
+          the packed daemon (38 MB, built in 22 s): 'setup' sends its script
+          and fetches the revision by git, two cases run as that user and are
+          booked under the host; a revision not to be fetched, a changed file
+          here: NOTE, exit 4, nothing booked; nothing left there.
+COST      OUT stays on the host: a red case shows its report here.
+NOT YET   The code brought by the revision adapter ('get_origin', 'get_code'):
+          today the host's 'setup' brings it. A second machine; Windows.
+PINNED    'run/TEST/test-ssh-host.py'; 'platforms/TEST/test-hosts.py ssh'.

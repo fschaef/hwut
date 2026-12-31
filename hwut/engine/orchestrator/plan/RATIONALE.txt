@@ -685,3 +685,125 @@ GRAVEYARD The set S of spec/42 section 2, the toolboxes "specified"; the NOTE "n
           test below needs it"; "the words of the wish leave no toolbox".
 PINNED    'plan/TEST/test-wish.py place'; 'services/TEST/test-platform-words.sh';
           'services/TEST/test-cut-wired.py host'.
+
+
+P-34 ONE FUNCTION FINDS THE PLACE OF A CASE, FOR THE RUN AND FOR THE PLAY
+     (2026-12-23)
+     (intend/63 H-29, H-37; spec/63 section 3, S-0b; E-45. Ruled: "(i) bestimme
+     tools fuer test run, (ii) candidate platform, (iii) select host that
+     provides platform. If there is no host/platform available => skip, report
+     reason."; 'hwut.play' uses the code of the related faces as far as it can)
+----------------------------------------------------------------------------
+PROBLEM   MEASURED on 9e9b1475: 'hwut.play' decided where a case runs in code
+          of its own ('_decided_elsewhere', '_toolbox'), beside the run's. They
+          had drifted: a tool missing INSIDE a container was named by the run;
+          the play played and recorded the case, exit 0.
+DECISION  'plan/place.py': 'place_of' before anything starts, 'place_after'
+          once the place stands -- TWO, for what is missing inside a place is
+          known only after its launch. Each answers a 'CPlace', or the reason
+          ('E_NoPlace'). THE RUN MAKES OF THE REASON AN UNTESTED CASE WITH ITS
+          NOTE, THE PLAY A REFUSAL, in the same words. Asked PER CASE, not per
+          application: two choices may need different tools (R-118).
+          'hwut.play' and 'hwut.tools.probe' ASK A PLACE FOR ITS TOOLS BEFORE
+          THEY START ('LaunchedTool.asked'); a run asks only where a case ends
+          red (platforms PL-12). A few cases, a few calls, and "lacks the tool"
+          beats an output nobody can read.
+          PROVED: old answers against new on 200000 random definitions, alike
+          in name and text; no nominal moved.
+COST      A PROBE that is wrong while the tool is there: the run is green and
+          says nothing, the play says ERROR ('test-launched-tool.py
+          wrong-probe').
+SINCE     P-31: the place is said by the path of the tool; one toolbox serves a
+          case (spec/63 D-64, E-63 to E-68, o-20: "A case must be servable by
+          ONE toolbox"; refused before anything runs, one line per test, by
+          the faces that run -- not by 'hwut.tools.dependencies', which lists
+          them) and one way leads to a tool (D-66, E-69, E-70) are what P-31
+          made of them.
+PINNED    'plan/TEST/test-place.py'.
+
+
+P-35 THE CUT OF A RUN AMONG ITS HOSTS                             (2026-12-26)
+     (spec/63 section 15, D-42, D-43, E-26 to E-31, S-5b1; D-79, D-88, E-131,
+     E-132, E-178 to E-180: one cutter for every host)
+----------------------------------------------------------------------------
+PROBLEM   Several hosts provide the same tools. Who gets which case must be
+          said BEFORE the run -- a job of a CI is handed its share and cannot
+          ask --, and the run that books must expect of each host what it was
+          handed.
+DECISION  'plan/share.py', one rule and nothing else ('share_tuple_of'):
+            the unit   a test application with its choices, and every
+                       application that 'dependency' ties to it: one build,
+                       one order
+            the rule   the unit with the most cases first, to the host with
+                       the fewest; equal: by path, by the order of the file
+          MEASURED on 2cdd8654: BY DIRECTORY is the wrong unit --
+          'services/TEST' alone is 64 % of the time; two hosts: longest share
+          934 s by directory, 733 s by application; four: 934 s, 367 s.
+          NOTHING OF THE RULE READS A FACT THAT A CHECKOUT DOES NOT HOLD: no
+          durations ('TMP/hwut-traces.csv' is not tracked), so the cut is the
+          same wherever it is made. Cut twice: byte for byte the same.
+          ONE CUTTER FOR EVERY HOST: hosts with a wire, hosts that answer by a
+          report and 'local' take their shares from the same cut. 'local'
+          FIRST among the hosts that provide a tool has every case, as without
+          a file; behind another it takes its share, by a second determination
+          of this host (run O-83). The cases that need no tool are 'local''s,
+          in no share.
+COST      The cut counts cases, not their time: two shares of 75 cases took
+          7 min 43 s and 38 s. A cut by measured time is intend/83's.
+PINNED    'plan/TEST/test-share.py'; 'services/TEST/test-shares.py cut, alike';
+          'services/TEST/test-cut-wired.py cut, local'.
+
+
+P-36 THE PLAN AS DATA AND BACK; ONE PLAN PER HOST                 (2026-12-27)
+     (intend/82 H-1, H-2; spec/63 D-72, D-75, E-100 to E-104, E-107 to E-110.
+     Ruled 2026-12-27, 22:40: "only for remote, there are proxies that pass the
+     plans from here to there"; 09:28: "each instance of a proxy/remote host
+     gets its plans, its JSON stuff, its event orange line"; 2026-12-28, 07:20:
+     "E-104 stands: one plan per host, 'local' is one.")
+----------------------------------------------------------------------------
+PROBLEM   A far host was sent a command line and PLANNED AGAIN. That the two
+          sides chose alike rested on three module switches ('PROBE_HERE',
+          'LOCAL_ABSENT', 'HOSTS_HANDED').
+DECISION  'plan/plan_data.py': 'data_of(plan)', 'plan_of(data)',
+          'fault_of(data)'; the form is README section 13. EVERY KEY OF A NODE
+          IS WRITTEN, also where its value is the default. READ BY hwut's OWN
+          CONSTRUCTORS, AND HELD TO WHAT WAS READ: what was read, written
+          again, must be the same text -- that comparison found "a step with a
+          directory", which no table of types names. NO NUMBER OF A FORM IN THE
+          DATA: the form that two hwut talk in is 'identity.RECORD_FORM'.
+          ONE PLAN PER HOST, each made HERE by 'run_plan_of' over the cases of
+          that host ('CTreePlan.host_plan_of'); 'local' is one. The host that
+          decides is an argument, 'here', down from the face. NOTHING IS PROBED
+          FOR ANOTHER HOST: a tool it is said to provide and lacks, it says
+          itself.
+          MEASURED (this tree on dbec2757: 3472 nodes, 7060 links, 17 exclusion
+          sets): 1.9 MB as JSON; written in 0.03 s, read in 0.14 s; equal after
+          the round trip.
+COST      Another host costs one more determination here.
+GRAVEYARD One plan whose nodes carry a host, the key (host, directory, name):
+          every reader of a key moves.
+PINNED    'plan/TEST/test-plan_data.py'; 'plan/TEST/test-place.py here';
+          'services/TEST/test-host-plan.py'.
+
+
+P-37 WHAT A DEPLOY SERVES FOLLOWS IT IN THE ONE FLOW              (2026-12-30)
+     (the book's D-126)
+----------------------------------------------------------------------------
+PROBLEM   Under '--deterministic' the flow is sorted by name: the tests of an
+          application could stand before the deploy of another that flashed
+          over theirs.
+DECISION  'run_plan.linear_sequence': a deploy is followed at once by every
+          test it serves, in name order; then the next.
+COST      None seen.
+PINNED    'run/TEST/test-board.py one-dir'.
+
+
+P-38 ONE WRITER OF A FILE AT A TIME                               (2026-12-30)
+     (the book's D-128; requirement HWUT-2534)
+----------------------------------------------------------------------------
+PROBLEM   Two cases of one directory that state the same extra output file ran
+          at once and read each other's lines.
+DECISION  'determine._output_exclusion_sets': an exclusion set per extra output
+          file that two cases or more write.
+COST      Such cases ran at once before, and do not now.
+PINNED    'plan/TEST/test-determine.py one-file'.

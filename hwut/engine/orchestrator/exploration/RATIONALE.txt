@@ -3313,3 +3313,134 @@ COST      An order of its own per toolbox is gone. A host cannot take the cases
           that need no tool: they run on 'local', always.
 PINNED    'exploration/TEST/test-hosts_conf.py'; 'services/TEST/
           test-cut-wired.py tools'.
+
+
+R-117 ONE FACADE BETWEEN HWUCON AND hwut                          (2026-12-23)
+      (intend/63 H-36, H-40; spec/63 section 2, D-2 to D-5. Ruled: "diese facade
+      inserted dann die hwut variablen beim access. alles was von hwucon in hwut
+      geht wuerde dann ueber die facade laufen. => schoene dependency
+      bottleneck"; "der hwucon parser soll nur 'parse()' haben alles andere
+      facade")
+----------------------------------------------------------------------------
+PROBLEM   MEASURED on 9e9b1475: ten modules of hwut imported the parser, three
+          put '%' in, a fourth for display. HWUCON was to leave for a
+          repository of its own (intend/67): ten imports to turn, and what is
+          hwut's -- the head of a source file, '$( )', '%' -- stood in it.
+DECISION  'auxiliary/hwucon_facade.py' is the one module of hwut that imports
+          'hwucon.parser' (a page holds it: 'test-import_graph.sh'). It holds
+          what is hwut's: the reading ('read_text', 'read_file', 'read_head'),
+          the extraction of a head and the way back from a place in it to the
+          place in the file ('hwucon_head.py', behind it), '$( )' and '%( )'
+          ('call_line', 'call_text'), the variables.
+          A TEXT THAT MAY NAME VARIABLES IS A 'CText', NOT A str (D-3): it
+          refuses 'str()', so a text used without its variables put in fails
+          where it is used. THE VARIABLES ARE PUT IN AT THE ACCESS
+          ('CText.filled(CValues)'), not at the reading: '%{run}' and the call
+          of a tool are known when the place of a case is. AN UNKNOWN '%{name}'
+          IS REFUSED AT THE READING, with its place (D-4); so is '%{choice}' in
+          a test without choices (D-5).
+          THE CONFIGURATION IS READ ONCE AND HELD (H-31; D-70):
+          'tools_conf.tool_db_of' remembers per file, by the file's text and
+          the variants selected -- not by the clock. MEASURED: 'hwut.plan' of
+          this tree 28 s -> 4 s.
+          MEASURED against 9e9b1475: 510 heads of the tree and 12000 damaged
+          ones: trees, places and messages alike in all; 0.2 ms a header.
+COST      'auxiliary' may not import the engine, so the head's extraction left
+          'exploration'. 'adm/hwucon_convert.py' is the one exception that makes
+          'SourceLine's; it goes with the migration.
+PINNED    'services/TEST/test-import_graph.sh'; 'exploration/TEST/
+          test-tools_conf.py remembered'.
+
+
+R-118 A TEST, ITS CHOICE, ITS LANGUAGE AND A HANDLER STATE TOOLS; A CASE NEEDS
+      ALL OF THEM                                                  (2026-12-23)
+      (intend/63 H-22, H-23, H-25, H-35, H-41; spec/63 sections 4 to 7 and 12,
+      S-1a to S-1c, D-13 struck. Ruled:
+      "dann schadet es garnicht wenn Tests und Sprachen tools definieren fuer
+      einen Test ergibt sich daraus die obermenge"; 2026-12-24: "Ich streiche
+      D-13")
+----------------------------------------------------------------------------
+PROBLEM   'requires:' stood once per directory; a test did not get its tool
+          from its language, a choice could state none (intend/50: one
+          application, one platform), and a handler ran on the host with what
+          the host had. MEASURED 2026-12-24: the demonstrations of Java, Perl,
+          node and Prolog ended red by their handlers alone. And 'requires' is
+          too close to the REQUIREMENT of hwurq to stand beside it.
+DECISION  THE WORD IS 'tools:', a list of names, wherever somebody ASKS:
+          language, 'hwut.conf', test, choice, handler. 'requires:' and
+          '--requires' are refused, each naming its successor. THE UNION IS
+          TAKEN PER CASE; a name stated twice counts once. A handler needs its
+          own and its directory's, and takes them where the cases of its
+          directory take theirs. A handler that states tools is written as a
+          test is: 'on_entry { tools: [...] execute: "..." }'.
+          '%{choice}' HOLDS IN THE 'execute' OF A TEST TOO: one 'execute' at
+          the root serves every choice; the check on equal calls (intend/66)
+          compares them after it is put in.
+          WHAT A TEST USES WITHOUT NAMING IT STAYS UNSEEN (H-24: "Was unter der
+          Hand benoetigt wird, bleibt eben unsichtbar (cp, sed, lsusb, ...)").
+SINCE     R-114, R-115 (intend/85): a tool is named by its path and a tool
+          call IS the need; 'tools:' is for what is needed and not called. P-33:
+          '--tools=' is refused, '--toolbox <path>' asks it.
+GRAVEYARD - 'HWUT_ROOT/tools.conf' with 'toolboxes { }' in 'setup.conf' (H-26,
+            H-32): one tree, R-114.
+          - '%{call.<tool>}', '%{probe.<tool>}', and a case skipped where a
+            tool is there only through its call and the case does not use it
+            (H-30, H-33, H-34, H-42, H-43; D-6 to D-12): R-115.
+          - The tools of a case "aus einem guss", from the place that has the
+            most (H-38): nothing is searched, plan P-31.
+          - A stand-in program of the tool's name on PATH: it reached the
+            container only where a probe line named the program.
+          - 'not_tools', a list of what a host lacks.
+PINNED    'exploration/TEST/test-toolbox_conf.py'; 'plan/TEST/test-place.py
+          handler'.
+
+
+R-119 THE HOSTS FILE IS NO PART OF THE PROJECT                    (2026-12-25)
+      (intend/63 H-3, H-11 to H-13, H-16, H-19, H-20; spec/63 section 14, D-25
+      to D-28, D-33, D-34; S-4a. Amended by R-116)
+----------------------------------------------------------------------------
+PROBLEM   A project's tests are written once; then somebody hands over a file of
+          hosts. 'platform: [ { kind: "ssh", ... } ]' of 'setup.conf' wrote the
+          machines of one person into the project.
+DECISION  'hwut.run <file> ...': A BARE WORD THAT NAMES A STANDING FILE IS THE
+          HOSTS FILE where it reads as HWUCON and has 'hosts' at its top; so is
+          one that ends in '.conf' and does not read -- its faults are refused,
+          not passed over. Once, anywhere among the words.
+          Per host: how it is reached and what it gives; no key is owed. THE
+          HOST'S NAME IS WHAT ssh IS GIVEN (an alias of '~/.ssh/config', or the
+          machine's name): no key 'host', no 'system' (asked there), NO
+          PASSWORD, ever. 'root' without a value is the path the project has
+          here; 'jobs' without a value its cores.
+          'local' IS THIS HOST, reached by system calls. WITHOUT A HOSTS FILE
+          EVERYTHING RUNS ON 'local'. A case that needs no tool runs here.
+          WHERE A CASE GOES (D-29): the tools it needs, then a host that has
+          them all -- one case, one host.
+          The kinds and the keys of each are asked of 'engine/platforms'
+          ('kind_key_db'): the reader knows no kind (spec/42 ruling 14).
+          REFUSED: 'platform:' whole, each entry by its successor;
+          '--exclude-local' ("'--exclude-toolbox ...' (its tools),
+          '--exclude-host local' (this host)": it said two things).
+COST      A file to keep beside the project. What a host HAS was first found
+          by its probes alone; since R-116 the file says it.
+GRAVEYARD - A key 'connection' (H-19: the kind says it, platforms PL-14).
+          - 'toolboxes { local: [ "pc-lab3" ] }', the cases without a tool sent
+            to a host (D-30): they run on 'local', always (R-116).
+          - The hosts file sent to the host: it holds logins; what the far side
+            needs of it is one table.
+          - The far side told the list of its cases: two lists to keep equal
+            (since: it is handed its plan, run O-80).
+PINNED    'exploration/TEST/test-hosts_conf.py'; 'run/TEST/test-ssh-host.py'.
+
+
+R-120 A HEADER OPENED AND NEVER CLOSED IS A TEST THAT DOES NOT READ (2026-12-30)
+      (the book's D-118; ruled 2026-12-28, 19:36: "it will block")
+----------------------------------------------------------------------------
+PROBLEM   '@hwut {' without its '}' was no header to the detector: the file was
+          no test, nothing was said, and the gate said GO over it.
+DECISION  'hwucon_head.unclosed' sees the opener; 'reader._unclosed_fault_list'
+          makes it the file's SYNTAX fault: "'@hwut {' is opened and never
+          closed: '}' missing". From there it is a file that does not read (run
+          O-79): untested, exit 2, the gate NO-GO.
+COST      A source file that holds the text '@hwut {' for another reason must
+          close it.
+PINNED    'services/TEST/test-configuration-errors.sh'.
