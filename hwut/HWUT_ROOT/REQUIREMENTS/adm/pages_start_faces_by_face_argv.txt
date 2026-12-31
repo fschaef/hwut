@@ -1,0 +1,2 @@
+No test page of hwut's own tree starts a face by its shim in 'bin/': a shim is a sh script, and Windows starts no script by its '#!' line. A page starts a face by 'face_argv(<face>)' with 'face_env()'. A page that names a shim for another purpose is listed with its reason.
+intend/59 N-16, N-17; measured 2026-12-31: 36 red cases on Windows.

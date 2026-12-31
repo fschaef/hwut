@@ -53,6 +53,7 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree                # noqa E402
 from hwut.auxiliary.shown_path import root_masked                 # noqa E402
+from hwut.services._launch      import face_argv, face_env        # noqa E402
 from hwut.engine.orchestrator.exploration.explorer import explore  # noqa E402
 from hwut.engine.orchestrator.exploration.tree_explorer import (  # noqa E402
     ascended_spec)
@@ -100,12 +101,9 @@ def tree(test, conf="hwut {\n}\n", setup=_SETUP):
 def face(root, name, *word_tuple):
     """RETURN: None. The face 'name' called in the TEST directory: the lines
     of the test's own output, and a refusal."""
-    done = subprocess.run([os.path.join(config.HWUT_DIRECTORY, "bin",
-                                        "hwut.%s" % name),
-                           "--plain", *word_tuple],
-                          cwd=os.path.join(root, "TEST"),
-                          env=dict(os.environ, PYTHONPATH=os.path.dirname(
-                              config.HWUT_DIRECTORY)),
+    done = subprocess.run(face_argv("hwut.%s" % name)
+                          + ["--plain", *word_tuple],
+                          cwd=os.path.join(root, "TEST"), env=face_env(),
                           capture_output=True, text=True)
     print("$ hwut.%s %s   [exit %i]" % (name, " ".join(word_tuple),
                                         done.returncode))

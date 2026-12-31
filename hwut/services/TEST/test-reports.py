@@ -139,9 +139,10 @@ import re
 import subprocess
 import sys
 
-import config
+import config                                                     # noqa F401
 
 from hwut.auxiliary.remove_tree         import remove_tree
+from hwut.services._launch      import face_argv, face_env        # noqa E402
 from hwut.engine.platforms.identity     import identity
 from hwut.engine.orchestrator.plan.wish import Wish
 from hwut.services                      import run as run_face
@@ -221,12 +222,11 @@ def collected(root, *word_tuple, book_f=True):
                                     "--shares=shares"))
     events    = os.path.join(root, "events.jsonl")
     done = subprocess.run(
-        [os.path.join(config.HWUT_DIRECTORY, "bin", "hwut.run"), *word_list,
-         "--plain", "--jobs=1", "--events", events],
+        face_argv("hwut.run") + [*word_list, "--plain", "--jobs=1",
+                                 "--events", events],
         cwd=root, capture_output=True, text=True,
         timeout=600,    # a wall clock stops what never ends: wide
-        env=dict(os.environ,
-                 PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY)))
+        env=face_env())
     print("$ hwut.run %s   [exit %i]" % (" ".join(word_list), done.returncode))
     said_list = [line for line in (done.stdout + done.stderr).splitlines()
                  if re.match(r"(RESULTS:|NOTE: |REFUSED)", line)
@@ -268,11 +268,9 @@ def test_host_report():
         all_reported(root)
         collected(root)
     done = subprocess.run(
-        [os.path.join(config.HWUT_DIRECTORY, "bin", "hwut.report"),
-         "--host", "r1", "--plain"],
+        face_argv("hwut.report") + ["--host", "r1", "--plain"],
         cwd=root, capture_output=True, text=True, timeout=600,
-        env=dict(os.environ,
-                 PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY)))
+        env=face_env())
     print("$ hwut.report --host r1   [exit %i]" % done.returncode)
     for line in done.stdout.splitlines():
         if re.search(r"TEST|selected here|RESULTS|\[OK\]|tests\)", line):

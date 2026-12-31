@@ -170,3 +170,38 @@ COST      'test-face-records.py refuse' shows an absolute '/tmp': on
           Windows that reads with a drive. Not measured there.
 BIN       'services' README (the boundary), RATIONALE (amends E-25).
 
+
+
+'hwut.pype' ON WINDOWS (2026-12-31, ruled)
+----------------------------------------------------------------------------
+PROBLEM   pip's distlib cuts an extension that begins with '.py' before it
+          adds '.exe': 'hwut.pype' was written as 'hwut.exe', no
+          'hwut.pype.exe' stood. Cut 2 had named another cause.
+DECISION  Ruled: the name stays 'hwut.pype' everywhere; a second entry
+          point 'hwut.pype.py', no face ('build.py second_entry_list',
+          '_launch.face_of_entry'). Not in the help, the completion, the
+          count of faces.
+          MEASURED on 'windows-latest' (ff95cf9d): 'hwut.pype.exe' stands;
+          'protocol.sh clean, broken, slow' green in the python and the C
+          demonstration; 'hwut.exe' starts 'hwut'; the python
+          demonstration takes 6 s, not 92.
+BIN       'adm/packaging' README: the second entry point.
+
+
+CUT 4 (2026-12-31)  PAGES START A FACE BY 'face_argv'
+----------------------------------------------------------------------------
+PROBLEM   36 red cases on Windows: a page ran a shim of 'bin/', a sh
+          script, by 'subprocess' (N-16, N-17).
+DECISION  'face_argv(<face>)' with 'face_env()' in 'test-reports.py',
+          'test-launched-tool.py', 'test-tools.py', 'test-tool-calls.py',
+          'test-census-hosts.py', 'viewers/keyed test-screen.py'. No GOOD
+          moved. 'adm/TEST/test-faces-started.py' reads every 'test-*.py'
+          for a shim named in a path; four pages name one and start none
+          by it, each listed with its reason. Red before: five pages.
+          Requirement adm.pages_start_faces_by_face_argv.
+NOT DONE  'test-pype.py' writes '#!<launcher>' lines: its choices that run
+          them are for a system that reads '#!'.
+FOUND     'adm/TEST/BOOK/book.csv' of main said 'apps:11' over rows of test
+          id 11: the new page was issued 11 again and the directory was
+          refused. Mended in the bookkeeper (RATIONALE B-48), a cut of
+          its own.

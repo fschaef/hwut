@@ -50,6 +50,7 @@ sys.path.insert(0, os.path.dirname(HWUT))
 from hwut.engine.orchestrator.exploration.hosts_conf import HostsRefused  # noqa E402
 from hwut.engine.platforms                           import live_f        # noqa E402
 from hwut.services.lib                               import hosts_word    # noqa E402
+from hwut.services._launch      import face_argv, face_env        # noqa E402
 
 HOSTS    = os.path.join(HWUT, "adm", "census-hosts.conf")
 WORKFLOW = os.path.join(os.path.dirname(HWUT), ".github", "workflows",
@@ -97,14 +98,13 @@ def command_list():
 
 
 def help_of(face):
-    """RETURN: str, what 'bin/<face> --help' says; None where no such face
-    stands."""
-    path = os.path.join(HWUT, "bin", face)
-    if not os.path.isfile(path): return None
-    done = subprocess.run([path, "--help"], capture_output=True, text=True,
+    """RETURN: str, what '<face> --help' says, the face started as on every
+    system ('face_argv', intend/59 N-17); None where no such face stands."""
+    argv = face_argv(face)
+    if argv is None: return None
+    done = subprocess.run(argv + ["--help"], capture_output=True, text=True,
                           timeout=600,   # a wall clock stops what never ends
-                          env=dict(os.environ,
-                                   PYTHONPATH=os.path.dirname(HWUT)))
+                          env=face_env())
     return done.stdout + done.stderr
 
 

@@ -67,7 +67,7 @@ def tree():
                      '%s\necho "<hwut-end>"\n' % body)
         os.chmod(path, 0o755)
     def face(name, *argument_tuple):
-        subprocess.run([os.path.join(VUT, "bin", name)] + list(argument_tuple),
+        subprocess.run(face_argv(name) + list(argument_tuple),
                        cwd=directory, stdin=subprocess.DEVNULL,
                        capture_output=True, env=ENVIRONMENT)
     page("echo one; echo two")

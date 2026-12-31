@@ -1,0 +1,8 @@
+pages that start a face by its shim in 'bin/': none
+pages that name a shim and start none by it:
+    adm/TEST/test-census-hosts.py                writes a 'bin/hwut.diff' into a tree of its own, as a file of a clone
+    adm/TEST/test-faces-started.py               this page
+    adm/packaging/TEST/test-one-list.py          reads the shims: they are the list of the faces
+    services/TEST/test-complete.py               the completion: 'bin/' on PATH and a path typed at a prompt are its subject
+    services/lib/pype/TEST/test-pype.py          a '#!' line names the launcher: the choices that run it are skipped where no '#!' is read
+<hwut-end>

@@ -109,6 +109,7 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree                # noqa E402
 from hwut.auxiliary.shown_path  import root_masked                # noqa E402
+from hwut.services._launch      import face_argv, face_env        # noqa E402
 from hwut.support.test_writing.python import fixture_root         # noqa: E402
 
 _RIG = """#! /bin/sh
@@ -209,10 +210,8 @@ def face(root, name, *word_tuple, where="", keep_re=None, slow_f=False):
     log = os.path.join(root, "rig.log")
     if os.path.exists(log): os.remove(log)
     done = subprocess.run(
-        [os.path.join(config.HWUT_DIRECTORY, "bin", "hwut." + name),
-         *word_tuple], cwd=os.path.join(root, where),
-        env=dict(os.environ,
-                 PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY)),
+        face_argv("hwut." + name) + [*word_tuple],
+        cwd=os.path.join(root, where), env=face_env(),
         capture_output=True, text=True,
         timeout=600)    # a wall clock stops what never ends: wide
     run_set = set(re.findall(r"\b\d+-[0-9a-f]{8}\b",

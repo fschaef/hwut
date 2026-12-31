@@ -60,6 +60,7 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree                # noqa E402
 from hwut.auxiliary.shown_path import root_masked                 # noqa E402
+from hwut.services._launch      import face_argv, face_env        # noqa E402
 from hwut.support.test_writing.python import fixture_root         # noqa: E402
 
 _SETUP = """hwut {
@@ -112,11 +113,8 @@ def tree():
 def face(root, name, *word_tuple, where="."):
     """RETURN: None. 'hwut.tools.<name>' called in 'where': its exit and its
     lines; then what the launch and the shutdown of 'cave' left."""
-    done = subprocess.run([os.path.join(config.HWUT_DIRECTORY, "bin",
-                                        "hwut.tools.%s" % name), *word_tuple],
-                          cwd=os.path.join(root, where),
-                          env=dict(os.environ, PYTHONPATH=os.path.dirname(
-                              config.HWUT_DIRECTORY)),
+    done = subprocess.run(face_argv("hwut.tools.%s" % name) + [*word_tuple],
+                          cwd=os.path.join(root, where), env=face_env(),
                           capture_output=True, text=True)
     print("$ hwut.tools.%s %s   [exit %i]" % (name, " ".join(word_tuple),
                                               done.returncode))
