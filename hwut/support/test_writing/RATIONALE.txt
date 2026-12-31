@@ -293,3 +293,21 @@ COST      Three more words in each demonstration's build. A test of one's own
 GRAVEYARD Writing the ports INTO 'support/test_writing/<language>', ignored
           there: foreign files among tracked ones, and Go's module and Rust's
           crate would have to be cut open for them.
+
+T-52  C# IS THE EIGHTEENTH LANGUAGE; THE PAGE OF T-27 STANDS AGAIN (2026-12-31)
+PROBLEM   1. The support stood in seventeen languages; C# was none of them.
+          2. T-51 took 'adm/TEST/test-ports-follow.py' out with the parsers.
+             It had held the parsers' pages -- and hwut's own five as well: from
+             then on a port lacking one of these was green again, what T-27 was
+             written against.
+DECISION  1. Ruled 2026-12-31: runner, helper modules and demonstration in C#
+             ('csharp/RATIONALE.txt', 'demo/csharp/RATIONALE.txt').
+          2. The page is back, for hwut's own pages, with a choice for C#.
+             MEASURED: eighteen ports owe the reference nothing.
+          'hwut.support <language>' asks the package 'hwucon' for a parser only
+          where the demonstration names its place.
+COST      THE C# GARAGE LACKS TWO CHOICES, 'borders' and 'sizes', and takes its
+          'space' and the numbers of 'random' from the source: 'hwucon' 0.1.0a2
+          holds no parser in C#. Four requirements 'demo.csharp.conf.*_hwucon'
+          are without a test until it does.
+GRAVEYARD A choice of the garage that prints what a parser would have given it.

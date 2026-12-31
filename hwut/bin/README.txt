@@ -44,7 +44,7 @@ no 'python3' stands on PATH, 'services/_no_python.sh', which says so
                         hwut.sanitize (alone: refuses, names the faces)
                         hwut.pype
                         hwut.support (<language> <dir>, the language one
-                        of 17: python, perl, c, cpp, java, rust, go, node,
+                        of 18: python, perl, c, cpp, java, csharp, rust, go, node,
                         verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang, guile,
                         haskell, prolog, fortran; '<language>-vterm' the
                         terminal demonstration)

@@ -3,7 +3,7 @@ support -- WHAT HELPS A USER, BESIDE WHAT HWUT IS
 
     test_writing/   the test writing support: the Python modules a test
                     imports ('hwut.support.test_writing.python'), and the
-                    same in sixteen more languages. 'LANGUAGES.conf' says
+                    same in seventeen more languages. 'LANGUAGES.conf' says
                     which port lives with hwut ('home: "hwut"') and which
                     may leave for a repository of its own ('home =
                     "support"'); 'adm/support_layout.py' checks it.

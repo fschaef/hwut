@@ -1,7 +1,7 @@
-languages:  17
+languages:  18
 titled:     all: True
 a demonstration each: True
 hwut.support cobol <dir> -> exit 2
-    REFUSED: 'cobol' is no language of the test writing support -- the languages: python, perl, c, cpp, java, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang, guile, haskell, prolog, fortran; '<language>-vterm' for its terminal demonstration
+    REFUSED: 'cobol' is no language of the test writing support -- the languages: python, perl, c, cpp, java, csharp, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang, guile, haskell, prolog, fortran; '<language>-vterm' for its terminal demonstration
     the list is the languages: True
 <hwut-end>

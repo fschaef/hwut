@@ -45,6 +45,8 @@
 ./support/demo/c/TEST
 ./support/demo/cpp-vterm/TEST
 ./support/demo/cpp/TEST
+./support/demo/csharp-vterm/TEST
+./support/demo/csharp/TEST
 ./support/demo/erlang-vterm/TEST
 ./support/demo/erlang/TEST
 ./support/demo/fortran-vterm/TEST
@@ -78,6 +80,7 @@
 ./support/test_writing/bash/TEST
 ./support/test_writing/c/TEST
 ./support/test_writing/cpp/TEST
+./support/test_writing/csharp/TEST
 ./support/test_writing/erlang/TEST
 ./support/test_writing/fortran/TEST
 ./support/test_writing/go/TEST

@@ -9,7 +9,7 @@ PURPOSE: THE 'hwut.support' COMMAND LINE -- the test writing support of one
     hwut.support <language>-vterm <dir>
 
 <language> is one of 'support/test_writing/LANGUAGES.conf': python, perl,
-c, cpp, java, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang,
+c, cpp, java, csharp, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang,
 guile, haskell, prolog, fortran. '<language>-vterm' writes the TERMINAL
 demonstration of that language instead (intend/59 N-13): a full-screen
 program driven by hwut_vterm, which needs libvterm -- pip does not install
@@ -25,8 +25,8 @@ green.
     <language>/         the language's test writing support
     <required>/         each port it stands on ('requires' in LANGUAGES.conf,
                         e.g. 'c' below 'cpp')
-    hwucon/<language>/  the HWUCON parser that the demonstration reads its
-                        cases with, from the package 'hwucon' (the face
+    hwucon/<language>/  the HWUCON parser, where the demonstration reads its
+                        cases with it, from the package 'hwucon' (the face
                         'hwucon.libs'); Python's is the package itself
     TEST/               the demonstration in that language: its tests and
                         GOOD files ('.link's resolved into the files they
@@ -89,7 +89,7 @@ LEFT_BEHIND   = ("OUT", "TMP", "__pycache__", "hwut-traces*", "hwut.log",
                  #  ... and what a build left: executables, objects,
                  #  libraries, per-target build directories.
                  "*.exe", "*.o", "*.hi", "*.dyn_hi", "*.dyn_o", "*.so",
-                 "*.rlib", "*.beam", "*.class", "*.work", "*.classes",
+                 "*.rlib", "*.beam", "*.class", "*.work", "*.classes", "*.out",
                  "*.o.d", "*.obj", "build-*", ".gowork", "hwut_vterm_server", "ebin",
                  "hwut_vterm_port")
 #  Fortran's module files are products, Go's 'go.mod' is a source.
@@ -393,7 +393,7 @@ def written(demonstration, target, replacement=None):
         os.makedirs(target, exist_ok=True)
         for port in [language] + list(entry["requires"]):
             _port_written(root, port, target)
-        if demonstration == language:
+        if demonstration == language and _names_hwucon(source_test):
             fault = hwucon_port_written(language, os.path.join(target, "hwucon"))
             if fault is not None: raise OSError(fault)
         test = os.path.join(target, "TEST")
@@ -410,6 +410,22 @@ def written(demonstration, target, replacement=None):
         return test, entry
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+def _names_hwucon(source_test):
+    """
+    RETURN: True, if a file of the demonstration 'source_test' names the place
+                  of the HWUCON parser: the demonstration reads its cases with
+                  it, and the copy is to hold the parser;
+            False, else.
+    """
+    for name in sorted(os.listdir(source_test)):
+        try:
+            with open(os.path.join(source_test, name), encoding="utf-8") as fh:
+                if HWUCON_LITERAL in fh.read(): return True
+        except (OSError, UnicodeDecodeError):
+            continue
+    return False
 
 
 BASH_PROBE = ("$( bash -c 'test \\\"$BASH_VERSINFO\\\" -ge 4 || { echo "
@@ -435,6 +451,7 @@ TOOL_DB = {
                                                            "escript"),
     "guile":     ("guile", "guile"),          "swipl":    ("swipl", "swipl"),
     "java":      ('[ "java", "javac" ]', "java"),
+    "dotnet":    ("dotnet", "dotnet"),
     "node":      ("node", "node"),            "perl":     ("perl", "perl"),
     "pwsh":      ("pwsh", "pwsh"),            "ghdl":     ("ghdl", "ghdl"),
     "verilator": ("verilator", "verilator"),

@@ -1,0 +1,40 @@
+==============================================================================
+support/demo/csharp -- RATIONALE
+==============================================================================
+
+DEMO-CSHARP-1  THE PYTHON DEMONSTRATION IN C#, HELD BY THE PYTHON GOODS
+                                                                  (2026-12-31)
+------------------------------------------------------------------------------
+DECISION  One C# file per Python file, choice for choice, the same stems;
+          'protocol.sh' stays a bash test, its producer is 'producer.cs'. The
+          pypes and 'delivery.json' are the Python demonstration's, unchanged
+          but for one comment that names a file ('build.pypes'). 23 of 25 GOODs
+          are links; 'shop.cs report' names its test and has its own, as in
+          every language, and so has its 'stock.csv', which a link cannot hold
+          (B-32): the same bytes as Python's.
+          MEASURED: 25 ok, 0 fail; the terminal demonstration 2 ok, its two
+          GOODs byte for byte Java's.
+
+DEMO-CSHARP-2  THE GARAGE WAITS FOR HWUCON                        (2026-12-31)
+------------------------------------------------------------------------------
+PROBLEM   In the other languages the garage reads its cases with the HWUCON
+          parser; the package that hwut requires ('hwucon' 0.1.0a2) holds none
+          in C#.
+DECISION  'space', 'random' and the two races stand, their lists in the source;
+          they print the texts of Python's. 'borders' and 'sizes', whose subject
+          IS a table and a variant of HWUCON, come with the parser.
+COST      The one demonstration with 25 cases and not 27.
+
+DEMO-CSHARP-3  SQLITE WITHOUT NUGET                               (2026-12-31)
+------------------------------------------------------------------------------
+DECISION  'sqlite.cs' calls 'libsqlite3.so.0' through P/Invoke, as the port calls
+          libvterm: every SQLite for .NET is a package of NuGet, and a run
+          fetches nothing.
+COST      libsqlite3 must stand at run time.
+
+DEMO-CSHARP-4  THREE PROGRAMS ARE BUILT ON ENTRY                  (2026-12-31)
+------------------------------------------------------------------------------
+DECISION  'on_entry' builds the fixture, the shop -- 'delivery.json' runs it and
+          states no build of its own that could race with 'shop.cs' -- and the
+          producer, which three choices of 'protocol.sh' may start at once.
+==============================================================================

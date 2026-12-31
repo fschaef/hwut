@@ -1,4 +1,4 @@
-# vut-register 5 generation:34 apps:4 marks:0=22,1=2,2=2,3=2
+# vut-register 5 generation:35 apps:4 marks:0=23,1=2,2=2,3=2
 test;choice;stain;test_id;choice_id
 test-copied-tools.py;names;;2;0
 ;paths;;2;1
@@ -11,6 +11,7 @@ test-support.py;bash;;0;0
 ;c;;0;1
 ;c-vterm;;0;21
 ;cpp;;0;2
+;csharp;;0;22
 ;erlang;;0;3
 ;faces;;0;4
 ;fortran;;0;5

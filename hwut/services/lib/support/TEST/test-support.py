@@ -18,6 +18,7 @@
 #         c          { tools: ["dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         cpp        { tools: ["dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         java       { tools: ["dev.java"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         csharp     { tools: ["dev.dotnet"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         rust       { tools: ["dev.rustc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         go         { tools: ["dev.go"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         node       { tools: ["dev.node"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }

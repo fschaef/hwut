@@ -1,0 +1,3 @@
+every GOOD file of the reference has its case here:
+    yes
+<hwut-end>

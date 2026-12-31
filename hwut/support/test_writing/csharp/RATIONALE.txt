@@ -1,0 +1,70 @@
+==============================================================================
+support/test_writing/csharp -- RATIONALE
+==============================================================================
+
+CS-1  THE PYTHON TEST SUPPORT IN C#, HELD BY THE PYTHON GOOD FILES (2026-12-31)
+------------------------------------------------------------------------------
+PROBLEM   C# is the eighteenth language a test author is to be given the
+          support in (ruled 2026-12-31).
+DECISION  One class per Python class, one C# page per Python page, every GOOD
+          file a '.link' to Python's. Written from the Python and the Java
+          port, in what C# itself has: 'async'/'await', named arguments with
+          defaults, 'using', tuples, raw strings.
+          MEASURED (.NET SDK 10.0.116, libvterm 0.3.3): 36 of 36 cases byte
+          for byte; 'PyText.FloatRepr' against Python's 'repr' on 300 005
+          doubles (random bit patterns, subnormals, powers of ten): no
+          difference.
+COST      Any change of a Python module's printed words fails the C# pages until
+          they follow.
+
+CS-2  .NET 10, ITS COMPILER CALLED AS IT STANDS                   (2026-12-31)
+------------------------------------------------------------------------------
+PROBLEM   'dotnet build' reads a project file, asks NuGet, and writes 'obj/' and
+          'bin/' beside the source; a run of hwut fetches nothing, and several
+          tests are built in one directory at once.
+DECISION  'csc.sh' calls 'csc.dll', which every SDK holds, against the SDK's own
+          reference assemblies. .NET 10: support to 2028-11; that of .NET 8
+          ended 2026-11. A program has a directory and a launcher of its own.
+          MEASURED: 2 to 5 s a build with the whole support, 0.05 s a start.
+COST      The SDK is asked for (some 560 MB); the runtime alone has no
+          compiler. The sources are compiled anew with every test.
+GRAVEYARD A project file per test: 'dotnet build' takes some ten seconds, and
+          wants the network the first time. The support as a NuGet package:
+          open, to be ruled for all package managers at once.
+
+CS-3  'await' IN ONE ORDER                                        (2026-12-31)
+------------------------------------------------------------------------------
+PROBLEM   .NET continues an awaiting method on any free thread of its pool: a
+          timeline, whose one promise is an order, would print another text on
+          another machine.
+DECISION  'Async.Run' sets a SynchronizationContext of one queue and walks it on
+          the caller's thread. Nothing else of asyncio is copied: a task is
+          'Task', a yield 'Task.Yield()', a gathering 'Task.WhenAll'.
+COST      A method called runs up to its first 'await' at once, where asyncio
+          starts a task at the next yield. The page 'cancel' therefore cancels
+          without a yield before it, and prints the same.
+GRAVEYARD Java's 'Async' -- threads passing a baton: built for a language
+          without coroutines.
+
+CS-4  THE NATIVE EDGE IS THE POWERSHELL PORT'S, WRITTEN TWICE     (2026-12-31)
+------------------------------------------------------------------------------
+PROBLEM   PowerShell's terminal stands on a C# file of its own
+          ('../powershell/hwut_vterm_native.cs'): libvterm's functions, the
+          callbacks, the pseudo-terminal.
+DECISION  'VtermNative.cs' is that file under another namespace. 'hwut.support'
+          writes one language out alone; neither port may need the other.
+COST      A fault found in one is mended in both.
+GRAVEYARD 'requires: [ "powershell" ]' in LANGUAGES.conf: a C# author would
+          receive a PowerShell port.
+
+CS-5  WRITE XOR EXECUTE IS SWITCHED OFF BY THE LAUNCHER           (2026-12-31)
+------------------------------------------------------------------------------
+PROBLEM   .NET maps its code twice through a file of 2 TiB that takes no room;
+          hwut's cap on a file's size (10 MB) ends it with SIGXFSZ before the
+          first line (powershell PS-1).
+DECISION  The launcher sets DOTNET_EnableWriteXorExecute=0. The pages state no
+          cap, and hwut's holds for them as for every language's.
+COST      One hardening of the runtime less, in tests.
+GRAVEYARD 'caps { file_size_mb: 2097152 }' in every header, as PowerShell has
+          it: a page that fills the disk would not be stopped.
+==============================================================================
