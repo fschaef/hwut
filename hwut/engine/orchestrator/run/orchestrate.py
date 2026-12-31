@@ -64,6 +64,7 @@ from ..plan.host_caps              import tree_with_caps
 from ..plan.share                  import (CShare, share_tuple_of,
                                            share_tuple_read)
 from ...platforms                  import E_PlatformStage
+from ...platforms.way_out          import ended_by_force
 from ..plan.form                   import (CTask,
                                            PLATFORM_STEP_KIND_SET)
 from .dispatcher                   import (PlatformStepDispatcher,
@@ -878,8 +879,10 @@ class CTreeScheduler:
                 'tree_plan' ('plan_of').
 
         THE PLATFORMS OF THE RUN are walked by their steps, tasks of the
-        run plan (spec/50 section 4); one still ACTIVE on the way out --
-        a signal, a fault -- is shut down here (E-55).
+        run plan (spec/50 section 4); what is left of one on the way out
+        -- a signal, a fault -- is ended here: a step in flight waited
+        for, shut down, torn down ('platforms/way_out', E-55; the list of
+        errors D-142 to D-144).
 
         A RUN THAT RAISES STILL ENDS ITS STREAM (plan/50 P-6): the error
         is said as a 'fault' -- its type, its text, where it was raised
@@ -887,8 +890,10 @@ class CTreeScheduler:
         good and the closing None follow, so the face reading the queue
         ends instead of waiting for ever.
         """
+        walked_f = False
         try:
             await self._run(tree_plan, queue, plan)
+            walked_f = True
         except Exception as error:                      # noqa: BLE001
             import traceback
             traceback.print_exc()
@@ -903,6 +908,11 @@ class CTreeScheduler:
                                    fail_n=0))
             queue.put_nowait(None)
         finally:
+            #  A PLAN WALKED TO ITS END has tried every step once, and has
+            #  said what failed: a teardown that did not pass is not tried
+            #  again. One that was broken off has not come to them.
+            if not walked_f:
+                ended_by_force(tree_plan.platform_tuple)
             for platform in tree_plan.platform_tuple:
                 if platform.stage is E_PlatformStage.ACTIVE:
                     platform.shutdown()

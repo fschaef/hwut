@@ -509,3 +509,35 @@ COST      OUT stays on the host: a red case shows its report here.
 NOT YET   The code brought by the revision adapter ('get_origin', 'get_code'):
           today the host's 'setup' brings it. A second machine; Windows.
 PINNED    'run/TEST/test-ssh-host.py'; 'platforms/TEST/test-hosts.py ssh'.
+
+PL-16 A RUN THAT IS BROKEN OFF LEAVES NOTHING OF A TOOL              (2026-12-31)
+PROBLEM   The list of errors D-142 to D-144, measured with podman 4.9.3 by
+          the agent of intend/88. Ctrl-C while 'podman run' started the
+          container: hwut ended, the container stayed (3 of 3) -- the way
+          out shut down what was ACTIVE, and a container being started is
+          not yet. A second Ctrl-C 0.02 s after the first ended the
+          shutdown: the container stayed. 'teardown' never ran after Ctrl-C:
+          what 'setup' made for the run (the image tag of 'dev') stayed.
+DECISION  'way_out.ended_by_force', called where a run ends that did not
+          walk its plan to the end (a signal, a fault): per platform,
+          'Platform.ended_by_force' WAITS for a step that another thread is
+          in (every step holds the platform's '_step_lock'), then shuts
+          down what is ACTIVE and tears down what is PREPARED. SIGINT and
+          SIGTERM are ignored meanwhile; what is started then inherits
+          that. A step that fails on this way is said on stderr, 'tool
+          '<name>' NOT TERMINABLE: ...'.
+          A plan WALKED TO ITS END is left as it was: it has tried every
+          step once and said what failed; a teardown that did not pass is
+          not tried a second time (measured: 'test-board.py scripts').
+          MEASURED after, with a real container (podman 4.9.3, the image of
+          'dev'), Ctrl-C sent to the process group: while it starts, 3 of 3
+          nothing left, hwut ended 0.5 s after the signal; twice at 0.02 s,
+          once, and SIGTERM to hwut alone: nothing left, teardown ran.
+COST      Ctrl-C during a launch waits for the launch (bounded by the
+          script's time limit, 120 s; 'kill -9' ends hwut at once). A wait
+          longer than that leaves the tool and says so.
+NOT YET   D-145: a program past its time limit goes on in the container.
+          hwut ends the caller ('podman exec'); podman passes no signal on
+          (measured: TERM, INT, HUP, KILL). What ends the program there is
+          not ruled.
+PINNED    'orchestrator/run/TEST/test-interrupt.py'.

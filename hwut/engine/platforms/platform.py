@@ -31,7 +31,9 @@ its exit, its last line, its output in 'TMP/platform-<name>.log'. A launch
 whose script fails is shut down again.
 ______________________________________________________________________________
 """
+import functools
 import os
+import threading
 from dataclasses import dataclass
 from enum        import Enum
 from typing      import Optional
@@ -118,6 +120,17 @@ class CStepResult:
         return cls(False, failure, remedy, log_path)
 
 
+def _one_step_at_a_time(step):
+    """RETURN: the method 'step' of a Platform, holding the platform's
+    '_step_lock' while it works: who must know where the platform stands
+    ('ended_by_force') waits for a step that another thread is in."""
+    @functools.wraps(step)
+    def held(self, *argument_tuple, **argument_db):
+        with self._step_lock:
+            return step(self, *argument_tuple, **argument_db)
+    return held
+
+
 class Platform:
     """One platform of a run: the entry of a 'HWUT_ROOT/setup.conf' ('spec',
     as read; {} for 'local'), its 'name', its 'kind', the 'stage' it
@@ -133,6 +146,7 @@ class Platform:
         self.stage      = E_PlatformStage.UNPREPARED
         self._checked_f = False         # a check passed (U-75)
         self._active    = set()         # the instances launched
+        self._step_lock = threading.RLock()     # a step is being walked
         self.toolbox    = name          # what a wish takes it out by
 
     def job_n(self):
@@ -169,6 +183,7 @@ class Platform:
         self._checked_f = result.good_f
         return result
 
+    @_one_step_at_a_time
     def setup(self, write=None, log=None):
         """
         RETURN: CStepResult, passed where what the platform needs stands
@@ -206,6 +221,7 @@ class Platform:
         if not result.good_f: return result
         return self.setup(write, log)
 
+    @_one_step_at_a_time
     def launch(self, instance=1):
         """
         RETURN: CStepResult, passed where instance 'instance' runs now;
@@ -230,6 +246,7 @@ class Platform:
             self.stage = E_PlatformStage.ACTIVE
         return result
 
+    @_one_step_at_a_time
     def shutdown(self, instance=1):
         """
         RETURN: CStepResult, passed where instance 'instance' has ended;
@@ -252,6 +269,7 @@ class Platform:
         if not self._active: self.stage = E_PlatformStage.PREPARED
         return result
 
+    @_one_step_at_a_time
     def teardown(self):
         """
         RETURN: CStepResult, passed where what 'setup' made is removed;
@@ -281,6 +299,37 @@ class Platform:
         down   = self.shutdown()
         result = self.teardown()
         return result if down.good_f else down
+
+    def ended_by_force(self, wait_sec=SCRIPT_SEC):
+        """
+        RETURN: list of CStepResult, empty where nothing of the platform is
+                left: every instance that runs is shut down, and what
+                'setup' made is removed -- wherever the platform stood.
+                The failed steps, else: NOT_TERMINABLE, NOT_REMOVABLE; and
+                NOT_TERMINABLE with nothing tried, where a step that
+                another thread walks has not ended after 'wait_sec' seconds.
+
+        THE WAY OUT OF A RUN THAT IS BROKEN OFF (a signal, a fault; the
+        list of errors D-142, D-144). A step that is being walked is
+        WAITED FOR: a container that 'launch' is starting is not ACTIVE
+        yet, and would stay if it were judged by its stage now. The
+        teardown is tried after a failed shutdown all the same.
+        """
+        if not self._step_lock.acquire(timeout=wait_sec):
+            return [CStepResult.failed(
+                E_PlatformFailure.NOT_TERMINABLE,
+                "a step of it still runs after %i s; it is left as it "
+                "stands" % wait_sec)]
+        try:
+            result_list = []
+            if self.stage is E_PlatformStage.ACTIVE:
+                result_list += [self.shutdown(instance)
+                                for instance in sorted(self._active)]
+            if self.stage is E_PlatformStage.PREPARED:
+                result_list.append(self.teardown())
+            return [result for result in result_list if not result.good_f]
+        finally:
+            self._step_lock.release()
 
     def is_ready(self):
         """

@@ -1,0 +1,2 @@
+A run that is broken off -- Ctrl-C, SIGTERM, a fault of hwut -- leaves nothing of a launched tool: a 'launch' that is in flight is waited for and its container shut down; a second signal is not heard while the tools are ended; and 'teardown' runs after 'shutdown', so that what 'setup' made for the run does not stay. A step that fails on that way is said on stderr.
+The list of errors D-142, D-143, D-144 (2026-12-31).
