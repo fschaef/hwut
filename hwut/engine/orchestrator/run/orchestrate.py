@@ -1499,7 +1499,7 @@ class CTreeRun:
                 and what governs the run ('CTreeScheduler.far_db').
 
         A host that answers by a report was handed the plan of its share
-        when the cut was written ('hwut.plan --shares'): none is made for
+        when the cut was written ('hwut.plan --json'): none is made for
         it here.
         """
         name, host = part[0], part[1]
@@ -1956,7 +1956,8 @@ def _determined(tree, root, wish, decision_db, here, label_view,
         def factory(directory):
             return Bookkeeper(os.path.normpath(os.path.join(root, directory)))
     outermost, defined = toolbox_tuple
-    places = CCasePlaces(root, outermost, defined, decision_db, here)
+    places = CCasePlaces(root, outermost, defined, decision_db, here,
+                         wish.host_out_f)
     gate   = places.gate if in_part_f is None \
              else places.part_gate(in_part_f)
     #  WHAT THE HOST STATES STANDS OVER THE LIMITS OF ITS CASES, once, before
@@ -2204,6 +2205,8 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
             tools are probed there (D-12). 'case_set', where given, is of
             (test below 'root', choice): the cases of the plan that this
             host was handed -- no other case is in, whatever 'wish' says.
+            Not given, it is what a plan file says the cases of the run are
+            ('CHosts.case_set'), where the hosts come from one.
 
     The Bookkeeper of each directory is made HERE and handed down,
     and only where the wish asks the base. THE LABEL VIEW IS NOT: the
@@ -2221,6 +2224,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None,
     """
     #  '--host' ASKS THE CUT HERE, whatever face hands the wish in.
     wish = replace(wish, cut_f=True)
+    if case_set is None: case_set = getattr(wish.hosts, "case_set", None)
     #  THE REFUSALS FIRST (o-52, o-53): raised before anything is walked.
     decision_tuple(root, wish, here)
     #  EACH DIRECTORY DECIDED ON ITS OWN (intend/45 R-4): the walk asks the
@@ -2328,12 +2332,12 @@ def _share_tuple(places, wish):
     RETURN: tuple of CShare, who of the hosts of 'wish' has which of the
             cases of the run that are another host's ('places', a
             CCasePlaces): THE CUT. Made here ('plan/share.py') -- or READ, where the run
-            was told where the cut stands that 'hwut.plan --shares' wrote
+            was told where the plan stands that 'hwut.plan --json' wrote
             (spec/63 o-24 (a)): the plan that a host was handed is the one
             statement of what it has, and no second cut is made beside it.
             Each says what its host must know to place its cases as they
-            were placed here: the file of a share holds what a wire
-            brings. Empty without hosts.
+            were placed here: its section of the plan file holds what a
+            wire brings. Empty without hosts.
 
     THE CUT IS MADE WITHOUT A HOST THAT '--exclude-host' TAKES OUT: no case is
     placed on it, the others that provide the same have its cases (spec/63
@@ -2364,9 +2368,9 @@ def _cut(places, hosts):
     if left_tuple:
         test, choice = left_tuple[0]
         raise PlatformRefused(
-            "%s %i case(s) of this run %s in no share that '--shares' "
-            "names: %s%s => 'hwut.plan %s --shares=<directory>' cuts them, "
-            "with the selection of this run"
+            "%s %i case(s) of this run %s in no share of the plan that "
+            "'--plan' names: %s%s => 'hwut.plan %s --json=<file>' cuts "
+            "them, with the selection of this run"
             % (CONFIGURATION_OPENER, len(left_tuple),
                "is" if len(left_tuple) == 1 else "are",
                "'%s'" % " ".join(filter(None, (shown_path(test), choice))),
@@ -2625,7 +2629,7 @@ def plan_made_of(tree_plan, strategy):
     THE ONE PLACE WHERE A RUN'S PLAN IS MADE (intend/82 H-2): of the tree
     plan of 'local' and of the tree plan of the part of another host
     ('CTreePlan.host_plan_of') -- for a run, and for the share that
-    'hwut.plan --shares' writes. Who operates a plan is handed it.
+    'hwut.plan --json' writes. Who operates a plan is handed it.
     """
     root = tree_plan.root
     return run_plan_of(

@@ -19,7 +19,7 @@ ______________________________________________________________________________
 PURPOSE: THE CUT OF A RUN AMONG HOSTS THAT ARE REACHED BY A WIRE (spec/63
          S-5d, D-79; intend/82: "which host has a case is the plan's").
          ONE CUTTER FOR EVERY HOST: the hosts of the list of a toolbox share
-         its cases by the rule that cuts the shares of 'hwut.plan --shares'
+         its cases by the rule that cuts the shares of 'hwut.plan --json'
          ('plan/share.py'), and each is handed the plan of its share.
 
 THE PROJECT   that of 'spread.framed_project'. THE HOSTS are of the kind
@@ -50,10 +50,10 @@ local    'lab' on r1 and, behind it, on 'local': THIS HOST TAKES ITS SHARE
          takes no share of its cases yet; 'r1' has them", and r1 ran all
          eight.
          Then THE CUT WRITTEN AND READ BACK (spec/63 D-87): 'hwut.plan
-         ci.conf --shares=shares' writes a file for 'local' as for every
-         host with cases, names what is this host's without a cut, and no
-         job for 'local' in 'matrix.json'; 'hwut.run ci.conf
-         --shares=shares' reads the cut -- for the hosts with a wire and
+         ci.conf --json=plan.json' writes the share of this host under
+         'here' and names what is this host's without a cut; below 'hosts'
+         stand r1 and r3, the hosts to be started; 'hwut.run ci.conf
+         --plan=plan.json' reads the cut -- for the hosts with a wire and
          for this one -- and books as before.
 fallback THE FALLBACK (spec/63 S-6, D-93): WHAT IS NOT THE TEST'S FAULT GOES
          TO ANOTHER HOST -- THE NEXT ONE IN THE FILE THAT PROVIDES WHAT THE
@@ -253,16 +253,16 @@ def test_local():
     near, tree_plan = world(("r1", "local"))
     parts_shown(tree_plan)
     ran(near)
-    print("--- 'hwut.plan ci.conf --shares=shares'")
-    plan_main(["ci.conf", "--shares=shares"],
+    print("--- 'hwut.plan ci.conf --json=plan.json'")
+    plan_main(["ci.conf", "--json=plan.json"],
               write=lambda line: print("    %s" % line))
-    print("    files: %s" % ", ".join(sorted(os.listdir("shares"))))
-    with open(os.path.join("shares", "matrix.json")) as handle:
-        print("    jobs of 'matrix.json': %s"
-              % ", ".join(job["host"] for job in json.load(handle)))
-    print("--- 'hwut.run ci.conf --shares=shares': the cut is read")
-    ran(dataclasses.replace(near, hosts=hosts_word.with_shares(
-                                      near.hosts, "ci.conf", "shares")))
+    with open("plan.json") as handle: document = json.load(handle)
+    print("    'hosts': %s; 'here': %s"
+          % (", ".join(document["hosts"]),
+             "nothing" if document["here"] is None else "a share"))
+    print("--- 'hwut.run ci.conf --plan=plan.json': the cut is read")
+    ran(dataclasses.replace(near, hosts=hosts_word.with_plan(
+                                      near.hosts, "plan.json")))
 
 
 def test_fallback():
@@ -309,10 +309,10 @@ def test_host():
         os.chdir(HERE)
     print("=== the cut is read: --host=r2")
     near, _plan = world(("r1", "local", "r2"))
-    plan_main(["ci.conf", "--shares=shares"], write=lambda line: None)
+    plan_main(["ci.conf", "--json=plan.json"], write=lambda line: None)
     asked = dataclasses.replace(
         parse_wish(["--host=r2"], cut_f=True)[0],
-        hosts=hosts_word.with_shares(near.hosts, "ci.conf", "shares"))
+        hosts=hosts_word.with_plan(near.hosts, "plan.json"))
     ran(asked)
     print("=== the whole, and then 'hwut.report.list'")
     ran(near)

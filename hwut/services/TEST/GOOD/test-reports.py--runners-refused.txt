@@ -1,0 +1,36 @@
+$ --runners=ci --json=plan.json   [exit 2]
+    REFUSED: '--runners=ci' => a name and how many, '--runners=github:19'
+$ --runners=ci: --json=plan.json   [exit 2]
+    REFUSED: '--runners=ci:' => a name and how many, '--runners=github:19'
+$ --runners=:3 --json=plan.json   [exit 2]
+    REFUSED: '--runners=:3' => a name and how many, '--runners=github:19'
+$ --runners=ci:0 --json=plan.json   [exit 2]
+    REFUSED: '--runners=ci:0' => a name and how many, '--runners=github:19'
+$ --runners=ci:many --json=plan.json   [exit 2]
+    REFUSED: '--runners=ci:many' => a name and how many, '--runners=github:19'
+$ --runners=c i:3 --json=plan.json   [exit 2]
+    REFUSED: '--runners=c i:3' => a name and how many, '--runners=github:19'
+$ --runners=../x:2 --json=plan.json   [exit 2]
+    REFUSED: '--runners=../x:2' => a name and how many, '--runners=github:19'
+$ wire.conf --runners=ci:3 --json=plan.json   [exit 2]
+    REFUSED: a hosts file and '--runners' both say the hosts of the run => one of the two
+$ --runners=ci:3   [exit 2]
+    REFUSED: '--runners' stands with '--json': all that runs is on the runners => hwut.plan --runners=ci:3 --json=<file>
+$ --runners=ci:3 --json=plan.json --tree   [exit 2]
+    REFUSED: '--tree' shows the plan, '--json=<file>' writes it for its hosts => one of the two
+written by a refused call: False
+$ --runners=ci:3 --json=plan.json   [exit 0]
+    PLAN: 10 case(s) for 3 host(s) => plan.json
+        ci-1         4 case(s), lab
+        ci-2         3 case(s), lab, rig
+        ci-3         3 case(s), lab
+    NOTE: 1 case(s) run nowhere, the run that books says them: 'two/TEST/test-n.sh' -- no nominal stands in GOOD/: not accepted, not run
+$ hwut.run --plan=plan.json   [exit 2]
+    REFUSED: 'ci-1', 'ci-2', 'ci-3' of 'plan.json' answer by a report => --reports=<directory>, where the reports stand
+$ hwut.run --plan=plan.json --reports=reports --glob test-a*   [exit 2]
+    REFUSED: the plan file says the cases of the run: no selection stands beside it => 'hwut.plan' with that selection cuts another run
+$ hwut.run --plan=plan.json --reports=reports test-a.sh   [exit 2]
+    REFUSED: the plan file says the cases of the run: no selection stands beside it => 'hwut.plan' with that selection cuts another run
+$ hwut.run wire.conf --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: '--plan': 'ci-1', 'ci-2', 'ci-3' of 'plan.json' are no host of 'wire.conf' => the plan, or the hosts file
+<hwut-end>

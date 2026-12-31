@@ -1,0 +1,2 @@
+A case that no GOOD file lets run -- none stands, or it holds lines that nobody has accepted -- needs no host: a run over hosts gives it to none, the plan file names it under "refused", and the run that books says it as a run of one machine does -- 'no GOOD file [FAIL]', counted as failed, exit 1. Every other case is run and booked beside it.
+Measured 2026-12-31 on main af2ff65b: the cut gave such a case to a host, the host did not run it, and the run that books was refused whole.

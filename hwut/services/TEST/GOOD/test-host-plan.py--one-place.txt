@@ -4,11 +4,11 @@ orchestrate, called by
     engine/orchestrator/run/orchestrate.py: orchestrator
     services/lib/tools/dependencies.py: _tree_plan
     services/plan.py: do
-    services/plan.py: do_shares
+    services/plan.py: do_cut
 plan_made_of, called by
     engine/orchestrator/run/orchestrate.py: plan_of
     services/plan.py: do
-    services/plan.py: plan_text_of
+    services/plan.py: share_text_of
 determine_tree, called by
     engine/orchestrator/run/orchestrate.py: _determined
 share_tuple_of, called by

@@ -1,0 +1,15 @@
+$ ci.conf --json=plan.json   [exit 4]
+    PLAN: 9 case(s) for 3 host(s) => plan.json
+        r1           4 case(s), lab
+        r2           4 case(s), lab
+        r3           1 case(s), rig
+        r4           no case
+        local        1 case(s), in no share: this host runs them
+    NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
+$ hwut.run.remote_agent r4 --plan=plan.json --reports=reports --jobs=1   [exit 2]
+    REFUSED: the plan file 'plan.json' has nothing for a host 'r4' => one of: r1, r2, r3
+--- reports/r4.report: does not stand
+$ hwut.run.remote_agent r9 --plan=plan.json --reports=reports --jobs=1   [exit 2]
+    REFUSED: the plan file 'plan.json' has nothing for a host 'r9' => one of: r1, r2, r3
+--- reports/r9.report: does not stand
+<hwut-end>

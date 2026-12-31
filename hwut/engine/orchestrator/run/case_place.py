@@ -37,6 +37,7 @@ from ..plan.need                 import (PREPARING_ROLE_TUPLE, built_f,
                                          preparing_required_tuple)
 from ..plan.share                import CNeed
 from ..plan.toolbox              import box_tuple_of, host_tuple_of
+from ..plan.tree                 import nominal_refusal_of
 from ...                         import platforms
 from .directory_script           import FRAME_ROLE_TUPLE, HELPER_ROLE_TUPLE
 
@@ -80,10 +81,12 @@ class CCasePlaces:
     """Where the cases of a run below 'root' run. 'outermost' is the
     project's root, 'defined' its toolboxes, 'decision_db' the directories
     entered, 'here' the host that decides: 'local', or in the daemon of
-    another host that host's name."""
+    another host that host's name; 'host_out_f(name)', whether the wish takes
+    a host out of the run -- None: it takes none out."""
 
     def __init__(self, root, outermost, defined, decision_db,
-                 here=bubble.LOCAL_PLATFORM):
+                 here=bubble.LOCAL_PLATFORM, host_out_f=None):
+        self._host_out_f  = host_out_f or (lambda name: False)
         self.root         = os.path.abspath(root)
         self.here         = here
         self.outermost    = outermost
@@ -216,10 +219,18 @@ class CCasePlaces:
             name = os.path.relpath(os.path.join(directory, test), self.root)
             if self.here == bubble.LOCAL_PLATFORM:
                 if place.host != self.here and place.reason is None:
+                    need = self._need_of(directory, app_set, place)
+                    #  WHAT RUNS NOWHERE NEEDS NO HOST: a case that no
+                    #  nominal lets run is said here, as in a run of this
+                    #  host alone, and is in nobody's share.
+                    refusal = nominal_refusal_of(directory, test, choice)
+                    if refusal is not None:
+                        return OUTSIDE_WISH \
+                               if all(map(self._host_out_f, need.host_tuple)) \
+                               else refusal
                     self.host_part_db.setdefault(
                         place.host, set()).add((name, choice))
-                    self.host_need_db[(name, choice)] = self._need_of(
-                        directory, app_set, place)
+                    self.host_need_db[(name, choice)] = need
                     self.host_tie_db[os.path.dirname(name)] = getattr(
                         app_set.directory_spec, "dependency", None) or {}
                     return OUTSIDE_WISH

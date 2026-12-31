@@ -13,8 +13,8 @@ $ hwut.plan --help
                   [--toolbox <path>]... [--exclude-toolbox <path>]...
                   [--host <name>]... [--exclude-host <name>]...
                   [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                  [--directory=<path>] [--deterministic] [--format=text|json]
-                  [--shares=<path>]
+                  [--directory=<path>] [--deterministic] [--runners=<name>:<n>]
+                  [--json=<path>] [--tree[=json]]
 
     DESCRIPTION
         hwut.plan           the plan of everything the tree below the
@@ -28,24 +28,36 @@ $ hwut.plan --help
         hwut.plan <hosts file>
                             the same over the hosts that the file states: what
                             another host runs is outside this plan
-        hwut.plan <hosts file> --shares=<directory>
-                            THE CUT, WRITTEN: every case that another host runs
-                            goes to one host of its toolbox's list -- a test
+        hwut.plan --tree    the same: it draws; '--tree=json' gives the tree as
+                            data
+        hwut.plan <hosts file> --json=<file>
+                            THE PLAN FILE: every case that another host runs
+                            goes to one host that provides its tools -- a test
                             application with all that 'dependency' ties to it
                             stays together; the largest first, to the host with
-                            the fewest. In <directory>, which is made:
-                                <host>.plan.json
-                                               THE PLAN OF ITS SHARE: its cases,
-                                               their order, what ties them, made
-                                               here; the host operates it and
-                                               selects nothing
-                                               ('hwut.run.remote_agent --plan')
-                                matrix.json    [{"host", "toolboxes", "cases"}],
-                                               and "runner" for a host that is
-                                               a job of a workflow
-                                none.txt       the cases without a place, each
-                                               under its reason
-                            Nothing is started and nothing is drawn.
+                            the fewest. In <file>:
+                                "hosts"     under the name of each host that has
+                                            a case, THE PLAN OF ITS SHARE: its
+                                            cases, their order, what ties them,
+                                            and the toolboxes they need. A
+                                            workflow loops over these names
+                                "here"      the share of this host, where the
+                                            hosts file gives it one
+                                "no_place"  the cases that no host may take,
+                                            each with its reason
+                                "refused"   the cases that run nowhere, each
+                                            with its reason: no GOOD file stands
+                            A host operates what stands under its name and
+                            selects nothing ('hwut.run.remote_agent --plan');
+                            'hwut.run --plan' books what they report. Nothing is
+                            started and nothing is drawn. Put <file> OUTSIDE THE
+                            TREE: written into it, it is a change of the tree,
+                            and no report is booked on that
+        hwut.plan --runners=<name>:<n> --json=<file>
+                            the same without a hosts file: n hosts, all alike,
+                            '<name>-1' to '<name>-<n>', each with every tool of
+                            'HWUT_ROOT/toolbox.conf'. EVERY case goes to one of
+                            them, one that needs no tool too
 
     SELECTION -- the wish; an absent keyword asks nothing
         --fail              the last recorded run's verdict was negative
@@ -169,12 +181,12 @@ $ hwut.plan --help
 
     EXIT STATUS (the face's own, intend/55 o-6)
         0    the plan was drawn -- whatever faults and refusals it shows; the
-             shares were written
+             plan file was written
         2    the command line cannot be read, or the wish names what the
-             directory does not offer; '--shares' without a hosts file, or
-             into a directory that holds something
+             directory does not offer; '--json' without a hosts file or
+             '--runners', or over a file that is no plan file
         3    the command line reads, and asks for nothing: the wish
              selects no test case; no case is another host's
-        4    '--shares': written, and a case has no place ('none.txt')
+        4    '--json': written, and a case has no place ("no_place")
     [status 0]
 <hwut-end>

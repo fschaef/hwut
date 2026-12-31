@@ -1,20 +1,21 @@
-$ ci.conf --shares=first   [exit 4]
-    SHARES: 9 case(s) for 3 host(s) => first
-        r1           4 case(s), lab  => first/r1.plan.json
-        r2           4 case(s), lab  => first/r2.plan.json
-        r3           1 case(s), rig  => first/r3.plan.json
+$ ci.conf --json=plan.json   [exit 4]
+    PLAN: 9 case(s) for 3 host(s) => plan.json
+        r1           4 case(s), lab
+        r2           4 case(s), lab
+        r3           1 case(s), rig
         r4           no case
         local        1 case(s), in no share: this host runs them
-    NOTE: 1 case(s) without a place => first/none.txt
-$ ci.conf --shares=second   [exit 4]
-    SHARES: 9 case(s) for 3 host(s) => second
-        r1           4 case(s), lab  => second/r1.plan.json
-        r2           4 case(s), lab  => second/r2.plan.json
-        r3           1 case(s), rig  => second/r3.plan.json
+    NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
+$ ci.conf --json=plan.json   [exit 4]
+    PLAN: 9 case(s) for 3 host(s) => plan.json
+        r1           4 case(s), lab
+        r2           4 case(s), lab
+        r3           1 case(s), rig
         r4           no case
         local        1 case(s), in no share: this host runs them
-    NOTE: 1 case(s) without a place => second/none.txt
-cut twice, the same files with the same bytes: True
-the share of r1, read back: a plan of its host, its cases as many as the cut says: True
-the share of r2, read back: a plan of its host, its cases as many as the cut says: True
+    NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
+cut twice, the same bytes: True
+the share of r1, read back: 4 case(s)
+the share of r2, read back: 4 case(s)
+the share of r3, read back: 1 case(s)
 <hwut-end>

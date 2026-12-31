@@ -31,7 +31,7 @@ EVERY 'fault_of_...' ANSWERS None WHERE ALL IS WELL, and else one line: what
 is missing, for the NOTE of the run.
 
 A KIND WITHOUT A WIRE is not walked through its steps from a desk: its share
-travels there as a file ('hwut.plan --shares'), and what it has to say comes
+travels there as a file ('hwut.plan --json'), and what it has to say comes
 back as one, its REPORT ('report.py'). The run that books asks the report
 what it would have asked the host ('reported_host.py'). NO HOST WRITES A
 VERDICT, of whatever kind: the run that hands out the cases books what is

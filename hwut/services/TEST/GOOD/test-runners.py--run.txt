@@ -3,14 +3,14 @@
     one/a y   ok   lab,github-1
     one/a z   ok   lab,github-1
     one/b     ok   lab,github-1
-## github-2: 4 case(s) in its share, 3 record(s), exit 0
-    three/f   ok   rig,github-2
+## github-2: 4 case(s) in its share, 4 record(s), exit 0
+    three/e   ok   lab,github-2
     two/c p   ok   lab,github-2
     two/c q   ok   lab,github-2
-## github-3: 4 case(s) in its share, 3 record(s), exit 4
+    two/d     ok   lab,github-2
+## github-3: 3 case(s) in its share, 2 record(s), exit 4
     four/g    ok   local,github-3
-    three/e   ok   lab,github-3
-    two/d     ok   lab,github-3
+    three/f   ok   rig,github-3
 ## a plain run of this host: 10 record(s), exit 0
     the same cases:    True
     the same verdicts: True

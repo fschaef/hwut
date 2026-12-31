@@ -1,11 +1,11 @@
 --- every host reports, the run collects: the register holds every case
-$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 4 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
-$ hwut.run ci.conf --reports=reports --shares=shares   [exit 0]
+$ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 0]
     RESULTS: 10 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
@@ -18,7 +18,7 @@ $ hwut.run ci.conf --reports=reports --shares=shares   [exit 0]
     shown   two/TEST test-c.sh q: ok
     shown   two/TEST test-d.sh: ok
 --- r2 never reported
-$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
+$ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 4]
     RESULTS: 6 ok, 0 fail, 4 untested
     NOTE: host 'r2' NOT AVAILABLE (check): no report 'reports/r2.report'; 4 case(s) skipped, not booked; take it out: '--exclude-host r2'.
     shown   four/TEST test-g.sh: ok
@@ -28,7 +28,7 @@ $ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     shown   one/TEST test-b.sh: ok
     shown   three/TEST test-f.sh: ok
 --- r2 never reported; it is taken out
-$ hwut.run ci.conf --reports=reports --shares=shares --exclude-host r2   [exit 0]
+$ hwut.run ci.conf --reports=reports --plan=plan.json --exclude-host r2   [exit 0]
     RESULTS: 6 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
@@ -50,7 +50,7 @@ $    [exit 4]
     untested  two/TEST/test-d.sh
     NO-GO: revision=fixture -- cases: 10, failed: 0, untested: 4, records not genuine: 0
 --- r2 reported; it is taken out all the same
-$ hwut.run ci.conf --reports=reports --shares=shares --exclude-host r2   [exit 0]
+$ hwut.run ci.conf --reports=reports --plan=plan.json --exclude-host r2   [exit 0]
     RESULTS: 6 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
@@ -59,7 +59,7 @@ $ hwut.run ci.conf --reports=reports --shares=shares --exclude-host r2   [exit 0
     shown   one/TEST test-b.sh: ok
     shown   three/TEST test-f.sh: ok
 --- r1, the first of its list, never reported; it is taken out
-$ hwut.run ci.conf --reports=reports --shares=shares --exclude-host r1   [exit 0]
+$ hwut.run ci.conf --reports=reports --plan=plan.json --exclude-host r1   [exit 0]
     RESULTS: 6 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   three/TEST test-e.sh: ok

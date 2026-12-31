@@ -1,19 +1,19 @@
-$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 4 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
 $ hwut.run --reports=reports   [exit 2]
-    REFUSED: '--reports' reads the reports of the hosts of a hosts file; none is named => hwut.run <hosts file> --reports=reports
+    REFUSED: '--reports' without '--plan': the run reads what its hosts were handed => --plan=<file>, the file that 'hwut.plan --json=<file>' wrote
 $ hwut.run wire.conf --reports=reports   [exit 2]
     REFUSED: '--reports': no host of 'wire.conf' answers by a report
 $ hwut.run ci.conf --reports=nowhere   [exit 2]
     REFUSED: '--reports': 'nowhere' is no directory
 $ hwut.run ci.conf --reports=reports   [exit 2]
-    REFUSED: '--reports': 'r9.report' in 'reports' is of no host of 'ci.conf' that answers by a report => the directory, or the hosts file
+    REFUSED: '--reports': 'r9.report' in 'reports' is of no host of 'ci.conf' that answers by a report => the directory, or 'ci.conf'
 $ hwut.run ci.conf   [exit 2]
-    REFUSED: 'r1', 'r2', 'r3' (+1) of 'ci.conf' answer by a report => --reports=<directory>, where the reports stand; 'hwut.plan ci.conf --shares=<directory>' cuts their shares
+    REFUSED: 'r1', 'r2', 'r3' (+1) of 'ci.conf' answer by a report => --reports=<directory>, where the reports stand; 'hwut.plan ci.conf --json=<file>' cuts their shares
     booked  nothing
 of a run '--fail --glob test-c* --toolbox lab --ignore=memory_mb --jobs=2 --lenient=build --abort-on-first-fail --variant=OPT.O3' a host is told beside its plan:
     abort_on_first_fail: true, ignored_caps: ["memory_mb"], lenient: ["build"], variant: "OPT.O3"

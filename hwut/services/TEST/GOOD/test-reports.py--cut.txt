@@ -1,11 +1,11 @@
 --- the report of r1 ends behind its second case
-$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 4 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
-$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
+$ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 4]
     RESULTS: 8 ok, 0 fail, 2 untested
     NOTE: host 'r1' NOT FUNCTIONAL (active): its report ends without 'plan.done'; 2 case(s) skipped, not booked; take it out: '--exclude-host r1'.
     shown   four/TEST test-g.sh: ok
@@ -25,13 +25,13 @@ $ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
     booked  two/TEST    test-d.sh     true   lab,r2                 ok
 --- its fourth case is red; the report ends behind the record of that case, before the line that says it ended
-$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 4 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
-$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
+$ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 4]
     RESULTS: 9 ok, 0 fail, 1 untested
     NOTE: host 'r1' NOT FUNCTIONAL (active): its report ends without 'plan.done'; 1 case(s) skipped, not booked; take it out: '--exclude-host r1'.
     shown   four/TEST test-g.sh: ok

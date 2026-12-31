@@ -366,7 +366,7 @@ Nothing in it is measured: no duration, no load of a host. The same tree, the
 same hosts file and the same selection give the same shares, in whatever order
 the cases are asked. A host that provides nothing the run needs is not in the
 cut; one that gets no case is, with none. A case that no host may take is in
-no share; who writes the shares says so ('services/plan.py', 'none.txt').
+no share; who writes the shares says so ('services/plan.py', '"no_place"').
 
 ______________________________________________________________________________
 13  THE PLAN AS DATA  (plan_data.py)
@@ -419,7 +419,7 @@ on and operates it.
       CTestPlan
           |
           +--> hwut.plan             draws it
-          +--> hwut.plan --shares    writes it, a plan for each host
+          +--> hwut.plan --json      writes it, a plan for each host
           +--> hwut.run              operates it
 
 Both functions stand in 'run/orchestrate.py'; what they call stands here. A

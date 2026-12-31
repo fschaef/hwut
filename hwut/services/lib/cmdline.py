@@ -162,7 +162,7 @@ def completion_table(parser, arg_db=None):
                 kind, words = "enum", "|".join(str(w) for w in action.choices)
             elif stated is True:
                 kind, words = "file", ""
-            elif action.nargs == 0:
+            elif action.nargs in (0, "?"):
                 kind, words = "flag", ""
             else:
                 kind, words = "value", ""
@@ -269,7 +269,8 @@ def usage_of(parser, arg_db=None, width=None):
             a wish, the positional's own token, then one token per
             option -- '[--force]' for a flag, '[--width=<width>]' for a
             value, '[--format=a|b]' for an enumeration,
-            '[--directory=<path>]' where 'arg_db' says a path follows.
+            '[--directory=<path>]' where 'arg_db' says a path follows,
+            '[--tree[=json]]' for a word that may stand without its value.
     """
     from .._core import usage_line, USAGE_WIDTH
     from ...engine.orchestrator.plan.wish import USAGE_TOKEN_TUPLE
@@ -294,6 +295,8 @@ def usage_of(parser, arg_db=None, width=None):
             value = "=%s" % "|".join(str(w) for w in action.choices)
         elif stated is True:
             value = "=<path>"
+        elif action.nargs == "?":
+            value = "[=%s]" % action.metavar
         elif action.nargs == 0:
             value = ""
         else:

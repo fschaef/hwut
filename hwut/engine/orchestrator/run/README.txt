@@ -265,7 +265,13 @@ A HOST THAT ANSWERS BY A REPORT ('hwut.run <hosts file> --reports=<dir>';
 spec/63 D-55) is a part as well, walked through the same steps
 ('platforms/reported_host.py') -- asked of its report, nothing started. Its
 cases are its SHARE of the cut ('plan/share.py'), whose plan 'hwut.plan
---shares' wrote for it ('<host>.plan.json').
+--json' wrote for it. WITHOUT A HOSTS FILE ('hwut.run --plan=<file>
+--reports=<dir>', spec/88 3.3) the plan file says the hosts, and the cases of
+the run ('CHosts.case_set'): no other case is in.
+
+A CASE THAT RUNS NOWHERE NEEDS NO HOST: one that no GOOD file lets run is said
+by the run that cuts, as in a run of one machine, and is in no share
+('case_place.CCasePlaces.gate').
 
 WHOSE CASES ARE WANTED -- '--host', '--exclude-host' -- IS ASKED OF THE CUT
 ('orchestrate'). '--exclude-host': it is made without the host, and another

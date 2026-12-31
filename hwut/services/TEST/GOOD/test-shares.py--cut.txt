@@ -1,60 +1,39 @@
-$ ci.conf --shares=shares   [exit 4]
-    SHARES: 9 case(s) for 3 host(s) => shares
-        r1           4 case(s), lab  => shares/r1.plan.json
-        r2           4 case(s), lab  => shares/r2.plan.json
-        r3           1 case(s), rig  => shares/r3.plan.json
+$ ci.conf --json=plan.json   [exit 4]
+    PLAN: 9 case(s) for 3 host(s) => plan.json
+        r1           4 case(s), lab
+        r2           4 case(s), lab
+        r3           1 case(s), rig
         r4           no case
         local        1 case(s), in no share: this host runs them
-    NOTE: 1 case(s) without a place => shares/none.txt
---- shares/matrix.json
-    [
-     {
-      "host": "r1",
-      "toolboxes": "lab",
-      "cases": 4
-     },
-     {
-      "host": "r2",
-      "toolboxes": "lab",
-      "cases": 4
-     },
-     {
-      "host": "r3",
-      "toolboxes": "rig",
-      "cases": 1
-     }
-    ]
---- shares/none.txt
-    # 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
-    four/TEST/test-h.sh
---- shares/r1.plan.json
-    kind hwut.share, host r1, toolboxes lab; its plan: 9 node(s), 15 link(s), 0 exclusion set(s)
-      0 CHECK lab
-      1 PHONY start-tests
-      2 SETUP lab
-      3 LAUNCH lab
-      4 SHUTDOWN lab
-      5 TEST  one/TEST test-a.sh x
-      6 TEST  one/TEST test-a.sh y
-      7 TEST  one/TEST test-a.sh z
-      8 TEST  one/TEST test-b.sh
---- shares/r2.plan.json
-    kind hwut.share, host r2, toolboxes lab; its plan: 9 node(s), 12 link(s), 0 exclusion set(s)
-      0 CHECK lab
-      1 PHONY start-tests
-      2 SETUP lab
-      3 LAUNCH lab
-      4 SHUTDOWN lab
-      5 TEST  three/TEST test-e.sh
-      6 TEST  two/TEST test-c.sh p
-      7 TEST  two/TEST test-c.sh q
-      8 TEST  two/TEST test-d.sh
---- shares/r3.plan.json
-    kind hwut.share, host r3, toolboxes rig; its plan: 6 node(s), 6 link(s), 0 exclusion set(s)
-      0 CHECK rig
-      1 PHONY start-tests
-      2 SETUP rig
-      3 LAUNCH rig
-      4 SHUTDOWN rig
-      5 TEST  three/TEST test-f.sh
+    NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
+--- plan.json: kind hwut.plan.json; hosts: r1, r2, r3
+    r1: toolboxes lab; toolless False; its plan: 9 node(s), 15 link(s), 0 exclusion set(s)
+          0 CHECK lab
+          1 PHONY start-tests
+          2 SETUP lab
+          3 LAUNCH lab
+          4 SHUTDOWN lab
+          5 TEST  one/TEST test-a.sh x
+          6 TEST  one/TEST test-a.sh y
+          7 TEST  one/TEST test-a.sh z
+          8 TEST  one/TEST test-b.sh
+    r2: toolboxes lab; toolless False; its plan: 9 node(s), 12 link(s), 0 exclusion set(s)
+          0 CHECK lab
+          1 PHONY start-tests
+          2 SETUP lab
+          3 LAUNCH lab
+          4 SHUTDOWN lab
+          5 TEST  three/TEST test-e.sh
+          6 TEST  two/TEST test-c.sh p
+          7 TEST  two/TEST test-c.sh q
+          8 TEST  two/TEST test-d.sh
+    r3: toolboxes rig; toolless False; its plan: 6 node(s), 6 link(s), 0 exclusion set(s)
+          0 CHECK rig
+          1 PHONY start-tests
+          2 SETUP rig
+          3 LAUNCH rig
+          4 SHUTDOWN rig
+          5 TEST  three/TEST test-f.sh
+    here: nothing
+    no_place: four/TEST/test-h.sh -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
 <hwut-end>

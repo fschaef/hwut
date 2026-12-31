@@ -12,6 +12,8 @@
 #         foreign   { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
 #         own       { requirements: ["engine.orchestrator.run.reported_more_than_once"] }
 #         shares    { requirements: ["services.run.cut_read"] }
+#         runners   { requirements: ["services.run.plan_says_the_run"] }
+#         runners-refused { requirements: ["services.run.plan_says_the_run"] }
 #         excluded  { requirements: ["services.run.report_host_excluded"] }
 #         host-report { requirements: ["services.report.host_alone"] }
 #         refused   { requirements: ["services.run.reports_refused"] }
@@ -33,10 +35,10 @@ without the test of the tool that no toolbox holds:
     rig on r3, r4    three/TEST f
     this host        four/TEST g
 
-A choice cuts the shares ('hwut.plan --shares'), lets hosts report
+A choice cuts the shares ('hwut.plan --json'), lets hosts report
 ('hwut.run.remote_agent'), and then calls
 
-    hwut.run ci.conf --reports=reports --shares=shares
+    hwut.run ci.conf --reports=reports --plan=plan.json
 
 What is printed of it: its exit, RESULTS, its NOTEs, the cases that it showed
 (from its events, in order of their names: the reports are read side by side),
@@ -44,12 +46,11 @@ and every line of every 'BOOK/hwut-verdicts.csv' -- test, choice, verdict,
 'env', report.
 
 CHOICES: collected, red, missing, other, cut, twice, foreign, own, shares,
-         excluded, refused;
+         excluded, runners, runners-refused, refused;
 
 collected r1, r2, r3 report their shares; r4 has no case. Every case is
           shown once and booked HERE: 'env' says the toolbox and the host
-          that ran it. No 'BOOK/' stood before. 'matrix.json' names the
-          runner of each host.
+          that ran it. No 'BOOK/' stood before.
 red       one case of r1 is red in its report: FAIL here, 'false' in the
           book, exit 1.
 missing   r3 never reported: its NOTE, its case skipped and not booked, exit
@@ -88,10 +89,25 @@ shares    THE CUT IS READ, NOT MADE AGAIN (spec/63 o-24 (a), read out of
           the file as it then stood): "RESULTS: 8 ok, 0 fail", "0 case(s)
           skipped" -- two cases that were handed and never ran were in no
           count. Then what is refused, exit 2, before anything is read or
-          run: '--reports' without '--shares'; '--shares' without a hosts
-          file; what is no directory; a share of no host of the file; a
-          share that does not read; and a cut that leaves a case of this
-          run to nobody (the share of r2 taken away).
+          run: '--shares', which is gone; '--reports' without '--plan';
+          '--plan' of a hosts file without that file; no file; a share of
+          no host of the hosts file; a share that does not read; and a cut
+          that leaves a case of this run to nobody (the share of r2 taken
+          away).
+runners   THE SAME WITHOUT A HOSTS FILE (spec/88 3.1 to 3.4): 'hwut.plan
+          --runners=ci:3 --json=plan.json'; three agents; 'hwut.run
+          --plan=plan.json --reports=reports'. One case is red, one has no
+          GOOD file. Every case has a runner, 'test-g.sh' too, which needs
+          no tool; none runs here. THE BOOK IS THAT OF A PLAIN RUN: the same
+          cases, verdicts, reports and toolboxes; the host alone is another.
+          The exit is the same, and RESULTS counts the same. Then ci-2 is
+          LOST: its cases are not booked, a NOTE names it, exit 4; and with
+          '--exclude-host ci-2' it is not asked for.
+runners-refused
+          what is no '<name>:<n>'; '--runners' beside a hosts file;
+          '--runners' without '--json'; '--tree' beside '--json'. The plan of
+          runners: without '--reports'; beside a selection; with a hosts
+          file that has no such host.
 host-report  'hwut.report --host <host>' NAMES THE DIRECTORIES OF THAT HOST
           ALONE (the list of errors, D-139; note of intend/85: "a test left
           out is not asked for: not run, not counted, not said"). Every
@@ -133,6 +149,7 @@ refused   '--reports' without a hosts file; a hosts file without a host that
           without '--reports' and '--jobs'.
 ______________________________________________________________________________
 """
+import csv
 import json
 import os
 import re
@@ -149,8 +166,8 @@ from hwut.services                      import run as run_face
 from hwut.services.gate                 import main as gate_main
 from hwut.services.plan                 import main as plan_main
 
-from spread import (TEST_TUPLE, agent, book_shown, crafted_share, project,
-                    said)
+from spread import (TEST_TUPLE, agent, book_shown, crafted_plan, project,
+                    said, tool_directory)
 
 HOSTS = '''hosts {
     r1 { kind: "github.action", provides: [ "lab" ] }
@@ -175,23 +192,23 @@ def cut(own_f=False):
     before = os.getcwd()
     os.chdir(root)
     try:
-        plan_main(["ci.conf", "--shares=shares"], write=lambda line: None)
+        plan_main(["ci.conf", "--json=plan.json"], write=lambda line: None)
     finally:
         os.chdir(before)
     return root
 
 
-def reported(root, host, toolboxes, also=None, red=None):
-    """RETURN: None. The host 'host' with 'toolboxes' operated the plan of
-    its share and reported -- or a plan CRAFTED for it of what 'also' names,
-    one after another: a share ('.plan.json') or a case; what the cut would
-    not hand it ('spread.crafted_share') --; 'red': a GOOD file that differs
+def reported(root, host, toolboxes=None, also=None, red=None):
+    """RETURN: None. The host 'host' operated the plan of its share and
+    reported -- or a plan CRAFTED for it, with 'toolboxes', of what 'also'
+    names, one after another: the share of a host or a case; what the cut
+    would not hand it ('spread.crafted_plan') --; 'red': a GOOD file that differs
     while it runs, so that its case is red in the report."""
-    share = "shares/%s.plan.json" % host if also is None \
-            else crafted_share(root, host, toolboxes, also)
+    plan = "plan.json" if also is None \
+           else crafted_plan(root, host, toolboxes, also)
     if red: written(root, red, "another\n<hwut-end>\n")
     try:
-        agent(root, host, toolboxes, "--plan", share,
+        agent(root, host, "--plan=%s" % plan,
               "--reports=reports", "--jobs=1", tool_tuple=("far", "deep"))
     finally:
         if red: written(root, red, "<hwut-end>\n")
@@ -216,10 +233,10 @@ def doctored(root, host, head_db=None, line_n=None, text=None):
 
 def collected(root, *word_tuple, book_f=True):
     """RETURN: None. 'hwut.run' with 'word_tuple' -- none: 'ci.conf
-    --reports=reports --shares=shares' -- in 'root': what the head of this
+    --reports=reports --plan=plan.json' -- in 'root': what the head of this
     file says is printed of it."""
     word_list = list(word_tuple or ("ci.conf", "--reports=reports",
-                                    "--shares=shares"))
+                                    "--plan=plan.json"))
     events    = os.path.join(root, "events.jsonl")
     done = subprocess.run(
         face_argv("hwut.run") + [*word_list, "--plain", "--jobs=1",
@@ -282,10 +299,7 @@ def test_host_report():
 def test_collected():
     """RETURN: None. See the head of this file."""
     root = project(HOSTS, TESTS)
-    said(root, plan_main, "ci.conf", "--shares=shares")
-    with open(os.path.join(root, "shares", "matrix.json")) as handle:
-        for entry in json.load(handle):
-            print("    matrix  %s" % json.dumps(entry, sort_keys=True))
+    said(root, plan_main, "ci.conf", "--json=plan.json")
     all_reported(root)
     print("directories 'BOOK' before the run that books: %i"
           % sum(1 for _, dir_list, _ in os.walk(root) if "BOOK" in dir_list))
@@ -357,7 +371,7 @@ def test_cut():
 
 def test_twice():
     """RETURN: None. See the head of this file."""
-    both = ["shares/r2.plan.json", "shares/r1.plan.json"]
+    both = ["share of r2", "share of r1"]
     for title, red_db in (("all true", {}),
                           ("red at r1, green at r2", {"r1": GOOD_B}),
                           ("green at r1, red at r2", {"r2": GOOD_B})):
@@ -373,8 +387,8 @@ def test_twice():
 def test_foreign():
     """RETURN: None. See the head of this file."""
     root = cut()
-    reported(root, "r2", "lab", also=["shares/r2.plan.json",
-                                      "shares/r1.plan.json"])
+    reported(root, "r2", "lab", also=["share of r2",
+                                      "share of r1"])
     reported(root, "r3", "rig")
     collected(root)
     remove_tree(root)
@@ -386,7 +400,7 @@ def test_own():
                        ("red at r1, green here",   GOOD_G)):
         root = cut(own_f=True)
         reported(root, "r1", "lab,local",
-                 also=["shares/r1.plan.json", "four/TEST/test-g.sh"], red=red)
+                 also=["share of r1", "four/TEST/test-g.sh"], red=red)
         reported(root, "r2", "lab")
         reported(root, "r3", "rig")
         print("--- r1 reports a case of this host too: %s" % title)
@@ -413,18 +427,100 @@ def test_shares():
     print("--- refused")
     written(root, "ci.conf", HOSTS)
     reports = ("ci.conf", "--reports=reports")
+    collected(root, *reports, "--shares=shares", book_f=False)
     collected(root, *reports, book_f=False)
-    collected(root, "--shares=shares", book_f=False)
-    collected(root, *reports, "--shares=nowhere", book_f=False)
-    written(root, "shares/r9.plan.json", "{}\n")
-    collected(root, *reports, "--shares=shares", book_f=False)
-    os.remove(os.path.join(root, "shares", "r9.plan.json"))
-    kept = open(os.path.join(root, "shares", "r2.plan.json")).read()
-    written(root, "shares/r2.plan.json", "{}\n")
-    collected(root, *reports, "--shares=shares", book_f=False)
-    os.remove(os.path.join(root, "shares", "r2.plan.json"))
-    collected(root, *reports, "--shares=shares", book_f=False)
-    written(root, "shares/r2.plan.json", kept)
+    collected(root, "--plan=plan.json", "--reports=reports", book_f=False)
+    collected(root, *reports, "--plan=nowhere.json", book_f=False)
+    with open(os.path.join(root, "plan.json")) as handle:
+        good = json.load(handle)
+    for name, share in (("stray.json",  ("r9", good["hosts"]["r1"])),
+                        ("unread.json", ("r2", {})),
+                        ("fewer.json",  ("r2", None))):
+        document = json.loads(json.dumps(good))
+        document["hosts"][share[0]] = share[1]
+        if share[1] is None: del document["hosts"][share[0]]
+        written(root, name, json.dumps(document))
+        collected(root, *reports, "--plan=%s" % name, book_f=False)
+    remove_tree(root)
+
+
+def verdict_set(root, host_f=False):
+    """RETURN: set of tuple, the lines of every book of 'root': directory,
+    test, choice, verdict, report, the toolbox of its 'env' -- 'host_f': its
+    host too."""
+    line_set = set()
+    for directory, _, name_list in os.walk(root):
+        if "hwut-verdicts.csv" not in name_list: continue
+        with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
+            for row in csv.DictReader(handle, delimiter=";"):
+                box, host = row["env"].split(",")
+                line_set.add((os.path.relpath(directory, root), row["test"],
+                              row["choice"], row["verdict"], row["report"],
+                              box) + ((host,) if host_f else ()))
+    return line_set
+
+
+def runners_project():
+    """RETURN: str, the root of a project with one red case and one that has
+    no GOOD file; without a hosts file."""
+    root = project("hosts { }\n", TESTS)
+    os.remove(os.path.join(root, "ci.conf"))
+    written(root, GOOD_B, "another\n<hwut-end>\n")
+    path = "two/TEST/test-n.sh"
+    written(root, path, '#! /bin/sh\n# @hwut { title: "no nominal", execute: '
+                        '"%( lab.far ./test-n.sh )" }\necho "<hwut-end>"\n')
+    os.chmod(os.path.join(root, path), 0o755)
+    return root
+
+
+def test_runners():
+    """RETURN: None. See the head of this file."""
+    path_before = os.environ["PATH"]
+    plain = runners_project()
+    os.environ["PATH"] = tool_directory(plain, ("far", "deep")) \
+                         + os.pathsep + path_before
+    print("--- a plain run")
+    collected(plain, "--strategy=linear", book_f=False)
+    os.environ["PATH"] = path_before
+    print("--- the same tree on three runners")
+    root = runners_project()
+    said(root, plan_main, "--runners=ci:3", "--json=plan.json")
+    for host in ("ci-1", "ci-2", "ci-3"): reported(root, host)
+    base = ("--plan=plan.json", "--reports=reports")
+    collected(root, *base)
+    print("the book is that of the plain run: %s"
+          % (verdict_set(root) == verdict_set(plain)))
+    print("booked for this host: %i"
+          % sum(line[-1] == "local" for line in verdict_set(root, True)))
+    for directory, _, name_list in os.walk(root):
+        if "hwut-verdicts.csv" in name_list:
+            os.remove(os.path.join(directory, "hwut-verdicts.csv"))
+    print("--- ci-2 is lost")
+    os.remove(os.path.join(root, "reports", "ci-2.report"))
+    collected(root, *base, book_f=False)
+    collected(root, *base, "--exclude-host", "ci-2", book_f=False)
+    remove_tree(plain)
+    remove_tree(root)
+
+
+def test_runners_refused():
+    """RETURN: None. See the head of this file."""
+    root = runners_project()
+    written(root, "wire.conf", 'hosts {\n    pc { provides: [ "lab" ] }\n}\n')
+    for word in ("ci", "ci:", ":3", "ci:0", "ci:many", "c i:3", "../x:2"):
+        said(root, plan_main, "--runners=%s" % word, "--json=plan.json")
+    said(root, plan_main, "wire.conf", "--runners=ci:3", "--json=plan.json")
+    said(root, plan_main, "--runners=ci:3")
+    said(root, plan_main, "--runners=ci:3", "--json=plan.json", "--tree")
+    print("written by a refused call: %s"
+          % os.path.exists(os.path.join(root, "plan.json")))
+    said(root, plan_main, "--runners=ci:3", "--json=plan.json")
+    os.makedirs(os.path.join(root, "reports"))
+    base = ("--plan=plan.json", "--reports=reports")
+    collected(root, "--plan=plan.json", book_f=False)
+    collected(root, *base, "--glob", "test-a*", book_f=False)
+    collected(root, *base, "test-a.sh", book_f=False)
+    collected(root, "wire.conf", *base, book_f=False)
     remove_tree(root)
 
 
@@ -445,7 +541,7 @@ def test_excluded():
         if os.path.basename(directory) == "BOOK" \
            and "hwut-verdicts.csv" in name_list:
             os.remove(os.path.join(directory, "hwut-verdicts.csv"))
-    base = ("ci.conf", "--reports=reports", "--shares=shares")
+    base = ("ci.conf", "--reports=reports", "--plan=plan.json")
     print("--- r2 never reported")
     report_moved("r2")
     collected(root, *base, book_f=False)
@@ -507,6 +603,7 @@ def test_refused():
 {"collected": test_collected, "host-report": test_host_report, "red": test_red, "missing": test_missing,
  "other": test_other, "cut": test_cut, "twice": test_twice,
  "foreign": test_foreign, "own": test_own, "shares": test_shares,
- "excluded": test_excluded,
+ "excluded": test_excluded, "runners": test_runners,
+ "runners-refused": test_runners_refused,
  "refused": test_refused}[sys.argv[1]]()
 print("<hwut-end>")

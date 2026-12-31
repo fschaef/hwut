@@ -32,14 +32,13 @@ ______________________________________________________________________________
 """
 import os
 
-from .host     import LINK_DB
 from .platform import CStepResult, E_PlatformFailure, Platform
-from .report   import RECORD_KIND
+from .report   import RECORD_KIND, ReportLink
 
 
 class ReportedHost(Platform):
-    """The host 'spec' (a CHost) of a hosts file, for one run of the project
-    at 'root' whose revision is 'asked' (CRevisionAsked); its report stands
+    """The host 'spec' (a CHost), of a hosts file or a runner, whatever its
+    kind, for one run of the project at 'root' whose revision is 'asked' (CRevisionAsked); its report stands
     in 'directory'."""
     KIND = "host"
 
@@ -47,7 +46,7 @@ class ReportedHost(Platform):
         Platform.__init__(self, spec.name, {}, os.path.abspath(root))
         self.host  = spec
         self.asked = asked
-        self.link  = LINK_DB[spec.kind](spec, self.root)
+        self.link  = ReportLink(spec, self.root)
         self.link.directory = directory
 
     @property

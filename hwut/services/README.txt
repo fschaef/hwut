@@ -94,25 +94,32 @@ The faces:
                  to replay is to re-determine (plan/RATIONALE, P-4).
                  The Bookkeeper is made here and handed down, only
                  where the wish asks the base.
-                 WITH A HOSTS FILE AND '--shares=<directory>' (spec/63
-                 S-5b1) it WRITES THE CUT of the run among the hosts
-                 and starts nothing: '<host>.plan.json', THE PLAN of
-                 the host's share as data (intend/82 H-2) under a head
-                 that says whose it is -- what a wire hands the same
-                 host; 'matrix.json', [{"host", "toolboxes", "cases"}]
-                 -- and "runner", for a host of the kind 'github.action' --
-                 for a workflow's matrix; 'none.txt', the cases without
-                 a place under their reasons. The rule is
-                 'engine/orchestrator/plan/share.py''s. Exit 4 where a
-                 case has no place, 3 where no case is another host's.
+                 '--tree' says the same in a word; '--tree=json' gives
+                 the tree as data, in the envelope of 'lib/machine.py'.
+                 WITH A HOSTS FILE AND '--json=<file>' (spec/88 3.6) it
+                 WRITES THE CUT of the run among the hosts and starts
+                 nothing: ONE FILE, 'lib/plan_file.py'. "hosts" holds,
+                 under the name of every host with a case, THE PLAN of
+                 its share as data (intend/82 H-2) and the toolboxes it
+                 needs -- what a wire hands the same host; a workflow
+                 loops over these names. "here" is the share of this
+                 host, "no_place" the cases that no host may take,
+                 "refused" those that run nowhere, each with its reason.
+                 The rule is 'engine/orchestrator/plan/share.py''s. Exit
+                 4 where a case has no place, 3 where no case is another
+                 host's. WITH '--runners=<name>:<n>' in the place of the
+                 hosts file (spec/88 3.1): n hosts, all alike, every
+                 case to one of them. The file stands OUTSIDE THE TREE:
+                 in it, it is a change, and no report is booked on that.
 
     hwut.run.remote_agent  (lib/run/remote_agent.py)
                  A HOST'S SHARE, RUN WHERE NO WIRE REACHES IN (spec/63
                  S-5b2): a CI runner, a machine behind a firewall. It
-                 is told which host it is and which toolboxes it
-                 provides, OPERATES THE PLAN of '--plan <file>' -- its
-                 share as 'hwut.plan --shares' wrote it; it selects
-                 nothing and refuses a plan that is not its own -- and
+                 is told which host it is, takes from '--plan=<file>'
+                 what stands under that name -- 'hwut.plan --json' wrote
+                 it --, OPERATES THAT PLAN with the toolboxes that it
+                 names; it selects nothing, and is refused where the
+                 file has nothing for it -- and
                  BOOKS NOTHING: one file '<reports>/<host>.report'
                  holds a head line (host, toolboxes, revision, hwut,
                  form of a record) and the lines an ssh host would say
@@ -121,7 +128,7 @@ The faces:
                  0, red cases or not; 4 where a case could not be run;
                  2 where nothing was run, and no report is left. A
                  report that stands is never written over. The run
-                 that books reads the reports ('hwut.run <hosts file>
+                 that books reads the reports ('hwut.run --plan=<file>
                  --reports=<dir>').
 
     hwut.run     (run.py)
@@ -144,13 +151,16 @@ The faces:
                  no hosts file, no host that answers by a report, no
                  directory, a report of no host of the file -- and such
                  hosts without '--reports'.
-                 WITH '--shares=<directory>' (spec/63 o-24 (a), D-87) THE
-                 CUT AMONG THE HOSTS IS READ, NOT MADE: every host has
-                 what its '<directory>/<host>.plan.json' says ('hwut.plan
-                 <hosts file> --shares' wrote it), of the cases that this
-                 run asks for. '--reports' is refused without it; refused
-                 too ('lib/hosts_word.py with_shares'): no hosts file, no
-                 directory, a share of no host of the file, a share that
+                 WITH '--plan=<file>' (spec/63 o-24 (a), D-87; spec/88
+                 3.9) THE CUT AMONG THE HOSTS IS READ, NOT MADE: every
+                 host has what the file says under its name ('hwut.plan
+                 <hosts file> --json' wrote it), of the cases that this
+                 run asks for. '--reports' is refused without it.
+                 WITHOUT A HOSTS FILE (spec/88 3.3), for a plan of
+                 '--runners', the file says the hosts AND THE CASES OF
+                 THE RUN: a selection beside it is refused, and no case
+                 runs here. Refused too ('lib/hosts_word.py with_plan'):
+                 no plan file, a share of no host of the hosts file, one that
                  does not read -- and, by the run itself, a cut that
                  leaves a case of this run to nobody.
 

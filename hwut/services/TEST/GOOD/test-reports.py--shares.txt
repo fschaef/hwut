@@ -1,11 +1,11 @@
 --- the hosts file is turned round after the cut; the report of r1 ends behind its second case
-$ hwut.run.remote_agent r1 lab --plan shares/r1.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 lab --plan shares/r2.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r2', 4 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 0]
+$ hwut.run.remote_agent r3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r3', 1 case(s) => reports/r3.report
-$ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
+$ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 4]
     RESULTS: 8 ok, 0 fail, 2 untested
     NOTE: host 'r1' NOT FUNCTIONAL (active): its report ends without 'plan.done'; 2 case(s) skipped, not booked; take it out: '--exclude-host r1'.
     shown   four/TEST test-g.sh: ok
@@ -17,16 +17,18 @@ $ hwut.run ci.conf --reports=reports --shares=shares   [exit 4]
     shown   two/TEST test-c.sh q: ok
     shown   two/TEST test-d.sh: ok
 --- refused
+$ hwut.run ci.conf --reports=reports --shares=shares   [exit 2]
+    REFUSED: '--shares' is gone: the cut stands in one file for all hosts => --plan=<file>, the file that 'hwut.plan <hosts file> --json=<file>' wrote
 $ hwut.run ci.conf --reports=reports   [exit 2]
-    REFUSED: '--reports' without '--shares': the run reads what its hosts were handed, it does not cut again => --shares=<directory>, where 'hwut.plan ci.conf --shares=<directory>' wrote their plans
-$ hwut.run --shares=shares   [exit 2]
-    REFUSED: '--shares' reads the cut among the hosts of a hosts file; none is named => hwut.run <hosts file> --shares=shares
-$ hwut.run ci.conf --reports=reports --shares=nowhere   [exit 2]
-    REFUSED: '--shares': 'nowhere' is no directory
-$ hwut.run ci.conf --reports=reports --shares=shares   [exit 2]
-    REFUSED: '--shares': 'r9.plan.json' in 'shares' is of no host of 'ci.conf' => the directory, or the hosts file
-$ hwut.run ci.conf --reports=reports --shares=shares   [exit 2]
-    REFUSED: '--shares': 'shares/r2.plan.json' is no share: its kind is not 'hwut.share' => 'hwut.plan <hosts file> --shares=<directory>' writes '<host>.plan.json'
-$ hwut.run ci.conf --reports=reports --shares=shares   [exit 2]
-    REFUSED: CONFIGURATION: 4 case(s) of this run are in no share that '--shares' names: 'three/TEST/test-e.sh', ... => 'hwut.plan ci.conf --shares=<directory>' cuts them, with the selection of this run
+    REFUSED: '--reports' without '--plan': the run reads what its hosts were handed, it does not cut again => --plan=<file>, the file that 'hwut.plan ci.conf --json=<file>' wrote
+$ hwut.run --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: '--plan': 'plan.json' was cut over a hosts file => hwut.run <hosts file> --plan=plan.json ...
+$ hwut.run ci.conf --reports=reports --plan=nowhere.json   [exit 2]
+    REFUSED: '--plan': the plan file 'nowhere.json' cannot be read: No such file or directory => 'hwut.plan --json=<file>' writes one
+$ hwut.run ci.conf --reports=reports --plan=stray.json   [exit 2]
+    REFUSED: '--plan': 'r9' of 'stray.json' is no host of 'ci.conf' => the plan, or the hosts file
+$ hwut.run ci.conf --reports=reports --plan=unread.json   [exit 2]
+    REFUSED: '--plan': the share of 'r2' in 'unread.json' does not say which toolboxes it needs ('toolboxes'), which tools its host has ('provides'), which limits are stated ('caps') and whether it takes a case without a tool ('toolless') => 'hwut.plan --json=<file>' writes one
+$ hwut.run ci.conf --reports=reports --plan=fewer.json   [exit 2]
+    REFUSED: CONFIGURATION: 4 case(s) of this run are in no share of the plan that '--plan' names: 'three/TEST/test-e.sh', ... => 'hwut.plan ci.conf --json=<file>' cuts them, with the selection of this run
 <hwut-end>

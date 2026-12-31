@@ -12,8 +12,8 @@ PURPOSE: THE CUT OF A RUN AMONG ITS HOSTS, BEFORE IT STARTS
          EVERY ONE OF THEM HAS ITS SHARE (S-5d; until then a run with
          a wire took the first of them, D-31). A run with a wire hands each
          host the plan of its share; a host that is reached by no wire is
-         handed it as a file, before anything runs: 'hwut.plan <hosts file>
-         --shares=<directory>'.
+         handed it in a file, before anything runs: 'hwut.plan <hosts file>
+         --json=<file>'.
 
     WHO MAY TAKE A CASE   the hosts that provide EVERY tool it needs, in the
                           order of the hosts file ('toolbox.host_tuple_of')
@@ -30,7 +30,7 @@ before.
 THE CUT IS MADE ONCE (spec/63 o-24 (a), read out of intend/82 H-2: the plan
 that a host was handed is the one statement of what it has). The run that
 collects what the hosts report does not cut again: it READS the cut that was
-written, where it is told where the shares stand ('--shares').
+written, where it is told where the plan stands ('--plan').
 
     share_tuple_of(need_db, tie_db, order)   the shares, one per host: made
     share_tuple_read(cut, need_db)           the shares as they were

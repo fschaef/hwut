@@ -16,15 +16,14 @@
     booked  two/TEST    test-c.sh  p  true   lab,local              ok
     booked  two/TEST    test-c.sh  q  true   lab,local              ok
     booked  two/TEST    test-d.sh     true   lab,local              ok
---- 'hwut.plan ci.conf --shares=shares'
-    SHARES: 9 case(s) for 3 host(s) => shares
-        r1           4 case(s), lab  => shares/r1.plan.json
-        r3           1 case(s), rig  => shares/r3.plan.json
-        local        4 case(s), lab  => shares/local.plan.json
+--- 'hwut.plan ci.conf --json=plan.json'
+    PLAN: 9 case(s) for 3 host(s) => plan.json
+        r1           4 case(s), lab
+        r3           1 case(s), rig
+        local        4 case(s), lab
         local        1 case(s), in no share: this host runs them
-    files: local.plan.json, matrix.json, r1.plan.json, r3.plan.json
-    jobs of 'matrix.json': r1, r3
---- 'hwut.run ci.conf --shares=shares': the cut is read
+    'hosts': r1, r3; 'here': a share
+--- 'hwut.run ci.conf --plan=plan.json': the cut is read
 --- 'hwut.run ci.conf': exit 0; faults and NOTEs of hosts: none
     booked  four/TEST   test-g.sh     true   local,local            ok
     booked  one/TEST    test-a.sh  x  true   lab,r1                 ok

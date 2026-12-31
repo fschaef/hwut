@@ -42,13 +42,13 @@ PURPOSE: THE 'hwut.run' COMMAND LINE -- the tree run made visible. It
     --abort-on-first-fail       the first '[FAIL]' ends the run: what
                                 runs is stopped, what waits is not
                                 started, neither booked; exit 1
-    --reports=<directory>       with a hosts file: where its hosts that
+    --plan=<file>               the plan file of the run ('hwut.plan
+                                --json=<file>'): the cut among its hosts
+                                is read, not made again. Without a hosts
+                                file it says the hosts and the cases
+    --reports=<directory>       with '--plan': where the hosts that
                                 answer by a report left theirs. They
                                 are read and booked here
-    --shares=<directory>        with a hosts file: where the cut among
-                                its hosts stands ('hwut.plan <hosts
-                                file> --shares'). It is read, not made
-                                again; '--reports' needs it
     -v --verbose                every event as it arrives
     --plain                     the default rendering, statable
     --quiet                     the closing blocks alone
@@ -152,7 +152,7 @@ PARSER.add_argument("--deterministic", action="store_true")
 PARSER.add_argument("--lenient", default=None, metavar="stage[,stage]")
 PARSER.add_argument("--abort-on-first-fail", action="store_true")
 PARSER.add_argument("--reports", default=None, metavar="directory")
-PARSER.add_argument("--shares", default=None, metavar="directory")
+PARSER.add_argument("--plan", default=None, metavar="file")
 PARSER.add_argument("--directory", default=None)
 #  TAKEN, NOT ADVERTISED: what the usage line never named.
 PARSER.add_argument("--force-run", action="store_true", help=argparse.SUPPRESS)
@@ -164,7 +164,7 @@ PARSER.add_argument("--events", default=None, metavar="file",
 #  '--format text|json' (intend/55 o-2): read before the parser, named
 #  in the usage.
 PARSER.add_argument("--format", default="text", metavar="text|json")
-ARG_DB = {"--directory": True, "--reports": True, "--shares": True,
+ARG_DB = {"--directory": True, "--reports": True, "--plan": True,
           "--format": ("text", "json")}
 USAGE  = usage_of(PARSER, ARG_DB)
 
@@ -185,19 +185,27 @@ HELP = """hwut.run -- the tree run, rendered live
                         the larger counts. The book is written
                         here. A host holds the revision of this run, or
                         nothing runs there
-    hwut.run <hosts file> --reports=<directory> --shares=<directory> ...
+    hwut.run <hosts file> --plan=<file> --reports=<directory> ...
                         A HOST THAT ANSWERS BY A REPORT (kind 'github.action')
-                        is not started from here. Its share of the run was
-                        cut by 'hwut.plan <hosts file> --shares=<directory>',
-                        it ran it by 'hwut.run.remote_agent' and left
+                        is not started from here. 'hwut.plan <hosts file>
+                        --json=<file>' cut the run, the host ran its share by
+                        'hwut.run.remote_agent' and left
                         '<directory>/<host>.report'. This run reads the cut
-                        ('--shares=<directory>': it makes none of its own)
-                        and every report, and BOOKS what the hosts say; what is this
+                        ('--plan=<file>': it makes none of its own) and every
+                        report, and BOOKS what the hosts say; what is this
                         host's, it runs. A report of another hwut or another
                         revision is not taken; a host that left none is said,
                         its cases skipped, exit 4. A case that several hosts
                         report is one line: false beats true, and 'env'
                         names them all
+    hwut.run --plan=<file> --reports=<directory>
+                        THE SAME WITHOUT A HOSTS FILE, for a plan of
+                        'hwut.plan --runners=<name>:<n> --json=<file>'. The
+                        plan says the hosts and THE CASES OF THE RUN: no
+                        selection stands beside it, and no case runs here.
+                        The plan file and the reports stand OUTSIDE THE TREE:
+                        in it they are a change of the tree, and nothing is
+                        booked on that
 
 """ + WISH_HELP + """
 
@@ -770,10 +778,10 @@ def _place_said(arguments, write):
             return None
         hosts = None if hosts_file is None \
                 else hosts_word.read(hosts_file, directory)
-        hosts = hosts_word.with_reports(hosts, hosts_file, arguments.reports)
+        hosts = hosts_word.with_plan(hosts, arguments.plan)
         return CPlaceSaid(directory, word_list, hosts_file,
-                          hosts_word.with_shares(hosts, hosts_file,
-                                                 arguments.shares))
+                          hosts_word.with_reports(hosts, hosts_file,
+                                                  arguments.reports))
     except (HostsRefused, RootConfMissing) as refusal:
         write("REFUSED: %s" % refusal)
         return None
@@ -791,6 +799,11 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
         from ._core import man_page
         write(man_page("hwut.run", HELP, usage=USAGE))
         return E_ExitCode.OK
+
+    if any(word.partition("=")[0] == "--shares" for word in argv):
+        return _abort(write, "'--shares' is gone: the cut stands in one file "
+                             "for all hosts => --plan=<file>, the file that "
+                             "'hwut.plan <hosts file> --json=<file>' wrote")
 
     #  '--format json' (intend/55 o-2): the run silent, its events folded
     #  into one structure written at the end -- the answer on stdout.
@@ -941,10 +954,19 @@ def _request_said(arguments, wish, write, despite_stain_f, force_run_f):
     except VariantRefused as refusal:
         return _abort(write, str(refusal))
 
+    wish = with_targets(wish, place.word_list)
+    #  THE PLAN SAYS THE CASES, where it says the hosts (spec/88 3.3): which
+    #  hosts are wanted may be said beside it, which cases not.
+    if place.hosts is not None and place.hosts.case_set is not None \
+       and not replace(wish, host_tuple=(),
+                       excluded_host_tuple=()).states_nothing_f():
+        return _abort(write, "the plan file says the cases of the run: no "
+                             "selection stands beside it => 'hwut.plan' "
+                             "with that selection cuts another run")
+
     return Request(
         directory = place.directory,
-        wish      = replace(with_targets(wish, place.word_list),
-                            hosts=place.hosts),
+        wish      = replace(wish, hosts=place.hosts),
         execution = execution,
         variant   = arguments.variant or ""
     ), place

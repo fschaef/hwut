@@ -47,6 +47,7 @@ where it stands there.
     told_f(path)            whether a word of the command line is such a file
     read_hosts(text, ...)   CHosts and the faults
     handed(name, tools)     the hosts as a host is handed them: no file
+    runners_provided(...)   runners as a plan file says them
     runners_of(name, n, tree)
                             n RUNNERS, ALL ALIKE: no file (spec/88 3.1)
 ______________________________________________________________________________
@@ -141,11 +142,16 @@ class CHosts:
                                       # report left theirs, for the run that
                                       # reads them ('--reports'); None: this
                                       # run reads none
-    #  THE CUT AS IT WAS WRITTEN ('hwut.plan --shares'), read for the run
-    #  that is told where it stands ('--shares'): per host its name, the
+    #  THE CUT AS IT WAS WRITTEN ('hwut.plan --json'), read for the run
+    #  that is told where it stands ('--plan'): per host its name, the
     #  toolboxes of its share and its cases -- (test below the root of the
     #  run, choice). None: this run makes the cut ('plan/share.py').
     cut:           tuple | None = None
+    #  WHICH CASES THE RUN HAS, where the hosts come from a plan file and
+    #  from no hosts file: a frozenset of such cases (spec/88 3.3). None: the
+    #  wish says it.
+    case_set:      frozenset | None = None
+
     def host(self, name):
         """RETURN: CHost, the one of that name; None, else."""
         return next((h for h in self.host_tuple if h.name == name), None)
@@ -205,13 +211,28 @@ def runners_of(name, number, tree):
             them: no case is its own.
             No file stands behind it (spec/88 3.1, 3.2).
     """
-    name_tuple = tuple("%s-%i" % (name, k) for k in range(1, number + 1))
     tool_tuple = tree.path_tuple()
-    return CHosts("(runners)",
-                  tuple(CHost(each, provides=tool_tuple, runner_f=True)
-                        for each in name_tuple),
-                  tuple((each, tool_tuple) for each in name_tuple),
-                  toolless_tuple=name_tuple)
+    return runners_provided("(runners)",
+                            [("%s-%i" % (name, k), tool_tuple, None)
+                             for k in range(1, number + 1)])
+
+
+def runners_provided(file, runner_iterable):
+    """
+    RETURN: CHosts, the runners of 'runner_iterable', of (name, the tools it
+            provides, the Caps it states or None), as 'runners_of' makes
+            them; 'file' is what a refusal names for them.
+    """
+    runner_tuple = tuple((name, tuple(tool_iterable), caps)
+                         for name, tool_iterable, caps in runner_iterable)
+    return CHosts(file,
+                  tuple(CHost(name, provides=tool_tuple, runner_f=True)
+                        for name, tool_tuple, _ in runner_tuple),
+                  tuple((name, tool_tuple)
+                        for name, tool_tuple, _ in runner_tuple),
+                  tuple((name, caps) for name, _, caps in runner_tuple
+                        if caps is not None),
+                  toolless_tuple=tuple(name for name, _, _ in runner_tuple))
 
 
 class HostsRefused(Exception):

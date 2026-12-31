@@ -92,13 +92,16 @@ case "$1" in
         echo "\$ hwut.run --plain: NOTE lines on stdout $(grep -c '^NOTE' "$WORK/out.txt"), on stderr $(grep -c '^NOTE' "$WORK/err.txt")" ;;
     structure)
         red_tree
-        for face in "hwut.run" "hwut.report" "hwut.report.list" "hwut.plan" \
+        for face in "hwut.run" "hwut.report" "hwut.report.list" \
                     "hwut.diff" "hwut.report.details test-a.sh b" \
                     "hwut.requirements.report" "hwut.about" \
                     "hwut.accept.propose -o $WORK/p.txt"; do
             $BIN/$face --format json < /dev/null 2> /dev/null \
             | fields "'%-22s format=%s face=%s' % ('${face%% *}', d['format'], d['face'])"
         done
+        #  ITS OWN WORD, the same envelope (spec/88 3.9).
+        "$BIN/hwut.plan" --tree=json 2> /dev/null \
+        | fields "'%-22s format=%s face=%s' % ('hwut.plan', d['format'], d['face'])"
         "$BIN/hwut.run" --format json 2> /dev/null \
         | fields "'\n'.join('%s %s %s %s' % (c['name'], c['verdict'], c['reason'], c['category']) for c in d['case_list'])"
         streams hwut.requirements.report --json=x.json ;;

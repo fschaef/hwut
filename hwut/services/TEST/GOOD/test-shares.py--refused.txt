@@ -1,8 +1,13 @@
-$ --shares=shares   [exit 2]
-    REFUSED: '--shares' cuts a run over the hosts of a hosts file => hwut.plan <hosts file> --shares=shares
-$ ci.conf --shares=full   [exit 2]
-    REFUSED: '--shares=full': it stands and holds something => an empty directory, or none
-$ ci.conf ci-2.conf --shares=shares   [exit 2]
+$ --json=plan.json   [exit 2]
+    REFUSED: '--json' writes the plans of the hosts of a run => hwut.plan <hosts file> --json=plan.json, or hwut.plan --runners=<name>:<n> --json=plan.json; '--tree=json' gives the tree as data
+$ ci.conf --json=mine.json   [exit 2]
+    REFUSED: '--json=mine.json': it stands and is no plan file => another name
+the file afterwards: {}
+$ ci.conf ci-2.conf --json=plan.json   [exit 2]
     REFUSED: two hosts files, 'ci.conf' and 'ci-2.conf' => one
+$ ci.conf --shares=shares   [exit 2]
+    REFUSED: '--shares' is gone: the cut stands in one file for all hosts => hwut.plan <hosts file> --json=<file>
+$ ci.conf --format=json   [exit 2]
+    REFUSED: 'hwut.plan' takes no '--format' => --tree=json, the tree as data
 written by a refused call: False
 <hwut-end>

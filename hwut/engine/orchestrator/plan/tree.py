@@ -59,13 +59,24 @@ def admit_of(directory, app_set=None, tolerated=()):
                else confinement.admit_of(app_set, tolerated=tolerated)
 
     def admit(test, choice):
-        info = of_case(directory, test, choice)
-        if info.is_runnable():
-            return None if confined is None else confined(test, choice)
-        if info.member_state.state is E_MemberState.ASPIRANT:
-            return UNACCEPTED_REASON
-        return NOT_ACCEPTED_REASON
+        refusal = nominal_refusal_of(directory, test, choice)
+        if refusal is not None or confined is None: return refusal
+        return confined(test, choice)
     return admit
+
+
+def nominal_refusal_of(directory, test, choice):
+    """
+    RETURN: str, why the case may not be run for its NOMINAL: none was ever
+                 accepted (NOT_ACCEPTED_REASON), or its acceptance is
+                 incomplete (UNACCEPTED_REASON);
+            None, where its nominal lets it run.
+    """
+    info = of_case(directory, test, choice)
+    if info.is_runnable(): return None
+    if info.member_state.state is E_MemberState.ASPIRANT:
+        return UNACCEPTED_REASON
+    return NOT_ACCEPTED_REASON
 
 
 def _joined_admit(first, second):
@@ -135,7 +146,7 @@ class CTreePlan:
     #  plan, run by each host's daemon, booked here.
     host_part_tuple: tuple = ()
     #  THE SAME CASES, CUT AMONG ALL THE HOSTS THAT MAY TAKE THEM
-    #  ('share.py', spec/63 D-43): a CShare per host -- what 'hwut.plan --shares' writes,
+    #  ('share.py', spec/63 D-43): a CShare per host -- what 'hwut.plan --json' writes,
     #  and the cases of every part of 'host_part_tuple' (S-5d).
     share_tuple:     tuple = ()
     #  WHAT A CUT IS MADE FROM, kept for the FALLBACK (spec/63 S-6): case ->

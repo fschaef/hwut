@@ -105,9 +105,11 @@ def dumped(document):
 
 #  THE FACES THAT ANSWER AS STRUCTURE (intend/55 o-2, ruled (a)): every
 #  face that answers a question. A page asks each with '--format json'.
+#  'hwut.plan' has a word of its own, '--tree=json', in the same envelope:
+#  its '--json=<file>' is the plan that hosts operate (spec/88 3.9).
 STRUCTURED_FACE_TUPLE = ("hwut.run", "hwut.diff", "hwut.report",
                          "hwut.report.details", "hwut.report.list",
-                         "hwut.affected", "hwut.plan",
+                         "hwut.affected",
                          "hwut.accept.propose", "hwut.requirements.report",
                          "hwut.about", "hwut.gate")
 

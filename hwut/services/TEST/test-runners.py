@@ -13,7 +13,8 @@
 ______________________________________________________________________________
 
 PURPOSE: 'hosts_conf.runners_of' under a run (spec/88 3.1, 3.2): n runners, all
-         alike, in the place of a hosts file. No face says them yet.
+         alike, in the place of a hosts file. What the faces make of them:
+         'test-reports.py runners'.
 
 THE PROJECT   that of 'spread.py', its tools 'far' and 'deep' on this machine's
               PATH; 'lost' is a tool that no machine here has. And
@@ -26,10 +27,10 @@ cut   the hosts file of 'spread.py' beside one, three and twelve runners: per
       share and in no other. 'test-g.sh', which needs no tool, is this host's
       with a hosts file and a runner's without. 'test-a.sh' and 'test-b.sh',
       tied by 'dependency', stay together. A runner that gets no case is
-      there, with none.
+      there, with none. 'test-n.sh' runs nowhere: it is in no share.
       MEASURED before (main bf010890, hwut's own tree, 19 runners): 1891 of
       3344 cases were no runner's.
-run   the shares of three runners, each written as its file, read, and run as
+run   the shares of three runners, written into a plan file, read, and run as
       the host that it is of ('daemon.plan_run'): the cases of which a record
       came home, with their 'env'. All of them beside those of a plain run of
       this host: the same cases, the same verdicts. 'test-h.sh' needs
@@ -59,7 +60,7 @@ from hwut.engine.orchestrator.run.orchestrate           import (orchestrate,
                                                                 plan_made_of)
 from hwut.engine.orchestrator.run.strategy              import E_RunStrategy
 from hwut.services.lib                                  import (hosts_word,
-                                                                share_file)
+                                                                plan_file)
 from hwut.services.lib.run.daemon                       import plan_run
 
 NO_NOMINAL = '#! /bin/sh\n# @hwut { title: "no nominal" }\necho "<hwut-end>"\n'
@@ -124,13 +125,13 @@ def test_cut():
 
 
 def share_text(tree_plan, share):
-    """RETURN: str, the file of the share 'share' of 'tree_plan', as
-    'hwut.plan --shares' writes one."""
+    """RETURN: str, a plan file with the share 'share' of 'tree_plan', as
+    'hwut.plan --json' writes one."""
     plan = plan_made_of(tree_plan.host_plan_of(share.host, share.case_tuple),
                         E_RunStrategy.LINEAR)
-    return share_file.text_of(share.host, share.toolbox_tuple,
-                              json.dumps(plan_data.data_of(plan)),
-                              share.handed_db)
+    return plan_file.text_of([plan_file.CShareText(
+        share.host, share.toolbox_tuple, len(share.case_tuple),
+        json.dumps(plan_data.data_of(plan)), share.handed_db)])
 
 
 def record_db_of(order, host):
@@ -149,10 +150,10 @@ def record_db_of(order, host):
 
 
 def share_read(text, host):
-    """RETURN: dict, the share that 'text' is, read as the host 'host' reads
-    its file; str, why it is none."""
-    with open("share.json", "w") as handle: handle.write(text)
-    return share_file.read("share.json", host)
+    """RETURN: dict, the share of 'host' in the plan file 'text', read as
+    that host reads it; str, why it is none."""
+    with open("plan.json", "w") as handle: handle.write(text)
+    return plan_file.share_of(plan_file.read("plan.json"), host, "plan.json")
 
 
 def test_run():

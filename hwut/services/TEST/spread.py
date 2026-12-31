@@ -16,19 +16,19 @@ PURPOSE: THE PROJECT OF THE PAGES ON A RUN THAT IS SPREAD OVER HOSTS
                 fault of the configuration now, and refuses the tree.)
 
     project(hosts, test_tuple)   the root of a new one
-                                 (a share is '<directory>/<host>.plan.json')
+                                 (its cut stands in 'plan.json')
     framed_project(hosts, tests) the same, entered, with a launched tool,
                                  frames, and the hosts' tools on the PATH
     tool_directory(root, tools)  the tools of a host, for a PATH
     said(root, face, *words)     a face called in it, what it wrote printed
     agent(root, *words)          'hwut.run.remote_agent' in it, as a process
-    crafted_share(root, host, toolboxes, names)
-                                 a share that the cut would not write
+    crafted_plan(root, host, toolboxes, names)
+                                 a plan file that the cut would not write
+    plan_shown(root, path)       a plan file, as far as a GOOD may hold it
     book_shown(root)             every verdict line of the tree
     Loop, loop_kind_stood()      hosts of the kind 'loop': a daemon on this
                                  machine, no ssh
     report_shown(root, path)     a report, as far as a GOOD may hold it
-    shown(root, directory)       the files of a directory
 ______________________________________________________________________________
 """
 import csv
@@ -294,14 +294,15 @@ def report_shown(root, path):
                  for record in record_list), len(record_list)))
 
 
-def crafted_share(root, host, toolboxes, name_list):
+def crafted_plan(root, host, toolboxes, name_list):
     """
-    RETURN: str, the name of a share file in 'root' that hands the host
-            'host', providing 'toolboxes' ("lab,local"), a plan that 'hwut.plan
-            --shares' would not write for it: the cases that 'name_list'
-            names, one after another -- a share file ('.plan.json'), or a
-            case 'path/test [choice]'. Made as the host itself makes its
-            entries of a handed plan ('orchestrate(.., here, case_set)').
+    RETURN: str, the name of a plan file in 'root' that has for the host
+            'host', providing 'toolboxes' ("lab,local"), a share that
+            'hwut.plan --json' would not write for it: the cases that
+            'name_list' names, one after another -- the share of a host in
+            'plan.json' ("share of r1"), or a case 'path/test [choice]'. Made
+            as the host itself makes its entries of a handed plan
+            ('orchestrate(.., here, case_set)').
     """
     from hwut.engine.orchestrator.exploration.hosts_conf import handed
     from hwut.engine.orchestrator.plan                   import plan_data
@@ -310,20 +311,17 @@ def crafted_share(root, host, toolboxes, name_list):
     from hwut.engine.orchestrator.run.orchestrate        import (orchestrate,
                                                                  plan_made_of)
     from hwut.engine.orchestrator.run.strategy           import E_RunStrategy
-    from hwut.services.lib                               import share_file
+    from hwut.services.lib                               import plan_file
     import dataclasses
     case_list = []
     for name in name_list:
-        if not name.endswith(".plan.json"):
+        if not name.startswith("share of "):
             test, _, choice = name.partition(" ")
             case_list.append((os.path.normpath(test), choice or None))
             continue
-        with open(os.path.join(root, name)) as handle:
-            case_list += [(os.path.normpath(os.path.join(node["directory"],
-                                                         node["file"])),
-                           node["choice"])
-                          for node in json.load(handle)["plan"]["nodes"]
-                          if node["kind"] == "TEST"]
+        document = plan_file.read(os.path.join(root, "plan.json"))
+        case_list += plan_file.case_tuple_of(plan_file.share_of(
+            document, name.removeprefix("share of "), "plan.json"))
     box_tuple = tuple(toolboxes.split(","))
     #  THE HOST HAS ITS TOOLS: they answer on the PATH while its plan is made.
     tool_dir = tool_directory(root, ("far", "deep"))
@@ -343,40 +341,45 @@ def crafted_share(root, host, toolboxes, name_list):
     finally:
         os.chdir(before)
         os.environ["PATH"] = path_before
-    name = "crafted-%s.plan.json" % host
+    name = "crafted-%s.json" % host
     with open(os.path.join(root, name), "w") as handle:
-        handle.write(share_file.text_of(host, box_tuple,
-                                        json.dumps(plan_data.data_of(plan)),
-                                        {"provides": provides, "caps": {},
-                                         "toolless": False}))
+        handle.write(plan_file.text_of([plan_file.CShareText(
+            host, box_tuple, len(case_list),
+            json.dumps(plan_data.data_of(plan)),
+            {"provides": provides, "caps": {}, "toolless": False})]))
     return name
 
 
-def shown(root, directory):
-    """RETURN: None. Every file of 'directory' in 'root', by name; THE FILE
-    OF A SHARE ('<host>.plan.json') by what it says: whose it is, and the
-    nodes of its plan in their order."""
-    if not os.path.isdir(os.path.join(root, directory)):
-        print("--- %s: not made" % directory)
+def plan_shown(root, path):
+    """RETURN: None. The plan file 'path' of 'root' by what it says: per host
+    what its share needs and the nodes of its plan in their order; the share
+    of the host that cut the run; the cases that no host has."""
+    if not os.path.exists(os.path.join(root, path)):
+        print("--- %s: not made" % path)
         return
-    for name in sorted(os.listdir(os.path.join(root, directory))):
-        print("--- %s/%s" % (directory, name))
-        with open(os.path.join(root, directory, name)) as handle:
-            text = handle.read()
-        if not name.endswith(".plan.json"):
-            for line in text.splitlines(): print("    %s" % line)
+    with open(os.path.join(root, path)) as handle: document = json.load(handle)
+    print("--- %s: kind %s; hosts: %s"
+          % (path, document["kind"], ", ".join(document["hosts"]) or "none"))
+    for host, share in [*document["hosts"].items(),
+                        ("here", document["here"])]:
+        if share is None:
+            print("    %s: nothing" % host)
             continue
-        share = json.loads(text)
-        plan  = share["plan"]
-        print("    kind %s, host %s, toolboxes %s; its plan: %i node(s), "
+        plan = share["plan"]
+        print("    %s: toolboxes %s; toolless %s; its plan: %i node(s), "
               "%i link(s), %i exclusion set(s)"
-              % (share["kind"], share["host"], ",".join(share["toolboxes"]),
-                 len(plan["nodes"]), len(plan["links"]),
+              % (host, ",".join(share["toolboxes"]) or "none",
+                 share["toolless"], len(plan["nodes"]), len(plan["links"]),
                  len(plan["exclusions"])))
         for node in plan["nodes"]:
-            print("    %3i %-5s %s"
+            print("        %3i %-5s %s"
                   % (node["rank"], node["kind"],
                      " ".join(str(word) for word in (
                          node["directory"], node["file"] or node["role"]
                          or node["action"] or node["platform"],
                          node["choice"]) if word is not None)))
+    for key in ("no_place", "refused"):
+        for (test, choice), reason in document[key]:
+            print("    %s: %s%s -- %s"
+                  % (key, test, "" if choice is None else " " + choice,
+                     reason))

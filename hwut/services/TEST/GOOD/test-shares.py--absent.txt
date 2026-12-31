@@ -1,12 +1,12 @@
-$ ci.conf --shares=shares   [exit 4]
-    SHARES: 9 case(s) for 3 host(s) => shares
-        r1           4 case(s), lab  => shares/r1.plan.json
-        r2           4 case(s), lab  => shares/r2.plan.json
-        r3           1 case(s), rig  => shares/r3.plan.json
+$ ci.conf --json=plan.json   [exit 4]
+    PLAN: 9 case(s) for 3 host(s) => plan.json
+        r1           4 case(s), lab
+        r2           4 case(s), lab
+        r3           1 case(s), rig
         r4           no case
         local        1 case(s), in no share: this host runs them
-    NOTE: 1 case(s) without a place => shares/none.txt
-$ hwut.run.remote_agent r3 rig --plan shares/r3.plan.json --reports=reports --jobs=1   [exit 4]
+    NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
+$ hwut.run.remote_agent r3 --plan=plan.json --reports=reports --jobs=1   [exit 4]
     REPORT: host 'r3', 0 case(s) => reports/r3.report
     NOTE: a tool did not answer: its cases are in the report as skipped
 --- reports/r3.report: 9 line(s)

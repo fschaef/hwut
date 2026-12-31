@@ -1,25 +1,18 @@
-$ ci.conf --shares=shares --glob test-c*   [exit 0]
-    SHARES: 2 case(s) for 1 host(s) => shares
-        r1           2 case(s), lab  => shares/r1.plan.json
+$ ci.conf --json=plan.json --glob test-c*   [exit 0]
+    PLAN: 2 case(s) for 1 host(s) => plan.json
+        r1           2 case(s), lab
         r2           no case
---- shares/matrix.json
-    [
-     {
-      "host": "r1",
-      "toolboxes": "lab",
-      "cases": 2
-     }
-    ]
---- shares/r1.plan.json
-    kind hwut.share, host r1, toolboxes lab; its plan: 7 node(s), 8 link(s), 0 exclusion set(s)
-      0 CHECK lab
-      1 PHONY start-tests
-      2 SETUP lab
-      3 LAUNCH lab
-      4 SHUTDOWN lab
-      5 TEST  two/TEST test-c.sh p
-      6 TEST  two/TEST test-c.sh q
-$ ci.conf --shares=none-of-it --glob test-g*   [exit 3]
-    SHARES: 0 case(s) for 0 host(s) => none-of-it
+--- plan.json: kind hwut.plan.json; hosts: r1
+    r1: toolboxes lab; toolless False; its plan: 7 node(s), 8 link(s), 0 exclusion set(s)
+          0 CHECK lab
+          1 PHONY start-tests
+          2 SETUP lab
+          3 LAUNCH lab
+          4 SHUTDOWN lab
+          5 TEST  two/TEST test-c.sh p
+          6 TEST  two/TEST test-c.sh q
+    here: nothing
+$ ci.conf --json=none-of-it.json --glob test-g*   [exit 3]
+    PLAN: 0 case(s) for 0 host(s) => none-of-it.json
         local        1 case(s), in no share: this host runs them
 <hwut-end>

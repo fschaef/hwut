@@ -1,0 +1,21 @@
+$ ci.conf --tree   [exit 0]
+    WISH: (all)
+    REFUSED: four/TEST: test-h.sh -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
+    RUN PLAN: 1 task(s) in 1 directory; strategy big-chunk-first
+        four/TEST
+        '--- test-g.sh
+without a word the same: True
+as data: format 1, face hwut.plan, 1 test(s), 2 row(s)
+$ ci.conf --tree=xml   [exit 2]
+    REFUSED: '--tree' draws the tree, '--tree=json' gives it as data; it takes no other word
+    usage: hwut.plan [--fail] [--untested] [--pass] [--since=<point>]
+                     [--until=<point>] [--glob <target>]...
+                     [--exclude <target>]... [--dir <glob>]...
+                     [--exclude-dir <glob>]... [--wishlist <file>]...
+                     [-l|--label <expr>] [--language=<name>]...
+                     [--toolbox <path>]... [--exclude-toolbox <path>]...
+                     [--host <name>]... [--exclude-host <name>]...
+                     [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                     [--directory=<path>] [--deterministic] [--runners=<name>:<n>]
+                     [--json=<path>] [--tree[=json]]
+<hwut-end>
