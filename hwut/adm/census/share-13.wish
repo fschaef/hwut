@@ -1,13 +1,74 @@
 #  Written by 'adm/census-shares.py 19'; share 13 of 20. Not edited by hand.
 #  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
-#  Weighs 282.2 s by the traces of the machine that wrote it.
-services/lib/support/TEST/
-test-protocol-pype.py
-test-support.py bash
-test-support.py bash-vterm
-test-support.py c
-test-support.py c-vterm
-test-support.py fortran
-test-support.py java
-test-support.py refused
-test-support.py verilog
+#  Weighs 218.4 s by the traces of the machine that wrote it.
+services/TEST/
+!test-accept-door.py
+!test-accept.sh
+!test-base-questions.py
+!test-book-defects-4.sh
+!test-book-defects-5.sh
+!test-book-defects-6.sh
+!test-book-defects-7.sh
+!test-book-defects-8.sh
+!test-book-defects.sh
+!test-boundary-line.sh
+!test-cmdline.py
+!test-complete.py
+!test-config-show.py
+!test-configuration-errors.sh
+!test-constraint.py
+!test-cov.py
+!test-cov_run.py
+!test-cov_visitor.py
+!test-cut-wired.py
+!test-deploy.sh
+!test-dev_podman.py
+!test-device.sh
+!test-diff.sh
+!test-enter.sh
+!test-execute.sh
+!test-exit.sh
+!test-face-records.py
+!test-face-words.sh
+!test-gate.py
+!test-gate.sh
+!test-good-link.sh
+!test-header-words.sh
+!test-help-pages.sh
+!test-help.sh
+!test-host-plan.py
+!test-keep.py
+!test-machine-contract.sh
+!test-not-utf8.py
+!test-output-formats.sh
+!test-path-region.sh
+!test-plan-handed.py
+!test-platform-console.py
+!test-platform-words.sh
+!test-play.py
+!test-play.sh
+!test-preferences.py
+!test-pype.sh
+!test-refresh.py
+!test-remove-apply.sh
+!test-remove.sh
+!test-rename.sh
+!test-report-details.sh
+!test-report-timings.py
+!test-report.sh
+!test-reports.py
+!test-revision-system.py
+!test-roster.sh
+!test-run-disk.sh
+!test-run-uncapped.sh
+!test-runners.py
+!test-sanitize-books.py
+!test-sanitize-scenarios.sh
+!test-sanitize.sh
+!test-script-helpers.sh
+!test-shares.py
+!test-stability.sh
+!test-toolbox-case.sh
+!test-untested.sh
+!test-urgency.sh
+!test-wishlist.sh

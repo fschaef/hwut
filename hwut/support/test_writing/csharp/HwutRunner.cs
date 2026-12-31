@@ -45,6 +45,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -297,9 +298,11 @@ namespace Hwut
         List<string> SortedChoiceList() => choiceDb.Keys.Order(StringComparer.Ordinal).ToList();
 
         /// RETURN: nothing; Console.Out and Console.Error write UTF-8, '\n'
-        ///         ending a line.
+        ///         ending a line, and a number is written alike on every machine:
+        ///         '1.5', whatever the user's settings say.
         static void InstallUtf8()
         {
+            CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
             Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" });
             Console.SetError(new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" });
         }

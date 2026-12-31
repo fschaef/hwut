@@ -1,11 +1,22 @@
 #  Written by 'adm/census-shares.py 19'; share 3 of 20. Not edited by hand.
 #  A directory line is as '--dir' takes it: from the tree's root, where the run starts.
-#  Weighs 298.7 s by the traces of the machine that wrote it.
-bin/TEST/
-engine/configuration/TEST/
-services/lib/pype/TEST/
-support/demo/cpp-vterm/TEST/
-support/demo/guile/TEST/
-support/demo/powershell/TEST/
-support/remote/iverilog/TEST/
-support/test_writing/perl/TEST/
+#  Weighs 208.5 s by the traces of the machine that wrote it.
+auxiliary/TEST/
+engine/compare/feeder/TEST/
+engine/compare/region/potpourri/solver/TEST/
+engine/operations/consume/TEST/
+engine/orchestrator/exploration/TEST/
+engine/orchestrator/scheduler/TEST/
+services/lib/config/TEST/
+services/lib/labels/TEST/
+support/demo/bash-vterm/TEST/
+support/demo/node-vterm/TEST/
+support/demo/perl/TEST/
+support/demo/prolog/TEST/
+support/demo/python/TEST/
+support/demo/verilog_c_testbench-vterm/TEST/
+support/demo/vhdl_c_testbench-vterm/TEST/
+support/test_writing/erlang/TEST/
+support/test_writing/haskell/TEST/
+support/test_writing/node/TEST/
+support/test_writing/vhdl_c_testbench/TEST/

@@ -1,7 +1,7 @@
 hwut.support python <dir> -> exit 2
     REFUSED: '<dir>' is not empty -- name a new directory
 hwut.support python -> exit 2
-    REFUSED: 'hwut.support' takes two words, a language and the directory to write -- the languages: python, perl, c, cpp, java, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang, guile, haskell, prolog, fortran
+    REFUSED: 'hwut.support' takes two words, a language and the directory to write -- the languages: python, perl, c, cpp, java, csharp, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang, guile, haskell, prolog, fortran
 hwut.support python <dir> three -> exit 2
-    REFUSED: 'hwut.support' takes two words, a language and the directory to write -- the languages: python, perl, c, cpp, java, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang, guile, haskell, prolog, fortran
+    REFUSED: 'hwut.support' takes two words, a language and the directory to write -- the languages: python, perl, c, cpp, java, csharp, rust, go, node, verilog_c_testbench, vhdl_c_testbench, bash, powershell, erlang, guile, haskell, prolog, fortran
 <hwut-end>

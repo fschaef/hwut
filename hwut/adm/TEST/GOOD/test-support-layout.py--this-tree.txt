@@ -3,6 +3,7 @@
    c            home = support
    cpp          home = support
    java         home = support
+   csharp       home = support
    rust         home = support
    go           home = support
    node         home = support
