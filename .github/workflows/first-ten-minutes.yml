@@ -1,0 +1,42 @@
+name: first-ten-minutes
+#  THE FIRST TEN MINUTES OF A NEWCOMER, ON THREE SYSTEMS (intend/59 N-13: "It
+#  is important that the first ten minutes go well"). An empty environment,
+#  what PyPI gives -- NOT this checkout: 'pip install --pre hwut' --, then
+#  what a person types: 'hwut.support <language>', 'hwut', and a first test
+#  of one's own from an empty directory to green.
+#
+#  The walk is 'hwut/adm/gh/first-ten-minutes.py'; it is the one file that
+#  this job takes from the checkout. Nothing is installed for it: the
+#  compiler and the 'make' of the C steps are the runner's own.
+#
+#  IT SAYS WHAT A NEWCOMER MEETS TODAY; it does not judge this commit. A
+#  release that mends a row is seen here on the first push after it.
+#
+#  bash is not walked on Windows.
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+concurrency:
+  group: first-ten-minutes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  walk:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04,   languages: "python c bash" }
+          - { os: macos-latest,   languages: "python c bash" }
+          - { os: windows-latest, languages: "python c" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: hwut/adm/gh
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: the walk
+        shell: bash
+        run: python hwut/adm/gh/first-ten-minutes.py "$RUNNER_TEMP/first" ${{ matrix.languages }}
