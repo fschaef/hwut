@@ -1,0 +1,104 @@
+name: census-os
+#  THE WHOLE CENSUS ON A SYSTEM THAT IS NOT LINUX (intend/59: "hwut sollte nativ
+#  auf allen OS laufen"). A MEASUREMENT, not a gate: it says how many cases
+#  are red or untested on Windows and on macOS, and prints for each red one
+#  how its output differs, so that the reds can be counted by their root.
+#
+#  Nothing is installed but what 'hwut/adm/requirements.lock' names: no
+#  container, no package of the system. What then is not there is part of
+#  what is measured.
+#
+#  Started by hand, or by a push to 'census/63' whose commit message holds
+#  the word '[census-os]': a census of an hour is not run by every push.
+on:
+  push:
+    branches: ["census/63"]
+  workflow_dispatch:
+#  A run of hours is not stopped by the next push: one group per commit.
+concurrency:
+  group: census-os-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  census:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[census-os]')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: line ends as they are in the repository
+        #  Git for Windows checks out CR LF where nothing says otherwise
+        #  (intend/59 o-6); every GOOD and every '.sh' page would then differ.
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: what the runner has
+        run: |
+          python --version; uname -a
+          for program in bash make gcc cc clang podman docker zsh git sh perl node go rustc java ghc gfortran; do
+            printf '%-10s %s\n' "$program" "$(command -v $program || echo '-- not there')"
+          done
+          bash --version | head -1
+      - run: python -m pip install -r hwut/adm/requirements.lock pyserial
+      - name: the census
+        working-directory: hwut
+        #  A RUN THAT IS REFUSED WHOLE MEASURES NOTHING BEHIND ITS REFUSAL.
+        #  Where 'hwut.run' refuses for a name in a 'skip' list that names
+        #  no test of this tree, the name is taken out HERE, IN THE JOB --
+        #  said, counted as the first root, committed nowhere -- and the run
+        #  is started again, five times at most.
+        run: |
+          OUT="$RUNNER_TEMP/census"; mkdir -p "$OUT"
+          for round in 1 2 3 4 5; do
+            set +e
+            bin/hwut.run --no-colour --plain > "$OUT/census.txt" 2>&1
+            echo "exit=$?" | tee "$OUT/exit.txt"
+            set -e
+            head -c 400 "$OUT/census.txt" | grep -q "^REFUSED: 'skip' in" || break
+            echo "ROUND $round, REFUSED WHOLE:"; cat "$OUT/census.txt"
+            python - "$OUT/census.txt" <<'EOF'
+          import re, sys
+          text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+          conf = re.search(r"'skip' in '([^']+)'", text).group(1)
+          name_list = re.findall(r"'([^']+)' names no ", text)
+          body = open(conf, encoding="utf-8").read()
+          for name in name_list:
+              for entry in re.findall(r'"%s(?: [^"]*)?"' % re.escape(name), body):
+                  body = re.sub(r'%s[ \t]*,?' % re.escape(entry), "", body, count=1)
+                  print("TAKEN OUT of %s: %s" % (conf, entry))
+          open(conf, "w", encoding="utf-8", newline="\n").write(body)
+          EOF
+          done
+          grep RESULTS "$OUT/census.txt" | tail -1
+      - name: what it said
+        if: always()
+        run: cat "$RUNNER_TEMP/census/census.txt"
+      - name: the red and the untested cases
+        if: always()
+        working-directory: hwut
+        run: |
+          OUT="$RUNNER_TEMP/census"
+          bin/hwut.report.list --fail     > "$OUT/fail.txt"     2>&1 || true
+          bin/hwut.report.list --untested > "$OUT/untested.txt" 2>&1 || true
+          echo "red: $(wc -l < "$OUT/fail.txt")  untested: $(wc -l < "$OUT/untested.txt")"
+          echo "RED CASES:";      cat "$OUT/fail.txt"
+          echo "UNTESTED CASES:"; cat "$OUT/untested.txt"
+      - name: how each red case differs
+        if: always()
+        working-directory: hwut
+        run: |
+          while read -r file choice; do
+            [ -n "$file" ] || continue
+            echo "==== $file $choice"
+            key="$(basename "$file")${choice:+--$choice}"
+            if [ -s "$(dirname "$file")/OUT/$key.err" ]; then
+              echo "-- its stderr:"; head -12 "$(dirname "$file")/OUT/$key.err" | cut -c1-300
+            fi
+            bin/hwut.diff --directory "$(dirname "$file")" "$(basename "$file")" $choice --plain --width 150 2>&1 | head -30 || true
+          done < <(tr -d '\r' < "$RUNNER_TEMP/census/fail.txt")
