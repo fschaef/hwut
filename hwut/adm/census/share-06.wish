@@ -14,4 +14,4 @@ support/remote/model/TEST/
 support/test_writing/fortran/TEST/
 support/test_writing/prolog/TEST/
 support/test_writing/python/TEST/
-support/test_writing/vhdl/TEST/
+support/test_writing/vhdl_c_testbench/TEST/

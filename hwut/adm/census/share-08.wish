@@ -16,4 +16,4 @@ services/lib/support/TEST/
 !test-support.py python-vterm
 !test-support.py refused
 !test-support.py rust
-!test-support.py verilog
+!test-support.py verilog_c_testbench

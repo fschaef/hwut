@@ -56,8 +56,8 @@
 ./support/demo/python-vterm/TEST
 ./support/demo/python/TEST
 ./support/demo/rust/TEST
-./support/demo/verilog/TEST
-./support/demo/vhdl/TEST
+./support/demo/verilog_c_testbench/TEST
+./support/demo/vhdl_c_testbench/TEST
 ./support/remote/iverilog/TEST
 ./support/remote/model/TEST
 ./support/test_writing/bash/TEST
@@ -75,5 +75,5 @@
 ./support/test_writing/prolog/TEST
 ./support/test_writing/python/TEST
 ./support/test_writing/rust/TEST
-./support/test_writing/verilog/TEST
-./support/test_writing/vhdl/TEST
+./support/test_writing/verilog_c_testbench/TEST
+./support/test_writing/vhdl_c_testbench/TEST

@@ -6,8 +6,8 @@
    rust         home = support
    go           home = support
    node         home = support
-   verilog      home = support
-   vhdl         home = support
+   verilog_c_testbench home = support
+   vhdl_c_testbench home = support
    bash         home = support
    powershell   home = support
    erlang       home = support

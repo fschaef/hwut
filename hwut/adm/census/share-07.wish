@@ -5,4 +5,4 @@ services/lib/support/TEST/
 test-support.py haskell
 test-support.py node
 test-support.py python
-test-support.py verilog
+test-support.py verilog_c_testbench

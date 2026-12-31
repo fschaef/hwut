@@ -10,7 +10,7 @@ engine/orchestrator/scheduler/TEST/
 services/lib/labels/TEST/
 support/demo/erlang/TEST/
 support/demo/fortran/TEST/
-support/demo/verilog/TEST/
+support/demo/verilog_c_testbench/TEST/
 support/test_writing/bash/TEST/
 support/test_writing/c/TEST/
 support/test_writing/haskell/TEST/
