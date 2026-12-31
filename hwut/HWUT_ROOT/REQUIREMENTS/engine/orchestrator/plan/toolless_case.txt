@@ -1,0 +1,2 @@
+A case that needs no tool runs on 'local' where the hosts are those of a hosts file, and where there is none. Among runners that no file names every runner may take it, and the cut gives it to one as it gives any other. A host that is handed its part is told whether such cases are its own; where it is not told so, it does not run them. '--exclude-host' takes a runner out of these too.
+spec/88, 3.2. MEASURED before (2026-12-31, main bf010890, 19 runners): 1891 of 3344 cases stayed with the job that collects, 10 to 17 minutes on one machine.

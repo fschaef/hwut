@@ -502,7 +502,8 @@ def handed_request_of(order, here):
                    no_bubbles_f      = bool(run.get("no_bubbles")),
                    ignored_cap_tuple = tuple(run.get("ignored_caps") or ()),
                    hosts = handed(here, order.get("provides") or (),
-                                  Caps.of_data(order.get("caps") or {})))
+                                  Caps.of_data(order.get("caps") or {}),
+                                  bool(order.get("toolless"))))
     return Request(
         directory = ".",
         wish      = wish,

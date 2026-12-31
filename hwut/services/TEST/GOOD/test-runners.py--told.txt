@@ -1,0 +1,8 @@
+## as it is
+    records: four/g, three/e, two/d; exit 4
+## 'toolless': false
+    refused: the plan that was handed over names 'four/TEST: test-g.sh'; this tree does not hold it
+    records: none; exit 2
+## without the word
+    REFUSED: the share 'share.json' does not say which tools its host has ('provides'), which limits it states ('caps') and whether it takes a case without a tool ('toolless') => 'hwut.plan <hosts file> --shares=<directory>' writes '<host>.plan.json'
+<hwut-end>

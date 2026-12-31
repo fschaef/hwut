@@ -1,0 +1,13 @@
+github-1  a wire leads there: False; it has every tool of the toolbox: True
+github-2  a wire leads there: False; it has every tool of the toolbox: True
+github-3  a wire leads there: False; it has every tool of the toolbox: True
+they answer by a report: github-1, github-2, github-3
+'linux.gcc' provided by: github-1, github-2, github-3
+'local' provides:        nothing
+## who takes a case that needs no tool
+three runners     github-1, github-2, github-3
+one runner        jenkins-1
+a hosts file      local
+handed, told so   github-2
+handed, not told  local
+<hwut-end>

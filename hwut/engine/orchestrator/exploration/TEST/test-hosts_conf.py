@@ -7,6 +7,7 @@
 #         faults  { requirements: ["engine.orchestrator.exploration.hosts_conf", "engine.orchestrator.exploration.host_kind"] }
 #         report  { requirements: ["engine.orchestrator.exploration.host_answers_by_report"] }
 #         told    { requirements: ["engine.orchestrator.exploration.hosts_conf"] }
+#         runners { requirements: ["engine.orchestrator.exploration.runners_no_file_names"] }
 #     }
 # }
 #
@@ -15,7 +16,7 @@ ______________________________________________________________________________
 
 PURPOSE: 'exploration/hosts_conf.py' (spec/63 section 14, D-25 to D-31).
 
-CHOICES: reads, faults, report, told;
+CHOICES: reads, faults, report, told, runners;
 
 reads     every key of a host, its 'kind' too; one that states none; a step of one call and of
           a list; a file to be sent; what a host 'provides': a path is a
@@ -32,6 +33,11 @@ report    THE KIND 'github.action', A HOST THAT ANSWERS BY A REPORT (spec/63
 told      which word of a command line is a hosts file: by what it holds, or
           by '.conf' where it does not read; a 'hwut.conf', a test, a
           directory are none.
+runners   HOSTS THAT NO FILE NAMES ('runners_of', spec/88 3.1): three of them:
+          their names, that each answers by a report, that all have the same
+          tools and those are every tool of the toolbox, who takes a case
+          that needs none. Beside them who takes it with a hosts file, and
+          where a host is handed its part ('handed'), told so and not.
 ______________________________________________________________________________
 """
 import os
@@ -41,7 +47,8 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree                # noqa E402
 from hwut.engine.orchestrator.exploration.hosts_conf import (     # noqa E402
-                                                     read_hosts, told_f)
+                                                     handed, read_hosts, runners_of,
+                                                     told_f)
 from hwut.engine.orchestrator.exploration.toolbox_conf import (   # noqa E402
                                                      read_toolbox)
 
@@ -217,7 +224,30 @@ def told():
     remove_tree(directory)
 
 
+def runners():
+    """RETURN: None. See the head of this file."""
+    tree  = read_toolbox(_TOOLBOX, "toolbox.conf")[0]
+    hosts = runners_of("github", 3, tree)
+    for host in hosts.host_tuple:
+        print("%s  a wire leads there: %s; it has every tool of the toolbox: "
+              "%s" % (host.name, hosts.live_f(host.name),
+                      hosts.tools_of(host.name) == tree.path_tuple()))
+    print("they answer by a report: %s" % ", ".join(hosts.reported_tuple()))
+    print("'linux.gcc' provided by: %s"
+          % ", ".join(hosts.provider_tuple("linux.gcc")))
+    print("'local' provides:        %s"
+          % (", ".join(hosts.tools_of("local")) or "nothing"))
+    print("## who takes a case that needs no tool")
+    for title, each in (
+            ("three runners",     hosts),
+            ("one runner",        runners_of("jenkins", 1, tree)),
+            ("a hosts file",      _read(_REPORT_TEXT)[0]),
+            ("handed, told so",   handed("github-2", (), toolless_f=True)),
+            ("handed, not told",  handed("pc", ("linux.gcc",)))):
+        print("%-17s %s" % (title, ", ".join(each.toolless_tuple)))
+
+
 if __name__ == "__main__":
     {"reads": reads, "faults": faults, "report": report,
-     "told": told}[sys.argv[1]]()
+     "told": told, "runners": runners}[sys.argv[1]]()
     print("<hwut-end>")

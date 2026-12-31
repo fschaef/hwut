@@ -15,6 +15,9 @@ PURPOSE: THE FILE OF A SHARE (spec/63 section 15, D-42; intend/82 H-2): what
          "toolboxes": what the host has to provide for it
          "provides":  the tools that the hosts file says this host has: with
                       them it places a case as it was placed there
+         "caps":      the limits that it states for this host
+         "toolless":  whether a case that needs no tool runs on this host: so
+                      among runners, else on the 'local' of who cut
          "plan":      the run plan of the share, as 'plan/plan_data.py'
                       writes it}
 
@@ -45,16 +48,18 @@ def text_of(host, toolbox_tuple, plan_text, handed_db):
     RETURN: str, the file of the share of 'host': its kind, the form of the
             talk, the host, the toolboxes that it has to provide, what the
             hosts file says of it ('handed_db': 'provides', the tools it has;
-            'caps', the limits it states), and its plan --
+            'caps', the limits it states; 'toolless', whether it takes the
+            cases that need no tool), and its plan --
             'plan_text', the plan as JSON text.
     """
     return '{"kind": %s, "record": %i, "host": %s, "toolboxes": %s,\n' \
-           ' "provides": %s, "caps": %s,\n' \
+           ' "provides": %s, "caps": %s, "toolless": %s,\n' \
            ' "plan": %s}\n' \
            % (json.dumps(KIND), RECORD_FORM, json.dumps(host),
               json.dumps(list(toolbox_tuple)),
               json.dumps(handed_db["provides"]),
-              json.dumps(handed_db["caps"], sort_keys=True), plan_text)
+              json.dumps(handed_db["caps"], sort_keys=True),
+              json.dumps(handed_db["toolless"]), plan_text)
 
 
 def read(path, host):
@@ -84,7 +89,9 @@ def read(path, host):
                % (path, share.get("host"), host, NAME % host)
     if not _handed_f(share):
         return "the share '%s' does not say which tools its host has " \
-               "('provides') and which limits it states ('caps') => %s" % (path, REMEDY)
+               "('provides'), which limits it states ('caps') and whether " \
+               "it takes a case without a tool ('toolless') => %s" \
+               % (path, REMEDY)
     fault = plan_data.fault_of(share.get("plan"))
     if fault is not None:
         return "the plan of the share '%s' is none: %s => %s" \
@@ -95,8 +102,9 @@ def read(path, host):
 def _handed_f(share):
     """RETURN: bool, True where the dict 'share' says what a wire brings
     beside a plan: 'provides', a list of tools; 'caps', the limits that the
-    host states."""
+    host states; 'toolless', a bool."""
     provides = share.get("provides")
     return isinstance(provides, list) \
            and all(isinstance(tool, str) for tool in provides) \
-           and Caps.of_data(share.get("caps")) is not None
+           and Caps.of_data(share.get("caps")) is not None \
+           and isinstance(share.get("toolless"), bool)

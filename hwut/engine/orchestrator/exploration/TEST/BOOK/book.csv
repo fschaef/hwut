@@ -1,4 +1,4 @@
-# vut-register 5 generation:296 apps:37 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=19,29=7,30=7,31=5,32=5,33=3,34=5,35=4,36=4
+# vut-register 5 generation:297 apps:37 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=19,29=7,30=7,31=5,32=5,33=3,34=5,35=5,36=4
 test;choice;stain;test_id;choice_id
 test-amend.py;conf;;12;0
 ;languages;;12;1
@@ -37,6 +37,7 @@ test-feature_relation.py;block;;13;0
 test-hosts_conf.py;faults;;35;1
 ;reads;;35;0
 ;report;;35;3
+;runners;;35;4
 ;told;;35;2
 test-interview.py;block;;4;0
 ;memo;;4;2

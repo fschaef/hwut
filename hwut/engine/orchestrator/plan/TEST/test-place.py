@@ -13,6 +13,7 @@
 #         started-handler { requirements: ["engine.orchestrator.plan.call_not_used"] }
 #         named   { requirements: ["engine.orchestrator.plan.one_toolbox_per_case"] }
 #         here    { requirements: ["engine.orchestrator.plan.place_of_a_case"] }
+#         toolless { requirements: ["engine.orchestrator.plan.toolless_case"] }
 #     }
 # }
 #
@@ -94,6 +95,10 @@ here       THE HOST THAT DECIDES IS SAID BY WHO ASKS (spec/63 D-74; intend/82
            MEASURED before (main dbec2757): who decides was the module
            variable 'bubble.PROBE_HERE'; two hosts in one process took
            setting it between two calls.
+toolless   A CASE THAT NEEDS NO TOOL (spec/88 3.2): who may take it, and its
+           place -- without hosts, with a hosts file, among runners that no
+           file names, on a host that is handed its part; with hosts taken
+           out by the wish.
 
 Each place is printed with its tools, one by one, and who serves it, and with
 what must be launched for it.
@@ -111,7 +116,9 @@ from hwut.auxiliary.hwucon_facade       import CText, call_line
 from hwut.auxiliary.remove_tree         import remove_tree
 from hwut.engine.orchestrator.exploration.configuration_tree import (
     CHandler, DirectorySpec, LanguageSetup)
-from hwut.engine.orchestrator.exploration.hosts_conf import CHost, CHosts
+from hwut.engine.orchestrator.exploration.hosts_conf import (CHost, CHosts,
+                                                             handed, runners_of)
+from hwut.engine.orchestrator.exploration.tools_conf import tool_db_of
 from hwut.engine.orchestrator.plan       import bubble
 from hwut.engine.orchestrator.plan.place import (handler_place_of,
                                                  place_after, place_of)
@@ -501,6 +508,32 @@ def hosts(root):
         print("    host:    %s" % place.host)
 
 
+def toolless(root):
+    """RETURN: None. See the head of this file."""
+    file = CHosts("x.conf", (CHost("r1"),), (("r1", ("rig.gcc",)),))
+    for title, of_run, out in (
+            ("no hosts",                        None, ()),
+            ("a hosts file",                    file, ()),
+            ("a hosts file, 'local' taken out", file, ("local",)),
+            ("three runners", runners_of("github", 3, tool_db_of(root)[0]),
+             ()),
+            ("three runners, the first taken out",
+             runners_of("github", 3, tool_db_of(root)[0]), ("github-1",)),
+            ("one runner, taken out",
+             runners_of("github", 1, tool_db_of(root)[0]), ("github-1",)),
+            ("handed to github-2, told so",
+             handed("github-2", (), toolless_f=True), ()),
+            ("handed to r1, not told",          handed("r1", ()), ())):
+        defined = defined_of(root, of_run, frozenset(out))
+        place   = place_of(bubble._decided("/p/d", "d", (), defined, root),
+                           _app_set(()), "test-a.x")
+        print("%-36s %-28s %s"
+              % (title, ", ".join(host_tuple_of((), defined)) or "nobody",
+                 "outside the wish" if taken_out_f((), defined)
+                 else "its place: toolbox %s, host %s"
+                      % (place.name, place.host)))
+
+
 def main():
     """RETURN: None. The choice, in a tree of its own."""
     root = tempfile.mkdtemp(prefix="hwut_place_")
@@ -513,7 +546,8 @@ def main():
         {"before": before, "hosts": hosts, "call": call, "handler": handler,
          "after": after, "one": one, "named": named,
          "started": started,
-         "started-handler": started_handler, "here": here}[sys.argv[1]](root)
+         "started-handler": started_handler, "here": here,
+         "toolless": toolless}[sys.argv[1]](root)
     finally:
         remove_tree(root, ignore_errors=True)
 

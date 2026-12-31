@@ -1,0 +1,2 @@
+A run can be cut among n runners that no hosts file names. They are '<name>-1' to '<name>-<n>', all alike: each provides every tool of 'HWUT_ROOT/toolbox.conf', takes cases that need no tool, and answers by a report. This host is none of them: no case of the run is its own. Which service the runners are of is known to none of it but their name.
+spec/88, 3.1, 3.2 (intend/88 L-2, L-5, L-6, L-9; Frank-Rene, 2026-12-31).

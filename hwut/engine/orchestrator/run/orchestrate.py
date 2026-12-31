@@ -2006,7 +2006,8 @@ def host_tree_plan_of(root, wish, name, case_tuple, tree, decision_db,
     """
     #  WHOSE THE CASES ARE is settled by the cut: they are this part.
     far_wish  = replace(wish, hosts=handed(name, wish.hosts.tools_of(name),
-                                           wish.hosts.caps_of(name)),
+                                           wish.hosts.caps_of(name),
+                                           name in wish.hosts.toolless_tuple),
                         host_tuple=(), excluded_host_tuple=())
     decide    = decider(root, far_wish, name, absent=())
     far_db    = {path: decide(path, tuple(decision.platform_tuple or ()))

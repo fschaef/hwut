@@ -47,11 +47,12 @@ def handed_db_of(hosts, name):
     """RETURN: dict, what the host 'name' of the CHosts 'hosts' must know to
     place the cases of its plan as they were placed here: 'provides', the
     tools that the hosts file says it has; 'caps', the limits that it states
-    (empty: none). A WIRE BRINGS IT, AND THE FILE OF A
-    SHARE HOLDS IT: one maker."""
+    (empty: none); 'toolless', whether the cases that need no tool are its
+    own. A WIRE BRINGS IT, AND THE FILE OF A SHARE HOLDS IT: one maker."""
     caps = hosts.caps_of(name)
     return {"provides": list(hosts.tools_of(name)),
-            "caps":     {} if caps is None else caps.data()}
+            "caps":     {} if caps is None else caps.data(),
+            "toolless": name in hosts.toolless_tuple}
 
 
 def host_part_tuple(places, wish, share_tuple):

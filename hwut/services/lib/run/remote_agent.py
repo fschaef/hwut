@@ -148,11 +148,13 @@ def order_of(asked, root, share):
     """RETURN: dict, the order 'plan.run' that a wire would have brought this
     host: THE PLAN OF ITS SHARE ('share', as 'share_file.read' answers it),
     what governs the run -- its jobs, where the command line states them --,
-    and, AS THE SHARE SAYS IT, the tools that the hosts file says it has
-    and the limits that it states."""
+    and, AS THE SHARE SAYS IT, the tools that the hosts file says it has,
+    the limits that it states, and whether it takes a case without a
+    tool."""
     return {"plan": share["plan"],
             "run":  {} if asked.jobs is None else {"jobs": int(asked.jobs)},
-            "provides": list(share["provides"]), "caps": share["caps"]}
+            "provides": list(share["provides"]), "caps": share["caps"],
+            "toolless": share["toolless"]}
 
 
 def main(argv=None, write=None):

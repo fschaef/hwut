@@ -347,7 +347,8 @@ def crafted_share(root, host, toolboxes, name_list):
     with open(os.path.join(root, name), "w") as handle:
         handle.write(share_file.text_of(host, box_tuple,
                                         json.dumps(plan_data.data_of(plan)),
-                                        {"provides": provides, "caps": {}}))
+                                        {"provides": provides, "caps": {},
+                                         "toolless": False}))
     return name
 
 

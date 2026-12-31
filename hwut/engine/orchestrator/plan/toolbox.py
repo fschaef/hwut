@@ -9,7 +9,9 @@ path says the toolbox: nothing is searched, nothing is chosen (laws 6, 20).
 
 WHICH HOST: one that provides EVERY tool a case needs. Without a hosts file
 'local' provides all; with one ('exploration/hosts_conf.py') a host provides
-the tools that it says, and the first in the file is preferred.
+the tools that it says, and the first in the file is preferred. A CASE THAT
+NEEDS NO TOOL runs on 'local'; among runners that no file names, on any of them
+('CHosts.toolless_tuple').
 
     defined_of(root, hosts, out)  the toolboxes, each tool with its hosts
     box_of(tool, defined)         the toolbox that a tool is in
@@ -40,15 +42,21 @@ def defined_of(root, hosts=None, out_host_set=frozenset()):
                               no host does: WHAT NO HOST PROVIDES, NO HOST HAS
                               (intend/85, law 26)
               'out_host_set'  'out_host_set', the hosts that take no part
+              'toolless_tuple'  tuple of str, the hosts that may take a case
+                              that needs no tool; 'local' alone, where no
+                              'hosts' is given
     """
     tree = tool_db_of(root)[0]
+    toolless_tuple = (LOCAL_PLATFORM,) if hosts is None \
+                     else hosts.toolless_tuple
     def entry_of(tool_tuple):
         """RETURN: dict, the entry of the toolbox that holds 'tool_tuple'."""
         return {"tools":        tool_tuple,
                 "host_db":      {tool: (LOCAL_PLATFORM,) if hosts is None
                                        else hosts.provider_tuple(tool)
                                  for tool in tool_tuple},
-                "out_host_set": frozenset(out_host_set)}
+                "out_host_set": frozenset(out_host_set),
+                "toolless_tuple": toolless_tuple}
     return tuple((name, entry_of(name_tuple if name == HERE else
                                  tuple(held.name for held
                                        in tree[name].held_tuple)))
@@ -73,11 +81,12 @@ def box_tuple_of(tool_iterable, defined):
 def _provider_tuple(tool_iterable, defined):
     """RETURN: tuple of str, the hosts that provide every tool of
     'tool_iterable', in the order of the hosts file, those taken out among
-    them; ('local',), where there is no tool."""
+    them; where there is no tool, those that take a case without one:
+    'local', or every runner."""
     list_db = {tool: name_tuple for _, spec in defined
                for tool, name_tuple in spec["host_db"].items()}
     first, *rest = [list_db.get(tool, ()) for tool in tool_iterable] \
-                   or [(LOCAL_PLATFORM,)]
+                   or [_toolless_tuple(defined)]
     return tuple(name for name in first
                  if all(name in name_tuple for name_tuple in rest))
 
@@ -85,8 +94,8 @@ def _provider_tuple(tool_iterable, defined):
 def host_tuple_of(tool_iterable, defined):
     """RETURN: tuple of str, the hosts that may take a case which needs the
     tools 'tool_iterable': each provides them all and takes part; in the order
-    of the hosts file. ('local',) for a case that needs none, where 'local'
-    takes part."""
+    of the hosts file. For a case that needs none: 'local', or every runner,
+    those that take part."""
     out_set = _out_host_set(defined)
     return tuple(name for name in _provider_tuple(tool_iterable, defined)
                  if name not in out_set)
@@ -98,6 +107,13 @@ def taken_out_f(tool_iterable, defined):
     outside the wish. False, where nobody provides them: that is no wish."""
     name_tuple = _provider_tuple(tool_iterable, defined)
     return bool(name_tuple) and set(name_tuple) <= _out_host_set(defined)
+
+
+def _toolless_tuple(defined):
+    """RETURN: tuple of str, the hosts that may take a case that needs no
+    tool."""
+    return next((spec["toolless_tuple"] for _, spec in defined),
+                (LOCAL_PLATFORM,))
 
 
 def _out_host_set(defined):

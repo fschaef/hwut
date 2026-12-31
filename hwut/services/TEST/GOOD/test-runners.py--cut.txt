@@ -1,0 +1,33 @@
+## the hosts file
+    r1         lab            one/a x, one/a y, one/a z, one/b
+    r2         lab            three/e, two/c p, two/c q, two/d
+    r3         rig            three/f
+    r4         no toolbox     -
+    run here:  four/g
+    9 case(s) in the shares, none twice: True
+## one runner
+    github-1   lab,local,rig  four/g, four/h, four/n, one/a x, one/a y, one/a z, one/b, three/e, three/f, two/c p, two/c q, two/d
+    run here:  -
+    12 case(s) in the shares, none twice: True
+## three runners
+    github-1   lab            one/a x, one/a y, one/a z, one/b
+    github-2   lab,rig        four/n, three/f, two/c p, two/c q
+    github-3   lab,local      four/g, four/h, three/e, two/d
+    run here:  -
+    12 case(s) in the shares, none twice: True
+## twelve runners
+    github-1   lab            one/a x, one/a y, one/a z, one/b
+    github-2   lab            two/c p, two/c q
+    github-3   no toolbox     four/g
+    github-4   local          four/h
+    github-5   no toolbox     four/n
+    github-6   lab            three/e
+    github-7   rig            three/f
+    github-8   lab            two/d
+    github-9   no toolbox     -
+    github-10  no toolbox     -
+    github-11  no toolbox     -
+    github-12  no toolbox     -
+    run here:  -
+    12 case(s) in the shares, none twice: True
+<hwut-end>

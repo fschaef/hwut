@@ -46,6 +46,9 @@ where it stands there.
 
     told_f(path)            whether a word of the command line is such a file
     read_hosts(text, ...)   CHosts and the faults
+    handed(name, tools)     the hosts as a host is handed them: no file
+    runners_of(name, n, tree)
+                            n RUNNERS, ALL ALIKE: no file (spec/88 3.1)
 ______________________________________________________________________________
 """
 import os
@@ -97,6 +100,13 @@ class CHost:
     jobs:      int | None = None
     script_db: tuple      = ()        # of (step, tuple of CText)
     provides:  tuple      = ()        # of str: the tools, each by its path
+    #  A RUNNER ('runners_of'): it answers by a report, whatever its kind.
+    runner_f:  bool       = False
+
+    def live_f(self):
+        """RETURN: bool, True where a wire leads to this host: it is started
+        from here; False: it answers by a report."""
+        return not self.runner_f and live_f(self.kind)
 
     def script_tuple(self, step):
         """RETURN: tuple of CText, the lines of the step 'step', in order;
@@ -123,6 +133,10 @@ class CHosts:
     #  WHAT A CASE GETS ON A HOST, if it does not ask for more: of (host, Caps),
     #  those that state it, 'local' among them (intend/85 law 31).
     caps_tuple:    tuple = ()
+    #  WHO MAY TAKE A CASE THAT NEEDS NO TOOL: of str, the names, in the order
+    #  of preference. With a hosts file it runs on 'local'; among runners any
+    #  of them takes it (spec/88 3.2).
+    toolless_tuple: tuple = (LOCAL,)
     reports:       str | None = None  # where the hosts that answer by a
                                       # report left theirs, for the run that
                                       # reads them ('--reports'); None: this
@@ -154,13 +168,13 @@ class CHosts:
         """RETURN: tuple of str, the hosts that answer by a report, in the
         order of the file."""
         return tuple(host.name for host in self.host_tuple
-                     if not live_f(host.kind))
+                     if not host.live_f())
 
     def live_f(self, name):
         """RETURN: bool, True where a wire leads to the host 'name', or it is
         this host; False where it answers by a report."""
         host = self.host(name)
-        return host is None or live_f(host.kind)
+        return host is None or host.live_f()
 
     def with_local_first(self):
         """RETURN: CHosts, the same with 'local' before every other host that
@@ -169,15 +183,35 @@ class CHosts:
             self.provide_tuple, key=lambda pair: pair[0] != LOCAL)))
 
 
-def handed(name, tool_iterable, caps=None):
+def handed(name, tool_iterable, caps=None, toolless_f=False):
     """
     RETURN: CHosts, the hosts as the host 'name' is HANDED them with its part
             (spec/50 s.9): it provides the tools 'tool_iterable', and every
             other tool is somewhere else; it states 'caps' (Caps or None).
+            'toolless_f': the cases of its part that need no tool run on it;
+            else such a case is somewhere else, on the 'local' of who cut.
             No file stands behind it.
     """
     return CHosts("(handed)", (CHost(name),), ((name, tuple(tool_iterable)),),
-                  () if caps is None else ((name, caps),))
+                  () if caps is None else ((name, caps),),
+                  (name,) if toolless_f else (LOCAL,))
+
+
+def runners_of(name, number, tree):
+    """
+    RETURN: CHosts, 'number' hosts, '<name>-1' to '<name>-<number>', ALL ALIKE:
+            each provides every tool of the CToolTree 'tree' and takes cases
+            that need none; each answers by a report. 'local' is none of
+            them: no case is its own.
+            No file stands behind it (spec/88 3.1, 3.2).
+    """
+    name_tuple = tuple("%s-%i" % (name, k) for k in range(1, number + 1))
+    tool_tuple = tree.path_tuple()
+    return CHosts("(runners)",
+                  tuple(CHost(each, provides=tool_tuple, runner_f=True)
+                        for each in name_tuple),
+                  tuple((each, tool_tuple) for each in name_tuple),
+                  toolless_tuple=name_tuple)
 
 
 class HostsRefused(Exception):

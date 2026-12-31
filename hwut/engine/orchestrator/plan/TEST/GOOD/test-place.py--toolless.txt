@@ -1,0 +1,9 @@
+no hosts                             local                        its place: toolbox local, host local
+a hosts file                         local                        its place: toolbox local, host local
+a hosts file, 'local' taken out      nobody                       outside the wish
+three runners                        github-1, github-2, github-3 its place: toolbox local, host github-1
+three runners, the first taken out   github-2, github-3           its place: toolbox local, host github-2
+one runner, taken out                nobody                       outside the wish
+handed to github-2, told so          github-2                     its place: toolbox local, host github-2
+handed to r1, not told               local                        its place: toolbox local, host local
+<hwut-end>
