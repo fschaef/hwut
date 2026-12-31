@@ -1,4 +1,4 @@
-# vut-register 5 generation:80 apps:13 marks:0=11,1=6,2=4,3=21,8=4,9=2,10=5,11=3,12=5
+# vut-register 5 generation:81 apps:13 marks:0=11,1=6,2=4,3=22,8=4,9=2,10=5,11=3,12=5
 test;choice;stain;test_id;choice_id
 test-book-place.py;fresh;;11;1
 ;legacy;;11;2
@@ -34,6 +34,7 @@ test-test_id_db.py;allocation;;3;0
 ;face;;3;15
 ;faults;;3;16
 ;healing;;3;17
+;merged;;3;21
 ;retire;;3;18
 ;tables;;3;19
 ;vanished;;3;20

@@ -7,6 +7,7 @@
 #         face        { requirements: ["engine.bookkeeper.register_shown"] }
 #         faults      { requirements: ["engine.bookkeeper.register_in_the_book"] }
 #         healing     { requirements: ["engine.bookkeeper.id_survives_rename"] }
+#         merged      { requirements: ["engine.bookkeeper.mark_not_below_an_id"] }
 #         retire      { requirements: ["engine.bookkeeper.id_retired", "engine.bookkeeper.aborted_accept_gives_back"] }
 #         tables      { requirements: ["engine.bookkeeper.register_in_the_book"] }
 #         vanished    { requirements: ["engine.bookkeeper.vanished_named"] }
@@ -37,6 +38,10 @@ tables       the file round-trips, marks included; a rename in between
              survives it.
 faults       every unreadable register, refused by name -- versions 1,
              2 and 3 among them, and every mark a register could lack.
+merged       a block whose mark lies BELOW an id that stands in the rows
+             -- the head line of one branch over the rows of two -- is
+             read with the mark lifted above that id: the next
+             application does not get an id that stands.
 vanished     a registered application whose file is absent is named --
              the test that left without 'hwut.remove'.
 face         'hwut.config.show --show-ids' prints the register.
@@ -52,7 +57,7 @@ from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.bookkeeper.test_id_db import (    # noqa E402
                                            TestIdDb, TestRunId,
                                            TestIdFault, FILE_NAME,
-                                           ID_LIMIT)
+                                           ID_LIMIT, FORMAT_VERSION)
 from hwut.services.lib.config import show   # noqa E402
 from hwut.engine.bookkeeper.bookkeeper import (   # noqa E402
                                            Bookkeeper, BOOK_FILE_NAME)
@@ -456,6 +461,43 @@ def test_face():
     _verdict(ok, "the register has a face, and it names what left.")
 
 
+def test_merged():
+    """RETURN: None. A block that a merge left below its rows."""
+    print("A MARK BELOW AN ID THAT STANDS: the head line of one branch,")
+    print("the rows of two. MEASURED 2026-12-31 on hwut's own")
+    print("'adm/TEST/BOOK/book.csv' (main af2ff65b): 'apps:11' over rows")
+    print("of test id 11. The next test registered got 11 as well, and")
+    print("every face then refused the directory: 'id 11 stands for ...'.")
+    directory = tempfile.mkdtemp()
+    head = ["# vut-register %s generation:69 apps:2 marks:0=1,1=1,2=1"
+            % FORMAT_VERSION]
+    row_list = [{"test": "test-a.sh", "choice": "x", "test_id": "0",
+                 "choice_id": "0"},
+                {"test": "test-b.sh", "choice": "y", "test_id": "1",
+                 "choice_id": "0"},
+                {"test": "test-c.sh", "choice": "p", "test_id": "2",
+                 "choice_id": "0"},
+                {"test": "test-c.sh", "choice": "q", "test_id": "2",
+                 "choice_id": "1"}]
+    print("\n-- the block says 'apps:2'; the rows hold test ids 0, 1, 2")
+    register = TestIdDb.register_of_book(head, row_list, directory)
+    print("     the next application's id: %s"
+          % register.run_id_of("test-new.sh", None, allocate_f=True).app_id)
+    print("\n-- the block says '2=1' for test-c.sh; its rows hold choice")
+    print("   ids 0 and 1")
+    print("     the next choice's id:      %s"
+          % register.run_id_of("test-c.sh", "r", allocate_f=True).choice_id)
+    print("\n-- written back, the block bounds what stands")
+    for line in register.book_header_line_list(): print("     %s" % line)
+    print("\n-- a mark ABOVE what stands is a retired id's: it is kept")
+    head = ["# vut-register %s generation:3 apps:7 marks:0=5" % FORMAT_VERSION]
+    register = TestIdDb.register_of_book(head, row_list[:1], directory)
+    print("     the next application's id: %s; the next choice's: %s"
+          % (register.run_id_of("test-new.sh", None,
+                                allocate_f=True).app_id,
+             register.run_id_of("test-a.sh", "z", allocate_f=True).choice_id))
+
+
 def test_book_format():
     """RETURN: None. The register through the book's shape and back."""
     print("THE REGISTER IN THE BOOK: a '#' block and two columns")
@@ -512,6 +554,7 @@ if __name__ == "__main__":
             "allocation":  test_allocation,
             "book_format": test_book_format,
             "healing":    test_healing,
+            "merged":     test_merged,
             "retire":     test_retire,
             "tables":     test_tables,
             "faults":     test_faults,

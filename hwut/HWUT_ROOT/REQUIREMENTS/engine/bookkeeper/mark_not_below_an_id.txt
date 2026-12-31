@@ -1,0 +1,2 @@
+A register whose block states a mark at or below an id that stands in its rows -- what a merge leaves that took the head line of one branch over the rows of two -- is read with that mark lifted above the id: the next test or choice registered is never issued an id that stands. A mark above what stands is a retired id's and is kept.
+Measured 2026-12-31 on 'adm/TEST/BOOK/book.csv' of main af2ff65b ('apps:11' over rows of test id 11).

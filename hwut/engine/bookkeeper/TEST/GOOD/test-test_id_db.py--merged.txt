@@ -1,0 +1,19 @@
+A MARK BELOW AN ID THAT STANDS: the head line of one branch,
+the rows of two. MEASURED 2026-12-31 on hwut's own
+'adm/TEST/BOOK/book.csv' (main af2ff65b): 'apps:11' over rows
+of test id 11. The next test registered got 11 as well, and
+every face then refused the directory: 'id 11 stands for ...'.
+
+-- the block says 'apps:2'; the rows hold test ids 0, 1, 2
+     the next application's id: 3
+
+-- the block says '2=1' for test-c.sh; its rows hold choice
+   ids 0 and 1
+     the next choice's id:      2
+
+-- written back, the block bounds what stands
+     # vut-register 5 generation:71 apps:4 marks:0=1,1=1,2=3,3=0
+
+-- a mark ABOVE what stands is a retired id's: it is kept
+     the next application's id: 7; the next choice's: 5
+<hwut-end>

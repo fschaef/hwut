@@ -99,6 +99,29 @@ def _choice_scope(app_id, next_id=0):
     return IdScope("the choice scope of app %i" % app_id, next_id=next_id)
 
 
+def _marks_lifted(register):
+    """
+    RETURN: None. No mark of 'register' lies below an id that stands in
+            it: the application scope's is above every application id, an
+            application's above every id of its choices.
+
+    A MARK BOUNDS ITS SCOPE FROM ABOVE, so a mark at or below an id that
+    stands states nothing -- it is what a merge leaves that took the head
+    line of one branch over the rows of two. MEASURED 2026-12-31 on
+    'adm/TEST/BOOK/book.csv' of hwut's main: 'apps:11' over rows of test
+    id 11; the next test registered was issued 11, and every face then
+    refused the directory for an id that stands twice. A mark ABOVE what
+    stands is a retired id's and is left as it is (B-2).
+    """
+    if register._app_db:
+        register._app_scope.next = max(register._app_scope.next,
+                                       max(register._app_db) + 1)
+    for app_id, choice_db in register._choice_db.items():
+        if not choice_db: continue
+        scope      = register._choice_scope_db[app_id]
+        scope.next = max(scope.next, max(choice_db) + 1)
+
+
 def _issued(scope):
     """
     RETURN: int, the id 'scope' has just issued.
@@ -466,6 +489,7 @@ class TestIdDb:
             if row.get("choice_id") in (None, ""): continue
             register._choice_db.setdefault(app_id, {})[int(row["choice_id"])] \
                 = row["choice"]
+        _marks_lifted(register)
         return register
 
     def _parse(self, text):

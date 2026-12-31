@@ -1302,3 +1302,20 @@ DECISION  Ruled 2026-12-26, 12:18: "(a)", refused like foreign lines.
 COST      A merge resolved by keeping both sides stops every face in that
           directory until the register is set right.
 PINNED    'services/TEST/test-verdict-record.sh doubled'.
+
+B-48  A MARK IS NEVER READ BELOW AN ID THAT STANDS                   (2026-12-31)
+PROBLEM   MEASURED on hwut's own 'adm/TEST/BOOK/book.csv' (main af2ff65b):
+          the block said 'apps:11', the rows held test id 11 -- the head
+          line of one branch over the rows of two, as a merge leaves them.
+          Nothing said so. The next test registered was issued 11 again,
+          and from then on every face refused the directory by B-47.
+DECISION  'test_id_db._marks_lifted', where a register is read from the
+          book: the application scope's mark is lifted above every
+          application id that stands, an application's above every id of
+          its choices. The next write states them. A mark ABOVE what
+          stands is a retired id's and is kept (B-2).
+COST      An id that one branch had RETIRED above the highest that stands
+          is not known any more after such a merge, and may be issued
+          again. The merged block cannot say it; only the two blocks
+          could have.
+PINNED    'TEST/test-test_id_db.py merged'.
