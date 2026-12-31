@@ -1,0 +1,2 @@
+'protocol.sh' of a demonstration finds the pype by the name 'hwut.pype' and by the name 'hwut.pype.exe', which is the face's file on Windows.
+intend/59 N-13; measured 2026-12-31 on windows-latest.

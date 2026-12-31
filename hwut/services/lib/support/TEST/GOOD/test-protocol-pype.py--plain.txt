@@ -1,0 +1,17 @@
+bash                   law: BROKEN
+c                      law: BROKEN
+erlang                 law: BROKEN
+fortran                law: BROKEN
+go                     law: BROKEN
+guile                  law: BROKEN
+haskell                law: BROKEN
+java                   law: BROKEN
+node                   law: BROKEN
+perl                   law: BROKEN
+powershell             law: BROKEN
+prolog                 law: BROKEN
+python                 law: BROKEN
+rust                   law: BROKEN
+verilog_c_testbench    law: BROKEN
+vhdl_c_testbench       law: BROKEN
+<hwut-end>

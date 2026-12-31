@@ -1,9 +1,11 @@
-# vut-register 5 generation:29 apps:3 marks:0=20,1=2,2=2
+# vut-register 5 generation:32 apps:4 marks:0=20,1=2,2=2,3=2
 test;choice;stain;test_id;choice_id
 test-copied-tools.py;names;;2;0
 ;paths;;2;1
 test-demo-slow.sh;alike;;1;0
 ;held;;1;1
+test-protocol-pype.py;exe;;3;0
+;plain;;3;1
 test-support.py;bash;;0;0
 ;c;;0;1
 ;cpp;;0;2

@@ -32,3 +32,25 @@ THE WALK WITH THE WHEEL OF THE COMMIT (2026-12-31)
           commit ('adm/packaging/build.py wheel'); on main the walk installs
           PyPI's hwut, elsewhere that wheel ('first-ten-minutes.py --wheel
           <file>'). It runs on 'census/63' again.
+
+CUT 2 (2026-12-31)  'protocol.sh' FINDS THE PYPE ON WINDOWS
+----------------------------------------------------------------------------
+PROBLEM   MEASURED on 'windows-latest', PyPI's 2.0.0a3: in the python and
+          the C demonstration 'protocol.sh clean, broken, slow' red,
+          "No module named 'hwut'". The script asks 'command -v hwut.pype';
+          the face there is the file 'hwut.pype.exe' and the bash that runs
+          the script does not find it by the shorter name. It fell back to
+          'python3 -m hwut.services.pype', and 'python3' was the runner's
+          own Python, not the environment's.
+          AND THAT IS WHY 25 CASES TOOK 91 s: 'slow' waits for its reader to
+          come up, 60 s at most; the reader never came.
+DECISION  'protocol.sh' of the sixteen demonstrations that have one asks
+          for both names, 'hwut.pype' then 'hwut.pype.exe'.
+          'services/lib/support/TEST/test-protocol-pype.py' (exe, plain):
+          the script and its pype of every language in a copy of their own,
+          the pype reachable under ONE name, no hwut to import. Red before
+          for 'exe', all sixteen. Not run on Windows (a sh stand-in under
+          the face's name, N-35): there the walk shows the real face.
+          Requirement HWUT-2591.
+COST      None seen.
+BIN       'support/demo' README; 'services/lib/support' RATIONALE.

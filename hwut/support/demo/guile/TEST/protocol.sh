@@ -31,8 +31,12 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 #  THE PYPE IS THE FACE ON PATH in an installed hwut, and a copy written
 #  by the demonstration's face stands anywhere; in the clone, the module below.
+#  ON WINDOWS the face is the file 'hwut.pype.exe', and a bash there does
+#  not find it by the name without '.exe': both names are asked.
 if command -v hwut.pype > /dev/null 2>&1; then
     pype() { hwut.pype "$@"; }
+elif command -v hwut.pype.exe > /dev/null 2>&1; then
+    pype() { hwut.pype.exe "$@"; }
 else
     ROOT=$(cd "$HERE/../../../../.." && pwd)
     export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
