@@ -66,6 +66,12 @@
 #                            their own releases, which Ubuntu packages
 #                            too old: Go 1.24.7 (go.mod), node 22.23.4
 #                            (node:sqlite), Rust 1.97.0, PowerShell 7.4.6
+#     .NET 10 SDK            the C# port, MEASURED 2026-12-31 with 10.0.116:
+#                            Ubuntu's own package, the release with long
+#                            support (to 2028-11; .NET 8 ended 2026-11). Its
+#                            compiler is called as it stands ('csc.dll'):
+#                            'dotnet build' asks NuGet, and a run fetches
+#                            nothing. About 560 MB, unpacked
 #     COLUMNS=300, no colour  the pages are recorded at one width
 #
 # THE BASE IS UBUNTU 24.04, where the support was measured: Debian
@@ -132,6 +138,7 @@ RUN sed -i 's|^URIs: .*|URIs: https://snapshot.ubuntu.com/ubuntu/20261224T000000
         ghc \
         swi-prolog-nox \
         gfortran \
+        dotnet-sdk-10.0 \
         libffi-platypus-perl \
         libsqlite3-0 libsqlite3-dev \
         util-linux \
@@ -210,6 +217,8 @@ ENV PATH=/opt/hwut-venv/bin:$PATH \
     NO_COLOR=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    POWERSHELL_TELEMETRY_OPTOUT=1
+    POWERSHELL_TELEMETRY_OPTOUT=1 \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1
 
 CMD ["bash"]

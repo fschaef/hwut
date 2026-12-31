@@ -139,6 +139,7 @@ program  iverilog        support:remote        iverilog>=12              the Ver
 program  vvp             support:remote        iverilog>=12              the same: the simulator
 program  flock           support:bash          util-linux                bash's shop
 program  pwsh            support:powershell    -                         PowerShell 7.4.6, the release tarball
+program  dotnet          support:csharp        dotnet-sdk-10.0           C# (.NET 10; the compiler that the SDK holds)
 program  escript         support:erlang        erlang-base>=1:25         Erlang/OTP 25
 program  erlc            support:erlang        erlang-base>=1:25         the same
 program  guile           support:guile         guile-3.0>=3.0.9          Scheme

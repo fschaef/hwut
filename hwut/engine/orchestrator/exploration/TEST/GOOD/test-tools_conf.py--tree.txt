@@ -15,6 +15,7 @@
         dev.node       asked and called through 'podman'
         dev.perl       asked and called through 'podman'
         dev.pwsh       asked and called through 'podman'
+        dev.dotnet     asked and called through 'podman'
         dev.ghdl       asked and called through 'podman'
         dev.verilator  asked and called through 'podman'
         dev.iverilog   asked and called through 'podman'
