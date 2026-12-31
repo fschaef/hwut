@@ -73,7 +73,7 @@ COMMAND="python3 -m hwut.services.sanitize"
 SANITIZE="python3 -m hwut.services.lib.sanitize"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

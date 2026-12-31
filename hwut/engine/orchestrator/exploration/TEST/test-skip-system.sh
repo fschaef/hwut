@@ -45,7 +45,7 @@ export PYTHONPATH="$ROOT"
 THIS=$(python3 -c "from hwut.auxiliary.command import system_variant; print(system_variant())")
 OTHER=$( [ "$THIS" = "OS.WINDOWS" ] && echo "OS.LINUX" || echo "OS.WINDOWS")
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

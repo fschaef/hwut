@@ -60,7 +60,7 @@ FACE="python3 -m hwut.services.lib.report.list"
 RUN="python3 -m hwut.services.run"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

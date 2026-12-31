@@ -29,7 +29,7 @@ export PYTHONPATH="$ROOT"
 #  the page's own directory: 'tree/', 'out.txt' and 'err.txt' were left
 #  in 'services/TEST' and committed (2026-09-10), and each run wrote a
 #  book into 'tree/suite/TEST/GOOD/'.
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

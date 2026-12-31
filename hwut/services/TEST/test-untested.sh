@@ -41,7 +41,7 @@ export PYTHONPATH="$ROOT"
 RUN="python3 -m hwut.services.run --jobs=1 --deterministic --no-colour --plain"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT"
 printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n}\n' \

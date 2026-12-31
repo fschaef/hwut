@@ -227,3 +227,42 @@ NOT YET   MEASURED ON macOS: the round on b0332571 ran nothing there -- my
           (brew's bash alone). 'head -n 0', 'flock' in the bash
           demonstration ('shop.sh'), 'touch' of a name that is no UTF-8,
           and the temporary directory that is a link: not touched yet.
+
+
+CUT 5, SECOND ROUND (2027-01-01)  MEASURED ON macOS: 222 red -> 68
+----------------------------------------------------------------------------
+MEASURED  'macos-latest' on 9585f85e, brew's bash 5.3 on PATH: 1710 ok,
+          68 fail, 1029 untested (before: 1653, 222, 1508).
+DECISION  What of the 68 is read to its root and mended here:
+          - 'mktemp -d' without a template (83 places, 75 pages): macOS
+            makes it outside TMPDIR, behind the link '/var' ->
+            '/private/var'; the refusal then lacks '(the climb ends at the
+            transient ground ...)', and a path is shown as
+            './../../../var/folders/...'. Now 'mktemp -d
+            "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX"'.
+          - 'OPTIONAL: the shared library 'vterm' (absent)' in three pages
+            that show 'hwut.help': taken out of what they show.
+          - 'sed -i' as the editor of 'test-editing.py', 'test-keyed.py':
+            an editor in Python.
+          - 'flock' in the bash demonstration: the tool 'flock' of the
+            toolbox, named by 'support/demo/bash/TEST'; without it the
+            cases are untested with a NOTE ('test-probe-says.sh no-flock').
+            'census-os.yml' installs it beside bash.
+          - 'timeout <n>' in two pages, 'head -0' in one.
+          - 'test-boundary-line.sh': the scratch directory masked by its
+            tail (also the five red cases on Windows).
+          'test-pages-portable.py' reads for 'mktemp', 'timeout' and
+          'head -$n' as well.
+MOVED     GOOD 'exploration test-tools_conf.py tree': the line of 'flock'.
+FOUND     hwut's own, not mended: A PATH GIVEN THROUGH A LINK IS SHOWN
+          CLIMBING OUT. 'hwut.run --directory=/tmp/link/project' from
+          '/tmp/real' shows './../../link/project/TEST/test-a.sh'. About
+          forty places compute 'os.path.relpath(<given>, os.getcwd())';
+          the given path is as typed, the other resolved. Reproduced on
+          Linux. A project below a linked home directory shows it.
+NOT READ  to the root: 'chamber.sh' of the bash demonstration ("awk:
+          syntax error at source line 31" with the awk of macOS; the
+          one-true-awk of Debian takes it), 'test-untested.sh' (6),
+          'test-sanitize.sh' (6), 'test-bundle.sh' (4), 'test-accept.sh'
+          (3), 'test-gh.sh' (2), 'test-urgency.sh' (2), and 17 single
+          cases.

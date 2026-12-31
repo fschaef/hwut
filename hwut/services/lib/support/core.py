@@ -416,6 +416,10 @@ BASH_PROBE = ("$( bash -c 'test \\\"$BASH_VERSINFO\\\" -ge 4 || { echo "
               "\\\"bash $BASH_VERSION is found, 4 or newer is needed "
               "=> macOS: brew install bash\\\"; exit 1; }' )")
 
+FLOCK_PROBE = ("$( sh -c 'command -v flock > /dev/null || { echo "
+               "\\\"flock is not found => macOS: brew install flock\\\"; "
+               "exit 1; }' )")
+
 #  HOW THE TOOLS OF THE SUPPORT ARE FOUND AND STARTED on the machine of whoever
 #  receives a copy: name -> (its probe, its call; None: it has none). The root
 #  of a copy names no toolbox: 'local' promises them all.
@@ -438,6 +442,8 @@ TOOL_DB = {
     #  bash 4 OR NEWER (intend/59, ruled 2026-12-31): the probe says the
     #  version it found and how a newer is had; nothing is started by it.
     "bash":      (BASH_PROBE, None),
+    #  'flock' of util-linux, which macOS lacks: the bash demonstration.
+    "flock":     (FLOCK_PROBE, None),
 }
 
 _TOOLS_RE = re.compile(r"(?<![\w.])tools\s*[=:]\s*\[([^\]]*)\]")

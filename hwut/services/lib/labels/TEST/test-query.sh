@@ -34,7 +34,7 @@ LIST="python3 -m hwut.services.lib.report.list"
 GONE="python3 -m hwut.services.lib.labels.query"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

@@ -24,4 +24,5 @@
     libvterm   library:vterm                      -
     make       make                               make
     bash       $( ... )                           -
+    flock      $( ... )                           -
 <hwut-end>

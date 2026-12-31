@@ -29,7 +29,7 @@ BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT" "$WORK/x/TEST"
 echo 'hwut { }' | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"

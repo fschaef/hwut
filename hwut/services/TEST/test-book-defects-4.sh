@@ -78,7 +78,7 @@ BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
@@ -144,7 +144,7 @@ case "$1" in
         #  the venv's.
         mkdir -p "$WORK/nothing"
         PYTHON=$(command -v python3)
-        OUT=$(mktemp -d)        # no 'HWUT_ROOT/setup.conf' in or above it
+        OUT=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")        # no 'HWUT_ROOT/setup.conf' in or above it
         ( cd "$OUT" && PATH="$WORK/nothing" COLUMNS=72 "$PYTHON" -m hwut.services._launch hwut.help 2>&1 \
              | grep -E -A2 "(MISSING|OPTIONAL): the program 'coverage'"; echo "exit ${PIPESTATUS[0]}" )
         rm -rf "$OUT" ;;

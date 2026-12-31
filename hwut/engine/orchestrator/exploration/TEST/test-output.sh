@@ -32,7 +32,7 @@ ACCEPT="python3 -m hwut.services.accept"
 PLAY="python3 -m hwut.services.lib.run.play"
 export PYTHONPATH="$ROOT"
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

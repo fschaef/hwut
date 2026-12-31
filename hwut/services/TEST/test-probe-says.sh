@@ -8,6 +8,7 @@
 #         silent    { requirements: ["engine.platforms.probe_says_why"] }
 #         older     { requirements: ["engine.platforms.probe_says_why", "test_writing_support.bash.needs_bash_4"] }
 #         newer     { requirements: ["test_writing_support.bash.needs_bash_4"] }
+#         no-flock  { requirements: ["test_writing_support.bash.demonstration_needs_flock"] }
 #     }
 # }
 #
@@ -32,13 +33,18 @@
 #           version of this machine's bash shown as '<version>').
 # newer     the entry as it stands: the bash of this machine answers, the case
 #           runs.
+# no-flock  the entry 'flock' of this tree's toolbox, on a PATH that holds 'sh'
+#           and no 'flock' -- as macOS has it (MEASURED 2027-01-01: 'shop.sh:
+#           line 86: flock: command not found', six red cases of the bash
+#           demonstration). The case is untested, and the NOTE says how
+#           'flock' is had.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 export PYTHONPATH=$(cd "$HERE/../../.." && pwd)
 TREE=$(cd "$HERE/../.." && pwd)
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
@@ -54,7 +60,8 @@ root() {                # <entry of the toolbox> -- the project, one test of it
 }
 
 run() {                 # -- the run: its exit, its count, its NOTE
-    python3 -m hwut.services.run --plain --jobs=1 > "$WORK/out.txt" 2>&1
+    PATH=${RUN_PATH:-$PATH} python3 -m hwut.services.run --plain --jobs=1 \
+        > "$WORK/out.txt" 2>&1
     echo "EXIT: $?"
     grep -E "^(NOTE|REFUSED|ERROR|RESULTS)" "$WORK/out.txt" \
         | grep -v "^NOTE: verdicts for" \
@@ -62,14 +69,15 @@ run() {                 # -- the run: its exit, its count, its NOTE
               -e 's/bash [0-9][^ ]* is found/bash <version> is found/'
 }
 
-bash_entry() {          # -- the entry 'bash' of this tree's toolbox, as it stands
-    python3 - "$TREE/HWUT_ROOT/toolbox.conf" <<'PY'
+entry() {               # <tool> -- its entry in this tree's toolbox, as it stands
+    python3 - "$TREE/HWUT_ROOT/toolbox.conf" "$1" <<'PY'
 import re, sys
 text  = open(sys.argv[1], encoding="utf-8").read()
-match = re.search(r"\n    bash \{.*?\n    \}\n", text, re.S)
+match = re.search(r"\n    %s \{.*?\n    \}\n" % sys.argv[2], text, re.S)
 sys.stdout.write(match.group(0).strip("\n") + "\n")
 PY
 }
+bash_entry() { entry bash; }
 
 case "$1" in
     says)
@@ -85,5 +93,12 @@ case "$1" in
     newer)
         root "$(bash_entry)" bash
         run ;;
+    no-flock)
+        root "$(entry flock)" flock
+        mkdir "$WORK/bin"
+        for program in sh python3; do
+            ln -s "$(command -v $program)" "$WORK/bin/$program"
+        done
+        RUN_PATH="$WORK/bin" run ;;
 esac
 echo "<hwut-end>"

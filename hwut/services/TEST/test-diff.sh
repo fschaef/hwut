@@ -44,7 +44,7 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 DIFF="python3 -m hwut.services.lib.run.diff --console"
 export PYTHONPATH="$ROOT"
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

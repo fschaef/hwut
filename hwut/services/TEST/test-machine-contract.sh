@@ -51,7 +51,7 @@ BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT" "$WORK/x/TEST"
 echo 'hwut { }' | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
@@ -65,8 +65,10 @@ streams() {             # <face> <args...>: its exit, stdout and stderr apart
     "$BIN/$1" "${@:2}" > "$WORK/out.txt" 2> "$WORK/err.txt" < /dev/null
     local status=$?
     echo "\$ $* [exit $status]"
-    sed 's/^/  out| /' "$WORK/out.txt" | head -${LINE_N:-6}
-    sed 's/^/  err| /' "$WORK/err.txt" | head -${LINE_N:-6}
+    #  THE FIRST LINES BY awk: 'head -0' is refused by the head of macOS and
+    #  BSD ("illegal line count -- 0", measured 2027-01-01).
+    sed 's/^/  out| /' "$WORK/out.txt" | awk -v n="${LINE_N:-6}" 'NR <= n'
+    sed 's/^/  err| /' "$WORK/err.txt" | awk -v n="${LINE_N:-6}" 'NR <= n'
 }
 fields() {              # python expression over 'd', the JSON on stdin
     python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"

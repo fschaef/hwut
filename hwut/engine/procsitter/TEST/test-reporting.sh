@@ -37,7 +37,7 @@ ROOT=$(cd "$HERE/../../../.." && pwd)   # above hwut/, so 'hwut.' imports
 RUN="python3 -m hwut.services.run"
 export PYTHONPATH="$ROOT"
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

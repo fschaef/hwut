@@ -120,7 +120,7 @@ VERIFY="$ROOT/hwut/bin/hwut.verify"
 RENAME="$ROOT/hwut/bin/hwut.rename"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

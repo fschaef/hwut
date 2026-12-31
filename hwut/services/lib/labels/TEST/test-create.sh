@@ -36,7 +36,7 @@ export PYTHONPATH="$ROOT"
 CREATE="python3 -m hwut.services.lib.labels.create"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

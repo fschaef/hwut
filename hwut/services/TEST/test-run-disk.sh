@@ -44,7 +44,7 @@ accepted() {            # play every case the words select, then bless (E-165)
 ACCEPT=accepted
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/TEST"
 cd "$WORK/TEST"

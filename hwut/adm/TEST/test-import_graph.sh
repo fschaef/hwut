@@ -63,7 +63,7 @@ ROOT=$(cd "$HERE/../.." && pwd)      # the tree root: adm/TEST is two below
 TOOL="$ROOT/adm/import_graph.py"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

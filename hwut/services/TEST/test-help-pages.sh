@@ -27,7 +27,7 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 VUT=$(cd "$HERE/../.." && pwd)
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
 app() {     #  <name> <header line> <body line>: one test application
@@ -109,7 +109,9 @@ for name in sorted(EXAMPLE_DB):
                 "hwut.move "*|"hwut.rename "*|"hwut.remove "*)
                     typed="$line --dont-ask" ;;
             esac
-            eval "timeout 100 $typed" > out.txt 2>&1 < /dev/null
+            #  no 'timeout' before it: macOS has none (exit 127, measured
+            #  2027-01-01); this case's own time limit ends what hangs
+            eval "$typed" > out.txt 2>&1 < /dev/null
             echo "     exit $?"
             grep -E "^(REFUSED|FAULT|usage:|MERGE|    (blessed|merge|undecided|skipped))" out.txt | sed "s/^/     | /"
         done < "$WORK/lines.txt" ;;

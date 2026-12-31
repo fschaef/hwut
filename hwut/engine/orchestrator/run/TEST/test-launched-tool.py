@@ -232,8 +232,12 @@ def face(root, name, *word_tuple, where="", keep_re=None, slow_f=False):
            and (slow_f or not line.startswith("SETUP: tool")):
             print("    %s" % shown(line))
     line_list = open(log).read().splitlines() if os.path.exists(log) else []
+    #  THE DIRECTORY THAT A CALL IS HANDED is the system's own path: the
+    #  rig is a program of that system. Shown here with '/', as hwut shows
+    #  every path (intend/59; MEASURED on Windows: '<root>\gcc\TEST').
     print("    the rig was told: %s"
-          % ("; ".join(shown(line) for line in line_list) or "nothing"))
+          % ("; ".join(shown(line.replace("\\", "/")) for line in line_list)
+             or "nothing"))
     print("    standing after it: %s"
           % (sum(1 for n in os.listdir(root) if n.startswith("up-"))
              or "nothing"))

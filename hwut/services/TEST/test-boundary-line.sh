@@ -41,14 +41,18 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 export PYTHONPATH=$(cd "$HERE/../../.." && pwd)
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
+#  THE SCRATCH DIRECTORY IS SHOWN AS '<work>' whatever its spelling: a bash
+#  on Windows names it '/d/a/...' where hwut says 'D:/a/...' (MEASURED
+#  2027-01-01: five red cases there by that alone).
 said() {                # <directory> -- hwut called there: what it says
     mkdir -p "$WORK/$1"; cd "$WORK/$1" || exit
     echo "in '$1':"
     python3 -m hwut.services.run --plain 2>&1 \
-        | grep -E "^(REFUSED|HINT| +=> )" | sed -e "s#$WORK#<work>#g" -e 's/^/    /'
+        | grep -E "^(REFUSED|HINT| +=> )" \
+        | sed -E -e "s#'[^']*/project#'<work>/project#g" -e 's/^/    /'
 }
 
 case "$1" in

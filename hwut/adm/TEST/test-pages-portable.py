@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:   "No shell page uses a form of GNU sed that the sed of macOS and BSD reads otherwise"
+#     title:   "No shell page uses a form that the tools of GNU take and those of macOS and BSD do not"
 #     requirements: ["adm.shell_pages_portable_sed"]
 # }
 #
@@ -25,6 +25,17 @@ PURPOSE: THE CENSUS RUNS ON LINUX, with GNU sed. A page that uses one of its
                  writes the letter. Both take a real line end after a
                  backslash, and '$(printf ...)'.
 
+    scratch      'mktemp -d' without a template: on macOS it makes the
+                 directory in the user's own temporary directory, not in
+                 TMPDIR -- outside the scratch hwut gives a case, behind a
+                 link ('/var' -> '/private/var'). 9 red cases by that.
+                 Both take 'mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX"'.
+    timeout      the program 'timeout' of coreutils: macOS has none. A
+                 case has its own time limit.
+    head         'head -<n>' with a variable: 'head -0' is refused by the
+                 head of macOS and BSD. 'awk -v n=<n> "NR <= n"' is taken
+                 by both.
+
 HOW:     every '*.sh' in a 'TEST' directory of the tree is read line by
          line. What is found is shown with its file and line.
 ______________________________________________________________________________
@@ -43,6 +54,9 @@ RULE_LIST = [
     ("branch",   re.compile(r"\bsed\b[^|#]*[;{ ]\s*[tbT]\s*;")),
     ("one line", re.compile(r"\bsed\s+(-\S+\s+)*['\"](\d+|\$)?[iac] \S")),
     ("escape",   re.compile(r"\bsed\s+-i\S*\s[^|#]*/[^/]*\\[nrt][^/]*/'")),
+    ("scratch",  re.compile(r"\bmktemp(\s+-d)?\s*\)")),
+    ("timeout",  re.compile(r"(^|[\s|;(\"])timeout\s+[0-9]")),
+    ("head",     re.compile(r"\bhead\s+-(n\s*)?\$")),
 ]
 
 
@@ -69,7 +83,7 @@ def found_list():
 
 if __name__ == "__main__":
     found = found_list()
-    print("lines of shell pages in a form of GNU sed alone: %s"
+    print("lines of shell pages in a form that GNU's tools alone take: %s"
           % (len(found) or "none"))
     for path, n, rule in found:
         print("    %s:%i: %s" % (path, n, rule))

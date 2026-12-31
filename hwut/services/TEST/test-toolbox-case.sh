@@ -126,7 +126,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 export PYTHONPATH=$(cd "$HERE/../../.." && pwd)
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

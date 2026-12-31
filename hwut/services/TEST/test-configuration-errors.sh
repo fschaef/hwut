@@ -134,7 +134,7 @@ RUN="python3 -m hwut.services.run --no-colour --plain --deterministic --jobs=1"
 PLAN="python3 -m hwut.services.plan"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT" "$WORK/a/TEST" "$WORK/b/TEST"
 cd "$WORK"

@@ -59,7 +59,7 @@ PLAY="python3 -m hwut.services.lib.run.play"
 WISHLIST="python3 -m hwut.services.lib.report.list"
 export PYTHONPATH="$ROOT"
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

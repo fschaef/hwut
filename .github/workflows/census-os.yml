@@ -45,7 +45,9 @@ jobs:
         #  census; without it those cases are untested and a NOTE says so.
         if: runner.os == 'macOS'
         run: |
-          brew install bash
+          #  'flock' as well: the bash demonstration holds its files under
+          #  it, and macOS has none (untested there with a NOTE, otherwise).
+          brew install bash flock
           #  ITS bash ALONE goes first on PATH. The whole of brew's 'bin'
           #  brought brew's Python with it, which has none of the packages
           #  (measured on b0332571: "the Python module 'hwucon' is absent",
@@ -82,6 +84,18 @@ jobs:
               time.sleep(delay)
               print("let go, +%.1f s:     start time %s, pid_exists %s"
                     % (delay, _process_start_time(pid), psutil.pid_exists(pid)))
+          #  IS A PROCESS ID TAKEN AGAIN WITHIN A SECOND? The page of the lock
+          #  writes a dead holder as (pid, now); a new process with that id,
+          #  started within a second, would be that holder alive.
+          seen, again = {}, []
+          for n in range(400):
+              child = subprocess.Popen([sys.executable, "-c", "pass"])
+              child.wait(); now = time.time()
+              if child.pid in seen: again.append(now - seen[child.pid])
+              seen[child.pid] = now
+              del child
+          print("400 children: %i ids taken again; the soonest after %s s"
+                % (len(again), "%.2f" % min(again) if again else "-"))
           PY
       - name: the census
         working-directory: hwut

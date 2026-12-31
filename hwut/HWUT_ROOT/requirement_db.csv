@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2601
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2602
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2427,3 +2427,4 @@ HWUT-2597 ; engine.orchestrator.run.broken_off_leaves_nothing
 HWUT-2598 ; adm.pages_start_faces_by_face_argv
 HWUT-2599 ; engine.bookkeeper.mark_not_below_an_id
 HWUT-2600 ; adm.shell_pages_portable_sed
+HWUT-2601 ; test_writing_support.bash.demonstration_needs_flock

@@ -34,7 +34,7 @@ if [ "$1" = "--hwut-info" ]; then
 fi
 set -u
 FACE="python3 -m hwut.services.renovate"
-WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX"); trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT
 printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf

@@ -31,7 +31,7 @@ FACE="$VUT/bin/hwut.about"
 unset PYTHONPATH
 
 STATED=$(sed -n 's/^string *= *"\(.*\)"$/\1/p' "$VUT/adm/version.py")
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 

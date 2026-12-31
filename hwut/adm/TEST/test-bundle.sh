@@ -53,7 +53,7 @@ ROOT=$(cd "$HERE/../.." && pwd)
 TOOL="$ROOT/adm/bundle.sh"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 #  THE SCRATCH MAY STAND INSIDE A REPOSITORY (TMPDIR in the tree): git

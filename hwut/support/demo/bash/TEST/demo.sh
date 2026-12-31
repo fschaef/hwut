@@ -132,7 +132,7 @@ pool() {
     #          file under 'flock' -- and each reports the job it finished.
     #          Who takes how many is the scheduler's.
     local queue name
-    queue=$(mktemp -d)
+    queue=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
     echo 12 > "$queue/left"; : > "$queue/done"
     for name in A B C D; do
         (

@@ -672,7 +672,11 @@ def test_stay():
             ("$EDITOR changes nothing, 'q'",   [E_Act.EDIT, E_Act.DONE],    ["true"]),
             ("$EDITOR fails, 'q'",             [E_Act.EDIT, E_Act.DONE],    ["false"]),
             ("$EDITOR changes 'c' to 'b', 'q'", [E_Act.EDIT, E_Act.DONE],
-                                                ["sed", "-i", "s/^c$/b/"]),
+                                                [sys.executable, "-c",
+                                                 "import re, sys\n"
+                                                 "t = open(sys.argv[-1]).read()\n"
+                                                 "open(sys.argv[-1], 'w').write("
+                                                 "re.sub(r'(?m)^c$', 'b', t))\n"]),
             ("'z' and the keys run out",       [E_Act.REALIGN],             None)):
         display = KeyedDisplay(act_script=act_list, editor_argv=argv)
         text, intent = asyncio.run(merge_text(subject, nominal, display, "x", None))

@@ -94,7 +94,7 @@ parallel() {
     local scratch pid
     local -A slot_of=()
     configure
-    scratch=$(mktemp -d)
+    scratch=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
     directory_block lib 1 | sed 's/^/job1: /' > "$scratch/1" &
     slot_of[$!]=1
     directory_block app 1 app/plugins | sed 's/^/job2: /' > "$scratch/2" &

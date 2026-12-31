@@ -36,7 +36,7 @@ export PYTHONPATH="$ROOT"
 SHOW="python3 -m hwut.services.lib.config.show"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT

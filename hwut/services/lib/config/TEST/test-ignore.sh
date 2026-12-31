@@ -70,7 +70,7 @@ REPORT="python3 -m hwut.services.lib.report.wallflowers"
 RUN="python3 -m hwut.services.run"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT

@@ -41,7 +41,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 HWUT=$(cd "$HERE/../../../.." && pwd)
 DEMO="$HWUT/support/demo"
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
 held() {

@@ -70,7 +70,7 @@ unset NO_COLOR CI COLUMNS
 PLATFORM=$(python3 -c \
    'from hwut.engine.procsitter.api import platform_name; print(platform_name())')
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/TEST"
 cd "$WORK/TEST"
@@ -152,7 +152,9 @@ case "$1" in
         $PLAN 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
     help)
         conf ""
-        $HELP 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
+        #  whether libvterm stands on this machine is no word of this page
+        $HELP 2>&1 | grep -v "OPTIONAL: the shared library 'vterm'" | shown
+        echo "STATUS: ${PIPESTATUS[0]}" ;;
     utility)
         conf ""
         #  'psutil' TAKEN AWAY for hwut alone: a module of that name

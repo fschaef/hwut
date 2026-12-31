@@ -97,6 +97,20 @@ class Watched(KeyedDisplay):
             print("     pane stays open: %s" % self.edit_fault)
 
 
+def editor_argv_of(pattern, replacement):
+    """RETURN: list of str, an editor for '$EDITOR <file>' that replaces
+    every match of the regular expression 'pattern' in the file by
+    'replacement' -- this interpreter, on every system. ('sed -i' is GNU's:
+    the sed of macOS and BSD takes its next word as a suffix; MEASURED
+    2027-01-01, five red cases.)"""
+    return [sys.executable, "-c",
+            "import re, sys\n"
+            "text = open(sys.argv[-1], encoding='utf-8').read()\n"
+            "open(sys.argv[-1], 'w', encoding='utf-8', newline='\\n')"
+            ".write(re.sub(%r, %r, text, flags=re.M))\n"
+            % (pattern, replacement)]
+
+
 def session(key_list, editor_argv=None):
     """RETURN: Watched, the driver after a merge of SUBJECT against
                NOMINAL driven by 'key_list' -- each sent as one chunk, as
@@ -163,23 +177,29 @@ def test_pane():
 
 def test_try():
     print("-- <F5>, 'c-e' uncommenting the numeric proposal, 'S'")
-    display = session([F5, C_E, "S"], editor_argv=[
-                          "sed", "-i", "s/# numeric_ratio: /numeric_ratio: /"])
+    display = session([F5, C_E, "S"], editor_argv=editor_argv_of(
+                          "# numeric_ratio: ", "numeric_ratio: "))
     print("     in memory: numeric ratio %s"
           % display.tolerance_options.pattern_finder.numeric_tolerance_ratio)
     print("\n-- <F5>, 'c-e' uncommenting every proposal, 'S'")
-    display = session([F5, C_E, "S"], editor_argv=[
-                          "sed", "-i", "-E",
-                          "s/# (numeric_ratio|eq_pattern): /\\1: /"])
+    display = session([F5, C_E, "S"], editor_argv=editor_argv_of(
+                          "# (numeric_ratio|eq_pattern): ", "\\1: "))
     print("     in memory: numeric ratio %s"
           % display.tolerance_options.pattern_finder.numeric_tolerance_ratio)
 
 
 def test_fault():
     print("-- <F5>, 'c-e' writing an unknown key, 'c-e' taking it out, 'S'")
-    editor = ["sh", "-c",
-              "if grep -q bogus \"$0\"; then sed -i '/bogus/d' \"$0\"; "
-              "else sed -i 's/^tolerance {/tolerance {\\n    bogus: 1/' \"$0\"; fi"]
+    #  ONE EDITOR FOR BOTH CALLS: the line with 'bogus' goes where it
+    #  stands; where none stands, it is written under 'tolerance {'.
+    editor = [sys.executable, "-c",
+              "import re, sys\n"
+              "text = open(sys.argv[-1], encoding='utf-8').read()\n"
+              "text = re.sub(r'(?m)^.*bogus.*\\n', '', text) "
+              "if 'bogus' in text else "
+              "re.sub(r'(?m)^tolerance \\{', 'tolerance {\\n    bogus: 1', text)\n"
+              "open(sys.argv[-1], 'w', encoding='utf-8', newline='\\n')"
+              ".write(text)\n"]
     session([F5, C_E, C_E, "S"], editor_argv=editor)
 
 

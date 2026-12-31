@@ -36,7 +36,7 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 PYPE="python3 $HERE/../pype.py"
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
 case "$1" in

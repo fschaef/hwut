@@ -37,7 +37,7 @@ HELP="python3 -m hwut.services.help"
 RUN="python3 -m hwut.services.run"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT
@@ -46,7 +46,11 @@ printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root 
 face() {                  #  <face> <argument>...: status and output
     $1 "${@:2}" > out.txt 2>&1
     echo "STATUS: $?"
-    sed 's|'"$WORK"'|<work>|g; s/^/    /' < out.txt
+    #  WHETHER libvterm STANDS ON THIS MACHINE is no word of this page: the
+    #  line 'OPTIONAL: the shared library 'vterm' (absent)' is taken out
+    #  (measured on macOS, intend/59 cut 5).
+    grep -v "OPTIONAL: the shared library 'vterm'" out.txt \
+        | sed 's|'"$WORK"'|<work>|g; s/^/    /'
 }
 
 app() {                   #  <name> <body line>...: a test, booked by a run

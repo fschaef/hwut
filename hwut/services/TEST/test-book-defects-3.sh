@@ -113,7 +113,7 @@ BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
@@ -183,7 +183,10 @@ PYPE
         printf 'open\nopen\nopen\nx\n' | "$BIN/hwut.pype" transit.pype
         echo "exit $?"
         echo "== circle"
-        printf 'go\n' | timeout 10 "$BIN/hwut.pype" circle.pype 2>&1
+        #  NO 'timeout' BEFORE IT: macOS has none (measured 2027-01-01). A
+        #  pype that went in the circle for ever is ended by this case's
+        #  time limit, as every case is.
+        printf 'go\n' | "$BIN/hwut.pype" circle.pype 2>&1
         echo "exit $?" ;;
     refusal-exit)
         page test-r.sh 'choices: ["x"], tolerance { constraints: ["w > 0"] }' \

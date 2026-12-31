@@ -1,0 +1,2 @@
+No shell page of hwut's own tree uses a form that the tools of GNU take and those of macOS and BSD do not: 'sed -i' without a suffix, a sed branch ('t', 'b', 'T') followed by ';', a one-line sed 'i', 'a' or 'c', an escape '\n', '\r', '\t' in a replacement of 'sed -i', 'mktemp' without a template, the program 'timeout', 'head -<n>' with a variable. The census runs on Linux; on macOS and BSD such a page is red for a reason of its own.
+intend/59, cut 5; measured 2026-12-31 and 2027-01-01 on macos-latest.

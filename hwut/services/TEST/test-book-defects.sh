@@ -87,7 +87,7 @@ export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 RUN="hwut.run --jobs=1 --deterministic --no-colour --plain"
 
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT
@@ -155,7 +155,7 @@ print("answer: %s" % output_directory_of(None, False, _terminal_ask))
     ;;
 
 cov-outside)
-    OUTSIDE=$(mktemp -d)
+    OUTSIDE=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
     ( cd "$OUTSIDE" && said hwut.cov.run --dont-ask ) \
         | python3 -m hwut.auxiliary.shown_path '<outside>' "$OUTSIDE"
     echo "entries written: $(ls -A "$OUTSIDE" | wc -l)"
@@ -169,8 +169,10 @@ jobs-help)
     ;;
 
 help-outside)
-    OUTSIDE=$(mktemp -d)
+    OUTSIDE=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
+    #  whether libvterm stands on this machine is no word of this page
     ( cd "$OUTSIDE" && said hwut.help ) \
+        | grep -v "OPTIONAL: the shared library 'vterm'" \
         | python3 -m hwut.auxiliary.shown_path '<outside>' "$OUTSIDE" \
         | sed "s/hwut [0-9][0-9a-z.]* --/hwut <version> --/"
     rm -rf "$OUTSIDE"

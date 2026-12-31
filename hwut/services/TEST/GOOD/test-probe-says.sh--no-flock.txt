@@ -1,0 +1,4 @@
+EXIT: 4
+RESULTS: 0 ok, 0 fail, 1 untested
+NOTE: host 'local' NOT PROVIDED (provide): a tool that is not to be had ('flock' is not here (its probe says: flock is not found => macOS: brew install flock; HWUT_ROOT/toolbox.conf probe)); 1 case(s) skipped, not booked.
+<hwut-end>

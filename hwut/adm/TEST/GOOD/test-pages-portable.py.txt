@@ -1,2 +1,2 @@
-lines of shell pages in a form of GNU sed alone: none
+lines of shell pages in a form that GNU's tools alone take: none
 <hwut-end>

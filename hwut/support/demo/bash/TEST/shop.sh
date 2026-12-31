@@ -123,7 +123,7 @@ sell() {
     #          where a sale failed.
     local scratch name item
     connect
-    scratch=$(mktemp -d)
+    scratch=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
     : > "$scratch/sales"; : > "$scratch/errors"
     for name in "${CLERK_NAMES[@]}"; do
         (   for item in ${CLERK_MAP[$name]}; do
