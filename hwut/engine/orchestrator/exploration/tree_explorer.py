@@ -626,7 +626,11 @@ def boundary_directory(start):
         if parent == here: break
         here = parent
     cwd = os.path.abspath(os.getcwd())
-    if not (_within_f(top, cwd) or _within_f(cwd, top)): return shown_path(top)
+    if not (_within_f(top, cwd) or _within_f(cwd, top)):
+        #  'start' ITSELF, AS IT WAS GIVEN: the refusal's line names it so
+        #  ('/tmp' is 'D:/tmp' once made absolute on Windows; measured).
+        whole = os.path.abspath(os.path.normpath(start))
+        return shown_path(start if top == whole else top)
     return shown_path(os.path.relpath(top, cwd))
 
 

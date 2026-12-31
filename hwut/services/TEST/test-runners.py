@@ -87,7 +87,10 @@ def runners(number):
 
 def case_text(case):
     """RETURN: str, the case 'case', (test, choice), for a reader."""
-    return " ".join(filter(None, (case[0].replace("/TEST/test-", "/")
+    #  A CASE NAMES ITS FILE AS THE SYSTEM WRITES IT: shown with '/'
+    #  (MEASURED on Windows: 'one\\TEST\\test-a', three cases).
+    return " ".join(filter(None, (case[0].replace("\\", "/")
+                                         .replace("/TEST/test-", "/")
                                          .removesuffix(".sh"), case[1])))
 
 
@@ -180,7 +183,8 @@ def test_told():
     """RETURN: None. See the head of this file."""
     tree_plan = tree_plan_of(runners(3))
     share = next(share for share in tree_plan.share_tuple
-                 if ("four/TEST/test-g.sh", None) in share.case_tuple)
+                 if (os.path.join("four", "TEST", "test-g.sh"), None)
+                    in share.case_tuple)
     text  = share_text(tree_plan, share)
     assert text.count('"toolless": true') == 1
     for title, said in (("as it is",           text),

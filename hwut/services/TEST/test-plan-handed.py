@@ -123,7 +123,10 @@ def world():
     tests = tuple(test for test in spread.TEST_TUPLE if test[3] != "lost")
     far   = tempfile.mkdtemp(prefix="hwut_loop_")
     LEFT_LIST.append(far)
-    root  = spread.framed_project(HOSTS % (far, far), tests)
+    #  THE DIRECTORY WITH '/': in a text of HWUCON a backslash begins an
+    #  escape (MEASURED on Windows: "'\\s' is no escape", three cases).
+    far_text = far.replace("\\", "/")
+    root  = spread.framed_project(HOSTS % (far_text, far_text), tests)
     with open(os.path.join("two", "TEST", "GOOD", "test-d.sh.txt"),
               "w") as handle:
         handle.write("another\n<hwut-end>\n")

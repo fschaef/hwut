@@ -131,7 +131,9 @@ def hosts_text(far, lab, own=()):
     provided_db.setdefault("r3", []).append("rig")
     if own: provided_db.setdefault("local", []).extend(own)
     return "hosts {\n%s%s}\n" % (
-        "".join(HOST % (name, far, name,
+        #  THE DIRECTORY WITH '/': in a text of HWUCON a backslash begins an
+        #  escape (MEASURED on Windows: "'\\s' is no escape", seven cases).
+        "".join(HOST % (name, far.replace("\\", "/"), name,
                         ', provides: [ %s ]'
                         % ", ".join('"%s"' % box for box in provided_db[name])
                         if name in provided_db else "")

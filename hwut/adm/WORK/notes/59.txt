@@ -266,3 +266,51 @@ NOT READ  to the root: 'chamber.sh' of the bash demonstration ("awk:
           'test-sanitize.sh' (6), 'test-bundle.sh' (4), 'test-accept.sh'
           (3), 'test-gh.sh' (2), 'test-urgency.sh' (2), and 17 single
           cases.
+
+
+CUT 6 (2027-01-01)  THE LOCK ON WINDOWS: NOT REPRODUCED, NOTHING BUILT
+----------------------------------------------------------------------------
+MEASURED  'test-directory-mutex.py dead' and 'test-stream_store.py
+          lock_dead' were red in the two runs on bf010890 and green in the
+          four runs since (b261ee94, b0332571, 9585f85e, bd841621).
+          Asked on 'windows-latest' by a step of 'census-os.yml':
+          - a child that has ended, while its starter still holds it:
+            'start time None, pid_exists False' -- the lock reads it as
+            gone. That is not the cause.
+          - 400 children one after another: 148 process ids were taken
+            again, the soonest 1.10 s after its holder had ended; on macOS
+            none. The page 'dead' writes its dead holder as (pid, now) and
+            lets go of the child: a process that takes the id within the
+            second would be read as that holder, alive. That can explain
+            'dead'. It cannot explain 'lock_dead', which holds its child
+            to the end.
+DECISION  None. No root is proven, and no run shows the cases red now.
+          The measuring step stays in 'census-os.yml'.
+
+
+CUT 7 (2027-01-01)  WINDOWS: 123 RED -> 109, AND WHAT IS READ TO ITS ROOT
+----------------------------------------------------------------------------
+MEASURED  'windows-latest': 1570 ok, 123 fail (b0332571); 1559 ok, 109
+          fail, 1042 untested (bd841621). 'census-os.yml' now shows the
+          END of a red case's stderr.
+DECISION  Pages, mended: 'test-launched-tool.py' (10: the directory a rig
+          is handed is the system's own spelling), 'test-boundary-line.sh'
+          (5), 'test-interrupt.py' (4: skipped there, POSIX signals),
+          'test-cut-wired.py' (7) and 'test-plan-handed.py' (3: a Windows
+          directory written into a hosts file, where a backslash begins
+          an escape), 'test-runners.py' (3), 'test-face-records.py refuse'
+          (the boundary's line names a given directory as it was given).
+NOT BUILT THE TEXT OF A TEST ON WINDOWS (cp1252): a page in Python that
+          prints beyond cp1252 to a pipe ends in UnicodeEncodeError, or
+          hwut says 'stdout is not UTF-8' -- 'test-not-utf8.py' 4,
+          'test-pattern_finder.py' 3, 'test-hwucon_facade.py',
+          'test-binary.py', 'test-detector_unwrapper.py', 'test-complete.py
+          bash' (UTF-16 of a WSL message). Whether hwut sets UTF-8 for what
+          it starts, or each page does, is not ruled.
+NOT READ  to the root: 'test-reports.py' 12 ('a tool did not answer' on
+          the far side), 'test-accept-door.py' 7 ('exit: REFUSED'),
+          'test-revision_system.py' 6 (a path in quotes), 'test-board.py'
+          5, procsitter's caps 8, 'test-hosts.py' 4, 'test-shares.py' 4,
+          'test-refresh.py' 3, 'test-book-defects-5.sh' 3, and about 30
+          single cases.
+
