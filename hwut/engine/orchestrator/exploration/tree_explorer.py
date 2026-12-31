@@ -70,6 +70,7 @@ from .explorer  import explore, governed, conf_fault_f
 from .fault     import Fault, E_FaultKind
 from .configuration_tree import DirectorySpec
 from hwut.auxiliary.shown_path import shown_path
+from hwut.auxiliary.repository_mark import repository_of
 from ....auxiliary.no_entry import (TRANSIENT_DIRECTORY_NAME,
                                     below_no_entry_f, no_entry_f,
                                     own_ground_f, entered,
@@ -593,20 +594,59 @@ def inherited_spec(parent, child):
     return replace(child, **field_db)
 
 
-#  THE WAY OUT, SAID WITH THE REFUSAL (services E-25, amended
-#  2026-10-08): a hint like the run's own towards 'hwut.help', on a line
-#  of its own under whatever the face says.
-ROOT_CONF_HINT_STR = "HINT: use 'hwut.sanitize.root [dir]' to place one."
+#  THE WAY OUT, SAID WITH THE REFUSAL (services E-25, amended 2026-10-08;
+#  intend/59, ruled 2026-12-31): THE ONE LINE TO TYPE, with the directory,
+#  on a line of its own under whatever the face says.
+ROOT_CONF_HINT_STR = "         => hwut.sanitize.root %s"
+
+
+def boundary_directory(start):
+    """
+    RETURN: str, the directory that 'hwut.sanitize.root' is to be given for
+            the tree 'start' stands in, as it is typed from where hwut was
+            called ('/' everywhere): the nearest REPOSITORY ROOT at or above
+            'start' (services E-25: where a project is under version
+            control, its root is where a boundary belongs); without one,
+            the directory above the OUTERMOST 'TEST' on the way up; without
+            that, 'start' itself. Absolute, where that directory stands
+            neither at, below nor above the place hwut was called from.
+
+    A test directory is no place for a boundary: 'HWUT_ROOT' beside the
+    tests would bound them alone. THE SEARCH ENDS WHERE THE CLIMB ENDS: what
+    stands above a transient ground 'TMP/' is another tree's (E-24).
+    """
+    here = top = os.path.abspath(os.path.normpath(start))
+    while True:
+        parent = os.path.dirname(here)
+        if transient_ground_f(here): break
+        if repository_of(here) is not None:
+            top = here
+            break
+        if os.path.basename(here) == FALLBACK_TEST_DIRECTORY: top = parent
+        if parent == here: break
+        here = parent
+    cwd = os.path.abspath(os.getcwd())
+    if not (_within_f(top, cwd) or _within_f(cwd, top)): return shown_path(top)
+    return shown_path(os.path.relpath(top, cwd))
+
+
+def _within_f(path, directory):
+    """RETURN: bool, True where 'path' is 'directory' or stands below it
+    (both absolute); False also where they stand on two drives."""
+    try:               return os.path.commonpath([path, directory]) == directory
+    except ValueError: return False
 
 
 class RootConfMissing(Exception):
     """No 'HWUT_ROOT/setup.conf' stands above the named directory. Its text is
-    the refusal's line and, under it, 'ROOT_CONF_HINT_STR' -- so every
-    face that writes the one writes the other."""
+    the refusal's line and, under it, the line to type ('ROOT_CONF_HINT_STR')
+    -- so every face that writes the one writes the other."""
 
-    def __init__(self, text):
-        """RETURN: None. 'text' is the refusal; the hint is appended."""
-        super().__init__("%s\n%s" % (text, ROOT_CONF_HINT_STR))
+    def __init__(self, text, start="."):
+        """RETURN: None. 'text' is the refusal; the line to type for the
+        tree of 'start' is appended."""
+        super().__init__("%s\n%s" % (text, ROOT_CONF_HINT_STR
+                                             % boundary_directory(start)))
 
 
 class OldRootConf(RootConfMissing):
@@ -688,7 +728,7 @@ def root_conf_directory(start):
                 "boundary%s" % (ROOT_CONF_NAME, shown_path(start),
                                 "" if parent == here else
                                 " (the climb ends at the transient "
-                                "ground 'TMP/', E-24)"))
+                                "ground 'TMP/', E-24)"), start)
         here = parent
 
 
@@ -709,6 +749,45 @@ def outermost_root_directory(start):
         here = parent
         if os.path.isfile(os.path.join(here, ROOT_CONF_NAME)): found = here
     return found
+
+
+def _climbed(start, root_shown):
+    """
+    RETURN: list of (str, str, bool), the configuration files of the climb
+            from 'start' up to its boundary, INNERMOST FIRST: the path, how
+            it is shown, and whether it is the 'HWUT_ROOT/setup.conf' that
+            ends the climb (the last entry, shown as 'root_shown'). A plain
+            'hwut.conf' is taken only ABOVE 'start'.
+
+    Raises RootConfMissing where the climb reaches the file system's own
+    root, or the transient ground 'TMP/', without meeting a boundary; and
+    OldRootConf where a root in the old layout stands on the way.
+    """
+    here     = os.path.abspath(os.path.normpath(start))
+    at_start = True
+    climbed  = []
+    while True:
+        root_path = os.path.join(here, ROOT_CONF_NAME)
+        if os.path.isfile(root_path):
+            climbed.append((root_path, root_shown, True))
+            return climbed
+        refuse_old_root(here)
+        if not at_start:
+            conf_path = os.path.join(here, finder.CONF_NAME)
+            if os.path.isfile(conf_path):
+                climbed.append((conf_path, conf_path, False))
+        at_start = False
+        parent = os.path.dirname(here)
+        if parent == here or transient_ground_f(here):
+            raise RootConfMissing(
+                "no '%s' stands above '%s' -- a tree states its own "
+                "boundary, and the global configuration that applies "
+                "to it, in that file%s"
+                % (ROOT_CONF_NAME, start,
+                   "" if parent == here else
+                   " (the climb ends at the transient ground 'TMP/', "
+                   "E-24)"), start)
+        here = parent
 
 
 def ascended_spec(start, root_shown=ROOT_CONF_NAME):
@@ -739,32 +818,8 @@ def ascended_spec(start, root_shown=ROOT_CONF_NAME):
     the directory's own TARGETS name local matters, and an ancestor
     has no business naming them.
     """
-    here       = os.path.abspath(os.path.normpath(start))
-    at_start   = True
-    climbed    = []                      # innermost first
+    climbed    = _climbed(start, root_shown)      # innermost first
     fault_list = []
-    while True:
-        root_path = os.path.join(here, ROOT_CONF_NAME)
-        if os.path.isfile(root_path):
-            climbed.append((root_path, root_shown, True))
-            break
-        refuse_old_root(here)
-        if not at_start:
-            conf_path = os.path.join(here, finder.CONF_NAME)
-            if os.path.isfile(conf_path):
-                climbed.append((conf_path, conf_path, False))
-        at_start = False
-        parent = os.path.dirname(here)
-        if parent == here or transient_ground_f(here):
-            raise RootConfMissing(
-                "no '%s' stands above '%s' -- a tree states its own "
-                "boundary, and the global configuration that applies "
-                "to it, in that file%s"
-                % (ROOT_CONF_NAME, start,
-                   "" if parent == here else
-                   " (the climb ends at the transient ground 'TMP/', "
-                   "E-24)"))
-        here = parent
 
     effective = DirectorySpec(language_setup={}, dependency={})
     for path, shown, root_f in reversed(climbed):  # OUTERMOST FIRST

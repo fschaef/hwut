@@ -12,8 +12,8 @@ directory can say, each thing shown once
 The Python demonstration ('../../python/TEST'), choice for choice, in bash,
 with the bash port of the test writing support. Its GOOD files are LINKS to
 the Python demonstration's ('GOOD/*.link'): the bash tests print the same
-text. Three print what by nature differs -- they name a bash file -- and a
-fourth subject may not link (see '../RATIONALE.txt').
+text. One prints what by nature differs -- 'shop.sh report' names a bash
+file -- and its output file may not link (see '../RATIONALE.txt').
 
 Every test application is a file whose header ('@hwut { }') is its whole
 configuration; 'hwut.conf' is what the directory says. A file's comment
@@ -61,11 +61,8 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'
 
-screen.sh         A TERMINAL PROGRAM'S SCREEN: hwut_vterm.sh runs
-viewer.sh         'viewer.sh' on a pseudo-terminal and presses its keys;
-                  the screen is compared as seen -- 'regions', 'comment',
-                  'whitespace' off. Needs libvterm ('apt install
-                  libvterm0'), cc and make (the port builds its server).
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support bash-vterm <dir>' writes that demonstration.
 
 build.sh          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested

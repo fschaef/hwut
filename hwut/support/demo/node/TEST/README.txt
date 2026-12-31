@@ -22,10 +22,10 @@ every choice passes anyway.
 
 THE GOOD FILES ARE THE PYTHON DEMO'S: 'GOOD/<file>.js--<choice>.link'
 names '../../python/TEST/GOOD/<file>.py--<choice>.txt' -- the same choice
-prints the same text in either language. Three stand on their own, since
-their text names the node file itself ('RATIONALE.txt', DEMO-NODE-3):
-'screen.js--open', 'screen.js--scroll', 'shop.js--report' (and its
-'stock.csv', an output file: only stdout links). 'hwut.good.link.show
+prints the same text in either language. One stands on its own, since
+its text names the node file itself ('RATIONALE.txt', DEMO-NODE-3):
+'shop.js--report' (and its 'stock.csv', an output file: only stdout
+links). 'hwut.good.link.show
 GOOD' lists the links.
 
 FILE              WHAT IT SHOWS
@@ -71,11 +71,8 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   The database is node's own 'node:sqlite'; the clerks
                   are worker threads.
 
-screen.js         A TERMINAL PROGRAM'S SCREEN: hwut_vterm runs 'viewer.js'
-viewer.js         on a pseudo-terminal and presses its keys; the screen is
-                  compared as seen -- 'regions', 'comment', 'whitespace'
-                  off. Needs libvterm ('apt install libvterm0') and koffi
-                  ('npm install' in the support's directory).
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support node-vterm <dir>' writes that demonstration.
 
 build.js          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested

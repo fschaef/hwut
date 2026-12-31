@@ -1,0 +1,4 @@
+EXIT: 4
+RESULTS: 0 ok, 0 fail, 1 untested
+NOTE: host 'local' NOT PROVIDED (provide): a tool that is not to be had ('bash' is not here (its probe says: bash <version> is found, 4 or newer is needed => macOS: brew install bash; HWUT_ROOT/toolbox.conf probe)); 1 case(s) skipped, not booked.
+<hwut-end>

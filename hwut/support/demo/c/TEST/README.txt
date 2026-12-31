@@ -66,11 +66,8 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   'stderr_ignored'; '##! table unordered sep={;}'.
                   SQLite through its C library (libsqlite3-dev).
 
-screen.c          A TERMINAL PROGRAM'S SCREEN: hwut_vterm runs 'viewer.exe'
-viewer.c          ('viewer.c') on a pseudo-terminal and presses its keys;
-                  the screen is compared as seen -- 'regions', 'comment',
-                  'whitespace' off. Needs libvterm at run time ('apt install
-                  libvterm0'); no header of it to build.
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support c-vterm <dir>' writes that demonstration.
 
 build.c           A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -84,13 +81,13 @@ Makefile          how every program here is built; the ONE place that
 
 THE HELPERS no test's 'build' makes -- 'fixture.exe', 'producer.exe', and
 'shop.exe' that 'delivery.json' is executed by -- are built by 'on_entry'
-before the shop is opened. 'viewer.exe' is built with 'screen.exe'. By hand:
+before the shop is opened. By hand:
 'make <name>.exe'; 'make clean' removes them all.
 
-GOOD FILES: every one a '.link' to the Python demo's GOOD, but three cases
-whose output names a C file -- 'screen.c open' and 'screen.c scroll' say
-'> viewer.exe race.txt', 'shop.c report' lists the frame log's 'shop.c sell'
--- and the 'stock.csv' of 'shop.c report' (a link holds stdout alone).
+GOOD FILES: every one a '.link' to the Python demo's GOOD, but one case
+whose output names a C file -- 'shop.c report' lists the frame log's
+'shop.c sell' -- and the 'stock.csv' of 'shop.c report' (a link holds
+stdout alone).
 'hwut.good.link.show GOOD' lists the links; '../RATIONALE.txt' says why.
 
 MAKE IT IMPORTABLE

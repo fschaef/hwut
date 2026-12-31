@@ -30,7 +30,7 @@
 #
 # boundary          a tree without 'HWUT_ROOT/setup.conf' (E-25, amended
 #                   2026-10-08): every face refuses in one line and
-#                   HINTS at 'hwut.sanitize.root [dir]'. With no
+#                   names the line to type, 'hwut.sanitize.root <dir>'. With no
 #                   directory that command ASKS -- a menu of the
 #                   repository's root, the current directory and 'q' --
 #                   and where nobody can answer it refuses and says so.

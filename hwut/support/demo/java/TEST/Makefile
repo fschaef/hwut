@@ -39,9 +39,8 @@ class_of = $(shell echo '$(1)' | sed -E 's/(^|[-_])([a-z])/\U\2/g')
 	mv $@.tmp $@
 
 #  The shop and its fixture speak to SQLite through 'Sqlite.java'; each
-#  compiles its own copy of it. The screen runs the viewer.
+#  compiles its own copy of it.
 shop.exe fixture.exe: Sqlite.java
-screen.exe: viewer.exe
 
 all: $(patsubst %.java,%.exe,$(filter-out Sqlite.java producer.java,$(wildcard *.java)))
 

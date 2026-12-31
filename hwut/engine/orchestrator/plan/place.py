@@ -49,6 +49,7 @@ from .need       import (built_f, call_text_list, case_required_tuple,
 from .toolbox    import box_of, host_tuple_of
 from .wish       import LOCAL_PLATFORM
 from ..exploration            import variables
+from ...platforms             import lacking_text
 from ..exploration.toolbox_tree import START_WORD
 from ..exploration.tools_conf import HERE, TOOLBOX_CONF_NAME, tool_db_of
 from ....auxiliary.hwucon_facade import call_line, started_line
@@ -327,12 +328,10 @@ def _no_place(decision, needed, box, host, absent_db):
     #  A LIBRARY is not looked for on PATH: the words say so.
     lacking = list(dict.fromkeys(each for tool in missing
                                  for each in absent_db[tool]))
-    where = "not on PATH" if not any(" " in each or ":" in each
-                                     for each in lacking) else "not found"
     return (E_NoPlace.PROMISE_BROKEN,
-            "%s %s not here (%s: %s; %s probe)"
-            % (_quoted(missing), "is" if len(missing) == 1 else "are", where,
-               ", ".join(lacking), TOOLBOX_CONF_NAME))
+            "%s %s not here (%s; %s probe)"
+            % (_quoted(missing), "is" if len(missing) == 1 else "are",
+               lacking_text(lacking), TOOLBOX_CONF_NAME))
 
 
 def _elsewhere_text(needed, host_db, host):

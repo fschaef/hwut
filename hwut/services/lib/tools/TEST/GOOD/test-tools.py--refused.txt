@@ -10,6 +10,6 @@ $ hwut.tools.probe    [exit 1]
   up.txt: none
 $ hwut.tools.list    [exit 2]
     REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '<root>' -- the tree has no boundary (the climb ends at the transient ground 'TMP/', E-24)
-    HINT: use 'hwut.sanitize.root [dir]' to place one.
+             => hwut.sanitize.root .
   up.txt: none
 <hwut-end>

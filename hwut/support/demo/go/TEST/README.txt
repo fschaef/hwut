@@ -22,14 +22,13 @@ the Python file says it at length.
 BUILT, NOT INTERPRETED: each header says 'build { framework: "make",
 target: "%.exe" }', and hwut runs 'make <stem>.exe' here, where the
 'Makefile' stands (services E-210); several tests build at once. The
-programs that are no test -- 'fixture.exe', 'viewer.exe', 'producer.exe',
+programs that are no test -- 'fixture.exe', 'producer.exe',
 and 'shop.exe' for 'delivery.json' -- are built by 'on_entry' ('make
 helpers') before any test runs. By hand: 'make demo.exe && ./demo.exe race'.
 
 WANTS: Go 1.24 (GOTOOLCHAIN=local, nothing is downloaded), make, a C
-compiler for cgo ('screen.go' through 'hwutvterm', 'shop.go' and
-'fixture.go' through 'sqlite.go'), libvterm ('apt install libvterm0') and
-libsqlite3 ('libsqlite3-0') at run time -- no header of either.
+compiler for cgo ('shop.go' and 'fixture.go' through 'sqlite.go'), and
+libsqlite3 ('libsqlite3-0') at run time -- no header of it.
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -72,10 +71,8 @@ hwut.conf         header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'
 
-screen.go         A TERMINAL PROGRAM'S SCREEN: 'hwutvterm' runs 'viewer.exe'
-viewer.go         on a pseudo-terminal and presses its keys; the screen is
-                  compared as seen -- 'regions', 'comment', 'whitespace'
-                  off. Needs libvterm ('apt install libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support go-vterm <dir>' writes that demonstration.
 
 build.go          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -89,7 +86,6 @@ Makefile, go.mod  the build: this directory is the module 'hwutdemo'; the
 
 GOOD FILES OF THEIR OWN (every other one is a link -- RATIONALE DEMO-GO-4)
 ------------------------------------------------------------------------------
-screen.go open, scroll     the screen names 'viewer.exe', not 'viewer.py'
 shop.go report             the frame log names 'shop.go', not 'shop.py'
 shop.go report stock.csv   the same text as Python's; an output file
                            cannot link (bookkeeper B-32: only stdout links)

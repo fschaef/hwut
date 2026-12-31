@@ -4,7 +4,7 @@
 
 --- no root conf above ---
     Refused  REFUSED  REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '/tmp' -- the tree has no boundary
-HINT: use 'hwut.sanitize.root [dir]' to place one.
+         => hwut.sanitize.root /tmp
 
 --- 'answered' is the one place an outcome becomes a page ---
     exit REFUSED

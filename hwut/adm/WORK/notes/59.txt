@@ -54,3 +54,107 @@ DECISION  'protocol.sh' of the sixteen demonstrations that have one asks
           Requirement HWUT-2591.
 COST      None seen.
 BIN       'support/demo' README; 'services/lib/support' RATIONALE.
+
+
+CUT 2, MEASURED AFTER (2026-12-31, a7c51229 on 'windows-latest')
+----------------------------------------------------------------------------
+NOT CURED. The walk with the commit's wheel: python 24 ok, 3 fail, 89.6 s;
+C 21 ok, 8 fail -- 'protocol.sh clean, broken, slow' still say "No module
+named 'hwut'". So neither 'hwut.pype' nor 'hwut.pype.exe' is found by the
+bash that runs the script, and the PROBLEM of cut 2 named a cause that was
+not measured. The both-names line is harmless and stays; its page proves
+it only where the face has one of the two names on PATH.
+NEXT      measured, not guessed: the walk prints on Windows, under its
+          table, where a bash finds 'hwut.pype' -- typed into the system's
+          shell, and from a test that hwut starts ('where a bash finds
+          hwut.pype', 'adm/gh/first-ten-minutes.py path_shown').
+
+
+CUT 3 (2026-12-31)  THE TERMINAL DEMONSTRATION APART, FOR EVERY LANGUAGE
+----------------------------------------------------------------------------
+PROBLEM   'hwut.support <language>' wrote two cases that need libvterm:
+          'screen.<ext> open, scroll'. MEASURED in the first ten minutes:
+          C '27 ok, 2 fail' on ubuntu and macOS, bash '2 untested', exit 4.
+          N-13 was built for python alone.
+DECISION  'support/demo/<language>-vterm' for bash, c, cpp, erlang,
+          fortran, go, guile, haskell, java, node, perl, powershell,
+          prolog, rust, verilog_c_testbench, vhdl_c_testbench: 'screen.*'
+          and 'viewer.*' moved there ('hwut.rename', then 'git mv'), with
+          a 'hwut.conf', a README, a Makefile where one is needed, and a
+          copy of the helper that says where the support stands. The
+          language's own directory has 27 cases and needs no libvterm.
+          'hwut.support <language>-vterm <dir>' writes it, as for python
+          (E-257; 'core.port_of' was generic already).
+          'test-support.py': choices 'bash-vterm', 'c-vterm'.
+COST      The helper files stand twice (support.sh, hwut_support.js, ...).
+          A Makefile per compiled '-vterm' directory.
+BIN       'support/demo' README: the table of directories. The
+          'RATIONALE.txt' of each language's demonstration still places
+          'screen' and 'viewer' in the language's directory: to be moved
+          with this bin.
+
+
+CUT 3  A PROBE THAT FAILS MAY SAY WHY -- AND bash 4 (N-38)
+----------------------------------------------------------------------------
+PROBLEM   Ruled N-38: where only a bash older than 4 is found, the bash
+          cases are untested and ONE NOTE says the version found, the
+          version needed and how to get it. A tool's probe that is a call
+          could only fail: the NOTE named the call, not what it said.
+DECISION  'local_host.lacking_on': of a probe call that does not exit 0,
+          the first line it printed is what is said -- 'its probe says:
+          <line>' ('lacking_text', one wording for 'plan/place' and
+          'launched_tool'). A probe that prints nothing, or a call that
+          did not start (255, hwut's own word), is named by its call as
+          before.
+          The tool 'bash' in 'HWUT_ROOT/toolbox.conf': its probe asks
+          'BASH_VERSINFO' and prints 'bash <version> is found, 4 or newer
+          is needed => macOS: brew install bash'. Named by
+          'support/test_writing/bash/TEST', 'support/demo/bash/TEST' and
+          'support/demo/bash-vterm/TEST'; a copy gets the entry
+          ('core.TOOL_DB', 'BASH_PROBE').
+          'services/TEST/test-probe-says.sh' (says, silent, older, newer);
+          'says' and 'older' red before. 'older' is the tree's own entry
+          asked for version 99. Requirements HWUT-2592, HWUT-2593.
+          'census-os.yml': 'brew install bash' on macOS, before the census.
+          THE WALK installs none: a newcomer on macOS sees the NOTE, and
+          the walk expects exit 4 there for the bash demonstration.
+MOVED     GOOD 'engine/platforms/TEST/test-hosts.py--probe': the failing
+          witness call now reads 'its probe says: fail', and the check's
+          line says so.
+COST      One 'bash -c' per run of a directory that names the tool.
+          A probe that exits 255 with a line is not heard.
+BIN       'engine/platforms' README (probe), RATIONALE;
+          'support/test_writing/bash' README: what it needs.
+
+
+CUT 3  THE REFUSAL FOR A TREE WITHOUT A BOUNDARY NAMES THE LINE (N-39)
+----------------------------------------------------------------------------
+PROBLEM   A first test of one's own begins with 'REFUSED ... the tree has
+          no boundary' and 'HINT: use 'hwut.sanitize.root [dir]' to place
+          one.': the directory is left to the newcomer, who stands in
+          'TEST' -- the one place where it must not go.
+DECISION  The line under the refusal is '=> hwut.sanitize.root
+          <directory>', typed as it stands from where hwut was called
+          ('tree_explorer.boundary_directory'): the nearest repository
+          root at or above (services E-25, ruled 2026-10-08: under
+          version control the root is where a boundary belongs); without
+          one, the directory above the outermost 'TEST'; without that,
+          the directory itself. The search ends where the climb ends
+          ('TMP/', E-24). Absolute where the directory stands neither
+          at, below nor above the place hwut was called from.
+          The repository marks moved to 'auxiliary/repository_mark.py';
+          'services/_boundary' reads them there.
+          'ascended_spec' (complexity 16) gave its climb to '_climbed'.
+          'services/TEST/test-boundary-line.sh' (test-directory, above,
+          nested, repository, typed), red before. Requirement HWUT-2594.
+          The walk types the line that the refusal names.
+MOVED     Six GOODs, each by the one line 'HINT: use ...' -> '=> hwut.
+          sanitize.root <directory>': services/TEST test-face-words.sh
+          boundary ('../..', the '.git' of its project), test-header-words
+          .sh climb, test-book-defects.sh cov-outside, test-execute.sh
+          boundary ('.'), test-face-records.py refuse ('/tmp'),
+          services/lib/tools/TEST test-tools.py refused ('.').
+COST      'test-face-records.py refuse' shows an absolute '/tmp': on
+          Windows that reads with a drive. Not measured there.
+BIN       'services' README (the boundary), RATIONALE (amends E-25).
+

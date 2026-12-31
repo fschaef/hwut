@@ -14,8 +14,8 @@ choice for choice, written in VHDL-2008 over the VHDL test support
 ('support/test_writing/vhdl_c_testbench'). Every test application is a file whose
 header ('-- @hwut { }') is its whole configuration; 'hwut.conf' is what the
 directory says. Its GOOD files are LINKS to the Python demonstration's
-('GOOD/*.link'): the VHDL programs print the same. Three are this
-directory's own, because what they print names this directory's files
+('GOOD/*.link'): the VHDL programs print the same. One is this
+directory's own, because what it prints names this directory's files
 (RATIONALE DEMO-VHDL-4). Where a run is seeded by the clock its output
 differs from run to run, and every choice passes anyway.
 
@@ -65,11 +65,8 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   'stderr_ignored'; '##! table unordered sep={;}'. The
                   stock is SQLite's, by VHPIDIRECT ('demo_sql.vhd').
 
-screen.vhd        A TERMINAL PROGRAM'S SCREEN: the support's Terminal runs
-viewer.vhd        'viewer.exe' on a pseudo-terminal and presses its keys;
-                  the screen is compared as seen -- 'regions', 'comment',
-                  'whitespace' off. Needs libvterm ('apt install
-                  libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support vhdl_c_testbench-vterm <dir>' writes that demonstration.
 
 build.vhd         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -99,7 +96,7 @@ support's packages into the test's own work directory and builds its
     use work.hwut_runner.all;
 
 WANTED: GHDL with VHDL-2008 (measured: 4.1.0, mcode), a C99 compiler,
-make, libsqlite3 (for the shop), libvterm at run time (for the screen),
+make, libsqlite3 (for the shop),
 and python3 with hwut for the pype scripts.
 
 NOT HERE, ON PURPOSE

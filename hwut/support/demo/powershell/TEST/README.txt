@@ -19,9 +19,8 @@ anyway.
 
 THE GOOD FILES ARE THE PYTHON DEMO'S: 'GOOD/<file>--<choice>.link' names
 '../../python/TEST/GOOD/<file.py>--<choice>.txt' -- the same choice prints
-the same text. Three stand on their own, because they name this
+the same text. One stands on its own, because it names this
 directory's own files ('RATIONALE.txt', DEMO-POWERSHELL-5):
-'screen.ps1--open', 'screen.ps1--scroll' ('> viewer.ps1 race.txt') and
 'shop.ps1--report' (the frame log names 'shop.ps1'), with its
 'stock.csv' (only stdout links).
 
@@ -68,10 +67,8 @@ hwut.conf         header), 'execute', a choice-less test, 'target'
                   'stderr_ignored'; '##! table unordered sep={;}'.
                   SQLite through 'shop_db.ps1' (libsqlite3 by P/Invoke)
 
-screen.ps1        A TERMINAL PROGRAM'S SCREEN: hwut_vterm runs 'viewer.ps1'
-viewer.ps1        on a pseudo-terminal and presses its keys; the screen is
-                  compared as seen -- 'regions', 'comment', 'whitespace'
-                  off. Needs libvterm ('apt install libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support powershell-vterm <dir>' writes that demonstration.
 
 build.ps1         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested

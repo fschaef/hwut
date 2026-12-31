@@ -1,0 +1,2 @@
+A tool whose probe is a call may say why it does not answer: the first line that a failing probe prints stands in the NOTE of the tool that is not there, 'its probe says: <line>' -- a version that is too old, and how a newer one is had. A probe that fails without a word is named by its call.
+intend/59, ruled 2026-12-31 (bash 4 or newer).

@@ -13,8 +13,8 @@ The Python demonstration ('../../python/TEST') in Java, file for file and
 choice for choice, with the Java port of the test writing support
 (support/test_writing/java, package 'hwut'). Its GOOD files are LINKS to
 the Python demonstration's ('GOOD/*.link'): the Java tests print what the
-Python tests print. Three do not, by nature -- they name a Java file
-('../RATIONALE.txt', DEMO-JAVA-3).
+Python tests print. 'shop.java report' does not, by nature -- it names a
+Java file ('../RATIONALE.txt', DEMO-JAVA-3).
 
 Every test application is a file whose header ('@hwut { }', in the
 file's first comment) is its whole configuration; 'hwut.conf' is what the
@@ -26,8 +26,8 @@ A JAVA TEST IS BUILT, then run: its header says 'build { framework =
 "make", target: "%.exe" }', and hwut runs 'make x.exe' here, by the
 'Makefile' beside it. 'make x.exe' compiles 'x.java' and the support
 classes it uses into 'x.classes/' -- each its own directory, so tests
-build at once -- and writes the launcher 'x.exe'. JDK 21; libvterm for
-'screen.java' alone; libsqlite3 for the shop.
+build at once -- and writes the launcher 'x.exe'. JDK 21; libsqlite3 for
+the shop.
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -71,11 +71,8 @@ hwut.conf         header), 'execute', a choice-less test, 'target'
                   'stderr_ignored'; '##! table unordered sep={;}'.
                   SQLite through the library itself ('Sqlite.java')
 
-screen.java       A TERMINAL PROGRAM'S SCREEN: 'VtermTerminal' runs
-viewer.java       'viewer.exe' on a pseudo-terminal and presses its keys;
-                  the screen is compared as seen -- 'regions', 'comment',
-                  'whitespace' off. Needs libvterm ('apt install
-                  libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support java-vterm <dir>' writes that demonstration.
 
 build.java        A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested

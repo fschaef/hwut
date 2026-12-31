@@ -1,0 +1,43 @@
+# SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
+#______________________________________________________________________________
+#
+# THE TERMINAL DEMONSTRATION'S PROGRAMS: 'x.exe' from 'x.rs'. hwut runs this
+# Makefile here, where it stands (services E-210), once per test that says
+# 'build { framework = "make", target = "%.exe" }'.
+#
+# NOTHING IS SHARED BETWEEN TWO TARGETS, so hwut may build several at once:
+# a test that uses the support crate 'hwut' compiles its own copy of it into
+# 'build-<stem>/libhwut.rlib'. rustc alone, offline -- no cargo, no crate
+# from outside. '+': rustc joins make's jobserver.
+#
+# WHERE THE SUPPORT STANDS is said on ONE line, the one marked below: the
+# variable HWUT_SUPPORT_RUST where it is set (Rust has no search path of its
+# own for a crate), else the port beside the demonstration in hwut's tree.
+#______________________________________________________________________________
+RUSTC      ?= rustc
+#  WITHOUT THE LIBRARY'S DEBUG DATA: linked with Ubuntu's own rustc, a program
+#  has 13 MB, above the 10 MB that 'caps { file_size_mb }' grants.
+RUSTFLAGS  ?= --edition 2021 -O -C strip=debuginfo
+SUPPORT_AT  = $(or $(HWUT_SUPPORT_RUST),../../../test_writing/rust)# HWUT-SUPPORT-PATH
+SUPPORT     = $(strip $(SUPPORT_AT))
+LIBRARY_RS  = $(wildcard $(SUPPORT)/src/*.rs)
+
+#  'viewer.exe' IS THE PROGRAM 'screen.exe' RUNS, built with it: a terminal's
+#  program, built where the screen is tested (intend/59 N-33: not on Windows).
+screen.exe: | viewer.exe
+
+#  The test links the support crate.
+screen.exe: %.exe: %.rs $(LIBRARY_RS)
+	mkdir -p build-$*
+	+$(RUSTC) $(RUSTFLAGS) --crate-type rlib --crate-name hwut -o build-$*/libhwut.rlib $(SUPPORT)/src/lib.rs
+	+$(RUSTC) $(RUSTFLAGS) --crate-type bin --extern hwut=build-$*/libhwut.rlib -L build-$* -o $@ $<
+
+viewer.exe: %.exe: %.rs
+	+$(RUSTC) $(RUSTFLAGS) --crate-type bin -o $@ $<
+
+all: screen.exe viewer.exe
+
+clean:
+	rm -rf *.exe build-*
+
+.PHONY: all clean

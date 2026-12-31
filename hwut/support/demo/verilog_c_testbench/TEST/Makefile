@@ -8,9 +8,8 @@
 # '<target>.obj' (the C objects, Verilator's C++, the link), removed after --
 # no file is shared between two targets.
 #
-#     demo.exe chamber.exe door.exe garage.exe build.exe shop.exe screen.exe
+#     demo.exe chamber.exe door.exe garage.exe build.exe shop.exe
 #                       the tests -- hwut builds each by its header's 'build'
-#     viewer.exe        the program 'screen.exe' runs: built with it
 #     fixture.exe producer.exe shop.exe
 #                       built by 'on_entry' in 'hwut.conf': the fixture and
 #                       the producer are no tests, and 'delivery.json' is
@@ -74,13 +73,6 @@ shop.exe: shop.sv $(LIBRARY) $(RANDOM) $(HWUCON) shop_db.sv
 
 fixture.exe: fixture.sv $(LIBRARY) shop_db.sv
 	$(call build,-LDFLAGS -lsqlite3)
-
-viewer.exe: viewer.sv $(LIBRARY)
-	$(call build,)
-
-screen.exe: screen.sv viewer.exe $(LIBRARY) $(SUPPORT)/hwut_vterm.sv $(SUPPORT)/hwut_vterm_dpi.c \
-            $(C_SUPPORT)/hwut_vterm.c $(HEADER)
-	$(call build,-LDFLAGS "-ldl -lutil")
 
 clean:
 	rm -rf *.exe *.exe.obj

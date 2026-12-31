@@ -63,11 +63,8 @@ hwut.conf         header), 'execute', a choice-less test, 'target'
                   'stderr_ignored'; '##! table unordered sep={;}'.
                   SQLite through FFI::Platypus ('ShopDb.pm').
 
-screen.pl         A TERMINAL PROGRAM'S SCREEN: Hwut::Vterm runs 'viewer.pl'
-viewer.pl         on a pseudo-terminal and presses its keys; the screen is
-                  compared as seen -- 'regions', 'comment', 'whitespace'
-                  off. Needs libvterm and FFI::Platypus ('apt install
-                  libvterm0 libffi-platypus-perl').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support perl-vterm <dir>' writes that demonstration.
 
 build.pl          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -77,8 +74,8 @@ compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 SupportPath.pm    WHERE THE PERL SUPPORT STANDS, named once (the line
-                  marked 'HWUT-SUPPORT-PATH'); 'garage.pl' and 'screen.pl'
-                  load it. PERL5LIB wins over it.
+                  marked 'HWUT-SUPPORT-PATH'); 'garage.pl' loads it.
+                  PERL5LIB wins over it.
 
 MAKE IT IMPORTABLE
 ------------------------------------------------------------------------------

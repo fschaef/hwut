@@ -118,6 +118,37 @@ class Walk:
         self.shown_list.append((language, "what its red cases left", test_dir,
                                 "\n".join(line_list)))
 
+    def path_shown(self, language, test_dir):
+        """RETURN: None. Where a bash finds 'hwut.pype' stands under the
+        table, asked twice: typed into the system's shell, and from a test
+        that hwut starts in 'test_dir' ('where.sh', played, then removed).
+        No row, no judgement: a measurement for the system where the
+        demonstration's 'protocol.sh' does not find the face (intend/59)."""
+        asked = ("command -v hwut.pype; command -v hwut.pype.exe; "
+                 "command -v python3; command -v bash; echo PATH=$PATH")
+        path  = os.path.join(test_dir, "where.sh")
+        with open(path, "w", newline="\n") as fh:
+            fh.write('# @hwut { title: "where" }\n%s\necho "<hwut-end>"\n'
+                     % asked)
+        text_list = []
+        for title, command in (("typed", 'bash -c "%s"' % asked),
+                               ("from a test", "hwut.play where.sh --plain")):
+            done = subprocess.run(command, shell=True, cwd=test_dir,
+                                  env=self.env, stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=300)
+            text_list += ["-- %s: $ %s" % (title, command),
+                          done.stdout.decode("utf-8", "replace")
+                              .replace("\r\n", "\n").rstrip("\n")]
+        for name in ("where.sh.txt", "where.sh.err"):
+            out = os.path.join(test_dir, "OUT", name)
+            if not os.path.isfile(out): continue
+            with open(out, encoding="utf-8", errors="replace") as fh:
+                text_list += ["-- OUT/%s:" % name, fh.read().rstrip("\n")]
+        os.remove(path)
+        self.shown_list.append((language, "where a bash finds hwut.pype",
+                                test_dir, "\n".join(text_list)))
+
     def printed(self):
         """RETURN: str, the table and, under it, what the bad steps said."""
         line_list = ["%s | %s | %s | %s | %.1f | %s"
@@ -153,6 +184,18 @@ def _results_line(text):
     return _last_line(text)
 
 
+def _bash_major():
+    """RETURN: int, the major version of the bash that is found on PATH;
+    0, where none answers."""
+    try:
+        done = subprocess.run(["bash", "-c", "echo $BASH_VERSINFO"],
+                              stdin=subprocess.DEVNULL, timeout=60,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return int(done.stdout.decode("ascii", "replace").strip() or 0)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return 0
+
+
 def demonstration_walked(walk, language):
     """RETURN: None. 'hwut.support <language>' and the first run of what it
     wrote are noted in 'walk'."""
@@ -161,10 +204,17 @@ def demonstration_walked(walk, language):
                         "hwut.support %s %s" % (language, home), walk.work)
     test_dir = os.path.join(home, "TEST")
     if code != 0 or not os.path.isdir(test_dir): return
+    #  bash OLDER THAN 4 (macOS ships 3.2; intend/59 N-38): the cases of
+    #  the bash demonstration are untested there, exit 4, and a NOTE says
+    #  the version found and how a newer one is had. That is the outcome
+    #  ruled; the walk installs no bash, as a newcomer has none.
+    good = (4,) if language == "bash" and _bash_major() < 4 else (0,)
     code, _ = walk.step(language, "first run of the demonstration",
-                        "hwut --plain", test_dir, said=_results_line)
+                        "hwut --plain", test_dir, good=good,
+                        said=_results_line)
     if code != 0:
         walk.evidence_shown(language, test_dir)
+        if os.name == "nt": walk.path_shown(language, test_dir)
 
 
 def own_test_walked(walk, language):
@@ -178,10 +228,14 @@ def own_test_walked(walk, language):
     for file_name, content in dict(extra_db, **{name: text}).items():
         with open(os.path.join(test_dir, file_name), "w", newline="\n") as fh:
             fh.write(content)
-    walk.step(language, "own: run in an empty directory", "hwut --plain",
-              test_dir, good=(2,), said=_results_line)
-    walk.step(language, "own: hwut.sanitize.root", "hwut.sanitize.root .",
-              home)
+    _, text = walk.step(language, "own: run in an empty directory",
+                        "hwut --plain", test_dir, good=(2,),
+                        said=_results_line)
+    #  THE LINE THAT THE REFUSAL NAMES, typed as it stands, where it was
+    #  said (intend/59, the boundary (a)); none named: the step is bad.
+    line = next((each.split("=>", 1)[1].strip() for each in text.split("\n")
+                 if "=> hwut.sanitize.root " in each), "exit 9")
+    walk.step(language, "own: the line of the refusal", line, test_dir)
     walk.step(language, "own: run before a GOOD", "hwut --plain", test_dir,
               good=(1,), said=_results_line)
     walk.step(language, "own: hwut.play", "hwut.play %s --plain" % name,

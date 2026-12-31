@@ -36,17 +36,46 @@ COMMAND_SEC = 120
 #  A SHARED LIBRARY IN A PROBE: 'library:vterm' -- found by the system's
 #  loader, or named by the variable 'HWUT_LIB<NAME>' ('HWUT_LIBVTERM').
 LIBRARY_MARK = "library:"
+#  WHAT A FAILING PROBE PRINTED, in the words of the tool that is not there.
+PROBE_SAYS   = "its probe says: "
+#  THE EXIT STATUS by which 'ran' says that a call did not start.
+REFUSED_CODE = 255
 
 
 def lacking_on(host, program_tuple, call, values=None):
     """
     RETURN: tuple of str, what the probe of a tool does not find on 'host':
-            names of 'program_tuple'; the line 'call' of a probe that is a
-            '$( )' and does not exit 0 there. Empty, where the probe answers.
+            names of 'program_tuple'; of a probe that is a '$( )' and does
+            not exit 0 there, 'its probe says: <the first line it printed>'
+            -- a probe may say WHY, a version that is too old and how a
+            newer is had --, and the line 'call' where it printed nothing
+            or did not start.
+            Empty, where the probe answers.
     """
     if call is not None:
-        return () if host.ran(call, values=values)[0] == 0 else (call,)
+        code, text = host.ran(call, values=values)
+        if code == 0: return ()
+        #  255 IS hwut's OWN WORD ('ran'): the call did not start. What
+        #  stands in 'text' then is no line of the probe.
+        if code == REFUSED_CODE: return (call,)
+        said = next((line.strip() for line in text.split("\n")
+                     if line.strip()), None)
+        return (call,) if said is None else (PROBE_SAYS + said,)
     return tuple(name for name in program_tuple if not host.found(name))
+
+
+def lacking_text(lacking):
+    """
+    RETURN: str, what stands in the words of a tool that is not there:
+            'its probe says: <line>' where the probe spoke; else 'not on
+            PATH: <names>', or 'not found: ...' where a library or a call
+            is among them (neither is looked for on PATH).
+    """
+    said_list = [each for each in lacking if each.startswith(PROBE_SAYS)]
+    if said_list: return "; ".join(said_list)
+    where = "not on PATH" if not any(" " in each or ":" in each
+                                     for each in lacking) else "not found"
+    return "%s: %s" % (where, ", ".join(lacking))
 
 
 class LocalHost:

@@ -63,11 +63,8 @@ hwut.conf         header), 'execute', a choice-less test, 'target'
                   SQLite through 'shop-db.scm': libsqlite3 by
                   '(system foreign)'
 
-screen.scm        A TERMINAL PROGRAM'S SCREEN: '(hwut vterm)' runs
-viewer.scm        'viewer.scm' on a pseudo-terminal and presses its keys;
-                  the screen is compared as seen -- 'regions', 'comment',
-                  'whitespace' off. Needs libvterm ('apt install
-                  libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support guile-vterm <dir>' writes that demonstration.
 
 build.scm         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -83,11 +80,10 @@ support-path.scm  WHERE THE SUPPORT STANDS, said once (the line marked
 The pypes ('.pype', '.pypes') are hwut's, in Python, whatever the
 application's language: they stay as the Python demo has them.
 
-THREE GOOD FILES OF THEIR OWN (see '../RATIONALE.txt', DEMO-GUILE-2): the
-output names this language's files -- 'screen.scm--open', '--scroll'
-("> viewer.scm"), 'shop.scm--report' ("shop.scm sell" in the frame log) --
-and 'shop.scm--report.stock.csv', the same bytes as the Python one, is a
-copy: a '.link' holds stdout only.
+GOOD FILES OF THEIR OWN (see '../RATIONALE.txt', DEMO-GUILE-2): the
+output names this language's files -- 'shop.scm--report' ("shop.scm sell"
+in the frame log) -- and 'shop.scm--report.stock.csv', the same bytes as
+the Python one, is a copy: a '.link' holds stdout only.
 
 MAKE IT IMPORTABLE
 ------------------------------------------------------------------------------

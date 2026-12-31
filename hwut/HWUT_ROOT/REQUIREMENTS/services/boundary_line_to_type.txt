@@ -1,0 +1,2 @@
+Where no 'HWUT_ROOT/setup.conf' stands above the directory hwut is called in, the refusal names the one line to type, with the directory: '=> hwut.sanitize.root <directory>', as it is typed from where hwut was called. The directory is the nearest repository root at or above the called directory; without a repository, the directory above the outermost 'TEST' on the way up; without that, the called directory itself. Typed as it stands, the line places the boundary.
+intend/59, ruled 2026-12-31, the boundary (a); services E-25.

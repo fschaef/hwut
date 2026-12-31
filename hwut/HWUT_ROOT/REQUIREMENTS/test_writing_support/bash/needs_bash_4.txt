@@ -1,0 +1,2 @@
+The bash test support and its demonstrations need bash 4 or newer; nothing is ported to 3.2. Their directories name the tool 'bash', whose probe asks the version: where only an older bash is found their cases are untested, and one NOTE says the version found, the version needed and how to get it. hwut itself needs no bash.
+intend/59, ruled 2026-12-31; N-1.

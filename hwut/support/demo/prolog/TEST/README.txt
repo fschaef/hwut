@@ -20,8 +20,8 @@ choice passes anyway.
 
 THE GOOD FILES ARE THE PYTHON DEMONSTRATION'S: 'GOOD/<file>.pro--<choice>.link'
 names '../../python/TEST/GOOD/<file>.py--<choice>.txt' -- the Prolog program
-prints the same text. Three cases have a GOOD of their own -- what they
-print names a Prolog file -- and the output file 'stock.csv', which no
+prints the same text. 'shop.pro report' has a GOOD of its own -- what it
+prints names a Prolog file -- and the output file 'stock.csv', which no
 link may stand for ('../RATIONALE.txt', DEMO-PROLOG-2).
 
 FILE              WHAT IT SHOWS
@@ -69,10 +69,8 @@ shop_db.pro       header), 'execute', a choice-less test, 'target'
                   here by 'make' ('Makefile', 'shop_db4pl.c') when it is
                   first loaded
 
-screen.pro        A TERMINAL PROGRAM'S SCREEN: hwut_vterm runs 'viewer.pro'
-viewer.pro        on a pseudo-terminal and presses its keys; the screen is
-                  compared as seen -- 'regions', 'comment', 'whitespace'
-                  off. Needs libvterm ('apt install libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support prolog-vterm <dir>' writes that demonstration.
 
 build.pro         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -88,8 +86,8 @@ WHAT IT WANTS
 SWI-Prolog 9 ('swipl'), a C compiler and make (two foreign libraries are
 built on first load: the support's 'hwut_vterm4pl.so', this directory's
 'shop_db4pl.so'), SWI-Prolog's header 'SWI-Prolog.h' (it comes with the
-'swi-prolog' package), libvterm and libsqlite3 at run time (both loaded by
-'dlopen': no header of either is needed), and python3 for hwut's pype.
+'swi-prolog' package), libsqlite3 at run time (loaded by 'dlopen': no
+header of it is needed), and python3 for hwut's pype.
 
 MAKE IT IMPORTABLE
 ------------------------------------------------------------------------------

@@ -2,10 +2,10 @@
   lost:    witness jtagconfig     lacking: jtagconfig
   library: library:hwut-no-such   lacking: library:hwut-no-such
   call:    'witness well' exits 0; lacking: -
-  call:    'witness fail' exits 3; lacking: witness fail
+  call:    'witness fail' exits 3; lacking: its probe says: fail
   OK  : names: asked of hwut's resolver, what is not found is named
   OK  : a library that the loader does not find is named
   OK  : a probe of names starts nothing
-  OK  : a probe that is a call answers by its exit status
+  OK  : a probe that is a call answers by its exit status, and a failing one by the first line it printed
 SUCCESS: a tool's probe asks this host.
 <hwut-end>

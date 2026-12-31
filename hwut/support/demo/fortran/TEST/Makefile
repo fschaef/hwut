@@ -8,14 +8,12 @@
 # and the objects of C sources -- goes into a directory of the target's own
 # ('<target>.d', removed after the link). No file is shared between targets.
 #
-#     demo chamber door build garage shop screen
+#     demo chamber door build garage shop
 #                       the tests -- hwut builds '<stem>.exe' by the header's
 #                       'build'; '<stem>.cov.exe' is the same with
 #                       '--coverage' (HWUT_ROOT/setup.conf's 'coverage_target')
-#     viewer            the program 'screen.exe' runs
 #     fixture producer  helpers -- 'on_entry' in 'hwut.conf' builds them, and
-#                       'shop.exe', which 'delivery.json' is executed by, and
-#                       'viewer.exe'
+#                       'shop.exe', which 'delivery.json' is executed by
 #
 # WHERE THE FORTRAN TEST SUPPORT STANDS is said on the ONE line marked below:
 # the variable HWUT_SUPPORT_FORTRAN, where the environment sets it (Fortran
@@ -44,7 +42,6 @@ POSIX    = $(TEXT) $(SUPPORT)/hwut_posix.f90
 RUNNER   = $(POSIX) $(SUPPORT)/hwut_pytext.f90 $(SUPPORT)/hwut_runner.f90
 GENERATE = $(RUNNER) $(SUPPORT)/space_iterator.f90 $(SUPPORT)/deterministic_random.f90 \
            $(SUPPORT)/hwucon.f90 $(SUPPORT)/deterministic_timeline.f90
-VTERM    = $(POSIX) $(SUPPORT)/hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.c
 
 # WHAT EACH PROGRAM IS MADE OF: '<stem>_SOURCES', and where it wants more,
 # '<stem>_FLAGS' (compile and link) and '<stem>_LIBS' (link).
@@ -62,9 +59,6 @@ shop_FLAGS       = $(OPENMP)
 shop_LIBS        = -lsqlite3
 fixture_SOURCES  = $(POSIX) shop_db.f90 fixture.f90
 fixture_LIBS     = -lsqlite3
-viewer_SOURCES   = $(POSIX) viewer.f90
-screen_SOURCES   = $(VTERM) screen.f90
-screen_LIBS      = -ldl -lutil
 
 # $(call build,<flags>,<libraries>): the Fortran sources among the
 # prerequisites compiled in order, linked with the C sources among them,
@@ -84,9 +78,6 @@ endef
 	$(call build,--coverage $($*_FLAGS),$($*_LIBS))
 %.exe: $$($$*_SOURCES)
 	$(call build,$($*_FLAGS),$($*_LIBS))
-
-# 'screen.exe' runs 'viewer.exe': built with it.
-screen.exe screen.cov.exe: viewer.exe
 
 clean:
 	rm -rf *.exe *.d *.gcda *.gcno stock.csv

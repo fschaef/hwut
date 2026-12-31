@@ -35,18 +35,10 @@ import os
 
 CANDIDATE_MAX_N = 8
 
-#  THE MARKER OF A REPOSITORY'S ROOT, and the system's name. OPEN-SOURCE
-#  TOOLS ONLY (ruled 2026-10-08), each known by a directory or file it
-#  leaves at the root -- nothing is run to find one.
-REPOSITORY_MARK_TUPLE = ((".git",      "git"),
-                         (".hg",       "mercurial"),
-                         (".svn",      "svn"),
-                         (".jj",       "jujutsu"),
-                         (".bzr",      "bazaar"),
-                         ("_darcs",    "darcs"),
-                         (".pijul",    "pijul"),
-                         (".fslckout", "fossil"),
-                         ("_FOSSIL_",  "fossil"))
+#  THE MARKER OF A REPOSITORY'S ROOT stands in 'auxiliary/repository_mark':
+#  the refusal for a tree without a boundary asks it too (intend/59).
+from hwut.auxiliary.repository_mark import (REPOSITORY_MARK_TUPLE,   # noqa: F401
+                                            repository_of as _repository_of)
 
 from hwut.auxiliary.no_entry import ROOT_CONF_NAME       # noqa: E402  (E-235)
 
@@ -375,24 +367,6 @@ def repository_above(directory):
         parent = os.path.dirname(here)
         if parent == here or transient_ground_f(parent): return None
         here = parent
-
-
-def _repository_of(path):
-    """
-    RETURN: str, the version control system whose repository ROOT 'path'
-                 is -- 'git', 'mercurial', 'svn', ... as its marker
-                 says
-            None, where it is the root of none
-
-    Subversion before 1.7 kept a '.svn' in EVERY directory: the root is
-    the one whose parent holds none.
-    """
-    for mark, name in REPOSITORY_MARK_TUPLE:
-        if not os.path.exists(os.path.join(path, mark)): continue
-        if mark == ".svn" and os.path.exists(
-               os.path.join(os.path.dirname(path), mark)): continue
-        return name
-    return None
 
 
 def candidate_list(directory):

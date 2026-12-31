@@ -14,7 +14,7 @@ PURPOSE: WHAT IS MADE READY FOR A RUN AND ENDED AFTER IT (spec/50 section 1;
                     the kinds of a host: the base class, the class of each
                     kind, the kind of a host that states none, their keys,
                     and whether a wire leads to a kind
-    LocalHost, lacking_on
+    LocalHost, lacking_on, lacking_text
                     how a command line is started on this host, and what the
                     probe of a tool misses here
 
@@ -27,7 +27,8 @@ from .host      import (CRevisionAsked, Host, KIND_DEFAULT,     # noqa: F401
                         LINK_DB, kind_key_db, live_f)
 from .github_action import RUNNER_DEFAULT                       # noqa: F401
 from .reported_host import ReportedHost                         # noqa: F401
-from .local_host import LOCAL, LocalHost, lacking_on            # noqa: F401
+from .local_host import (LOCAL, LocalHost, lacking_on,          # noqa: F401
+                         lacking_text)
 from .link      import Link                                     # noqa: F401
 from .launched_tool import LaunchedTool, run_word               # noqa: F401
 from .platform  import (CStepResult, E_PlatformFailure,        # noqa: F401

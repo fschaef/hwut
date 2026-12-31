@@ -1,0 +1,4 @@
+EXIT: 0
+NOTE  REGISTERED test-x.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+RESULTS: 1 ok, 0 fail
+<hwut-end>

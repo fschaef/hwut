@@ -1,30 +1,30 @@
 == hwut.run
 REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '$WORK/proj/sub/TEST' -- the tree has no bound
-HINT: use 'hwut.sanitize.root [dir]' to place one.
+         => hwut.sanitize.root ../..
 STATUS: 2
 == hwut.accept
 REFUSED: no 'HWUT_ROOT/setup.conf' stands above '.' -- a tree states its own boundary, and the globa
-HINT: use 'hwut.sanitize.root [dir]' to place one.
+         => hwut.sanitize.root ../..
 STATUS: 2
 == hwut.plan
 REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '.' -- the tree has no boundary (the climb end
-HINT: use 'hwut.sanitize.root [dir]' to place one.
+         => hwut.sanitize.root ../..
 STATUS: 2
 == hwut.report
 REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '$WORK/proj/sub/TEST' -- the tree has no bound
-HINT: use 'hwut.sanitize.root [dir]' to place one.
+         => hwut.sanitize.root ../..
 STATUS: 2
 == hwut.report.list
 REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '$WORK/proj/sub/TEST' -- the tree has no bound
-HINT: use 'hwut.sanitize.root [dir]' to place one.
+         => hwut.sanitize.root ../..
 STATUS: 2
 == hwut.run.stability
 REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '$WORK/proj/sub/TEST' -- the tree has no bound
-HINT: use 'hwut.sanitize.root [dir]' to place one.
+         => hwut.sanitize.root ../..
 STATUS: 2
 == hwut.labels.list
 REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '.' -- the tree has no boundary (the climb end
-HINT: use 'hwut.sanitize.root [dir]' to place one.
+         => hwut.sanitize.root ../..
 STATUS: 2
 == hwut.sanitize.root -- nobody to answer
 REFUSED: 'root' with no directory asks where, and nobody can answer -- name it: 'hwut.sanitize.root <dir>'

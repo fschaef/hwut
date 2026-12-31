@@ -323,8 +323,9 @@ def test_probe():
             (answer_list[2] == ("library:hwut-no-such",),
              "a library that the loader does not find is named"),
             (started == 0, "a probe of names starts nothing"),
-            ((good, bad) == ((), ("witness fail",)),
-             "a probe that is a call answers by its exit status"),
+            ((good, bad) == ((), ("its probe says: fail",)),
+             "a probe that is a call answers by its exit status, and a "
+             "failing one by the first line it printed"),
         ])
     finally:
         rig.close()

@@ -12,7 +12,7 @@ directory can say, each thing shown once
 The Python demonstration ('../../python/TEST'), choice for choice, in
 Erlang: the same stems, '.erl' for '.py', the same data files, and the
 SAME GOOD FILES -- 'GOOD/*.link' names the Python demonstration's text
-wherever the output is the same; four cases have a GOOD of their own (see
+wherever the output is the same; 'shop.erl report' has its own (see
 '../RATIONALE.txt', DEMO-ERLANG-7).
 
 Every test application is an ESCRIPT -- 'HWUT_ROOT/setup.conf' runs '.erl' with
@@ -64,11 +64,8 @@ hwut.conf         header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'
 
-screen.erl        A TERMINAL PROGRAM'S SCREEN: hwut_vterm runs 'viewer.erl'
-viewer.erl        on a pseudo-terminal and presses its keys; the screen is
-                  compared as seen -- 'regions', 'comment', 'whitespace'
-                  off. Needs libvterm ('apt install libvterm0') and a C
-                  compiler (the support's port program).
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support erlang-vterm <dir>' writes that demonstration.
 
 build.erl         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested

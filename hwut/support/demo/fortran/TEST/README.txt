@@ -67,10 +67,8 @@ hwut.conf         header), 'execute', a choice-less test, 'target'
                   'stderr_ignored'; '##! table unordered sep={;}'.
                   SQLite through ISO_C_BINDING ('shop_db.f90')
 
-screen.f90        A TERMINAL PROGRAM'S SCREEN: hwut_vterm runs 'viewer.exe'
-viewer.f90        on a pseudo-terminal and presses its keys; the screen is
-                  compared as seen -- 'regions', 'comment', 'whitespace'
-                  off. Needs libvterm ('apt install libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support fortran-vterm <dir>' writes that demonstration.
 
 build.f90         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -82,7 +80,7 @@ compiler.pype     'same: true' -- serial and parallel share one GOOD;
 Makefile          THE BUILD: one rule for every program, each target's
                   '.mod' files in a directory of its own -- hwut builds
                   several tests at once. 'on_entry' builds what no header
-                  builds: 'fixture.exe', 'producer.exe', 'viewer.exe',
+                  builds: 'fixture.exe', 'producer.exe',
                   'shop.exe' (which 'delivery.json' is executed by).
 
 WHAT IT WANTS

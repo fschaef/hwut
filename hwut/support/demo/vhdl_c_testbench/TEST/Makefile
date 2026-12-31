@@ -9,9 +9,8 @@
 # hwut builds a test where this Makefile stands (services E-210), several at
 # once.
 #
-#     demo.exe chamber.exe door.exe garage.exe build.exe shop.exe screen.exe
+#     demo.exe chamber.exe door.exe garage.exe build.exe shop.exe
 #                       the tests -- hwut builds each by its header's 'build'
-#     viewer.exe        the program 'screen.exe' runs: built with it
 #     fixture.exe producer.exe
 #                       helpers -- 'on_entry' in 'hwut.conf' builds them, and
 #                       'shop.exe', which 'delivery.json' is executed by
@@ -42,9 +41,6 @@ shop.exe fixture.exe: SQL_C   = -DDEMO_SQLITE
 shop.exe fixture.exe: SQL_LIB = -lsqlite3
 shop.exe fixture.exe: demo_sql.vhd
 
-# 'screen.exe' runs 'viewer.exe' on a pseudo-terminal.
-screen.exe: viewer.exe
-
 # x.exe: x.vhd, entity 'x'.
 %.exe: %.vhd $(PACKAGE) $(GLUE) $(HEADER) demo_launch.sh
 	rm -rf $*.work && mkdir $*.work
@@ -54,7 +50,7 @@ screen.exe: viewer.exe
 	printf '#! /bin/sh\nexec sh "$$(dirname "$$0")/demo_launch.sh" %s "$$@"\n' "$*" > $@.tmp
 	chmod +x $@.tmp && mv $@.tmp $@
 
-all: demo.exe chamber.exe door.exe garage.exe build.exe shop.exe screen.exe fixture.exe producer.exe
+all: demo.exe chamber.exe door.exe garage.exe build.exe shop.exe fixture.exe producer.exe
 
 clean:
 	rm -rf *.exe *.exe.tmp *.work stock.csv

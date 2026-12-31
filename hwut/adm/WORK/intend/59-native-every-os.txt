@@ -94,8 +94,8 @@ N-13 The terminal demonstration of each language stands apart:
      'support/demo/<language>-vterm', written by 'hwut.support
      <language>-vterm'. 'hwut.support <language>' needs nothing pip does
      not install. libvterm and coverage are optional for a user. BUILT
-     for python, cut 9: services RATIONALE E-257. The other 16 languages
-     follow.
+     for python, cut 9: services RATIONALE E-257; for the other 16
+     languages 2026-12-31 (notes/59, cut 3).
 N-14 A path a test page prints that depends on the system stands as
      '((://<path>))', relative to the root ("use that and use HWUT_ROOT
      relative paths"). BUILT, cut 10: auxiliary RATIONALE-shown_path S-2
@@ -258,6 +258,19 @@ N-37 THE SERIAL LINE OVER pyserial (support/remote 'serial'): a COM port
      flushed, 'bench busy' and DeviceAbsent. MEASURED on a pty: opened;
      a second open 'bench busy'; an absent device DeviceAbsent; nothing
      before the deadline b"" after 0.3 s; both directions carried.
+
+RULED 2026-12-31, bash on macOS, and the boundary of a first test:
+N-38 THE BASH RUNNER AND ITS DEMONSTRATION NEED bash 4 OR NEWER; nothing
+     is ported to 3.2, which macOS ships. Where only an older bash is
+     found, those cases are untested, and one NOTE says the version
+     found, the version needed, and how to get it. hwut itself needs no
+     bash, as before (N-1). On GitHub's macOS runners a newer bash is
+     installed for the census. BUILT 2026-12-31 (notes/59, cut 3): the
+     tool 'bash' of 'HWUT_ROOT/toolbox.conf', whose probe asks the
+     version and says what it found.
+N-39 A TREE WITHOUT A BOUNDARY: the refusal names the one line to type,
+     with the directory ("(a)"). BUILT 2026-12-31 (notes/59, cut 3):
+     '=> hwut.sanitize.root <directory>'.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py

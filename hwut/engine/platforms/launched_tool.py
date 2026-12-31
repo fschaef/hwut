@@ -45,7 +45,8 @@ import uuid
 
 from ...auxiliary.hwucon_facade import CValues
 
-from .local_host import LocalHost, lacking_on
+from .local_host import (LocalHost, PROBE_SAYS, lacking_on,
+                         lacking_text)
 from .platform  import CStepResult, E_PlatformFailure, Platform
 
 #  A SETUP THAT TAKES LONGER THAN THIS SAYS WHAT IT DOES.
@@ -97,7 +98,10 @@ class LaunchedTool(Platform):
                              self._values())
         if not lacking: return CStepResult.passed()
         return CStepResult.failed(E_PlatformFailure.NOT_AVAILABLE,
-                                  "not found: %s" % ", ".join(lacking))
+                                  lacking_text(lacking)
+                                  if any(each.startswith(PROBE_SAYS)
+                                         for each in lacking)
+                                  else "not found: %s" % ", ".join(lacking))
 
     def _setup(self, write, log):
         """RETURN: CStepResult, passed; 'write' takes what the script says,

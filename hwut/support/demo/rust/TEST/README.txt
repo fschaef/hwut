@@ -19,9 +19,9 @@ shows. Where a run is seeded by the clock or the scheduler its output
 differs from run to run, and every choice passes anyway.
 
 THE GOOD FILES ARE THE PYTHON DEMONSTRATION'S, by '.link' (bookkeeper
-B-32), wherever the output is the same -- 24 of 27 cases. Three print a
-file of their own name, and have a GOOD of their own: 'screen.rs open',
-'screen.rs scroll', 'shop.rs report' (see '../RATIONALE.txt', DEMO-RUST-3).
+B-32), wherever the output is the same -- 26 of 27 cases. One prints a
+file of its own name, and has a GOOD of its own: 'shop.rs report' (see
+'../RATIONALE.txt', DEMO-RUST-3).
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -66,11 +66,8 @@ hwut.conf         header), 'execute', a choice-less test, 'target'
                   'stderr_ignored'; '##! table unordered sep={;}'.
                   SQLite through libsqlite3, declared in 'shop_db.rs'
 
-screen.rs         A TERMINAL PROGRAM'S SCREEN: the support's 'hwut_vterm'
-viewer.rs         runs 'viewer.exe' on a pseudo-terminal and presses its
-                  keys; the screen is compared as seen -- 'regions',
-                  'comment', 'whitespace' off. Needs libvterm ('apt install
-                  libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support rust-vterm <dir>' writes that demonstration.
 
 build.rs          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -87,10 +84,9 @@ clock_random.rs   those that are no tests. 'clock_random.rs': random
 WHAT IT WANTS
 ------------------------------------------------------------------------------
 rustc (1.75 or later, edition 2021) and make; libsqlite3 to link
-('shop.rs', 'fixture.rs'; Debian: libsqlite3-dev); libvterm at run time
-('screen.rs'); python3 for hwut and its pype. The first run compiles ten
-programs, the support crate twice (some 100 s of CPU); later runs reuse
-them.
+('shop.rs', 'fixture.rs'; Debian: libsqlite3-dev); python3 for hwut and
+its pype. The first run compiles eight programs, the support crate twice
+(some 100 s of CPU); later runs reuse them.
 
 MAKE IT IMPORTABLE
 ------------------------------------------------------------------------------

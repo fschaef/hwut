@@ -6,9 +6,8 @@
 # (services E-210), several tests at once: no object file is shared between
 # two targets.
 #
-#     demo.exe chamber.exe door.exe garage.exe build.exe shop.exe screen.exe
+#     demo.exe chamber.exe door.exe garage.exe build.exe shop.exe
 #                       the tests -- hwut builds each by its header's 'build'
-#     viewer.exe        the program 'screen.exe' runs: built with it
 #     fixture.exe producer.exe
 #                       helpers -- 'on_entry' in 'hwut.conf' builds them,
 #                       and 'shop.exe' that 'delivery.json' is executed by
@@ -49,12 +48,6 @@ shop.exe: shop.c
 
 fixture.exe: fixture.c
 	$(COMPILE) $< -lsqlite3
-
-viewer.exe: viewer.c
-	$(COMPILE) $<
-
-screen.exe: screen.c viewer.exe $(SUPPORT)/hwut_vterm.c $(HEADER)
-	$(COMPILE) $< $(SUPPORT)/hwut_vterm.c -lm -ldl -lutil
 
 clean:
 	rm -f *.exe

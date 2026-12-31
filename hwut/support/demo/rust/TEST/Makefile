@@ -26,12 +26,8 @@ LIBRARY_RS  = $(wildcard $(SUPPORT)/src/*.rs)
 
 HELPERS     = fixture.exe producer.exe shop.exe
 
-#  'viewer.exe' IS THE PROGRAM 'screen.exe' RUNS, built with it: a terminal's
-#  program, built where the screen is tested (intend/59 N-33: not on Windows).
-screen.exe: | viewer.exe
-
-#  The tests that link the support crate.
-garage.exe screen.exe: %.exe: %.rs $(LIBRARY_RS)
+#  The test that links the support crate.
+garage.exe: %.exe: %.rs $(LIBRARY_RS)
 	mkdir -p build-$*
 	+$(RUSTC) $(RUSTFLAGS) --crate-type rlib --crate-name hwut -o build-$*/libhwut.rlib $(SUPPORT)/src/lib.rs
 	+$(RUSTC) $(RUSTFLAGS) --crate-type bin --extern hwut=build-$*/libhwut.rlib -L build-$* -o $@ $<
@@ -49,12 +45,12 @@ chamber.exe build.exe producer.exe: %.exe: %.rs clock_random.rs
 shop.exe fixture.exe: %.exe: %.rs shop_db.rs
 	+$(RUSTC) $(RUSTFLAGS) --crate-type bin -o $@ $<
 
-door.exe viewer.exe: %.exe: %.rs
+door.exe: %.exe: %.rs
 	+$(RUSTC) $(RUSTFLAGS) --crate-type bin -o $@ $<
 
 helpers: $(HELPERS)
 
-all: demo.exe chamber.exe build.exe door.exe garage.exe screen.exe viewer.exe $(HELPERS)
+all: demo.exe chamber.exe build.exe door.exe garage.exe $(HELPERS)
 
 clean:
 	rm -rf *.exe build-*

@@ -1,4 +1,4 @@
-# vut-register 5 generation:37 apps:9 marks:0=9,1=2,2=2,3=6,4=2,5=2,6=3,7=0,8=2
+# vut-register 5 generation:38 apps:9 marks:0=9,1=2,2=2,3=6,4=2,5=2,6=3,7=0
 test;choice;stain;test_id;choice_id
 build.f90;parallel;;5;0
 ;serial;;5;1
@@ -25,7 +25,5 @@ garage.f90;borders;;3;4
 protocol.sh;broken;;6;1
 ;clean;;6;0
 ;slow;;6;2
-screen.f90;open;;8;0
-;scroll;;8;1
 shop.f90;report;;4;1
 ;sell;;4;0

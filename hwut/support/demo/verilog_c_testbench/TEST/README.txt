@@ -19,8 +19,7 @@ shows. Where a run is seeded anew ('/dev/urandom') its output differs from
 run to run, and every choice passes anyway.
 
 WANTS: Verilator 5 (measured: 5.020) with g++, a C compiler, make; libsqlite3
-for the shop, libvterm for the screen ('apt install libvterm0'). A first run
-builds ten simulations, some 30 s to 2 min each.
+for the shop. A first run builds eight simulations, some 30 s to 2 min each.
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -65,10 +64,8 @@ hwut.conf         header), 'execute', a choice-less test, 'target'
                   'stderr_ignored'; '##! table unordered sep={;}'.
                   SQLite through DPI-C ('-lsqlite3')
 
-screen.sv         A TERMINAL PROGRAM'S SCREEN: hwut_vterm runs 'viewer.exe'
-viewer.sv         ('viewer.sv') on a pseudo-terminal and presses its keys;
-                  the screen is compared as seen -- 'regions', 'comment',
-                  'whitespace' off. Needs libvterm ('apt install libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support verilog_c_testbench-vterm <dir>' writes that demonstration.
 
 build.sv          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested

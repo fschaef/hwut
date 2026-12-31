@@ -38,7 +38,7 @@ define build
 endef
 
 #  NO SUPPORT: the application alone.
-chamber.exe door.exe build.exe protocol.exe viewer.exe: %.exe: %.cpp
+chamber.exe door.exe build.exe protocol.exe: %.exe: %.cpp
 	$(call build,-pthread)
 
 #  THE STREAM OF 'clusters': hwut's deterministic random.
@@ -60,10 +60,6 @@ garage.exe: garage.cpp $(RUNNER) \
             $(SUPPORT)/deterministic_timeline.cpp $(C_SUPPORT)/deterministic_timeline.c \
             $(C_SUPPORT)/space_iterator.c
 	$(call build,-lm)
-
-#  'viewer.exe' is the program the screen test runs: built with it, by it alone.
-screen.exe: screen.cpp $(SUPPORT)/hwut_vterm.cpp $(C_SUPPORT)/hwut_vterm.c | viewer.exe
-	$(call build,-lm -ldl -lutil)
 
 clean:
 	rm -rf *.exe *.o.d

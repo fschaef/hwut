@@ -32,6 +32,8 @@
 #         prolog     { tools: ["dev.swipl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         fortran    { tools: ["dev.gfortran"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         python-vterm { requirements: ["services.lib.support.written"] }
+#         bash-vterm   { requirements: ["services.lib.support.written"] }
+#         c-vterm      { tools: ["dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written"] }
 #     }
 # }
 #
@@ -46,8 +48,11 @@ PURPOSE: 'hwut.support <language> <dir>' -- what it writes, what it says,
                 refused with the list.
     refused     a directory not empty, one word, three words. ('hwut.demo.
                 python', retired, left the wheel on 2026-12-19, N-13.)
-    python-vterm  the terminal demonstration of the python port (intend/59
-                N-13): its own root announces and probes 'libvterm'.
+    python-vterm, bash-vterm, c-vterm
+                the terminal demonstration of a port (intend/59 N-13): its
+                own root announces and probes 'libvterm'. Every language has
+                one; these three are run here -- one that needs nothing, one
+                of the shell, one that is built.
     <language>  (1) the face writes '<dir>'; its words are shown with
                 '<dir>' for the place. The written demonstration runs, its
                 MAKE IT IMPORTABLE lines applied (most languages need none

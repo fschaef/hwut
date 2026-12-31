@@ -6,7 +6,8 @@ name: census-os
 #
 #  Nothing is installed but what 'hwut/adm/requirements.lock' names: no
 #  container, no package of the system. What then is not there is part of
-#  what is measured.
+#  what is measured. ONE EXCEPTION, ruled 2026-12-31 (intend/59 N-38): a
+#  bash of 4 or newer on macOS.
 #
 #  Started by hand, or by a push to 'census/63' whose commit message holds
 #  the word '[census-os]': a census of an hour is not run by every push.
@@ -38,6 +39,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
+      - name: a bash of 4 or newer on macOS
+        #  macOS ships bash 3.2; the bash runner and its demonstration need
+        #  4 or newer, nothing is ported (intend/59 N-38). Installed for the
+        #  census; without it those cases are untested and a NOTE says so.
+        if: runner.os == 'macOS'
+        run: |
+          brew install bash
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
       - name: what the runner has
         run: |
           python --version; uname -a

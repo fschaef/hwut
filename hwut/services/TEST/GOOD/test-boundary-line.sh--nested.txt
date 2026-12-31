@@ -1,0 +1,7 @@
+in 'project/driver/uart/TEST':
+    REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '<work>/project/driver/uart/TEST' -- the tree has no boundary (the climb ends at the transient ground 'TMP/', E-24)
+             => hwut.sanitize.root ..
+in 'project/TEST/sub/TEST':
+    REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '<work>/project/TEST/sub/TEST' -- the tree has no boundary (the climb ends at the transient ground 'TMP/', E-24)
+             => hwut.sanitize.root ../../..
+<hwut-end>

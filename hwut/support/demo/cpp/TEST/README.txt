@@ -13,8 +13,8 @@ The Python demonstration ('../../python/TEST'), application for
 application, choice for choice, in C++ -- with C++'s port of the test
 writing support ('hwut::', 'support/test_writing/cpp'). Its GOOD files are
 LINKS to the Python demonstration's: the C++ applications are held against
-what the Python ones were accepted for (bookkeeper B-32). Three are its
-own (../RATIONALE.txt, DEMO-CPP-4).
+what the Python ones were accepted for (bookkeeper B-32). 'shop.cpp
+report' has its own (../RATIONALE.txt, DEMO-CPP-4).
 
 Every test application is a '.cpp' whose header ('@hwut { }') is its whole
 configuration -- 'build { framework: "make", target: "%.exe" }': hwut
@@ -68,10 +68,8 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   unordered sep={;}'. Needs SQLite ('apt install
                   libsqlite3-dev').
 
-screen.cpp        A TERMINAL PROGRAM'S SCREEN: 'hwut::vterm::Terminal' runs
-viewer.cpp        'viewer.exe' on a pseudo-terminal and presses its keys;
-                  the screen is compared as seen -- 'regions', 'comment',
-                  'whitespace' off. Needs libvterm ('apt install libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support cpp-vterm <dir>' writes that demonstration.
 
 build.cpp         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -85,7 +83,7 @@ Makefile          builds every '.exe' here, each WHOLE: hwut builds
                   marked 'HWUT-SUPPORT-PATH' says where the support stands.
 
 WHAT IT WANTS: g++ (C++17) or clang++, a C99 compiler, make; SQLite's
-header and library; libvterm at run time; python3 (hwut itself, and the
+header and library; python3 (hwut itself, and the
 pypes).
 
 MAKE IT IMPORTABLE

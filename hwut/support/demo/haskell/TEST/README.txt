@@ -22,7 +22,7 @@ BUILT, NOT INTERPRETED: each test's header says 'build { framework: "make",
 target: "%.exe" }'; hwut runs 'make demo.exe' HERE, where the
 'Makefile' stands, and runs 'demo.exe <choice>'. 'on_entry' builds the
 helpers no header builds. GHC with its boot packages, make, a C compiler
-(for 'screen.hs'), libsqlite3 and libvterm -- no cabal, no Hackage.
+(for SQLite's binding), libsqlite3 -- no cabal, no Hackage.
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -67,10 +67,8 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   'stderr_ignored'; '##! table unordered sep={;}'
 Sqlite.hs         SQLite for both, bound to the C library by the FFI
 
-screen.hs         A TERMINAL PROGRAM'S SCREEN: 'Hwut.Vterm' runs 'viewer.exe'
-viewer.hs         on a pseudo-terminal and presses its keys; the screen is
-                  compared as seen -- 'regions', 'comment', 'whitespace'
-                  off. Needs libvterm ('apt install libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support haskell-vterm <dir>' writes that demonstration.
 
 build.hs          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
@@ -102,9 +100,10 @@ The test then writes
     import Hwut.Runner
 
 (and 'Hwut.DeterministicRandom', 'Hwut.SpaceIterator', ... as it needs).
-A test of 'Hwut.Vterm' builds as 'screen.exe' does: 'hsc2hs' over
+A test of 'Hwut.Vterm' builds as 'screen.exe' of the terminal
+demonstration does ('hwut.support haskell-vterm <dir>'): 'hsc2hs' over
 '$HWUT_SUPPORT_HASKELL/Hwut/Vterm.hsc', 'cc' over '<dir>/c/hwut_vterm.c'
-('Makefile', 'screen.exe').
+(its 'Makefile', 'screen.exe').
 
 NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------
