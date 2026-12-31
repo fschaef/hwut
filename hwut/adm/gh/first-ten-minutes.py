@@ -10,7 +10,10 @@ PyPI gives, and the commands a person types:
     cd demo/TEST && hwut --plain       every case of it
     a first test of one's own          from an empty directory to green
 
-    first-ten-minutes.py <work directory> [<language> ...]
+    first-ten-minutes.py <work directory> [--wheel <file>] [<language> ...]
+
+'--wheel <file>' installs that wheel in place of PyPI's hwut: the walk of
+a commit, before it is released.
 
 Every command is started THROUGH THE SYSTEM'S SHELL, as typed ('cmd' on
 Windows): what a person meets there is what is measured. No step ends the
@@ -191,16 +194,26 @@ def own_test_walked(walk, language):
 def main(argv):
     """RETURN: int, 0 where every step ended as a first run should, 1 else,
     2 where the call names no work directory."""
-    if len(argv) < 2:
+    word_list = list(argv[1:])
+    wheel = None
+    if "--wheel" in word_list:
+        at = word_list.index("--wheel")
+        wheel = os.path.abspath(word_list[at + 1])
+        del word_list[at:at + 2]
+    if not word_list:
         sys.stderr.write("usage: first-ten-minutes.py <work directory> "
-                         "[<language> ...]\n")
+                         "[--wheel <file>] [<language> ...]\n")
         return 2
-    walk = Walk(argv[1])
+    walk = Walk(word_list[0])
     os.makedirs(walk.work, exist_ok=True)
     walk.environment_made()
-    language_list = argv[2:] or ["python", "c", "bash"]
-    walk.step("-", "pip install --pre hwut", "pip install --pre hwut",
-              walk.work)
+    language_list = word_list[1:] or ["python", "c", "bash"]
+    if wheel is None:
+        walk.step("-", "pip install --pre hwut", "pip install --pre hwut",
+                  walk.work)
+    else:
+        walk.step("-", "pip install <the wheel of this commit>",
+                  'pip install "%s"' % wheel, walk.work)
     walk.step("-", "hwut.help", "hwut.help", walk.work)
     for language in language_list:
         demonstration_walked(walk, language)

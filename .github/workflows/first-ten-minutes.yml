@@ -1,42 +1,65 @@
 name: first-ten-minutes
 #  THE FIRST TEN MINUTES OF A NEWCOMER, ON THREE SYSTEMS (intend/59 N-13: "It
 #  is important that the first ten minutes go well"). An empty environment,
-#  what PyPI gives -- NOT this checkout: 'pip install --pre hwut' --, then
-#  what a person types: 'hwut.support <language>', 'hwut', and a first test
-#  of one's own from an empty directory to green.
+#  on main what PyPI gives -- NOT this checkout: 'pip install --pre hwut' --,
+#  on 'census/63' the wheel of the commit; then what a person types:
+#  'hwut.support <language>', 'hwut', and a first test of one's own from an
+#  empty directory to green.
 #
 #  The walk is 'hwut/adm/gh/first-ten-minutes.py'; it is the one file that
 #  this job takes from the checkout. Nothing is installed for it: the
 #  compiler and the 'make' of the C steps are the runner's own.
 #
-#  IT SAYS WHAT A NEWCOMER MEETS TODAY; it does not judge this commit. A
-#  release that mends a row is seen here on the first push after it.
+#  ON main IT SAYS WHAT A NEWCOMER MEETS TODAY; it does not judge the commit.
+#  A release that mends a row is seen here on the first push after it.
 #
 #  bash is not walked on Windows.
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "census/63"]
   workflow_dispatch:
 concurrency:
   group: first-ten-minutes-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  wheel:
+    #  The wheel of THIS commit, for the walk of a commit that is not
+    #  released: built once, on Linux, as 'publish.yml' builds it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python3 -m pip install -r hwut/adm/requirements.lock pyserial
+      - run: python3 hwut/adm/packaging/build.py wheel dist/
+      - uses: actions/upload-artifact@v4
+        with: { name: wheel, path: dist/, if-no-files-found: error }
   walk:
+    needs: wheel
+    name: walk (${{ matrix.os }}, ${{ matrix.source }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-24.04,   languages: "python c bash" }
-          - { os: macos-latest,   languages: "python c bash" }
-          - { os: windows-latest, languages: "python c" }
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+        #  ON main: what PyPI gives, as a newcomer has it. ELSEWHERE: the
+        #  wheel of the commit, for that is what a cut is to be measured by.
+        source: ${{ fromJSON(github.ref == 'refs/heads/main' && '["pypi"]' || '["commit"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: hwut/adm/gh
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v4
+        with: { name: wheel, path: wheel }
       - name: the walk
         shell: bash
-        run: python hwut/adm/gh/first-ten-minutes.py "$RUNNER_TEMP/first" ${{ matrix.languages }}
+        run: |
+          languages="python c bash"
+          [ "$RUNNER_OS" = Windows ] && languages="python c"
+          from=""
+          [ "${{ matrix.source }}" = commit ] && from="--wheel $(ls wheel/*.whl)"
+          python hwut/adm/gh/first-ten-minutes.py "$RUNNER_TEMP/first" $from $languages
