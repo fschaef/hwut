@@ -26,10 +26,10 @@ C_SUPPORT  = $(SUPPORT)/../c
 # IN THE ORDER OF ANALYSIS: a package after the packages it uses.
 PACKAGE    = $(SUPPORT)/hwut_vhpi.vhd $(SUPPORT)/hwut_pytext.vhd $(SUPPORT)/hwut_runner.vhd \
              $(SUPPORT)/deterministic_random.vhd $(SUPPORT)/deterministic_timeline.vhd \
-             $(SUPPORT)/space_iterator.vhd $(SUPPORT)/hwut_fsm.vhd $(SUPPORT)/hwucon.vhd \
+             $(SUPPORT)/space_iterator.vhd $(SUPPORT)/hwut_fsm.vhd \
              $(SUPPORT)/hwut_vterm.vhd demo_vhpi.vhd
 GLUE       = $(SUPPORT)/hwut_vhpi.c $(C_SUPPORT)/hwut_pytext.c $(C_SUPPORT)/hwut_fsm.c \
-             $(SUPPORT)/hwucon_vhpi.c $(C_SUPPORT)/hwucon.c $(C_SUPPORT)/hwut_vterm.c demo_vhpi.c
+             $(C_SUPPORT)/hwut_vterm.c demo_vhpi.c
 HEADER     = $(wildcard $(C_SUPPORT)/*.h) $(SUPPORT)/hwut_vhpi.h
 
 # 'screen.exe' runs 'viewer.exe' on a pseudo-terminal.

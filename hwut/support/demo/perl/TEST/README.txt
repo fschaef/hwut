@@ -52,7 +52,8 @@ garage-space.conf 'Hwucon', 'Hwut::DeterministicStream',
 garage-cases.conf 'Hwut::TriggerDispatcher' (races drawn as strings);
                   'Hwut::Runner' as front end, 'interactive: true';
                   chosen cases as a table of 'hwucon', read for
-                  variants, their numbers relations
+                  variants, their numbers relations. The parser is
+                  the package 'hwucon''s, no part of the support
 
 shop.pl           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -86,7 +87,7 @@ line makes it importable for a test of one's own:
 
 and the test then writes
 
-    use Hwut::Runner;          # and Hwucon, Hwut::SpaceIterator, ...
+    use Hwut::Runner;          # and Hwut::SpaceIterator, ...
 
 Perl itself, 5.26 or later, and its core modules are all else a test
 needs; 'Hwut::Vterm' (and 'ShopDb.pm' here) want FFI::Platypus as well.

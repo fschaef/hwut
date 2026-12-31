@@ -84,7 +84,7 @@ carries a header means adding it to the header.
 ______________________________________________________________________________
 
 Specifications are written in HWUCON, the language stated in
-'hwut/hwucon/' ('grammar.txt', 'README.txt'). All keys are
+the package 'hwucon' ('grammar.txt', 'README.txt'). All keys are
 lowercase. 'hwut' is the
 marker: a region opened by it and closed by its matching brace is a
 specification. THE MARKER makes a file a test application; 'title' names it,
@@ -127,7 +127,7 @@ A bare token is a boolean ('true', 'false'), a number, or nothing
 message shows the word in the quotes it wants; 'yes', 'no', 'nil', 'none'
 and 'nihil' are refused with the word to write instead. A key is bound
 with ':' (or stands before its '{'); ',' and the line's end separate
-entries, a blank never does. The language is HWUCON: 'hwut/hwucon/'.
+entries, a blank never does. The language is HWUCON, the package 'hwucon'.
 
 Keys may stand bare; they are not values. A key carrying a blank -- a target
 naming a choice -- carries quotes.
@@ -870,15 +870,10 @@ region-relative.
 text.
 
 THE HOCON PARSER produces the ANNOTATED TREE: every key, every value and
-every block carries its position in the source file. It does not live here:
-it stands at
-
-    hwut/hwucon/parser.py
-
-and is handed on to tests as 'hwut/support/test_writing/python/hwucon.py',
-whose TEST directory holds its GOOD files. Every supported language is given a parser that
-behaves the same way; the Python one's GOOD files are the description the
-other ports are measured against. It states its own fault record, which
+every block carries its position in the source file. It does not live here, nor
+in hwut: it is the package 'hwucon' (repository 'fschaef/hwucon'),
+whose TEST directory holds its GOOD files. The parsers of sixteen
+more languages come with it and are measured against the same files. It states its own fault record, which
 'reader.py' converts into the engine's.
 
 Between the parser and hwut stands 'auxiliary/hwucon_facade.py', and with it

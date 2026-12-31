@@ -1,0 +1,4 @@
+A string value carries double quotes, inside which blanks, comment markers and binders are content and the escapes are resolved; an unquoted word is a fault that shows the word in the quotes it wants.
+Section 2.
+
+retired: HWUCON has a repository of its own, fschaef/hwucon (intend/67, 2026-12-31)

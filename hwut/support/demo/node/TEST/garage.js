@@ -83,7 +83,7 @@ const path = require('path');
 
 const support        = require('./hwut_support.js');
 const spaceIterator  = support('space_iterator');
-const hwutHwucon     = support('hwucon');
+const hwutHwucon     = require('../../../hwucon/node/hwucon.js');   // HWUCON-PATH: from the package 'hwucon'
 const { DeterministicStream }        = support('deterministic_random');
 const { Trigger, TriggerDispatcher } = support('deterministic_timeline');
 const { HwutRunner } = support('hwut_runner');

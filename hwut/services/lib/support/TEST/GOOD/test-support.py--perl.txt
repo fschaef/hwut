@@ -1,16 +1,19 @@
 -- hwut.support perl <dir>   (exit 0)
    WRITTEN: <dir> -- the test writing support in Perl, and its demonstration
        <dir>/perl
+       <dir>/hwucon   (the HWUCON parser in Perl, from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
        export PERL5LIB=<dir>/perl${PERL5LIB:+:$PERL5LIB}
    A TEST THEN WRITES:
        use Hwut::Runner;
-   <dir>: HWUT_ROOT TEST perl
-   cases: ((27))
+   <dir>: HWUT_ROOT TEST hwucon perl
+   cases: ((29))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
+   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute perl ./%.pl %{choice} )"'
 -- the marked line pointing nowhere; unset: PERL5LIB; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
+   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute perl ./%.pl %{choice} )"'
 <hwut-end>

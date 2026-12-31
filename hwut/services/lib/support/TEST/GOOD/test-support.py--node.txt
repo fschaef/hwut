@@ -1,6 +1,7 @@
 -- hwut.support node <dir>   (exit 0)
    WRITTEN: <dir> -- the test writing support in JavaScript (node.js), and its demonstration
        <dir>/node
+       <dir>/hwucon   (the HWUCON parser in JavaScript (node.js), from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
@@ -8,10 +9,12 @@
        (cd <dir>/node && npm install)
    A TEST THEN WRITES:
        const { HwutRunner } = require('hwut_runner');
-   <dir>: HWUT_ROOT TEST node
-   cases: ((27))
+   <dir>: HWUT_ROOT TEST hwucon node
+   cases: ((29))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
+   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute node ./%.js %{choice} )"'
 -- the marked line pointing nowhere; unset: NODE_PATH; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
+   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute node ./%.js %{choice} )"'
 <hwut-end>

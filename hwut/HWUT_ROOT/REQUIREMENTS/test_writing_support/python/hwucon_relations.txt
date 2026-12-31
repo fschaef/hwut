@@ -1,2 +1,0 @@
-A list relation '~[ {base}, "-O2", {extra} ]' joins the lists the named keys hold above it, in the order written, with values between -- it neither removes, filters nor sorts; in a variant section '{flags}' names the general value of the key the entry adapts, where it stands above the section; '@OS.MACOS : @OS.BSD { ... }' reads as BSD does at that level and as its own entries say, in a chain. A name that holds no list, a base that does not stand above at the level, a base of another namespace are faults, the same in every reading.
-Section 17; ruled 2026-12-21.

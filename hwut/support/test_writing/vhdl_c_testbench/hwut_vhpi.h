@@ -2,7 +2,7 @@
  * _____________________________________________________________________________
  *
  * PURPOSE: THE PLUMBING OF THE VHPIDIRECT GLUE, for a binding that stands in
- *          a file of its own beside 'hwut_vhpi.c' (so 'hwucon_vhpi.c'): how
+ *          a file of its own beside 'hwut_vhpi.c' (so the 'hwucon_vhpi.c' of the package 'hwucon'): how
  *          a VHDL string arrives, how a text goes back, and the table of
  *          handles. 'hwut_vhpi.c' holds all of it and explains it.
  * _____________________________________________________________________________

@@ -1,0 +1,4 @@
+'include', a '${...}' substitution and '+=' are each refused with a message of their own that says what does not exist.
+Section 6.
+
+retired: HWUCON has a repository of its own, fschaef/hwucon (intend/67, 2026-12-31)

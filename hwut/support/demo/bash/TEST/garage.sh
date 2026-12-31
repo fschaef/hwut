@@ -59,7 +59,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/support.sh"
 source hwut_runner.sh
 source space_iterator.sh
-source hwucon.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../../hwucon/bash/hwucon.sh"    # HWUCON-PATH: from the package 'hwucon'
 source deterministic_random.sh
 source deterministic_timeline.sh
 

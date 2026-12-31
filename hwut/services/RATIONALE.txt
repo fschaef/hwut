@@ -10017,3 +10017,21 @@ DECISION  Each measured on main 62441451 before it was touched, each with a
           D-140  'EMPTY: the wish selects no case in ...' after RESULTS, once.
 PINNED    'services/TEST/test-configuration-errors.sh', 'test-toolbox-case.sh',
           'test-report.sh'.
+
+E-277  'hwucon' IS A PACKAGE, AND ITS VERSION IS PART OF THIS HWUT   (2026-12-31)
+       (closes the NOT YET of the digest, D-120; support/test_writing
+       RATIONALE T-51)
+----------------------------------------------------------------------------
+DECISION  Ruled 2026-12-31. 'adm/requirement-list.txt' pins one version,
+          'hwucon==0.1.0a2' ('==' is new there: not the oldest that does, the
+          one taken); 'pip install hwut' brings it. 'source_digest' takes
+          'hwucon==<version>' in place of the parser's two files: two hwuts
+          with another hwucon are two.
+          'hwut.support' writes the HWUCON parser of the language from the
+          package, beside the support; without the package it is REFUSED.
+          The packed daemon carries the package's metadata, else it could not
+          say which hwut it is.
+COST      A package run from its source has no version: 'unversioned' stands
+          in the digest. Debian has no 'python3-hwucon'; the deb names it, and
+          apt refuses the deb by that name until somebody provides it.
+PINNED    'adm/packaging/TEST/test-one-list.py digest', 'requirements'.

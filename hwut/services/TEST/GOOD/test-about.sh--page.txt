@@ -25,6 +25,7 @@ DEPENDENCIES
     prompt_toolkit <the version loaded>
     psutil         <the version loaded>
     pint           <the version loaded>
+    hwucon         <the version loaded>
     lock           <equal, or each difference>
 STATUS: 0
 <hwut-end>

@@ -1,0 +1,3 @@
+A port's hwucon utility reads VARIANTS as 'hwucon.py' reads them -- the variants a text declares, the ones a caller reads for, and one fault for each mistake of a declaration or a section: held against the GOOD files of the Python page 'test-variants.py' by link.
+
+retired: HWUCON has a repository of its own, fschaef/hwucon (intend/67, 2026-12-31)

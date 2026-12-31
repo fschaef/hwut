@@ -61,7 +61,8 @@ garage-space.conf 'hwucon', 'deterministicrandom',
 garage-cases.conf 'deterministictimeline' (races drawn as strings);
                   'hwutrunner' as front end, 'interactive: true';
                   chosen cases as a table of 'hwucon', read for
-                  variants, their numbers relations
+                  variants, their numbers relations. The parser is
+                  the package 'hwucon''s, no part of the support
 
 shop.go           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -109,7 +110,7 @@ The test then writes, one line per package it uses:
     import "hwut/support/test_writing/go/hwutrunner"
 
 (and '.../deterministicrandom', '.../deterministictimeline',
-'.../spaceiterator', '.../hwutfsm', '.../hwucon', '.../hwutvterm',
+'.../spaceiterator', '.../hwutfsm', '.../hwutvterm',
 '.../pytext'). Its header says 'build { framework: "make", target:
 "%.exe" caps { file_size_mb: 256 } }' -- the cap because Go's runtime
 archive exceeds the default 10 MB per file on a cold build cache.

@@ -1,0 +1,4 @@
+'!{ ... }' computes a 64-bit signed integer from '+', '-', '*' and parentheses over integer literals and '{name}' of integer keys above; leaving the range, a division or a float is a fault.
+Section 3; intend/61.
+
+retired: HWUCON has a repository of its own, fschaef/hwucon (intend/67, 2026-12-31)

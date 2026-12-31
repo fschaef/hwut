@@ -4,8 +4,8 @@ ______________________________________________________________________________
 PURPOSE: THE ONE DOOR BETWEEN HWUCON AND HWUT (spec/63 section 2; intend/63
          H-36, H-40). Whatever hwut takes out of a configuration comes
          through here; no other module of hwut imports of 'hwucon', and
-         this one takes from the package alone, the names of its contract
-         ('hwucon/__init__.py'), never from a module inside it
+         this one takes from the package 'hwucon' (of PyPI) alone, the names
+         of its contract, never from a module inside it
          ('adm/LAYERING.txt'; TEST: choice 'bottleneck').
 
     HWUCON  -->  hwucon_facade  -->  everything else in hwut
@@ -59,8 +59,11 @@ import re
 import shlex
 from dataclasses import dataclass, replace
 
+#  THE PACKAGE 'hwucon' OF PyPI, pinned in 'adm/requirement-list.txt'; its
+#  repository is 'fschaef/hwucon'.
+import hwucon as _hwucon
+
 from .         import hwucon_head as _head
-from ..        import hwucon as _hwucon
 
 #  THE TREE a reading gives, and what is asked of it: handed on as it is.
 ObjectNode   = _hwucon.ObjectNode

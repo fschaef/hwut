@@ -24,6 +24,9 @@
 #______________________________________________________________________________
 SUPPORT := $(or $(HWUT_SUPPORT_GO),../../../test_writing/go)   # HWUT-SUPPORT-PATH
 
+#  The HWUCON parser, from the package 'hwucon': beside the support, not in it.
+HWUCON := ../../../hwucon/go
+
 GO ?= go
 export GOTOOLCHAIN = local
 unexport GOFLAGS
@@ -39,7 +42,7 @@ HELPER_LIST = fixture.exe producer.exe shop.exe
 #          and the support; else make stops on the failing command.
 define workspace
 	@mkdir -p .gowork
-	@printf 'go 1.24\n\nuse (\n\t%s\n\t%s\n)\n' "$(CURDIR)" "$(abspath $(SUPPORT))" > .gowork/$*.work
+	@printf 'go 1.24\n\nuse (\n\t%s\n\t%s\n\t%s\n)\n' "$(CURDIR)" "$(abspath $(SUPPORT))" "$(abspath $(HWUCON))" > .gowork/$*.work
 endef
 
 helpers: $(HELPER_LIST)

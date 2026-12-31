@@ -84,6 +84,8 @@ def built(work):
                "--collect-submodules", "hwut.engine",
                "--collect-submodules", "hwut.services",
                "--hidden-import", "hwut.adm.version",
+               #  its version is part of what hwut is ('installation.py')
+               "--copy-metadata", "hwucon",
                "--add-data", "%s%shwut/engine/compare"
                              % (compare, os.pathsep)] \
               + [word for module in EXCLUDE_TUPLE

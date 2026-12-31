@@ -92,9 +92,19 @@
 
 -record(garage, {capacity, occupied = 0}).
 
+%% RETURN: true, the module 'hwucon' is on the code path, built first where
+%%         stale: the parser out of the package 'hwucon', beside the support;
+%%         never else: the VM halts with status 1, make's words on stderr.
+hwucon_loaded() ->
+    Here = filename:dirname(filename:absname(escript:script_name())),
+    Port = filename:absname("../../../hwucon/erlang", Here),   %% HWUCON-PATH
+    hwut_support_stale(Port) andalso hwut_support_make(Port),
+    code:add_patha(filename:join(Port, "ebin")).
+
 %% RETURN: never; 'hwut_runner' halts the VM (see its head).
 main(Argv) ->
     hwut_support(),
+    hwucon_loaded(),
     hwut_runner:run(Argv, "Demo: a garage's space counter -- a space, a stream and races, generated;",
                     #{"space"       => fun space/0,
                       "borders"     => fun borders/0,

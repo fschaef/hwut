@@ -53,7 +53,8 @@ garage-space.conf 'hwucon', 'DeterministicStream',
 garage-cases.conf 'deterministic_timeline' (races drawn as strings);
                   'HwutRunner' as front end, 'interactive: true';
                   chosen cases as a table of 'hwucon', read for
-                  variants, their numbers relations
+                  variants, their numbers relations. The parser is
+                  the package 'hwucon''s, no part of the support
 
 shop.sv           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop_db.sv        'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

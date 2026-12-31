@@ -56,7 +56,8 @@ garage-space.conf 'hwucon', 'hwut::DeterministicStream',
 garage-cases.conf 'hwut::TriggerDispatcher' (races drawn as strings);
                   'hwut::HwutRunner' as front end, 'interactive: true';
                   chosen cases as a table of 'hwucon', read for
-                  variants, their numbers relations
+                  variants, their numbers relations. The parser is
+                  the package 'hwucon''s, no part of the support
 
 shop.cpp          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -100,7 +101,7 @@ one's own writes
 
     #include "hwut_runner.hpp"
 
-(and 'hwut_vterm.hpp', 'hwucon.hpp', ... as it uses them), and its
+(and 'hwut_vterm.hpp', ... as it uses them), and its
 Makefile compiles the support sources it uses with it, as this one does:
 
     g++ -std=c++17 -I$HWUT_SUPPORT_CPP -o test-x.exe test-x.cpp \

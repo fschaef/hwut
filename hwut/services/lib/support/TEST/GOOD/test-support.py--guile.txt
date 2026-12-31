@@ -2,16 +2,19 @@
    WRITTEN: <dir> -- the test writing support in Scheme (GNU Guile), and its demonstration
        <dir>/guile
        <dir>/c   (the Scheme (GNU Guile) support stands on it)
+       <dir>/hwucon   (the HWUCON parser in Scheme (GNU Guile), from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
        export GUILE_LOAD_PATH=<dir>/guile${GUILE_LOAD_PATH:+:$GUILE_LOAD_PATH}
    A TEST THEN WRITES:
        (use-modules (hwut runner))
-   <dir>: HWUT_ROOT TEST c guile
-   cases: ((27))
+   <dir>: HWUT_ROOT TEST c guile hwucon
+   cases: ((29))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
+   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute guile --no-auto-compile ./%.scm %{choice} )"'
 -- the marked line pointing nowhere; unset: GUILE_LOAD_PATH; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
+   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute guile --no-auto-compile ./%.scm %{choice} )"'
 <hwut-end>

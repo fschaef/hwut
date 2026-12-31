@@ -79,6 +79,7 @@ use FindBin;
 use lib $FindBin::Bin;
 use SupportPath;
 use Hwut::SpaceIterator qw(space_points);
+use lib "$FindBin::Bin/../../../hwucon/perl";   # HWUCON-PATH: from the package 'hwucon'
 use Hwucon;
 use Hwut::DeterministicRandom;
 use Hwut::DeterministicTimeline;

@@ -18,8 +18,6 @@ with the same behaviour and the same printed words:
                                                            parameter basis
     hwut::hwut_fsm                hwut_fsm.py              a state machine as the
                                                            test's model
-    hwut::hwucon                  hwucon.py                HWUCON, the
-                                                           annotated tree
     hwut::hwut_vterm              hwut_vterm.py            a terminal's screen, read
                                                            by a test (libvterm)
     hwut::hwut_pytext             --                       text as Python prints it
@@ -51,7 +49,7 @@ compiled to 'build-<stem>/libhwut.rlib' and the test linked against it by
 'rustc --extern hwut=...'. No two targets share a file, so hwut may build
 the tests of one directory at once. The heads of the modules say how each is
 used; where a Python README explains a module ('../python/README-hwut_fsm.txt',
-'-hwucon', '-hwut_vterm', '-hwut_runner'), it explains the Rust module too.
+'-hwut_vterm', '-hwut_runner'), it explains the Rust module too.
 
 THE CLASSES ARE STRUCTS WITH 'impl', the names Python's:
 
@@ -92,15 +90,11 @@ WHERE RUST DIFFERS FROM PYTHON, and how the port meets it:
                            (its message Python's text), 'Result<_, VtermError>'
                            ('kind()' is Python's exception name, the Display
                            its text), 'TimelineError::NotImplemented' for
-                           NotImplementedError. Hwucon's faults are a list (it
-                           never raised)
+                           NotImplementedError.
     no default arguments   'where' is 'impl Into<Where>' -- an integer, a text
                            or 'Where::Nowhere'; 'start=None/"now"' is
                            'Option<&str>'; 'gauss(mu, sigma, lower, upper)' is
                            'gauss_within'
-    one type per value     a Hwucon scalar is a 'Value' -- Python's type is its
-                           variant, 'type_name()' says 'int', 'str', ...; an
-                           int is i128 (Python's are unbounded)
     no coroutines          a TASK is stepped ('Task::step' runs to the next
                            yield); the dispatcher is one, a closure
                            'FnMut() -> Step' is one. 'gather' steps tasks in

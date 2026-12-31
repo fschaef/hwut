@@ -22,6 +22,7 @@
 # ('Initialize-HwutConsole'): UTF-8, the invariant culture, no colour, an
 # error stops the script.
 #_____________________________________________________________________________
+$HwuconDir      = [System.IO.Path]::Combine($PSScriptRoot, '../../../hwucon/powershell')  # HWUCON-PATH: from the package 'hwucon'
 $HwutSupportDir = if ($env:HWUT_SUPPORT_POWERSHELL) { $env:HWUT_SUPPORT_POWERSHELL } else { [System.IO.Path]::Combine($PSScriptRoot, '../../../test_writing/powershell') }  # HWUT-SUPPORT-PATH
 
 <#
@@ -33,7 +34,8 @@ RETURN: nothing, once every module named in 'name_list' (the stem of a
 function Import-HwutSupport([string[]]$name_list) {
     $accelerator = [psobject].Assembly.GetType('System.Management.Automation.TypeAccelerators')
     foreach ($name in @('hwut_runner') + $name_list) {
-        $path = Join-Path $HwutSupportDir "$name.psm1"
+        $directory = if ($name -eq 'hwucon') { $HwuconDir } else { $HwutSupportDir }
+        $path = Join-Path $directory "$name.psm1"
         if (-not (Test-Path -LiteralPath $path)) {
             throw "hwut_support.ps1: no '$path' -- set HWUT_SUPPORT_POWERSHELL to the directory of the PowerShell test support"
         }

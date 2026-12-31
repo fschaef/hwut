@@ -1,2 +1,0 @@
-'parse' reads a text or the bytes of one, from a string or a stream: UTF-8 with or without its mark, UTF-16 behind its mark, lines ended by LF, CR LF or CR -- every form of one text gives the same document; bytes that are no text are one fault at the first byte that does not fit, and the document is empty.
-README H-67, H-84; ruled 2026-12-29.

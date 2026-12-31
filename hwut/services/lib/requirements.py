@@ -43,20 +43,30 @@ def system_name():
     if "bsd" in platform:             return "bsd"
     if platform.startswith("qnx"):    return "qnx"
     return None
-_LEAST_RE = re.compile(r"^([^><=\s]+)(?:>=(\S+))?$")
+_LEAST_RE = re.compile(r"^([^><=\s]+)(?:(>=|==)(\S+))?$")
 
 
 class Row:
     """One entry of the list: 'kind', 'name' (the module, program or
     library), 'least' (pip's oldest version measured to work, or None),
+    'exact_f' (True, where the row names THE version, '==', not the oldest),
     'need', 'system_tuple' (the systems it is a requirement on, None for
     every one), 'debian' (the package), 'debian_least' (Debian's
     numbering, or None), 'note'."""
     def __init__(self, kind, name_word, need, systems, debian_word, note):
         self.kind, self.need, self.note = kind, need, note
         self.system_tuple = tuple(systems.split(",")) if systems else None
-        self.name,   self.least        = _LEAST_RE.match(name_word).groups()
-        self.debian, self.debian_least = _LEAST_RE.match(debian_word).groups()
+        self.name, relation, self.least = _LEAST_RE.match(name_word).groups()
+        self.exact_f                    = relation == "=="
+        self.debian, _, self.debian_least = _LEAST_RE.match(debian_word).groups()
+
+    def pip_spec(self):
+        """
+        RETURN: str, the row as pip takes it: 'regex>=2022.10.31',
+                'hwucon==0.1.0a2', or the name alone.
+        """
+        if not self.least: return self.name
+        return "%s%s%s" % (self.name, "==" if self.exact_f else ">=", self.least)
 
     def holds_on(self, system):
         """
@@ -113,11 +123,10 @@ def optional_rows(path=LIST_PATH):
 
 def wheel_dependencies(path=LIST_PATH):
     """
-    RETURN: list[str], the wheel's 'dependencies' -- '<module>>=<least>'
-            per census module.
+    RETURN: list[str], the wheel's 'dependencies' -- '<module>>=<least>', or
+            '<module>==<version>' where the row pins it, per census module.
     """
-    return ["%s>=%s" % (r.name, r.least) if r.least else r.name
-            for r in user_rows(path) if r.kind == "python"]
+    return [r.pip_spec() for r in user_rows(path) if r.kind == "python"]
 
 
 def python_least(path=LIST_PATH):
@@ -134,10 +143,14 @@ def debian_depends(path=LIST_PATH):
     """
     RETURN: str, the Debian package's 'Depends' line, its versions in
             Debian's numbering: 'python3 (>= 3.10), python3-bidict (>=
-            0.22.1), ..., libvterm0'.
+            0.22.1), ..., libvterm0'. A module that only pip has is named as
+            Debian would name it, 'python3-hwucon': apt then refuses by that
+            name, it does not install a hwut that cannot start.
     """
     return ", ".join("%s (>= %s)" % (r.debian, r.debian_least)
-                     if r.debian_least else r.debian
+                     if r.debian_least
+                     else "python3-%s" % r.debian[len("pip:"):]
+                          if r.debian.startswith("pip:") else r.debian
                      for r in user_rows(path) if r.holds_on("linux"))
 
 
@@ -278,7 +291,8 @@ def missing(path=LIST_PATH, row_list=None):
     """
     RETURN: list[(Row, str)], each requirement of 'row_list' (by default
             what 'hwut.help' requires) that this machine lacks, with what
-            is wrong: 'absent', or 'too old: <version>'. A module is looked
+            is wrong: 'absent', 'too old: <version>', or, of a pinned one,
+            'another version: <version>'. A module is looked
             for without importing it, a program on PATH.
             [], where every one stands.
     """
@@ -304,7 +318,10 @@ def missing(path=LIST_PATH, row_list=None):
                     found = version(r.name)
                 except Exception:   # noqa: S110 -- a module without metadata is not judged
                     continue
-                if _version_tuple(found) < _version_tuple(r.least):
+                if r.exact_f:
+                    if found != r.least:
+                        result.append((r, "another version: %s" % found))
+                elif _version_tuple(found) < _version_tuple(r.least):
                     result.append((r, "too old: %s" % found))
         elif r.kind == "library":
             import ctypes.util
@@ -362,12 +379,14 @@ def missing_text(missing_list, width=None):
                             width, "    "))
         if row.debian.startswith("pip:"):
             #  ONLY pip BRINGS IT under the name hwut calls.
-            out.append("    pip:            pip install %s" % row.debian[4:])
+            out.append("    pip:            pip install '%s'" % row.pip_spec()
+                       if row.exact_f else
+                       "    pip:            pip install %s" % row.debian[4:])
             continue
         out.append("    Debian/Ubuntu:  sudo apt install %s" % row.debian)
         if row.kind == "python":
-            out.append("    pip:            pip install '%s>=%s'"
-                       % (row.name, row.least) if row.least
+            out.append("    pip:            pip install '%s'" % row.pip_spec()
+                       if row.least
                        else "    pip:            pip install %s" % row.name)
     return "\n".join(out) + ("\n" if out else "")
 

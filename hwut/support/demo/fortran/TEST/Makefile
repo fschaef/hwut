@@ -37,11 +37,13 @@ CFLAGS  ?= -std=c99 -O1 -Wall -Wextra -Wno-unused-parameter
 OPENMP   = -fopenmp
 
 # THE SUPPORT, in the order of compilation.
+#  The HWUCON parser, from the package 'hwucon': beside the support, not in it.
+HWUCON   = ../../../hwucon/fortran
 TEXT     = $(SUPPORT)/hwut_text.f90
 POSIX    = $(TEXT) $(SUPPORT)/hwut_posix.f90
 RUNNER   = $(POSIX) $(SUPPORT)/hwut_pytext.f90 $(SUPPORT)/hwut_runner.f90
 GENERATE = $(RUNNER) $(SUPPORT)/space_iterator.f90 $(SUPPORT)/deterministic_random.f90 \
-           $(SUPPORT)/hwucon.f90 $(SUPPORT)/deterministic_timeline.f90
+           $(HWUCON)/hwucon_text.f90 $(HWUCON)/hwucon.f90 $(SUPPORT)/deterministic_timeline.f90
 
 # WHAT EACH PROGRAM IS MADE OF: '<stem>_SOURCES', and where it wants more,
 # '<stem>_FLAGS' (compile and link) and '<stem>_LIBS' (link).

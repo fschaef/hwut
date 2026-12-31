@@ -18,8 +18,6 @@ and the same printed words:
                                                        parameter basis
     hwut_fsm.f90              hwut_fsm.py              a state machine as the
                                                        test's model
-    hwucon.f90                hwucon.py                HWUCON, the
-                                                       annotated tree
     hwut_vterm.f90            hwut_vterm.py            a terminal's screen, read
                                                        by a test (libvterm,
                                                        through the C port)
@@ -74,7 +72,7 @@ its '.mod' files in a directory of its own ('-J<target>.d'), so several
 targets build at once and share nothing. 'test-x.cov.exe' is the same built
 with '--coverage' (HWUT_ROOT/setup.conf's 'coverage_target'). The heads of the
 '.f90' files say how each module is used; where a Python README explains a
-module ('../python/README-hwut_fsm.txt', '-hwucon', '-hwut_vterm',
+module ('../python/README-hwut_fsm.txt', '-hwut_vterm',
 '-hwut_runner'), it explains the Fortran module too.
 
 THE CLASSES ARE DERIVED TYPES, THE METHODS TYPE-BOUND PROCEDURES; Python's
@@ -118,8 +116,7 @@ WHERE FORTRAN DIFFERS FROM PYTHON, and how the port meets it:
                          'kind' -- the exception's name -- and 'message');
                          a caller that passes none is stopped by
                          'error stop "<Name>: <text>"', the uncaught
-                         exception. HWUCON's faults are a list (it never
-                         raised).
+                         exception.
     None, int, str       an optional argument absent is None; 'where' is
                          'class(*)': an integer names a line, a text stands
                          as written -- 'select type' tells them apart

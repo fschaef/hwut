@@ -14,7 +14,6 @@
     services/_launch_db.py     True
     services/shell/hwut.bash   True
     doc/HOWTO-COMPLETION.txt   True
-    hwucon/README.txt          True
-    hwucon/grammar.txt         True
+    hwucon/, a package of its own:  not in it
     bin/ holds a shim:  False
 <hwut-end>

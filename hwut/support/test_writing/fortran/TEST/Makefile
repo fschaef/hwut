@@ -42,14 +42,8 @@ RANDOM   = $(BASE) $(SUPPORT)/deterministic_random.f90
 TIMELINE = $(BASE) $(SUPPORT)/deterministic_timeline.f90
 SPACE    = $(BASE) $(SUPPORT)/space_iterator.f90
 FSM      = $(BASE) $(SUPPORT)/hwut_fsm.f90
-HWUCON    = $(BASE) $(SUPPORT)/deterministic_random.f90 $(SUPPORT)/hwucon.f90
-TABLES   = $(BASE) $(SUPPORT)/hwucon.f90
 VTERM    = $(BASE) $(SUPPORT)/hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.c
 VTERM_LIBRARY = -ldl -lutil
-
-# The parser's pages, one per subject (ruled 2026-12-25); 'test-tables' beside them.
-HWUCON_PAGES = test-values.exe test-structure.exe test-relations.exe \
-               test-variants.exe test-faults.exe test-access.exe
 
 test-deterministic-random.exe:   $(RANDOM)   test-deterministic-random.f90
 	$(call build)
@@ -58,10 +52,6 @@ test-deterministic-timeline.exe: $(TIMELINE) test-deterministic-timeline.f90
 test-space-iterator.exe:         $(SPACE)    test-space-iterator.f90
 	$(call build)
 test-hwut_fsm.exe:               $(FSM)      test-hwut_fsm.f90
-	$(call build)
-$(HWUCON_PAGES): %.exe:        $(HWUCON)   %.f90
-	$(call build)
-test-tables.exe:                 $(TABLES)   test-tables.f90
 	$(call build)
 test-hwut_vterm.exe:             $(VTERM)    test-hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.h
 	$(call build,,$(VTERM_LIBRARY))
@@ -73,10 +63,6 @@ test-deterministic-timeline.cov.exe: $(TIMELINE) test-deterministic-timeline.f90
 test-space-iterator.cov.exe:         $(SPACE)    test-space-iterator.f90
 	$(call build,--coverage)
 test-hwut_fsm.cov.exe:               $(FSM)      test-hwut_fsm.f90
-	$(call build,--coverage)
-$(HWUCON_PAGES:.exe=.cov.exe): %.cov.exe: $(HWUCON) %.f90
-	$(call build,--coverage)
-test-tables.cov.exe:                 $(TABLES)   test-tables.f90
 	$(call build,--coverage)
 test-hwut_vterm.cov.exe:             $(VTERM)    test-hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.h
 	$(call build,--coverage,$(VTERM_LIBRARY))

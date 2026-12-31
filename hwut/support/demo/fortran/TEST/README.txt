@@ -56,7 +56,8 @@ garage-space.conf 'hwucon', 'DeterministicStream',
 garage-cases.conf 'deterministic_timeline' (races drawn as strings);
                   'HwutRunner' as front end, 'interactive: true';
                   chosen cases as a table of 'hwucon', read for
-                  variants, their numbers relations
+                  variants, their numbers relations. The parser is
+                  the package 'hwucon''s, no part of the support
 
 shop.f90          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop_db.f90       'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -111,7 +112,7 @@ and the test writes
 
     use hwut_runner
 
-('use space_iterator', 'use hwucon', ... for the others; the heads of
+('use space_iterator', ... for the others; the heads of
 '<dir>/fortran/*.f90' say what each needs before it). 'hwut_vterm' links the
 C port's 'hwut_vterm.c' too: '<dir>/c', where the support was written with
 it; this Makefile, where it is not, takes the one of the hwut it runs under.

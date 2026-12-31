@@ -52,17 +52,6 @@ test-hwut_fsm.exe: test-hwut_fsm.sv $(LIBRARY) $(SUPPORT)/hwut_fsm.sv $(SUPPORT)
 	           $(C_SUPPORT)/hwut_fsm.c $(HEADER)
 	$(call build,)
 
-test-tables.exe: test-tables.sv $(LIBRARY) $(SUPPORT)/hwucon.sv $(SUPPORT)/hwucon_dpi.c $(C_SUPPORT)/hwucon.c $(HEADER)
-	$(call build,)
-
-# The parser's pages, one per subject (ruled 2026-12-25); 'test-tables' beside them.
-HWUCON_PAGES = test-values.exe test-structure.exe test-relations.exe \
-               test-variants.exe test-faults.exe test-access.exe
-
-$(HWUCON_PAGES): %.exe: %.sv $(LIBRARY) $(SUPPORT)/deterministic_random.sv $(SUPPORT)/hwucon.sv \
-	             $(SUPPORT)/hwucon_dpi.c $(C_SUPPORT)/hwucon.c $(HEADER)
-	$(call build,)
-
 test-hwut_vterm.exe: test-hwut_vterm.sv $(LIBRARY) $(SUPPORT)/hwut_vterm.sv $(SUPPORT)/hwut_vterm_dpi.c \
 	             $(C_SUPPORT)/hwut_vterm.c $(HEADER)
 	$(call build,-LDFLAGS "-ldl -lutil")

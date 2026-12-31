@@ -1,2 +1,0 @@
-'givens(document)' gives the keys of a text's outermost 'given { }' block as a symbol table; 'symbol_table(dict)' makes one of plain values; 'parse(..., given=...)' hands one or more in: templates and expressions name their keys as keys stated before the text, the text's own keys stand before them, and a name found nowhere says that the tables were looked at too.
-Section 10; ruled 2026-12-20.

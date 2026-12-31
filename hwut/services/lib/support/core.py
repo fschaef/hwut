@@ -25,6 +25,9 @@ green.
     <language>/         the language's test writing support
     <required>/         each port it stands on ('requires' in LANGUAGES.conf,
                         e.g. 'c' below 'cpp')
+    hwucon/<language>/  the HWUCON parser that the demonstration reads its
+                        cases with, from the package 'hwucon' (the face
+                        'hwucon.libs'); Python's is the package itself
     TEST/               the demonstration in that language: its tests and
                         GOOD files ('.link's resolved into the files they
                         name)
@@ -41,7 +44,8 @@ THE SOURCE is 'support/' where it stands (a clone), else the archive
 'support.tar.xz' an installed hwut carries beside this module. The
 demonstration names the support's place on ONE line, marked 'HWUT-SUPPORT-PATH', by the literal
 '../../../test_writing/<language>'; written out it reads '../<language>',
-the copy beside it.
+the copy beside it. A line that names '../../../hwucon' reads '../hwucon'; a
+line marked 'HWUT-TREE-ONLY' serves hwut's own tree and is left out.
 
 REFUSED where <dir> stands and is not empty: the support lands in a place of
 its own, never over what stands.
@@ -49,7 +53,8 @@ its own, never over what stands.
 EXIT STATUS (E-1, services/_exit.py):
     0  OK       the tree written
     2  REFUSED  no such language, <dir> not empty or not writable, the
-                language not carried, or the command line cannot be read
+                language not carried, the package 'hwucon' without a parser
+                in it, or the command line cannot be read
 ______________________________________________________________________________
 """
 import os
@@ -62,6 +67,7 @@ import tempfile
 from ..cmdline import face_parser, parse_or_refuse, usage_of
 from ..._exit  import E_ExitCode
 from ....auxiliary.shown_path import shown_path
+from .hwucon_port import port_written as hwucon_port_written
 
 HWUT          = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
                     __file__)), "..", "..", ".."))
@@ -71,6 +77,11 @@ ARCHIVE       = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "support.tar.xz")
 LANGUAGE_FILE = os.path.join("support", "test_writing", "LANGUAGES.conf")
 MARK          = "HWUT-SUPPORT-PATH"
+#  WHERE A DEMONSTRATION FINDS THE HWUCON PARSER: in the source tree, and in a
+#  copy; and the mark of a line that a copy does not get.
+HWUCON_LITERAL = "../../../hwucon"
+HWUCON_COPY    = "../hwucon"
+TREE_ONLY_MARK = "HWUT-TREE-ONLY"
 #  What a run or a build left in the source tree is no part of what is
 #  written; nor is the port's own TEST -- the demonstration is the one.
 LEFT_BEHIND   = ("OUT", "TMP", "__pycache__", "hwut-traces*", "hwut.log",
@@ -294,11 +305,23 @@ def _links_resolved(test_dir, source_test_dir):
     return count
 
 
+def _set_for_copy(text, literal, replacement):
+    """
+    RETURN: str, the 'text' of a demonstration's file as a copy holds it: the
+            port at 'replacement' instead of the source tree's 'literal',
+            the HWUCON parser at '../hwucon', no line marked
+            'HWUT-TREE-ONLY'.
+    """
+    text = text.replace(literal, replacement).replace(HWUCON_LITERAL, HWUCON_COPY)
+    if TREE_ONLY_MARK not in text: return text
+    return "".join(line for line in text.splitlines(keepends=True)
+                   if TREE_ONLY_MARK not in line)
+
+
 def _marked_line_set(test_dir, language, replacement):
     """
-    RETURN: int, the number of files in 'test_dir' whose marked line now
-            names the port by 'replacement' instead of the source tree's
-            literal.
+    RETURN: int, the number of files in 'test_dir' that were changed for the
+            copy ('_set_for_copy').
     """
     literal, count = fallback_literal(language), 0
     for directory, _, name_list in os.walk(test_dir):
@@ -308,9 +331,9 @@ def _marked_line_set(test_dir, language, replacement):
                 with open(path, encoding="utf-8") as fh: text = fh.read()
             except (UnicodeDecodeError, OSError):
                 continue
-            if literal not in text: continue
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(text.replace(literal, replacement))
+            copy = _set_for_copy(text, literal, replacement)
+            if copy == text: continue
+            with open(path, "w", encoding="utf-8") as fh: fh.write(copy)
             count += 1
     return count
 
@@ -352,7 +375,8 @@ def written(demonstration, target, replacement=None):
     RETURN: [0] str, the 'TEST' directory written below 'target'.
             [1] dict, the language's 'LANGUAGES.conf' entry (language_db).
             None, where this installation carries no such language.
-    Raises OSError where 'target' cannot be written.
+    Raises OSError where 'target' cannot be written, or the package 'hwucon'
+    gives no parser in the language.
 
     'replacement' takes the place of the source literal on the marked line;
     by default '../<language>', the copy written beside TEST.
@@ -369,6 +393,9 @@ def written(demonstration, target, replacement=None):
         os.makedirs(target, exist_ok=True)
         for port in [language] + list(entry["requires"]):
             _port_written(root, port, target)
+        if demonstration == language:
+            fault = hwucon_port_written(language, os.path.join(target, "hwucon"))
+            if fault is not None: raise OSError(fault)
         test = os.path.join(target, "TEST")
         _copied(source_test, test)
         _links_resolved(test, source_test)
@@ -579,6 +606,9 @@ def main(argv=None, write=None):
     for port in entry["requires"]:
         write("    %s   (the %s support stands on it)"
               % (shown_path(os.path.join(target, port)), title))
+    if os.path.isdir(os.path.join(target, "hwucon")):
+        write("    %s   (the HWUCON parser in %s, from the package 'hwucon')"
+              % (shown_path(os.path.join(target, "hwucon")), title))
     write("    %s" % shown_path(test))
     write("NEXT:    cd %s && hwut --plain" % shown_path(test))
     for line in importable_lines(entry, target):

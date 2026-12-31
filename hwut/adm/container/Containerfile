@@ -201,8 +201,8 @@ RUN python3.13 -m venv /opt/hwut-venv \
  && /opt/hwut-venv/bin/pip install --no-cache-dir \
         ruff==0.16.8 coverage==7.18.0 bidict==0.24.1 rapidfuzz==3.14.7 \
         regex==2026.12.10 typeguard==4.7.0 pyrsistent==0.20.0 prompt_toolkit==3.0.53 \
-        psutil==7.2.2 pint==0.26.2 flexcache==0.3 flexparser==0.4 \
-        platformdirs==4.16.0 typing_extensions==4.16.0 wcwidth==0.9.6
+        psutil==7.2.2 pint==0.26.2 hwucon==0.1.0a2 flexcache==0.3 \
+        flexparser==0.4 platformdirs==4.16.0 typing_extensions==4.16.0 wcwidth==0.9.6
 # END requirements.lock
 
 ENV PATH=/opt/hwut-venv/bin:$PATH \

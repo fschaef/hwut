@@ -27,7 +27,9 @@ HWUT_SUPPORT_HASKELL ?= ../../../test_writing/haskell    # HWUT-SUPPORT-PATH
 GHC      ?= ghc
 GHCFLAGS ?= -O0 -v0
 SUPPORT   = $(strip $(HWUT_SUPPORT_HASKELL))
-LIBRARY   = $(wildcard $(SUPPORT)/Hwut/*.hs) $(SUPPORT)/Hwucon.hs
+#  The HWUCON parser, from the package 'hwucon': beside the support, not in it.
+HWUCON    = ../../../hwucon/haskell
+LIBRARY   = $(wildcard $(SUPPORT)/Hwut/*.hs)
 GHC_ALL   = $(GHCFLAGS) -dynamic -package-env - -i$(SUPPORT) -outputdir build-$* -o $@
 
 %.exe: %.hs
@@ -44,8 +46,8 @@ demo.exe: %.exe: %.hs ClockRandom.hs $(LIBRARY)
 chamber.exe: %.exe: %.hs ClockRandom.hs $(LIBRARY)
 	$(GHC) $(GHC_ALL) $<
 
-garage.exe: %.exe: %.hs $(LIBRARY)
-	$(GHC) $(GHC_ALL) $<
+garage.exe: %.exe: %.hs $(LIBRARY) $(HWUCON)/Hwucon.hs
+	$(GHC) $(GHC_ALL) -i$(HWUCON) $<
 
 #  SQLite, by the C library ('Sqlite.hs' binds it).
 shop.exe fixture.exe: %.exe: %.hs Sqlite.hs

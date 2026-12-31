@@ -18,8 +18,6 @@ test author here, under the same name and with the same behaviour:
                                                          parameter basis
     Hwut::Fsm                   hwut_fsm.py              a state machine as the
                                                          test's model
-    Hwucon                      hwucon.py                HWUCON, the
-                                                         annotated tree
     Hwut::Vterm                 hwut_vterm.py            a terminal's screen, read
                                                          by a test (libvterm)
     Hwut::PyText                --                       text as Python prints it
@@ -34,8 +32,7 @@ A Perl test starts:
                       choice_map => { plain => \&plain, tricky => \&tricky })->run;
 
 The modules' own heads say how each is used; where a Python README
-explains a module ('../python/README-hwut_fsm.txt', '-hwucon',
-'-hwut_vterm', '-hwut_runner'), it explains the Perl module too.
+explains a module ('../python/README-hwut_fsm.txt', '-hwut_vterm', '-hwut_runner'), it explains the Perl module too.
 
 
 2  THE SAME GOOD FILES -- THE PROOF THAT THE PORT IS ONE
@@ -61,9 +58,6 @@ the text is the same:
 
 WHERE PERL DIFFERS FROM PYTHON, and how the port meets it:
 
-    one scalar, two types    a value carries Python's kind where it matters:
-                             a Hwucon scalar's 'kind' is 'int', 'float',
-                             'str', 'bool' or 'null'
     no coroutines            a TASK is a step closure: one 'step' runs to the
                              next yield. 'Hwut::Task::gather' steps tasks in
                              turn, in the order given -- asyncio.gather's

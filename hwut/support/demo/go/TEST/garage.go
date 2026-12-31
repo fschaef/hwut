@@ -75,7 +75,7 @@ import (
 
 	"hwut/support/test_writing/go/deterministicrandom"
 	"hwut/support/test_writing/go/deterministictimeline"
-	"hwut/support/test_writing/go/hwucon"
+	"github.com/fschaef/hwucon/libs/go/hwucon"
 	"hwut/support/test_writing/go/hwutrunner"
 	"hwut/support/test_writing/go/pytext"
 	"hwut/support/test_writing/go/spaceiterator"

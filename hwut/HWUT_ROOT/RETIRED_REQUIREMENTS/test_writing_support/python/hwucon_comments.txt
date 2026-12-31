@@ -1,0 +1,4 @@
+'#' and '//' begin a comment to the end of the line, also after a value; a comment never becomes content.
+Section 5.
+
+retired: HWUCON has a repository of its own, fschaef/hwucon (intend/67, 2026-12-31)

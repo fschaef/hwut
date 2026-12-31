@@ -1,6 +1,0 @@
-trees            2000
-with a fault     0
-differ           0
-positions        14046
-positions wrong  0
-<hwut-end>

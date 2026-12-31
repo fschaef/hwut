@@ -22,14 +22,16 @@ JAVA        ?= java
 JAVAC_FLAGS ?= --release 21 --enable-preview -XDsuppressNotes -encoding UTF-8
 JAVA_FLAGS  ?= --enable-preview --enable-native-access=ALL-UNNAMED
 SUPPORT      = $(if $(CLASSPATH),$(CLASSPATH):)../../../test_writing/java# HWUT-SUPPORT-PATH
-SOURCE       = $(foreach d,$(subst :, ,$(SUPPORT)),$(wildcard $(d)/hwut/*.java) $(wildcard $(d)/hwucon/*.java))
+#  The HWUCON parser, from the package 'hwucon': beside the support, not in it.
+HWUCON       = ../../../hwucon/java
+SOURCE       = $(foreach d,$(subst :, ,$(SUPPORT)),$(wildcard $(d)/hwut/*.java)) $(wildcard $(HWUCON)/hwucon/*.java)
 
 #  'demo' -> 'Demo'
 class_of = $(shell echo '$(1)' | sed -E 's/(^|[-_])([a-z])/\U\2/g')
 
 %.exe: %.java $(SOURCE)
 	rm -rf $*.classes $@
-	$(JAVAC) $(JAVAC_FLAGS) -sourcepath .:$(SUPPORT) -d $*.classes $<
+	$(JAVAC) $(JAVAC_FLAGS) -sourcepath .:$(SUPPORT):$(HWUCON) -d $*.classes $<
 	{ echo '#!/bin/sh'; \
 	  echo '# Made by the Makefile: runs $< compiled in $*.classes.'; \
 	  echo 'set -f; o=$$JAVA_TOOL_OPTIONS; unset JAVA_TOOL_OPTIONS'; \

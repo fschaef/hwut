@@ -54,7 +54,8 @@ garage-space.conf 'hwucon', 'deterministic_random',
 garage-cases.conf 'deterministic_timeline' (races drawn as strings);
                   'hwut_runner' as front end, 'interactive: true';
                   chosen cases as a table of 'hwucon', read for
-                  variants, their numbers relations
+                  variants, their numbers relations. The parser is
+                  the package 'hwucon''s, no part of the support
 
 shop.erl          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -88,11 +89,7 @@ The support written to '<dir>', the Erlang port at '<dir>/erlang':
                                     code path when it starts
 
 A test of one's own then imports nothing: Erlang calls a module by its
-name, 'hwut_runner:run(Argv, Title, #{"plain" => fun plain/0})'. The one
-line a test writes is for the records of the HWUCON tree, where it reads
-one:
-
-    -include_lib("erlang/hwucon.hrl").
+name, 'hwut_runner:run(Argv, Title, #{"plain" => fun plain/0})'.
 
 'hwut_vterm' builds its port program in '<dir>/erlang' on first use from
 the C port's 'hwut_vterm.c': it wants '<dir>/c' beside it.

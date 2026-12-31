@@ -4,7 +4,6 @@
 engine/display/TEST/
 engine/operations/TEST/
 engine/orchestrator/exploration/TEST/
-hwucon/TEST/
 support/demo/bash/TEST/
 support/demo/node/TEST/
 support/demo/verilog_c_testbench/TEST/

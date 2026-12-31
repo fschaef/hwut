@@ -1,8 +1,5 @@
-# vut-register 5 generation:122 apps:12 marks:0=2,1=8,2=9,3=8,4=27,5=9,6=3,7=7,8=5,9=2,10=5,11=3
+# vut-register 5 generation:129 apps:12 marks:0=2,1=8,2=9,3=8,5=9
 test;choice;stain;test_id;choice_id
-test-access.ps1;positions;;11;0
-;sources;;11;2
-;symbol-tables;;11;1
 test-deterministic-random.ps1;gauss;;1;0
 ;primitives;;1;1
 ;ranges;;1;2
@@ -20,11 +17,6 @@ test-deterministic-timeline.ps1;abstract;;2;0
 ;stop;;2;6
 ;termination;;2;7
 ;yielding;;2;8
-test-faults.ps1;faults;;10;2
-;fuzz;;10;3
-;refused;;10;0
-;room;;10;4
-;unclosed;;10;1
 test-hwut_fsm.ps1;dfa;;3;0
 ;forbidden;;3;1
 ;masks;;3;2
@@ -42,29 +34,5 @@ test-hwut_vterm.ps1;attributes;;5;0
 ;screen;;5;6
 ;text;;5;7
 ;unnoticed;;5;8
-test-relations.ps1;derived;;8;1
-;own-keys;;8;2
-;relation-faults;;8;4
-;relations;;8;3
-;template;;8;0
 test-space-iterator.ps1;edges;;0;0
 ;product;;0;1
-test-structure.ps1;binding;;7;3
-;blanks;;7;4
-;comments;;7;2
-;named;;7;6
-;oneline;;7;1
-;paths;;7;5
-;structure;;7;0
-test-tables.ps1;faults;;6;2
-;reads;;6;0
-;variants;;6;1
-test-values.ps1;escapes;;4;15
-;numbers;;4;3
-;operators;;4;17
-;quoting;;4;6
-;range;;4;20
-;scalars;;4;8
-;triple;;4;10
-test-variants.ps1;variant-faults;;9;1
-;variants;;9;0

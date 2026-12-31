@@ -5,8 +5,7 @@
  *          call where VHDL cannot do a thing itself: the process (exit,
  *          fork, file descriptors, the environment), Python's text of a
  *          float, a str and a bytes, and the C modules of '../c' that parse
- *          FSM model text and drive libvterm and the pseudo-terminal. HWUCON's
- *          binding stands beside it, in 'hwucon_vhpi.c'.
+ *          FSM model text and drive libvterm and the pseudo-terminal.
  *          It parses, draws and schedules nothing itself (VHDL RATIONALE VH-1).
  *
  * GHDL PASSES an unconstrained 'string' as a FAT POINTER: the characters and

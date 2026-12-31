@@ -32,7 +32,10 @@ HEADER     = $(wildcard $(C_SUPPORT)/*.h)
 LIBRARY    = $(SUPPORT)/hwut_pytext.sv $(SUPPORT)/hwut_runner.sv \
              $(SUPPORT)/hwut_pytext_dpi.c $(SUPPORT)/hwut_runner_dpi.c $(C_SUPPORT)/hwut_pytext.c
 RANDOM     = $(SUPPORT)/deterministic_random.sv
-HWUCON      = $(SUPPORT)/hwucon.sv $(SUPPORT)/hwucon_dpi.c $(C_SUPPORT)/hwucon.c $(HEADER)
+#  The HWUCON parser, from the package 'hwucon': beside the support, not in it.
+HWUCON_AT  = ../../../hwucon
+HWUCON     = $(HWUCON_AT)/verilog_c_testbench/hwucon.sv $(HWUCON_AT)/verilog_c_testbench/hwucon_dpi.c \
+             $(HWUCON_AT)/c/hwucon.c $(HWUCON_AT)/c/hwucon.h $(HEADER)
 
 # $(call build,<link flags>): the C sources among the prerequisites compiled
 # as C into '$@.obj'; Verilator there, the packages in the order given, the
@@ -40,7 +43,7 @@ HWUCON      = $(SUPPORT)/hwucon.sv $(SUPPORT)/hwucon_dpi.c $(C_SUPPORT)/hwucon.c
 define build
 	rm -rf $@.obj && mkdir $@.obj
 	for c in $(filter %.c,$^); do \
-	    $(CC) $(CFLAGS) -I$(C_SUPPORT) -I$(VLTSTD) -c $$c -o $@.obj/$$(basename $$c .c).o || exit 1; \
+	    $(CC) $(CFLAGS) -I$(C_SUPPORT) -I$(HWUCON_AT)/c -I$(VLTSTD) -c $$c -o $@.obj/$$(basename $$c .c).o || exit 1; \
 	done
 	$(VERILATOR) $(VFLAGS) --Mdir $@.obj -o simulation --top-module $(basename $<) \
 	    $(filter-out $<,$(filter %.sv,$^)) $< $(if $(filter %.c,$^),$(abspath $@.obj)/*.o) $(1) \

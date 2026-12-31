@@ -17,8 +17,6 @@ test author here, with the same behaviour and the same printed words:
                                                        parameter basis
     hwut_fsm.sh               hwut_fsm.py              a state machine as the
                                                        test's model
-    hwucon.sh                 hwucon.py                HWUCON, the
-                                                       annotated tree
     hwut_vterm.sh             hwut_vterm.py            a terminal's screen, read
                                                        by a test (libvterm)
     hwut_pytext.sh            --                       text as Python prints it
@@ -42,7 +40,7 @@ A bash test starts:
 hwut runs it with the 'bash' interpreter of 'HWUT_ROOT/setup.conf' ('.sh'); there
 is nothing to build. The heads of the '.sh' files say how each module is
 used; where a Python README explains a module ('../python/README-hwut_fsm.txt',
-'-hwucon', '-hwut_vterm', '-hwut_runner'), it explains the bash module
+'-hwut_vterm', '-hwut_runner'), it explains the bash module
 too.
 
 THE IDIOMS OF BASH, the same across the modules:
@@ -70,7 +68,7 @@ THE IDIOMS OF BASH, the same across the modules:
     a bool           the exit status: 'if fsm_machine_can m grant; then'
     an exception     status 1 and the text in '<MODULE>_ERROR' (FSM_ERROR;
                      VTERM_ERROR with VTERM_ERROR_KIND, Python's exception
-                     name); HWUCON never raised, its faults are a list
+                     name)
     None             an empty text, or status 1 where '' is a value
                      ('fsm_machine_path_to': status 1 is None, success with
                      an empty REPLY_LIST is '()')
@@ -113,16 +111,8 @@ WHERE BASH DIFFERS FROM PYTHON, and how the port meets it:
     no object identity     a SelectionMarker remembers a candidate by its
                            VALUE -- two equal strings are one (as in Perl)
     bytes, not characters  the modules scan bytes (LC_ALL=C inside); where
-                           Python counts characters -- a HWUCON column, a
+                           Python counts characters -- a
                            '%-6s' -- UTF-8 is counted ('pytext_char_n')
-    no big integers        bash's arithmetic is 64 bit; a HWUCON number in a
-                           radix beyond 60 bits is converted in limbs, so it
-                           prints as Python's int does
-    no exceptions out of   the HWUCON fuzz's bound is the test page's: a
-    a signal handler       ticker signals the page, and a parse found running
-                           past the bound is reported and ends the page --
-                           Python's SIGALRM raises out of the parse. The
-                           parser holds no bound and reads no clock
     a choice ends          by returning; in --interactive mode each choice runs
                            in a subshell, so an 'exit' in a choice ends that
                            choice alone; 'parallel=process' runs it in the

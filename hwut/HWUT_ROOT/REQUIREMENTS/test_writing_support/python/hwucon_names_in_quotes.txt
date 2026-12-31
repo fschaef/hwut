@@ -1,2 +1,0 @@
-A name between the braces of a template or an expression is written as the key is written: bare, by path, or in double quotes; the scan knows the braces, so a double quote inside them opens the key. A key is its text however written.
-hwucon/README.txt; intend/61 o-10.

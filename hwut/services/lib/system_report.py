@@ -237,7 +237,8 @@ def missing_line_list(width):
         return [head + "none"]
     result = []
     for row, what in row_list:
-        how = ("pip: %s" % row.debian[4:]) if row.debian.startswith("pip:") \
+        how = ("pip: %s" % (row.pip_spec() if row.exact_f else row.debian[4:])) \
+              if row.debian.startswith("pip:") \
               else ("apt: %s" % row.debian)
         if row.kind == "python" and not row.debian.startswith("pip:"):
             how += " | pip: %s" % (("%s>=%s" % (row.name, row.least))

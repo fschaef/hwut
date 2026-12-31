@@ -306,9 +306,8 @@ def test_language(language):
         print("   %s" % results(test, prologue))
         if language == "python":
             #  THE PACKAGE 'hwut' stays reachable, BEHIND the copy -- as it
-            #  is where hwut is installed: the copy's 'hwucon' IS
-            #  hwut's own, by the package name (ruled 2026-12-14). The
-            #  source tree's 'support/' is on no path. MEASURED 2026-12-15:
+            #  is where hwut is installed; 'hwucon' is the package that hwut
+            #  requires. The source tree's 'support/' is on no path. MEASURED 2026-12-15:
             #  with PYTHONPATH unset alone, the check failed wherever hwut
             #  is reached by PYTHONPATH and not installed (the CI runner).
             probe = ("from hwut_runner import HwutRunner; import hwucon, "

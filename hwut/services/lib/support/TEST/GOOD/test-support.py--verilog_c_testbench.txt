@@ -2,6 +2,7 @@
    WRITTEN: <dir> -- the test writing support in SystemVerilog, and its demonstration
        <dir>/verilog_c_testbench
        <dir>/c   (the SystemVerilog support stands on it)
+       <dir>/hwucon   (the HWUCON parser in SystemVerilog, from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
@@ -9,10 +10,10 @@
    A TEST THEN WRITES:
        import hwut_runner::*;
    NOTE:    built by the '%.exe' rule of the demonstration's Makefile (Verilator, DPI-C into <dir>/c)
-   <dir>: HWUT_ROOT TEST c verilog_c_testbench
-   cases: ((27))
+   <dir>: HWUT_ROOT TEST c hwucon verilog_c_testbench
+   cases: ((29))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_VERILOG; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 <hwut-end>

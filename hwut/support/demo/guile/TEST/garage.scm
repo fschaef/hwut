@@ -56,6 +56,8 @@
 ;; choice in one Guile process. '../../python/TEST/garage.py' says more.
 ;; _____________________________________________________________________________
 (load "support-path.scm")
+(set! %load-path (cons (string-append (dirname (canonicalize-path (current-filename))) "/../../../hwucon/guile")
+                       %load-path))   ; HWUCON-PATH: from the package 'hwucon'
 (use-modules (hwut runner) (hwucon) (hwut space-iterator)
              (hwut deterministic-random) (hwut deterministic-timeline)
              (ice-9 rdelim) (srfi srfi-1))

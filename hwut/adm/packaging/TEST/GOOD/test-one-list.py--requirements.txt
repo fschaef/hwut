@@ -8,6 +8,7 @@
     prompt_toolkit>=3.0.43
     psutil>=5.9.8
     pint>=0.26.2
+    hwucon==0.1.0a2
     the same:  True
     requires-python:  >=3.10
 
@@ -21,5 +22,6 @@
     python3-prompt-toolkit (>= 3.0.43)
     python3-psutil (>= 5.9.8)
     python3-pint
+    python3-hwucon
     every census module there:  True
 <hwut-end>

@@ -1136,3 +1136,30 @@ COST      A second configuration file beside 'garage-space.conf'. Verilator
           by hand.
 GRAVEYARD Folding the cases into 'garage-space.conf': the choice 'space'
           reads that file's every dimension.
+
+T-51  HWUCON LEAVES: THE PARSERS COME FROM THE PACKAGE 'hwucon' (2026-12-31)
+PROBLEM   HWUCON has a repository and a package of its own (fschaef/hwucon,
+          0.1.0a2 on PyPI). hwut held a second copy of the reference, the
+          seventeen parsers and their pages; two copies drift.
+DECISION  Ruled 2026-12-31: "hwut requires hwucon==0.1.0a2 ... hwucon/, the
+          seventeen parsers and their pages leave hwut; 'hwut.support' takes
+          the ports from the package; hwut's digest uses hwucon's version."
+          - 'auxiliary/hwucon_facade.py' imports the package; nothing else
+            does.
+          - The parser is NO PART OF THE SUPPORT any more: it stands beside
+            it, as the package gives it, in 'hwucon/<language>' (and
+            'hwucon/c'). In a copy 'hwut.support' writes it, by the package's
+            own face 'hwucon.libs'; in this tree 'on_entry' of each
+            demonstration does ('adm/hwucon_port.py' -> 'support/hwucon/',
+            which git ignores), on a line marked 'HWUT-TREE-ONLY' that a copy
+            does not get. Same bytes are left alone: no build grows stale.
+          - The garage reads with it in all seventeen; no GOOD of a
+            demonstration moved.
+          - From here on a ruling about HWUCON is written in its repository.
+COST      Three more words in each demonstration's build. A test of one's own
+          that wants HWUCON calls 'hwucon.libs <language> <dir>'; the MAKE IT
+          IMPORTABLE lines speak of the support alone. The Debian package
+          names 'python3-hwucon', which nobody provides yet: apt refuses it.
+GRAVEYARD Writing the ports INTO 'support/test_writing/<language>', ignored
+          there: foreign files among tracked ones, and Go's module and Rust's
+          crate would have to be cut open for them.

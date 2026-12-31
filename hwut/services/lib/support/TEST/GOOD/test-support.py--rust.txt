@@ -1,6 +1,7 @@
 -- hwut.support rust <dir>   (exit 0)
    WRITTEN: <dir> -- the test writing support in Rust, and its demonstration
        <dir>/rust
+       <dir>/hwucon   (the HWUCON parser in Rust, from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
@@ -9,10 +10,10 @@
    A TEST THEN WRITES:
        use hwut::hwut_runner::HwutRunner;
    NOTE:    built with 'rustc --edition 2021 -O --extern hwut=<dir>/libhwut.rlib my-test.rs'
-   <dir>: HWUT_ROOT TEST rust
-   cases: ((27))
+   <dir>: HWUT_ROOT TEST hwucon rust
+   cases: ((29))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_RUST; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 <hwut-end>

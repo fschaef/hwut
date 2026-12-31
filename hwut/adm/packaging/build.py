@@ -34,9 +34,8 @@ THE STAGE is the package 'hwut' as a user receives it:
           'services/lib/support/support.tar.xz', which the face
           'hwut.support <language> <dir>' writes out from (E-217),
           adm/version.py, adm/requirement-list.txt, bin/.hwut.conf,
-          doc/HOWTO-*.txt, hwucon/ (the language of every conf: its
-          README, its grammar, its parser and the converter of
-          older texts)
+          doc/HOWTO-*.txt. NOT 'hwucon', the language of every conf: a
+          package of its own that the wheel requires, one version
     out   every TEST directory, WORK, what a run
           leaves (OUT, TMP, traces, logs, caches), the completion table
           (written by 'hwut --command-line-setup' where it is installed),
@@ -61,9 +60,7 @@ from hwut.adm.support_layout     import shipped_tuple, SUPPORT, \
 
 TOP_TUPLE  = ("engine", "services", "auxiliary")
 FILE_TUPLE = ("adm/version.py", "adm/requirement-list.txt",
-              "adm/requirements.lock", "bin/.hwut.conf",
-              "hwucon/README.txt", "hwucon/grammar.txt",
-              "hwucon/__init__.py", "hwucon/parser.py")
+              "adm/requirements.lock", "bin/.hwut.conf")
 DOC_GLOB_RE = re.compile(r"^HOWTO-.*\.txt$")
 #  THE ARCHIVE: every file of 'support/'. (The showcase, once left out
 #  here, is a repository of its own, hwut_showcase, since c3175578.)

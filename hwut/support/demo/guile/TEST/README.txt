@@ -51,7 +51,8 @@ garage-cases.conf '(hwut deterministic-random)',
                   strings); '(hwut runner)' as front end,
                   'interactive: true';
                   chosen cases as a table of 'hwucon', read for
-                  variants, their numbers relations
+                  variants, their numbers relations. The parser is
+                  the package 'hwucon''s, no part of the support
 
 shop.scm          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop-db.scm       'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -94,7 +95,7 @@ The support written to '<dir>' (the port at '<dir>/guile', its modules in
 
 and the test then writes
 
-    (use-modules (hwut runner))           ; and (hwut vterm), (hwucon), ...
+    (use-modules (hwut runner))           ; and (hwut vterm), ...
 
 NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------

@@ -5,7 +5,7 @@ PURPOSE: One file through the reading pipeline:
 
     extract -> parse -> validate -> plain record
 
-The parser is that of the language, 'hwucon/parser.py', reached through
+The parser is that of the language, the package 'hwucon', reached through
 'auxiliary/hwucon_facade.py'; it states its own faults. They are converted
 here into the engine's, one for one, positions carried.
 

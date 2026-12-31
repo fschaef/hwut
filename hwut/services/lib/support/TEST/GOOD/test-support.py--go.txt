@@ -1,6 +1,7 @@
 -- hwut.support go <dir>   (exit 0)
    WRITTEN: <dir> -- the test writing support in Go, and its demonstration
        <dir>/go
+       <dir>/hwucon   (the HWUCON parser in Go, from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
@@ -8,10 +9,10 @@
    A TEST THEN WRITES:
        import "hwut/support/test_writing/go/hwutrunner"
    NOTE:    in your test's own module, once: go mod edit -require=hwut/support/test_writing/go@v0.0.0 -replace=hwut/support/test_writing/go=$HWUT_SUPPORT_GO
-   <dir>: HWUT_ROOT TEST go
-   cases: ((27))
+   <dir>: HWUT_ROOT TEST go hwucon
+   cases: ((29))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_GO; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 <hwut-end>

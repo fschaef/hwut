@@ -2,6 +2,7 @@
    WRITTEN: <dir> -- the test writing support in C++, and its demonstration
        <dir>/cpp
        <dir>/c   (the C++ support stands on it)
+       <dir>/hwucon   (the HWUCON parser in C++, from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
@@ -9,10 +10,10 @@
    A TEST THEN WRITES:
        #include "hwut_runner.hpp"
    NOTE:    and compile the support's .cpp files and $HWUT_SUPPORT_CPP/../c/*.c with it
-   <dir>: HWUT_ROOT TEST c cpp
-   cases: ((27))
+   <dir>: HWUT_ROOT TEST c cpp hwucon
+   cases: ((29))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_CPP; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 <hwut-end>

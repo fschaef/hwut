@@ -43,17 +43,6 @@ test-space-iterator.exe: test-space-iterator.cpp $(LIBRARY) $(C_SUPPORT)/space_i
 test-hwut_fsm.exe: test-hwut_fsm.cpp $(LIBRARY) $(SUPPORT)/hwut_fsm.cpp $(C_SUPPORT)/hwut_fsm.c $(HEADER)
 	$(call build,-lm)
 
-test-tables.exe: test-tables.cpp $(LIBRARY) $(SUPPORT)/hwucon.cpp $(C_SUPPORT)/hwucon.c $(HEADER)
-	$(call build,-lm)
-
-# The parser's pages, one per subject (ruled 2026-12-25); 'test-tables' beside them.
-HWUCON_PAGES = test-values.exe test-structure.exe test-relations.exe \
-               test-variants.exe test-faults.exe test-access.exe
-
-$(HWUCON_PAGES): %.exe: %.cpp $(LIBRARY) $(SUPPORT)/hwucon.cpp $(C_SUPPORT)/hwucon.c \
-	             $(SUPPORT)/deterministic_random.cpp $(C_SUPPORT)/deterministic_random.c $(HEADER)
-	$(call build,-lm)
-
 test-hwut_vterm.exe: test-hwut_vterm.cpp $(LIBRARY) $(SUPPORT)/hwut_vterm.cpp $(C_SUPPORT)/hwut_vterm.c $(HEADER)
 	$(call build,-lm -ldl -lutil)
 

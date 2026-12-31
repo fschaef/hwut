@@ -1,1 +1,0 @@
-A port's hwucon utility HANDS OVER what it read as 'hwucon.py' does -- the place of every key and value, and the givens of one text as a symbol table for another: held against the GOOD files of the Python page 'test-access.py' by link.

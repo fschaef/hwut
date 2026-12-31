@@ -26,6 +26,9 @@ MISSING: the Python module 'pint' (absent) -- quantities with units
     ('quantity(...)' in pype).
     Debian/Ubuntu:  sudo apt install python3-pint
     pip:            pip install 'pint>=0.26.2'
+MISSING: the Python module 'hwucon' (absent) -- the language of every
+    configuration; the parsers 'hwut.support' writes.
+    pip:            pip install 'hwucon==0.1.0a2'
     widest line: <= 72
     a note ending in "':.": False
 <hwut-end>

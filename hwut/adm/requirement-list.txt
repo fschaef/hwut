@@ -21,7 +21,7 @@ THE COLUMNS, separated by blanks; '#' opens a comment:
               header    a C header the compiler finds ('#include <name>')
     name      what is looked for; for a 'python' row the module, and
               '>=<version>' the oldest version measured to work, as pip
-              numbers it
+              numbers it; '==<version>' the one version taken
     need      census    'bin/hwut.run' over the tree is red without it
               road      one road of hwut wants it; the census does not
               census@<system>,...   (also 'road@...') a requirement on
@@ -73,6 +73,11 @@ python   prompt_toolkit>=3.0.43  census  python3-prompt-toolkit>=3.0.43  the key
 python   psutil>=5.9.8           census  python3-psutil>=5.9.8           hwut imports it
 python   pint>=0.26.2            census  python3-pint                    quantities with units ('quantity(...)' in pype)
 #        RQ-7, measured with 0.26.2 only; Debian's numbering not measured
+python   hwucon==0.1.0a2         census  pip:hwucon                      the language of every configuration; the parsers 'hwut.support' writes
+#        ONE VERSION, not the oldest (ruled 2026-12-31): a configuration read
+#        otherwise is another hwut. Debian has no package of it (measured
+#        2026-12-31): the deb of hwut names 'python3-hwucon' all the same, so
+#        apt refuses it by that name instead of installing what cannot start.
 
 library  vterm           census@linux,macos,bsd,qnx  libvterm0  testing terminal programs ('hwut_vterm')
 #        read by 'support/test_writing/python/hwut_vterm.py'; red without it:

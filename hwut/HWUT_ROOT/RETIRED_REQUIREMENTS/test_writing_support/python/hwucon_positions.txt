@@ -1,0 +1,4 @@
+Every key, value, block and fault carries its line and column, file-relative also where the text stands inside a comment block of another language.
+README head, sections 7, 8.
+
+retired: HWUCON has a repository of its own, fschaef/hwucon (intend/67, 2026-12-31)

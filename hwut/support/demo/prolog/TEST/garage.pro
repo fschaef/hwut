@@ -83,7 +83,7 @@ ______________________________________________________________________________
 :- use_module('support_path.pro').
 :- use_module(hwut('hwut_runner.pro')).
 :- use_module(hwut('space_iterator.pro')).
-:- use_module(hwut('hwucon.pro')).
+:- use_module('../../../hwucon/prolog/hwucon.pro').   % HWUCON-PATH: from the package 'hwucon'
 :- use_module(hwut('deterministic_random.pro')).
 :- use_module(hwut('deterministic_timeline.pro')).
 :- initialization(main, main).

@@ -1,0 +1,4 @@
+A CSV document is written as a folded table under the name the caller gives, its first line the columns. A cell is text unless the caller names its column as integer, float or boolean; nothing is guessed. What is no table is refused whole, each reason with its line.
+README of hwut/hwucon, H-89; ruled 2026-12-23.
+
+retired: HWUCON has a repository of its own, fschaef/hwucon (intend/67, 2026-12-31)

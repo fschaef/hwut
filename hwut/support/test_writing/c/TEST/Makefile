@@ -24,16 +24,6 @@ test-space-iterator.exe: test-space-iterator.c $(LIBRARY) $(SUPPORT)/space_itera
 test-hwut_fsm.exe: test-hwut_fsm.c $(LIBRARY) $(SUPPORT)/hwut_fsm.c $(HEADER)
 	$(CC) $(CFLAGS) -I$(SUPPORT) -o $@ $< $(LIBRARY) $(SUPPORT)/hwut_fsm.c -lm
 
-# The parser's pages, one per subject (ruled 2026-12-25); 'test-tables' below.
-HWUCON_PAGES = test-values.exe test-structure.exe test-relations.exe \
-               test-variants.exe test-faults.exe test-access.exe
-
-$(HWUCON_PAGES): %.exe: %.c $(LIBRARY) $(SUPPORT)/hwucon.c $(SUPPORT)/deterministic_random.c $(HEADER)
-	$(CC) $(CFLAGS) -I$(SUPPORT) -o $@ $< $(LIBRARY) $(SUPPORT)/hwucon.c $(SUPPORT)/deterministic_random.c -lm
-
-test-tables.exe: test-tables.c $(LIBRARY) $(SUPPORT)/hwucon.c $(HEADER)
-	$(CC) $(CFLAGS) -I$(SUPPORT) -o $@ $< $(LIBRARY) $(SUPPORT)/hwucon.c -lm
-
 test-hwut_vterm.exe: test-hwut_vterm.c $(LIBRARY) $(SUPPORT)/hwut_vterm.c $(HEADER)
 	$(CC) $(CFLAGS) -I$(SUPPORT) -o $@ $< $(LIBRARY) $(SUPPORT)/hwut_vterm.c -lm -ldl -lutil
 

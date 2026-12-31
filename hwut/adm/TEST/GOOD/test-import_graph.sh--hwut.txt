@@ -1,32 +1,28 @@
 STATUS: 0
 THE OUTER PICTURE {
     adm {
-        15 module(s): book_stain.py, cythonizer.py, dependency.py, detect-unused-code-whitelist.py, fail_book.py, good_audit.py, ... (9 more)
+        21 module(s): book_stain.py, census-shares.py, cythonizer.py, dependency.py, detect-unused-code-whitelist.py, fail_book.py, ... (15 more)
         --> auxiliary, engine, services
     }
     auxiliary {
-        14 module(s): async_helper.py, binary_codec.py, clock.py, command.py, directory_mutex.py, hwut_hocon.py, ... (8 more)
+        19 module(s): async_helper.py, binary_codec.py, clock.py, command.py, directory_mutex.py, hwucon_facade.py, ... (13 more)
         imports nothing of this tree
     }
     engine {
-        228 module(s): api.py, bookkeeper.py, configuration.py, good_link.py, group_table.py, id_scope.py, ... (222 more)
-        --> adm, auxiliary, services
-    }
-    hwucon {
-        2 module(s): __init__.py, convert.py
-        --> auxiliary, engine
+        249 module(s): api.py, bookkeeper.py, configuration.py, good_link.py, group_table.py, id_scope.py, ... (243 more)
+        --> adm, auxiliary
     }
     services {
-        141 module(s): _accept_common.py, _boundary.py, _cases.py, _complete.py, _complete_setup.py, _config.py, ... (135 more)
+        153 module(s): _accept_common.py, _boundary.py, _cases.py, _complete.py, _complete_setup.py, _config.py, ... (147 more)
         --> adm, auxiliary, engine
     }
     support {
         19 module(s): __init__.py, __main__.py, entry.py, line.py, link.py, listing.py, ... (13 more)
-        --> auxiliary
+        imports nothing of this tree
     }
 }
 STATUS: 1
 THE LAYERING {
-    LAYERING VIOLATED -- 9 edge(s) no rule permits:
+    LAYERING VIOLATED -- 8 edge(s) no rule permits:
 }
 <hwut-end>

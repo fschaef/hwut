@@ -4,10 +4,9 @@
 
 --- what changes it, in the stage ---
     adm/version.py               the same hwut
-    hwucon/README.txt            the same hwut
     services/_launch_db.py       the same hwut
-    hwucon/parser.py             another hwut
     engine/bookkeeper/api.py     another hwut
     auxiliary/installation.py    another hwut
     services/run.py              another hwut
+    another version of hwucon    another hwut
 <hwut-end>

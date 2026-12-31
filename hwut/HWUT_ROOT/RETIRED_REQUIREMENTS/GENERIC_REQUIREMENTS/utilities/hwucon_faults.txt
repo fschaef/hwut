@@ -1,0 +1,3 @@
+A port's hwucon utility reports FAULTS as 'hwucon.py' reports them -- what is refused by name, what was left unclosed, the general faults -- and gives the same verdict on 3000 mutated headers from the same seed: held against the GOOD files of the Python page 'test-faults.py' by link.
+
+retired: HWUCON has a repository of its own, fschaef/hwucon (intend/67, 2026-12-31)

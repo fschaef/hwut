@@ -15,18 +15,20 @@
 LIST="$(cd "$(dirname "$0")" && pwd)/requirement-list.txt"
 
 found() {               #  <kind> <name>: 0 stands, 1 missing, 2 older than
-                        #  the '>=<version>' a 'python' name carries
+                        #  the '>=<version>' a 'python' name carries, or not
+                        #  the '==<version>'
     case "$1" in
         program) command -v "$2" > /dev/null 2>&1 ;;
         python)  python3 - "$2" > /dev/null 2>&1 <<'EOF' ;;
 import importlib, importlib.metadata, re, sys
-module, _, oldest = sys.argv[1].partition(">=")
+module, relation, oldest = re.match(r"([^=>]+)(>=|==)?(.*)", sys.argv[1]).groups()
 try:    importlib.import_module(module)
 except ImportError: sys.exit(1)
 if not oldest: sys.exit(0)
 def numbers(v): return [int(n) for n in re.findall(r"\d+", v)]
 try:    have = importlib.metadata.version(module)
 except importlib.metadata.PackageNotFoundError: sys.exit(0)
+if relation == "==": sys.exit(0 if have == oldest else 2)
 sys.exit(0 if numbers(have) >= numbers(oldest) else 2)
 EOF
         library) python3 -c "

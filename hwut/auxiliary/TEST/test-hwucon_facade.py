@@ -236,7 +236,7 @@ def bottleneck():
                      ("parse", "_parse_lines", "_source_lines", "_decoded",
                       "_SourceLine"))))
     taken_list = _taken_name_list()
-    import hwut.hwucon as contract
+    import hwucon as contract
     print("## the door takes %d names of the package" % len(taken_list))
     for name in taken_list:
         print("    %-14s in the contract: %s"
@@ -251,7 +251,7 @@ def _taken_name_list():
         tree = ast.parse(fh.read())
     alias_set = {alias.asname or alias.name
                  for node in ast.walk(tree)
-                 if isinstance(node, ast.ImportFrom)
+                 if isinstance(node, (ast.Import, ast.ImportFrom))
                  for alias in node.names if alias.name == "hwucon"}
     return sorted({node.attr for node in ast.walk(tree)
                    if isinstance(node, ast.Attribute)

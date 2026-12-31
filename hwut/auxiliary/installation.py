@@ -22,14 +22,12 @@ def package_directory():
 
 
 #  WHAT JUDGES (ruled 2026-12-30, 21:03; the list of errors, D-120): the
-#  three layers and the parser of every configuration. NOT 'bin/', 'adm/',
-#  'support/': a wheel and the tree it was built from differ there by
-#  construction, and they are one hwut.
-#  WHEN 'hwucon' IS A PACKAGE OF ITS OWN, ITS VERSION TAKES THE PLACE OF ITS
-#  FILES (the same ruling).
+#  three layers and the parser of every configuration -- 'hwucon', a package of
+#  its own, BY ITS VERSION (the same ruling). NOT 'bin/', 'adm/', 'support/': a
+#  wheel and the tree it was built from differ there by construction, and they
+#  are one hwut.
 JUDGING_DIRECTORY_TUPLE = ("auxiliary", "engine", "services")
-JUDGING_FILE_TUPLE      = (os.path.join("hwucon", "__init__.py"),
-                           os.path.join("hwucon", "parser.py"))
+JUDGING_PACKAGE_TUPLE   = ("hwucon",)
 #  WRITTEN BY A FORM OF DELIVERY, not by an author: the wheel's table of
 #  launchers and the table of completions.
 GENERATED_TUPLE         = (os.path.join("services", "_launch_db.py"),
@@ -39,10 +37,8 @@ GENERATED_TUPLE         = (os.path.join("services", "_launch_db.py"),
 def _source_path_list(root):
     """RETURN: list of str, the files of the package below 'root' that
     judge: every '*.py' under JUDGING_DIRECTORY_TUPLE, TEST directories
-    and the GENERATED_TUPLE left out, and the JUDGING_FILE_TUPLE; sorted
-    by their path from 'root'."""
-    path_list = [os.path.join(root, name) for name in JUDGING_FILE_TUPLE
-                 if os.path.isfile(os.path.join(root, name))]
+    and the GENERATED_TUPLE left out; sorted by their path from 'root'."""
+    path_list = []
     generated_set = {os.path.join(root, name) for name in GENERATED_TUPLE}
     for top in JUDGING_DIRECTORY_TUPLE:
         for directory, name_list, file_list in os.walk(os.path.join(root,
@@ -58,12 +54,25 @@ def _source_path_list(root):
     return sorted(path_list, key=lambda path: os.path.relpath(path, root))
 
 
+def package_version(name):
+    """
+    RETURN: str, the version of the installed package 'name' that this hwut
+            judges with: '0.1.0a2'.
+            'unversioned', where the package states none -- it is run from
+            its source, not installed.
+    """
+    from importlib import metadata
+    try:                                  return metadata.version(name)
+    except metadata.PackageNotFoundError: return "unversioned"
+
+
 def source_digest():
     """
     RETURN: tuple, [0] int, the number of source files; [1] str, 16 hex
             digits of the sha256 over each file's path from the package
             and its bytes, in sorted order, over the files that JUDGE
-            ('_source_path_list'). Two installations with the same digest
+            ('_source_path_list'), then over name and version of each package
+            that judges (JUDGING_PACKAGE_TUPLE). Two installations with the same digest
             judge by the same source: a wheel and the tree it was built
             from have one digest.
     """
@@ -75,5 +84,8 @@ def source_digest():
             digest.update(os.path.relpath(path, root).encode("utf-8") + b"\0")
             with open(path, "rb") as handle: digest.update(handle.read())
             digest.update(b"\0")
+        for name in JUDGING_PACKAGE_TUPLE:
+            digest.update(("%s==%s" % (name, package_version(name))).encode("utf-8")
+                          + b"\0")
         _DIGEST[0] = (len(path_list), digest.hexdigest()[:16])
     return _DIGEST[0]

@@ -2,6 +2,7 @@
    WRITTEN: <dir> -- the test writing support in VHDL, and its demonstration
        <dir>/vhdl_c_testbench
        <dir>/c   (the VHDL support stands on it)
+       <dir>/hwucon   (the HWUCON parser in VHDL, from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
@@ -9,10 +10,10 @@
    A TEST THEN WRITES:
        use work.hwut_runner.all;
    NOTE:    built by the '%.exe' rule of the demonstration's Makefile
-   <dir>: HWUT_ROOT TEST c vhdl_c_testbench
-   cases: ((27))
+   <dir>: HWUT_ROOT TEST c hwucon vhdl_c_testbench
+   cases: ((29))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_VHDL; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 <hwut-end>

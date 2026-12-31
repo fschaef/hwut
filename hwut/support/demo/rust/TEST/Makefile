@@ -23,14 +23,17 @@ RUSTFLAGS  ?= --edition 2021 -O -C strip=debuginfo
 SUPPORT_AT  = $(or $(HWUT_SUPPORT_RUST),../../../test_writing/rust)# HWUT-SUPPORT-PATH
 SUPPORT     = $(strip $(SUPPORT_AT))
 LIBRARY_RS  = $(wildcard $(SUPPORT)/src/*.rs)
+#  The HWUCON parser, from the package 'hwucon': beside the support, not in it.
+HWUCON_RS   = ../../../hwucon/rust/src/hwucon.rs
 
 HELPERS     = fixture.exe producer.exe shop.exe
 
-#  The test that links the support crate.
-garage.exe: %.exe: %.rs $(LIBRARY_RS)
-	mkdir -p build-$*
-	+$(RUSTC) $(RUSTFLAGS) --crate-type rlib --crate-name hwut -o build-$*/libhwut.rlib $(SUPPORT)/src/lib.rs
-	+$(RUSTC) $(RUSTFLAGS) --crate-type bin --extern hwut=build-$*/libhwut.rlib -L build-$* -o $@ $<
+#  The test that links the support crate, and the parser's.
+garage.exe: garage.rs $(LIBRARY_RS) $(HWUCON_RS)
+	mkdir -p build-garage
+	+$(RUSTC) $(RUSTFLAGS) --crate-type rlib --crate-name hwut -o build-garage/libhwut.rlib $(SUPPORT)/src/lib.rs
+	+$(RUSTC) $(RUSTFLAGS) --crate-type rlib --crate-name hwucon -o build-garage/libhwucon.rlib $(HWUCON_RS)
+	+$(RUSTC) $(RUSTFLAGS) --crate-type bin --extern hwut=build-garage/libhwut.rlib --extern hwucon=build-garage/libhwucon.rlib -L build-garage -o $@ $<
 
 #  'demo.exe' links the support crate for the stream of 'clusters'.
 demo.exe: %.exe: %.rs clock_random.rs $(LIBRARY_RS)

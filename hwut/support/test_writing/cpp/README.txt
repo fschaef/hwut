@@ -19,8 +19,6 @@ do the work (C++ RATIONALE CPP-1):
                                                         parameter basis
     hwut_fsm.hpp               hwut_fsm.py              a state machine as the
                                                         test's model
-    hwucon.hpp                 hwucon.py                HWUCON, the
-                                                        annotated tree
     hwut_vterm.hpp             hwut_vterm.py            a terminal's screen,
                                                         read by a test (libvterm)
     hwut_pytext.hpp            --                       text as Python prints it
@@ -54,7 +52,7 @@ DIRECTORY, where the Makefile stands (services E-210); 'TEST/Makefile' is
 the example -- it compiles the C sources with $(CC) into a directory of the
 target's own, so several targets may be built at once. The heads of the
 '.hpp' files say how each module is used; where a Python README explains a
-module ('../python/README-hwut_fsm.txt', '-hwucon', '-hwut_vterm',
+module ('../python/README-hwut_fsm.txt', '-hwut_vterm',
 '-hwut_runner'), it explains the C++ module too.
 
 THE NAMES ARE PYTHON'S, IN C++'s PLACES:
@@ -66,7 +64,6 @@ THE NAMES ARE PYTHON'S, IN C++'s PLACES:
     class MyTrigger(Trigger)        struct MyTrigger : hwut::Trigger { void fire(int) override; }
     Machine.from_string(text)       hwut::fsm::Machine::from_string(text)
     with m.disallowed(e, s): ...    { auto phase = m.disallowed(e, s); ... }
-    parse(lines, file)              auto [document, faults] = hwucon::parse(lines, file);
     with Screen(24, 80) as s: ...   { hwut::vterm::Screen s(24, 80); ... }
     class Terminal(Screen)          class hwut::vterm::Terminal : public Screen
     terminal.on_change(lambda ...)  terminal.on_change([](auto& name, auto& lines) { ... });
@@ -124,9 +121,6 @@ WHERE C++ DIFFERS FROM PYTHON, and how the port meets it:
                         stderr and the choice exits 1, without '<hwut-end>'
                         (Python: the traceback); in --interactive mode each
                         choice runs in a child process
-    a hung parse        cannot be abandoned from C++: in the HWUCON fuzz the
-                        timer ends the choice, saying the text (the GOOD wants
-                        0 hangs; Python counts on)
 
 
 3  WHAT IT WANTS

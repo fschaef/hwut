@@ -19,6 +19,8 @@ HWUT_SUPPORT_C ?= ../../../test_writing/c    # HWUT-SUPPORT-PATH
 CC      ?= cc
 CFLAGS  ?= -std=c99 -O1 -Wall -Wextra -Wno-unused-parameter
 SUPPORT  = $(strip $(HWUT_SUPPORT_C))
+#  The HWUCON parser, from the package 'hwucon': beside the support, not in it.
+HWUCON   = ../../../hwucon/c
 HEADER   = $(wildcard $(SUPPORT)/*.h)
 RUNNER   = $(SUPPORT)/hwut_runner.c $(SUPPORT)/hwut_pytext.c
 COMPILE  = $(CC) $(CFLAGS) -I$(SUPPORT) -o $@
@@ -38,9 +40,9 @@ build.exe: build.c
 producer.exe: producer.c
 	$(COMPILE) $< -lpthread
 
-garage.exe: garage.c $(RUNNER) $(SUPPORT)/space_iterator.c $(SUPPORT)/hwucon.c \
+garage.exe: garage.c $(RUNNER) $(SUPPORT)/space_iterator.c $(HWUCON)/hwucon.c $(HWUCON)/hwucon.h \
             $(SUPPORT)/deterministic_random.c $(SUPPORT)/deterministic_timeline.c $(HEADER)
-	$(COMPILE) $< $(RUNNER) $(SUPPORT)/space_iterator.c $(SUPPORT)/hwucon.c \
+	$(COMPILE) -I$(HWUCON) $< $(RUNNER) $(SUPPORT)/space_iterator.c $(HWUCON)/hwucon.c \
 	           $(SUPPORT)/deterministic_random.c $(SUPPORT)/deterministic_timeline.c -lm
 
 shop.exe: shop.c

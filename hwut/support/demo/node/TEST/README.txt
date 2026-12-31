@@ -59,7 +59,8 @@ garage-space.conf 'hwucon', 'DeterministicStream',
 garage-cases.conf 'deterministic_timeline' (races drawn as strings);
                   'HwutRunner' as front end, 'interactive: true';
                   chosen cases as a table of 'hwucon', read for
-                  variants, their numbers relations
+                  variants, their numbers relations. The parser is
+                  the package 'hwucon''s, no part of the support
 
 shop.js           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -97,7 +98,7 @@ and a test of one's own then writes
 
     const { HwutRunner } = require('hwut_runner');
 
--- likewise 'space_iterator', 'hwucon', 'deterministic_random',
+-- likewise 'space_iterator', 'deterministic_random',
 'deterministic_timeline', 'hwut_fsm', 'hwut_vterm', 'pytext'.
 
 NOT HERE, ON PURPOSE

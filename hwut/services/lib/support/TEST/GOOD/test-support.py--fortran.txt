@@ -2,6 +2,7 @@
    WRITTEN: <dir> -- the test writing support in Fortran, and its demonstration
        <dir>/fortran
        <dir>/c   (the Fortran support stands on it)
+       <dir>/hwucon   (the HWUCON parser in Fortran, from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
@@ -9,10 +10,10 @@
    A TEST THEN WRITES:
        use hwut_runner
    NOTE:    the README shows the Makefile rule that compiles the support sources in order
-   <dir>: HWUT_ROOT TEST c fortran
-   cases: ((27))
+   <dir>: HWUT_ROOT TEST c fortran hwucon
+   cases: ((29))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_FORTRAN; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: ((29)) ok, 0 fail
 <hwut-end>

@@ -18,6 +18,8 @@ HWUT_SUPPORT_CPP ?= ../../../test_writing/cpp# HWUT-SUPPORT-PATH
 #  'build' below, which takes a backslash for an escape (intend/59 N-33).
 SUPPORT   = $(subst \,/,$(strip $(HWUT_SUPPORT_CPP)))
 C_SUPPORT = $(SUPPORT)/../c
+#  The HWUCON parser, from the package 'hwucon': beside the support, not in it.
+HWUCON    = ../../../hwucon
 
 CXX      ?= g++
 CC       ?= cc
@@ -33,7 +35,7 @@ define build
 	for c in $(filter %.c,$^); do \
 	    $(CC) $(CFLAGS) -c $$c -o $@.o.d/$$(basename $$c .c).o || { rm -rf $@.o.d; exit 1; }; \
 	done
-	$(CXX) $(CXXFLAGS) -I$(SUPPORT) -o $@ $(filter %.cpp,$^) $$(ls $@.o.d/*.o 2>/dev/null) $(1) || { rm -rf $@.o.d; exit 1; }
+	$(CXX) $(CXXFLAGS) -I$(SUPPORT) -I$(HWUCON)/cpp -o $@ $(filter %.cpp,$^) $$(ls $@.o.d/*.o 2>/dev/null) $(1) || { rm -rf $@.o.d; exit 1; }
 	rm -rf $@.o.d
 endef
 
@@ -55,7 +57,7 @@ fixture.exe: fixture.cpp
 	$(call build,-lsqlite3)
 
 garage.exe: garage.cpp $(RUNNER) \
-            $(SUPPORT)/hwucon.cpp $(C_SUPPORT)/hwucon.c \
+            $(HWUCON)/cpp/hwucon.cpp $(HWUCON)/c/hwucon.c \
             $(SUPPORT)/deterministic_random.cpp $(C_SUPPORT)/deterministic_random.c \
             $(SUPPORT)/deterministic_timeline.cpp $(C_SUPPORT)/deterministic_timeline.c \
             $(C_SUPPORT)/space_iterator.c

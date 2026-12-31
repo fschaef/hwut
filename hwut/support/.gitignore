@@ -18,3 +18,5 @@
 **/hwut_vterm_port
 **/*.mod
 !**/go.mod
+#  The HWUCON parsers, written from the package 'hwucon' ('adm/hwucon_port.py').
+/hwucon/

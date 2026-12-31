@@ -18,22 +18,20 @@ VHDL-2008 packages and protected types:
                                                         parameter basis
     hwut_fsm.vhd               hwut_fsm.py              a state machine as the
                                                         test's model
-    hwucon.vhd                 hwucon.py                HWUCON, the
-                                                        annotated tree
     hwut_vterm.vhd             hwut_vterm.py            a terminal's screen,
                                                         read by a test (libvterm)
     hwut_pytext.vhd            --                       text as Python prints it
     hwut_vhpi.vhd, hwut_vhpi.c --                       the VHPIDIRECT glue
-    hwucon_vhpi.c, hwut_vhpi.h --                       HWUCON's own glue, and
-                                                        the plumbing it takes
+    hwut_vhpi.h                --                       the plumbing a glue file
+                                                        of one's own takes
     hwut_launch.sh             --                       runs a test's design
 
 WHAT VHDL DOES ITSELF (VHDL RATIONALE VH-1): the runner and its interactive
 protocol (stdin by textio), the random stream, the space iterator, the
 timeline and its tasks. WHAT IT CANNOT -- fork and file descriptors, libm's
 cos, Python's repr of a float, str and bytes, the parsing of model text and
-HWUCON, libvterm and the pseudo-terminal -- it calls by VHPIDIRECT in
-'hwut_vhpi.c' (HWUCON: 'hwucon_vhpi.c'), which wrap the C modules of '../c': one implementation, as
+libvterm and the pseudo-terminal -- it calls by VHPIDIRECT in
+'hwut_vhpi.c', which wraps the C modules of '../c': one implementation, as
 '../cpp' is (C++ CPP-1).
 
 A VHDL test starts:
@@ -85,7 +83,6 @@ THE NAMES ARE PYTHON'S, IN VHDL'S PLACES:
                                     task_gather, tasks.cancel, task_await
     Machine.from_string(text)       variable m : Machine; m.from_string(text)
     m.report()                      m.print_report                     ('report' is reserved)
-    parse(lines, file)              parse(lines, "f.hocon", document, faults)
     with Screen(24, 80) as s:       variable s : Screen; s.create(24, 80); ... s.close;
     terminal.on_change(f)           package t is new work.hwut_vterm_terminal
                                         generic map (on_event => ..., on_change => f);
@@ -119,8 +116,7 @@ WHERE VHDL DIFFERS FROM PYTHON, and how the port meets it:
                         simulator resumes a delta's processes in
     no 'with'           'disallow ... allow', 'forbid ... permit',
                         'create ... close'
-    32-bit integers     MINSTD by Schrage's decomposition; a HWUCON number is
-                        kept as its text ('value', 'value_repr')
+    32-bit integers     MINSTD by Schrage's decomposition
     no list of str in   a str_list (LF-ended items); where IDENTITY counts --
     a function          'select_unchosen' -- a line_vector: a candidate is
                         the line (access value) it is, Python's id()
@@ -144,7 +140,7 @@ on the PATH. No other package is wanted.
 
 4  NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------
-Anything the C modules do: the FSM, the HWUCON parser and libvterm are not
+Anything the C modules do: the FSM and libvterm are not
 written again in VHDL. Python's 'Machine(...)' from a transition list (only
 'from_string'), 'disallowed'/'forbidding' as blocks, and 'parallel' choices
 in --interactive mode. 'script_runner.py' and 'hwut_pype', as for C.

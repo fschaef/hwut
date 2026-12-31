@@ -1,2 +1,0 @@
-'$"..."' fills in the string a key above holds, '{name}' by name, looked up from the enclosing object outwards; '$' before three double quotes is laid out first, then filled in; a name not found or holding no string is a fault. Plain quotes stay as written.
-Section 2; intend/61.

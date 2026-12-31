@@ -37,7 +37,8 @@ the census.
                   the stage and of the tree, each asked in a process of
                   its own -- the same; and a launcher of 'bin/' or a file
                   of 'adm/' or 'support/' changed in a copy of the stage
-                  changes nothing, a file of 'engine/' does.
+                  changes nothing, a file of 'engine/' does, and so does
+                  another version of the package 'hwucon' (2026-12-31).
                   MEASURED before (main 62441451): tree 545 files, stage
                   436 files, two digests -- a desk on the tree and a
                   runner on the wheel could never be one hwut to the
@@ -116,7 +117,10 @@ def census_python_rows():
     with open(LIST) as fh:
         for line in fh:
             m = re.match(r"^python\s+(\S+)\s+census\s+(\S+)", line)
-            if m: result.append(m.groups())
+            if m is None: continue
+            #  WHAT ONLY pip HAS is named as Debian would name it.
+            pip_word, debian_word = m.groups()
+            result.append((pip_word, re.sub(r"^pip:", "python3-", debian_word)))
     return result
 
 
@@ -144,8 +148,7 @@ def test_digest():
             print("    tree   %s\n    stage  %s" % (tree_text, stage_text))
         banner("what changes it, in the stage")
         package = os.path.join(stage, "hwut")
-        for name in ("adm/version.py", "hwucon/README.txt",
-                     "services/_launch_db.py", "hwucon/parser.py",
+        for name in ("adm/version.py", "services/_launch_db.py",
                      "engine/bookkeeper/api.py", "auxiliary/installation.py",
                      "services/run.py"):
             path = os.path.join(package, *name.split("/"))
@@ -155,6 +158,14 @@ def test_digest():
                                     if digest_of(stage) != stage_text
                                     else "the same hwut"))
             with open(path, "w") as fh: fh.write(text)
+        #  'hwucon' BY ITS VERSION: a package of another number, found first.
+        other = os.path.join(stage, "hwucon-0.0.0.dist-info")
+        os.makedirs(other)
+        with open(os.path.join(other, "METADATA"), "w") as fh:
+            fh.write("Metadata-Version: 2.1\nName: hwucon\nVersion: 0.0.0\n")
+        print("    %-28s %s" % ("another version of hwucon", "another hwut"
+                                if digest_of(stage) != stage_text
+                                else "the same hwut"))
     finally:
         remove_tree(os.path.dirname(stage))
 
@@ -201,10 +212,11 @@ def test_faces():
         print("    completion table:  %i" % table_n)
         for relative in ("adm/version.py", "adm/requirement-list.txt",
                          "bin/.hwut.conf", "services/_launch_db.py",
-                         "services/shell/hwut.bash", "doc/HOWTO-COMPLETION.txt",
-                         "hwucon/README.txt", "hwucon/grammar.txt"):
+                         "services/shell/hwut.bash", "doc/HOWTO-COMPLETION.txt"):
             print("    %-26s %s" % (relative, os.path.isfile(
                                          os.path.join(package, relative))))
+        print("    hwucon/, a package of its own:  %s" % (
+              "in it" if os.path.exists(os.path.join(package, "hwucon")) else "not in it"))
         print("    bin/ holds a shim:  %s" % any(
             n.startswith("hwut") for n in os.listdir(os.path.join(package, "bin"))))
     finally:

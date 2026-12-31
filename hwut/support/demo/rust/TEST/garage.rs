@@ -64,7 +64,7 @@ use std::rc::Rc;
 
 use hwut::deterministic_random::DeterministicStream;
 use hwut::deterministic_timeline::{shared, SharedTrigger, TimelineError, Trigger, TriggerBase, TriggerDispatcher};
-use hwut::hwucon::{self, Node, ObjectNode, Reading, Value};
+use hwucon::{Node, ObjectNode, Reading, Value};
 use hwut::hwut_runner::HwutRunner;
 use hwut::space_iterator;
 

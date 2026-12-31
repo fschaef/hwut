@@ -80,7 +80,7 @@ import os
 import sys
 
 import hwut.support.test_writing.python.space_iterator as space_iterator
-import hwut.support.test_writing.python.hwucon as hwucon
+import hwucon
 from hwut.support.test_writing.python.deterministic_random   import DeterministicStream
 from hwut.support.test_writing.python.deterministic_timeline import Trigger, TriggerDispatcher
 from hwut.support.test_writing.python.hwut_runner            import HwutRunner
