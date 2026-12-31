@@ -135,6 +135,7 @@ operates them (intend/82 H-2). It chooses nothing; it is told the tools
 that the hosts file says it has, to place the cases of its plan as this side
 placed them, and the limits that it states.
 
-SPEC:  adm/WORK/spec/63-hosts-spread-fallback.txt, sections 4, 13, 14, 15;
-       adm/WORK/spec/50-platform.txt, sections 1 and 9.
+WHY:   RATIONALE.txt PL-12 to PL-15 (what spec/63 held in its sections 4,
+       13, 14, 15); exploration R-119, run O-77, O-80.
+SPEC:  adm/WORK/spec/50-platform.txt, sections 1 and 9.
 PLAN:  adm/WORK/plan/50-platform.txt.

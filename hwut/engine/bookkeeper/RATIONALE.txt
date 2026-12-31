@@ -1266,3 +1266,39 @@ DECISION  'Store.write_candidate' removes the raw stream and the cadence
 COST      None seen: one writer, one order.
 GRAVEYARD 'hwut.report.details' comparing file times (the reader mending
           what the writer left; a copy of the tree loses the times).
+
+
+B-46  GREEN AND RED ON ONE CLEAN REVISION IS A STAIN               (2026-12-30)
+PROBLEM   The book's D-124 (intend/76 FS-3). A case booked green and then red
+          -- or red and then green -- under one clean revision said nothing:
+          the last line won, and the gate said GO over a test that flips.
+DECISION  'Bookkeeper._flips_stained': where a booking contradicts the line
+          before it, LIKE WITH LIKE -- the same revision, variant, place and
+          hwut --, the register's entry is stained '2 repeat'. NOT under
+          '<revision>+changes', under a revision asked for, or under one named
+          by hand: there a second verdict is what one expects.
+          'hwut.run.stability <page> <choice>' clears it, as every stain.
+          'note_accept' asks the revision anew first ('revision.refreshed'):
+          an accept writes a GOOD, and a green booked under the revision asked
+          BEFORE that write was a flip that the accept itself had made.
+COST      A page that changes a source and keeps the revision lies to the
+          book, and is stained: 'test-gate.sh fail' and 'json' did, and change
+          the revision with the source now.
+PINNED    'services/TEST/test-gate.sh flip, flip-changes, accepted'.
+
+
+B-47  AN ID THAT STANDS TWICE IS A BROKEN REGISTER; A VERDICT FILE OF WHICH NO
+      LINE SUMS IS SAID                                            (2026-12-30)
+PROBLEM   The book's D-130 and D-122. B-41 said a doubled id and went on; B-44
+          had since ruled that hwut does not work on trash. And a verdict file
+          whose every line fails its check read as an empty one, without a
+          word.
+DECISION  Ruled 2026-12-26, 12:18: "(a)", refused like foreign lines.
+          'doubled_id_fault_of' in the reading of the book: 'RegisterFault',
+          with its remedy; every face ends 'REFUSED: <file>:<line>: ...', exit
+          2. '_doubled_id_said' is gone: nothing goes on after it.
+          '_record_broken_said': a NOTE where no line of a verdict file sums,
+          with the count of the broken and the sound.
+COST      A merge resolved by keeping both sides stops every face in that
+          directory until the register is set right.
+PINNED    'services/TEST/test-verdict-record.sh doubled'.

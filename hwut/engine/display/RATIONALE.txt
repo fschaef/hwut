@@ -1214,3 +1214,49 @@ DECISION  Ruled 2026-12-27: all green is required for green. The tag is
           incomplete count; no nominal moved.
 COST      None measured. The VERBOSE line 'ROLL' is written at the
           directory's end and says what stood then.
+
+
+D-51  THE COUNT LINE SAYS RESULTS: OK, FAIL, UNTESTED             (2026-12-28)
+PROBLEM   'RESULTS: 70 ok, 0 fail, 512 skip' for 70 cases asked of a directory
+          of 582; '3 ok, 0 fail, 3 meta' where a label hid three; 'skip' for a
+          toolbox lost under two cases. One word for what nobody asked for and
+          for what came to no result.
+DECISION  Ruled 2026-12-28, 10:01 (the ruling in its words: orchestrator/run
+          O-79; spec/63 D-80, E-135 to E-143): 'RESULTS: <n> ok, <n> fail' and
+          ', <n> untested' where it is not zero. What the wish did not want
+          and what a label hid leave the line. The bar has three regions, ok,
+          untested, fail. 'tree-done' carries 'untested_n' beside 'skip_n'
+          (the wish's alone); the event kind 'no-test' is a directory without
+          a test. The machine form says "untested" and 'untested_n' -- the
+          run's number, not a count of rows. "n directories not run" stays.
+          The NOTE of a host or a place keeps its words. NO EXIT MOVED.
+COST      59 nominals moved, classified line by line by a script.
+          FOUND: the counts of '--format json' stood in no nominal -- that is
+          how text "2 skip" and structure '"skip_n": 0' lived side by side. A
+          count that two faces say is shown by one page that prints both
+          ('services/TEST/test-machine-contract.sh counts').
+
+
+D-52  RESULTS COUNTS CASES; A BUILD COUNTS ONLY WHERE NO CASE IS RED FOR IT
+                                                                 (2026-12-30)
+PROBLEM   The book's D-141. A build that failed was counted as a failure
+          beside the cases it stopped: 27 cases, '23 ok, 5 fail'. The lists
+          and the gate, which read the verdict file, said 4.
+DECISION  Of the two ways (E-203, stands since 2026-12-30, 23:02): the run does
+          not count the build beside the case it stopped. The other -- lists
+          and gate name the build -- would make a build a case; it has no line
+          in the verdict file. Ruled 23:02: the count asks whether a case is
+          red FOR THIS BUILD, not whether any case of the directory is red.
+          THE DISPLAY HAS NO PLAN: what it is to count by, the event says.
+          'dir-done' names the failed builds and deploys for which a case they
+          support stands red ('by_case'; 'CDirectoryWork._by_case_list' reads
+          'supports_db' of the plan), and counts the cases that ended without
+          a line ('skipped_n': their place gone, or the run over at its first
+          failure). 'Receiver._counted_db' leaves a task of 'by_case' out of
+          the roll-call and of RESULTS. Under '--lenient=build' the cases of a
+          failed build are untested, not red: there the build counts by itself.
+          A directory whose cases all ended without a result reads '[SKIP]
+          0/<n>' (the book's D-106).
+COST      None seen. Requirement HWUT-2538.
+PINNED    'services/TEST/test-gate.sh build-red-lenient'; 'services/TEST/
+          test-toolbox-case.sh not-available'; 'display/TEST/test-plain.py'.

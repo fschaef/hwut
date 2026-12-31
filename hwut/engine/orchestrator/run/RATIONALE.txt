@@ -2697,3 +2697,385 @@ COST      A test that wants a LOW limit does not get it on a host that states a
 GRAVEYARD A host that holds a test DOWN: a word of its own, when a machine needs
           it.
 PINNED    'run/TEST/test-caps-host.py'; 'services/TEST/test-cut-wired.py caps'.
+
+
+O-77  ONE RUN BOOKS; THE HOSTS ONLY REPORT                        (2026-12-26)
+      (intend/63 H-48; spec/63 section 15, D-53, D-55, D-57, E-50 to E-57, o-18;
+      S-5b3. Ruled 07:54: "run interacts with runners, but stores the verdict
+      files locally in the directory, possible 'merges' content, i.e. enters
+      data from multiple runners. the runners only report, they do not write
+      verdicts.")
+----------------------------------------------------------------------------
+PROBLEM   A job of a CI cannot be talked to: it runs its share and is gone. Who
+          writes the verdicts of its cases, and who joins the lines of two
+          hosts for one directory?
+DECISION  NOBODY JOINS LINES. One run hands out the cases, takes back REPORTS
+          and books every one HERE: one writer, for every host of every kind.
+          THE KIND DECIDES how the order travels and how the report comes back
+          (platforms PL-14); who writes the verdict is the same for all.
+          'hwut.gate' reads the tree as it did and knows nothing of it.
+          THE REPORT IS ONE THING, whatever carries it: over a wire the daemon's
+          answers to 'plan.run', one JSON object per line ('run.event',
+          'platform.record' per case as it ends, 'plan.done'); in a file,
+          '<directory>/<host>.report', THE SAME LINES under one head line (who
+          reports, its hwut, its compare, its revision, the form). It is the
+          wire in a file, no document: nobody edits it, hwut keeps none.
+          A host that answers by a report is not started: its steps are asked
+          of the file, as if the host had just answered --
+            check   the report stands and its head names this host
+            setup   it is of THIS hwut and of THE REVISION OF THIS RUN
+                    ('R+changes' is the revision of no other run)
+            active  its lines, one by one, to the reader that hears a daemon
+          and each failure is the host's, as of a wire: NOT AVAILABLE (no
+          report), NOT PROVIDED (another hwut, another revision: nothing of it
+          is booked), NOT FUNCTIONAL (it ends without 'plan.done': what it
+          holds whole is booked, a case is reported where its end stands).
+          Its cases are untested, not booked, exit 4; the gate says no-go.
+          A CASE REPORTED BY A HOST WHOSE PART IT IS NOT IS BOOKED: it was run
+          on this revision by this hwut. The cut decides who is ASKED; it is no
+          reason to throw a measurement away. A record of a directory that the
+          run does not hold is said.
+          'env' of a verdict line: the host beside what it gave.
+COST      Nothing is shown while a job runs; its events are read when it has
+          ended.
+GRAVEYARD - A host that hands over verdict files, and a gate that reads several
+            of them (spec/63 versions 17 and 19, G-1 to G-7, D-50, D-51).
+          - A case reported twice booked by none (D-56): O-82.
+PINNED    'services/TEST/test-reports.py'; 'platforms/TEST/test-hosts.py
+          reported'.
+
+
+O-78  A RECORD FROM A HOST IS DATA                                (2026-12-26)
+      (intend/63 H-49; spec/63 section 15, R-1, D-58, D-59, E-22 to E-25;
+      S-5b0. Ruled 12:22: "An outcome is written as data: JSON, as the line
+      around it already is. Nothing that is read may execute.")
+----------------------------------------------------------------------------
+PROBLEM   'platform.record' carried the Outcome of a case, pickled, base64,
+          behind a guard of class names. MEASURED on fdb1f5f8, the 25 cases of
+          'support/demo/python': 98 234 bytes, 59 % of them the test's whole
+          configuration, of which the book reads the name. AND THE GUARD
+          REFUSED A RED CASE: a record with a finding of a constraint could not
+          be read ("may not build '...ConstraintFinding'"), the case was not
+          booked and its host said NOT FUNCTIONAL.
+DECISION  'run/host_record.py': 'record_of' writes WHAT THE BOOK IS OWED, key
+          by key, and nothing else -- directory, test, choice, the tokens of
+          'provision' and 'comparison' apart, 'env', the verdict per subject,
+          the names of what was recorded, per finding its subject, side, line
+          and the sentence, the cost. 'outcome_of' lays it into an Outcome by
+          hwut's own constructors; NO NAME OF A CLASS IS READ FROM A LINE. A
+          key missing, one too many, a value of another type: 'fault_of' says
+          it, the record may not be read -- the host's failure, said, not
+          booked. NOT SENT: the configuration, the verdict and the report (they
+          are derived here, as for a case run here), the recorded text (OUT
+          stays there).
+          ONE FORM FOR THE WIRE AND THE FILE. THE FORM HAS A NUMBER,
+          'identity.RECORD_FORM', in 'platform.ready' and in the head of a
+          report and of a share: a packed daemon of an older build has the same
+          version and the same compare sum and would be taken; with another
+          number it is NOT PROVIDED, '=> hwut.daemon.build'. Both ends are one
+          hwut: no second form is read.
+          MEASURED: the 25 lines as data: 9 415 bytes. 26 real records through
+          JSON and back: what the book reads differs in 0.
+COST      A finding on the side OUTPUT is written into no text here. The cost
+          of a case there is noted in the traces of this machine.
+PINNED    'run/TEST/test-host_record.py'; 'run/TEST/test-ssh-host.py finding,
+          hostile'.
+
+
+O-79  A RESULT IS OK, FAIL OR UNTESTED; A FILE THAT DOES NOT READ IS THE WHY OF
+      NO RESULT                                       (2026-12-27, 2026-12-28)
+      (intend/80 F-2, D-2, o-6, o-9; spec/63 D-68, D-69, D-71, D-80, D-81,
+      D-84, E-79 to E-99, E-135 to E-167, o-21 (a), o-22, o-23; E-153 struck.
+      Ruled 2026-12-28, 10:01: "what run and report are reporting are results.
+      OK, and FAIL are a result and UNTESTED documents the absence of a result.
+      That is the space of results. Anything else, we report along the axis of
+      'why'."; 10:08: "the header very well belongs to the test file, but the
+      code section is part of the configuration and thus part of the tooling
+      ... So UNTESTED, if a book entry already exists."; 19:26: "the hindering
+      is that we cannot claim a choice, so we note the test run as without
+      choice.")
+----------------------------------------------------------------------------
+PROBLEM   The count line said 'ok, fail, skip, meta, refused': five words for
+          what a wish left out, what a label hid and what came to no result.
+          A header that did not read was 'spec [FAIL]' in the report and a
+          refusal in the run: each face decided for itself what a token meant.
+          'hwut.run' and 'hwut.report' said two things of one tree.
+DECISION  A TOKEN HAS A CLASS, AND THE CLASS HAS A RESULT. The table stands in
+          'engine/protocol/failure_class.py', where the run and the display may
+          both read it (o-21 (a): no edge 'orchestrator -> display'):
+            test            a result: FAIL, booked, exit 1
+            provision       no result: the host's, the toolbox's or the tool's
+                            -- UNTESTED, not booked, a NOTE, exit 4. Among
+                            them 'test-app-disk-low': the disk fell below its
+                            floor UNDER a case ('test-app-disk-exceeded' stays
+                            the test's: it met its own cap)
+            configuration   no result: 'conf-broken', 'spec-broken'
+          'untested_f' says which classes are the why of no result; the run,
+          the report, the list and through the report the gate ask ONE
+          judgement, 'orchestrate.unstood_tuple' -- no caller has a switch.
+          THE COUNT LINE: 'RESULTS: <n> ok, <n> fail[, <n> untested]'. What a
+          wish did not ask for is not counted; neither is what a label hid.
+          UNTESTED ON A RUN is a case of its plan that came to no result: not
+          provided for, left unrun by a lenient stage, its place broken, the
+          run ended before it. Every host answers it as its third number.
+          A FILE THAT DOES NOT READ:
+            a 'hwut.conf' or 'setup.conf'   the RUN is refused whole, before
+                            anything runs, exit 2, whatever the wish: "a
+                            configuration that does not read governs nothing".
+                            The reports say the cases that the book holds
+                            under it UNTESTED, why 'spec'.
+            a test's header its ERROR, the rest runs and is booked. The cases
+                            that 'BOOK/book.csv' holds of it are UNTESTED; a
+                            file of which the book holds nothing is ONE TEST
+                            RUN WITHOUT A CHOICE, untested. One NOTE after
+                            RESULTS; exit 2. The gate needs no law for it:
+                            untested is no-go. When the header reads again
+                            its choices appear and that row is gone.
+          THE EXIT OF A RUN: 2 BEFORE 4 BEFORE 1 ('services/run.py
+          exit_code_of').
+COST      The gate ends 4 where it ended 1 over such a file -- by its own law,
+          untouched. 241 nominals held a count line; 59 moved, every changed
+          line classified by a script against six rules, three files read by
+          eye.
+GRAVEYARD - 'DONE <file> [REFUSED]' with 'n refused' in RESULTS, and 'no-app
+            [FAIL]' "in book, no such test" for the book's rows (D-68 as first
+            built; display D-63 / services E-181 are taken back with it).
+          - A file that does not read and that the book does not hold is no
+            case, and does not block the gate (E-153): "no case" was the wrong
+            nothing -- a broken new test let a revision through.
+          - 'missing_f', a switch that kept the old answer for the reports
+            while the run moved: two faces said two things for three hours.
+          - The table in 'display/failure.py' with a copy in the run, held
+            together by a page.
+NOT YET   'hwut.play' and 'hwut.accept' beside a broken header say their own
+          words ("nothing played", "nothing is accepted under it").
+PINNED    'services/TEST/test-configuration-errors.sh'; 'display/TEST/
+          test-failure.py classes', 'test-results-line.py'; 'run/TEST/
+          test-provision-unbooked.py disk-low'; 'services/TEST/
+          test-machine-contract.sh counts'.
+
+
+O-80  A HOST TAKES A PLAN; 'local' IS A HOST                      (2026-12-28)
+      (intend/82 H-2, H-3; spec/63 D-73 to D-78, E-104 to E-130. Ruled
+      2026-12-27, 22:40: "the scheduler and all the machinery remain the same,
+      local and remote. only for remote, there are proxies that pass the plans
+      from here to there. there everything operates as if the plan has been
+      handed over by an orchestrator")
+----------------------------------------------------------------------------
+PROBLEM   A far host got a command line (a wire) or a wishlist (a file) and
+          planned again. A directory without a case of the host was begun,
+          locked and ended there. 'plan.done {exit}' was read by nobody: a
+          host whose run was refused lost its cases without a word, exit 0.
+DECISION  The plan of every host is made HERE (plan P-36) and handed over:
+          'plan.run {plan, run, ...}' on a wire, '<host>.plan.json' in a file
+          (a head, then the plan; 'services/lib/share_file.py' reads and writes
+          both ends' words). THE HOST SELECTS NOTHING: 'orchestrate.handed_of'
+          explores its tree, takes the cases of the plan and no other, places
+          them on its own tools and OPERATES the plan. No entry for a
+          directory where the plan has nothing for it. Beside the plan it is
+          told what governs the run ('run.far_db_of'), what each host
+          provides, and its limits.
+          A HOST THAT DOES NOT TAKE ITS PLAN IS THE HOST'S FAILURE
+          ('PlanNotHeld'; 'plan.done' says why): a NOTE, its cases untested,
+          not booked, exit 4. A host that lacks a tool it is said to provide
+          takes its plan and says the cases untested itself.
+          'local' IS A HOST: 'CLocalPart' is what operates a plan here,
+          'CTreeRun' the orchestrator's side that runs the parts -- this
+          host's, and a 'CHostPart' (the proxy) per other host -- and ends the
+          run. The host that decides is an argument ('here'), not a module's
+          variable.
+COST      Both ends are one hwut and change together: 'RECORD_FORM' counts on.
+GRAVEYARD - Three module switches that made two sides choose alike.
+          - The agent reporting a case of its wishlist "not this host's": it
+            is handed no wish any more.
+PINNED    'services/TEST/test-plan-handed.py'; 'services/TEST/
+          test-host-plan.py'; 'run/TEST/test-ssh-host.py ssh'.
+
+
+O-81  ONE PLACE BOOKS, AS THE RECORD IS HEARD                     (2026-12-28)
+      (intend/82 o-3 (b), H-4; spec/63 D-82, D-83, D-85, D-86, E-157 to E-173;
+      E-168 accepted 2026-12-29, 11:12. Ruled 14:42 "(b)"; as handed over: the
+      bookkeeper books when the event arrives and says its own lines on the
+      bus; local and far are booked the same way; the three places become one)
+----------------------------------------------------------------------------
+PROBLEM   Three callers booked a record: this host's directory, the proxy of a
+          wire at the end of its part, the fold of the reports at the end of
+          the run. They had drifted: the far one dropped the NOTE that the
+          booking answers, the local one made a broken directory of its
+          exception. A module switch ('RECORD_SINK') said where a record goes.
+DECISION  'run/run_book.py', 'CRunBook.heard': ONE OBJECT BETWEEN EVERY CALLER
+          AND THE BOOKING, owned by 'CTreeRun' and handed to every part. SAID,
+          THEN BOOKED: the NOTE of a booking stands right after its case, for a
+          far case as for a near one. One wording where a booking raises, of
+          whatever host.
+          A RECORD OF A WIRE IS BOOKED WHEN THE 'run-ended' OF ITS CASE HAS
+          PASSED INTO THE STREAM: a daemon sends the record before the event,
+          so the proxy keeps it until the event has passed, and books at once
+          where the event came first; what is left is booked when the part has
+          ended.
+          Where a record goes is an argument ('record_sink'), handed down from
+          the face: a run books, or hands its records on (the daemon, the
+          agent). 'dir-done' good means "its cases ran and none failed";
+          "booked" is the bookkeeper's word. What is owed is booked BEFORE
+          'tree-done' ('book.closed()').
+          NO SECOND LOCK (E-168): 'Bookkeeper._act' takes the directory's mutex
+          for every write where this process does not hold it. The mutex asks
+          whether its holder LIVES on this machine; the one arrangement in
+          which a booking meets 'DirectoryBusy' is a host on the run's own tree
+          and machine, which is not offered -- there the booking is a fault
+          that names case, host and 'DirectoryBusy'.
+COST      A page that prints the events of hosts running side by side in
+          stream order flakes: one host at a time in stream order, several as
+          a sorted set.
+PINNED    'run/TEST/test-run-book.py'; 'services/TEST/test-plan-handed.py
+          alike'.
+
+
+O-82  A CASE THAT SEVERAL HOSTS REPORT: FALSE BEATS TRUE          (2026-12-26)
+      (intend/63 H-51; spec/63 section 15, R-3, D-60, o-19 (a), E-52, E-53,
+      E-58, D-86, E-170 to E-173. Ruled 12:22: "A case reported more than once
+      on the same revision and the same hwut IS booked: false beats true; only
+      all true is true."; 12:34, the hosts in the line: "a makes more sense")
+----------------------------------------------------------------------------
+PROBLEM   Two hosts report one case -- a job run again, a share handed twice.
+          MEASURED before E-58: a case red at r1 and green at r2 was shown
+          twice and RESULTS said "9 ok, 0 fail" over a false line in the book.
+DECISION  ONE LINE, as for every case: true where every report says true,
+          false else. No exit 4 and no skip for it. EVERY HOST THAT REPORTED IT
+          IS NAMED IN THE LINE'S 'env' CELL, joined by '+': where it is false,
+          first the one whose record is booked. Where it is false, its report
+          is the loudest reason among the false ones
+          ('first_by_precedence'); findings and cost are of that record; among
+          equals the first host of the file. An extra output file: the same
+          rule, file by file. Of two revisions or two hwuts it cannot be: such
+          a report was refused before (O-77).
+          THE REPORTS ARE READ BEFORE THE RUN BEGINS: the fold
+          ('report_fold.py', per case) is in hand for whoever books. A case
+          that a report speaks of is booked when the one that the stream
+          shows has spoken; WHAT IS BOOKED IS SHOWN -- the case is said
+          again from the record that is booked, and RESULTS reads the last
+          'run-ended' of a case (display D-50 for the tag of its directory).
+COST      A verdict that rests on two hosts reads as one line; who reads 'env'
+          sees both.
+GRAVEYARD A NOTE in place of the cell (o-19 (b)): gone with the terminal, and
+          green on two hosts would read as green on one.
+PINNED    'run/TEST/test-report_fold.py', 'test-run-book-fold.py';
+          'services/TEST/test-reports.py own'.
+
+
+O-83  THE RUN THAT BOOKS READS THE CUT                            (2026-12-28)
+      (spec/63 o-24 (a), D-87 to D-89, D-91, E-174 to E-185; E-175 accepted
+      2026-12-29, 11:12. Read out of intend/82 H-2: "the plan a host was
+      handed is the one statement of what it has; a second cut by the booking
+      run is a second determination.")
+----------------------------------------------------------------------------
+PROBLEM   The run that collects the reports cut again, by the same rule. "Cuts
+          alike" was true of the rule and false of the world: the hosts file is
+          one of the things the cut reads. MEASURED on c17d7476: the file
+          turned round between the cut and the booking, the second cut
+          expected of r1 what r2 had and said "8 ok, 0 fail", exit 4 -- two
+          cases that were handed and never ran stood in no count.
+DECISION  hwut.plan <file> --shares=<dir>        THE cut: '<host>.plan.json'
+          hwut.run.remote_agent <host> ... --plan <dir>/<host>.plan.json
+          hwut.run <file> --reports=<dir2> --shares=<dir>
+                                                  reads the cut, makes none
+          '--reports' without '--shares' is refused. A share of no host of the
+          file is refused; a host without a share has no case.
+          THE FILE OF A SHARE SAYS WHAT A WIRE BRINGS: what each host provides
+          and what 'local' lacks stand in it beside the plan; one without them
+          is refused. (The two roads were built a week apart; the file got the
+          plan and a guess for the rest. Every page was green; the census of
+          hwut itself found it on its first run on GitHub.)
+          'local' BEHIND ANOTHER HOST TAKES ITS SHARE: the cut is made right
+          after the first determination; then this host is determined a second
+          time, with 'local' first, for the cases that are no other host's
+          ('_local_determined'). 'matrix.json' names no job for 'local': it is
+          the run itself.
+          '--exclude-host <name>' takes out THAT host: where the run makes the
+          cut, it is made without it; where it reads the cut, the host's share
+          is out and its report is not read, also where it stands. A tool is
+          out only where every host that provides it is.
+COST      Two directories to carry between the jobs of a CI.
+GRAVEYARD '--exclude-host <first of a list>' taking the toolbox out and the
+          second not to be taken out at all: the option named a host and acted
+          on a toolbox, from the time when a toolbox had one host.
+PINNED    'services/TEST/test-reports.py shares, excluded';
+          'services/TEST/test-cut-wired.py local, host'.
+
+
+O-84  THE FALLBACK                                                (2026-12-29)
+      (intend/63 H-5, section 6, S-6; spec/63 D-93, E-193 to E-199. Ruled
+      13:02: "Only what is NOT the test's fault goes to another host: a host,
+      toolbox or tool that fails. A FAIL is a result and is never tried again
+      elsewhere."; 15:22: "the other host for a case is the next one in the
+      file that provides what the case needs.")
+----------------------------------------------------------------------------
+PROBLEM   A host that failed at its setup, or lacked a tool it was said to
+          provide, left its cases untested, exit 4 -- beside a second host
+          that provides the same.
+DECISION  The fallback is a plan too ('CTreeRun._far_parts_run'):
+            round 1   every host its share
+            a host fails a step, or leaves cases untested by what it did not
+            PROVIDE
+            round 2   each of those cases -- NONE HAS A RECORD -- to THE NEXT
+                      HOST IN THE FILE that provides everything it needs, has
+                      a wire and has not failed in this run; AFTER THE LAST THE
+                      FIRST. Each such host is handed a plan of what it takes
+                      over, and brought up again for it.
+            ...       until nothing is left, or nobody
+          "NO RECORD" IS THE WHOLE TEST OF WHAT MAY GO ELSEWHERE: an OK and a
+          FAIL have one. Nothing had to be written to keep a red case from
+          being washed green.
+          SAID, NEVER SILENT:
+            NOTE: FALLBACK: 4 case(s) without a result on 'r1' run again on
+                  host 'r2'.
+            NOTE: FALLBACK: 8 case(s) without a result on 'r1', 'r2': no other
+                  host is left for them; skipped, not booked.
+          A failure whose cases all got a result does not make the run
+          incomplete: it ends by its results; the NOTE of the host stands.
+          Cases left to nobody: exit 4. What a host left untested and another
+          takes is not shown twice. '--host <name>' asks for that host's cases:
+          no other takes them over (plan P-33).
+          MEASURED ('test-cut-wired.py fallback'; 'lab' by r1, r2): r1 fails at
+          setup -- 4 untested, exit 4 before; 4 run on r2, exit 0 now.
+COST      In rounds, not case by case: a case waits until the parts of its
+          round have ended.
+NOT YET   intend/87: a host that failed asked again within the run; 'local' and
+          a host that answers by a report as takers; the host of a case on its
+          own line after a fallback.
+PINNED    'services/TEST/test-cut-wired.py fallback'.
+
+
+O-85  WITH AND WITHOUT A HOSTS FILE, EQUAL BOOKS                  (2026-12-29)
+      (intend/63 section 7, S-7; spec/63 D-94; requirement HWUT-2529)
+----------------------------------------------------------------------------
+PROBLEM   The binding decides WHO carries a case out, never WHAT its verdict
+          is. That was a sentence.
+DECISION  A page: the whole project of the pages on the spread, run on this
+          host alone and over a hosts file (r1: 4, r2: 4, r3: 1, local: 1).
+          The two books: the same cases; for each the same verdict, report and
+          what it took its tools from; THE HOST DIFFERS, AND NOTHING ELSE -- and
+          the page says which column that is. The same exit, the same case
+          that nobody can carry out said alike.
+          Two hosts that judge one case differently mean that the test asks
+          for less than it uses: its tools or a probe are short. The host in
+          each line makes it visible.
+COST      It needed "what no host provides, no host has" (exploration R-116)
+          to be sayable: before, tools came along on 'local' unseen.
+NOT YET   The same on a real second computer (intend/87).
+PINNED    'services/TEST/test-cut-wired.py equal'.
+
+
+O-86  ONE CHOICE OF A SESSION'S APPLICATION IS HANDED ITS CHOICE  (2026-12-30)
+      (found by the agent of intend/67; ordered 23:02)
+----------------------------------------------------------------------------
+PROBLEM   'hwut.play <page> <choice>' on a page with 'interactive: true' whose
+          'execute' comes from 'app_defaults' started the program without the
+          choice: "a choice is required". The call of a session names no
+          choice -- the process is asked for them one by one.
+DECISION  'adapter._choice_execute_of': started for ONE choice, an interactive
+          application with a stated 'execute' is handed the choice behind its
+          call, as '--interactive' is handed to it in a run. Any other stated
+          'execute' stays whole (intend/66).
+COST      None seen.
+PINNED    'services/TEST/test-play.sh session'.

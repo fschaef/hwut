@@ -1,0 +1,108 @@
+==============================================================================
+intend/87-hosts-what-is-left -- WHAT intend/63 DID NOT BUILD
+==============================================================================
+Born 2026-12-31, at the closing of intend/63 (hosts, a run spread over them,
+the fallback), on main bf010890. intend/63, spec/63 and notes/63 are gone;
+what they built and what was ruled stands in the RATIONALE of the components:
+exploration R-117 to R-120, plan P-34 to P-38, scheduler S-10, platforms PL-12
+to PL-15, run O-77 to O-86, display D-51, D-52, bookkeeper B-46, B-47, services
+E-272 to E-276. The number 87 is taken by the agent that closed 63: TO STRIKE.
+
+Each item below was held against the code of bf010890 before it was written
+here. Nothing in OPEN is presupposed above it.
+
+COMPONENTS CONCERNED:
+  engine/platforms                 host.py (the bring-up), link.py
+  engine/orchestrator/run          orchestrate.py ('CTreeRun', the fallback),
+                                   host_part.py
+  engine/orchestrator/exploration  hosts_conf.py; toolbox_conf.py (S-2)
+  engine/display                   plain.py (the line of a case)
+  auxiliary                        revision_system.py (S-4b)
+  services                         hwut.run, hwut.daemon.build
+
+------------------------------------------------------------------------------
+1  NOT BUILT
+------------------------------------------------------------------------------
+A  THE CODE BROUGHT TO AN ssh HOST BY hwut (was S-4b; spec/63 D-36, o-12 (a),
+   ruled 2026-12-25: by the revision adapter, acting there).
+   TODAY: the host's 'setup' of the hosts file brings 'root' to the revision;
+   the daemon checks it ('check_revision', platforms PL-15) and nothing runs
+   on another. MEASURED: no 'get_origin', no 'get_code' in the code.
+   WAS TO BE: two keys more of 'revision_system { }' --
+       get_origin   asked HERE:  where the code is fetched from, one line
+       get_code     run THERE:   'root' brought to '%{revision}' of '%{origin}'
+       git: [ "$( git init -q )", "$( git fetch -q %{origin} %{revision} )",
+              "$( git checkout -q -f --detach FETCH_HEAD )" ]
+   -- not run where 'root' stands at the revision already; the host's 'setup'
+   runs before it and may do all of it itself. NEEDS intend/74 B-1 (hwut reads
+   'revision_system { }').
+
+B  THE PROOF ON A REAL SECOND COMPUTER, with the packed daemon.
+   MEASURED so far: a mock of 'ssh' and 'scp' (the words of the calls, the
+   steps, the booking); a real 'sshd' on the SAME machine, another user,
+   another home, the daemon packed by 'hwut.daemon.build' (38 MB, 22 s).
+   NOT MEASURED: a second machine; Windows there; a container brought up by a
+   host; the fallback (run O-84) and "equal books" (run O-85) over real hosts;
+   the walk of a red case (platforms PL-12) on a far host -- the same code
+   runs there, no page shows it.
+   'hwut-daemon' was not on PyPI when last measured (2026-12-25): a daemon is
+   built on the system it is for, 'hwut.daemon.build', once.
+   The first proof, as it was proposed: 'hwut.run hosts.conf --dir
+   support/demo/python' with one host of kind 'ssh'.
+
+C  THE OPERATING SYSTEM AS A TOOL (was S-2; intend/63 H-18).
+   'OS.WINDOWS', 'OS.LINUX', 'OS.MACOS', 'OS.BSD', 'OS.QNX': tools that nobody
+   defines; their probe is what hwut (its daemon) knows of the host. A test for
+   Windows alone states it and goes where a host is one. It complements
+   '@OS.<SYSTEM> { skip }' (intend/59 N-26): the tool says where a test may
+   go, 'skip' what stays out where it cannot go elsewhere.
+   MEASURED: the names are HWUCON variants ('auxiliary/command.py'); no tool
+   of that name is known to the toolbox. Since exploration R-114 a tool is a
+   path of 'HWUT_ROOT/toolbox.conf' and 'provides' of a host names paths: how
+   a tool that no file defines is named and provided is o-1.
+
+D  OF THE FALLBACK (run O-84), three things:
+   D-1  A HOST THAT FAILED IS ASKED AGAIN WITHIN THE RUN (intend/63 section 6,
+        step 6: "answers -> stays; fails -> withdrawn"). TODAY: a host that
+        failed a step or left cases is no candidate for the rest of the run
+        ('lost_set' of 'CTreeRun._far_parts_run').
+   D-2  'local' AND A HOST THAT ANSWERS BY A REPORT AS TAKERS. TODAY
+        ('CTreeRun._taker_tuple'): a host with a wire alone. 'local' is
+        planned before the run -- a share in the middle would be a third
+        determination --, and nobody can start a job of a CI from here.
+   D-3  THE HOST OF A CASE ON ITS OWN LINE after a fallback:
+            END  test-adder.py carry .... [OK]  (pc-lab5; pc-lab3 lost: ...)
+        TODAY: the verdict line's 'env' says the host, a NOTE the fallback.
+
+   (The fourth point that spec/63 listed, a path in 'provides', IS BUILT:
+   intend/85, exploration R-116.)
+
+------------------------------------------------------------------------------
+2  FOUND WHILE CLOSING, ORDERED BY NOBODY
+------------------------------------------------------------------------------
+  - 'begin' and 'end' of a host, a '$( )' each that runs HERE before the first
+    login and after the last: a node of a cloud without a class of its own
+    (spec/63 D-40; platforms PL-14).
+  - OUT of a case run elsewhere brought home: a red case shows its report
+    here, its OUT stays there.
+  - 'hwut.tools.probe' over the hosts of a hosts file: it asks this host.
+  - 'hwut.play' and 'hwut.accept' beside a header that does not read say
+    their own words (run O-79).
+  - 'census.yml' against 'census-hosts.yml', case by case, before one of them
+    is retired (services E-274).
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+o-1  HOW AN OPERATING SYSTEM IS NAMED AS A TOOL, now that a tool is a path
+     and a host says what it provides.
+       (a) a reserved name of the outer toolbox, 'OS.LINUX', that every host
+           provides by what it is: nothing to write, in no file
+           costs: a name that 'toolbox.conf' does not show; a second rule
+           beside "what no host provides, no host has"
+       (b) written like any tool, 'linux { probe: "$( uname ... )" }', and
+           named in 'provides'
+           costs: every project writes five entries that say the same
+       (c) not a tool: '@OS.<SYSTEM> { skip }' is all there is
+           costs: a test cannot ask to be SENT to a Windows host
+o-2  WHICH OF A TO D COMES FIRST, and whether B waits for A.

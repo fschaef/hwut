@@ -9852,3 +9852,168 @@ DECISION  "host 'local' NOT PROVIDED (provide): a tool that is not to be had
           "toolbox 'dev' NOT AVAILABLE" stays: 'dev' is what '--exclude-toolbox'
           takes.
 COST      Who reads the NOTE by its words meets new ones.
+
+
+E-272  THE FACES 'hwut.tools.*', AND WHAT 'hwut.play' SHOWS         (2026-12-23)
+       (intend/63 H-39. Ruled: "vielleicht brauchen wir ein face, das sagt wo es
+       tools gibt, also wie die toolbox structur ist und vielleicht welcher
+       host bereit steht. auf jeden fall muss das ins buch"; "hwut.tools.list
+       -> liste; hwut.tools.dependencies -> relation tools <-> test run")
+----------------------------------------------------------------------------
+PROBLEM   Where a case takes its tools from was decided inside a run and said
+          nowhere.
+DECISION  hwut.play                per tool of the case where it is taken from,
+                                   then the call as it runs
+          hwut.tools.list          the toolbox: its places, their tools, the
+                                   hosts that provide them. It reads the files
+                                   and starts nothing: the same on every machine
+          hwut.tools.dependencies  which test runs need which tool, where the
+                                   need is stated (language, directory, test,
+                                   choice), the tools nobody needs, and under
+                                   NO PLACE the runs that find none
+          hwut.tools.probe         what really stands ready: it launches places
+                                   and asks -- a face of its own, no option of
+                                   'list'
+          'hwut.run' says nothing per case. The book holds no origin of a tool:
+          it is a fact of the run, not of the test.
+          THE FACE THAT LISTS A FAULT IS NOT REFUSED BY IT: 'dependencies'
+          lists the runs without a place where the faces that run refuse them;
+          'list' and 'probe' read the toolbox and no tree.
+COST      'probe' starts containers: seconds, and a login where hosts are
+          asked (not built: it asks this host).
+PINNED    'services/lib/tools/TEST/test-tools.py'.
+
+
+E-273  THE DEVELOPMENT IMAGE COMES FROM A REGISTRY; A RUN NEVER BUILDS IT
+       (2026-12-25)
+       (intend/63 S-1g; spec/63 D-24. Ruled: "das bauen des podman images
+       sollte nicht teil des ueblichen census sein"; "wenn es nicht da ist -->
+       ziehe spezifische version, wenn das nicht geht --> wie tool nicht
+       vorhanden behandeln"; 2026-12-24: every version pinned)
+----------------------------------------------------------------------------
+PROBLEM   The place 'dev' ran 'podman build' at every start: minutes to an
+          hour inside a census, and with a failing step of the recipe no image
+          and so no tool at all.
+DECISION  The image is named by the checksum of its recipe,
+          'ghcr.io/fschaef/hwut-dev:<sum>'; a comment edited is another recipe.
+          'hwut.dev.podman.pull', a face that cannot build: the image stands --
+          no network; else that one version is fetched; else the place is NOT
+          PROVIDED, its cases untested, exit 4. Who builds:
+          '.github/workflows/image.yml' on main; 'hwut.dev.podman.build' by
+          hand, '--push' with a login. 'hwut.dev.podman.clean' removes the
+          images of every recipe but this tree's and names each ('--dry-run'
+          only names them); never called by a run.
+          'setup' gives the image the name of the run, 'teardown' takes it
+          away; '%{run}' begins with the number of hwut's process, and the next
+          'setup' removes the names and containers of runs that live no more.
+          THE RECIPE IS PINNED WHOLE: the base by digest, the distribution by
+          its snapshot, Python by its build, every tarball by its sha256.
+COST      A run ended by SIGKILL leaves its container until the next 'setup'.
+          Images of older recipes stay, 4 GB each, until 'clean'.
+GRAVEYARD - The version in the image's name, raised by hand (U-41).
+          - Built in the run where the recipe had changed, the standing image
+            as fall-back with a NOTE: a fall-back tests against a recipe that
+            is not the tree's.
+          - The checksum written into the toolbox: two places to keep equal.
+PINNED    'services/TEST/test-dev_podman.py'.
+
+
+E-274  A RUN SPREAD OVER HOSTS THAT CANNOT BE TALKED TO: THREE FACES
+       (2026-12-26)
+       (intend/78 K-3; intend/63 H-45, H-50; spec/63 section 15, D-44, D-54,
+       E-28, E-32 to E-35, E-51, E-123, S-5c, E-59 to E-62, D-91, D-95. Ruled:
+       "hwut.run.remote_agent <your-name> <your-toolbox-to-provide> --wishlisht
+       <file> oder so aehnlich"; 12:22: with an underscore)
+----------------------------------------------------------------------------
+PROBLEM   A census on a CI: N jobs that take no login and share nothing but
+          what the workflow carries between them.
+DECISION  hwut.plan <hosts file> --shares=<dir>
+              the cut (plan P-35), written: '<host>.plan.json' per host with
+              cases, 'matrix.json' (the hosts that have cases, 'runner'),
+              'none.txt' (the cases without a place, each under its reason).
+              It starts nothing. Exit 0; 4 where a case has no place; 3 where
+              no host has a case.
+          hwut.run.remote_agent <host> <provides> --plan <file> --reports=<dir>
+              THE DAEMON'S 'plan.run' WITHOUT A WIRE: it operates the plan with
+              what it is said to provide, BOOKS NOTHING and writes
+              '<dir>/<host>.report'. ONE PROGRAM, TWO WAYS IN: the daemon and
+              the agent call 'run.main' with the same facts; the one writes
+              its records to stdout, the other to the file. What is not named
+              is not set up. ITS EXIT SAYS WHETHER THE REPORT IS WHOLE, not
+              what the cases came to: 0 with red cases in it -- a red job
+              would say "this runner judged", and no runner does. 4: a tool
+              did not answer. The report cannot be written over.
+          hwut.run <hosts file> --reports=<dir> --shares=<dir>
+              the run that books (run O-77, O-83); then 'hwut.gate'.
+          hwut's OWN: '.github/workflows/census-hosts.yml' (jobs 'plan',
+          'host', 'collect') over 'adm/census-hosts.conf', beside 'census.yml',
+          not in its place. A host's job is green where its report is whole.
+          What is carried between the jobs stands outside the tree. THE LOG OF
+          A HOST SAYS WHAT IS RED THERE ('adm/gh/red-of-report.py'): the host
+          compares and does not judge, the job that judges has the name and not
+          the output -- and from outside GitHub only the log can be fetched.
+          'adm/TEST/test-census-hosts.py workflow' reads every face and option
+          that the workflow calls and asks 'bin/' and the face's '--help'.
+          PROVED ON GitHub, 2026-12-29: 19 hosts, 3270 ok, 4 red, 0 untested of
+          3274; 'census.yml' on the same tree 3258, 6, 10.
+COST      The two workflows do not ask the same question: 'census.yml' cuts by
+          a script beside hwut. They were not compared case by case; that is
+          the comparison to make before one of them is retired.
+GRAVEYARD '<host>.txt', a wishlist, and '--wishlist': the host planned again
+          (run O-80).
+PINNED    'services/TEST/test-shares.py', 'test-reports.py';
+          'adm/TEST/test-census-hosts.py'.
+
+
+E-275  NO GO OVER A BOOK THAT CANNOT BE TRUSTED: THE REVISION ASKED AGAIN, ONE
+       hwut PER REVISION, THE DIGEST OVER WHAT JUDGES               (2026-12-30)
+       (the book's D-119, D-120, D-123; intend/75 R-8, intend/76 FS-2. Ruled
+       2026-12-30, 21:03: "(a), the digest covers engine/, services/,
+       auxiliary/ and the parser of hwucon/. Not support/. When hwucon becomes
+       a package of its own, its version takes the place of its files.")
+----------------------------------------------------------------------------
+PROBLEM   Three ways to a false GO. A source edited WHILE a run was under way:
+          its lines stood under the clean revision. Verdicts of one revision
+          made by two builds of hwut summed as one. And a wheel and the tree
+          it was built from named two different hwuts, while a launcher of
+          'bin/' or a file of 'support/' changed made "another hwut".
+DECISION  THE REVISION IS ASKED ONCE MORE WHEN A RUN ENDS
+          ('revision.moved_within'): where it moved, the lines of the run name
+          '<revision>+changes' and the closing NOTE says so.
+          THE VERDICTS OF A REVISION ARE OF ONE hwut ('gate._hwut_item_list'):
+          more than one is said 'hwuts ...', NO-GO, exit 1.
+          THE DIGEST COVERS WHAT JUDGES ('installation._source_path_list'):
+          'engine/', 'services/', 'auxiliary/', 'hwucon/__init__.py' and
+          'hwucon/parser.py', without the two generated tables
+          ('_launch_db.py', '_complete_db.py'). A wheel is its tree's hwut.
+COST      Every digest changed once. A change made and taken back within a run
+          is not seen.
+NOT YET   hwucon's version in place of its files (intend/67).
+PINNED    'services/TEST/test-gate.sh moved';
+          'adm/packaging/TEST/test-one-list.py'; HWUT-2536, HWUT-2537.
+
+
+E-276  THE ERROR LIST OF 2026-12-30: WHAT A FACE SAYS               (2026-12-30)
+       (the book's D-98, D-106, D-108, D-133, D-135, D-136, D-138 to D-140;
+       'claude/ERRORS-for-development.md')
+----------------------------------------------------------------------------
+DECISION  Each measured on main 62441451 before it was touched, each with a
+          page that was red before:
+          D-98   the HINT of a stale requirement link names both causes.
+          D-106  a directory whose cases all ended without a result reads
+                 '[SKIP] 0/<n>', also where its place is not to be had or the
+                 run ended at its first failure (display D-52).
+          D-108  no NOTE of a wish in a directory without a test.
+          D-133  "not taken as a test (ERROR above)" for "header not read".
+          D-135  a file name that is not UTF-8 is shown escaped
+                 ('wallflowers.shown_name').
+          D-136  '--exclude <file>' leaves out a file that does not read: its
+                 faults are not the directory's. The run alone; the reports
+                 say every file that does not read, whatever the wish (E-128).
+          D-138  where nothing stands in the toolbox, the remedy says the line
+                 to write in 'HWUT_ROOT/toolbox.conf'.
+          D-139  'hwut.report --host' / '--toolbox' leaves out a directory
+                 without a case of theirs (HWUT-2535).
+          D-140  'EMPTY: the wish selects no case in ...' after RESULTS, once.
+PINNED    'services/TEST/test-configuration-errors.sh', 'test-toolbox-case.sh',
+          'test-report.sh'.
