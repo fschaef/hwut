@@ -4,6 +4,14 @@
     left out:  hwut.dev.podman.build hwut.dev.podman.clean hwut.dev.podman.enter hwut.dev.podman.pull
     launched by one entry point:  True
 
+--- on Windows, where pip cuts an extension '.py...' and adds '.exe' ---
+    a second entry point, no face:  hwut.pype.py
+    every face has its '<face>.exe':  True; lacking: none
+    started as 'hwut.pype':  hwut.pype
+    started as 'hwut.pype.py':  hwut.pype
+    started as 'hwut.run.py':  None
+    started as 'hwut.py':  None
+
 --- what the stage holds ---
     TEST directories:  
     WORK directories:  0

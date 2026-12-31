@@ -90,6 +90,31 @@ def face_module_db():
             if not face.startswith(DEV_PREFIX)}
 
 
+def second_entry_list(module_db):
+    """
+    RETURN: list of str, sorted, the SECOND entry points, '<face>.py', of
+            every face of 'module_db' whose name ends in an extension that
+            begins with '.py' -- today 'hwut.pype' alone.
+
+    WHY IT STANDS HERE (intend/59, ruled 2026-12-31). On Windows pip writes
+    an entry point as '<name>.exe', and its distlib ('scripts.py',
+    '_write_script') first CUTS an extension that begins with '.py':
+    'hwut.pype' becomes 'hwut.exe' -- the name of 'hwut' itself -- and no
+    'hwut.pype.exe' is written. MEASURED on 'windows-latest', 2026-12-31:
+    71 files 'hwut*.exe', none for the pype. Of 'hwut.pype.py' the same
+    rule cuts '.py' and writes 'hwut.pype.exe'. The face keeps its name on
+    every system; the second name is no face: no help, no completion, not
+    counted ('_launch.face_of_entry' reads it back). Elsewhere pip writes
+    a file 'hwut.pype.py' beside 'hwut.pype'; it starts the same face.
+
+    'hwut.exe' is written twice by it, by 'hwut' and by 'hwut.pype': the
+    same file, for every entry point is '_launch:main', which reads the
+    face from the name it was started by.
+    """
+    return sorted(face + ".py" for face in module_db
+                  if os.path.splitext(face)[1].startswith(".py"))
+
+
 def _ignored(directory, name_list):
     """
     RETURN: set[str], the names below 'directory' the stage leaves out.
@@ -202,6 +227,10 @@ def pyproject_text(module_db, readme_f):
     line_list += ["", "[project.scripts]"]
     line_list += ['"%s" = "hwut.services._launch:main"' % face
                   for face in sorted(module_db)]
+    #  NO FACES: the names by which Windows gets its '<face>.exe' where
+    #  pip would cut the face's own name ('second_entry_list' says why).
+    line_list += ['"%s" = "hwut.services._launch:main"' % name
+                  for name in second_entry_list(module_db)]
     line_list += [
         "",
         "[tool.setuptools]",

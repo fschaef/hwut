@@ -26,7 +26,14 @@ the census.
                   'adm/version.py'
     faces         its entry points are the shims of 'bin/' but
                   'hwut.dev.*'; the stage holds no TEST directory but the
-                  demonstration's, no WORK, no completion table
+                  demonstration's, no WORK, no completion table. ON
+                  WINDOWS pip cuts an extension that begins with '.py'
+                  from an entry point's name and adds '.exe': 'hwut.pype'
+                  would be written as 'hwut.exe' (MEASURED 2026-12-31 on
+                  'windows-latest': no 'hwut.pype.exe'). A second entry
+                  point 'hwut.pype.py', no face, gives it its file
+                  (intend/59, ruled 2026-12-31); the launcher reads it
+                  back, and no other name ending in '.py'
     requirements  the wheel's dependencies and the Debian 'Depends' are
                   the census rows of 'adm/requirement-list.txt', read here
                   by a reader of this page's own
@@ -185,6 +192,15 @@ def test_version():
         remove_tree(os.path.dirname(stage))
 
 
+def windows_file(entry_point):
+    """RETURN: str, the file that pip writes on Windows for the entry point
+    'entry_point', by the rule of its distlib ('scripts.py',
+    '_write_script'): an extension that begins with '.py' is cut, '.exe'
+    is added."""
+    stem, extension = os.path.splitext(entry_point)
+    return (stem if extension.startswith(".py") else entry_point) + ".exe"
+
+
 def test_faces():
     stage = staged()
     try:
@@ -193,12 +209,28 @@ def test_faces():
                                     text, re.M))
         shim_set = shim_face_set()
         dev_set  = set(f for f in shim_set if f.startswith("hwut.dev."))
+        #  THE SECOND NAMES are no faces: '<face>.py', by which Windows
+        #  gets '<face>.exe' where pip cuts the face's own name.
+        second_set  = set(s for s in script_set
+                          if s not in shim_set and s[:-3] in shim_set)
+        script_set -= second_set
         banner("the faces")
         print("    the same as bin/ but hwut.dev.*:  %s"
               % (script_set == shim_set - dev_set))
         print("    left out:  %s" % " ".join(sorted(dev_set)))
         print("    launched by one entry point:  %s"
               % ("hwut" in script_set and "hwut.run" in script_set))
+        banner("on Windows, where pip cuts an extension '.py...' and adds '.exe'")
+        print("    a second entry point, no face:  %s"
+              % " ".join(sorted(second_set)))
+        exe_set = set(windows_file(s) for s in script_set | second_set)
+        print("    every face has its '<face>.exe':  %s; lacking: %s"
+              % (exe_set == set(f + ".exe" for f in script_set),
+                 " ".join(sorted(set(f + ".exe" for f in script_set)
+                                 - exe_set)) or "none"))
+        from hwut.services._launch import face_of_entry
+        for name in ("hwut.pype", "hwut.pype.py", "hwut.run.py", "hwut.py"):
+            print("    started as '%s':  %s" % (name, face_of_entry(name)))
         banner("what the stage holds")
         package = os.path.join(stage, "hwut")
         test_list, work_n, table_n = [], 0, 0

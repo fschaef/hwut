@@ -396,6 +396,23 @@ def watch(child, module, face, watcher=None):
     os._exit(128 + signal_n)        # a signal this process may not die by
 
 
+def face_of_entry(name):
+    """
+    RETURN: str, the face that the entry point 'name' starts: 'name' itself
+            where it is a face; the face '<face>' for its second entry
+            point '<face>.py' (the wheel declares one for a face whose
+            name pip would cut on Windows, 'adm/packaging/build.py
+            second_entry_list': 'hwut.pype.py' starts 'hwut.pype');
+            None, where 'name' starts no face.
+    """
+    face_db = face_module_db()
+    if name in face_db: return name
+    stem, extension = os.path.splitext(name)
+    if (extension == ".py" and stem in face_db
+        and os.path.splitext(stem)[1].startswith(".py")): return stem
+    return None
+
+
 def main():
     """
     RETURN: never -- the entry point of every installed face: the face
@@ -403,10 +420,12 @@ def main():
             status 2, said on stderr.
     """
     name = os.path.basename(sys.argv[0])
-    module = face_module_db().get(name)
-    if module is None:
+    face = face_of_entry(name)
+    if face is None:
         sys.stderr.write("REFUSED: '%s' is no face of hwut\n" % name)
         sys.exit(2)
+    name   = face
+    module = face_module_db()[face]
     sys.argv[0] = name
     launch(module, name)
 
