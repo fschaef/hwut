@@ -1,0 +1,1 @@
+Chosen cases stand as a folded table of HWUCON beside the test -- a case a row, the columns written once -- and the test reads the rows, each with what is expected of it; a reviewer adds a case without reading the test's language.

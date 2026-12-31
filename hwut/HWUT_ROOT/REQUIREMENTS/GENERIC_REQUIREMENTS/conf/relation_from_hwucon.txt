@@ -1,0 +1,1 @@
+A value of a test's HWUCON text is stated as a relation to another -- 'one more than fit', 'so many a space' -- so that the text says what a case means; the test receives the number the relation yields.

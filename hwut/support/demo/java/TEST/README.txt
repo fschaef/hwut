@@ -57,8 +57,10 @@ door.pype         door's events into a state machine; a known-broken
 
 garage.java       CASES GENERATED, NOT WRITTEN: 'SpaceIterator',
 garage-space.conf 'Hwucon', 'DeterministicStream', 'TriggerDispatcher'
-                  (races drawn as strings); 'HwutRunner' as front end,
-                  'interactive: true'
+garage-cases.conf (races drawn as strings); 'HwutRunner' as front end,
+                  'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.java         THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

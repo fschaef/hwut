@@ -6,7 +6,11 @@
 ;;     choices {
 ;;         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 ;;                       tolerance { constraints: ["mismatches == 0"] } }
-;;         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+;;         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+;;                       tolerance { constraints: ["mismatches == 0"] } }
+;;         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+;;                       tolerance { constraints: ["mismatches == 0"] } }
+;;         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 ;;                       tolerance { constraints: ["mismatches == 0"] } }
 ;;         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 ;;                       tolerance { constraints: ["overbooked > 0"] } }
@@ -29,6 +33,15 @@
 ;; space        'garage-space.conf' read by '(hwucon)'; every combination
 ;;              walked by '(hwut space-iterator)': 3 x 5 x 4 = 60 cases,
 ;;              checked against the model.
+;; borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+;;              HWUCON: a case a row, with what is expected of it. A row
+;;              says what it means -- "one too many" is 'size + 1' cars, a
+;;              relation, not a number that happens to fit.
+;;
+;; sizes        the same table, the text read once for '@GARAGE.SMALL' and
+;;              once for '@GARAGE.LARGE': a variant sets 'size', and every
+;;              row follows.
+;;
 ;; random       '(make-deterministic-stream 4711)' draws 1000 cars: the same
 ;;              draw on every machine and in every language hwut supports,
 ;;              so the GOOD is the Python demo's, exactly.
@@ -149,17 +162,76 @@ first."
     (say "cases " (int (* (hash-count (const #t) row-table) (length (caddr value-list))))
          ", differing from the model ((mismatches: " (int mismatch-n) "))")))
 
+;;  ------ borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+(define (read-cases variant-list)
+  "RETURN: object node, the document of 'garage-cases.conf', read for the
+variants 'variant-list' names (none: the text as it stands). Every fault the
+HWUCON reader found is printed with '!!' first."
+  (let* ((port   (open-file (string-append HERE "/garage-cases.conf") "rb"))
+         (result (call-with-values
+                     (lambda () (hwucon-parse port "garage-cases.conf" (make-hwucon-reading variant-list '())))
+                   list)))
+    (close-port port)
+    (for-each (lambda (fault) (say "!! " (hwucon-fault->string fault))) (cadr result))
+    (car result)))
+
+(define (cases-value object key)
+  "RETURN: the value of the scalar entry named 'key' in the object node 'object'."
+  (hwucon-scalar-value (hwucon-entry-node (hwucon-object-get object key))))
+
+(define (border-cases variant-list)
+  "RETURN: exact integer, the number of rows of the table 'borders' that differ
+from what the garage did. Prints the garage's size as the text read for
+'variant-list' has it, and a line per row."
+  (let* ((document (read-cases variant-list))
+         (size     (cases-value document "size")))
+    (say "garage of " (int size))
+    (fold (lambda (row mismatch-n)
+            (let* ((node        (hwucon-entry-node row))
+                   (arriving    (cases-value node "arriving"))
+                   (leaving     (cases-value node "leaving"))
+                   (inside      (cases-value node "inside"))
+                   (refused     (cases-value node "refused"))
+                   (garage      (make-garage size))
+                   (got-refused (count not (map (lambda (i) (garage-arrive! garage)) (iota arriving))))
+                   (differs?    (begin (for-each (lambda (i) (garage-leave! garage)) (iota leaving))
+                                       (not (and (= (garage-occupied garage) inside) (= got-refused refused))))))
+              (say "  " (left (hwucon-entry-key row) 21)
+                   " arrive " (right (int arriving) 2) ", leave " (right (int leaving) 2)
+                   ": inside " (right (int (garage-occupied garage)) 2) ", refused " (right (int got-refused) 2)
+                   (if differs? (string-append "  !! expected " (int inside) ", " (int refused)) ""))
+              (if differs? (+ mismatch-n 1) mismatch-n)))
+          0
+          (hwucon-object-entries (hwucon-entry-node (hwucon-object-get document "borders"))))))
+
+(define (borders)
+  "RETURN: unspecified. Prints every row of the table 'borders', the text read as it stands."
+  (say "rows differing from the table ((mismatches: " (int (border-cases '())) "))"))
+
+(define (sizes)
+  "RETURN: unspecified. Prints the table 'borders' for a small and for a large garage."
+  (let ((mismatch-n (fold (lambda (variant sum)
+                            (say "read for " variant)
+                            (+ sum (border-cases (list variant))))
+                          0 '("GARAGE.SMALL" "GARAGE.LARGE"))))
+    (say "rows differing from the table ((mismatches: " (int mismatch-n) "))")))
+
 ;;  -------------------- random -- a deterministic stream of arrivals and departures
 (define (random-stream)
-  "RETURN: unspecified. Prints the summary of 1000 drawn cars, model-checked."
-  (let ((stream    (make-deterministic-stream 4711))
-        (garage    (make-garage 5))
-        (histogram (make-vector 6 0)))
+  "RETURN: unspecified. Prints the summary of the drawn cars, model-checked.
+Seed, capacity and the number of cars stand in 'garage-cases.conf'."
+  (let* ((setup     (hwucon-entry-node (hwucon-object-get (read-cases '()) "random")))
+         (seed      (cases-value setup "seed"))
+         (capacity  (cases-value setup "capacity"))
+         (car-n     (cases-value setup "cars"))
+         (stream    (make-deterministic-stream seed))
+         (garage    (make-garage capacity))
+         (histogram (make-vector (+ capacity 1) 0)))
     (let loop ((i 0) (model 0) (arrive 0) (refused 0) (leave 0) (empty 0) (mismatch-n 0) (strip '()))
-      (if (< i 1000)
+      (if (< i car-n)
           (let* ((in?      (stream-coin stream 0.55))
                  (ok?      (if in? (garage-arrive! garage) (garage-leave! garage)))
-                 (model    (if in? (min 5 (+ model 1)) (max 0 (- model 1)))))
+                 (model    (if in? (min capacity (+ model 1)) (max 0 (- model 1)))))
             (vector-set! histogram (garage-occupied garage)
                          (+ 1 (vector-ref histogram (garage-occupied garage))))
             (loop (+ i 1) model
@@ -170,7 +242,7 @@ first."
                   (if (= (garage-occupied garage) model) mismatch-n (+ mismatch-n 1))
                   (cons (if in? #\+ #\-) strip)))
           (begin
-            (say "seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves")
+            (say "seed " (int seed) ", garage of " (int capacity) ", " (int car-n) " cars drawn: '+' arrives, '-' leaves")
             (say "first 60: " (substring (list->string (reverse strip)) 0 60))
             (say "arrivals " (int arrive) ", refused " (int refused) "; departures " (int leave)
                  ", from an empty garage " (int empty))
@@ -179,7 +251,7 @@ first."
                         (let ((count (vector-ref histogram n)))
                           (say "    " (int n) "  " (right (int count) 4) "  "
                                (make-string (quotient count 10) #\#))))
-                      (iota 6))
+                      (iota (+ capacity 1)))
             (say "steps differing from the model ((mismatches: " (int mismatch-n) "))"))))))
 
 ;;  ------------------------------------------ race -- two gates on drawn timelines
@@ -245,6 +317,8 @@ ticks in which each of two gates fires twice, never at the same tick."
  (make-hwut-runner (command-line)
                    "Demo: a garage's space counter -- a space, a stream and races, generated;"
                    `(("space"       . ,space)
+                     ("borders"     . ,borders)
+                     ("sizes"       . ,sizes)
                      ("random"      . ,random-stream)
                      ("race-naive"  . ,(lambda () (race #f)))
                      ("race-atomic" . ,(lambda () (race #t))))))

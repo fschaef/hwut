@@ -46,10 +46,12 @@ door.pype         a state machine by the pype; a known-broken door whose
 
 garage.scm        CASES GENERATED, NOT WRITTEN, by the Scheme test support:
 garage-space.conf '(hwucon)', '(hwut space-iterator)',
-                  '(hwut deterministic-random)',
+garage-cases.conf '(hwut deterministic-random)',
                   '(hwut deterministic-timeline)' (races drawn as
                   strings); '(hwut runner)' as front end,
-                  'interactive: true'
+                  'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.scm          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop-db.scm       'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

@@ -53,8 +53,10 @@ door.pype         the header's 'door.pype', which fires every 'door:'
 
 garage.f90        CASES GENERATED, NOT WRITTEN: 'space_iterator',
 garage-space.conf 'hwucon', 'DeterministicStream',
-                  'deterministic_timeline' (races drawn as strings);
-                  'HwutRunner' as front end, 'interactive: true'
+garage-cases.conf 'deterministic_timeline' (races drawn as strings);
+                  'HwutRunner' as front end, 'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.f90          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop_db.f90       'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

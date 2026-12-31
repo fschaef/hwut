@@ -1,4 +1,4 @@
-# vut-register 5 generation:35 apps:9 marks:0=2,1=2,2=0,3=9,4=2,5=4,6=3,7=2,8=2
+# vut-register 5 generation:37 apps:9 marks:0=2,1=2,2=0,3=9,4=2,5=6,6=3,7=2,8=2
 test;choice;stain;test_id;choice_id
 build.sv;parallel;;0;0
 ;serial;;0;1
@@ -16,9 +16,11 @@ demo.sv;analogies;;3;0
 ;tolerance;;3;8
 door.sv;broken;;4;0
 ;kept;;4;1
-garage.sv;race-atomic;;5;0
+garage.sv;borders;;5;4
+;race-atomic;;5;0
 ;race-naive;;5;1
 ;random;;5;2
+;sizes;;5;5
 ;space;;5;3
 protocol.sh;broken;;6;0
 ;clean;;6;1

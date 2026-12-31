@@ -6,7 +6,11 @@
 #     choices {
 #         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
-#         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+#         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
 #         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["overbooked > 0"] } }
@@ -32,6 +36,15 @@
 #              4 = 60 cases. Each is printed as one cell of a matrix, and
 #              checked against the model: admitted = min(arriving,
 #              capacity), out = min(leaving, admitted).
+#
+# borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+#              HWUCON: a case a row, with what is expected of it. A row
+#              says what it means -- "one too many" is 'size + 1' cars, a
+#              relation, not a number that happens to fit.
+#
+# sizes        the same table, the text read once for '@GARAGE.SMALL' and
+#              once for '@GARAGE.LARGE': a variant sets 'size', and every
+#              row follows.
 #
 # random       'Hwut::DeterministicStream->new(4711)' draws 1000 cars arriving and
 #              leaving at a garage of 5. The draw is the same on every
@@ -162,21 +175,77 @@ sub space {
 }
 
 # _____________________________________________________________________________
+# borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+#
+sub read_cases {
+    # RETURN: the document of 'garage-cases.conf', read for the variants
+    #         named (none: the text as it stands).
+    # Every fault the HWUCON reader found is printed with '!!' first.
+    my (@variant) = @_;
+    my $path = "$FindBin::Bin/garage-cases.conf";
+    open(my $fh, "<:raw", $path) or die "garage.pl: $path: $!\n";
+    my ($document, $fault_list) = Hwucon::parse($fh, "garage-cases.conf", variant_set => [@variant]);
+    close $fh;
+    print "!! $_\n" for @$fault_list;
+    return $document;
+}
+
+sub border_cases {
+    # RETURN: the number of rows of the table 'borders' that differ from what
+    #         the garage did. Prints the garage's size as the text read for the
+    #         variants named has it, and a line per row.
+    my $document = read_cases(@_);
+    my $size     = $document->get("size")->node->value;
+    print "garage of $size\n";
+    my $mismatch_n = 0;
+    for my $row ($document->get("borders")->node->entry_list) {
+        my ($arriving, $leaving, $inside, $refused) =
+            map { $row->node->get($_)->node->value } qw(arriving leaving inside refused);
+        my $garage      = Garage->new($size);
+        my $got_refused = grep { !$garage->arrive } 1 .. $arriving;
+        $garage->leave for 1 .. $leaving;
+        my $differs = $garage->{occupied} != $inside || $got_refused != $refused;
+        $mismatch_n += 1 if $differs;
+        printf "  %-21s arrive %2d, leave %2d: inside %2d, refused %2d%s\n",
+               $row->key, $arriving, $leaving, $garage->{occupied}, $got_refused,
+               $differs ? "  !! expected $inside, $refused" : "";
+    }
+    return $mismatch_n;
+}
+
+sub borders {
+    # RETURN: nothing. Prints every row of the table 'borders', the text read as it stands.
+    printf "rows differing from the table ((mismatches: %d))\n", border_cases();
+}
+
+sub sizes {
+    # RETURN: nothing. Prints the table 'borders' for a small and for a large garage.
+    my $mismatch_n = 0;
+    for my $variant ("GARAGE.SMALL", "GARAGE.LARGE") {
+        print "read for $variant\n";
+        $mismatch_n += border_cases($variant);
+    }
+    print "rows differing from the table ((mismatches: $mismatch_n))\n";
+}
+
+# _____________________________________________________________________________
 # random -- a deterministic stream of arrivals and departures
 #
 sub random_stream {
     # RETURN: nothing. Prints the summary of 1000 drawn cars, model-checked.
-    my $stream = Hwut::DeterministicStream->new(4711);
-    my $garage = Garage->new(5);
+    my $setup  = read_cases()->get("random")->node;
+    my ($seed, $capacity, $car_n) = map { $setup->get($_)->node->value } qw(seed capacity cars);
+    my $stream = Hwut::DeterministicStream->new($seed);
+    my $garage = Garage->new($capacity);
     my $model  = 0;
     my %count  = (arrive => 0, refused => 0, leave => 0, empty => 0);
-    my @histogram = (0) x 6;
+    my @histogram = (0) x ($capacity + 1);
     my ($mismatch_n, $strip) = (0, "");
-    for (1 .. 1000) {
+    for (1 .. $car_n) {
         if ($stream->coin(0.55)) {
             $count{arrive} += 1;
             $count{refused} += 1 unless $garage->arrive;
-            $model = $model + 1 < 5 ? $model + 1 : 5;
+            $model = $model + 1 < $capacity ? $model + 1 : $capacity;
             $strip .= "+";
         }
         else {
@@ -188,7 +257,7 @@ sub random_stream {
         $mismatch_n += $garage->{occupied} != $model ? 1 : 0;
         $histogram[$garage->{occupied}] += 1;
     }
-    print "seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves\n";
+    print "seed $seed, garage of $capacity, $car_n cars drawn: '+' arrives, '-' leaves\n";
     print "first 60: ", substr($strip, 0, 60), "\n";
     printf "arrivals %d, refused %d; departures %d, from an empty garage %d\n",
            @count{qw(arrive refused leave empty)};
@@ -293,6 +362,8 @@ sub race_atomic {
 Hwut::Runner->new(argv  => \@ARGV,
                   title => "Demo: a garage's space counter -- a space, a stream and races, generated;",
                   choice_map => { "space"       => \&space,
+                                  "borders"     => \&borders,
+                                  "sizes"       => \&sizes,
                                   "random"      => \&random_stream,
                                   "race-naive"  => \&race_naive,
                                   "race-atomic" => \&race_atomic })->run;

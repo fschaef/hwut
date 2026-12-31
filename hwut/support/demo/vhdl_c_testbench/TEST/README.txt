@@ -50,9 +50,11 @@ door.pype         'door.pype' into a state machine; a known-broken door
 
 garage.vhd        CASES GENERATED, NOT WRITTEN: 'SpaceIterator' over
 garage-space.conf 'hwucon', 'DeterministicStream',
-                  'deterministic_timeline' (races drawn as strings; a gate
+garage-cases.conf 'deterministic_timeline' (races drawn as strings; a gate
                   a trigger kind); 'HwutRunner' as front end,
-                  'interactive: true'
+                  'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.vhd          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

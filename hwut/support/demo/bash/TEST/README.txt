@@ -48,8 +48,10 @@ door.pype         log's events into a state machine; a known-broken door
 
 garage.sh         CASES GENERATED, NOT WRITTEN: 'space_iterator.sh',
 garage-space.conf 'hwucon.sh', 'dr_stream' (deterministic_random.sh),
-                  'deterministic_timeline.sh' (races drawn as strings);
-                  'hwut_runner.sh' as front end, 'interactive: true'
+garage-cases.conf 'deterministic_timeline.sh' (races drawn as strings);
+                  'hwut_runner.sh' as front end, 'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.sh           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

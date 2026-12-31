@@ -7,7 +7,11 @@
 //     choices {
 //         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
-//         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+//         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
 //         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["overbooked > 0"] } }
@@ -33,6 +37,15 @@
 //              3 x 5 x 4 = 60 cases, each one cell of a matrix, checked
 //              against the model: admitted = min(arriving, capacity),
 //              out = min(leaving, admitted).
+// borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+//              HWUCON: a case a row, with what is expected of it. A row
+//              says what it means -- "one too many" is 'size + 1' cars, a
+//              relation, not a number that happens to fit.
+//
+// sizes        the same table, the text read once for '@GARAGE.SMALL' and
+//              once for '@GARAGE.LARGE': a variant sets 'size', and every
+//              row follows.
+//
 // random       'deterministicrandom.New(4711)' draws 1000 cars arriving and
 //              leaving at a garage of 5. The draw is the same on every
 //              machine and in every language hwut supports -- Python's GOOD
@@ -194,24 +207,98 @@ func space() {
 }
 
 // _____________________________________________________________________________
+// borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+//
+// RETURN: *hwucon.ObjectNode, the document of 'garage-cases.conf', read for
+// .       the variants 'variantList' names (none: the text as it stands).
+// Every fault the HWUCON reader found is printed with '!!' first.
+func readCases(variantList ...string) *hwucon.ObjectNode {
+	fh, err := os.Open(filepath.Join(here(), "garage-cases.conf"))
+	if err != nil {
+		panic(err)
+	}
+	defer fh.Close()
+	document, faultList := hwucon.Parse(fh, "garage-cases.conf", &hwucon.Reading{VariantSet: variantList})
+	for _, fault := range faultList {
+		fmt.Printf("!! %s\n", fault)
+	}
+	return document
+}
+
+// RETURN: int, the value of the entry named 'key' in the object node 'object'.
+func casesValue(object *hwucon.ObjectNode, key string) int {
+	return int(object.Get(key).Node.(*hwucon.ScalarNode).Value.(int64))
+}
+
+// RETURN: int, the number of rows of the table 'borders' that differ from
+// .       what the garage did.
+// Prints the garage's size as the text read for 'variantList' has it, and a
+// line per row.
+func borderCases(variantList ...string) int {
+	document := readCases(variantList...)
+	size, mismatchN := casesValue(document, "size"), 0
+	fmt.Printf("garage of %d\n", size)
+	for _, row := range document.Get("borders").Node.(*hwucon.ObjectNode).EntryList {
+		node := row.Node.(*hwucon.ObjectNode)
+		arriving, leaving := casesValue(node, "arriving"), casesValue(node, "leaving")
+		inside, refused := casesValue(node, "inside"), casesValue(node, "refused")
+		garage, gotRefused := &Garage{capacity: size}, 0
+		for i := 0; i < arriving; i++ {
+			if !garage.arrive() {
+				gotRefused++
+			}
+		}
+		for i := 0; i < leaving; i++ {
+			garage.leave()
+		}
+		tail := ""
+		if garage.occupied != inside || gotRefused != refused {
+			mismatchN++
+			tail = fmt.Sprintf("  !! expected %d, %d", inside, refused)
+		}
+		fmt.Printf("  %-21s arrive %2d, leave %2d: inside %2d, refused %2d%s\n",
+			row.Key, arriving, leaving, garage.occupied, gotRefused, tail)
+	}
+	return mismatchN
+}
+
+// RETURN: nothing. Prints every row of the table 'borders', the text read as it stands.
+func borders() {
+	fmt.Printf("rows differing from the table ((mismatches: %d))\n", borderCases())
+}
+
+// RETURN: nothing. Prints the table 'borders' for a small and for a large garage.
+func sizes() {
+	mismatchN := 0
+	for _, variant := range []string{"GARAGE.SMALL", "GARAGE.LARGE"} {
+		fmt.Printf("read for %s\n", variant)
+		mismatchN += borderCases(variant)
+	}
+	fmt.Printf("rows differing from the table ((mismatches: %d))\n", mismatchN)
+}
+
+// _____________________________________________________________________________
 // random -- a deterministic stream of arrivals and departures
 //
 
-// RETURN: nothing. Prints the summary of 1000 drawn cars, model-checked.
+// RETURN: nothing. Prints the summary of the drawn cars, model-checked.
+// Seed, capacity and the number of cars stand in 'garage-cases.conf'.
 func randomStream() {
-	stream := deterministicrandom.New(4711)
-	garage, model := &Garage{capacity: 5}, 0
+	setup := readCases().Get("random").Node.(*hwucon.ObjectNode)
+	seed, capacity, carN := casesValue(setup, "seed"), casesValue(setup, "capacity"), casesValue(setup, "cars")
+	stream := deterministicrandom.New(int64(seed))
+	garage, model := &Garage{capacity: capacity}, 0
 	arriveN, refusedN, leaveN, emptyN := 0, 0, 0, 0
-	histogram := make([]int, 6)
+	histogram := make([]int, capacity+1)
 	mismatchN := 0
 	var strip strings.Builder
-	for i := 0; i < 1000; i++ {
+	for i := 0; i < carN; i++ {
 		if stream.Coin(0.55) {
 			arriveN++
 			if !garage.arrive() {
 				refusedN++
 			}
-			model = min(5, model+1)
+			model = min(capacity, model+1)
 			strip.WriteByte('+')
 		} else {
 			leaveN++
@@ -226,7 +313,7 @@ func randomStream() {
 		}
 		histogram[garage.occupied]++
 	}
-	fmt.Println("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves")
+	fmt.Printf("seed %d, garage of %d, %d cars drawn: '+' arrives, '-' leaves\n", seed, capacity, carN)
 	fmt.Printf("first 60: %s\n", strip.String()[:60])
 	fmt.Printf("arrivals %d, refused %d; departures %d, from an empty garage %d\n", arriveN, refusedN, leaveN, emptyN)
 	fmt.Println("cars inside after each event:")
@@ -342,6 +429,8 @@ func main() {
 	os.Exit(hwutrunner.New(os.Args, "Demo: a garage's space counter -- a space, a stream and races, generated;",
 		map[string]func(){
 			"space":       space,
+			"borders":     borders,
+			"sizes":       sizes,
 			"random":      randomStream,
 			"race-naive":  raceNaive,
 			"race-atomic": raceAtomic,

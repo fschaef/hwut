@@ -6,7 +6,11 @@
  *     choices {
  *         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
- *         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+ *         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+ *                       tolerance { constraints: ["mismatches == 0"] } }
+ *         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+ *                       tolerance { constraints: ["mismatches == 0"] } }
+ *         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
  *         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["overbooked > 0"] } }
@@ -32,6 +36,15 @@
  *              'hwucon::parse'; 'hwut::space_iterator::do_' walks every
  *              combination: 3 x 5 x 4 = 60 cases, checked against the model:
  *              admitted = min(arriving, capacity), out = min(leaving, admitted).
+ *
+ * borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+ *              HWUCON: a case a row, with what is expected of it. A row
+ *              says what it means -- "one too many" is 'size + 1' cars, a
+ *              relation, not a number that happens to fit.
+ *
+ * sizes        the same table, the text read once for '@GARAGE.SMALL' and
+ *              once for '@GARAGE.LARGE': a variant sets 'size', and every
+ *              row follows.
  *
  * random       'hwut::DeterministicStream(4711)' draws 1000 cars arriving and
  *              leaving at a garage of 5. The draw is the same on every machine
@@ -187,21 +200,87 @@ static void space()
 }
 
 // _____________________________________________________________________________
+// borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+//
+static hwucon::Node read_cases(const std::set<std::string>& variant_set)
+/* RETURN: the document of 'garage-cases.conf', read for the variants
+ *         'variant_set' names (none: the text as it stands). Every fault
+ *         the HWUCON reader found is printed with '!!' first.            */
+{
+    std::ifstream   in(here() + "/garage-cases.conf", std::ios::binary);
+    hwucon::Reading reading;
+    reading.variant_set = variant_set;
+    auto [document, fault_list] = hwucon::parse(in, "garage-cases.conf", reading);
+    for(const auto& fault : fault_list) std::printf("!! %s\n", fault.to_string().c_str());
+    return document;
+}
+
+static int border_cases(const std::set<std::string>& variant_set)
+/* RETURN: the number of rows of the table 'borders' that differ from what
+ *         the garage did. Prints the garage's size as the text read for
+ *         'variant_set' has it, and a line per row.                      */
+{
+    hwucon::Node document = read_cases(variant_set);
+    int size = (int)document.get("size")->node.as_int(), mismatch_n = 0;
+    std::printf("garage of %d\n", size);
+    for(const auto& row : document.get("borders")->node.entry_list()) {
+        auto value = [&row](const char* key) { return (int)row.node.get(key)->node.as_int(); };
+        int arriving = value("arriving"), leaving = value("leaving");
+        int inside   = value("inside"),   refused = value("refused");
+        Garage garage(size);
+        int got_refused = 0;
+        for(int i = 0; i < arriving; ++i) got_refused += ! garage.arrive();
+        for(int i = 0; i < leaving; ++i)  garage.leave();
+        bool differs = garage.occupied != inside || got_refused != refused;
+        mismatch_n += differs;
+        std::printf("  %-21s arrive %2d, leave %2d: inside %2d, refused %2d", row.key.c_str(),
+                    arriving, leaving, garage.occupied, got_refused);
+        if( differs ) std::printf("  !! expected %d, %d", inside, refused);
+        std::printf("\n");
+    }
+    return mismatch_n;
+}
+
+static void borders()
+/* RETURN: nothing. Prints every row of the table 'borders', the text read as it stands. */
+{
+    std::printf("rows differing from the table ((mismatches: %d))\n", border_cases({}));
+}
+
+static void sizes()
+/* RETURN: nothing. Prints the table 'borders' for a small and for a large garage. */
+{
+    int mismatch_n = 0;
+    for(const char* variant : { "GARAGE.SMALL", "GARAGE.LARGE" }) {
+        std::printf("read for %s\n", variant);
+        mismatch_n += border_cases({ variant });
+    }
+    std::printf("rows differing from the table ((mismatches: %d))\n", mismatch_n);
+}
+
+// _____________________________________________________________________________
 // random -- a deterministic stream of arrivals and departures
 //
 static void random_stream()
-/* RETURN: nothing. Prints the summary of 1000 drawn cars, model-checked. */
+/* RETURN: nothing. Prints the summary of the drawn cars, model-checked.
+ *         Seed, capacity and the number of cars stand in
+ *         'garage-cases.conf'.                                           */
 {
-    hwut::DeterministicStream stream(4711);
-    Garage garage(5);
+    hwucon::Node document = read_cases({});
+    const hwucon::Node& setup = document.get("random")->node;
+    int seed     = (int)setup.get("seed")->node.as_int();
+    int capacity = (int)setup.get("capacity")->node.as_int();
+    int car_n    = (int)setup.get("cars")->node.as_int();
+    hwut::DeterministicStream stream(seed);
+    Garage garage(capacity);
     int model = 0, arrive_n = 0, refused_n = 0, leave_n = 0, empty_n = 0, mismatch_n = 0;
-    std::vector<int> histogram(6, 0);
+    std::vector<int> histogram((size_t)capacity + 1, 0);
     std::string strip;
-    for(int i = 0; i < 1000; ++i) {
+    for(int i = 0; i < car_n; ++i) {
         if( stream.coin(0.55) ) {
             ++arrive_n;
             if( ! garage.arrive() ) ++refused_n;
-            model = std::min(5, model + 1);
+            model = std::min(capacity, model + 1);
             strip += "+";
         } else {
             ++leave_n;
@@ -212,7 +291,7 @@ static void random_stream()
         mismatch_n += garage.occupied != model;
         histogram[(size_t)garage.occupied] += 1;
     }
-    std::printf("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves\n");
+    std::printf("seed %d, garage of %d, %d cars drawn: '+' arrives, '-' leaves\n", seed, capacity, car_n);
     std::printf("first 60: %s\n", strip.substr(0, 60).c_str());
     std::printf("arrivals %d, refused %d; departures %d, from an empty garage %d\n",
                 arrive_n, refused_n, leave_n, empty_n);
@@ -307,6 +386,8 @@ int main(int argc, char** argv)
 {
     hwut::HwutRunner runner(argc, argv, "Demo: a garage's space counter -- a space, a stream and races, generated;", {
         { "space",       space },
+        { "borders",     borders },
+        { "sizes",       sizes },
         { "random",      random_stream },
         { "race-naive",  [] { race(false); } },
         { "race-atomic", [] { race(true); } },

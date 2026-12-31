@@ -59,8 +59,10 @@ door.pype         door's events into a state machine; a door that breaks
 
 garage.go         CASES GENERATED, NOT WRITTEN: 'spaceiterator',
 garage-space.conf 'hwucon', 'deterministicrandom',
-                  'deterministictimeline' (races drawn as strings);
-                  'hwutrunner' as front end, 'interactive: true'
+garage-cases.conf 'deterministictimeline' (races drawn as strings);
+                  'hwutrunner' as front end, 'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.go           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

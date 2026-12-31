@@ -6,7 +6,11 @@
 #     choices {
 #         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
-#         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+#         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
 #         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["overbooked > 0"] } }
@@ -34,8 +38,18 @@ space        'garage-space.conf' states the tested space -- capacities,
              checked against the model: admitted = min(arriving,
              capacity), out = min(leaving, admitted).
 
+borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+             HWUCON: a case a row, with what is expected of it. A row
+             says what it means -- "one too many" is 'size + 1' cars, a
+             relation, not a number that happens to fit.
+
+sizes        the same table, the text read once for '@GARAGE.SMALL' and
+             once for '@GARAGE.LARGE': a variant sets 'size', and every
+             row follows.
+
 random       'DeterministicStream(4711)' draws 1000 cars arriving and
-             leaving at a garage of 5. The draw is the same on every
+             leaving at a garage of 5 -- seed, capacity and '200 cars a
+             space' stand in 'garage-cases.conf'. The draw is the same on every
              machine and in every language hwut supports -- the stream is
              a linear congruential generator, not Python's 'random' -- so
              the GOOD is exact, and a failing run can be replayed by its
@@ -151,22 +165,81 @@ def space():
 
 
 # _____________________________________________________________________________
+# borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+#
+def read_cases(variant_set):
+    """
+    RETURN: the document of 'garage-cases.conf', read for the variants
+            'variant_set' names (none: the text as it stands).
+    Every fault the HWUCON reader found is printed with '!!' first.
+    """
+    path = os.path.join(HERE, "garage-cases.conf")
+    with open(path, "rb") as fh:
+        document, fault_list = hwucon.parse(fh, os.path.basename(path), variant_set)
+    for fault in fault_list:
+        print("!! %s" % fault)
+    return document
+
+
+def border_cases(variant_set):
+    """
+    RETURN: int, the number of rows of the table 'borders' that differ from
+            what the garage did. Prints the garage's size as the text read
+            for 'variant_set' has it, and a line per row.
+    """
+    document = read_cases(variant_set)
+    size     = document.get("size").node.value
+    print("garage of %d" % size)
+    mismatch_n = 0
+    for row in document.get("borders").node.entry_list:
+        arriving, leaving, inside, refused = (row.node.get(key).node.value
+                                              for key in ("arriving", "leaving", "inside", "refused"))
+        garage = Garage(size)
+        got_refused = [garage.arrive() for _ in range(arriving)].count(False)
+        for _ in range(leaving): garage.leave()
+        differs = (garage.occupied, got_refused) != (inside, refused)
+        mismatch_n += differs
+        print("  %-21s arrive %2d, leave %2d: inside %2d, refused %2d%s"
+              % (row.key, arriving, leaving, garage.occupied, got_refused,
+                 "  !! expected %d, %d" % (inside, refused) if differs else ""))
+    return mismatch_n
+
+
+def borders():
+    """RETURN: None. Prints every row of the table 'borders', the text read as it stands."""
+    mismatch_n = border_cases(set())
+    print("rows differing from the table ((mismatches: %d))" % mismatch_n)
+
+
+def sizes():
+    """RETURN: None. Prints the table 'borders' for a small and for a large garage."""
+    mismatch_n = 0
+    for variant in ("GARAGE.SMALL", "GARAGE.LARGE"):
+        print("read for %s" % variant)
+        mismatch_n += border_cases({variant})
+    print("rows differing from the table ((mismatches: %d))" % mismatch_n)
+
+
+# _____________________________________________________________________________
 # random -- a deterministic stream of arrivals and departures
 #
 def random_stream():
-    """RETURN: None. Prints the summary of 1000 drawn cars, model-checked."""
-    stream   = DeterministicStream(4711)
-    garage   = Garage(5)
+    """RETURN: None. Prints the summary of the drawn cars, model-checked.
+    Seed, capacity and the number of cars stand in 'garage-cases.conf'."""
+    setup    = read_cases(set()).get("random").node
+    seed, capacity, car_n = (setup.get(key).node.value for key in ("seed", "capacity", "cars"))
+    stream   = DeterministicStream(seed)
+    garage   = Garage(capacity)
     model    = 0
     count_db = {"arrive": 0, "refused": 0, "leave": 0, "empty": 0}
-    histogram = [0] * 6
+    histogram = [0] * (capacity + 1)
     mismatch_n = 0
     strip = ""
-    for i in range(1000):
+    for i in range(car_n):
         if stream.coin(0.55):
             count_db["arrive"] += 1
             if not garage.arrive(): count_db["refused"] += 1
-            model = min(5, model + 1)
+            model = min(capacity, model + 1)
             strip += "+"
         else:
             count_db["leave"] += 1
@@ -175,7 +248,7 @@ def random_stream():
             strip += "-"
         mismatch_n += garage.occupied != model
         histogram[garage.occupied] += 1
-    print("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves")
+    print("seed %d, garage of %d, %d cars drawn: '+' arrives, '-' leaves" % (seed, capacity, car_n))
     print("first 60: %s" % strip[:60])
     print("arrivals %(arrive)d, refused %(refused)d; departures %(leave)d, from an empty garage %(empty)d" % count_db)
     print("cars inside after each event:")
@@ -259,6 +332,8 @@ async def race_atomic():
 
 HwutRunner(sys.argv, "Demo: a garage's space counter -- a space, a stream and races, generated;",
            {"space":       space,
+            "borders":     borders,
+            "sizes":       sizes,
             "random":      random_stream,
             "race-naive":  race_naive,
             "race-atomic": race_atomic}).run()
