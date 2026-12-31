@@ -278,11 +278,9 @@ def do(request):
     IT NEVER PRINTS (E-101), and it RUNS NOTHING: the platforms are
     checked, as 'hwut.run' checks them before its run, never set up.
     """
-    import os
-    from ..engine.bookkeeper.traces import duration_db_of
     from ..engine.orchestrator.plan.form import E_TaskKind
-    from ..engine.orchestrator.plan.run_plan import run_plan_of
-    from ..engine.orchestrator.run.orchestrate import orchestrate
+    from ..engine.orchestrator.run.orchestrate import (orchestrate,
+                                                       plan_made_of)
     from ..engine.orchestrator.run.strategy import (DEFAULT_STRATEGY,
                                                     E_RunStrategy)
     directory = request.directory or "."
@@ -299,10 +297,7 @@ def do(request):
         raise Refused("REFUSED: %s" % error) from error
     strategy = E_RunStrategy.LINEAR if request.deterministic_f \
                else DEFAULT_STRATEGY
-    root = tree_plan.root
-    plan = run_plan_of(tree_plan, strategy,
-                       lambda d: duration_db_of(os.path.normpath(
-                                     os.path.join(root, d))))
+    plan = plan_made_of(tree_plan, strategy)
     rank_of = {node.key(): node.rank for node in plan}
     #  THE PLATFORMS' STEPS, one line each, in the order they rank.
     step_db = {}
