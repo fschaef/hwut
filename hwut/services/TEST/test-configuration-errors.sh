@@ -169,11 +169,11 @@ times_of() {            # the instant in the verdict line of b/TEST's case
     cut -d';' -f9 b/TEST/BOOK/hwut-verdicts.csv | tail -1
 }
 break_header() {        # <file>: its list of choices loses the ']'
-    sed -i 's/choices: \["x", "y"\]/choices: ["x", "y"/' "$1"
+    sed -i.bak 's/choices: \["x", "y"\]/choices: ["x", "y"/' "$1" && rm -f "$1".bak
 }
 
 open_header() {         # <file>: its '@hwut {' loses the closing brace
-    sed -i '2s/ }$//' "$1"
+    sed -i.bak '2s/ }$//' "$1" && rm -f "$1".bak
 }
 
 reports() {             # what the three reports say of the tree as it stands
@@ -237,7 +237,7 @@ case "$1" in
         page a/TEST/test-new.sh 'title: "new", choices: ["x", "y"]' new
         break_header a/TEST/test-new.sh
         reports
-        sed -i 's/choices: \["x", "y" }/choices: ["x", "y"] }/' a/TEST/test-new.sh
+        sed -i.bak 's/choices: \["x", "y" }/choices: ["x", "y"] }/' a/TEST/test-new.sh && rm -f a/TEST/test-new.sh.bak
         echo "--- the header mended"
         ran "hwut.report.list" python3 -m hwut.services.lib.report.list ;;
     conf-reports)

@@ -217,7 +217,7 @@ case "$1" in
         page test-h.sh 'choices: ["x"]' 'echo "hello"'
         record
         "$BIN/hwut.accept" --whole > /dev/null 2>&1
-        sed -i 's/choices: \["x"\]/choices: ["x"/' test-h.sh
+        sed -i.bak 's/choices: \["x"\]/choices: ["x"/' test-h.sh && rm -f test-h.sh.bak
         echo "== the header no longer parses"
         "$BIN/hwut.run" --plain 2>&1 | grep -E "FAIL\]|REFUSED\]|UNTESTED\]|header|BOOK|no such|^RESULTS" | shown
         echo "== hwut.report"
@@ -227,7 +227,7 @@ case "$1" in
         echo "== hwut.report.list --untested"
         "$BIN/hwut.report.list" --untested
         echo "== mended"
-        sed -i 's/\["x" }/["x"] }/' test-h.sh
+        sed -i.bak 's/\["x" }/["x"] }/' test-h.sh && rm -f test-h.sh.bak
         "$BIN/hwut.run" --plain 2>&1 | grep -E "^END|^RESULTS" | shown ;;
     pipe-quiet)
         printf 'on: <else> => { print(pype.line()) }\non: <eof> => ignore;\n' > a.pype
@@ -428,7 +428,9 @@ PY
         echo "######## a/TEST/hwut.conf: unknown key"
         printf "$unknown" > a/TEST/hwut.conf; probe; rm a/TEST/hwut.conf
         echo "######## HWUT_ROOT/setup.conf: 'caps' at the root"
-        sed -i 's/^}$/    caps { timeout_sec: 1 }\n}/' HWUT_ROOT/setup.conf; probe ;;
+        sed -i.bak 's/^}$/    caps { timeout_sec: 1 }\
+}/' HWUT_ROOT/setup.conf && rm -f HWUT_ROOT/setup.conf.bak
+        probe ;;
     unit-algebra)
         judged() {      # <law> <line printed>: blessed, or the refusal's reason
             page test-u.sh "tolerance { constraints: [\"$1\"] }" "echo \"$2\""
@@ -438,7 +440,7 @@ PY
             #  THE REFUSAL'S CONSTRAINT LINE: its reason after ' -- ', or 'broken'.
             "$BIN/hwut.accept" test-u.sh > o.txt 2>&1 && echo "blessed" \
                 || grep -m1 '^    constraint ' o.txt \
-                   | sed -E 's/.*, line [0-9]+ -- (.*)$/refused: \1/; t; s/.*/refused: broken/'
+                   | sed -E -e 's/.*, line [0-9]+ -- (.*)$/refused: \1/' -e t -e 's/.*/refused: broken/'
         }
         judged "t > 0"                  "frost ((t: -5 degC))"
         judged "t > 0 degC"             "frost ((t: -5 degC))"
@@ -472,7 +474,7 @@ PY
             fi
             "$BIN/hwut.accept" test-u.sh > o.txt 2>&1 && echo "blessed" \
                 || grep -m1 -E '^    (constraint|binding) ' o.txt \
-                   | sed -E 's/.*, line [0-9]+ -- (.*)$/refused: \1/; t; s/.*/refused: broken/'
+                   | sed -E -e 's/.*, line [0-9]+ -- (.*)$/refused: \1/' -e t -e 's/.*/refused: broken/'
         }
         judged "x < 3"                  "((e: 30 J)) and ((x: 1))"
         judged "e < 3"                  "((e: 30 J))"
@@ -492,7 +494,7 @@ PY
             printf '%-12s over %-28s : ' "$1" "$2"
             "$BIN/hwut.accept" test-g.sh > o.txt 2>&1 && echo "blessed" \
                 || grep -m1 '^    constraint ' o.txt \
-                   | sed -E 's/.*, line [0-9]+ -- (.*)$/refused: \1/; t; s/.*/refused: broken/'
+                   | sed -E -e 's/.*, line [0-9]+ -- (.*)$/refused: \1/' -e t -e 's/.*/refused: broken/'
         }
         judged "n < 2 kbp"   "insert ((n: 1200 bp))"
         judged "n < 1 kbp"   "insert ((n: 1200 bp))"
@@ -517,7 +519,7 @@ PY
             printf '%-14s over %-28s : ' "$1" "$2"
             "$BIN/hwut.accept" test-b.sh > o.txt 2>&1 && echo "blessed" \
                 || grep -m1 '^    constraint ' o.txt \
-                   | sed -E 's/.*, line [0-9]+ -- (.*)$/refused: \1/; t; s/.*/refused: broken/'
+                   | sed -E -e 's/.*, line [0-9]+ -- (.*)$/refused: \1/' -e t -e 's/.*/refused: broken/'
         }
         judged "r >= 10 MB/s"  "throughput ((r: 100 Mb/s))"
         judged "r >= 20 MB/s"  "throughput ((r: 100 Mb/s))"
@@ -539,7 +541,7 @@ PY
             printf '%-14s over %-24s : ' "$1" "$2"
             "$BIN/hwut.accept" test-s.sh > o.txt 2>&1 && echo "blessed" \
                 || grep -m1 '^    constraint ' o.txt \
-                   | sed -E 's/.*, line [0-9]+ -- (.*)$/refused: \1/; t; s/.*/refused: broken/'
+                   | sed -E -e 's/.*, line [0-9]+ -- (.*)$/refused: \1/' -e t -e 's/.*/refused: broken/'
         }
         judged "m < 50 kg"     "sack ((m: 3 pood))"
         judged "m < 40 kg"     "sack ((m: 3 pood))"
@@ -721,7 +723,7 @@ END
             printf '%-16s over %-24s : ' "$1" "$2"
             "$BIN/hwut.accept" test-c.sh > o.txt 2>&1 && echo "blessed" \
                 || grep -m1 '^    constraint ' o.txt \
-                   | sed -E 's/.*, line [0-9]+ -- (.*)$/refused: \1/; t; s/.*/refused: broken/'
+                   | sed -E -e 's/.*, line [0-9]+ -- (.*)$/refused: \1/' -e t -e 's/.*/refused: broken/'
         }
         judged "p < 10 EUR"      "price ((p: 9.99 EUR))"
         judged "p < 10 EUR"      "price ((p: 10.50 EUR))"

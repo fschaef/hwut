@@ -124,13 +124,13 @@ ok)
 changed)
     conf; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)
-    sed -i 's/^test-a\.sh;y;;true;/test-a.sh;y;;false;/' TEST/$V
+    sed -i.bak 's/^test-a\.sh;y;;true;/test-a.sh;y;;false;/' TEST/$V && rm -f TEST/$V.bak
     face $VERIFY TEST
     ;;
 crlf)
     conf; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)
-    sed -i 's/$/\r/' TEST/$V
+    sed -i.bak "s/\$/$(printf '\r')/" TEST/$V && rm -f TEST/$V.bak
     echo "## CR LF: $(grep -c $'\r$' TEST/$V) lines of the file"
     face $VERIFY
     ;;
@@ -145,7 +145,7 @@ wishlist)
     conf; tree a/TEST; tree b/TEST
     (cd a/TEST && $RUN > /dev/null 2>&1)
     (cd b/TEST && $RUN > /dev/null 2>&1)
-    sed -i 's/^test-a\.sh;x;;true;/test-a.sh;x;;false;/' b/TEST/$V
+    sed -i.bak 's/^test-a\.sh;x;;true;/test-a.sh;x;;false;/' b/TEST/$V && rm -f b/TEST/$V.bak
     printf '# the release\n./a/TEST/test-a.sh x\n' > release.txt
     echo "## --wishlist release.txt: only a/"
     face $VERIFY --wishlist release.txt
@@ -179,7 +179,7 @@ EOF
 rerun)
     conf; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)
-    sed -i 's/^test-a\.sh;y;;true;/test-a.sh;y;;false;/' TEST/$V
+    sed -i.bak 's/^test-a\.sh;y;;true;/test-a.sh;y;;false;/' TEST/$V && rm -f TEST/$V.bak
     (cd TEST && face $RUN test-a.sh x) | grep -E 'STATUS|stderr|RESULTS'
     show TEST/$V
     face $VERIFY

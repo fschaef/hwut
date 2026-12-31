@@ -241,7 +241,7 @@ case "$1" in
             T="$t" "$BIN/hwut.run" --plain 2>&1 | grep -E "^END|broken by" | sed 's/^ *//'
         done
         echo "== a rule over an unknown unit"
-        sed -i 's/50 ms/50 apples/' test-q.sh
+        sed -i.bak 's/50 ms/50 apples/' test-q.sh && rm -f test-q.sh.bak
         "$BIN/hwut.run" --plain 2>&1 | grep -E "apples" | shown ;;
     coverage-arms)
         python3 - "$WORK" <<'PYEOF2'
@@ -313,7 +313,7 @@ PYEOF2
             #  showcase's case, ruled 2026-11-08): its own requirement_db.csv.
             printf 'reqif_id ; (requirement)\nflows ;\nflows.flow ;\n' \
                 > "$W/HWUT_ROOT/requirement_db.csv"
-            sed -i 's/choices: \["x", "y"\]/requirements: ["flows.flow"], choices: ["x", "y"]/' "$W/TEST/test-w.sh"
+            sed -i.bak 's/choices: \["x", "y"\]/requirements: ["flows.flow"], choices: ["x", "y"]/' "$W/TEST/test-w.sh" && rm -f "$W/TEST/test-w.sh".bak
             ( cd world && "$BIN/hwut.run" --plain > /dev/null 2>&1 )
             #  A FEATURE IS THE LABEL 'rq/<feature>' (intend/three-worlds).
             ran inside --label rq/flows.flow
@@ -328,7 +328,8 @@ PYEOF2
             #  anything runs, exit 2 (intend/80 o-9, ruled 2026-12-27;
             #  spec/63 D-68). MEASURED before (main 1fe08ac7): the ERROR
             #  line, '[FAIL] 0/2', '0 ok, 2 fail'.
-            sed -i 's/^hwut {/hwut {\n    no_such_key: 1/' HWUT_ROOT/setup.conf
+            sed -i.bak 's/^hwut {/hwut {\
+    no_such_key: 1/' HWUT_ROOT/setup.conf && rm -f HWUT_ROOT/setup.conf.bak
             ran inside
             ran above ;;
         esac ;;

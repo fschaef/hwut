@@ -155,7 +155,7 @@ fail|json)
     #  The source is changed, so the revision is another: green and red on
     #  ONE clean revision would be a stain ('flip'), not this page's matter.
     conf r0; tree
-    sed -i 's/echo "case \$1"/echo "case \$1$([ \$1 = y ] \&\& echo ", moved")"/' TEST/test-a.sh
+    sed -i.bak 's/echo "case \$1"/echo "case \$1$([ \$1 = y ] \&\& echo ", moved")"/' TEST/test-a.sh && rm -f TEST/test-a.sh.bak
     conf r1
     (cd TEST && $RUN > /dev/null 2>&1)
     if [ "$1" = fail ]; then face; else face --format json; fi
@@ -167,7 +167,7 @@ untested|named)
     ;;
 changed)
     conf r1; tree
-    sed -i '2s/;true;/;false;/' TEST/BOOK/hwut-verdicts.csv
+    sed -i.bak '2s/;true;/;false;/' TEST/BOOK/hwut-verdicts.csv && rm -f TEST/BOOK/hwut-verdicts.csv.bak
     face
     ;;
 register)
@@ -183,7 +183,7 @@ changes)
 flip|flip-changes)
     if [ "$1" = flip ]; then conf r1; else conf r1 '$(echo M lib/m.c)'; fi
     tree
-    sed -i 's|echo "case \$1"|echo "case $1$(cat '"$WORK"'/mood 2> /dev/null)"|' TEST/test-a.sh
+    sed -i.bak 's|echo "case \$1"|echo "case $1$(cat '"$WORK"'/mood 2> /dev/null)"|' TEST/test-a.sh && rm -f TEST/test-a.sh.bak
     (cd TEST && $RUN > /dev/null 2>&1)
     echo ", red" > "$WORK/mood"
     (cd TEST && $RUN test-a.sh x 2>&1 | grep "^RESULTS" | sed 's/, [0-9.]* \[sec\].*//')
@@ -195,7 +195,7 @@ flip|flip-changes)
     ;;
 moved)
     conf r1 '$(cat '"$WORK"'/changed.txt)'; : > "$WORK/changed.txt"; tree
-    sed -i 's|echo "case \$1"|echo "case $1"; echo " M lib/m.c" > '"$WORK"'/changed.txt|' TEST/test-a.sh
+    sed -i.bak 's|echo "case \$1"|echo "case $1"; echo " M lib/m.c" > '"$WORK"'/changed.txt|' TEST/test-a.sh && rm -f TEST/test-a.sh.bak
     : > "$WORK/changed.txt"
     (cd TEST && $RUN 2>&1 | grep "^RESULTS\|^NOTE\|^      " | sed 's/, [0-9.]* \[sec\].*//')
     echo "the lines name:"; cut -d';' -f1,2,4,5 TEST/BOOK/hwut-verdicts.csv | sed 's/^/    /'
@@ -209,7 +209,7 @@ accepted)
     printf 'cmp -s TEST/GOOD/test-a.sh--x.txt "%s/committed.txt" || echo " M TEST/GOOD/test-a.sh--x.txt"\n' "$WORK" > "$WORK/detect.sh"
     conf r0 '$(sh '"$WORK"'/detect.sh)'; tree
     cp TEST/GOOD/test-a.sh--x.txt "$WORK/committed.txt"
-    sed -i 's/echo "case \$1"/echo "case $1, new"/' TEST/test-a.sh
+    sed -i.bak 's/echo "case \$1"/echo "case $1, new"/' TEST/test-a.sh && rm -f TEST/test-a.sh.bak
     conf r1 '$(sh '"$WORK"'/detect.sh)'
     (cd TEST && $RUN test-a.sh x 2>&1 | grep "^RESULTS" | sed 's/, [0-9.]* \[sec\].*//')
     (cd TEST && for c in x y; do
@@ -267,7 +267,7 @@ build-red-lenient)
     (cd TEST && $PLAY test-b.sh > /dev/null 2>&1; $ACCEPT test-b.sh > /dev/null 2>&1)
     #  The build is broken and 'y' says another thing: another revision.
     printf 'test-b.exe:\n\tfalse\n' > TEST/Makefile; rm -f TEST/test-b.exe
-    sed -i 's/echo "case \$1"/echo "case \$1$([ \$1 = y ] \&\& echo ", moved")"/' TEST/test-a.sh
+    sed -i.bak 's/echo "case \$1"/echo "case \$1$([ \$1 = y ] \&\& echo ", moved")"/' TEST/test-a.sh && rm -f TEST/test-a.sh.bak
     conf r1
     (cd TEST && $RUN --lenient=build 2>&1 | grep "FAIL\]\|^RESULTS" | grep -v "^START" \
         | sed 's/, [0-9.]* \[sec\].*//; s/ *||[0-9]*$//; s/  *\([a-z-]* \[FAIL\]\)/ ... \1/')

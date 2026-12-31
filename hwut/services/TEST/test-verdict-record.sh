@@ -262,7 +262,7 @@ EOF
 commit)
     conf ""; tree; cd TEST
     $RUN > /dev/null 2>&1
-    sed -i 's/"r1"/"r2"/' ../HWUT_ROOT/setup.conf
+    sed -i.bak 's/"r1"/"r2"/' ../HWUT_ROOT/setup.conf && rm -f ../HWUT_ROOT/setup.conf.bak
     echo "## the tree is on r2 now; the file names r1"
     show $V
     face $REPORT
@@ -276,12 +276,12 @@ variant)
     printf 'variants [ @OPT [ O0, O3 ] ]\n' >> HWUT_ROOT/setup.conf
     tree; cd TEST
     #  THE PLAIN RUN FAILS: the program says another word than its GOOD.
-    sed -i 's/echo "case $1"/echo "case $1 ${WORD:-moved}"/' test-a.sh
+    sed -i.bak 's/echo "case $1"/echo "case $1 ${WORD:-moved}"/' test-a.sh && rm -f test-a.sh.bak
     $RUN test-a.sh x > /dev/null 2>&1
     echo "## the plain run"
     show $V
     #  UNDER THE VARIANT THE SAME CASE PASSES.
-    sed -i 's/ ${WORD:-moved}//' test-a.sh
+    sed -i.bak 's/ ${WORD:-moved}//' test-a.sh && rm -f test-a.sh.bak
     echo "## the run under --variant=OPT.O3"
     face $RUN test-a.sh x --variant=OPT.O3
     show $V
@@ -326,14 +326,14 @@ EOF
     show $V
     face $REPORT
     echo "## the file's content moves"
-    sed -i 's/: 1}/: 2}/' test-w.sh
+    sed -i.bak 's/: 1}/: 2}/' test-w.sh && rm -f test-w.sh.bak
     $RUN > /dev/null 2>&1
     show BOOK/book.csv
     show $V
     echo "## hwut.gate"
     (cd .. && face $GATE)
     echo "## the case fails too: two lines block, ONE case failed (E-268)"
-    sed -i 's/echo "ok"/echo "no"/' test-w.sh
+    sed -i.bak 's/echo "ok"/echo "no"/' test-w.sh && rm -f test-w.sh.bak
     $RUN > /dev/null 2>&1
     (cd .. && face $GATE)
     echo "## hwut.sanitize.propose: the file's row is no orphaned choice"
@@ -353,7 +353,7 @@ doubled)
     #  merges the rows by itself; the conflict stands in the head line
     #  alone, and whoever resolves it has a register that reads.
     chmod u+w BOOK/book.csv
-    sed -i -e 's/^test-z\.sh;k;;1;0$/test-z.sh;k;;0;0/' BOOK/book.csv
+    sed -i.bak -e 's/^test-z\.sh;k;;1;0$/test-z.sh;k;;0;0/' BOOK/book.csv && rm -f BOOK/book.csv.bak
     cp BOOK/book.csv "$WORK/doubled"
     show BOOK/book.csv
     for word in "$RUN" "$REPORT" "$GATE"; do
@@ -362,7 +362,7 @@ doubled)
     done
     echo "## the file: $(cmp -s BOOK/book.csv "$WORK/doubled" && echo as it stood || echo CHANGED)"
     echo "## set right by a person: the rows of one of the two tests out; the next run registers it"
-    sed -i -e '/^test-z\.sh;/d' BOOK/book.csv
+    sed -i.bak -e '/^test-z\.sh;/d' BOOK/book.csv && rm -f BOOK/book.csv.bak
     face $RUN | grep -E "STATUS|RESULTS|REGISTERED|REFUSED"
     show BOOK/book.csv
     ;;
@@ -382,7 +382,7 @@ renamed)
     $RENAME test-a.sh -to test-b.sh --dont-ask > /dev/null 2>&1
     show $V
     echo "## hwut.rename test-b.sh y -to z"
-    sed -i 's/"x", "y"/"x", "z"/' test-b.sh
+    sed -i.bak 's/"x", "y"/"x", "z"/' test-b.sh && rm -f test-b.sh.bak
     $RENAME test-b.sh y -to z --dont-ask > /dev/null 2>&1
     show $V
     times after
@@ -403,7 +403,7 @@ moved)
 broken)
     conf ""; tree; cd TEST
     $RUN > /dev/null 2>&1
-    sed -i 's/^test-a\.sh;y;;true;/test-a.sh;y;;false;/' $V
+    sed -i.bak 's/^test-a\.sh;y;;true;/test-a.sh;y;;false;/' $V && rm -f $V.bak
     echo "## a line changed by hand"
     show $V
     face $REPORT

@@ -114,7 +114,7 @@ refusal() {             # <args...>  -- as 'face', the usage block after
                         # the REFUSED line dropped. The block is the
                         # subject of 'refused' and is stated there, once
                         # (display D-17); elsewhere only the refusal is.
-    face "$@" | sed '/^    usage: /,/^}$/{/^}$/!d}'
+    face "$@" | sed '/^    usage: /,/^}$/{/^}$/!d;}'
 }
 
 put() {                 # <path> <content...>

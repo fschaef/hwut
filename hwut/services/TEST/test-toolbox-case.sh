@@ -215,7 +215,7 @@ case "$1" in
         face run --plain --deterministic --jobs=1
         ;;
     not-available)
-        sed -i 's/box { doc: "a place"/box { doc: "a place", probe: "hwut-no-such-program", launch: "$( true )", alive: "$( true )"/' HWUT_ROOT/toolbox.conf
+        sed -i.bak 's/box { doc: "a place"/box { doc: "a place", probe: "hwut-no-such-program", launch: "$( true )", alive: "$( true )"/' HWUT_ROOT/toolbox.conf && rm -f HWUT_ROOT/toolbox.conf.bak
         app a/TEST/test-y.sh 'title: "Y"'
         app b/TEST/test-x.sh 'title: "X", choices: ["one", "two", "three"]' one two three
         echo 'hwut { on_before_test: "%( box.shell true )" }' > b/TEST/hwut.conf
@@ -249,7 +249,7 @@ case "$1" in
             app a/TEST/test-x$name.sh 'title: "X", tools: ["bay.lonely"], '"$BOXED"
         done
         face run --plain --deterministic --jobs=1
-        sed -i 's/box.shell/bay.shell/' a/TEST/test-x*.sh
+        sed -i.bak 's/box.shell/bay.shell/' a/TEST/test-x*.sh && rm -f a/TEST/test-x*.sh.bak
         face run --plain --deterministic --jobs=1
         #  THE ORDER OF A PLAN IS THE TRACES' (the run before it left some):
         #  counted, not listed.
@@ -299,9 +299,9 @@ case "$1" in
         printf 'hello \n<hwut-end>\n' > a/TEST/GOOD/test-y.say--one.txt
         face run --plain --deterministic --jobs=1; said
         echo "--- an interpreter that names its arguments has file and choice there"
-        sed -i 's/dev.say/dev.at/' HWUT_ROOT/setup.conf
+        sed -i.bak 's/dev.say/dev.at/' HWUT_ROOT/setup.conf && rm -f HWUT_ROOT/setup.conf.bak
         face run --plain --deterministic --jobs=1; said
-        sed -i 's/dev.at/dev.say/' HWUT_ROOT/setup.conf
+        sed -i.bak 's/dev.at/dev.say/' HWUT_ROOT/setup.conf && rm -f HWUT_ROOT/setup.conf.bak
         echo "--- 'app_defaults', a handler, and a target"
         rm -r a; app a/TEST/test-x.sh 'title: "X"'
         echo 'hwut { app_defaults { execute: "%( dev.say % )" }, on_exit: "%( dev.say exit )", target { t: ["%( dev.say target )", "$( sh ../../say.sh SYSTEM target )"] } }' > a/TEST/hwut.conf
@@ -344,10 +344,10 @@ case "$1" in
         face run --plain --deterministic --jobs=1; said
         rm a/TEST/hwut.conf
         echo "--- an interpreter that takes a choice, of a test without one"
-        sed -i 's/dev.say/dev.at/' HWUT_ROOT/setup.conf
+        sed -i.bak 's/dev.say/dev.at/' HWUT_ROOT/setup.conf && rm -f HWUT_ROOT/setup.conf.bak
         rm -r a; app a/TEST/test-y.say 'title: "Y"'
         face run --plain --deterministic --jobs=1; said
-        sed -i 's/dev.at/dev.say/' HWUT_ROOT/setup.conf; rm -r a
+        sed -i.bak 's/dev.at/dev.say/' HWUT_ROOT/setup.conf && rm -f HWUT_ROOT/setup.conf.bak; rm -r a
         tree '%( say up )'
         case_of "in a script of a namespace" '%( dev.say x )'
         tree '$( true )'
@@ -400,12 +400,12 @@ case "$1" in
         python3 -m hwut.services.execute -q t; said
         ;;
     prepared)
-        sed -i 's/box { doc: "a place"/box { doc: "a place", probe: "sh", launch: "$( false )", alive: "$( true )"/' HWUT_ROOT/toolbox.conf
+        sed -i.bak 's/box { doc: "a place"/box { doc: "a place", probe: "sh", launch: "$( false )", alive: "$( true )"/' HWUT_ROOT/toolbox.conf && rm -f HWUT_ROOT/toolbox.conf.bak
         for d in a b c; do app $d/TEST/test-$d.sh 'title: "T"'; done
         echo 'hwut { on_entry: "%( absent x )" }' > a/TEST/hwut.conf
         echo 'hwut { on_before_test: "%( box.shell true )" }' > b/TEST/hwut.conf
         echo 'hwut { on_exit: "%( absent x )" }' > c/TEST/hwut.conf
-        sed -i 's/probe: "hwut-no-such-program" }/probe: "hwut-no-such-program", call: "hwut-no-such-program" }/' HWUT_ROOT/toolbox.conf
+        sed -i.bak 's/probe: "hwut-no-such-program" }/probe: "hwut-no-such-program", call: "hwut-no-such-program" }/' HWUT_ROOT/toolbox.conf && rm -f HWUT_ROOT/toolbox.conf.bak
         face run --plain --deterministic --jobs=1
         face run --plain --deterministic --jobs=1 --exclude-toolbox box
         for d in a b c; do (cd $d/TEST; face lib.run.play test-$d.sh); done
@@ -436,7 +436,7 @@ case "$1" in
         (cd a/TEST; face lib.run.play test-x.sh one)
         entered
         echo "--- with the line that the refusal says"
-        sed -i 's#"$( ./f.sh#"%( cage.execute ./f.sh#' a/TEST/hwut.conf
+        sed -i.bak 's#"$( ./f.sh#"%( cage.execute ./f.sh#' a/TEST/hwut.conf && rm -f a/TEST/hwut.conf.bak
         face run --plain --deterministic --jobs=1
         entered
         echo "--- a container without the start word"

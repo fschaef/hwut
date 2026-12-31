@@ -212,7 +212,7 @@ Bookkeeper('tree/s09-book-stale/TEST').run_id_of('test-app.sh', allocate_f=True)
     app n03-fault '    ignore: [\n'
 
     #  IDS STAND IN THE ROWS, AND NO '# vut-register' BLOCK BOUNDS THEM.
-    sed -i '/^# vut-register/d' tree/n05-register/TEST/BOOK/book.csv
+    sed -i.bak '/^# vut-register/d' tree/n05-register/TEST/BOOK/book.csv && rm -f tree/n05-register/TEST/BOOK/book.csv.bak
 
     printf '#! /bin/bash\n# @hwut { title: "N" }\necho "n"\necho "<hwut-end>"\n' \
         > tree/c01-aspirant/TEST/test-new.sh

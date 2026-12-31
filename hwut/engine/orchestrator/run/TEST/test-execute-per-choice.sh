@@ -97,7 +97,9 @@ play)      page "$OWN"
            face hwut.services.lib.run.play test-p.py a
            face hwut.services.lib.run.play test-p.py b ;;
 variant)   root ''
-           sed -i.old '1i variants [ @OPT [ O0, O3 ] ]' HWUT_ROOT/setup.conf
+           sed -i.old '1i\
+variants [ @OPT [ O0, O3 ] ]
+' HWUT_ROOT/setup.conf
            rm HWUT_ROOT/setup.conf.old
            page 'build { framework: "make", target: "%.exe"
         @OPT.O3 { target: "%-O3.exe" } }

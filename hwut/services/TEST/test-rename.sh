@@ -153,7 +153,7 @@ files)
     echo "--- as accepted and run"
     files_state tree/suite/TEST
     echo "--- a choice renamed: two -> second"
-    sed -i 's/"one", "two"/"one", "second"/' tree/suite/TEST/test-app.sh
+    sed -i.bak 's/"one", "two"/"one", "second"/' tree/suite/TEST/test-app.sh && rm -f tree/suite/TEST/test-app.sh.bak
     ( cd tree/suite/TEST && $RENAME test-app.sh two -to second --dont-ask ) \
         > out.txt 2> err.txt
     echo "STATUS: $?"

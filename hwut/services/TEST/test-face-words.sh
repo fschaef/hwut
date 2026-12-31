@@ -448,7 +448,7 @@ PYTHON
         echo "== the nominals stand untouched"
         grep -h "second" GOOD/test-a.sh--*.txt | sed 's/^/    /'
         echo "== one target vetoed, the file handed back"
-        sed -i 's|^\./test-a.sh two$|# ./test-a.sh two|' proposal.txt
+        sed -i.bak 's|^\./test-a.sh two$|# ./test-a.sh two|' proposal.txt && rm -f proposal.txt.bak
         face hwut.accept.apply proposal.txt 2>&1 | shown | grep "DONE\|ERROR\|Accepted"
         grep -h "second\|SECOND" GOOD/test-a.sh--*.txt | sed 's/^/    /'
         echo "== hwut.accept.propose 0 -o over.txt: over the bound"

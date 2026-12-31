@@ -98,16 +98,16 @@ nonsense)
     printf 'what the run says\n<hwut-end>\n' > tree/TEST/GOOD/test-dev.sh.txt
     #  THE DIRECTORY TAKES PART: another of its runs links a requirement.
     name=test-proof.sh; app "Proof" 'echo "proven"' 'echo "<hwut-end>"'
-    sed -i 's|title: "Proof"|title: "Proof", requirements: ["says"]|' \
-        tree/TEST/test-proof.sh
+    sed -i.bak 's|title: "Proof"|title: "Proof", requirements: ["says"]|' \
+        tree/TEST/test-proof.sh && rm -f tree/TEST/test-proof.sh.bak
     printf 'proven\n<hwut-end>\n' > tree/TEST/GOOD/test-proof.sh.txt
     ( cd tree/TEST && $RUN --jobs=1 > ../run.txt 2>&1 )
     echo "--- the run: $(grep '^RESULTS' tree/run.txt | cut -d, -f1-2)"
     echo "--- hwut.help:"
     face "$HELP" --directory=tree
     echo "--- the test links to the feature:"
-    sed -i 's|title: "Dev"|title: "Dev", requirements: ["says"]|' \
-        tree/TEST/test-dev.sh
+    sed -i.bak 's|title: "Dev"|title: "Dev", requirements: ["says"]|' \
+        tree/TEST/test-dev.sh && rm -f tree/TEST/test-dev.sh.bak
     face "$HELP" --directory=tree
     ;;
 

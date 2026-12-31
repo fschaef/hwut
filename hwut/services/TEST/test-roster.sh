@@ -163,7 +163,7 @@ empty-dir)
 rename-noted)
     tree
     mv input/TEST/test-keys.sh input/TEST/test-buttons.sh
-    sed -i 's/#         start { }/#         begin { }/' render/TEST/test-screen.sh
+    sed -i.bak 's/#         start { }/#         begin { }/' render/TEST/test-screen.sh && rm -f render/TEST/test-screen.sh.bak
     echo "--- renamed by hand"; proposed --orphans
     echo "--- deleted, and an unrelated test beside it: no note"
     tree; rm input/TEST/test-keys.sh; app input/TEST/test-other.sh up

@@ -326,7 +326,8 @@ run_agrees)
       done )
     $RUN --directory=tree --silent > /dev/null 2>&1
     #  THE DAMAGE, each kind once.
-    sed -i 's/"one", "two"/"one"/' $T/test-ch.sh          # a choice vanished
+    sed -i.bak 's/"one", "two"/"one"/' $T/test-ch.sh \
+        && rm -f $T/test-ch.sh.bak                        # a choice vanished
     rm $T/GOOD/test-ch.sh--two.txt
     rm $T/test-gone.sh                                    # a test vanished
     printf '#!/bin/bash\n# @hwut { title: "B", frobnicate: 1 }\necho b\n' \

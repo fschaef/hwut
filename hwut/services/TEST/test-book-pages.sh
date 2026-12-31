@@ -50,7 +50,7 @@ cd TEST
 "$BIN/hwut.play" --all --plain > /dev/null 2>&1; "$BIN/hwut.accept" --whole > /dev/null 2>&1
 "$BIN/hwut.run" > /dev/null 2>&1
 rm test-b.sh
-sed -i 's/"x", "y"/"x"/' test-a.sh
+sed -i.bak 's/"x", "y"/"x"/' test-a.sh && rm -f test-a.sh.bak
 
 shown() {
     sed -E "s/[0-9]{4}y[0-9]{2}m[0-9]{2}d [0-9]{2}h[0-9]{2}/<date>/; \

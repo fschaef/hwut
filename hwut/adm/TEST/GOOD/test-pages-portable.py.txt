@@ -1,0 +1,2 @@
+lines of shell pages in a form of GNU sed alone: none
+<hwut-end>

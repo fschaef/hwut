@@ -66,7 +66,9 @@ provenance)
     leaves b/TEST/test-x.sh --provenance
     ;;
 variant)
-    sed -i.old '1i variants [ @OPT [ O0, O3 ] ]' HWUT_ROOT/setup.conf
+    sed -i.old '1i\
+variants [ @OPT [ O0, O3 ] ]
+' HWUT_ROOT/setup.conf
     cat > a/TEST/test-v.c <<'EOF'
 /* @hwut { title: "V"
  *     build { framework: "make", target: "%.exe"

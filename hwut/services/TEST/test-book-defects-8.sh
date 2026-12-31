@@ -270,7 +270,7 @@ EOT
         "$BIN/hwut.accept" test-c.sh > /dev/null 2>&1
         echo "--- the GOOD keeps the characters:"
         cat -v GOOD/test-c.sh.txt
-        sed -i 's/R/G/' ctl.txt
+        sed -i.bak 's/R/G/' ctl.txt && rm -f ctl.txt.bak
         "$BIN/hwut.run" --plain > /dev/null 2>&1
         said hwut.diff test-c.sh --plain | grep -E "^\\\$|^[SN ] .*title|^[SN] "
         said hwut.report.details test-c.sh | grep -E "^\\\$|^title" ;;
@@ -285,7 +285,7 @@ EOT
         "$BIN/hwut.accept" test-v.sh > /dev/null 2>&1
         echo "--- the GOOD keeps the characters:"
         od -An -c GOOD/test-v.sh.txt | head -2
-        sed -i 's/001/999/' inv.txt
+        sed -i.bak 's/001/999/' inv.txt && rm -f inv.txt.bak
         "$BIN/hwut.run" --plain > /dev/null 2>&1
         said hwut.diff test-v.sh --plain | grep -E "^\\\$|^[SN] " ;;
     exit-status)

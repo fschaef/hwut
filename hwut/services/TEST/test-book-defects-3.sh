@@ -292,7 +292,7 @@ PYPE
         echo "== two cases, one digest"
         "$BIN/hwut.accept" --whole test-d.sh --digest=$X 2>&1; echo "exit $?"
         echo "== the recording edited"
-        sed -i '1s/^/edited /' OUT/test-d.sh--x.txt
+        sed -i.bak '1s/^/edited /' OUT/test-d.sh--x.txt && rm -f OUT/test-d.sh--x.txt.bak
         "$BIN/hwut.accept" --whole test-d.sh x --digest=$X 2>&1 \
             | grep REFUSED | sed 's/(digest [^)]*)/(digest <now>, asked <tag>)/'
         echo "exit ${PIPESTATUS[0]}"

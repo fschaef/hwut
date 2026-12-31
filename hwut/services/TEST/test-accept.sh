@@ -209,7 +209,7 @@ token)
     chmod +x tree/suite/TEST/test-cut.sh
     record
     $ACCEPT --directory=tree/suite/TEST --whole test-cut.sh > /dev/null 2>&1
-    sed -i '/<hwut-end>/d' tree/suite/TEST/test-cut.sh
+    sed -i.bak '/<hwut-end>/d' tree/suite/TEST/test-cut.sh && rm -f tree/suite/TEST/test-cut.sh.bak
     $RUN --directory=tree --silent > /dev/null 2>&1
     face --directory=tree/suite/TEST --force
     echo "GOOD holds:"
@@ -239,7 +239,7 @@ interactive)
     #  candidate stays as the run left it.
     fixture
     $ACCEPT --directory=tree/suite/TEST --force > /dev/null
-    sed -i 's/echo "choice \$1"/echo "changed choice $1"/' tree/suite/TEST/test-two.sh
+    sed -i.bak 's/echo "choice \$1"/echo "changed choice $1"/' tree/suite/TEST/test-two.sh && rm -f tree/suite/TEST/test-two.sh.bak
     $RUN --directory=tree --silent 2> /dev/null
     INTERACTIVE="python3 -m hwut.services.lib.accept.interactive"
     echo "--- a plain accept refuses the change"
@@ -267,7 +267,7 @@ refresh)
     $ACCEPT --directory=tree/suite/TEST --force > /dev/null
     INTERACTIVE="python3 -m hwut.services.lib.accept.interactive"
     echo "--- the source edited, NO play: the merge reads the recording"
-    sed -i 's/echo "choice \$1"/echo "edited choice $1"/' tree/suite/TEST/test-two.sh
+    sed -i.bak 's/echo "choice \$1"/echo "edited choice $1"/' tree/suite/TEST/test-two.sh && rm -f tree/suite/TEST/test-two.sh.bak
     python3 -m hwut.support.test_writing.python.terminal_stdin 'q\n' $INTERACTIVE --directory=tree/suite/TEST --console test-two.sh a \
         > out.txt 2> ui.txt; echo "STATUS: $?"
     grep -cE '^RUN:' ui.txt | sed 's/^/    RUN lines: /'
@@ -308,7 +308,7 @@ onedoor)
     #  script, this suite -- it says 'merge required' as it always did.
     fixture
     $ACCEPT --directory=tree/suite/TEST --force > /dev/null 2>&1
-    sed -i 's/echo "choice \$1"/echo "changed choice $1"/' tree/suite/TEST/test-two.sh
+    sed -i.bak 's/echo "choice \$1"/echo "changed choice $1"/' tree/suite/TEST/test-two.sh && rm -f tree/suite/TEST/test-two.sh.bak
     $RUN --directory=tree --silent 2> /dev/null
     echo "--- off a terminal: the refusal, and the way out"
     $ACCEPT --directory=tree/suite/TEST > out.txt 2>&1; echo "STATUS: $?"

@@ -130,7 +130,7 @@ EOF
     echo "--- GOOD opens '##! tabel'; the output is intact"
     $RUN > /dev/null 2>&1
     chmod u+w GOOD/*.txt
-    sed -i 's/##! table/##! tabel/' GOOD/test-t.py--table.txt
+    sed -i.bak 's/##! table/##! tabel/' GOOD/test-t.py--table.txt && rm -f GOOD/test-t.py--table.txt.bak
     $RUN 2>&1 | flow
     echo "--- hwut.diff"
     said hwut.diff test-t.py table < /dev/null
@@ -203,7 +203,7 @@ EOF
     echo "--- the output opens '##! table sep={,}'"
     SEP=" sep={,}" $RUN 2>&1 | grep -E '^(END|SKIP)'
     echo "--- a row differs: still a failure"
-    sed -i 's/b;2/b;3/' test-s.py
+    sed -i.bak 's/b;2/b;3/' test-s.py && rm -f test-s.py.bak
     SEP= $RUN 2>&1 | grep -E '^(END|SKIP)'
     ;;
 

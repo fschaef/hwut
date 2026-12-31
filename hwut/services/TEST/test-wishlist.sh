@@ -118,10 +118,11 @@ roundtrip)
     fixture
     $FACE --directory=tree --glob "messaging/**/test-a.sh" \
         > messaging.txt
-    sed -i '1i # the messaging quick check -- kept by hand' \
-        messaging.txt
-    sed -i 's|^\./tree/messaging/net/TEST/test-a.sh two|# ./tree/messaging/net/TEST/test-a.sh two   -- too slow|' \
-        messaging.txt
+    sed -i.bak '1i\
+# the messaging quick check -- kept by hand
+' messaging.txt
+    sed -i.bak 's|^\./tree/messaging/net/TEST/test-a.sh two|# ./tree/messaging/net/TEST/test-a.sh two   -- too slow|' \
+        messaging.txt && rm -f messaging.txt.bak
     echo "THE FILE {"; sed 's/^/    /' < messaging.txt; echo "}"
     echo "READ BACK:"
     face --directory=tree --wishlist messaging.txt

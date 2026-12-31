@@ -66,7 +66,7 @@ store_fixture() {       # a suite: two-choice app, run, accepted; then changed a
     chmod +x tree/suite/TEST/*.sh
     python3 -m hwut.services.run --directory=tree --silent
     ( cd tree/suite/TEST && python3 -m hwut.services.lib.run.play --all --plain > /dev/null 2>&1; python3 -m hwut.services.accept --force > /dev/null 2>&1 )
-    sed -i 's/echo "line for \$1"/echo "changed line for $1"/' tree/suite/TEST/test-app.sh
+    sed -i.bak 's/echo "line for \$1"/echo "changed line for $1"/' tree/suite/TEST/test-app.sh && rm -f tree/suite/TEST/test-app.sh.bak
     python3 -m hwut.services.run --directory=tree --silent
 }
 

@@ -205,3 +205,25 @@ FOUND     'adm/TEST/BOOK/book.csv' of main said 'apps:11' over rows of test
           id 11: the new page was issued 11 again and the directory was
           refused. Mended in the bookkeeper (RATIONALE B-48), a cut of
           its own.
+
+
+CUT 5 (2027-01-01)  SHELL PAGES: THE sed THAT macOS AND BSD READ AS WELL
+----------------------------------------------------------------------------
+PROBLEM   75 red cases on macOS by forms of GNU sed in pages: 'sed -i'
+          without a suffix (60 places in 23 pages), a branch followed by
+          ';' ('t; s/...': "undefined label"), '{...d}' without ';' before
+          the brace, one-line '1i <text>', '\n' and '\r' in a replacement.
+DECISION  'sed -i.bak <script> <file> && rm -f <file>.bak'; the branch as
+          the end of a '-e'; ';' before '}'; '1i\' with the text on the
+          next line; a real line end after a backslash, '$(printf '\r')'.
+          No GOOD moved (services/TEST 632 of 633 here, the one red is
+          'powershell', absent on this machine; labels, config, display
+          green). 'adm/TEST/test-pages-portable.py' reads every shell page
+          for the four forms: 75 lines before, none now. Requirement
+          adm.shell_pages_portable_sed.
+NOT YET   MEASURED ON macOS: the round on b0332571 ran nothing there -- my
+          step for a newer bash put brew's whole 'bin' first on PATH, and
+          with it a Python without the packages. Mended in 'census-os.yml'
+          (brew's bash alone). 'head -n 0', 'flock' in the bash
+          demonstration ('shop.sh'), 'touch' of a name that is no UTF-8,
+          and the temporary directory that is a link: not touched yet.

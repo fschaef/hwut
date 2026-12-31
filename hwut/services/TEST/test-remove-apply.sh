@@ -108,7 +108,7 @@ apply)
 veto)
     tree
     $PROPOSE -o r.txt > /dev/null
-    sed -i 's|^suite/TEST/test-moved.sh$|# suite/TEST/test-moved.sh|' r.txt
+    sed -i.bak 's|^suite/TEST/test-moved.sh$|# suite/TEST/test-moved.sh|' r.txt && rm -f r.txt.bak
     face "$APPLY" r.txt
     listing
     ;;

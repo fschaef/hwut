@@ -119,7 +119,8 @@ open("HWUT_ROOT/labels.txt", "w").write("\n".join(out) + "\n")
 PY
     #  E-98: the PREAMBLE -- everything down to the first '#___' rule --
     #  is the person's, kept verbatim; a note added there survives.
-    sed -i '1s/^/# my own note, above the rule\n/' HWUT_ROOT/labels.txt
+    sed -i.bak '1s/^/# my own note, above the rule\
+/' HWUT_ROOT/labels.txt && rm -f HWUT_ROOT/labels.txt.bak
     echo "--- as edited by hand"
     the_file
     echo "--- a label taken off an entry that is NOT the commented ones"

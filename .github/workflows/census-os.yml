@@ -46,7 +46,13 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           brew install bash
-          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+          #  ITS bash ALONE goes first on PATH. The whole of brew's 'bin'
+          #  brought brew's Python with it, which has none of the packages
+          #  (measured on b0332571: "the Python module 'hwucon' is absent",
+          #  nothing ran).
+          mkdir -p "$RUNNER_TEMP/newer-bash"
+          ln -s "$(brew --prefix)/bin/bash" "$RUNNER_TEMP/newer-bash/bash"
+          echo "$RUNNER_TEMP/newer-bash" >> "$GITHUB_PATH"
       - name: what the runner has
         run: |
           python --version; uname -a
@@ -55,6 +61,28 @@ jobs:
           done
           bash --version | head -1
       - run: python -m pip install -r hwut/adm/requirements.lock pyserial
+      - name: "measured: a process that has ended, while its starter still holds it"
+        #  intend/59, cut 6: 'a lock whose holder is gone is not taken again'
+        #  was red on Windows in two runs and green in a third. What the lock
+        #  asks is when a process started ('directory_mutex'); here it is
+        #  asked of a child that has ended, before and after its starter lets
+        #  go of it. No judgement, a measurement.
+        run: |
+          python - <<'PY'
+          import subprocess, sys, time
+          sys.path.insert(0, ".")
+          from hwut.auxiliary.directory_mutex import _process_start_time
+          import psutil
+          child = subprocess.Popen([sys.executable, "-c", "pass"]); child.wait()
+          pid = child.pid
+          print("ended, still held:  start time %s, pid_exists %s"
+                % (_process_start_time(pid), psutil.pid_exists(pid)))
+          del child
+          for delay in (0, 0.1, 1.0):
+              time.sleep(delay)
+              print("let go, +%.1f s:     start time %s, pid_exists %s"
+                    % (delay, _process_start_time(pid), psutil.pid_exists(pid)))
+          PY
       - name: the census
         working-directory: hwut
         #  A RUN THAT IS REFUSED WHOLE MEASURES NOTHING BEHIND ITS REFUSAL.
@@ -107,7 +135,9 @@ jobs:
             echo "==== $file $choice"
             key="$(basename "$file")${choice:+--$choice}"
             if [ -s "$(dirname "$file")/OUT/$key.err" ]; then
-              echo "-- its stderr:"; head -12 "$(dirname "$file")/OUT/$key.err" | cut -c1-300
+              #  THE LAST LINES: a traceback says what was raised at its end
+              #  (the first measurement cut it there, and 24 roots stayed open).
+              echo "-- its stderr, the last lines:"; tail -14 "$(dirname "$file")/OUT/$key.err" | cut -c1-300
             fi
             bin/hwut.diff --directory "$(dirname "$file")" "$(basename "$file")" $choice --plain --width 150 2>&1 | head -30 || true
           done < <(tr -d '\r' < "$RUNNER_TEMP/census/fail.txt")

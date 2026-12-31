@@ -201,7 +201,7 @@ selection)
     $PROPOSE --wallflowers -o w.txt; echo "STATUS: $?"
     grep '^ignore' w.txt | sed 's/^/    /'
     echo "--- the a/TEST lines deleted, the rest applied"
-    sed -i '/ignore a\/TEST/d' w.txt
+    sed -i.bak '/ignore a\/TEST/d' w.txt && rm -f w.txt.bak
     $APPLY w.txt > out.txt 2>&1; echo "STATUS: $?"
     grep "ignore" out.txt | sed 's/ *\.\.\.*/ .../; s/^/    /'
     conf a/TEST
