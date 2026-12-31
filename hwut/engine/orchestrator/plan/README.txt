@@ -399,3 +399,34 @@ types is held by 'protocol/data_form.fault_of_keys', as a host's record is
 
 MEASURED (hwut's own tree, 3472 nodes, 7060 links): 1.9 MB as text; written
 in 0.03 s, read in 0.14 s.
+
+______________________________________________________________________________
+14  ONE PLANNER  (ruled 2026-12-31)
+______________________________________________________________________________
+
+'hwut.plan' AND 'hwut.run' ARE ONE SYSTEM, not two that do nearly the same.
+hwut.plan asks the orchestrator for the plan and stops there; hwut.run goes
+on and operates it.
+
+    the wish, the tree
+          |
+          |  orchestrate(...)      what is wanted, where it runs, the cut
+          v                        among the hosts
+      CTreePlan
+          |
+          |  plan_made_of(...)     the order
+          v
+      CTestPlan
+          |
+          +--> hwut.plan             draws it
+          +--> hwut.plan --shares    writes it, a plan for each host
+          +--> hwut.run              operates it
+
+Both functions stand in 'run/orchestrate.py'; what they call stands here. A
+host that is handed a plan ('hwut.run.remote_agent', the daemon) makes none of
+its own: it builds the same cases by 'orchestrate', holds them to the plan, and
+runs them in the plan's order.
+
+A FACE THAT PLANS CALLS THESE TWO. None joins, ranks or cuts for itself: two
+planners would drift apart, and the plan shown would not be the plan run.
+Held by 'services/TEST/test-host-plan.py one-place'.

@@ -5,6 +5,7 @@
 #     choices {
 #         equal  { requirements: ["engine.orchestrator.run.host_plan_made_here"] }
 #         shares { requirements: ["engine.orchestrator.run.host_plan_made_here"] }
+#         one-place { requirements: ["engine.orchestrator.run.host_plan_made_here"] }
 #     }
 # }
 #
@@ -20,7 +21,7 @@ THE PROJECT   that of 'spread.py', and: the tool 'far' of the toolbox 'lab'
               is LAUNCHED (it has a 'launch'), 'two/TEST' and 'three/TEST'
               have a frame, and 'three/TEST' has a case on each of two hosts.
 
-CHOICES: equal, shares;
+CHOICES: equal, shares, one-place;
 
 equal    the hosts file puts 'lab' on r1 and 'rig' on r3. The plan of
          'local', and the plan MADE HERE for r1 and for r3: every node with
@@ -36,6 +37,10 @@ shares   'lab' on r1 and r2, which answer by a report: the plan made here
          for the SHARE of each ('host_plan_of(name, case_tuple)') -- the
          cases of 'lab' are in one of the two and in no other; what
          'dependency' ties stays in one plan, with its link.
+one-place  ONE PLANNER for 'hwut.plan' and 'hwut.run' (plan/README section
+         14): who calls each step of planning, read from hwut's sources, the
+         test directories aside. A face that plans calls 'orchestrate' and
+         'plan_made_of' and no step below them.
 ______________________________________________________________________________
 """
 import dataclasses
@@ -129,10 +134,49 @@ def test_shares():
                           for host_list in seen_db.values()) else "NO"))
 
 
+def test_one_place():
+    """RETURN: None. Prints per step of planning the functions that call it:
+    'file: function', in hwut's own sources."""
+    import ast
+    from hwut.services import plan
+    top      = os.path.dirname(os.path.dirname(os.path.abspath(plan.__file__)))
+    step_db  = {name: set() for name in ("orchestrate", "plan_made_of",
+                                         "determine_tree", "share_tuple_of",
+                                         "run_plan_of")}
+    for part in ("engine", "services"):
+        for directory, name_list, file_list in os.walk(
+                                                  os.path.join(top, part)):
+            name_list[:] = sorted(set(name_list) - {"TEST", "__pycache__"})
+            for name in file_list:
+                if not name.endswith(".py"): continue
+                path = os.path.join(directory, name)
+                with open(path, encoding="utf-8") as handle:
+                    tree = ast.parse(handle.read())
+                said = os.path.relpath(path, top).replace(os.sep, "/")
+                _callers_noted(tree, said, "", step_db)
+    for step, caller_set in step_db.items():
+        print("%s, called by" % step)
+        for caller in sorted(caller_set): print("    %s" % caller)
+
+
+def _callers_noted(node, path, function, step_db):
+    """RETURN: None. Enters into 'step_db' every function below 'node' that
+    calls one of its steps, as 'path: function'."""
+    import ast
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        function = node.name
+    if isinstance(node, ast.Call):
+        name = getattr(node.func, "id", getattr(node.func, "attr", None))
+        if name in step_db: step_db[name].add("%s: %s" % (path, function))
+    for child in ast.iter_child_nodes(node):
+        _callers_noted(child, path, function, step_db)
+
+
 if __name__ == "__main__":
     before = os.getcwd()
     try:
-        {"equal": test_equal, "shares": test_shares}[sys.argv[1]]()
+        {"equal": test_equal, "shares": test_shares,
+         "one-place": test_one_place}[sys.argv[1]]()
     finally:
         root = os.getcwd()
         os.chdir(before)
