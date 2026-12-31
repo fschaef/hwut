@@ -6,7 +6,11 @@
 #     choices {
 #         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
-#         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+#         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
 #         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["overbooked > 0"] } }
@@ -33,6 +37,15 @@ space        'garage-space.conf' states the tested space -- capacities,
              5 x 4 = 60 cases. Each is printed as one cell of a matrix, and
              checked against the model: admitted = min(arriving,
              capacity), out = min(leaving, admitted).
+
+borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+             HWUCON: a case a row, with what is expected of it. A row
+             says what it means -- "one too many" is 'size + 1' cars, a
+             relation, not a number that happens to fit.
+
+sizes        the same table, the text read once for '@GARAGE.SMALL' and
+             once for '@GARAGE.LARGE': a variant sets 'size', and every
+             row follows.
 
 random       '[DeterministicStream]::new(4711)' draws 1000 cars arriving
              and leaving at a garage of 5. The draw is the same on every
@@ -148,22 +161,85 @@ function space {
 }
 
 # _____________________________________________________________________________
+# borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+#
+<#
+RETURN: the document of 'garage-cases.conf', read for the variants
+        'variant_list' names (none: the text as it stands). Every fault the
+        HWUCON reader found is printed with '!!' first.
+#>
+function read_cases([string[]]$variant_list) {
+    $path = Join-Path $PSScriptRoot 'garage-cases.conf'
+    $document, $fault_list = [Hwucon]::Parse([System.IO.File]::ReadAllBytes($path), 'garage-cases.conf',
+                                             [HwuconReading]::new($variant_list, @()))
+    foreach ($fault in $fault_list) { Out-Py "!! $fault" }
+    return $document
+}
+
+<#
+RETURN: int, the number of rows of the table 'borders' that differ from what
+        the garage did. Prints the garage's size as the text read for
+        'variant_list' has it, and a line per row.
+#>
+function border_cases([string[]]$variant_list) {
+    $document = read_cases $variant_list
+    $size     = $document.Get('size').node.value
+    Out-Py "garage of $size"
+    $mismatch_n = 0
+    foreach ($row in $document.Get('borders').node.entry_list) {
+        $arriving, $leaving, $inside, $refused = foreach ($key in 'arriving', 'leaving', 'inside', 'refused') { $row.node.Get($key).node.value }
+        $garage      = [Garage]::new($size)
+        $got_refused = 0
+        for ($i = 0; $i -lt $arriving; $i++) { if (-not $garage.Arrive()) { $got_refused++ } }
+        for ($i = 0; $i -lt $leaving;  $i++) { [void]$garage.Leave() }
+        $line = '  {0,-21} arrive {1,2}, leave {2,2}: inside {3,2}, refused {4,2}' -f $row.key, $arriving, $leaving, $garage.occupied, $got_refused
+        if ($garage.occupied -ne $inside -or $got_refused -ne $refused) {
+            $mismatch_n++
+            $line += "  !! expected $inside, $refused"
+        }
+        Out-Py $line
+    }
+    return $mismatch_n
+}
+
+<# RETURN: nothing. Prints every row of the table 'borders', the text read as it stands. #>
+function borders {
+    $mismatch_n = border_cases @()
+    Out-Py ('rows differing from the table ((mismatches: {0}))' -f $mismatch_n)
+}
+
+<# RETURN: nothing. Prints the table 'borders' for a small and for a large garage. #>
+function sizes {
+    $mismatch_n = 0
+    foreach ($variant in 'GARAGE.SMALL', 'GARAGE.LARGE') {
+        Out-Py "read for $variant"
+        $mismatch_n += border_cases @($variant)
+    }
+    Out-Py ('rows differing from the table ((mismatches: {0}))' -f $mismatch_n)
+}
+
+# _____________________________________________________________________________
 # random -- a deterministic stream of arrivals and departures
 #
-<# RETURN: nothing. Prints the summary of 1000 drawn cars, model-checked. #>
+<#
+RETURN: nothing. Prints the summary of the drawn cars, model-checked. Seed,
+        capacity and the number of cars stand in 'garage-cases.conf'.
+#>
 function random_stream {
-    $stream    = [DeterministicStream]::new(4711)
-    $garage    = [Garage]::new(5)
+    $setup     = (read_cases @()).Get('random').node
+    $seed, $capacity, $car_n = foreach ($key in 'seed', 'capacity', 'cars') { $setup.Get($key).node.value }
+    $stream    = [DeterministicStream]::new($seed)
+    $garage    = [Garage]::new($capacity)
     $model     = 0
     $count_db  = @{ arrive = 0; refused = 0; leave = 0; empty = 0 }
-    $histogram = [int[]]::new(6)
+    $histogram = [int[]]::new($capacity + 1)
     $mismatch_n = 0
     $strip = [System.Text.StringBuilder]::new()
-    for ($i = 0; $i -lt 1000; $i++) {
+    for ($i = 0; $i -lt $car_n; $i++) {
         if ($stream.Coin(0.55)) {
             $count_db.arrive++
             if (-not $garage.Arrive()) { $count_db.refused++ }
-            $model = [Math]::Min(5, $model + 1)
+            $model = [Math]::Min($capacity, $model + 1)
             [void]$strip.Append('+')
         } else {
             $count_db.leave++
@@ -174,11 +250,11 @@ function random_stream {
         if ($garage.occupied -ne $model) { $mismatch_n++ }
         $histogram[$garage.occupied]++
     }
-    Out-Py "seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves"
+    Out-Py "seed $seed, garage of $capacity, $car_n cars drawn: '+' arrives, '-' leaves"
     Out-Py ('first 60: {0}' -f $strip.ToString().Substring(0, 60))
     Out-Py ('arrivals {0}, refused {1}; departures {2}, from an empty garage {3}' -f $count_db.arrive, $count_db.refused, $count_db.leave, $count_db.empty)
     Out-Py 'cars inside after each event:'
-    for ($n = 0; $n -lt 6; $n++) { Out-Py ('    {0}  {1,4}  {2}' -f $n, $histogram[$n], ('#' * [Math]::Floor($histogram[$n] / 10))) }
+    for ($n = 0; $n -le $capacity; $n++) { Out-Py ('    {0}  {1,4}  {2}' -f $n, $histogram[$n], ('#' * [Math]::Floor($histogram[$n] / 10))) }
     Out-Py ('steps differing from the model ((mismatches: {0}))' -f $mismatch_n)
 }
 
@@ -264,6 +340,8 @@ function race([bool]$atomic) {
     title      = "Demo: a garage's space counter -- a space, a stream and races, generated;"
     choice_map = @{
         'space'       = { space }
+        'borders'     = { borders }
+        'sizes'       = { sizes }
         'random'      = { random_stream }
         'race-naive'  = { race $false }
         'race-atomic' = { race $true }

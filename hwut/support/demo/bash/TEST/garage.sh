@@ -6,7 +6,11 @@
 #     choices {
 #         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
-#         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+#         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
 #         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["overbooked > 0"] } }
@@ -28,6 +32,15 @@
 # space        'garage-space.conf' read by 'hwucon.sh'; every
 #              combination walked by 'space_iterator.sh': 3 x 5 x 4 = 60
 #              cases, each a cell of a matrix, checked against the model.
+# borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+#              HWUCON: a case a row, with what is expected of it. A row
+#              says what it means -- "one too many" is 'size + 1' cars, a
+#              relation, not a number that happens to fit.
+#
+# sizes        the same table, the text read once for '@GARAGE.SMALL' and
+#              once for '@GARAGE.LARGE': a variant sets 'size', and every
+#              row follows.
+#
 # random       'dr_stream_new s 4711': 1000 cars arriving and leaving at a
 #              garage of 5. The stream is Python's, seed for seed: the GOOD
 #              is the Python demo's.
@@ -166,20 +179,100 @@ space() {
 }
 
 # _____________________________________________________________________________
+# borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+#
+read_cases() {
+    #  RETURN: 0; the tree 'cases_doc' is the document of 'garage-cases.conf',
+    #          read for the variant '$1' names ('': the text as it stands).
+    #          Every fault the HWUCON reader found is printed with '!!' first.
+    local i path=$HERE/garage-cases.conf
+    if [[ -n $1 ]]; then hwucon_parse cases_doc - garage-cases.conf variants="$1" < "$path"
+    else                 hwucon_parse cases_doc - garage-cases.conf < "$path"
+    fi
+    for (( i = 0; i < ${#cases_doc_fault_message[@]}; ++i )); do
+        hwucon_fault_text cases_doc "$i"; echo "!! $REPLY"
+    done
+}
+
+cases_value() {
+    #  RETURN: 0, REPLY = the value of the entry named '$2' in the object
+    #             node '$1' of the tree 'cases_doc'.
+    hwucon_get cases_doc "$1" "$2"
+    REPLY=${cases_doc_value[REPLY]}
+}
+
+border_cases() {
+    #  RETURN: 0, REPLY = the number of rows of the table 'borders' that
+    #             differ from what the garage did. Prints the garage's size
+    #             as the text read for the variant '$1' has it, and a line
+    #             per row.
+    local row size arriving leaving inside refused got_refused i line mismatch_n=0
+    read_cases "$1"
+    cases_value "${cases_doc[root]}" size; size=$REPLY
+    echo "garage of $size"
+    hwucon_get cases_doc "${cases_doc[root]}" borders
+    for row in ${cases_doc_children[REPLY]}; do
+        cases_value "$row" arriving; arriving=$REPLY
+        cases_value "$row" leaving;  leaving=$REPLY
+        cases_value "$row" inside;   inside=$REPLY
+        cases_value "$row" refused;  refused=$REPLY
+        garage_new unit "$size"
+        got_refused=0
+        for (( i = 0; i < arriving; ++i )); do garage_arrive unit || (( ++got_refused )); done
+        for (( i = 0; i < leaving;  ++i )); do garage_leave unit || true; done
+        printf -v line '  %-21s arrive %2d, leave %2d: inside %2d, refused %2d' \
+               "${cases_doc_key[row]}" "$arriving" "$leaving" "${unit[occupied]}" "$got_refused"
+        if (( unit[occupied] != inside || got_refused != refused )); then
+            (( ++mismatch_n ))
+            line+="  !! expected $inside, $refused"
+        fi
+        echo "$line"
+    done
+    REPLY=$mismatch_n
+}
+
+borders() {
+    #  RETURN: 0; prints every row of the table 'borders', the text read as
+    #          it stands.
+    border_cases ""
+    echo "rows differing from the table ((mismatches: $REPLY))"
+}
+
+sizes() {
+    #  RETURN: 0; prints the table 'borders' for a small and for a large
+    #          garage.
+    local variant mismatch_n=0
+    for variant in GARAGE.SMALL GARAGE.LARGE; do
+        echo "read for $variant"
+        border_cases "$variant"
+        (( mismatch_n += REPLY )) || true
+    done
+    echo "rows differing from the table ((mismatches: $mismatch_n))"
+}
+
+# _____________________________________________________________________________
 # random -- a deterministic stream of arrivals and departures
 #
 random_stream() {
-    #  RETURN: 0; prints the summary of 1000 drawn cars, model-checked.
-    dr_stream_new stream 4711
-    garage_new unit 5
+    #  RETURN: 0; prints the summary of the drawn cars, model-checked. Seed,
+    #          capacity and the number of cars stand in 'garage-cases.conf'.
+    local setup seed capacity car_n
+    read_cases ""
+    hwucon_get cases_doc "${cases_doc[root]}" random; setup=$REPLY
+    cases_value "$setup" seed;     seed=$REPLY
+    cases_value "$setup" capacity; capacity=$REPLY
+    cases_value "$setup" cars;     car_n=$REPLY
+    dr_stream_new stream "$seed"
+    garage_new unit "$capacity"
     local model=0 i n mismatch_n=0 strip="" bar
     local arrive_n=0 refused_n=0 leave_n=0 empty_n=0
-    local -a histogram=(0 0 0 0 0 0)
-    for (( i = 0; i < 1000; ++i )); do
+    local -a histogram=()
+    for (( n = 0; n <= capacity; ++n )); do histogram[n]=0; done
+    for (( i = 0; i < car_n; ++i )); do
         if dr_stream_coin stream 0.55; then
             (( ++arrive_n ))
             garage_arrive unit || (( ++refused_n ))
-            model=$(( model + 1 < 5 ? model + 1 : 5 ))
+            model=$(( model + 1 < capacity ? model + 1 : capacity ))
             strip+="+"
         else
             (( ++leave_n ))
@@ -190,11 +283,11 @@ random_stream() {
         (( unit[occupied] != model && ++mismatch_n ))
         (( ++histogram[unit[occupied]] ))
     done
-    echo "seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves"
+    echo "seed $seed, garage of $capacity, $car_n cars drawn: '+' arrives, '-' leaves"
     echo "first 60: ${strip:0:60}"
     echo "arrivals $arrive_n, refused $refused_n; departures $leave_n, from an empty garage $empty_n"
     echo "cars inside after each event:"
-    for (( n = 0; n < 6; ++n )); do
+    for (( n = 0; n <= capacity; ++n )); do
         printf -v bar '%*s' $(( histogram[n] / 10 )) ""
         printf '    %d  %4d  %s\n' "$n" "${histogram[n]}" "${bar// /#}"
     done
@@ -286,7 +379,7 @@ race_atomic() {
     race 1
 }
 
-declare -A choice_map=([space]=space [random]=random_stream
+declare -A choice_map=([space]=space [borders]=borders [sizes]=sizes [random]=random_stream
                        [race-naive]=race_naive [race-atomic]=race_atomic)
 hwut_runner_new runner "Demo: a garage's space counter -- a space, a stream and races, generated;" choice_map
 hwut_runner_run runner "$@"

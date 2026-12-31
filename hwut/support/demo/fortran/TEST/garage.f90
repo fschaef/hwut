@@ -6,7 +6,11 @@
 !     choices {
 !         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 !                       tolerance { constraints: ["mismatches == 0"] } }
-!         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+!         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+!                       tolerance { constraints: ["mismatches == 0"] } }
+!         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+!                       tolerance { constraints: ["mismatches == 0"] } }
+!         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 !                       tolerance { constraints: ["mismatches == 0"] } }
 !         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 !                       tolerance { constraints: ["overbooked > 0"] } }
@@ -31,6 +35,15 @@
 !              3 x 5 x 4 = 60 cases, each one cell of a matrix, checked
 !              against the model: admitted = min(arriving, capacity), out =
 !              min(leaving, admitted).
+! borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+!              HWUCON: a case a row, with what is expected of it. A row
+!              says what it means -- "one too many" is 'size + 1' cars, a
+!              relation, not a number that happens to fit.
+!
+! sizes        the same table, the text read once for '@GARAGE.SMALL' and
+!              once for '@GARAGE.LARGE': a variant sets 'size', and every
+!              row follows.
+!
 ! random       'DeterministicStream(4711)' draws 1000 cars arriving and
 !              leaving at a garage of 5. The draw is the same on every
 !              machine and in every language hwut supports, so the GOOD is
@@ -61,7 +74,7 @@ module garage_cases
     use deterministic_timeline
     implicit none
     private
-    public :: space, random_stream, race_naive, race_atomic
+    public :: space, borders, sizes, random_stream, race_naive, race_atomic
 
     ! The unit under test: a counter of the spaces a garage has.
     type :: Garage
@@ -248,25 +261,124 @@ contains
     end subroutine
 
     ! _________________________________________________________________________
+    ! borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+    !
+    subroutine read_cases(variant, document)
+        ! RETURN: nothing; 'document' is the document of 'garage-cases.conf',
+        !         read for the variant 'variant' names ('': the text as it
+        !         stands). Every fault the HWUCON reader found is printed
+        !         with '!!' first.
+        character(*), intent(in)          :: variant
+        type(HwuconDocument), intent(out) :: document
+        type(HwuconReading)               :: reading
+        type(ParseFault), allocatable     :: fault(:)
+        integer                           :: unit, i
+        allocate(reading%variants(merge(0, 1, variant == "")))
+        if( variant /= "" ) reading%variants(1)%s = variant
+        open(newunit = unit, file = here() // "garage-cases.conf", status = "old", action = "read", &
+             access = "stream", form = "unformatted")
+        call parse(unit, "garage-cases.conf", document, fault, reading)
+        close(unit)
+        do i = 1, size(fault)
+            call say("!! " // fault(i)%str())
+        end do
+    end subroutine
+
+    integer function cases_value(document, object, key) result(value)
+        ! RETURN: the value of the entry named 'key' in the object node
+        !         'object' of 'document'.
+        type(HwuconDocument), intent(in) :: document
+        integer, intent(in)              :: object
+        character(*), intent(in)         :: key
+        value = int(document%node(document%get(object, key))%i)
+    end function
+
+    integer function border_cases(variant) result(mismatch_n)
+        ! RETURN: the number of rows of the table 'borders' that differ from
+        !         what the garage did. Prints the garage's size as the text
+        !         read for 'variant' has it, and a line per row.
+        character(*), intent(in)  :: variant
+        type(HwuconDocument)      :: document
+        type(Garage)              :: g
+        character(:), allocatable :: line
+        integer :: table, size_n, r, row, arriving, leaving, inside, refused, got_refused, i
+        call read_cases(variant, document)
+        size_n = cases_value(document, document%root, "size")
+        call say("garage of " // str(size_n))
+        mismatch_n = 0
+        table = document%get(document%root, "borders")
+        do r = 1, size(document%node(table)%child)
+            row      = document%node(table)%child(r)
+            arriving = cases_value(document, row, "arriving")
+            leaving  = cases_value(document, row, "leaving")
+            inside   = cases_value(document, row, "inside")
+            refused  = cases_value(document, row, "refused")
+            g = Garage(size_n, 0)
+            got_refused = 0
+            do i = 1, arriving
+                if( .not. g%arrive() ) got_refused = got_refused + 1
+            end do
+            do i = 1, leaving
+                if( g%leave() ) continue
+            end do
+            line = "  " // left(document%node(row)%key, 21) // " arrive " // right(str(arriving), 2) &
+                   // ", leave " // right(str(leaving), 2) // ": inside " // right(str(g%occupied), 2) &
+                   // ", refused " // right(str(got_refused), 2)
+            if( g%occupied /= inside .or. got_refused /= refused ) then
+                mismatch_n = mismatch_n + 1
+                line = line // "  !! expected " // str(inside) // ", " // str(refused)
+            end if
+            call say(line)
+        end do
+    end function
+
+    subroutine borders()
+        ! RETURN: nothing; prints every row of the table 'borders', the text
+        !         read as it stands.
+        call say("rows differing from the table ((mismatches: " // str(border_cases("")) // "))")
+    end subroutine
+
+    subroutine sizes()
+        ! RETURN: nothing; prints the table 'borders' for a small and for a
+        !         large garage.
+        integer :: mismatch_n
+        call say("read for GARAGE.SMALL")
+        mismatch_n = border_cases("GARAGE.SMALL")
+        call say("read for GARAGE.LARGE")
+        mismatch_n = mismatch_n + border_cases("GARAGE.LARGE")
+        call say("rows differing from the table ((mismatches: " // str(mismatch_n) // "))")
+    end subroutine
+
+    ! _________________________________________________________________________
     ! random -- a deterministic stream of arrivals and departures
     !
     subroutine random_stream()
-        ! RETURN: nothing; prints the summary of 1000 drawn cars,
-        !         model-checked.
+        ! RETURN: nothing; prints the summary of the drawn cars,
+        !         model-checked. Seed, capacity and the number of cars stand
+        !         in 'garage-cases.conf'.
+        type(HwuconDocument)      :: document
+        integer                   :: setup, seed, capacity, car_n
         type(DeterministicStream) :: stream
         type(Garage)              :: g
         integer                   :: model, arrive_n, refused_n, leave_n, empty_n, mismatch_n, i, n
-        integer                   :: histogram(0:5)
-        character(1000)           :: strip
-        stream = DeterministicStream(4711)
-        g = Garage(5, 0)
+        integer, allocatable      :: histogram(:)
+        character(:), allocatable :: strip
+        call read_cases("", document)
+        setup    = document%get(document%root, "random")
+        seed     = cases_value(document, setup, "seed")
+        capacity = cases_value(document, setup, "capacity")
+        car_n    = cases_value(document, setup, "cars")
+        allocate(histogram(0:capacity))
+        allocate(character(car_n) :: strip)
+        stream = DeterministicStream(seed)
+        g = Garage(capacity, 0)
         model = 0; arrive_n = 0; refused_n = 0; leave_n = 0; empty_n = 0; mismatch_n = 0
         histogram = 0
-        do i = 1, 1000
+        do i = 1, car_n
             if( stream%coin(0.55d0) ) then
                 arrive_n = arrive_n + 1
                 if( .not. g%arrive() ) refused_n = refused_n + 1
-                model = min(5, model + 1)
+                model = min(capacity, model + 1)
                 strip(i:i) = "+"
             else
                 leave_n = leave_n + 1
@@ -277,12 +389,13 @@ contains
             if( g%occupied /= model ) mismatch_n = mismatch_n + 1
             histogram(g%occupied) = histogram(g%occupied) + 1
         end do
-        call say("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves")
+        call say("seed " // str(seed) // ", garage of " // str(capacity) // ", " // str(car_n) &
+                 // " cars drawn: '+' arrives, '-' leaves")
         call say("first 60: " // strip(1:60))
         call say("arrivals " // str(arrive_n) // ", refused " // str(refused_n) // "; departures " &
                  // str(leave_n) // ", from an empty garage " // str(empty_n))
         call say("cars inside after each event:")
-        do n = 0, 5
+        do n = 0, capacity
             call say(trim("    " // str(n) // "  " // right(str(histogram(n)), 4) // "  " &
                           // repeat("#", histogram(n) / 10)))
         end do
@@ -397,6 +510,8 @@ program garage_app      ! not 'garage': Fortran is blind to case, and 'Garage' i
 
     runner = HwutRunner("Demo: a garage's space counter -- a space, a stream and races, generated;", &
                         [HwutChoice("space",       space),         &
+                         HwutChoice("borders",     borders),       &
+                         HwutChoice("sizes",       sizes),         &
                          HwutChoice("random",      random_stream), &
                          HwutChoice("race-naive",  race_naive),    &
                          HwutChoice("race-atomic", race_atomic)])

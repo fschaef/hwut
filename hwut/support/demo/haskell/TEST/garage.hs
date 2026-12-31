@@ -6,7 +6,11 @@
 --     choices {
 --         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["mismatches == 0"] } }
---         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+--         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+--                       tolerance { constraints: ["mismatches == 0"] } }
+--         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+--                       tolerance { constraints: ["mismatches == 0"] } }
+--         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["mismatches == 0"] } }
 --         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["overbooked > 0"] } }
@@ -32,6 +36,15 @@
 --              4 = 60 cases. Each is printed as one cell of a matrix, and
 --              checked against the model: admitted = min(arriving,
 --              capacity), out = min(leaving, admitted).
+--
+-- borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+--              HWUCON: a case a row, with what is expected of it. A row
+--              says what it means -- "one too many" is 'size + 1' cars, a
+--              relation, not a number that happens to fit.
+--
+-- sizes        the same table, the text read once for '@GARAGE.SMALL' and
+--              once for '@GARAGE.LARGE': a variant sets 'size', and every
+--              row follows.
 --
 -- random       'deterministicStream 4711' draws 1000 cars arriving and
 --              leaving at a garage of 5. The draw is the same on every
@@ -157,27 +170,86 @@ space here = do
     printf "cases %d, differing from the model ((mismatches: %d))\n" (Map.size rowMap * length leavings) mismatchN
 
 -- ____________________________________________________________________________
+-- borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+--
+-- | RETURN: IO node, the document of 'garage-cases.conf' in 'here', read for
+--           the variants 'variantList' names (none: the text as it stands).
+--           Every fault the HWUCON reader found is printed with '!!' first.
+readCases here variantList = do
+    parsed <- withBinaryFile (here </> "garage-cases.conf") ReadMode
+                  (\stream -> Hwucon.parseStream stream "garage-cases.conf" (Just (Hwucon.Reading variantList [] Nothing)))
+    forM_ (Hwucon.faultList parsed) (\f -> putStrLn ("!! " ++ show f))
+    return (Hwucon.document parsed)
+
+-- | RETURN: Int, the value of the entry named 'name' in the object node
+--           'object'; 0, where no integer stands there.
+casesValue name object = case Hwucon.get name object of
+    Just e | Hwucon.ScalarNode (Hwucon.Int n) _ <- Hwucon.node e -> fromIntegral n :: Int
+    _                                                            -> 0
+
+-- | RETURN: IO Int, the number of rows of the table 'borders' that differ
+--           from what the garage did. Prints the garage's size as the text
+--           read for 'variantList' has it, and a line per row.
+borderCases :: FilePath -> [String] -> IO Int
+borderCases here variantList = do
+    document <- readCases here variantList
+    let size       = casesValue "size" document
+        Just table = Hwucon.get "borders" document
+    printf "garage of %d\n" size
+    differList <- mapM (borderCase size) (Hwucon.entryList (Hwucon.node table))
+    return (length (filter id differList))
+  where
+    borderCase :: Int -> Hwucon.Entry -> IO Bool
+    borderCase size row = do
+        let value name       = casesValue name (Hwucon.node row)
+            (refusedList, g) = runState (replicateM (value "arriving") arrive) (newGarage size)
+            g'               = execState (replicateM (value "leaving") leave) g
+            gotRefused       = length (filter not refusedList)
+            differs          = (occupied g', gotRefused) /= (value "inside", value "refused")
+            tailText         = if differs then printf "  !! expected %d, %d" (value "inside") (value "refused") else "" :: String
+        putStrLn (printf "  %-21s arrive %2d, leave %2d: inside %2d, refused %2d%s"
+                         (Hwucon.key row) (value "arriving") (value "leaving") (occupied g') gotRefused tailText)
+        return differs
+
+-- | RETURN: IO (); every row of the table 'borders' printed, the text read as it stands.
+borders :: FilePath -> IO ()
+borders here = borderCases here [] >>= printf "rows differing from the table ((mismatches: %d))\n"
+
+-- | RETURN: IO (); the table 'borders' printed for a small and for a large garage.
+sizes :: FilePath -> IO ()
+sizes here = do
+    countList <- mapM (\variant -> putStrLn ("read for " ++ variant) >> borderCases here [variant])
+                      ["GARAGE.SMALL", "GARAGE.LARGE"]
+    printf "rows differing from the table ((mismatches: %d))\n" (sum countList)
+
+-- ____________________________________________________________________________
 -- random -- a deterministic stream of arrivals and departures
 --
 -- | What the stream walk counts.
 data Count = Count { arrivals, refusals, departures, empties :: Int }
 
--- | RETURN: IO (); the summary of 1000 drawn cars, model-checked, printed.
-randomStream :: IO ()
-randomStream = do
-    let coinList = evalState (replicateM 1000 (coin 0.55)) (deterministicStream 4711)
+-- | RETURN: IO (); the summary of the drawn cars, model-checked, printed.
+--           Seed, capacity and the number of cars stand in 'garage-cases.conf'.
+randomStream :: FilePath -> IO ()
+randomStream here = do
+    document <- readCases here []
+    let Just setup = Hwucon.get "random" document
+        seed       = casesValue "seed" (Hwucon.node setup)
+        size       = casesValue "capacity" (Hwucon.node setup)
+        carN       = casesValue "cars" (Hwucon.node setup)
+    let coinList = evalState (replicateM carN (coin 0.55)) (deterministicStream seed)
         step (g, model, count, history) arriving
             | arriving  = let (ok, g') = runState arrive g
-                          in  (g', min 5 (model + 1), count { arrivals = arrivals count + 1
-                                                             , refusals = refusals count + fromEnum (not ok) }, (g', min 5 (model + 1)) : history)
+                          in  (g', min size (model + 1), count { arrivals = arrivals count + 1
+                                                             , refusals = refusals count + fromEnum (not ok) }, (g', min size (model + 1)) : history)
             | otherwise = let (ok, g') = runState leave g
                           in  (g', max 0 (model - 1), count { departures = departures count + 1
                                                              , empties = empties count + fromEnum (not ok) }, (g', max 0 (model - 1)) : history)
-        (_, _, count, history) = foldl step (newGarage 5, 0 :: Int, Count 0 0 0 0, []) coinList
+        (_, _, count, history) = foldl step (newGarage size, 0 :: Int, Count 0 0 0 0, []) coinList
         mismatchN = length [ () | (g, model) <- history, occupied g /= model ]
-        histogram = [ length [ () | (g, _) <- history, occupied g == n ] | n <- [0 .. 5] ]
+        histogram = [ length [ () | (g, _) <- history, occupied g == n ] | n <- [0 .. size] ]
         strip     = [ if c then '+' else '-' | c <- coinList ]
-    putStrLn "seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves"
+    printf "seed %d, garage of %d, %d cars drawn: '+' arrives, '-' leaves\n" seed size carN
     putStrLn ("first 60: " ++ take 60 strip)
     printf "arrivals %d, refused %d; departures %d, from an empty garage %d\n"
            (arrivals count) (refusals count) (departures count) (empties count)
@@ -250,12 +322,14 @@ race atomic = do
         putStrLn (reverse (dropWhile (== ' ') (reverse text)))
         return overbooked
 
--- | RETURN: IO (); the runner over the four choices.
+-- | RETURN: IO (); the runner over the six choices.
 main :: IO ()
 main = do
     here <- takeDirectory <$> getExecutablePath
     hwutRunner "Demo: a garage's space counter -- a space, a stream and races, generated;"
         [ ("space",       space here)
-        , ("random",      randomStream)
+        , ("borders",     borders here)
+        , ("sizes",       sizes here)
+        , ("random",      randomStream here)
         , ("race-naive",  race False)
         , ("race-atomic", race True) ]

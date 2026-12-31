@@ -49,8 +49,10 @@ door.pype         'door.pype' into a state machine; a known-broken story
 
 garage.pl         CASES GENERATED, NOT WRITTEN: 'Hwut::SpaceIterator',
 garage-space.conf 'Hwucon', 'Hwut::DeterministicStream',
-                  'Hwut::TriggerDispatcher' (races drawn as strings);
-                  'Hwut::Runner' as front end, 'interactive: true'
+garage-cases.conf 'Hwut::TriggerDispatcher' (races drawn as strings);
+                  'Hwut::Runner' as front end, 'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.pl           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

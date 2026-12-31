@@ -1111,3 +1111,28 @@ COST      An underscore, not a hyphen: a requirement name is
           the new word. Earlier entries of this file speak of 'verilog/'
           and 'vhdl/'.
 GRAVEYARD An alias for the old word: two words for one port.
+
+T-50  THE GARAGE READS ITS CHOSEN CASES FROM A TABLE OF HWUCON, FOR VARIANTS, WITH RELATIONS (2026-12-31)
+PROBLEM   Of HWUCON the demonstrations showed one thing: 'garage-space.conf'
+          holds the lists a space is spanned by. What a test author gains
+          most from the language -- a table of cases, a number stated as
+          what it means, one text read for several variants -- no
+          demonstration showed.
+DECISION  Asked 2026-12-31 to keep HWUCON in the demonstrations and to find
+          more places for it, all three at once. 'garage-cases.conf', in
+          all seventeen languages the same text:
+              borders   a folded table, a case a row with what is expected
+                        of it; "one too many" is '!{ {size} + 1 }'.
+              sizes     the same table read for '@GARAGE.SMALL' and for
+                        '@GARAGE.LARGE': a variant sets 'size', every row
+                        follows.
+              random    seed, capacity and '200 cars a space' stand in the
+                        file; the choice's GOOD did not move.
+          The GOOD of 'borders' and of 'sizes' is Python's; sixteen link to
+          it. Generic requirements 'conf.table_from_hwucon',
+          'conf.variants_from_hwucon', 'conf.relation_from_hwucon'.
+COST      A second configuration file beside 'garage-space.conf'. Verilator
+          sets a number of '%2d' to the left: the SystemVerilog page pads
+          by hand.
+GRAVEYARD Folding the cases into 'garage-space.conf': the choice 'space'
+          reads that file's every dimension.

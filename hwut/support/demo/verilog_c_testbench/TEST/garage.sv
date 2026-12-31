@@ -7,7 +7,11 @@
 //     choices {
 //         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
-//         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+//         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
 //         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["overbooked > 0"] } }
@@ -36,6 +40,15 @@
 //              3 x 5 x 4 = 60 cases. Each is printed as one cell of a
 //              matrix, and checked against the model: admitted =
 //              min(arriving, capacity), out = min(leaving, admitted).
+//
+// borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+//              HWUCON: a case a row, with what is expected of it. A row
+//              says what it means -- "one too many" is 'size + 1' cars, a
+//              relation, not a number that happens to fit.
+//
+// sizes        the same table, the text read once for '@GARAGE.SMALL' and
+//              once for '@GARAGE.LARGE': a variant sets 'size', and every
+//              row follows.
 //
 // random       'DeterministicStream' seeded 4711 draws 1000 cars arriving
 //              and leaving at a garage of 5. The draw is the same on every
@@ -161,15 +174,17 @@ endfunction
 
 class Test extends HwutRunner;
     function new();
-        // RETURN: the runner of this test, its four choices.
+        // RETURN: the runner of this test, its six choices.
         super.new("Demo: a garage's space counter -- a space, a stream and races, generated;",
-                  '{"space", "random", "race-naive", "race-atomic"});
+                  '{"space", "borders", "sizes", "random", "race-naive", "race-atomic"});
     endfunction
 
     virtual task play(string choice);
         // RETURN: nothing; the choice 'choice' ran.
         case (choice)
             "space":       space();
+            "borders":     borders();
+            "sizes":       sizes();
             "random":      random_stream();
             "race-naive":  race(0);
             "race-atomic": race(1);
@@ -264,22 +279,120 @@ class Test extends HwutRunner;
     endfunction
 
     // _________________________________________________________________________
+    // borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+    //
+    function ObjectNode read_cases(string variant);
+        // RETURN: the document of 'garage-cases.conf', read for the variant
+        //         'variant' names ("": the text as it stands). Every fault
+        //         the HWUCON reader found is printed with '!!' first.
+        Fault      fault_list[$] = {};
+        Reading    reading = new();
+        ObjectNode document;
+        int        fd;
+        if (variant != "") reading.variant_set.push_back(variant);
+        fd = $fopen("garage-cases.conf", "rb");
+        if (fd != 0) begin
+            document = parse_stream(fd, "garage-cases.conf", fault_list, reading);
+            $fclose(fd);
+        end else begin
+            document = parse("", "garage-cases.conf", fault_list, reading);
+        end
+        foreach (fault_list[i]) $display("!! %s", fault_list[i].to_string());
+        return document;
+    endfunction
+
+    function int cases_value(ObjectNode object_, string key);
+        // RETURN: the value of the entry named 'key' in the object node
+        //         'object_'.
+        ScalarNode scalar;
+        $cast(scalar, object_.get(key));
+        return int'(scalar.i);
+    endfunction
+
+    function string two(int n);
+        // RETURN: 'n' in decimal, right-justified in two columns.
+        string text = $sformatf("%0d", n);
+        return text.len() < 2 ? {" ", text} : text;
+    endfunction
+
+    function int border_cases(string variant);
+        // RETURN: the number of rows of the table 'borders' that differ from
+        //         what the garage did. The garage's size, as the text read
+        //         for 'variant' has it, and a line per row were printed.
+        ObjectNode document = read_cases(variant);
+        ObjectNode table_;
+        int        size_n = cases_value(document, "size");
+        int        mismatch_n = 0;
+        $display("garage of %0d", size_n);
+        $cast(table_, document.get("borders"));
+        foreach (table_.entry_list[r]) begin
+            ObjectNode row;
+            Garage     garage = new(size_n);
+            int        arriving, leaving, inside_n, refused, got_refused;
+            string     tail = "";
+            $cast(row, table_.entry_list[r].node);
+            arriving    = cases_value(row, "arriving");
+            leaving     = cases_value(row, "leaving");
+            inside_n    = cases_value(row, "inside");
+            refused     = cases_value(row, "refused");
+            got_refused = 0;
+            for (int i = 0; i < arriving; i++) if (!garage.arrive()) got_refused += 1;
+            for (int i = 0; i < leaving; i++)  void'(garage.leave());
+            if (garage.occupied != inside_n || got_refused != refused) begin
+                mismatch_n += 1;
+                tail = $sformatf("  !! expected %0d, %0d", inside_n, refused);
+            end
+            $display("  %-21s arrive %s, leave %s: inside %s, refused %s%s", table_.entry_list[r].key,
+                     two(arriving), two(leaving), two(garage.occupied), two(got_refused), tail);
+        end
+        return mismatch_n;
+    endfunction
+
+    task borders();
+        // RETURN: nothing; every row of the table 'borders' was printed, the
+        //         text read as it stands.
+        $display("rows differing from the table ((mismatches: %0d))", border_cases(""));
+    endtask
+
+    task sizes();
+        // RETURN: nothing; the table 'borders' was printed for a small and
+        //         for a large garage.
+        int mismatch_n = 0;
+        $display("read for GARAGE.SMALL");
+        mismatch_n += border_cases("GARAGE.SMALL");
+        $display("read for GARAGE.LARGE");
+        mismatch_n += border_cases("GARAGE.LARGE");
+        $display("rows differing from the table ((mismatches: %0d))", mismatch_n);
+    endtask
+
+    // _________________________________________________________________________
     // random -- a deterministic stream of arrivals and departures
     //
     task random_stream();
-        // RETURN: nothing; the summary of 1000 drawn cars was printed,
-        //         model-checked.
-        DeterministicStream stream = new(4711);
-        Garage garage = new(5);
+        // RETURN: nothing; the summary of the drawn cars was printed,
+        //         model-checked. Seed, capacity and the number of cars
+        //         stand in 'garage-cases.conf'.
+        ObjectNode document = read_cases("");
+        ObjectNode setup;
+        int    seed, capacity, car_n;
+        DeterministicStream stream;
+        Garage garage;
         int    model = 0, mismatch_n = 0;
         int    arrive_n = 0, refused_n = 0, leave_n = 0, empty_n = 0;
-        int    histogram[6] = '{0, 0, 0, 0, 0, 0};
+        int    histogram[];
         string strip = "";
-        for (int i = 0; i < 1000; i++) begin
+        $cast(setup, document.get("random"));
+        seed      = cases_value(setup, "seed");
+        capacity  = cases_value(setup, "capacity");
+        car_n     = cases_value(setup, "cars");
+        stream    = new(seed);
+        garage    = new(capacity);
+        histogram = new[capacity + 1];
+        for (int i = 0; i < car_n; i++) begin
             if (stream.coin(0.55)) begin
                 arrive_n += 1;
                 if (!garage.arrive()) refused_n += 1;
-                model = model + 1 < 5 ? model + 1 : 5;
+                model = model + 1 < capacity ? model + 1 : capacity;
                 if (i < 60) strip = {strip, "+"};
             end
             else begin
@@ -291,7 +404,7 @@ class Test extends HwutRunner;
             if (garage.occupied != model) mismatch_n += 1;
             histogram[garage.occupied] += 1;
         end
-        $display("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves");
+        $display("seed %0d, garage of %0d, %0d cars drawn: '+' arrives, '-' leaves", seed, capacity, car_n);
         $display("first 60: %s", strip);
         $display("arrivals %0d, refused %0d; departures %0d, from an empty garage %0d",
                  arrive_n, refused_n, leave_n, empty_n);

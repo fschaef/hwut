@@ -7,7 +7,11 @@
 --     choices {
 --         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["mismatches == 0"] } }
---         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+--         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+--                       tolerance { constraints: ["mismatches == 0"] } }
+--         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+--                       tolerance { constraints: ["mismatches == 0"] } }
+--         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["mismatches == 0"] } }
 --         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["overbooked > 0"] } }
@@ -30,6 +34,15 @@
 -- space        'garage-space.conf' states the tested space, read by
 --              'hwucon'; 'SpaceIterator' walks every combination:
 --              3 x 5 x 4 = 60 cases, checked against the model.
+-- borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+--              HWUCON: a case a row, with what is expected of it. A row
+--              says what it means -- "one too many" is 'size + 1' cars, a
+--              relation, not a number that happens to fit.
+--
+-- sizes        the same table, the text read once for '@GARAGE.SMALL' and
+--              once for '@GARAGE.LARGE': a variant sets 'size', and every
+--              row follows.
+--
 -- random       'DeterministicStream' seeded 4711 draws 1000 cars. The draw is
 --              the same in every language hwut supports, so the GOOD is
 --              exact -- this program's is the Python program's.
@@ -213,25 +226,112 @@ architecture test of garage is
     end procedure;
 
     -- _________________________________________________________________________
+    -- borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+    --
+    procedure cases_value(variable object : inout HwuconNodeAccess; key : string; variable value : out integer) is
+        -- RETURN: nothing; 'value' is the value of the entry named 'key' in
+        --         the object node 'object'.
+        variable found : HwuconNodeAccess;
+    begin
+        get(object, key, found);
+        value := integer'value(found.value.all);
+    end procedure;
+
+    procedure border_cases(variant : string; variable mismatch_n : inout natural) is
+        -- RETURN: nothing; 'mismatch_n' grew by the number of rows of the
+        --         table 'borders' that differ from what the garage did.
+        --         Prints the garage's size as 'garage-cases.conf' read for
+        --         the variant 'variant' has it ("": the text as it stands),
+        --         and a line per row. Every fault the HWUCON reader found
+        --         is printed with '!!' first.
+        variable document, table, row : HwuconNodeAccess;
+        variable faults          : HwuconFaultVectorAccess;
+        variable triggered, seen : line;
+        variable givens          : HwuconTable;
+        file     stream          : HwuconStream open read_mode is HERE & "/garage-cases.conf";
+        variable g               : Garage;
+        variable size, arriving, leaving, inside, refused : integer;
+        variable got_refused     : natural;
+        variable tail            : line;
+    begin
+        parse(stream, "garage-cases.conf", variant, NO_TABLES, document, faults, triggered, seen, givens);
+        for i in faults'range loop print("!! " & faults(i).text.all); end loop;
+        cases_value(document, "size", size);
+        print("garage of " & image(size));
+        get(document, "borders", table);
+        for r in table.entry'range loop
+            row := table.entry(r).node;
+            cases_value(row, "arriving", arriving);
+            cases_value(row, "leaving",  leaving);
+            cases_value(row, "inside",   inside);
+            cases_value(row, "refused",  refused);
+            g.init(size);
+            got_refused := 0;
+            for i in 1 to arriving loop
+                if not g.arrive then got_refused := got_refused + 1; end if;
+            end loop;
+            for i in 1 to leaving loop
+                if g.leave then null; end if;
+            end loop;
+            tail := new string'("");
+            if g.occupied /= inside or got_refused /= refused then
+                mismatch_n := mismatch_n + 1;
+                tail := new string'("  !! expected " & image(inside) & ", " & image(refused));
+            end if;
+            print("  " & ljust(table.entry(r).key.all, 21) & " arrive " & rjust(image(arriving), 2)
+                  & ", leave " & rjust(image(leaving), 2) & ": inside " & rjust(image(g.occupied), 2)
+                  & ", refused " & rjust(image(got_refused), 2) & tail.all);
+            deallocate(tail);
+        end loop;
+        free(document);
+        free(faults);
+        free_table(givens);
+        deallocate(triggered);
+        deallocate(seen);
+    end procedure;
+
+    procedure run_borders is
+        -- RETURN: nothing; prints every row of the table 'borders', the text
+        --         read as it stands.
+        variable mismatch_n : natural := 0;
+    begin
+        border_cases("", mismatch_n);
+        print("rows differing from the table ((mismatches: " & image(mismatch_n) & "))");
+    end procedure;
+
+    procedure run_sizes is
+        -- RETURN: nothing; prints the table 'borders' for a small and for a
+        --         large garage.
+        variable mismatch_n : natural := 0;
+    begin
+        print("read for GARAGE.SMALL");
+        border_cases("GARAGE.SMALL", mismatch_n);
+        print("read for GARAGE.LARGE");
+        border_cases("GARAGE.LARGE", mismatch_n);
+        print("rows differing from the table ((mismatches: " & image(mismatch_n) & "))");
+    end procedure;
+
+    -- _________________________________________________________________________
     -- random -- a deterministic stream of arrivals and departures
     --
-    procedure run_random is
-        -- RETURN: nothing; prints the summary of 1000 drawn cars, model-checked.
+    procedure draw(seed : integer; capacity : natural; car_n : natural) is
+        -- RETURN: nothing; prints the summary of 'car_n' cars drawn from the
+        --         seed 'seed' at a garage of 'capacity', model-checked.
         variable stream    : DeterministicStream;
         variable g         : Garage;
         variable model     : integer := 0;
         variable arrive_n, refused_n, leave_n, empty_n : natural := 0;
-        variable histogram : integer_vector(0 to 5) := (others => 0);
+        variable histogram : integer_vector(0 to capacity) := (others => 0);
         variable mismatch_n : natural := 0;
         variable strip     : string(1 to 60);
     begin
-        stream.init(4711);
-        g.init(5);
-        for i in 0 to 999 loop
+        stream.init(seed);
+        g.init(capacity);
+        for i in 0 to car_n - 1 loop
             if stream.coin(0.55) then
                 arrive_n := arrive_n + 1;
                 if not g.arrive then refused_n := refused_n + 1; end if;
-                model := minimum(5, model + 1);
+                model := minimum(capacity, model + 1);
                 if i < 60 then strip(i + 1) := '+'; end if;
             else
                 leave_n := leave_n + 1;
@@ -242,7 +342,8 @@ architecture test of garage is
             if g.occupied /= model then mismatch_n := mismatch_n + 1; end if;
             histogram(g.occupied) := histogram(g.occupied) + 1;
         end loop;
-        print("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves");
+        print("seed " & image(seed) & ", garage of " & image(capacity) & ", " & image(car_n)
+              & " cars drawn: '+' arrives, '-' leaves");
         print("first 60: " & strip);
         print("arrivals " & image(arrive_n) & ", refused " & image(refused_n) & "; departures "
               & image(leave_n) & ", from an empty garage " & image(empty_n));
@@ -252,6 +353,26 @@ architecture test of garage is
                   & (1 to histogram(n) / 10 => '#'));
         end loop;
         print("steps differing from the model ((mismatches: " & image(mismatch_n) & "))");
+    end procedure;
+
+    procedure run_random is
+        -- RETURN: nothing; prints the summary of the drawn cars,
+        --         model-checked. Seed, capacity and the number of cars stand
+        --         in 'garage-cases.conf'.
+        variable document, setup : HwuconNodeAccess;
+        variable faults          : HwuconFaultVectorAccess;
+        file     stream          : HwuconStream open read_mode is HERE & "/garage-cases.conf";
+        variable seed, capacity, car_n : integer;
+    begin
+        parse(stream, "garage-cases.conf", document, faults);
+        for i in faults'range loop print("!! " & faults(i).text.all); end loop;
+        get(document, "random", setup);
+        cases_value(setup, "seed",     seed);
+        cases_value(setup, "capacity", capacity);
+        cases_value(setup, "cars",     car_n);
+        free(document);
+        free(faults);
+        draw(seed, capacity, car_n);
     end procedure;
 
     -- _________________________________________________________________________
@@ -403,9 +524,11 @@ begin
     begin
         runner.init(HWUT_ARGC, HWUT_ARGV1,
                     "Demo: a garage's space counter -- a space, a stream and races, generated;");
-        runner.add("space"); runner.add("random"); runner.add("race-naive"); runner.add("race-atomic");
+        runner.add("space"); runner.add("borders"); runner.add("sizes"); runner.add("random"); runner.add("race-naive"); runner.add("race-atomic");
         while runner.dispatch loop
             if    runner.choice = "space"       then run_space;
+            elsif runner.choice = "borders"     then run_borders;
+            elsif runner.choice = "sizes"       then run_sizes;
             elsif runner.choice = "random"      then run_random;
             elsif runner.choice = "race-naive"  then run_race(GATE_NAIVE);
             elsif runner.choice = "race-atomic" then run_race(GATE_ATOMIC);

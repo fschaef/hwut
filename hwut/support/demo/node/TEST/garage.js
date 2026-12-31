@@ -6,7 +6,11 @@
 //     choices {
 //         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
-//         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+//         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
 //         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["overbooked > 0"] } }
@@ -34,6 +38,15 @@ space        'garage-space.conf' states the tested space -- capacities,
              x 4 = 60 cases. Each is printed as one cell of a matrix, and
              checked against the model: admitted = min(arriving,
              capacity), out = min(leaving, admitted).
+
+borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+             HWUCON: a case a row, with what is expected of it. A row
+             says what it means -- "one too many" is 'size + 1' cars, a
+             relation, not a number that happens to fit.
+
+sizes        the same table, the text read once for '@GARAGE.SMALL' and
+             once for '@GARAGE.LARGE': a variant sets 'size', and every
+             row follows.
 
 random       'DeterministicStream(4711)' draws 1000 cars arriving and
              leaving at a garage of 5. The draw is the same on every
@@ -150,20 +163,75 @@ function space() {
 }
 
 // _____________________________________________________________________________
+// borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+//
+/* RETURN: the document of 'garage-cases.conf', read for the variants
+ *         'variantList' names (none: the text as it stands). Every fault the
+ *         HWUCON reader found is printed with '!!' first. */
+function readCases(variantList) {
+    const file = path.join(__dirname, 'garage-cases.conf');
+    const [document, faultList] = hwutHwucon.parse(fs.readFileSync(file), path.basename(file),
+                                                   { variant_set: variantList });
+    for (const fault of faultList) say(`!! ${fault}`);
+    return document;
+}
+
+/* RETURN: number, the rows of the table 'borders' that differ from what the
+ *         garage did. Prints the garage's size as the text read for
+ *         'variantList' has it, and a line per row. */
+function borderCases(variantList) {
+    const document = readCases(variantList);
+    const size     = Number(document.get('size').node.value);
+    say(`garage of ${size}`);
+    let mismatchN = 0;
+    for (const row of document.get('borders').node.entry_list) {
+        const [arriving, leaving, inside, refused] =
+            ['arriving', 'leaving', 'inside', 'refused'].map(key => Number(row.node.get(key).node.value));
+        const garage = new Garage(size);
+        let gotRefused = 0;
+        for (let i = 0; i < arriving; i += 1) if (!garage.arrive()) gotRefused += 1;
+        for (let i = 0; i < leaving; i += 1) garage.leave();
+        const differs = garage.occupied !== inside || gotRefused !== refused;
+        mismatchN += differs ? 1 : 0;
+        const pad = n => String(n).padStart(2);
+        say(`  ${row.key.padEnd(21)} arrive ${pad(arriving)}, leave ${pad(leaving)}: inside ${pad(garage.occupied)}, refused ${pad(gotRefused)}`
+            + (differs ? `  !! expected ${inside}, ${refused}` : ''));
+    }
+    return mismatchN;
+}
+
+/* RETURN: undefined. Prints every row of the table 'borders', the text read as it stands. */
+function borders() {
+    say(`rows differing from the table ((mismatches: ${borderCases([])}))`);
+}
+
+/* RETURN: undefined. Prints the table 'borders' for a small and for a large garage. */
+function sizes() {
+    let mismatchN = 0;
+    for (const variant of ['GARAGE.SMALL', 'GARAGE.LARGE']) {
+        say(`read for ${variant}`);
+        mismatchN += borderCases([variant]);
+    }
+    say(`rows differing from the table ((mismatches: ${mismatchN}))`);
+}
+
+// _____________________________________________________________________________
 // random -- a deterministic stream of arrivals and departures
 //
 /* RETURN: undefined. Prints the summary of 1000 drawn cars, model-checked. */
 function randomStream() {
-    const stream = new DeterministicStream(4711);
-    const garage = new Garage(5);
+    const setup = readCases([]).get('random').node;
+    const [seed, capacity, carN] = ['seed', 'capacity', 'cars'].map(key => Number(setup.get(key).node.value));
+    const stream = new DeterministicStream(seed);
+    const garage = new Garage(capacity);
     let model = 0, mismatchN = 0, strip = '';
     const count = { arrive: 0, refused: 0, leave: 0, empty: 0 };
-    const histogram = new Array(6).fill(0);
-    for (let i = 0; i < 1000; i += 1) {
+    const histogram = new Array(capacity + 1).fill(0);
+    for (let i = 0; i < carN; i += 1) {
         if (stream.coin(0.55)) {
             count.arrive += 1;
             if (!garage.arrive()) count.refused += 1;
-            model = Math.min(5, model + 1);
+            model = Math.min(capacity, model + 1);
             strip += '+';
         } else {
             count.leave += 1;
@@ -174,7 +242,7 @@ function randomStream() {
         mismatchN += garage.occupied !== model ? 1 : 0;
         histogram[garage.occupied] += 1;
     }
-    say("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves");
+    say(`seed ${seed}, garage of ${capacity}, ${carN} cars drawn: '+' arrives, '-' leaves`);
     say(`first 60: ${strip.slice(0, 60)}`);
     say(`arrivals ${count.arrive}, refused ${count.refused}; departures ${count.leave}, from an empty garage ${count.empty}`);
     say('cars inside after each event:');
@@ -255,6 +323,8 @@ new HwutRunner({
     argv:       process.argv.slice(1),
     title:      "Demo: a garage's space counter -- a space, a stream and races, generated;",
     choice_map: { 'space':       space,
+                  'borders':     borders,
+                  'sizes':       sizes,
                   'random':      randomStream,
                   'race-naive':  raceNaive,
                   'race-atomic': raceAtomic },

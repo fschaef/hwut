@@ -53,8 +53,10 @@ door.pype         by the header; modes inheriting two bases; 'caps'; a
 
 garage.cpp        CASES GENERATED, NOT WRITTEN: 'hwut::space_iterator',
 garage-space.conf 'hwucon', 'hwut::DeterministicStream',
-                  'hwut::TriggerDispatcher' (races drawn as strings);
-                  'hwut::HwutRunner' as front end, 'interactive: true'
+garage-cases.conf 'hwut::TriggerDispatcher' (races drawn as strings);
+                  'hwut::HwutRunner' as front end, 'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.cpp          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

@@ -4,7 +4,11 @@
 %%     choices {
 %%         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 %%                       tolerance { constraints: ["mismatches == 0"] } }
-%%         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+%%         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+%%                       tolerance { constraints: ["mismatches == 0"] } }
+%%         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+%%                       tolerance { constraints: ["mismatches == 0"] } }
+%%         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 %%                       tolerance { constraints: ["mismatches == 0"] } }
 %%         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 %%                       tolerance { constraints: ["overbooked > 0"] } }
@@ -31,6 +35,15 @@
 %%              4 = 60 cases. Each is printed as one cell of a matrix, and
 %%              checked against the model: admitted = min(arriving,
 %%              capacity), out = min(leaving, admitted).
+%%
+%% borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+%%              HWUCON: a case a row, with what is expected of it. A row
+%%              says what it means -- "one too many" is 'size + 1' cars, a
+%%              relation, not a number that happens to fit.
+%%
+%% sizes        the same table, the text read once for '@GARAGE.SMALL' and
+%%              once for '@GARAGE.LARGE': a variant sets 'size', and every
+%%              row follows.
 %%
 %% random       'deterministic_random:new(4711)' draws 1000 cars arriving and
 %%              leaving at a garage of 5. The draw is the same on every
@@ -84,6 +97,8 @@ main(Argv) ->
     hwut_support(),
     hwut_runner:run(Argv, "Demo: a garage's space counter -- a space, a stream and races, generated;",
                     #{"space"       => fun space/0,
+                      "borders"     => fun borders/0,
+                      "sizes"       => fun sizes/0,
                       "random"      => fun random_stream/0,
                       "race-naive"  => fun race_naive/0,
                       "race-atomic" => fun race_atomic/0}).
@@ -166,16 +181,73 @@ space() ->
               [map_size(Cells) * length(Leavings), MismatchN]).
 
 %% ____________________________________________________________________________
+%% borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+%%
+%% RETURN: #hwucon_object{}, the document of 'garage-cases.conf', read for the
+%%         variants 'Variants' names (none: the text as it stands). Every
+%%         fault the HWUCON reader found is printed with '!!' first.
+read_cases(Variants) ->
+    Here = filename:dirname(filename:absname(escript:script_name())),
+    {ok, Data} = file:read_file(filename:join(Here, "garage-cases.conf")),
+    {Document, Faults, _} = hwucon:parse(Data, "garage-cases.conf", #{variants => Variants}),
+    [io:format("!! ~ts~n", [hwucon:fault_text(F)]) || F <- Faults],
+    Document.
+
+%% RETURN: the value of the scalar entry named 'Key' in the object node 'Object'.
+cases_value(Key, Object) ->
+    #hwucon_entry{node = #hwucon_scalar{value = Value}} = hwucon:get(Key, Object),
+    Value.
+
+%% RETURN: integer, the number of rows of the table 'borders' that differ
+%%         from what the garage did. Prints the garage's size as the text
+%%         read for 'Variants' has it, and a line per row.
+border_cases(Variants) ->
+    Document = read_cases(Variants),
+    Size     = cases_value(<<"size">>, Document),
+    io:format("garage of ~b~n", [Size]),
+    #hwucon_entry{node = #hwucon_object{entry_list = Rows}} = hwucon:get(<<"borders">>, Document),
+    lists:sum([border_case(Size, Row) || Row <- Rows]).
+
+%% RETURN: 1, the garage of 'Size' did not do what the row expects; 0, else.
+%%         Prints the row's line.
+border_case(Size, #hwucon_entry{key = Key, node = Row}) ->
+    [Arriving, Leaving, Inside, Refused] =
+        [cases_value(K, Row) || K <- [<<"arriving">>, <<"leaving">>, <<"inside">>, <<"refused">>]],
+    {GotRefused, G1} = arrive_n(Arriving, garage(Size)),
+    G2 = lists:foldl(fun(_, Gi) -> element(2, leave(Gi)) end, G1, lists:seq(1, Leaving)),
+    Differs = {G2#garage.occupied, GotRefused} =/= {Inside, Refused},
+    io:format("  ~-21ts arrive ~2b, leave ~2b: inside ~2b, refused ~2b~s~n",
+              [Key, Arriving, Leaving, G2#garage.occupied, GotRefused,
+               case Differs of
+                   true  -> io_lib:format("  !! expected ~b, ~b", [Inside, Refused]);
+                   false -> ""
+               end]),
+    case Differs of true -> 1; false -> 0 end.
+
+%% RETURN: ok; prints every row of the table 'borders', the text read as it stands.
+borders() ->
+    io:format("rows differing from the table ((mismatches: ~b))~n", [border_cases([])]).
+
+%% RETURN: ok; prints the table 'borders' for a small and for a large garage.
+sizes() ->
+    MismatchN = lists:sum([begin io:format("read for ~s~n", [Variant]), border_cases([Variant]) end
+                           || Variant <- ["GARAGE.SMALL", "GARAGE.LARGE"]]),
+    io:format("rows differing from the table ((mismatches: ~b))~n", [MismatchN]).
+
+%% ____________________________________________________________________________
 %% random -- a deterministic stream of arrivals and departures
 %%
-%% RETURN: ok; prints the summary of 1000 drawn cars, model-checked.
+%% RETURN: ok; prints the summary of the drawn cars, model-checked. Seed,
+%%         capacity and the number of cars stand in 'garage-cases.conf'.
 random_stream() ->
+    #hwucon_entry{node = Setup} = hwucon:get(<<"random">>, read_cases([])),
+    [Seed, Capacity, CarN] = [cases_value(K, Setup) || K <- [<<"seed">>, <<"capacity">>, <<"cars">>]],
     Step = fun(_, {S0, G, Model, Count, Histogram, MismatchN, Strip}) ->
                    {Arrives, S} = deterministic_random:coin(0.55, S0),
                    {G1, Model1, Count1, Mark} =
                        case Arrives of
                            true  -> {Admitted, Ga} = arrive(G),
-                                    {Ga, min(5, Model + 1),
+                                    {Ga, min(Capacity, Model + 1),
                                      bump(arrive, bump(refused, Count, not Admitted), true), $+};
                            false -> {Left, Gl} = leave(G),
                                     {Gl, max(0, Model - 1),
@@ -188,16 +260,16 @@ random_stream() ->
                     [Mark | Strip]}
            end,
     {_, _, _, Count, Histogram, MismatchN, Strip} =
-        lists:foldl(Step, {deterministic_random:new(4711), garage(5), 0,
+        lists:foldl(Step, {deterministic_random:new(Seed), garage(Capacity), 0,
                            #{arrive => 0, refused => 0, leave => 0, empty => 0},
-                           list_to_tuple(lists:duplicate(6, 0)), 0, []}, lists:seq(1, 1000)),
-    io:format("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves~n"),
+                           list_to_tuple(lists:duplicate(Capacity + 1, 0)), 0, []}, lists:seq(1, CarN)),
+    io:format("seed ~b, garage of ~b, ~b cars drawn: '+' arrives, '-' leaves~n", [Seed, Capacity, CarN]),
     io:format("first 60: ~s~n", [lists:sublist(lists:reverse(Strip), 60)]),
     io:format("arrivals ~b, refused ~b; departures ~b, from an empty garage ~b~n",
               [maps:get(K, Count) || K <- [arrive, refused, leave, empty]]),
     io:format("cars inside after each event:~n"),
     [io:format("    ~b  ~4b  ~s~n", [N, C, lists:duplicate(C div 10, $#)])
-     || {N, C} <- lists:zip(lists:seq(0, 5), tuple_to_list(Histogram))],
+     || {N, C} <- lists:zip(lists:seq(0, Capacity), tuple_to_list(Histogram))],
     io:format("steps differing from the model ((mismatches: ~b))~n", [MismatchN]).
 
 %% RETURN: map, 'Count' with 'Key' one more where 'Flag', else unchanged.

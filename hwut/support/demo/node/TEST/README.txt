@@ -56,8 +56,10 @@ door.pype         by the header; a state machine the pype fires the log's
 
 garage.js         CASES GENERATED, NOT WRITTEN: 'space_iterator',
 garage-space.conf 'hwucon', 'DeterministicStream',
-                  'deterministic_timeline' (races drawn as strings);
-                  'HwutRunner' as front end, 'interactive: true'
+garage-cases.conf 'deterministic_timeline' (races drawn as strings);
+                  'HwutRunner' as front end, 'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.js           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

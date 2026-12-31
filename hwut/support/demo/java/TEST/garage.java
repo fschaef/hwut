@@ -7,7 +7,11 @@
  *     choices {
  *         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
- *         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+ *         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+ *                       tolerance { constraints: ["mismatches == 0"] } }
+ *         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+ *                       tolerance { constraints: ["mismatches == 0"] } }
+ *         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
  *         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["overbooked > 0"] } }
@@ -32,6 +36,15 @@
  *              4 = 60 cases. Each is printed as one cell of a matrix, and
  *              checked against the model: admitted = min(arriving,
  *              capacity), out = min(leaving, admitted).
+ *
+ * borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+ *              HWUCON: a case a row, with what is expected of it. A row
+ *              says what it means -- "one too many" is 'size + 1' cars, a
+ *              relation, not a number that happens to fit.
+ *
+ * sizes        the same table, the text read once for '@GARAGE.SMALL' and
+ *              once for '@GARAGE.LARGE': a variant sets 'size', and every
+ *              row follows.
  *
  * random       'new DeterministicStream(4711)' draws 1000 cars arriving and
  *              leaving at a garage of 5. The draw is the same on every
@@ -196,20 +209,83 @@ final class Garage {
     }
 
     // _________________________________________________________________________
+    // borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+    //
+    /** RETURN: ObjectNode, the document of 'garage-cases.conf', read for the
+     *          variants 'variantList' names (none: the text as it stands).
+     *          Every fault the HWUCON reader found is printed with '!!' first. */
+    static Hwucon.ObjectNode readCases(String... variantList) {
+        byte[] data;
+        try { data = Files.readAllBytes(here().resolve("garage-cases.conf")); }
+        catch (IOException error) { throw new IllegalStateException(error); }
+        Hwucon.Reading reading = new Hwucon.Reading();
+        for (String name : variantList) reading.variant(name);
+        Hwucon.Result result = Hwucon.parse(data, "garage-cases.conf", reading);
+        for (Hwucon.ParseFault fault : result.faultList()) System.out.println("!! " + fault);
+        return result.document();
+    }
+
+    /** RETURN: int, the value of the entry named 'key' in the object node 'object'. */
+    static int casesValue(Hwucon.ObjectNode object, String key) {
+        return (int) (long) (Long) ((Hwucon.ScalarNode) object.get(key).node()).value();
+    }
+
+    /** RETURN: int, the number of rows of the table 'borders' that differ from
+     *          what the garage did. Prints the garage's size as the text read
+     *          for 'variantList' has it, and a line per row. */
+    static int borderCases(String... variantList) {
+        Hwucon.ObjectNode document = readCases(variantList);
+        int size = casesValue(document, "size"), mismatchN = 0;
+        say("garage of %d", size);
+        for (Hwucon.Entry row : ((Hwucon.ObjectNode) document.get("borders").node()).entryList()) {
+            Hwucon.ObjectNode node = (Hwucon.ObjectNode) row.node();
+            int arriving = casesValue(node, "arriving"), leaving = casesValue(node, "leaving");
+            int inside   = casesValue(node, "inside"),   refused = casesValue(node, "refused");
+            Counter garage = new Counter(size);
+            int gotRefused = 0;
+            for (int i = 0; i < arriving; ++i) if (!garage.arrive()) ++gotRefused;
+            for (int i = 0; i < leaving;  ++i) garage.leave();
+            boolean differs = garage.occupied != inside || gotRefused != refused;
+            if (differs) ++mismatchN;
+            say("  %-21s arrive %2d, leave %2d: inside %2d, refused %2d%s", row.key(), arriving, leaving,
+                garage.occupied, gotRefused, differs ? String.format("  !! expected %d, %d", inside, refused) : "");
+        }
+        return mismatchN;
+    }
+
+    /** RETURN: nothing; every row of the table 'borders' is printed, the text read as it stands. */
+    static void borders() {
+        say("rows differing from the table ((mismatches: %d))", borderCases());
+    }
+
+    /** RETURN: nothing; the table 'borders' is printed for a small and for a large garage. */
+    static void sizes() {
+        int mismatchN = 0;
+        for (String variant : new String[] { "GARAGE.SMALL", "GARAGE.LARGE" }) {
+            say("read for %s", variant);
+            mismatchN += borderCases(variant);
+        }
+        say("rows differing from the table ((mismatches: %d))", mismatchN);
+    }
+
+    // _________________________________________________________________________
     // random -- a deterministic stream of arrivals and departures
     //
-    /** RETURN: nothing; the summary of 1000 drawn cars, model-checked, is printed. */
+    /** RETURN: nothing; the summary of the drawn cars, model-checked, is printed.
+     *          Seed, capacity and the number of cars stand in 'garage-cases.conf'. */
     static void randomStream() {
-        DeterministicStream stream = new DeterministicStream(4711);
-        Counter garage = new Counter(5);
+        Hwucon.ObjectNode setup = (Hwucon.ObjectNode) readCases().get("random").node();
+        int seed = casesValue(setup, "seed"), capacity = casesValue(setup, "capacity"), carN = casesValue(setup, "cars");
+        DeterministicStream stream = new DeterministicStream(seed);
+        Counter garage = new Counter(capacity);
         int model = 0, arriveN = 0, refusedN = 0, leaveN = 0, emptyN = 0, mismatchN = 0;
-        int[] histogram = new int[6];
+        int[] histogram = new int[capacity + 1];
         StringBuilder strip = new StringBuilder();
-        for (int i = 0; i < 1000; ++i) {
+        for (int i = 0; i < carN; ++i) {
             if (stream.coin(0.55)) {
                 ++arriveN;
                 if (!garage.arrive()) ++refusedN;
-                model = Math.min(5, model + 1);
+                model = Math.min(capacity, model + 1);
                 strip.append('+');
             } else {
                 ++leaveN;
@@ -220,7 +296,7 @@ final class Garage {
             if (garage.occupied != model) ++mismatchN;
             histogram[garage.occupied] += 1;
         }
-        System.out.println("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves");
+        say("seed %d, garage of %d, %d cars drawn: '+' arrives, '-' leaves", seed, capacity, carN);
         System.out.println("first 60: " + strip.substring(0, 60));
         say("arrivals %d, refused %d; departures %d, from an empty garage %d", arriveN, refusedN, leaveN, emptyN);
         System.out.println("cars inside after each event:");
@@ -309,6 +385,8 @@ final class Garage {
     public static void main(String[] args) {
         Map<String, Runnable> choiceMap = new LinkedHashMap<>();
         choiceMap.put("space",       Garage::space);
+        choiceMap.put("borders",     Garage::borders);
+        choiceMap.put("sizes",       Garage::sizes);
         choiceMap.put("random",      Garage::randomStream);
         choiceMap.put("race-naive",  () -> race(false));
         choiceMap.put("race-atomic", () -> race(true));

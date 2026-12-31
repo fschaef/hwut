@@ -1,0 +1,1 @@
+One text of HWUCON holds the cases for several variants of the unit under test; the test reads it once for each variant it names, and the same cases run with the variant's values.

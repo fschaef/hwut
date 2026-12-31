@@ -51,8 +51,10 @@ door.pype         door's events into a state machine (a pype script is
 
 garage.erl        CASES GENERATED, NOT WRITTEN: 'space_iterator',
 garage-space.conf 'hwucon', 'deterministic_random',
-                  'deterministic_timeline' (races drawn as strings);
-                  'hwut_runner' as front end, 'interactive: true'
+garage-cases.conf 'deterministic_timeline' (races drawn as strings);
+                  'hwut_runner' as front end, 'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.erl          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

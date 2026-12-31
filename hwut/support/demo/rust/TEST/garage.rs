@@ -7,7 +7,11 @@
 //     choices {
 //         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
-//         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+//         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
 //         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["overbooked > 0"] } }
@@ -31,6 +35,15 @@
 //              'hwucon'; 'space_iterator::r#do' walks every combination:
 //              3 x 5 x 4 = 60 cases, each one cell of a matrix, checked
 //              against the model.
+// borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+//              HWUCON: a case a row, with what is expected of it. A row
+//              says what it means -- "one too many" is 'size + 1' cars, a
+//              relation, not a number that happens to fit.
+//
+// sizes        the same table, the text read once for '@GARAGE.SMALL' and
+//              once for '@GARAGE.LARGE': a variant sets 'size', and every
+//              row follows.
+//
 // random       'DeterministicStream::new(4711)' draws 1000 cars at a garage
 //              of 5. The draw is the same on every machine and in every
 //              language hwut supports -- so this choice's GOOD is the Python
@@ -51,7 +64,7 @@ use std::rc::Rc;
 
 use hwut::deterministic_random::DeterministicStream;
 use hwut::deterministic_timeline::{shared, SharedTrigger, TimelineError, Trigger, TriggerBase, TriggerDispatcher};
-use hwut::hwucon::{self, Node, Value};
+use hwut::hwucon::{self, Node, ObjectNode, Reading, Value};
 use hwut::hwut_runner::HwutRunner;
 use hwut::space_iterator;
 
@@ -157,22 +170,90 @@ fn space() {
 }
 
 // _____________________________________________________________________________
+// borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+//
+/// RETURN: ObjectNode, the document of 'garage-cases.conf', read for the
+///         variants 'variant_list' names (none: the text as it stands).
+/// Every fault the HWUCON reader found is printed with '!!' first.
+fn read_cases(variant_list: &[&str]) -> ObjectNode {
+    let data = std::fs::read(format!("{}/garage-cases.conf", here())).unwrap_or_default();
+    let mut reading = Reading::of(variant_list);
+    let (document, fault_list) = hwucon::parse(&data, "garage-cases.conf", Some(&mut reading));
+    for fault in &fault_list { println!("!! {}", fault); }
+    document
+}
+
+/// RETURN: i64, the value of the entry named 'key' in the object node 'object';
+///         0, where no integer stands there.
+fn cases_value(object: &ObjectNode, key: &str) -> i64 {
+    match object.get(key).map(|e| &e.node) {
+        Some(Node::Scalar(s)) => match s.value { Value::Int(n) => n as i64, _ => 0 },
+        _ => 0,
+    }
+}
+
+/// RETURN: usize, the number of rows of the table 'borders' that differ from
+///         what the garage did.
+/// Prints the garage's size as the text read for 'variant_list' has it, and a
+/// line per row.
+fn border_cases(variant_list: &[&str]) -> usize {
+    let document = read_cases(variant_list);
+    let size = cases_value(&document, "size");
+    println!("garage of {}", size);
+    let mut mismatch_n = 0;
+    let Some(Node::Object(table)) = document.get("borders").map(|e| &e.node) else { return 0; };
+    for row in &table.entry_list {
+        let Node::Object(node) = &row.node else { continue; };
+        let (arriving, leaving) = (cases_value(node, "arriving"), cases_value(node, "leaving"));
+        let (inside, refused)   = (cases_value(node, "inside"), cases_value(node, "refused"));
+        let mut garage = Garage::new(size);
+        let got_refused = (0..arriving).filter(|_| !garage.arrive()).count() as i64;
+        for _ in 0..leaving { garage.leave(); }
+        let differs = garage.occupied != inside || got_refused != refused;
+        if differs { mismatch_n += 1; }
+        println!("  {:<21} arrive {:2}, leave {:2}: inside {:2}, refused {:2}{}", row.key, arriving, leaving,
+                 garage.occupied, got_refused,
+                 if differs { format!("  !! expected {}, {}", inside, refused) } else { String::new() });
+    }
+    mismatch_n
+}
+
+/// RETURN: nothing. Prints every row of the table 'borders', the text read as it stands.
+fn borders() {
+    println!("rows differing from the table ((mismatches: {}))", border_cases(&[]));
+}
+
+/// RETURN: nothing. Prints the table 'borders' for a small and for a large garage.
+fn sizes() {
+    let mut mismatch_n = 0;
+    for variant in ["GARAGE.SMALL", "GARAGE.LARGE"] {
+        println!("read for {}", variant);
+        mismatch_n += border_cases(&[variant]);
+    }
+    println!("rows differing from the table ((mismatches: {}))", mismatch_n);
+}
+
+// _____________________________________________________________________________
 // random -- a deterministic stream of arrivals and departures
 //
-/// RETURN: nothing. Prints the summary of 1000 drawn cars, model-checked.
+/// RETURN: nothing. Prints the summary of the drawn cars, model-checked.
+/// Seed, capacity and the number of cars stand in 'garage-cases.conf'.
 fn random_stream() {
-    let mut stream = DeterministicStream::new(4711);
-    let mut garage = Garage::new(5);
+    let document = read_cases(&[]);
+    let Some(Node::Object(setup)) = document.get("random").map(|e| &e.node) else { return; };
+    let (seed, capacity, car_n) = (cases_value(setup, "seed"), cases_value(setup, "capacity"), cases_value(setup, "cars"));
+    let mut stream = DeterministicStream::new(seed);
+    let mut garage = Garage::new(capacity);
     let mut model = 0;
     let (mut arrive_n, mut refused_n, mut leave_n, mut empty_n) = (0, 0, 0, 0);
-    let mut histogram = [0usize; 6];
+    let mut histogram = vec![0usize; capacity as usize + 1];
     let mut mismatch_n = 0;
     let mut strip = String::new();
-    for _ in 0..1000 {
+    for _ in 0..car_n {
         if stream.coin(0.55) {
             arrive_n += 1;
             if !garage.arrive() { refused_n += 1; }
-            model = (model + 1).min(5);
+            model = (model + 1).min(capacity);
             strip.push('+');
         } else {
             leave_n += 1;
@@ -183,7 +264,7 @@ fn random_stream() {
         if garage.occupied != model { mismatch_n += 1; }
         histogram[garage.occupied as usize] += 1;
     }
-    println!("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves");
+    println!("seed {}, garage of {}, {} cars drawn: '+' arrives, '-' leaves", seed, capacity, car_n);
     println!("first 60: {}", &strip[..60]);
     println!("arrivals {}, refused {}; departures {}, from an empty garage {}", arrive_n, refused_n, leave_n, empty_n);
     println!("cars inside after each event:");
@@ -285,6 +366,6 @@ fn race_atomic() { race(true); }
 fn main() {
     HwutRunner::new(std::env::args().collect(),
                     "Demo: a garage's space counter -- a space, a stream and races, generated;",
-                    vec![("space", space), ("random", random_stream),
+                    vec![("space", space), ("borders", borders), ("sizes", sizes), ("random", random_stream),
                          ("race-naive", race_naive), ("race-atomic", race_atomic)]).exit();
 }

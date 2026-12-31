@@ -52,8 +52,10 @@ door.pype         by the header; a state machine as the door's model; a
 
 garage.c          CASES GENERATED, NOT WRITTEN, by the C support:
 garage-space.conf 'SpaceIterator', 'Hwucon_parse', 'DeterministicStream',
-                  'deterministic_timeline' (races drawn as strings);
-                  'HwutRunner' as front end, 'interactive: true'
+garage-cases.conf 'deterministic_timeline' (races drawn as strings);
+                  'HwutRunner' as front end, 'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.c            THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

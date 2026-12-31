@@ -4,7 +4,11 @@
 %     choices {
 %         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 %                       tolerance { constraints: ["mismatches == 0"] } }
-%         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+%         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+%                       tolerance { constraints: ["mismatches == 0"] } }
+%         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+%                       tolerance { constraints: ["mismatches == 0"] } }
+%         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
 %                       tolerance { constraints: ["mismatches == 0"] } }
 %         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 %                       tolerance { constraints: ["overbooked > 0"] } }
@@ -32,6 +36,15 @@ space        'garage-space.conf' states the tested space -- capacities,
              cases, on backtracking. Each is printed as one cell of a
              matrix, and checked against the model: admitted =
              min(arriving, capacity), out = min(leaving, admitted).
+
+borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+             HWUCON: a case a row, with what is expected of it. A row
+             says what it means -- "one too many" is 'size + 1' cars, a
+             relation, not a number that happens to fit.
+
+sizes        the same table, the text read once for '@GARAGE.SMALL' and
+             once for '@GARAGE.LARGE': a variant sets 'size', and every
+             row follows.
 
 random       'dr_stream_new(4711, S)' draws 1000 cars arriving and leaving
              at a garage of 5. The draw is the same on every machine and in
@@ -185,20 +198,87 @@ drop_blanks([0' |Codes0], Codes) :- !, drop_blanks(Codes0, Codes).
 drop_blanks(Codes, Codes).
 
 /* ______________________________________________________________________________
+   borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+*/
+%   read_cases(+Variants, -Document)
+%   RETURN: Document, the document of 'garage-cases.conf', read for the
+%           variants 'Variants' names (none: the text as it stands). Every
+%           fault the HWUCON reader found is printed with '!!' first.
+read_cases(Variants, Document) :-
+    here(Here), directory_file_path(Here, 'garage-cases.conf', Path),
+    setup_call_cleanup(open(Path, read, Stream, [type(binary)]),
+                       hwucon_parse(stream(Stream), "garage-cases.conf", [variants(Variants)], Document, Faults, _),
+                       close(Stream)),
+    forall(member(F, Faults), ( hwucon_fault_text(F, T), format("!! ~s~n", [T]) )).
+
+%   cases_value(+Object, +Key, -Value)
+%   RETURN: Value, the value of the scalar entry named 'Key' in the object
+%           node 'Object'.
+cases_value(Object, Key, Value) :- hwucon_get(Object, Key, entry(_, _, scalar_node(Value, _))).
+
+%   border_cases(+Variants, -MismatchN)
+%   RETURN: MismatchN, the number of rows of the table 'borders' that differ
+%           from what the garage did. Prints the garage's size as the text
+%           read for 'Variants' has it, and a line per row.
+border_cases(Variants, MismatchN) :-
+    read_cases(Variants, Document),
+    cases_value(Document, "size", Size),
+    format("garage of ~d~n", [Size]),
+    hwucon_get(Document, "borders", entry(_, _, object_node(_, Rows))),
+    foldl(border_case(Size), Rows, 0, MismatchN).
+
+%   border_case(+Size, +Row, +MismatchN0, -MismatchN)
+%   RETURN: MismatchN, 'MismatchN0' and one more where the garage of 'Size'
+%           did not do what the row 'Row' expects. Prints the row's line.
+border_case(Size, entry(Key, _, Row), M0, M) :-
+    maplist(cases_value(Row), ["arriving", "leaving", "inside", "refused"], [Arriving, Leaving, Inside, Refused]),
+    garage_new(Size, G),
+    aggregate_all(count, ( between(1, Arriving, _), \+ garage_arrive(G) ), GotRefused),
+    forall(between(1, Leaving, _), ignore(garage_leave(G))),
+    arg(2, G, GotInside),
+    (   GotInside =:= Inside, GotRefused =:= Refused
+    ->  Tail = "", M = M0
+    ;   format(string(Tail), "  !! expected ~d, ~d", [Inside, Refused]), M is M0 + 1
+    ),
+    format("  ~|~s~t~21+ arrive ~|~t~d~2+, leave ~|~t~d~2+: inside ~|~t~d~2+, refused ~|~t~d~2+~s~n",
+           [Key, Arriving, Leaving, GotInside, GotRefused, Tail]).
+
+%   borders
+%   RETURN: true. Prints every row of the table 'borders', the text read as
+%           it stands.
+borders :-
+    border_cases([], MismatchN),
+    format("rows differing from the table ((mismatches: ~d))~n", [MismatchN]).
+
+%   sizes
+%   RETURN: true. Prints the table 'borders' for a small and for a large
+%           garage.
+sizes :-
+    foldl([Variant, M0, M]>>( format("read for ~s~n", [Variant]),
+                              border_cases([Variant], N), M is M0 + N ),
+          ["GARAGE.SMALL", "GARAGE.LARGE"], 0, MismatchN),
+    format("rows differing from the table ((mismatches: ~d))~n", [MismatchN]).
+
+/* ______________________________________________________________________________
    random -- a deterministic stream of arrivals and departures
 */
 %   random_stream
-%   RETURN: true. Prints the summary of 1000 drawn cars, model-checked.
+%   RETURN: true. Prints the summary of the drawn cars, model-checked. Seed,
+%           capacity and the number of cars stand in 'garage-cases.conf'.
 random_stream :-
-    dr_stream_new(4711, S0),
-    garage_new(5, G),
-    numlist(1, 1000, Steps),
-    foldl(random_step(G), Steps,
-          state(S0, 0, counts(0, 0, 0, 0), [0, 0, 0, 0, 0, 0], 0, []),
+    read_cases([], Document),
+    hwucon_get(Document, "random", entry(_, _, Setup)),
+    maplist(cases_value(Setup), ["seed", "capacity", "cars"], [Seed, Capacity, CarN]),
+    dr_stream_new(Seed, S0),
+    garage_new(Capacity, G),
+    numlist(1, CarN, Steps),
+    SlotN is Capacity + 1, length(Histogram0, SlotN), maplist(=(0), Histogram0),
+    foldl(random_step(G, Capacity), Steps,
+          state(S0, 0, counts(0, 0, 0, 0), Histogram0, 0, []),
           state(_, _, counts(Arrive, Refused, Leave, Empty), Histogram, MismatchN, StripR)),
     reverse(StripR, Strip),
     length(First, 60), append(First, _, Strip),
-    format("seed 4711, garage of 5, 1000 cars drawn: '+' arrives, '-' leaves~n"),
+    format("seed ~d, garage of ~d, ~d cars drawn: '+' arrives, '-' leaves~n", [Seed, Capacity, CarN]),
     format("first 60: ~s~n", [First]),
     format("arrivals ~d, refused ~d; departures ~d, from an empty garage ~d~n",
            [Arrive, Refused, Leave, Empty]),
@@ -208,13 +288,13 @@ random_stream :-
              format("    ~d  ~|~t~d~4+  ~s~n", [N, Count, Bar]) )),
     format("steps differing from the model ((mismatches: ~d))~n", [MismatchN]).
 
-random_step(G, _, state(S0, Model0, counts(A0, R0, L0, E0), H0, M0, Strip0),
+random_step(G, Capacity, _, state(S0, Model0, counts(A0, R0, L0, E0), H0, M0, Strip0),
                   state(S,  Model,  counts(A,  R,  L,  E),  H,  M,  [Sign|Strip0])) :-
     dr_coin(0.55, Coin, S0, S),
     (   Coin == true
     ->  A is A0 + 1, L = L0, E = E0,
         ( garage_arrive(G) -> R = R0 ; R is R0 + 1 ),
-        Model is min(5, Model0 + 1), Sign = 0'+
+        Model is min(Capacity, Model0 + 1), Sign = 0'+
     ;   L is L0 + 1, A = A0, R = R0,
         ( garage_leave(G) -> E = E0 ; E is E0 + 1 ),
         Model is max(0, Model0 - 1), Sign = 0'-
@@ -305,5 +385,5 @@ race_atomic :- race(true).
 
 main :-
     hwut_runner_run("Demo: a garage's space counter -- a space, a stream and races, generated;",
-                    [space-space, random-random_stream,
+                    [space-space, borders-borders, sizes-sizes, random-random_stream,
                      'race-naive'-race_naive, 'race-atomic'-race_atomic], []).

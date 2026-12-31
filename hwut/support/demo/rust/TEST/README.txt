@@ -51,9 +51,11 @@ door.pype         a state machine ('hwut_fsm', in the pype); a known-broken
 
 garage.rs         CASES GENERATED, NOT WRITTEN, by the Rust support crate
 garage-space.conf 'hwut': 'space_iterator', 'hwucon',
-                  'DeterministicStream', 'deterministic_timeline' (races
+garage-cases.conf 'DeterministicStream', 'deterministic_timeline' (races
                   drawn as strings); 'HwutRunner' as front end,
-                  'interactive: true'
+                  'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.rs           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop_db.rs        'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

@@ -52,9 +52,11 @@ door.pype         'hwut_fsm'; a known-broken version whose GOOD is its
 
 garage.pro        CASES GENERATED, NOT WRITTEN: 'space_point',
 garage-space.conf 'hwucon', 'dr_stream_new' (the deterministic
-                  stream), 'deterministic_timeline' (races drawn as
+garage-cases.conf stream), 'deterministic_timeline' (races drawn as
                   strings); 'hwut_runner_run' as front end,
-                  'interactive: true'
+                  'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.pro          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',

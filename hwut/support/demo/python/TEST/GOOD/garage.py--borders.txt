@@ -1,0 +1,10 @@
+garage of 3
+  empty                 arrive  0, leave  0: inside  0, refused  0
+  one car               arrive  1, leave  0: inside  1, refused  0
+  just full             arrive  3, leave  0: inside  3, refused  0
+  one too many          arrive  4, leave  0: inside  3, refused  1
+  twice too many        arrive  6, leave  0: inside  3, refused  3
+  all leave             arrive  3, leave  3: inside  0, refused  0
+  more leave than came  arrive  1, leave  2: inside  0, refused  0
+rows differing from the table ((mismatches: 0))
+<hwut-end>

@@ -53,8 +53,10 @@ door.pype         events into the door's state machine (the pype is Python
 
 garage.hs         CASES GENERATED, NOT WRITTEN: 'Hwut.SpaceIterator',
 garage-space.conf 'Hwucon', 'Hwut.DeterministicRandom',
-                  'Hwut.DeterministicTimeline' (races drawn as strings);
-                  'Hwut.Runner' as front end, 'interactive: true'
+garage-cases.conf 'Hwut.DeterministicTimeline' (races drawn as strings);
+                  'Hwut.Runner' as front end, 'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations
 
 shop.hs           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
