@@ -1,0 +1,12 @@
+without a repository: <top>/code/shop/.github/workflows/hwut.yml, '.github/workflows/hwut.yml', the project in '.'
+without a repository: <top>/code/shop/Jenkinsfile.hwut, 'Jenkinsfile.hwut', the project in '.'
+in a repository: <top>/.github/workflows/hwut.yml, '.github/workflows/hwut.yml', the project in 'code/shop'
+in a repository: <top>/Jenkinsfile.hwut, 'Jenkinsfile.hwut', the project in 'code/shop'
+nothing                  WRITTEN  holds what was made: True  as it was: False
+the same                 SAME     holds what was made: True  as it was: True
+the same, from Windows   SAME     holds what was made: False as it was: True
+an older one of hwut's   WRITTEN  holds what was made: True  as it was: False
+somebody's own           FOREIGN  holds what was made: False as it was: True
+the mark far below       FOREIGN  holds what was made: False as it was: True
+no text                  FOREIGN  holds what was made: False as it was: True
+<hwut-end>

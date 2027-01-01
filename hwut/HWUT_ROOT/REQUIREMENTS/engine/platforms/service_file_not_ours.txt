@@ -1,0 +1,2 @@
+A file that stands where hwut would write the one for a service, and does not bear hwut's mark at its head, is somebody's own: it is left as it is. One of hwut's is written anew where it differs from what the configuration makes; line ends alone are no difference.
+spec/88 6.7, S-9 ("go" 2027-01-01, 13:05).

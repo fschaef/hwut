@@ -1,0 +1,91 @@
+} , x { 
+    read: True
+    HWUT_ROOT/setup.conf:1:22: VOCABULARY: unknown key 'x'
+cases: "all"
+    read: False
+    HWUT_ROOT/setup.conf:1:18: VOCABULARY: 'service.cases' is unknown: 'install', 'faces', 'prepare', 'github', 'jenkins'
+install: "pip install hwut"
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.install' is a call: write "$( pip install hwut )" (intend/65)
+install: []
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.install' is a call, or a list of them: "$( <program> <argument>... )"
+install: 3
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.install' is a call, or a list of them: "$( <program> <argument>... )"
+install: ["$( a )", "$( b"]
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.install': '$( b': a '$(' is never closed
+install: "%( dev.make )"
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.install' takes no tool call: this machine runs it => write "$( <program> <argument>... )"
+faces: "/usr/bin"
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.faces' is a directory below the top of the repository, "hwut/bin"
+faces: "../bin"
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.faces' is a directory below the top of the repository, "hwut/bin"
+faces: "a/../../bin"
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.faces' is a directory below the top of the repository, "hwut/bin"
+faces: "my bin"
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.faces' is a directory below the top of the repository, "hwut/bin"
+prepare: "$( a )"
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.prepare' is a block: 'linux', 'windows', 'macos'
+prepare { bsd: "$( a )" }
+    read: False
+    HWUT_ROOT/setup.conf:1:28: VOCABULARY: 'service.prepare.bsd' is unknown: 'linux', 'windows', 'macos'
+github: "me/shop"
+    read: False
+    HWUT_ROOT/setup.conf:1:18: TYPE: 'service.github' is a block: 'repository', 'url', 'start'
+github { }
+    read: False
+    HWUT_ROOT/setup.conf:1:18: VOCABULARY: 'service.github' lacks 'repository'
+github { repository: "shop" }
+    read: False
+    HWUT_ROOT/setup.conf:1:27: TYPE: 'service.github.repository' is "<owner>/<name>"
+github { repository: "me/shop", token: "x" }
+    read: False
+    HWUT_ROOT/setup.conf:1:50: VOCABULARY: 'service.github.token' is unknown: 'repository', 'url', 'start'
+github { repository: "me/shop", url: "git@github.com:me/shop" }
+    read: False
+    HWUT_ROOT/setup.conf:1:50: TYPE: 'service.github.url' is an address, "https://...", without a user or a token
+github { repository: "me/shop", start { runners: 8 } }
+    read: False
+    HWUT_ROOT/setup.conf:1:50: VOCABULARY: 'service.github.start' says on how many runners and not what starts it: 'push', 'schedule'
+github { repository: "me/shop", start { push: ["main"] } }
+    read: False
+    HWUT_ROOT/setup.conf:1:50: VOCABULARY: 'service.github.start' lacks 'runners'
+github { repository: "me/shop", start { push: [], runners: 1 } }
+    read: False
+    HWUT_ROOT/setup.conf:1:58: TYPE: 'service.github.start.push' is a list of branches: ["main"]
+github { repository: "me/shop", start { push: "a b", runners: 1 } }
+    read: False
+    HWUT_ROOT/setup.conf:1:58: TYPE: 'service.github.start.push' is a list of branches: ["main"]
+github { repository: "me/shop", start { push: "main", runners: 0 } }
+    read: False
+    HWUT_ROOT/setup.conf:1:72: TYPE: 'service.github.start.runners' is a number from 1 to 256
+github { repository: "me/shop", start { push: "main", runners: 257 } }
+    read: False
+    HWUT_ROOT/setup.conf:1:72: TYPE: 'service.github.start.runners' is a number from 1 to 256
+github { repository: "me/shop", start { schedule: "daily", runners: 1 } }
+    read: False
+    HWUT_ROOT/setup.conf:1:58: TYPE: 'service.github.start.schedule' is a line of cron, five fields: "0 3 * * *"
+jenkins { url: "https://ci.example.org" }
+    read: False
+    HWUT_ROOT/setup.conf:1:18: VOCABULARY: 'service.jenkins' lacks 'job'
+jenkins { url: "https://me:secret@ci.example.org", job: "shop" }
+    read: False
+    HWUT_ROOT/setup.conf:1:28: TYPE: 'service.jenkins.url' is an address, "https://...", without a user or a token
+jenkins { url: "https://ci.example.org", job: "/shop" }
+    read: False
+    HWUT_ROOT/setup.conf:1:59: TYPE: 'service.jenkins.job' is "shop", or "team/shop" in a folder
+jenkins { url: "https://ci.example.org", job: "shop", label: " " }
+    read: False
+    HWUT_ROOT/setup.conf:1:72: TYPE: 'service.jenkins.label' is one line of text
+jenkins { url: "https://ci.example.org", job: "shop", start { push: "main", runners: 2 } }
+    read: False
+    HWUT_ROOT/setup.conf:1:80: VOCABULARY: 'service.jenkins.start.push' is unknown: 'schedule', 'runners'
+<hwut-end>

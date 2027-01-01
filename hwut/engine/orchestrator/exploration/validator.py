@@ -22,6 +22,7 @@ from hwut.auxiliary.requirement_spelling import refusal_text, successor_of
 import re
 
 from .fault         import Fault, E_FaultKind
+from .service_conf  import service_of
 from .toolbox_tree import HERE
 from .              import variables
 from ....auxiliary.hwucon_facade import (CText,
@@ -87,7 +88,7 @@ _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "dependency", "app_defaults", "language-setup",
                        "apps", "procsitter", "free_disk_min_mb",
                        "platform", "toolboxes", "requires", "tools", "requirements", "get_data",
-                       "sign", "env")
+                       "service", "sign", "env")
 
 
 #  THE BOOK'S NAME LAW (bookkeeper B-7, B-8), ASKED FOR AND NOT COPIED.
@@ -330,6 +331,11 @@ def validate_conf(hwut_node, file):
             #  V-4): the root's alone.
             value = _get_data(entry, file, fault_list)
             if value is not None: field_db["get_data"] = value
+        elif entry.key == "service":
+            #  WHAT A SERVICE THAT RUNS hwut ELSEWHERE HAS TO KNOW (spec/88
+            #  section 6): the root's alone.
+            value = service_of(entry, file, fault_list)
+            if value is not None: field_db["service"] = value
         elif entry.key == "sign":
             #  STRUCK 2026-12-17 (intend/58): signing left hwut.
             fault_list.append(Fault(

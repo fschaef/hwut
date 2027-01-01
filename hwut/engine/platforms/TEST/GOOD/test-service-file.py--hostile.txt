@@ -1,0 +1,79 @@
+--- github
+    
+    -@[OTHER_STARTS]@
+    +  push:                                       # "... by a push to one of these"
+    +    branches: ["it's", "a\"b", "x]"]
+    
+    -  NUMBER_OF_HOSTS: ${{ inputs.NUMBER_OF_HOSTS || '@[NUMBER_OF_HOSTS]@' }}
+    +  NUMBER_OF_HOSTS: ${{ inputs.NUMBER_OF_HOSTS || '1' }}
+    
+    -    working-directory: @[DIRECTORY]@
+    +    working-directory: "a \"b\" $c 'd'"
+    
+    -    runs-on: @[MACHINE]@
+    +    runs-on: ${{ inputs.SYSTEM == 'windows' && 'windows-2025' || inputs.SYSTEM == 'macos' && 'macos-15' || 'ubuntu-24.04' }}
+    
+    -@[INSTALL]@
+    +      - name: Get Python
+    +        uses: actions/setup-python@v5
+    +        with: { python-version: "3.13" }
+    +
+    +      - name: Get hwut
+    +        working-directory: .                      # the top of the repository
+    +        run: |
+    +          get 'a b' "c" \d ''' $E
+    
+    -    runs-on: @[MACHINE]@
+    +    runs-on: ${{ inputs.SYSTEM == 'windows' && 'windows-2025' || inputs.SYSTEM == 'macos' && 'macos-15' || 'ubuntu-24.04' }}
+    
+    -@[INSTALL]@
+    -
+    -@[PREPARE]@
+    +      - name: Get Python
+    +        uses: actions/setup-python@v5
+    +        with: { python-version: "3.13" }
+    +
+    +      - name: Get hwut
+    +        working-directory: .                      # the top of the repository
+    +        run: |
+    +          get 'a b' "c" \d ''' $E
+    
+    -    runs-on: @[MACHINE]@
+    +    runs-on: ${{ inputs.SYSTEM == 'windows' && 'windows-2025' || inputs.SYSTEM == 'macos' && 'macos-15' || 'ubuntu-24.04' }}
+    
+    -@[INSTALL]@
+    +      - name: Get Python
+    +        uses: actions/setup-python@v5
+    +        with: { python-version: "3.13" }
+    +
+    +      - name: Get hwut
+    +        working-directory: .                      # the top of the repository
+    +        run: |
+    +          get 'a b' "c" \d ''' $E
+--- jenkins
+    
+    -// THE MACHINES need: git, and python3 (@[PYTHON_LEAST]@ or later) with its 'venv'.
+    +// THE MACHINES need: git, and python3 (3.10 or later) with its 'venv'.
+    
+    -    string(name: 'NUMBER_OF_HOSTS', defaultValue: '@[NUMBER_OF_HOSTS]@')   // here: 3
+    -    string(name: 'REVISION',        defaultValue: '@[BRANCH]@')   // the commit
+    +    string(name: 'NUMBER_OF_HOSTS', defaultValue: '2')   // here: 3
+    +    string(name: 'REVISION',        defaultValue: 'b\'r\\')   // the commit
+    
+    -@[OTHER_STARTS]@
+    
+    -@[PREPARE]@
+    
+    -  node(@[LABEL]@) {
+    +  node('it\'s') {
+    
+    -    withEnv(["PROJECT=${env.WORKSPACE}/project/@[DIRECTORY]@",
+    -             "PATH=@[FACES]@${env.WORKSPACE}/python/bin:${env.PATH}"]) {
+    +    withEnv(["PROJECT=${env.WORKSPACE}/project/a \"b\" \$c \'d\'",
+    +             "PATH=${env.WORKSPACE}/python/bin:${env.PATH}"]) {
+    
+    -@[INSTALL]@
+    +      dir('project') {
+    +        sh 'get \'a b\' "c" \\d \'\'\' $E'
+    +      }
+<hwut-end>

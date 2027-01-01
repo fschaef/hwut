@@ -65,6 +65,12 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
                     service alone. NO HOST: nothing of the plan reaches it
     service_github.py   ServiceGithub, GitHub Actions: GH_TOKEN
     service_jenkins.py  ServiceJenkins, a Jenkins: JENKINS_TOKEN
+    service_file.py THE FILE BY WHICH A SERVICE RUNS hwut: 'text_of', made of
+                    'template/<dialect>' and 'service { }' of
+                    'HWUT_ROOT/setup.conf'; 'place_of', where it stands in the
+                    repository; 'brought', written there, but never over a
+                    file without hwut's mark. The names in a template -- jobs,
+                    fields, the result -- are those its dialect asks for
     local_host.py   LocalHost: this host as the place of a tool -- how a
                     command line is started here ('ran') and how one asks
                     what is here ('found'); 'lacking_on': what the probe of

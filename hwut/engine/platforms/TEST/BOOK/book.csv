@@ -1,4 +1,4 @@
-# vut-register 5 generation:47 apps:5 marks:1=11,2=3,3=5,4=4
+# vut-register 5 generation:53 apps:6 marks:1=11,2=3,3=5,4=4,5=5
 test;choice;stain;test_id;choice_id
 test-hosts.py;imports;;1;7
 ;kinds;;1;9
@@ -8,6 +8,11 @@ test-hosts.py;imports;;1;7
 ;reported;;1;10
 ;ssh;;1;5
 ;stages;;1;8
+test-service-file.py;brought;;5;4
+;github;;5;0
+;hostile;;5;3
+;jenkins;;5;1
+;least;;5;2
 test-service-github.py;cancel;;3;3
 ;fetch;;3;4
 ;ref;;3;0

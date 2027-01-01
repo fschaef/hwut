@@ -1,0 +1,345 @@
+# RUNS THE TESTS OF THIS PROJECT ON SEVERAL MACHINES OF GITHUB AT ONCE.
+# Written by hwut from HWUT_ROOT/setup.conf, section 'service': change that file,
+# not this one. Where the two differ, hwut writes this one anew.
+#
+# 'hwut.run.indirect github --runners=3', called at your desk, sends
+# GitHub the request to run this file, with NUMBER_OF_HOSTS = 3, and shows the end.
+#
+# WHAT IT DOES, as a program:
+#
+#     LIST_OF_HOST_NAMES = JOB_MAKE_PLAN(NUMBER_OF_HOSTS)
+#     for HOST_NAME in LIST_OF_HOST_NAMES, all at once:
+#         JOB_RUN_HOST(HOST_NAME)
+#     wait for all of them
+#     JOB_COLLECT_REPORTS()
+#
+# WORDS:
+#   job     a list of commands that GitHub runs on a new, empty machine
+#   host    one of the machines that run tests. GitHub and the option '--runners'
+#           say 'runner'; it is the same thing.
+#   plan    which host runs which tests. Every test stands under one host.
+#   report  what the tests of one host came to: passed or failed
+#   STORE   GitHub's place for files. No job sees the files of another job. A job
+#           puts a file into the STORE ('upload-artifact'), another one takes it
+#           out ('download-artifact').
+#   CACHE   another place for files, which a later run sees, too. It holds how long
+#           the tests took last time; the plan is made by it.
+#
+# WHO SENDS WHAT TO WHOM, from top to bottom:
+#
+#    your desk      GitHub       JOB_MAKE_PLAN   JOB_RUN_HOST JOB_COLLECT_REPORTS    STORE
+#        | 3 hosts     |                                                               |
+#        |------------>|                                                               |
+#        |             | start         |                                               |
+#        |             |-------------->|                                               |
+#        |             |               | hwut.plan                                     |
+#        |             |               | plan.json                                     |
+#        |             |               |---------------------------------------------->|
+#        |             | host names    |                                               |
+#        |             |<--------------|                                               |
+#        |             |                                                               |
+#        |             | start 3 copies, one per host name                             |
+#        |             |------------------------------>|                               |
+#        |             |                               | plan.json                     |
+#        |             |                               |<------------------------------|
+#        |             |                               | hwut.run.remote_agent         |
+#        |             |                               | one report per copy           |
+#        |             |                               |------------------------------>|
+#        |             |                                                               |
+#        |             | all copies have ended: start                  |               |
+#        |             |---------------------------------------------->|               |
+#        |             |                                               | reports       |
+#        |             |                                               |<--------------|
+#        |             |                                               | hwut.run      |
+#        |             |                                               | RESULT        |
+#        |             |                                               |-------------->|
+#        |             |                                               | hwut.gate     |
+#        |             | green or red                                  |               |
+#        |             |<----------------------------------------------|               |
+#        |             |                                                               |
+#        | green/red   |                                                               |
+#        |<------------|                                                               |
+#        | RESULT      |                                                               |
+#        |<----------------------------------------------------------------------------|
+#
+# WHEN A TEST FAILS:
+#   - The copy of JOB_RUN_HOST stays green: it has done its work, the failure
+#     stands in its report.
+#   - JOB_COLLECT_REPORTS becomes red, and so does the whole run. Its log, step
+#     "Show and record the results", names the failed tests.
+# WHEN A HOST BREAKS DOWN:
+#   - The other hosts go on. JOB_COLLECT_REPORTS still runs, calls the tests of
+#     that host 'untested', and becomes red.
+# TWO RUNS AT THE SAME TIME do not disturb each other: GitHub stops a run because of
+#     another one only where a line 'concurrency:' says so, and none stands here.
+#
+# HOW TO READ THE LINES BELOW:
+#   - Names in CAPITALS are chosen by hwut. The words before a ':' in small
+#     letters are GitHub's. (RUNNER_TEMP, GITHUB_OUTPUT, GITHUB_PATH and
+#     GITHUB_WORKSPACE are GitHub's, too.)
+#   - 'run: ...'   calls the shell.
+#   - 'uses: ...'  calls a ready-made program of GitHub, '@v4' is its version;
+#                  the lines below 'with:' are its arguments.
+#   - ${{ ... }}   is replaced by its value BEFORE the line is run. In it,
+#                  'A && B || C' means: if A, then B, else C.
+#   - All jobs start at once, unless 'needs:' says which job to wait for.
+#   - After a failure GitHub skips what comes next. 'if: ${{ !cancelled() }}'
+#     says: do it all the same, unless somebody has stopped the whole run.
+#   - $RUNNER_TEMP, for GitHub ${{ runner.temp }}, is a directory outside the project.
+#     Our files stand there: hwut records results only for an unchanged project,
+#     and a new file in it would be a change.
+
+name: hwut
+
+on:
+  workflow_dispatch:                          # "may be started by a request"
+    inputs:                                   # what comes with the request:
+      NUMBER_OF_HOSTS: { required: true }     #   here: 3
+      SYSTEM:    { default: "linux" }         #   linux, windows or macos
+      SELECTION: { default: "" }              #   the tests, as 'hwut.run' takes
+                                              #   them, one word on a line
+      WISHLIST:  { default: "" }              #   the text of a wishlist file
+                                              #   both empty: all tests
+  push:                                       # "... by a push to one of these"
+    branches: ["main", "rel/*"]
+  schedule:                                   # "... by the clock": minute, hour,
+    - cron: "0 3 * * *"                     # day, month, day of the week, in UTC
+
+# THE VARIABLES of every 'run:' below. What comes with the request reaches the
+# shell in this way only, as text: nothing in it can become a command.
+env:
+  NUMBER_OF_HOSTS: ${{ inputs.NUMBER_OF_HOSTS || '8' }}
+  SELECTION:       ${{ inputs.SELECTION }}
+  WISHLIST:        ${{ inputs.WISHLIST }}
+
+# EVERY 'run:' below is for 'bash', on Windows, too, and starts in the directory
+# that holds HWUT_ROOT; '.' is the top of the repository.
+defaults:
+  run:
+    shell: bash
+    working-directory: "hwut"
+
+# GitHub gives every run a key to this repository. This one may read, no more.
+permissions:
+  contents: read
+
+jobs:
+
+  # ==== JOB_MAKE_PLAN ==========================================================
+  #      gets     NUMBER_OF_HOSTS       3
+  #      returns  LIST_OF_HOST_NAMES    ["github-1","github-2","github-3"]
+  #      stores   plan.json             { "hosts": { "github-1": {its tests}, ... } }
+  JOB_MAKE_PLAN:
+    runs-on: ${{ inputs.SYSTEM == 'windows' && 'windows-2025' || inputs.SYSTEM == 'macos' && 'macos-15' || 'ubuntu-24.04' }}
+    steps:
+      - name: Get the project's files
+        uses: actions/checkout@v4
+
+      - name: Get Python
+        uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+
+      - name: Get hwut
+        working-directory: .                      # the top of the repository
+        run: |
+          python3 -m pip install -r hwut/adm/requirements.lock
+          # hwut's commands stand here; what is written into the file $GITHUB_PATH
+          # is searched for commands in all later steps.
+          echo "$GITHUB_WORKSPACE/hwut/bin" >> "$GITHUB_PATH"
+
+      # There is never anything under 'key:'. GitHub then takes the newest file
+      # whose key begins as 'restore-keys:' says: that of the last run. None: no
+      # harm, the plan then counts the tests instead of weighing them.
+      - name: Take out of the CACHE how long the tests took last time
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/result.report
+          key: hwut-durations-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: hwut-durations-${{ runner.os }}-
+
+      - name: Make the plan, return the host names
+        id: STEP_PLAN                         # the name of this step, used below
+        run: |
+          # Each line of $SELECTION becomes one argument; "$@" is all of them.
+          set --
+          while IFS= read -r WORD; do
+              if [ -n "$WORD" ]; then set -- "$@" "$WORD"; fi
+          done <<< "$SELECTION"
+          if [ -n "$WISHLIST" ]; then
+              printf '%s\n' "$WISHLIST" > "$RUNNER_TEMP/wishlist.txt"
+              set -- "$@" --wishlist "$RUNNER_TEMP/wishlist.txt"
+          fi
+          # hwut makes up the host names and writes plan.json. It runs no test.
+          # It ends with 4 where no host can run some of the tests, and names them;
+          # the others are run all the same.
+          hwut.plan --runners="github:$NUMBER_OF_HOSTS" \
+                    --json="$RUNNER_TEMP/plan.json" \
+                    --durations="$RUNNER_TEMP/result.report" "$@" || [ $? = 4 ]
+          # 'jq' reads JSON files: here it prints the names below "hosts", as a list.
+          # A step returns a value by writing '<name>=<value>' into the file that
+          # GitHub names in $GITHUB_OUTPUT. GitHub reads it after the step.
+          echo "LIST_OF_HOST_NAMES=$(jq -c '.hosts | keys' "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Put plan.json into the STORE
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLAN
+          path: ${{ runner.temp }}/plan.json
+          overwrite: true                     # for a run that is started again
+
+    # The return value of the JOB. What a step returns is seen inside its job
+    # only; GitHub wants to be told which of it other jobs may read.
+    outputs:
+      LIST_OF_HOST_NAMES: ${{ steps.STEP_PLAN.outputs.LIST_OF_HOST_NAMES }}
+
+  # ==== JOB_RUN_HOST: written once, started once per host name =================
+  #      gets     HOST_NAME             "github-1" in the first copy,
+  #                                     "github-2" in the second, ...
+  #      stores   REPORT-<HOST_NAME>    what its tests came to
+  JOB_RUN_HOST:
+    needs: JOB_MAKE_PLAN
+    # THE LOOP. 'strategy: matrix:' is GitHub's way to write 'for'.
+    # The one line below 'matrix:' means:
+    #
+    #     for HOST_NAME in LIST_OF_HOST_NAMES:  start a copy of this job
+    #
+    #     left of the ':'    the loop variable, HOST_NAME
+    #     right of the ':'   the list to go through: what JOB_MAKE_PLAN returned.
+    #                        It comes as text; 'fromJson' makes a list of it.
+    #
+    # Three names in the list: three copies, three machines, at the same time.
+    # Inside a copy, the value is written ${{ matrix.HOST_NAME }}.
+    strategy:
+      matrix:
+        HOST_NAME: ${{ fromJson(needs.JOB_MAKE_PLAN.outputs.LIST_OF_HOST_NAMES) }}
+      fail-fast: false                        # one copy breaks: the others go on
+    # each copy: a machine of its own
+    runs-on: ${{ inputs.SYSTEM == 'windows' && 'windows-2025' || inputs.SYSTEM == 'macos' && 'macos-15' || 'ubuntu-24.04' }}
+    steps:
+      - name: Get the project's files
+        uses: actions/checkout@v4
+
+      - name: Get Python
+        uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+
+      - name: Get hwut
+        working-directory: .                      # the top of the repository
+        run: |
+          python3 -m pip install -r hwut/adm/requirements.lock
+          # hwut's commands stand here; what is written into the file $GITHUB_PATH
+          # is searched for commands in all later steps.
+          echo "$GITHUB_WORKSPACE/hwut/bin" >> "$GITHUB_PATH"
+
+      - name: Get what the tests need on Linux
+        if: ${{ runner.os == 'Linux' }}
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh
+
+      - name: Get what the tests need on macOS
+        if: ${{ runner.os == 'macOS' }}
+        working-directory: .
+        run: |
+          brew install zsh
+
+      - name: Take plan.json out of the STORE
+        uses: actions/download-artifact@v4
+        with:
+          name: PLAN
+          path: ${{ runner.temp }}
+
+      # In the second copy, ${{ matrix.HOST_NAME }} is 'github-2': hwut runs the
+      # tests that plan.json lists under "github-2", and no others. This step ends
+      # green also when tests failed: they stand in the report. It ends with 4 where
+      # a tool was missing: its tests stand in the report as not run.
+      - name: Run the tests of this host
+        run: |
+          hwut.run.remote_agent ${{ matrix.HOST_NAME }} \
+              --plan="$RUNNER_TEMP/plan.json" --reports="$RUNNER_TEMP/reports" || [ $? = 4 ]
+
+      - name: Put the report into the STORE
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: REPORT-${{ matrix.HOST_NAME }}    # second copy: REPORT-github-2
+          path: ${{ runner.temp }}/reports
+          overwrite: true
+
+  # ==== JOB_COLLECT_REPORTS ====================================================
+  #      gets     plan.json and all reports, from the STORE
+  #      stores   RESULT                all reports as one, for your desk
+  #      ends     green, if every test has passed; else red
+  JOB_COLLECT_REPORTS:
+    needs: [JOB_MAKE_PLAN, JOB_RUN_HOST]      # both; and ALL copies of the second
+    if: ${{ !cancelled() && needs.JOB_MAKE_PLAN.result == 'success' }}
+    runs-on: ${{ inputs.SYSTEM == 'windows' && 'windows-2025' || inputs.SYSTEM == 'macos' && 'macos-15' || 'ubuntu-24.04' }}
+    steps:
+      - name: Get the project's files
+        uses: actions/checkout@v4
+
+      - name: Get Python
+        uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+
+      - name: Get hwut
+        working-directory: .                      # the top of the repository
+        run: |
+          python3 -m pip install -r hwut/adm/requirements.lock
+          # hwut's commands stand here; what is written into the file $GITHUB_PATH
+          # is searched for commands in all later steps.
+          echo "$GITHUB_WORKSPACE/hwut/bin" >> "$GITHUB_PATH"
+
+      - name: Take plan.json out of the STORE
+        uses: actions/download-artifact@v4
+        with:
+          name: PLAN
+          path: ${{ runner.temp }}
+
+      - name: Take all reports out of the STORE
+        uses: actions/download-artifact@v4
+        with:
+          pattern: REPORT-*
+          path: ${{ runner.temp }}/reports
+          merge-multiple: true                # all into this one directory; each
+                                              # report has its host's name
+
+      # With '--reports' hwut runs NO test: it reads the reports, shows them like
+      # results of its own, and records them in the project's directories.
+      # Failed tests do not end the job here: how hwut ended is kept in the file
+      # 'exit', and the last step judges.
+      - name: Show and record the results
+        run: |
+          EXIT=0
+          hwut.run --plan="$RUNNER_TEMP/plan.json" --reports="$RUNNER_TEMP/reports" \
+                   --whole-report="$RUNNER_TEMP/result.report" || EXIT=$?
+          echo "$EXIT" > "$RUNNER_TEMP/exit"
+
+      - name: Put the result into the STORE, for your desk
+        uses: actions/upload-artifact@v4
+        with:
+          name: RESULT
+          path: ${{ runner.temp }}/result.report
+          overwrite: true
+
+      # Only where ALL tests were asked for: a run of a few would leave the next
+      # plan without the time of the others.
+      - name: Put into the CACHE how long the tests took
+        if: ${{ env.SELECTION == '' && env.WISHLIST == '' }}
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/result.report
+          key: hwut-durations-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # ALL tests were asked for: 'hwut.gate' reads what 'hwut.run' has recorded in
+      # the project's directories. Red, if one test has failed or was not run.
+      # SOME were asked for: red, if 'hwut.run' did not end with 0.
+      # WHICH ONE: see the step "Show and record the results".
+      - name: Green or red?
+        run: |
+          if [ -z "$SELECTION$WISHLIST" ]; then hwut.gate
+          else exit "$(cat "$RUNNER_TEMP/exit")"; fi
+<hwut-end>

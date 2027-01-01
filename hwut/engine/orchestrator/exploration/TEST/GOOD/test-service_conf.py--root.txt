@@ -1,0 +1,4 @@
+the root's alone: me/shop
+one below, too: me/other
+    <root>/a/hwut.conf:1:7: VOCABULARY: 'service' outside 'HWUT_ROOT/setup.conf': a service runs the whole project: what it is told of it stands once (spec/88 section 6)
+<hwut-end>

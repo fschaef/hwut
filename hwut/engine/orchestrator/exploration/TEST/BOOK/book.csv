@@ -1,4 +1,4 @@
-# vut-register 5 generation:299 apps:37 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=19,29=7,30=7,31=5,32=5,33=3,34=5,35=6,36=4
+# vut-register 5 generation:303 apps:38 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=19,29=7,30=7,31=5,32=5,33=3,34=5,35=6,36=4,37=3
 test;choice;stain;test_id;choice_id
 test-amend.py;conf;;12;0
 ;languages;;12;1
@@ -67,6 +67,9 @@ test-same-call.py;apart;;32;0
 ;pasted;;32;2
 ;root;;32;3
 ;stands;;32;4
+test-service_conf.py;faults;;37;1
+;reads;;37;0
+;root;;37;2
 test-skip-system.sh;named;;30;6
 ;no-base;;30;5
 ;other-system;;30;1

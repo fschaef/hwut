@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2690
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2695
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2515,3 +2515,8 @@ HWUT-2686 ; engine.platforms.service_fault_is_a_value
 HWUT-2687 ; engine.platforms.service_github
 HWUT-2688 ; engine.platforms.service_jenkins
 HWUT-2689 ; engine.platforms.service_token_kept
+HWUT-2690 ; engine.orchestrator.exploration.service_conf
+HWUT-2691 ; engine.platforms.service_file
+HWUT-2692 ; engine.platforms.service_file_github
+HWUT-2693 ; engine.platforms.service_file_jenkins
+HWUT-2694 ; engine.platforms.service_file_not_ours

@@ -458,6 +458,7 @@ class DirectorySpec:
     feature_name_db: dict       = None   # '$<name>' -> id: spec/46 4.2
     feature_source:  str | None = None   # 'requirements.source': spec/47 1.1
     get_data:        object     = None   # CGetData: intend/53 V-4, V-19
+    service:         object     = None   # CServiceConf: spec/88 section 6
     sign:            dict       = None   # 'record', 'verify': intend/53 V-23
     env:             dict       = None   # 'path', variables: intend/59 N-5
     skip_db:         dict       = None   # name -> None | choices: N-26

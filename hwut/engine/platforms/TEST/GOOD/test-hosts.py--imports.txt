@@ -10,6 +10,7 @@
   read: engine/platforms/report.py
   read: engine/platforms/reported_host.py
   read: engine/platforms/service.py
+  read: engine/platforms/service_file.py
   read: engine/platforms/service_github.py
   read: engine/platforms/service_jenkins.py
   read: engine/platforms/ssh.py

@@ -1,0 +1,28 @@
+every key: 0 fault(s)
+    install_tuple  ('python3 -m pip install -r hwut/adm/requirements.lock',)
+    faces          'hwut/bin'
+    prepare_db     {'linux': ('sudo apt-get update', 'sudo apt-get install zsh'), 'macos': ('brew install zsh',)}
+    github
+        repository     'me/shop'
+        url            'https://git.example.org/api/v3'
+        start
+            runner_n       8
+            push_tuple     ('main', 'rel/*')
+            schedule       '0 3 * * *'
+    jenkins
+        url            'https://ci.example.org'
+        job            'team a/shop'
+        label          'linux && big'
+        branch         'trunk'
+        start
+            runner_n       4
+            schedule       'H 3 * * 1-5'
+nothing: 0 fault(s)
+the least: 0 fault(s)
+    github
+        repository     'me/shop'
+    jenkins
+        url            'http://ci:8080/jenkins'
+        job            'shop'
+        branch         'main'
+<hwut-end>

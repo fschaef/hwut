@@ -708,6 +708,12 @@ makes the revision '<revision>+changes'. The values are asked by the
 service 'auxiliary/revision.py' (R-109), once per root and process; this
 validator says what the keys mean and refuses a fault at its position.
 
+'service { install, faces, prepare { linux, windows, macos }, github { },
+jenkins { } }' says what a service that runs hwut elsewhere is told of the
+project (spec/88 section 6; 'service_conf.py' has every key). Its '$( )' run
+there, at the top of the repository, never here. The root's alone.
+'platforms/service_file.py' makes the service's own file of it.
+
 The root of 'hwut.conf' carries directory keys only. It carries no test
 parameters for the directory at large.
 

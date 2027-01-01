@@ -105,6 +105,8 @@ ROOT_CONF_ONLY_REASON_DB = {
                       "by its root (spec/47 1.1)",
     "get_data":       "a run names ONE revision, the root's: every "
                       "record of the run carries it (intend/53 V-4)",
+    "service":        "a service runs the whole project: what it is told of "
+                      "it stands once (spec/88 section 6)",
     "sign":           "a record of verdicts is signed by the root's "
                       "command, one for the tree (intend/53 V-23)",
     "env":            "what a command line means -- its '${NAME}', the "
@@ -130,6 +132,7 @@ KEY_OF_FIELD = {"target_db":      "target",
                 "requires_tuple": "tools",
                 "feature_source": "requirements.source",
                 "get_data":       "get_data",
+                "service":        "service",
                 "sign":           "sign",
                 "env":            "env",
                 "skip_db":        "skip"}
