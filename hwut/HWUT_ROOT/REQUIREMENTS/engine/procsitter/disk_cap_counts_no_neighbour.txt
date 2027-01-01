@@ -1,0 +1,2 @@
+Of what is new below a work directory, the disk cap and the stand-in for the file-size cap count for a call only what no other call running in that directory can have made; what two calls can have made is charged to neither, and what a call writes alone stays its own.
+D-149, measured 2027-01-01; rest of D-24; 'engine/procsitter/own_files.py'.

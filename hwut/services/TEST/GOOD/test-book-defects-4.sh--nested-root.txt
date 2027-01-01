@@ -3,7 +3,7 @@ NOTE  world/: a project of its own (HWUT_ROOT/setup.conf) => run hwut inside it
 END   test-top.sh .................................................. [OK]  ||0
 RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total
 == from inside
-END   test-slow.sh ........................................ killed [FAIL]  ||0
+END   test-slow.sh ................................... killed:time [FAIL]  ||0
 RESULTS: 0 ok, 1 fail, <t> [sec], <t> [sec] total
 == from above, --no-bubbles
 == from above, --no-boundary (retired)

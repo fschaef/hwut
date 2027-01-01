@@ -270,13 +270,16 @@ _brief_failure_db = {
     _F.OUTPUT_FILE_NOT_FOUND:       (_C.EXECUTION,  "no-output"),
     _F.NOT_UTF8:                    (_C.EXECUTION,  "not-utf8"),
     _F.EXIT_STATUS:                 (_C.EXECUTION,  "exit-status"),
+    #  THE FLOW NAMES THE CAP (D-149): 'killed' alone left the reader of a
+    #  log that ends before HINTS -- a run on a host far away -- without
+    #  what ended the case. Still one word (display D-31).
     _F.TEST_APP_CONTAINED:          (_C.EXECUTION,  "killed"),
-    _F.TEST_APP_WALL_CLOCK_EXCEEDED: (_C.EXECUTION,  "killed"),
-    _F.TEST_APP_CPU_TIME_EXCEEDED:  (_C.EXECUTION,  "killed"),
-    _F.TEST_APP_MEMORY_EXCEEDED:    (_C.EXECUTION,  "killed"),
-    _F.TEST_APP_FILE_SIZE_EXCEEDED: (_C.EXECUTION,  "killed"),
-    _F.TEST_APP_PIDS_EXCEEDED:      (_C.EXECUTION,  "killed"),
-    _F.TEST_APP_DISK_EXCEEDED:      (_C.EXECUTION,  "killed"),
+    _F.TEST_APP_WALL_CLOCK_EXCEEDED: (_C.EXECUTION,  "killed:time"),
+    _F.TEST_APP_CPU_TIME_EXCEEDED:  (_C.EXECUTION,  "killed:cpu"),
+    _F.TEST_APP_MEMORY_EXCEEDED:    (_C.EXECUTION,  "killed:memory"),
+    _F.TEST_APP_FILE_SIZE_EXCEEDED: (_C.EXECUTION,  "killed:file"),
+    _F.TEST_APP_PIDS_EXCEEDED:      (_C.EXECUTION,  "killed:pids"),
+    _F.TEST_APP_DISK_EXCEEDED:      (_C.EXECUTION,  "killed:disk"),
     _F.TEST_APP_DISK_LOW:           (_C.ENVIRONMENT, "no-disk"),
     _F.TEST_APP_SESSION_GONE:       (_C.EXECUTION,  "no-session"),
     _F.PYPE_INTERPRETER_NOT_FOUND:  (_C.EXECUTION,  "pype"),

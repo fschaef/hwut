@@ -81,6 +81,7 @@ from   typing      import Awaitable, Callable, Optional, Sequence
 #  keeps standing wherever it is already written.
 from   ..configuration.procsitter import ProcsitterConfig        # noqa: F401
 from   .capability    import capability_db
+from   .              import own_files
 from   ...auxiliary   import command as command_line
 from   ...auxiliary.shown_path import shown_path
 
@@ -345,6 +346,9 @@ class Procsitter:
         # setsid'd, so its group id equals its pid).
         if os.name == "posix":
             _ACTIVE_GROUP_PIDS.add(process.pid)
+        #  KNOWN TO THE CALLS BESIDE IT in this directory, from here to its
+        #  result: what appears there is not theirs alone (D-149).
+        own_files.begun(self.work_dir, state, standing_before)
         #  NAMED IN THE DIRECTORY'S LOCK (B-15), where this process holds
         #  one: an orphan of a killed run is known to the next one.
         from ...auxiliary.directory_mutex import note_started
@@ -424,20 +428,25 @@ class Procsitter:
             self._sweep(state)                        # synchronous: always
             _ACTIVE_GROUP_PIDS.discard(process.pid)
 
-        if cancelled:
-            # Group is dead and swept; now honour the cancellation.
-            raise asyncio.CancelledError
-        if harness_error is not None:
-            raise harness_error
+        try:
+            if cancelled:
+                # Group is dead and swept; now honour the cancellation.
+                raise asyncio.CancelledError
+            if harness_error is not None:
+                raise harness_error
 
-        wall = time.monotonic() - t0
-        cpu  = self._cpu_time(rusage_before, state)
-        if stderr_pending:                     # the final unterminated line
-            stderr_lines.append(bytes(stderr_pending)[-_STDERR_LINE_MAX:])
-        stderr_text = b"".join(stderr_lines).decode("utf-8", errors="replace")
-        return self._make_result(process.returncode, state, wall, cpu,
-                                 unenforced, stderr_text,
-                                 standing_before)
+            wall = time.monotonic() - t0
+            cpu  = self._cpu_time(rusage_before, state)
+            if stderr_pending:                 # the final unterminated line
+                stderr_lines.append(
+                    bytes(stderr_pending)[-_STDERR_LINE_MAX:])
+            stderr_text = b"".join(stderr_lines).decode("utf-8",
+                                                        errors="replace")
+            return self._make_result(process.returncode, state, wall, cpu,
+                                     unenforced, stderr_text,
+                                     standing_before)
+        finally:
+            own_files.ended(self.work_dir, state)
 
     # ------------------------------------------------------- result shaping
 
@@ -460,7 +469,7 @@ class Procsitter:
         size_cap = self.config.max_file_size_mb
         if size_cap is not None:
             largest = [0]
-            self._disk_usage_mb(standing_before, largest)
+            self._disk_usage_mb(standing_before, largest, state)
             if largest[0] > size_cap * 1024 * 1024:
                 return E_Containment.FAIL_FILE_SIZE_EXCEEDED
         return None
@@ -730,7 +739,7 @@ class Procsitter:
                 if tick % _DISK_POLL_EVERY == 0:
                     largest  = [0]
                     usage_mb = self._disk_usage_mb(state.standing_before,
-                                                   largest)
+                                                   largest, state)
                     #  RLIMIT_FSIZE, STOOD IN FOR (intend/59 N-8): the
                     #  largest file the call created, off the same walk.
                     if resource is None and usage_mb is not None \
@@ -802,7 +811,8 @@ class Procsitter:
                     rss_byte += proc.memory_info().rss
         return rss_byte / (1024.0 * 1024.0)
 
-    def _disk_usage_mb(self, standing_before=frozenset(), largest=None):
+    def _disk_usage_mb(self, standing_before=frozenset(), largest=None,
+                       call=None):
         """
         RETURN: float, allocated megabytes THE CALL HOLDS -- its scratch
                        ground whole, and what it created under the work
@@ -823,6 +833,11 @@ class Procsitter:
         the whole work dir was summed -- 'GOOD/', 'OUT/', every sibling's
         scratch -- so one case writing 150 MB put every case running
         beside it over a 100 MB cap, and all of them were killed.
+
+        NOR A NEIGHBOUR'S (D-149). With 'call', the run's state: of what
+        is new below the work dir only that counts which no other call
+        running there can have made ('own_files'). Without it, all that
+        is new counts.
         """
         def allocated(st):
             blocks = getattr(st, "st_blocks", None)
@@ -846,7 +861,9 @@ class Procsitter:
                                 if under_work_f and shown == "TMP": continue
                                 st = entry.stat(follow_symlinks=False)
                                 if not under_work_f \
-                                   or shown not in standing_before:
+                                   or (shown not in standing_before
+                                       and own_files.own_f(self.work_dir,
+                                                           call, shown)):
                                     total_byte += allocated(st)
                                     if largest is not None \
                                        and entry.is_file(
@@ -864,6 +881,7 @@ class Procsitter:
                                     stack.append(entry.path)
         except OSError:
             return None
+        own_files.looked(self.work_dir, call)
         return total_byte / (1024.0 * 1024.0)
 
     def _disk_free_mb(self):

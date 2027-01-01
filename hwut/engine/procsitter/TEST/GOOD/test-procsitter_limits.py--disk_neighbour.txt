@@ -1,0 +1,9 @@
+INSPECT: the sleeper beside a writer = OK_COMPLETED
+INSPECT: the writer beside a sleeper = OK_COMPLETED
+INSPECT: the writer alone, cap 10 MB = FAIL_DISK_USAGE_EXCEEDED
+  OK  : the sleeper completed: 20 MB of its neighbour were not charged
+  OK  : its peak holds nothing of them
+  OK  : the writer completed under its own cap
+  OK  : alone, what it writes is its own: ended by the disk cap
+SUCCESS: the disk cap counts no neighbour's files.
+<hwut-end>

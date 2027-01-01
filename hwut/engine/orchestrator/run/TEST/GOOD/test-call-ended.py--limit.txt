@@ -1,5 +1,5 @@
 $ hwut.run   [exit 1]
-    test-long.sh   killed [FAIL]
+    test-long.sh   killed:time [FAIL]
     RESULTS: 0 ok, 1 fail
 the rig was told:
     launch

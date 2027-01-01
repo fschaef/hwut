@@ -26,17 +26,17 @@ END   test-10.sh .......................................... killed [FAIL]  ||0
 START test-11.sh                                                           ||1
 END   test-11.sh ...................................... no-session [FAIL]  ||0
 START test-12.sh                                                           ||1
-END   test-12.sh .......................................... killed [FAIL]  ||0
+END   test-12.sh ..................................... killed:time [FAIL]  ||0
 START test-13.sh                                                           ||1
-END   test-13.sh .......................................... killed [FAIL]  ||0
+END   test-13.sh ...................................... killed:cpu [FAIL]  ||0
 START test-14.sh                                                           ||1
-END   test-14.sh .......................................... killed [FAIL]  ||0
+END   test-14.sh ................................... killed:memory [FAIL]  ||0
 START test-15.sh                                                           ||1
-END   test-15.sh .......................................... killed [FAIL]  ||0
+END   test-15.sh ..................................... killed:file [FAIL]  ||0
 START test-16.sh                                                           ||1
-END   test-16.sh .......................................... killed [FAIL]  ||0
+END   test-16.sh ..................................... killed:pids [FAIL]  ||0
 START test-17.sh                                                           ||1
-END   test-17.sh .......................................... killed [FAIL]  ||0
+END   test-17.sh ..................................... killed:disk [FAIL]  ||0
 START test-18.sh                                                           ||1
 END   test-18.sh ......................................... no-disk [FAIL]  ||0
 START test-19.sh                                                           ||1

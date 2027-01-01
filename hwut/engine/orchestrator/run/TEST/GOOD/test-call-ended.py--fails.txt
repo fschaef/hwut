@@ -1,5 +1,5 @@
 $ hwut.run   [exit 1]
-    test-long.sh   killed [FAIL]
+    test-long.sh   killed:time [FAIL]
     RESULTS: 0 ok, 1 fail
     NOTE: tool 'rig': its end_call '<python> %{root}/rig.py end %{call}' exited 3: no output -- what the case started in it may still run there, until its shutdown.
 the rig was told:

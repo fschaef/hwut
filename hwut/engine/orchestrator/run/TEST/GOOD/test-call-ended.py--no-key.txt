@@ -1,5 +1,5 @@
 $ hwut.run   [exit 1]
-    test-long.sh   killed [FAIL]
+    test-long.sh   killed:time [FAIL]
     RESULTS: 0 ok, 1 fail
     NOTE: tool 'rig' states no 'end_call': what 1 case(s) that hwut ended by force started in it may still run there, until its shutdown.
 the rig was told:

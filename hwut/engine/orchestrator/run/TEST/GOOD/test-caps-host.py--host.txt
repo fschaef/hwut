@@ -12,7 +12,7 @@ $ hwut.run ../hosts.conf --plain --jobs=1 --deterministic   [exit 0]
     RESULTS: 1 ok, 0 fail, <t>
 -- setup.conf 10 s, local 1 s
 $ hwut.run ../hosts.conf --plain --jobs=1 --deterministic   [exit 1]
-    END   test-slow.sh ........................................ killed [FAIL]
+    END   test-slow.sh ................................... killed:time [FAIL]
             test-slow.sh   killed; wall-clock cap exceeded  (cap 1.0 s, ran <t> s)
     RESULTS: 0 ok, 1 fail, <t>
 SUCCESS: the larger limit holds.

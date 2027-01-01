@@ -10,6 +10,7 @@
 #         disk_space_low   { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
 #         disk_usage       { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
 #         disk_own         { requirements: ["engine.procsitter.disk_cap_counts_the_call_own"] }
+#         disk_neighbour   { requirements: ["engine.procsitter.disk_cap_counts_no_neighbour"] }
 #         file_size        { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
 #         memory           { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
 #         no_psutil        { requirements: ["engine.procsitter.unenforced_caps_reported"] }
@@ -675,6 +676,56 @@ async def test_disk_own():
     _verdict(ok, "the disk cap counts what the call holds.")
 
 
+async def test_disk_neighbour():
+    """NOR A NEIGHBOUR'S (D-149). Two calls in ONE work dir, at the same
+    time: one sleeps under a disk cap of 10 MB; the other writes 20 MB
+    beside it (four files of 5 MB in a directory of its own making, as a
+    build does), under a cap that lets it.
+
+    MEASURED before (2027-01-01): the sleeper was ended,
+    FAIL_DISK_USAGE_EXCEEDED -- what was new below the work dir since it
+    began was all charged to it. On GitHub it was
+    'verilog_c_testbench/TEST protocol.sh slow', 'killed' twice beside
+    the build of its neighbour, green when run again.
+
+    And what a call writes ALONE is still its own: the same writer, by
+    itself under 10 MB, is ended."""
+    import os
+    write = ("import os, time\n"
+             "os.makedirs('n.exe.obj', exist_ok=True)\n"
+             "for i in range(4):\n"
+             "    with open('n.exe.obj/part%d.o' % i, 'wb') as fh:\n"
+             "        fh.write(b'n' * (5 * 1024 * 1024))\n"
+             "time.sleep(2.5)\n")
+    with tempfile.TemporaryDirectory(prefix="hwut_procsitter_test_") as work_dir:
+        sleeper, writer = await asyncio.gather(
+            Procsitter(ProcsitterConfig(max_disk_mb=10,
+                                        max_wall_clock_sec=30.0),
+                       work_dir).run(_argv("import time; time.sleep(3)")),
+            Procsitter(ProcsitterConfig(max_disk_mb=200,
+                                        max_wall_clock_sec=30.0),
+                       work_dir).run(_argv(write)))
+    with tempfile.TemporaryDirectory(prefix="hwut_procsitter_test_") as work_dir:
+        alone = await Procsitter(ProcsitterConfig(max_disk_mb=10,
+                                                  max_wall_clock_sec=30.0),
+                                 work_dir).run(_argv(write))
+
+    print(f"INSPECT: the sleeper beside a writer = {sleeper.containment.name}")
+    print(f"INSPECT: the writer beside a sleeper = {writer.containment.name}")
+    print(f"INSPECT: the writer alone, cap 10 MB = {alone.containment.name}")
+    ok = _check([
+        (sleeper.containment is E_Containment.OK_COMPLETED,
+         "the sleeper completed: 20 MB of its neighbour were not charged"),
+        ((sleeper.peak_disk_mb or 0.0) < 1.0,
+         "its peak holds nothing of them"),
+        (writer.containment is E_Containment.OK_COMPLETED,
+         "the writer completed under its own cap"),
+        (alone.containment is E_Containment.FAIL_DISK_USAGE_EXCEEDED,
+         "alone, what it writes is its own: ended by the disk cap"),
+    ])
+    _verdict(ok, "the disk cap counts no neighbour's files.")
+
+
 async def test_disk_space_low():
     """THE FLOOR that keeps the OS operable: an absurdly high
     min_free_disk_mb (larger than the whole disk) is above the free
@@ -852,6 +903,7 @@ if __name__ == "__main__":
             "disk_usage":      test_disk_usage,
             "disk_space_low":  test_disk_space_low,
             "disk_own":        test_disk_own,
+            "disk_neighbour":  test_disk_neighbour,
             "clean_under_caps": test_clean_under_caps,
             "self_exit_codes":  test_self_exit_codes,
             "stderr_tail_cap":  test_stderr_tail_cap,

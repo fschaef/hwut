@@ -521,3 +521,35 @@ OPEN      'test-shares.py durations' (a report's durations are not taken
           read), 'test-refresh.py' 3 (no candidate after a build),
           'test-provision.py source_kinds' (no 'stdout' of a compiled
           case), 'test-book-defects-8.sh' 2 (an interactive session).
+
+
+D-149 (2027-01-01, night): A CASE KILLED FOR ITS NEIGHBOUR'S FILES
+----------------------------------------------------------------------------
+MEASURED  Two calls of procsitter in one work directory: one sleeps 3 s
+          under a disk cap of 10 MB, the other writes beside it. The
+          sleeper: FAIL_DISK_USAGE_EXCEEDED. In two directories:
+          OK_COMPLETED. The guess of the order is the cause: what was
+          new below the work dir since a call began was all charged to
+          it ('_disk_usage_mb'; D-24 had taken out only what stood
+          before). 'verilog_c_testbench/TEST hwut.conf' says it of its
+          own builds: three at once, some 450 MB in '*.exe.obj' -- beside
+          'protocol.sh slow' under the default 100 MB.
+DECISION  'engine/procsitter/own_files.py': a ledger per work directory,
+          kept while a call runs there. What appears is a call's own
+          where no other call can have made it -- none running there,
+          none that ended there since this call last looked, is without
+          it in what stood when it began. What two calls can have made
+          is charged to neither. Decided once, at first sight. The same
+          for the stand-in of the file-size cap (Windows).
+          THE FLOW NAMES THE CAP: 'killed:time', 'killed:cpu',
+          'killed:memory', 'killed:file', 'killed:pids', 'killed:disk';
+          'killed' alone where no cap is known. One word still (display
+          D-31).
+COST      A call that writes without end into a directory it shares with
+          a running neighbour is not stopped by the disk cap for that;
+          its file-size cap, its wall clock and the floor of free space
+          stop it, and its scratch ground is always its own.
+NOT DONE  'created_tuple' of a result still lists what a neighbour made.
+          No cap of the Verilog demonstration was raised: with this the
+          sleeper holds nothing of the build.
+BIN       procsitter RATIONALE (rest of D-24); display RATIONALE D-31.
