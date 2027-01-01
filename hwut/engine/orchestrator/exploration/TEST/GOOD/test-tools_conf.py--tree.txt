@@ -26,4 +26,6 @@
     make       make                               make
     bash       $( ... )                           -
     flock      $( ... )                           -
+    tex        $( ... )                           -
+    dpkg       dpkg-deb                           -
 <hwut-end>

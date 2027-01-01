@@ -127,9 +127,11 @@ watcher_stands() {      # <pid>: wait until the launcher WATCHES a face
     #  machine, which dies by the signal and says nothing (measured
     #  2026-12-07: the line missing in a census pass, present alone).
     #  So: the process is python AND has a child.
+    #  'ps -o comm=' IS THE BARE NAME ON LINUX AND THE WHOLE PATH ON macOS
+    #  ('/Users/.../bin/python3.13', or 'Python'): any spelling of it.
     for i in $(seq 300); do
         case "$(ps -o comm= -p $1 2> /dev/null)" in
-            python*) [ "$(pgrep -P $1 | wc -l)" -ge 1 ] && return ;;
+            *[Pp]ython*) [ "$(pgrep -P $1 | wc -l)" -ge 1 ] && return ;;
         esac
         sleep 0.1
     done

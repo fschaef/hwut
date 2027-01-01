@@ -488,7 +488,10 @@ def test_reported():
 
     def masked(text):
         """RETURN: str, 'text' without what differs from day to day."""
-        for word, name in ((directory, "<dir>"),
+        #  A FILE BELOW '<dir>' IS SHOWN WITH '/' ON EVERY SYSTEM (measured
+        #  on Windows: '<dir>\\r1.report').
+        for word, name in ((directory + os.sep, "<dir>/"),
+                           (directory, "<dir>"),
                            (identity()["version"], "<this hwut>"),
                            (identity()["compare"][:12], "<this compare>")):
             text = text.replace(word, name)

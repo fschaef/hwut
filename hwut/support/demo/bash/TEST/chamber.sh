@@ -123,7 +123,7 @@ simulated() {
             d = ms[n - 1] - setpoint; if (d < 0) d = -d
             printf "overshoot  ((overshoot: %.2f K))          law <= 0.5 K\n", over
             printf "settled    ((settle: %.0f s))             law <= 4 min\n", settle
-            printf "chamber    ((verdict: \"%s\"))\n", d <= BAND ? "settled" : "drifting"
+            printf "chamber    ((verdict: \"%s\"))\n", (d <= BAND ? "settled" : "drifting")
         }'
 }
 

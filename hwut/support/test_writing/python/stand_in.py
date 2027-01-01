@@ -69,7 +69,10 @@ def python_program(directory, name, source):
     script = os.path.join(directory, name + ".py")
     with open(script, "w", encoding="utf-8") as fh: fh.write(source)
     path = os.path.join(directory, name + WINDOWS_EXTENSION)
-    _written(path, '@"%s" "%%~dp0%s.py" %%*\r\nexit /b %%ERRORLEVEL%%\r\n'
+    #  '@' BEFORE BOTH LINES: cmd prints a line it runs unless told not to
+    #  (MEASURED on Windows: '<dir>>exit /b 0' stood in the program's
+    #  output, 'test-hosts.py local').
+    _written(path, '@"%s" "%%~dp0%s.py" %%*\r\n@exit /b %%ERRORLEVEL%%\r\n'
                    % (sys.executable, name))
     return path
 

@@ -109,7 +109,10 @@ def log(root):
         print("    TMP/build-test-list.c.log: (none)")
         return
     for line in open(path, encoding="utf-8"):
-        if line.startswith(("$", "#")) or "error" in line:
+        #  THE LINE THAT NAMES A PLACE, 'error:' -- not a compiler's count
+        #  of its errors (clang, which is 'gcc' on macOS: "1 error
+        #  generated."; measured 2027-01-01).
+        if line.startswith(("$", "#")) or "error:" in line:
             print("    log| %s" % masked(line))
 
 

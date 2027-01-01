@@ -172,7 +172,7 @@ help-outside)
     OUTSIDE=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
     #  whether libvterm stands on this machine is no word of this page
     ( cd "$OUTSIDE" && said hwut.help ) \
-        | grep -v "OPTIONAL: the shared library 'vterm'" \
+        | awk '/^OPTIONAL: the shared library .vterm./ { skip = 1; next } skip && /^    / { next } { skip = 0; print }' \
         | python3 -m hwut.auxiliary.shown_path '<outside>' "$OUTSIDE" \
         | sed "s/hwut [0-9][0-9a-z.]* --/hwut <version> --/"
     rm -rf "$OUTSIDE"

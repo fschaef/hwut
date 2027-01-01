@@ -153,7 +153,7 @@ case "$1" in
     help)
         conf ""
         #  whether libvterm stands on this machine is no word of this page
-        $HELP 2>&1 | grep -v "OPTIONAL: the shared library 'vterm'" | shown
+        $HELP 2>&1 | awk '/^OPTIONAL: the shared library .vterm./ { skip = 1; next } skip && /^    / { next } { skip = 0; print }' | shown
         echo "STATUS: ${PIPESTATUS[0]}" ;;
     utility)
         conf ""

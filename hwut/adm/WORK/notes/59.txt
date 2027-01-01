@@ -363,3 +363,52 @@ D-145 (2027-01-01): MEASURED, PROPOSED, NOT BUILT
 'claude/NOTE-to-dev-team-d145-a-program-past-its-limit-in-a-container-
 measured-2027-01-01.md': five ways measured with podman; a mark in the
 call's environment and a key 'end_call' of a launched tool is proposed.
+
+
+D-145 (2027-01-01): BUILT, way (a), ruled o-1 to o-4
+----------------------------------------------------------------------------
+DECISION  Every case is started with 'HWUT_CALL=<word>' in its environment
+          ('auxiliary/call_mark.py'; o-3: every case, launched tool or
+          not). A launched tool may state 'end_call', a '$( )' that takes
+          '%{call}' (o-1). A case that hwut ended by force has it told to
+          every active launched tool of its directory: its own word and
+          the application's. Where a tool states none, one NOTE at the end
+          of the run says how many cases may still run in it (o-2). Not at
+          Ctrl-C: the shutdown does it (o-4). The tree's 'dev' states it
+          ('adm/container/end-call.sh'; '-e HWUT_CALL' in its 'in').
+MEASURED  Real podman, limit 2 s, 6 s into the run: with 'end_call' the
+          other case's 'sleep 8' alone runs in the container; without,
+          'sleep 7777; sleep 7778' beside it. Page 'test-call-ended.py',
+          'limit' and 'beside' red before. Census on Linux (7a3b10d6):
+          2905 ok, 0 fail.
+BIN       platforms RATIONALE PL-17; README of the toolbox (the key).
+
+
+macOS, FOURTH ROUND AND Windows (2027-01-01)
+----------------------------------------------------------------------------
+MEASURED  a6a848c8: macOS 1774 ok, 29 fail; Windows 1586 ok, 106 fail.
+DECISION  macOS, pages: the optional-library block of 'hwut.help' is three
+          lines, taken out whole (7 cases); 'ps -o comm=' is a whole path
+          there ('test-urgency.sh' 2); 'ls' in the locale's order
+          ('test-execute.sh command'); '<=' in a 'printf' of awk in
+          parentheses ('chamber.sh' 2, 'test-support.py bash'); make
+          3.81's backtick ('test-cov_run.py stage'); clang's "1 error
+          generated." ('test-build-log.py run').
+          Tools 'tex' and 'dpkg' in the toolbox: 'test-cov.py pdf' and
+          'test-one-list.py deb' ask for them -- untested with a NOTE
+          where absent, not red.
+          '@OS.MACOS { skip }': 'test-bundle.sh' ('adm/bundle.sh' is
+          written for GNU's tools; to port it is a decision), a file name
+          that is no UTF-8 (APFS refuses it; NTFS too).
+          Windows, pages: a dry run's path below '<work>' without quotes
+          and with '/' ('test-revision_system.py' 6); '@' before the
+          stand-in's 'exit /b' and '<dir>/' ('test-hosts.py' 4); the tty's
+          path with '/' in 'toolbox.conf' ('test-board.py absent',
+          'entry'); 'alone', 'conflict', 'one-dir' of it need the pty.
+          'test-accept-door.py' says a refusal's reason whole: seven cases
+          refuse there and the page had filtered why.
+          'census-os' shows the lines that differ, not the comparison's
+          head: six macOS cases had stayed unread.
+OPEN      Windows: the spread pages (25 cases: tools and tests are sh
+          scripts started directly), cp1252 (13), the procsitter pages,
+          'test-launched-tool.py' 4, 'test-refresh.py' 3 and the singles.

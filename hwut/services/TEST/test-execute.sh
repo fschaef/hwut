@@ -86,6 +86,9 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 export PYTHONPATH="$ROOT"
 FACE="python3 -m hwut.services.execute"
 unset NO_COLOR CI COLUMNS
+#  THE ORDER IN WHICH 'ls' NAMES FILES is the locale's: one order on every
+#  system (macOS: 'test-x.sh' before 'TMP'; measured 2027-01-01).
+export LC_ALL=C
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT

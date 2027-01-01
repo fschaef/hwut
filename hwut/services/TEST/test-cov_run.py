@@ -284,6 +284,10 @@ def call(face, argument_list, root, no_output_f=False):
             line = re.sub(r"\d\d:\d\d:\d\d", "<h:m:s>", line)
             line = re.sub(r"[0-9.]+ \[sec\]", "<s> [sec]", line)
             line = root_masked(line, root, "<root>")
+            #  HOW make QUOTES A TARGET is its version's: GNU make 3.81,
+            #  which macOS brings, opens with a backtick (measured
+            #  2027-01-01, the choice 'stage').
+            line = re.sub(r"No rule to make target `", "No rule to make target '", line)
             print("    | %s" % line.rstrip())
     else:
         status = run_main(argument_list + ["--directory=%s" % root,

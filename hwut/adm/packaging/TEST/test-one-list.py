@@ -9,7 +9,7 @@
 #         requirements { requirements: ["delivery.one_requirement_list"] }
 #         help-missing { requirements: ["delivery.help_names_missing"] }
 #         notice-width { requirements: ["delivery.help_names_missing"] }
-#         deb          { requirements: ["delivery.one_version", "delivery.one_requirement_list"] }
+#         deb          { tools: ["dpkg"], requirements: ["delivery.one_version", "delivery.one_requirement_list"] }
 #         digest       { requirements: ["delivery.one_digest"] }
 #     }
 # }

@@ -49,7 +49,7 @@ face() {                  #  <face> <argument>...: status and output
     #  WHETHER libvterm STANDS ON THIS MACHINE is no word of this page: the
     #  line 'OPTIONAL: the shared library 'vterm' (absent)' is taken out
     #  (measured on macOS, intend/59 cut 5).
-    grep -v "OPTIONAL: the shared library 'vterm'" out.txt \
+    awk '/^OPTIONAL: the shared library .vterm./ { skip = 1; next } skip && /^    / { next } { skip = 0; print }' out.txt \
         | sed 's|'"$WORK"'|<work>|g; s/^/    /'
 }
 

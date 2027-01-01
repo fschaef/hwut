@@ -58,6 +58,7 @@ ______________________________________________________________________________
 """
 import ast
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -91,6 +92,16 @@ _MAKE_DB = {
 }
 _ENV = dict(os.environ, EMAIL="page <page@example.org>",
             BRZ_EMAIL="page <page@example.org>", HGPLAIN="1")
+
+
+def _shown(line):
+    """RETURN: str, a line of a dry run as every system shows it: a path
+    below '<work>' with '/', and without the quotes that a path gets where
+    it holds a backslash and no blank (MEASURED on Windows: "git add
+    '<work>/there\\moved.txt'", six red cases)."""
+    line = re.sub(r"'(<work>[^' ]*)'", r"\1", line)
+    return re.sub(r"<work>[^ ']*", lambda m: m.group(0).replace("\\", "/"),
+                  line)
 
 
 class CScene:
@@ -146,8 +157,8 @@ class CScene:
         """RETURN: None. The plan's dry run, printed, the scratch
                    directory taken out of its lines."""
         for line in plan.dry_line_list():
-            print("    %s" % line.replace(self.work + os.sep, "<work>/")
-                                 .replace(self.work, "<work>"))
+            print("    %s" % _shown(line.replace(self.work + os.sep, "<work>/")
+                                        .replace(self.work, "<work>")))
 
     def played(self, plan, back_f=True):
         """RETURN: None. The plan shown dry, run, and -- by 'back_f' --
@@ -236,7 +247,7 @@ def in_the_way():
             scene.work)
         plan = absent.move("to move.txt", "there/moved.txt")
         for line in plan.dry_line_list():
-            print("    %s" % line.replace(scene.work, "<work>")
+            print("    %s" % _shown(line.replace(scene.work, "<work>"))
                                  .split(" -- ")[0])
         print("    run: %s, the plan is '%s'" % (plan.run(), plan.state))
         scene.state()

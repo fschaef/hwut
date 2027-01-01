@@ -142,6 +142,10 @@ def door(act_list):
     if entry is not None and entry.get("verdict") is not None:
         print("  book        : %s / %s" % (entry["verdict"].value,
                                          entry.get("report")))
+    if code.name == "REFUSED":
+        #  NO CHOICE EXPECTS A REFUSAL: what was said is the reason, whole
+        #  (seven cases red on Windows, their reason filtered away).
+        for line in line_list: print("  ! %s" % line)
     for line in line_list:
         if line.startswith(("    ", "The screen", "'<enter>'", "A nominal",
                             "ACCEPTED", "first blessing", "NOTE")):

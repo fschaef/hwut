@@ -90,6 +90,7 @@ import time
 import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.support.test_writing.python import stand_in   # noqa: E402
 
 #  A WALL CLOCK STOPS WHAT NEVER ENDS; IT MEASURES NO SPEED (ruled 2026-12-25).
 #  Every wait of this page ends by it, and none is narrower.
@@ -132,11 +133,19 @@ def tree(emulator_dir, script_text="", directory_tuple=("d1",)):
     the one onto the other; a/ needs nothing."""
     root, bin_dir = tempfile.mkdtemp(prefix="hwut_board_"), \
                     tempfile.mkdtemp(prefix="hwut_board_bin_")
-    tty_path = os.path.join(emulator_dir, "tty")
+    #  WITH '/' ON EVERY SYSTEM: the path stands in a string of
+    #  'toolbox.conf', where a backslash begins an escape (MEASURED on
+    #  Windows: "SYNTAX: '\\a' is no escape", the choices 'absent', 'entry').
+    tty_path = os.path.join(emulator_dir, "tty").replace(os.sep, "/")
     talk     = "%s %s talk %s" % (sys.executable, EMULATOR, tty_path)
-    with open(os.path.join(bin_dir, "hwut-emuflash"), "w") as fh:
-        fh.write('#! /bin/sh\nexec %s "FLASH $1"\n' % talk)
-    os.chmod(os.path.join(bin_dir, "hwut-emuflash"), 0o755)
+    if stand_in.WINDOWS_F:
+        #  Found as a program there; the choices that run on Windows
+        #  ('absent', 'entry') never start it.
+        stand_in.program(bin_dir, "hwut-emuflash")
+    else:
+        with open(os.path.join(bin_dir, "hwut-emuflash"), "w") as fh:
+            fh.write('#! /bin/sh\nexec %s "FLASH $1"\n' % talk)
+        os.chmod(os.path.join(bin_dir, "hwut-emuflash"), 0o755)
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write('hwut {\n}\n')
@@ -181,7 +190,8 @@ def run(root, bin_dir, argv, sort_f=False):
     shown = []
     for line in (done.stdout + done.stderr).splitlines():
         line = line.replace(root, "<root>").replace(
-                   tempfile.gettempdir(), "<tmp>")
+                   tempfile.gettempdir(), "<tmp>").replace(
+                   tempfile.gettempdir().replace(os.sep, "/"), "<tmp>")
         line = re.sub(r"hwut_board_emu_\w+", "<emu>", line)
         #  THE COLUMN depends on how long the path of the tty is.
         line = re.sub(r"(toolbox\.conf:\d+:)\d+", r"\1<n>", line)

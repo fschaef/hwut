@@ -11,7 +11,7 @@
 #         jacoco    { }
 #         json      { }
 #         lcov      { requirements: ["services.cov.to_lcov"] }
-#         pdf       { requirements: ["services.cov.to_tex_pdf"] }
+#         pdf       { tools: ["tex"], requirements: ["services.cov.to_tex_pdf"] }
 #         refused   { requirements: ["services.face.refusal_by_name"] }
 #         tex       { requirements: ["services.cov.to_tex_pdf"] }
 #         to_humans { requirements: ["services.cov.to_humans"] }

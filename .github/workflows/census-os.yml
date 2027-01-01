@@ -153,5 +153,10 @@ jobs:
               #  (the first measurement cut it there, and 24 roots stayed open).
               echo "-- its stderr, the last lines:"; tail -14 "$(dirname "$file")/OUT/$key.err" | cut -c1-300
             fi
-            bin/hwut.diff --directory "$(dirname "$file")" "$(basename "$file")" $choice --plain --width 150 2>&1 | head -30 || true
+            #  THE LINES THAT DIFFER, not the head of the comparison: where a
+            #  page differs after its thirtieth line the head showed nothing
+            #  (measured: six macOS cases stayed unread).
+            bin/hwut.diff --directory "$(dirname "$file")" "$(basename "$file")" $choice --plain --width 150 > "$RUNNER_TEMP/diff.txt" 2>&1 || true
+            head -4 "$RUNNER_TEMP/diff.txt"
+            grep -E "^(S|N) +[0-9]* +[0-9]* *\|" "$RUNNER_TEMP/diff.txt" | head -16 || true
           done < <(tr -d '\r' < "$RUNNER_TEMP/census/fail.txt")
