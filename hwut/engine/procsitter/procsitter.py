@@ -935,9 +935,41 @@ class Procsitter:
             with suppress(ProcessLookupError, PermissionError, OSError):
                 os.killpg(process.pid, sig)
         else:
+            Procsitter._tree_ended(process, sig)
+
+    @staticmethod
+    def _tree_ended(process, sig):
+        """
+        RETURN: None. WHERE THERE IS NO PROCESS GROUP (Windows): the call
+                and every process below it are ended -- what stands below
+                is noted BEFORE the leader goes, for afterwards nothing
+                names it.
+
+        WHAT HOLDS THE CALL'S OUTPUT MUST GO WITH IT. The run is over when
+        the process has ended AND its output has: a child that lives on
+        holds the pipes open, and the run waits for it. MEASURED
+        2027-01-01, windows-latest: a test past its cpu cap that had
+        started its program as a child ('bash' that runs 'python3') was
+        ended alone; the child looped on, and 'hwut.run' stood until it
+        was stopped from outside, after 150 s ('test-reporting.sh caps').
+        Without psutil the system's own 'taskkill /T' does it.
+        """
+        below_list = []
+        if psutil is not None:
             with suppress(Exception):
-                if sig == signal.SIGTERM: process.terminate()
-                else:                     process.kill()
+                below_list = psutil.Process(process.pid).children(
+                                                            recursive=True)
+        elif os.name == "nt":
+            import subprocess
+            with suppress(Exception):
+                subprocess.run(["taskkill", "/T", "/F", "/PID",
+                                str(process.pid)], capture_output=True,
+                               timeout=_KILL_GRACE_SEC)
+        with suppress(Exception):
+            if sig == signal.SIGTERM: process.terminate()
+            else:                     process.kill()
+        for below in below_list:
+            with suppress(Exception): below.kill()
 
     @staticmethod
     def _group_alive(pid):

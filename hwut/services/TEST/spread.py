@@ -249,7 +249,7 @@ def book_shown(root):
             for row in csv.DictReader(handle, delimiter=";"):
                 found_f = True
                 print("    booked  %-11s %-10s %-2s %-6s %-22s %s"
-                      % (os.path.relpath(os.path.dirname(directory), root),
+                      % (os.path.relpath(os.path.dirname(directory), root).replace(os.sep, "/"),
                          row["test"], row["choice"], row["verdict"],
                          row["env"], row["report"]))
     if not found_f: print("    booked  nothing")
@@ -481,7 +481,7 @@ def books_of(root):
         with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
             for row in csv.DictReader(handle, delimiter=";"):
                 line_list.append((
-                    os.path.relpath(os.path.dirname(directory), root),
+                    os.path.relpath(os.path.dirname(directory), root).replace(os.sep, "/"),
                     row["test"], row["choice"] or "-",
                     row["verdict"] == "true"))
     return sorted(line_list)
@@ -503,7 +503,7 @@ def book_of(root):
                         os.path.join(directory,
                                      revision_record.VERDICT_FILE_NAME),
                         revision_record.dir_name_of(place, root)).line_list:
-            found.append("%-10s %s" % (os.path.relpath(place, root),
+            found.append("%-10s %s" % (os.path.relpath(place, root).replace(os.sep, "/"),
                                        " ".join(cell or "-" for cell in (
                                            line.test, line.choice,
                                            line.verdict, line.revision,
@@ -519,7 +519,7 @@ def out_shown(root):
         for name in sorted(name_list):
             path = os.path.join(directory, name)
             with open(path) as handle:
-                print("    %s: %s" % (os.path.relpath(path, root),
+                print("    %s: %s" % (os.path.relpath(path, root).replace(os.sep, "/"),
                                       json.dumps(handle.read())))
 
 

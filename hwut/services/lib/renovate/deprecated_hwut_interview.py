@@ -270,7 +270,13 @@ def _procsitter_runner(path, caps):
             return None
         if getattr(record, "exit_code", 0) not in (0, None):
             return None
-        return b"".join(chunk_list).decode("utf-8", "replace")
+        #  A LINE ENDS IN '\n', whatever the system's programs write (Windows:
+        #  '\r\n'). MEASURED 2027-01-01 there: the '\r' left in an answer
+        #  broke its line of the memo in two, the memo read as void, and
+        #  every file was asked again on every walk ('test-interview.py
+        #  memo').
+        return b"".join(chunk_list).decode("utf-8", "replace") \
+                                   .replace("\r\n", "\n")
 
     #  THE COROUTINE IS BUILT BEFORE THE TRY and CLOSED where the run
     #  never happens. The driving can refuse before it starts, and a

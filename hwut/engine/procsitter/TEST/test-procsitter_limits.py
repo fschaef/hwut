@@ -19,6 +19,7 @@
 #         self_exit_codes  { requirements: ["engine.procsitter.exit_classes"] }
 #         stderr_tail_cap  { requirements: ["engine.procsitter.stderr_tail_kept"] }
 #         wall_clock       { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
+#         child_holds_output { requirements: ["engine.procsitter.no_child_left_behind"] }
 #         created_files    { requirements: ["engine.procsitter.created_files_listed"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
@@ -228,6 +229,75 @@ async def test_wall_clock():
          "no caps unenforced on this platform"),
     ])
     _verdict(ok, "hang contained by wall clock, attributed.")
+
+
+async def test_child_holds_output():
+    """A CALL THAT STARTED ITS PROGRAM AS A CHILD: the child has the call's
+    output in its hands. When a cap ends the call, the child must go with
+    it -- the run is over when the output has ended, and a child left
+    alive keeps it open.
+
+    MEASURED before (2027-01-01, windows-latest, where there is no process
+    group): the call was ended alone; its child lived on and the run
+    waited for it -- for ever, where the child loops ('test-reporting.sh
+    caps' stood 150 s and was stopped from outside). No 'fork' here: the
+    page runs on every system.
+
+    Second part, on every system: the ending WITHOUT a process group
+    ('_tree_ended', what Windows takes) ends a child and a grandchild."""
+    import signal
+    import subprocess
+    import time
+    import psutil
+    mark  = "hwut_child_holds_output_%d" % os.getpid()
+    child = "import time; time.sleep(60)  # %s" % mark
+    app   = ("import subprocess, sys, time\n"
+             "subprocess.Popen([sys.executable, '-c', %r])\n"
+             "print('started', flush=True)\n"
+             "time.sleep(60)\n" % child)
+    def alive_n():
+        """RETURN: int, the number of processes that bear the mark."""
+        return sum(1 for proc in psutil.process_iter(attrs=("cmdline",))
+                   if any(mark in word
+                          for word in (proc.info["cmdline"] or ())))
+    t0     = time.monotonic()
+    result = await _run(ProcsitterConfig(max_wall_clock_sec=1.0), app)
+    took   = time.monotonic() - t0
+    await asyncio.sleep(0.5)
+    left   = alive_n()
+    print(f"INSPECT: containment = {result.containment.name}")
+    ok = _check([
+        (result.containment is E_Containment.FAIL_WALL_CLOCK_EXCEEDED,
+         "containment is WALL_CLOCK_EXCEEDED"),
+        (took < 20.0,
+         "the run ended with the cap, not with the child (60 s)"),
+        (left == 0, "the child that held the output is gone"),
+    ])
+
+    #  THE ENDING WITHOUT A GROUP, by itself: a leader, its child, and the
+    #  child's child.
+    grand  = "import time; time.sleep(60)  # %s" % mark
+    middle = ("import subprocess, sys, time; "
+              "subprocess.Popen([sys.executable, '-c', %r]); "
+              "time.sleep(60)  # %s" % (grand, mark))
+    leader = subprocess.Popen([sys.executable, "-c",
+                 "import subprocess, sys, time; "
+                 "subprocess.Popen([sys.executable, '-c', %r]); "
+                 "time.sleep(60)  # %s" % (middle, mark)])
+    for _ in range(100):
+        if alive_n() == 3: break
+        await asyncio.sleep(0.1)
+    before = alive_n()
+    Procsitter._tree_ended(leader, signal.SIGTERM)
+    leader.wait()
+    for _ in range(50):
+        if alive_n() == 0: break
+        await asyncio.sleep(0.1)
+    ok = _check([
+        (before == 3,     "a leader, its child and a grandchild stood"),
+        (alive_n() == 0,  "ended without a process group: none is left"),
+    ]) and ok
+    _verdict(ok, "what holds a call's output goes with the call.")
 
 
 async def test_output_gap():
@@ -770,6 +840,7 @@ if __name__ == "__main__":
         title      = "Procsitter resource containment with attribution",
         choice_map = {
             "wall_clock": test_wall_clock,
+            "child_holds_output": test_child_holds_output,
             "output_gap": test_output_gap,
             "cpu_time":   test_cpu_time,
             "memory":     test_memory,

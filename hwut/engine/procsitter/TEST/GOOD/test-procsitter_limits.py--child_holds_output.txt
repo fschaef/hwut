@@ -1,0 +1,8 @@
+INSPECT: containment = FAIL_WALL_CLOCK_EXCEEDED
+  OK  : containment is WALL_CLOCK_EXCEEDED
+  OK  : the run ended with the cap, not with the child (60 s)
+  OK  : the child that held the output is gone
+  OK  : a leader, its child and a grandchild stood
+  OK  : ended without a process group: none is left
+SUCCESS: what holds a call's output goes with the call.
+<hwut-end>

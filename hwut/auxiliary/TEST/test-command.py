@@ -274,7 +274,11 @@ def script():
             if word == sys.executable or word == command.own_python("python3"):
                 return "<hwut's Python>"
             if os.path.isabs(word) and os.path.dirname(word) != directory:
-                return "<on PATH>/%s" % os.path.basename(word)
+                #  The name, without what a program is called on Windows
+                #  ('sh.EXE').
+                name = os.path.basename(word)
+                if os.name == "nt": name = os.path.splitext(name)[0]
+                return "<on PATH>/%s" % name
             return word.replace(directory + os.sep, "<dir>/")
         for title, first in (
                 ("'env' and a name",        "#! /usr/bin/env python3\n"),

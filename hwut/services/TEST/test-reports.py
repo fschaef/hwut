@@ -415,7 +415,7 @@ def verdict_set(root, host_f=False):
         with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
             for row in csv.DictReader(handle, delimiter=";"):
                 box, host = row["env"].split(",")
-                line_set.add((os.path.relpath(directory, root), row["test"],
+                line_set.add((os.path.relpath(directory, root).replace(os.sep, "/"), row["test"],
                               row["choice"], row["verdict"], row["report"],
                               box) + ((host,) if host_f else ()))
     return line_set

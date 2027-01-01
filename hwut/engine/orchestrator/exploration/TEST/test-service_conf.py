@@ -34,6 +34,7 @@ from dataclasses import fields
 import config                                              # noqa: F401
 
 from hwut.auxiliary.remove_tree                            import remove_tree
+from hwut.auxiliary.shown_path                             import root_masked
 from hwut.engine.orchestrator.exploration.reader           import read_conf
 from hwut.engine.orchestrator.exploration.tree_explorer    import ascended_spec
 
@@ -142,7 +143,9 @@ def test_root():
             spec, fault_list = ascended_spec(os.path.join(root, "a", "TEST"))
             print("%s: %s" % (title, spec.service.github.repository))
             for fault in fault_list:
-                print("    %s" % str(fault).replace(root, "<root>"))
+                #  'root_masked': the root is written with either separator
+                #  (Windows: 'D:/a/...' in a fault's place).
+                print("    %s" % root_masked(str(fault), root, "<root>"))
             with open(os.path.join(root, "a", "hwut.conf"), "w") as handle:
                 handle.write(text % "other")
     finally:

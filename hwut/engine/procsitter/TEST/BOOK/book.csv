@@ -1,4 +1,4 @@
-# vut-register 5 generation:33 apps:4 marks:0=6,1=17,2=2,3=4
+# vut-register 5 generation:34 apps:4 marks:0=6,1=18,2=2,3=4
 test;choice;stain;test_id;choice_id
 test-capability.py;board;;3;0
 ;platform;;3;1
@@ -11,6 +11,7 @@ test-procsitter_interact.py;chain_stdin;;0;0
 ;tee_copy;;0;4
 ;tee_degenerate;;0;5
 test-procsitter_limits.py;cancelled_run;;1;0
+;child_holds_output;;1;17
 ;clean_under_caps;;1;1
 ;command_guard;;1;2
 ;cpu_time;;1;3

@@ -482,3 +482,42 @@ OPEN      hwut's own on Windows, not built: a workload under caps ends 1
           application is started by its first line ('test-interview.py');
           a failed build reads 'build-contained'; directories in a
           report are written with the system's separator ('four\TEST').
+
+
+Windows 74: WHOSE THEY ARE, AND hwut's OWN (2027-01-01, evening)
+----------------------------------------------------------------------------
+MEASURED  windows-latest, by a step of 'census-os' that runs single pages
+          by themselves, each under a time limit:
+          - 'test-reporting.sh caps' stands for 150 s and is stopped: a
+            test past its cap that started its program as a child is
+            ended alone, the child holds the output, 'hwut.run' waits;
+          - an hwut 1.0 application: 'resolve' finds nothing, the launch
+            fails; its answer, once it answers, ends its lines '\r\n';
+          - 'cancelled_run' and 'stderr_tail_cap' are green by themselves
+            and under hwut alone: red only in the census's company.
+DECISION  hwut's own, built:
+          - procsitter '_tree_ended': where there is no process group the
+            call and every process below it are ended, what stands below
+            noted before the leader goes; 'taskkill /T' without psutil.
+            Page 'test-procsitter_limits.py child_holds_output' (no
+            fork, runs on every system).
+          - 'auxiliary/command.py script_argv': a file that states its
+            interpreter in its first line alone is started by the program
+            that line names, on Windows. Used by the 1.0 interview. Page
+            'test-command.py script'.
+          - the 1.0 interview reads '\r\n' as a line's end (the memo was
+            void on Windows: 'test-interview.py memo').
+          - 'cobertura._rooted': one separator in a joined path.
+          A page's: the spread pages' stand-in tool starts a script by
+          its first line, and the pages show a relative path with '/'
+          (their own 'os.path.relpath'); the capability board names its
+          row; '@OS.WINDOWS { skip }' with reasons: the kernel's caps
+          (N-8) in four cases, a workload that forks, a built program
+          that is a script named '.exe', 'play-no-launch'.
+          The earlier count of "about 18 of hwut's own" was wrong: read
+          against the code, procsitter does on Windows what N-8 says.
+OPEN      'test-shares.py durations' (a report's durations are not taken
+          on Windows; 'duration.py' writes '/' on both sides, cause not
+          read), 'test-refresh.py' 3 (no candidate after a build),
+          'test-provision.py source_kinds' (no 'stdout' of a compiled
+          case), 'test-book-defects-8.sh' 2 (an interactive session).

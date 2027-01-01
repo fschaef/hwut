@@ -333,7 +333,7 @@ def book_of(root):
         with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
             for row in csv.DictReader(handle, delimiter=";"):
                 toolbox, _, host = row["env"].partition(",")
-                book_db[(os.path.relpath(os.path.dirname(directory), root),
+                book_db[(os.path.relpath(os.path.dirname(directory), root).replace(os.sep, "/"),
                          row["test"], row["choice"])] \
                     = (row["verdict"], row["report"], toolbox, host)
     return book_db
