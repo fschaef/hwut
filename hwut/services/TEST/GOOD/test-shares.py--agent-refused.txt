@@ -24,7 +24,7 @@ $ hwut.run.remote_agent r1 --plan=empty.txt --reports=reports   [exit 2]
 $ hwut.run.remote_agent r1 --plan=other-kind.json --reports=reports   [exit 2]
     REFUSED: 'other-kind.json' is no plan file: its kind is not 'hwut.plan.json' => 'hwut.plan --json=<file>' writes one
 $ hwut.run.remote_agent r1 --plan=older.json --reports=reports   [exit 2]
-    REFUSED: the plan file 'older.json' is of the form 2; this hwut talks in the form 5 => cut the run with this hwut
+    REFUSED: the plan file 'older.json' is of the form 2; this hwut talks in the form 6 => cut the run with this hwut
 $ hwut.run.remote_agent r1 --plan=no-plan.json --reports=reports   [exit 2]
     REFUSED: the plan of 'r1' in 'no-plan.json' is none: a plan has no 'links' => 'hwut.plan --json=<file>' writes one
 $ hwut.run.remote_agent r1 --plan=foreign.json --reports=reports   [exit 2]

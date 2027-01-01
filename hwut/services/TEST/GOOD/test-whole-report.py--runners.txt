@@ -1,0 +1,32 @@
+$ hwut.run --whole-report=whole.report   [exit 1]
+$ --runners=ci:2 --json=plan.json   [exit 0]
+    PLAN: 8 case(s) for 2 host(s) => plan.json
+        ci-1         4 case(s), lab
+        ci-2         4 case(s), lab
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'ci-1', 4 case(s) => reports/ci-1.report
+    output  one/TEST test-b.sh - stdout
+$ hwut.run.remote_agent ci-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'ci-2', 4 case(s) => reports/ci-2.report
+    output  two/TEST test-e.sh - stderr
+    output  two/TEST test-e.sh - stdout
+$ hwut.run --plan=plan.json --reports=reports --whole-report=whole.report   [exit 1]
+--- whole.report: a report
+    head: host local, toolboxes none, revision fixture; ends with 'plan.done': True
+    record  one/TEST   test-a.sh  x  ok
+    record  one/TEST   test-a.sh  y  ok
+    record  one/TEST   test-a.sh  z  ok
+    record  one/TEST   test-b.sh  -  red
+    record  two/TEST   test-c.sh  p  ok
+    record  two/TEST   test-c.sh  q  ok
+    record  two/TEST   test-d.sh  -  ok
+    record  two/TEST   test-e.sh  -  red
+    output  one/TEST   test-b.sh  -  stdout: "<hwut-end>\n"
+    output  two/TEST   test-e.sh  -  stderr: "no such device\n"
+    output  two/TEST   test-e.sh  -  stdout: ""
+    last:   {"kind": "plan.done", "exit": 1}
+its records are the lines of the books: True
+its records are those of the plain run: True
+its outputs are those of the plain run: True
+every record is of a runner: True
+<hwut-end>

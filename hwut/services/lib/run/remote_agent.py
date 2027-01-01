@@ -32,6 +32,8 @@ object per line.
                       files differ), the version of hwut, its compare, the
                       form of a record
     run.event         one per event of the run
+    case.output       what a red case printed: per file that does not match,
+                      and 'stderr'; before the record of the case
     platform.record   one per case, as it ends: what the book is owed, as data
     plan.done         the last line. A report without it was cut.
 
@@ -140,13 +142,9 @@ def head_of(asked, root, share):
     Raises RevisionRefused, where the revision of the tree at 'root' cannot be
     read: nothing is reported of a revision that hwut cannot see.
     """
-    from ....auxiliary                 import revision
-    from ....engine.platforms.identity import RECORD_FORM, identity
-    return dict({"kind":      report.HEAD_KIND,
-                 "host":      asked.host,
-                 "toolboxes": list(share["toolboxes"]),
-                 "revision":  revision.obtain(root).name(),
-                 "record":    RECORD_FORM}, **identity())
+    from ....auxiliary import revision
+    return report.head_of(asked.host, share["toolboxes"],
+                          revision.obtain(root).name())
 
 
 def order_of(asked, root, share):

@@ -8,13 +8,14 @@ $ ci.conf --json=plan.json   [exit 4]
     NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
 $ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
---- reports/r1.report: 18 line(s)
-    first: {"compare": "<compare>", "host": "r1", "kind": "report.head", "record": 5, "revision": "fixture", "toolboxes": ["lab"], "version": "<version>"}
+--- reports/r1.report: 19 line(s)
+    first: {"compare": "<compare>", "host": "r1", "kind": "report.head", "record": 6, "revision": "fixture", "toolboxes": ["lab"], "version": "<version>"}
     run.event: dir-begun x1, dir-done x1, run-begun x4, run-ended x4, tree-begun x1, tree-done x1
     platform.record: test-a.sh x -- provision ok, comparison ok, subjects {"stdout": true}, env lab,r1
     platform.record: test-a.sh y -- provision ok, comparison ok, subjects {"stdout": true}, env lab,r1
     platform.record: test-a.sh z -- provision ok, comparison ok, subjects {"stdout": true}, env lab,r1
     platform.record: test-b.sh None -- provision ok, comparison ok, subjects {"stdout": false}, env lab,r1
+    case.output: test-b.sh None -- stdout: "<hwut-end>\n"
     last:  {"exit": 1, "kind": "plan.done"}
     records that the run that books can read: 4 of 4
 directories 'BOOK' in the tree afterwards: 0

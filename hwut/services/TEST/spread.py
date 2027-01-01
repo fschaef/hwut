@@ -260,7 +260,7 @@ def loop_kind_stood():
 
 def report_shown(root, path):
     """RETURN: None. The report at 'path' of 'root': its head, its events
-    counted by kind, each record, its last line; and whether the run that
+    counted by kind, each record, what a red case printed, its last line; and whether the run that
     books can read every record."""
     if not os.path.exists(os.path.join(root, path)):
         print("--- %s: does not stand" % path)
@@ -272,11 +272,13 @@ def report_shown(root, path):
     for key in ("version", "compare"):
         head[key] = "<%s>" % key if head.get(key) else None
     print("    first: %s" % json.dumps(head, sort_keys=True))
-    event_db, record_list = {}, []
+    event_db, record_list, output_list = {}, [], []
     for message in message_list[1:-1]:
         if message["kind"] == "run.event":
             kind = message["event"].get("kind")
             event_db[kind] = event_db.get(kind, 0) + 1
+        elif message["kind"] == "case.output":
+            output_list.append(message)
         else:
             record_list.append(message)
     print("    run.event: %s" % ", ".join("%s x%i" % item
@@ -288,6 +290,10 @@ def report_shown(root, path):
                  record.get("provision"), record.get("comparison"),
                  json.dumps(record.get("subjects"), sort_keys=True),
                  record.get("env")))
+    for output in output_list:
+        print("    %s: %s %s -- %s: %s"
+              % (output["kind"], output["test"], output["choice"],
+                 output["subject"], json.dumps(output["text"])))
     print("    last:  %s" % json.dumps(message_list[-1], sort_keys=True))
     print("    records that the run that books can read: %i of %i"
           % (sum(host_record.fault_of(record) is None

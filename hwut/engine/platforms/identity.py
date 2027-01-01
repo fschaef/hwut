@@ -14,8 +14,9 @@ import os
 #  HANDS A PLAN (intend/82 H-2) -- a daemon or a share of the form 2 is not
 #  talked to: it would be told what it cannot read. 4: THE HOST IS TOLD THE
 #  TOOLS THAT IT PROVIDES (intend/85 law 24), no longer who has which toolbox. 5: and
-#  the limits that it states (law 31).
-RECORD_FORM = 5
+#  the limits that it states (law 31). 6: THE OUTPUT OF A RED CASE COMES HOME,
+#  'case.output' before its record (spec/88 4.2).
+RECORD_FORM = 6
 
 
 def identity():

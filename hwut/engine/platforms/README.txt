@@ -41,7 +41,10 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
                     a head line, then the lines of the wire): 'report_read'
                     -- of one that was cut, a case is reported where its end
                     stands; ReportLink, the link to a runner -- what
-                    'link.py' asks, asked of the report
+                    'link.py' asks, asked of the report. WHAT A RED CASE
+                    PRINTED stands before its record, 'case.output'
+                    (spec/88 4.2); a wire brings the same. The whole report
+                    of a run has the same form
     reported_host.py  ReportedHost: a runner, which answers by a report and
                     stands in no hosts file (spec/88 3.1), walked
                     through the steps of 'host.py' -- nothing of it is

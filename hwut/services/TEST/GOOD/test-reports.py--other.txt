@@ -79,7 +79,7 @@ $ hwut.run.remote_agent r-3 --plan=plan.json --reports=reports --jobs=1   [exit 
 --- the report of r-3: of records in a form that this hwut does not read
 $ hwut.run --plan=plan.json --reports=reports   [exit 4]
     RESULTS: 7 ok, 0 fail, 3 untested
-    NOTE: host 'r-3' NOT PROVIDED (setup): its report holds records of form 1, this hwut reads form 5; 3 case(s) skipped, not booked; take it out: '--exclude-host r-3'.
+    NOTE: host 'r-3' NOT PROVIDED (setup): its report holds records of form 1, this hwut reads form 6; 3 case(s) skipped, not booked; take it out: '--exclude-host r-3'.
     shown   one/TEST test-a.sh x: ok
     shown   one/TEST test-a.sh y: ok
     shown   one/TEST test-a.sh z: ok

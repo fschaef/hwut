@@ -11,7 +11,7 @@ the share of r2: caps {}
 $ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
     REPORT: host 'r1', 4 case(s) => reports/r1.report
 --- reports/r1.report: 18 line(s)
-    first: {"compare": "<compare>", "host": "r1", "kind": "report.head", "record": 5, "revision": "fixture", "toolboxes": ["lab"], "version": "<version>"}
+    first: {"compare": "<compare>", "host": "r1", "kind": "report.head", "record": 6, "revision": "fixture", "toolboxes": ["lab"], "version": "<version>"}
     run.event: dir-begun x1, dir-done x1, run-begun x4, run-ended x4, tree-begun x1, tree-done x1
     platform.record: test-a.sh x -- provision ok, comparison ok, subjects {"stdout": true}, env lab,r1
     platform.record: test-a.sh y -- provision ok, comparison ok, subjects {"stdout": true}, env lab,r1

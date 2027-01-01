@@ -1,0 +1,18 @@
+$ hwut.run --whole-report=whole.report --events events.txt   [exit 1]
+--- whole.report: a report
+    head: host local, toolboxes none, revision fixture; ends with 'plan.done': True
+    record  one/TEST   test-a.sh  x  ok
+    record  one/TEST   test-a.sh  y  ok
+    record  one/TEST   test-a.sh  z  ok
+    record  one/TEST   test-b.sh  -  red
+    record  two/TEST   test-c.sh  p  ok
+    record  two/TEST   test-c.sh  q  ok
+    record  two/TEST   test-d.sh  -  ok
+    record  two/TEST   test-e.sh  -  red
+    output  one/TEST   test-b.sh  -  stdout: "<hwut-end>\n"
+    output  two/TEST   test-e.sh  -  stderr: "no such device\n"
+    output  two/TEST   test-e.sh  -  stdout: ""
+    last:   {"kind": "plan.done", "exit": 1}
+its events are those of '--events', in order: True
+its records are the lines of the books: True
+<hwut-end>

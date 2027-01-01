@@ -29,10 +29,11 @@ import asyncio
 import os
 
 from ...                import platforms
-from ...platforms.report import task_of
+from ...platforms.report import OUTPUT_KIND, task_of
 from ...protocol.failure_class import E_FailureClass, class_of
 from ....auxiliary      import revision
 from ..plan.wish        import LOCAL_PLATFORM
+from .host_record       import fault_of_output
 
 #  WHAT THE RUN OF ANOTHER HOST SENDS ON INTO THIS ONE'S STREAM: the cases
 #  and their frame; its tree and directory frames are its own.
@@ -146,6 +147,9 @@ class CHostPart:
         #  cases whose event came before their record.
         self._waiting_db  = {}
         self._ended_set   = set()
+        #  (directory, task) -> the 'case.output's of a red case: they come
+        #  before its record and are handed on with it.
+        self._output_db   = {}
         self._good_f      = True
         self._fail_n      = 0
         self._skip_n      = 0
@@ -265,6 +269,8 @@ class CHostPart:
         """RETURN: None. A message of the daemon, in its part."""
         if message.get("kind") == "platform.record":
             self._record_heard(message)
+        if message.get("kind") == OUTPUT_KIND:
+            self._output_heard(message)
         if message.get("kind") != "run.event": return
         event = dict(message.get("event") or {})
         if event.get("kind") == "tree-done":
@@ -322,6 +328,19 @@ class CHostPart:
         else:
             self._waiting_db[key] = message
 
+    def _output_heard(self, message):
+        """RETURN: None. The 'case.output' 'message' is kept for the record of
+        its case; what is none of that form is said as the host's failure."""
+        fault = fault_of_output(message)
+        if fault is not None:
+            self._loop.call_soon_threadsafe(self._book.output_refused,
+                                            self.name, fault)
+            return
+        self._output_db.setdefault(
+            (message["directory"], task_of(message["test"],
+                                           message["choice"])),
+            []).append(message)
+
     def _ended_heard(self, event):
         """RETURN: None. The 'run-ended' 'event' of the host has passed: the
         record of its case, where it came before, is handed on behind it."""
@@ -346,5 +365,9 @@ class CHostPart:
     def _kept(self, message):
         """RETURN: None. The record 'message' is handed to the bookkeeper's
         side of the run, which books it -- alone, or as one of those of its
-        case where the run reads reports ('run_book.CRunBook')."""
-        self._book.heard(self.name, message.get("directory"), message)
+        case where the run reads reports ('run_book.CRunBook') --, with what
+        the case printed, where it is red."""
+        key = (message.get("directory"),
+               task_of(message.get("test"), message.get("choice")))
+        self._book.heard(self.name, message.get("directory"), message,
+                         output_tuple=tuple(self._output_db.pop(key, ())))

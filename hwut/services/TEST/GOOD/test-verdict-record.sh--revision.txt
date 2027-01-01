@@ -67,7 +67,7 @@ STATUS: 2
     stderr:                 [<file-glob> [choice-glob]...] [--no-store] [--timing]
     stderr:                 [--jobs=<n>] [--strategy=<name>] [--deterministic]
     stderr:                 [--lenient=<stage[,stage]>] [--abort-on-first-fail]
-    stderr:                 [--reports=<path>] [--plan=<path>]
+    stderr:                 [--reports=<path>] [--plan=<path>] [--whole-report=<path>]
     stderr:                 [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
     stderr:                 [--show-timing] [--show-jobs] [--show-details]
     stderr:                 [--no-failure-summary] [--brief] [--log <file>]

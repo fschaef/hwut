@@ -11,10 +11,12 @@ PURPOSE: THE REPORT OF A HOST, AS A FILE (spec/63 section 15, D-53): what a
      "compare", "record"}          who reports, and what it was measured on
     {"kind": "run.event", ...}     } as on a wire
     {"kind": "platform.record"..}  }
+    {"kind": "case.output", ...}   } what a red case printed (spec/88 4.2)
     {"kind": "plan.done", "exit"}  its last line: without it the report was cut
 
     path_of(directory, host)       where the report of a host stands
     report_read(path)              a CReport; None, where no file stands
+    head_of(host, boxes, revision) the head line of a report written here
     ReportLink                     the link to a runner, which answers by one:
                                    what 'link.py' asks of every kind, ASKED OF
                                    ITS REPORT, as if it had just answered
@@ -22,6 +24,10 @@ PURPOSE: THE REPORT OF A HOST, AS A FILE (spec/63 section 15, D-53): what a
 WHO WRITES IT: 'hwut.run.remote_agent' ('services/lib/run/remote_agent.py').
 WHO READS IT: the run that books, by 'reported_host.py'. NOTHING OF IT IS
 EXECUTED: a line is JSON or it is no line of a report (U-32).
+
+THE WHOLE REPORT of a run has the same form (spec/88 4.1): the events of the
+run, its records AS THEY WERE BOOKED, 'plan.done' with the exit of the run;
+'hwut.run --whole-report' writes it ('services/lib/run/whole_report.py').
 ______________________________________________________________________________
 """
 import json
@@ -36,6 +42,7 @@ HEAD_KIND   = "report.head"
 DONE_KIND   = "plan.done"
 RECORD_KIND = "platform.record"
 EVENT_KIND  = "run.event"
+OUTPUT_KIND = "case.output"
 
 #  THE KEYS OF THE HEAD LINE, each with the type of its value.
 _HEAD_DB = {"kind": str, "host": str, "toolboxes": list, "revision": str,
@@ -57,6 +64,15 @@ def path_of(directory, host):
     """RETURN: str, where the report of the host 'host' stands in
     'directory'."""
     return os.path.join(directory, host + SUFFIX)
+
+
+def head_of(host, toolbox_iterable, revision):
+    """RETURN: dict, the head line of the report that 'host' writes with this
+    hwut: of the toolboxes 'toolbox_iterable', measured on the revision
+    'revision'."""
+    return dict({"kind": HEAD_KIND, "host": host,
+                 "toolboxes": list(toolbox_iterable), "revision": revision,
+                 "record": RECORD_FORM}, **identity())
 
 
 def report_read(path):
@@ -99,7 +115,8 @@ def task_of(test, choice):
 def _ended_tuple(message_tuple):
     """
     RETURN: tuple of dict, the lines 'message_tuple' of a report that was
-            cut, without the records of the cases whose end the cut took.
+            cut, without the records and outputs of the cases whose end the
+            cut took.
 
     A CASE IS REPORTED WHERE ITS END STANDS. A run writes of a case that it
     began, its record, that it ended. A record without the third would be
@@ -116,7 +133,7 @@ def _ended_tuple(message_tuple):
             ended_set.add((event.get("directory"), event.get("task")))
     return tuple(
         message for message in message_tuple
-        if message.get("kind") != RECORD_KIND
+        if message.get("kind") not in (RECORD_KIND, OUTPUT_KIND)
         or (message.get("directory"),
             task_of(message.get("test"), message.get("choice"))) in ended_set)
 

@@ -49,6 +49,10 @@ PURPOSE: THE 'hwut.run' COMMAND LINE -- the tree run made visible. It
     --reports=<directory>       with a '--plan' of runners: where they
                                 left their reports. These are read and
                                 booked here
+    --whole-report=<file>       the whole run as one file beside the book:
+                                its events, its records as they were
+                                booked, what a red case printed, its
+                                exit. Put it OUTSIDE THE TREE
     -v --verbose                every event as it arrives
     --plain                     the default rendering, statable
     --quiet                     the closing blocks alone
@@ -153,6 +157,7 @@ PARSER.add_argument("--lenient", default=None, metavar="stage[,stage]")
 PARSER.add_argument("--abort-on-first-fail", action="store_true")
 PARSER.add_argument("--reports", default=None, metavar="directory")
 PARSER.add_argument("--plan", default=None, metavar="file")
+PARSER.add_argument("--whole-report", default=None, metavar="file")
 PARSER.add_argument("--directory", default=None)
 #  TAKEN, NOT ADVERTISED: what the usage line never named.
 PARSER.add_argument("--force-run", action="store_true", help=argparse.SUPPRESS)
@@ -165,7 +170,7 @@ PARSER.add_argument("--events", default=None, metavar="file",
 #  in the usage.
 PARSER.add_argument("--format", default="text", metavar="text|json")
 ARG_DB = {"--directory": True, "--reports": True, "--plan": True,
-          "--format": ("text", "json")}
+          "--whole-report": True, "--format": ("text", "json")}
 USAGE  = usage_of(PARSER, ARG_DB)
 
 HELP = """hwut.run -- the tree run, rendered live
@@ -526,7 +531,8 @@ def handed_request_of(order, here):
 
 
 async def _drive(root, request: Request, flow, event_sink=None,
-                 label_view=None, write=None, plan=None, record_sink=None):
+                 label_view=None, write=None, plan=None, record_sink=None,
+                 booked_sink=None):
     """
     RETURN: list[dict], the whole report stream, rendered LIVE through
             'flow' as each event arrived; the closing 'None' consumed,
@@ -550,7 +556,8 @@ async def _drive(root, request: Request, flow, event_sink=None,
                          far_db          = far_db_of(request),
                          here            = request.here,
                          plan            = plan,
-                         record_sink     = record_sink)
+                         record_sink     = record_sink,
+                         booked_sink     = booked_sink)
     event_list = []
     #  THE WAKE: a run that merely takes long emits no event, so a
     #  flow holding its START line back would never release it. The
@@ -575,7 +582,7 @@ async def _drive(root, request: Request, flow, event_sink=None,
 
 
 def do(request: Request, sink=None, flow=None, write=None, plan=None,
-       record_sink=None):
+       record_sink=None, booked_sink=None):
     """
     RETURN: Tally, the fold of the run's own event stream (O-4).
 
@@ -586,6 +593,9 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None,
     'record_sink', a callable '(directory, record)', TAKES THE RECORD OF
     EVERY CASE INSTEAD OF THE BOOK: the daemon of a remote host hands one in
     that sends it home, and this run books nothing. None: the run books.
+
+    'booked_sink', a callable (dict), IS TOLD WHAT WAS BOOKED, as data
+    ('run_book.py'): 'platform.record', 'case.output'.
 
     EVERY EVENT REACHES 'sink' AS IT HAPPENS (E-102) -- plain dicts, as
     'engine/protocol' writes them. 'flow' is a RENDERER a face hands in
@@ -623,7 +633,8 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None,
                    event_sink=sink, 
                    label_view=label_view, 
                    write=write if write is not None else (lambda line: None),
-                   plan=plan, record_sink=record_sink))
+                   plan=plan, record_sink=record_sink,
+                   booked_sink=booked_sink))
     except RootConfMissing as error:
         raise Refused("REFUSED: %s" % error) from error
     except SelectionError as error:
@@ -988,6 +999,11 @@ def _run_said(request, rendering_wish, arguments, write, write_error,
     #  processing is on (intend/59 N-36).
     if tty_f: ansi_enabled()
 
+    whole = None if arguments.whole_report is None \
+            else _whole_report(arguments.whole_report, directory, write)
+    if isinstance(whole, E_ExitCode): return whole
+    event_sink = _whole_told(whole, event_sink)
+
     with optional_log_writer(rendering_wish.log_path, write_error) as write_log, \
          optional_event_writer(arguments.events, event_sink,
                                write_error) as event_sink:
@@ -998,12 +1014,45 @@ def _run_said(request, rendering_wish, arguments, write, write_error,
                             root=directory, started_at=started_at,
                             here_name=path_from_root_conf(directory))
         try:
-            tally = do(request, sink=event_sink, flow=flow, write=write)
+            tally = do(request, sink=event_sink, flow=flow, write=write,
+                       booked_sink=None if whole is None else whole.booked)
         except FaceError as error:
+            if whole is not None: whole.dropped()
             write(error.said)
             return error.code
         flow.tail()
+    if whole is not None: whole.ended(exit_code_of(tally))
     return tally, flow.tier
+
+
+def _whole_report(path, directory, write):
+    """RETURN: CWholeReport, the file 'path' open for the run of 'directory';
+    E_ExitCode.REFUSED, once 'write' was told why it may not be written or the
+    revision cannot be read."""
+    from .lib.run import whole_report
+    refusal = whole_report.refusal_of(path)
+    if refusal is not None:
+        write("REFUSED: %s" % refusal)
+        return E_ExitCode.REFUSED
+    try:
+        found = revision.obtain(root_conf_directory(directory)).name()
+    except (RootConfMissing, revision.RevisionRefused) as error:
+        os.remove(path)
+        write("REFUSED: %s" % str(error).removeprefix("REFUSED: "))
+        return E_ExitCode.REFUSED
+    return whole_report.CWholeReport(path, found)
+
+
+def _whole_told(whole, event_sink):
+    """RETURN: callable (dict) or None: 'event_sink', and the CWholeReport
+    'whole' told every event before it, where there is one."""
+    if whole is None: return event_sink
+
+    def sink(item):
+        """RETURN: None. 'item' is in the file, then passed on."""
+        whole.event(item)
+        if event_sink is not None: event_sink(item)
+    return sink
 
 
 def _said_after(tally, directory, wish, word_list, arguments, write):

@@ -24,23 +24,31 @@ loaded or run (U-32).
 'dir-done' MEANS "RAN"; "BOOKED" IS SAID HERE. A booking that raised fails no
 directory: it is a fault of the run, said where it happened; the run ends 1
 by it, as by any fault.
+
+WHO WANTS THE WHOLE RUN AS DATA HANDS IN A 'booked_sink' (spec/88 4.1): it
+hears every record AS IT WAS BOOKED, and before a red one what the case printed
+-- 'platform.record' and 'case.output', of whatever host.
 ______________________________________________________________________________
 """
 import os
 
 from ...platforms.report import task_of
 from .dispatcher         import _booking, bookkeeper_of, verdict_named
-from .host_record        import outcome_of, record_of
+from .host_record        import outcome_of, output_tuple_of, record_of
 from .report_fold        import case_key
 
 
 class CRunBook:
     """The bookkeeper's side of the run of 'tree_plan'; 'emit' says an event
-    of that run."""
+    of that run. 'booked_sink', a callable (dict), is told what was booked,
+    as data; None: nobody asks."""
 
-    def __init__(self, tree_plan, emit):
-        self._tree_plan = tree_plan
-        self._emit      = emit
+    def __init__(self, tree_plan, emit, booked_sink=None):
+        self._tree_plan   = tree_plan
+        self._emit        = emit
+        self._booked_sink = booked_sink
+        self._output_db   = {}         # (host, case) -> its 'case.output's,
+                                       # until the case is booked
         #  WHERE THE RUN READS THE REPORTS OF ITS HOSTS: what every host
         #  said, by case (a CReportFold); the cases of it that are booked;
         #  and those booked red that the stream had not shown red.
@@ -48,13 +56,15 @@ class CRunBook:
         self._booked_set = set()
         self.red_n       = 0
 
-    def heard(self, host, directory, record, bookkeeper=None):
+    def heard(self, host, directory, record, bookkeeper=None,
+              output_tuple=()):
         """
         RETURN: None. The record of one case that the host 'host' ran in
                 'directory' is in the book, and what the booking had to say
                 is in the stream. 'record' is a CRecord -- with
                 'bookkeeper', THE ONE of its directory for this run (B-30)
-                -- or a 'platform.record'.
+                -- or a 'platform.record', before which its host sent
+                'output_tuple', what the case printed.
 
         What is no record, or of no directory of this run, is the host's
         failure: said, not booked.
@@ -66,6 +76,12 @@ class CRunBook:
         of, the record of the report that is booked. What is still owed
         when the run ends, then ('closed').
         """
+        if self._booked_sink is not None:
+            if not isinstance(record, dict):
+                output_tuple = output_tuple_of(
+                    directory, record,
+                    os.path.join(self._tree_plan.root, directory))
+            self._output_db[(host, _key_of(directory, record))] = output_tuple
         if self._folded_f(host, directory, record): return
         self._booked_as_is(host, directory, record, bookkeeper)
 
@@ -89,6 +105,24 @@ class CRunBook:
             return
         if notice is not None:
             self._emit("report", directory=directory, text=notice)
+        self._handed_on(host, directory, record)
+
+    def _handed_on(self, host, directory, record):
+        """RETURN: None. Whoever wants the run as data was told the record
+        'record' of the host 'host', which is in the book now, and before it
+        what its case printed."""
+        if self._booked_sink is None: return
+        for message in self._output_db.pop(
+                           (host, _key_of(directory, record)), ()):
+            self._booked_sink(message)
+        self._booked_sink(record if isinstance(record, dict)
+                          else record_of(directory, record))
+
+    def output_refused(self, host, fault):
+        """RETURN: None. What the host 'host' sent as the output of a case is
+        none, 'fault' says why: its failure is in the stream."""
+        self._host_failed(host, "the output of a case may not be read (%s); "
+                                "left out" % fault)
 
     def _folded_f(self, host, directory, record):
         """RETURN: bool, True where the record 'record' of the host 'host' is
@@ -176,6 +210,14 @@ class CRunBook:
         """RETURN: None. The failure of the host 'host' is in the stream."""
         self._emit("platform-failed", name=host, step="active", host=True,
                    failure="NOT FUNCTIONAL", text=text)
+
+
+def _key_of(directory, record):
+    """RETURN: (str, str, str or None), the case of 'record', a CRecord of
+    the directory 'directory' or a 'platform.record': directory, test,
+    choice."""
+    return case_key(record) if isinstance(record, dict) \
+           else (directory, record.test, record.choice)
 
 
 def _case_said(test, choice):

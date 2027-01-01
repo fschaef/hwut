@@ -2,7 +2,7 @@
   hwut.gate                    stands
   hwut.plan                    stands, with --json, with --runners
   hwut.report.list             stands, with --fail
-  hwut.run                     stands, with --no-colour, with --plain, with --plan, with --reports
+  hwut.run                     stands, with --no-colour, with --plain, with --plan, with --reports, with --whole-report
   hwut.run.remote_agent        stands, with --plan, with --reports
   no hosts file is named to a face                               yes
   its jobs: plan, host (needs plan), collect (needs [plan, host])

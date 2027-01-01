@@ -818,7 +818,8 @@ class CTreeScheduler:
 
     def __init__(self, dispatcher_factory, worker_max_n=None,
                  clock=None, strategy=None, lenient_set=frozenset(),
-                 far_db=None, abort_on_fail_f=False, record_sink=None):
+                 far_db=None, abort_on_fail_f=False, record_sink=None,
+                 booked_sink=None):
         """
         RETURN: CTreeScheduler, ready to run a tree plan.
 
@@ -857,9 +858,15 @@ class CTreeScheduler:
                               of the module (it was 'RECORD_SINK';
                               intend/82 o-1: "a plan handed in as an
                               argument leaves nothing to steer").
+        'booked_sink'         a callable (dict): IT IS TOLD WHAT WAS BOOKED,
+                              beside the book -- a 'platform.record' per
+                              case, before a red one what the case printed
+                              ('run_book.py'; spec/88 4.1). None: nobody
+                              asks.
         """
         self.abort_on_fail_f    = bool(abort_on_fail_f)
         self.record_sink        = record_sink
+        self.booked_sink        = booked_sink
         self.lenient_set        = frozenset(lenient_set)
         #  WHAT GOVERNS THE RUN, AS DATA: told to another host beside its
         #  plan (spec/50 s.9; intend/82 H-2) -- what the face made of its
@@ -1370,7 +1377,7 @@ class CTreeRun:
         self.plan      = plan        # the run plan of this host, as handed
         #  THE BOOKKEEPER'S SIDE OF THE RUN: every host's records are handed
         #  to it (intend/82 H-4).
-        self.book       = CRunBook(tree_plan, self.emit)
+        self.book       = CRunBook(tree_plan, self.emit, owner.booked_sink)
 
     def emit(self, kind, **field_db):
         """RETURN: None. The event 'kind' with its fields, at the owner's
@@ -2584,13 +2591,13 @@ def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
                  clock=None, strategy=None, label_view=None,
                  lenient_set=frozenset(), far_db=None,
                  abort_on_fail_f=False, here=LOCAL_PLATFORM, plan=None,
-                 record_sink=None):
+                 record_sink=None, booked_sink=None):
     """
     RETURN: asyncio.Queue, the report stream of the run -- the events
             of 'vocabulary.py', then one 'None'. The run stands as an
             asyncio task; the caller reads the queue. 'here' as in
-            'orchestrate'; 'far_db' and 'record_sink' as in
-            'CTreeScheduler'.
+            'orchestrate'; 'far_db', 'record_sink' and 'booked_sink' as
+            in 'CTreeScheduler'.
 
     'plan' IS THE PLAN THAT THIS HOST WAS HANDED (a CTestPlan; intend/82
     H-2): the tree entries are built for exactly its cases -- nothing is
@@ -2617,7 +2624,8 @@ def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
         CTreeScheduler(dispatcher_factory, worker_max_n,
                        clock, strategy, lenient_set,
                        far_db, abort_on_fail_f,
-                       record_sink).run(tree_plan, queue, plan))
+                       record_sink, booked_sink).run(tree_plan, queue,
+                                                     plan))
     return queue
 
 

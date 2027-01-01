@@ -28,8 +28,16 @@ PURPOSE: THE RECORD OF A CASE THAT A HOST RAN, AS DATA (spec/63 section 15;
                     None where none ran
 
 WHAT DOES NOT TRAVEL: the test's configuration (the book reads its name and
-no more), the goal (a host runs: 'verdict'), the recorded text (OUT stays
-there), the tail of stderr, how the call was resolved.
+no more), the goal (a host runs: 'verdict'), the recorded text of a case that
+is green, how the call was resolved.
+
+WHAT A RED CASE PRINTED COMES HOME BEFORE ITS RECORD (spec/88 4.2), a
+'case.output' for each subject that was recorded and does not match, and one
+for 'stderr', where it spoke -- a case that broke down has no other word:
+
+    directory, test, choice   the run, as in its record
+    subject                   the file: 'stdout', a further one, 'stderr'
+    text                      what stands in 'OUT/' of it there
 
 VERDICT AND REPORT ARE NOT SENT. They are derived HERE, by 'TestResult', from
 the two reports and the subjects, as for a case that ran here: a line cannot
@@ -45,12 +53,16 @@ THE FORM HAS A NUMBER, 'platforms/identity.RECORD_FORM': a daemon says it
 when it is launched, and one of another form is not talked to (spec/63 D-59).
 ______________________________________________________________________________
 """
+import os
 from dataclasses import dataclass
 
+from ...bookkeeper.bookkeeper import error_witness_name
 from ...operations.report  import Comparison, Provision, TestResult
 from ...operations.result  import E_TestRunResult
 from ...operations.session import E_Goal, Outcome
+from ...platforms.report   import OUTPUT_KIND
 from ...protocol.data_form import fault_of_keys
+from ....auxiliary.no_entry import OUT_DIRECTORY_NAME
 
 KIND       = "platform.record"
 SIDE_TUPLE = ("OUTPUT", "GOOD")
@@ -70,6 +82,13 @@ _FORM_DB = {"kind":           (str,),
             "stderr_ignored": (bool,),
             "env":            (str, _ABSENT),
             "cost":           (dict, _ABSENT)}
+#  ... AND OF A 'case.output'.
+_OUTPUT_DB = {"kind":      (str,),
+              "directory": (str,),
+              "test":      (str,),
+              "choice":    (str, _ABSENT),
+              "subject":   (str,),
+              "text":      (str,)}
 _FINDING_DB = {"subject": (str,), "side": (str,), "line": (int, _ABSENT),
                "remark":  (str,)}
 _COST_DB = {"wall_clock_sec": _NUMBER + (_ABSENT,),
@@ -141,6 +160,44 @@ def record_of(directory, record):
             "env":            outcome.env,
             "cost":           _cost_db(record_tuple[-1]) if record_tuple
                               else None}
+
+
+def output_tuple_of(directory, record, place):
+    """
+    RETURN: tuple of dict, a 'case.output' for each subject of the test run
+            'record' -- a CRecord with its Outcome, of the directory
+            'directory', which stands at the path 'place' -- that was
+            recorded and does not match, in the order of their names; then
+            one for 'stderr', where it spoke;
+            empty, where the case is green.
+    """
+    outcome = record.outcome
+    if outcome.result.verdict: return ()
+    comparison = outcome.result.comparison
+    good_db    = {} if comparison is None else comparison.subject_verdict_db
+    text_db    = {subject: text for subject, text
+                  in sorted((outcome.recorded_db or {}).items())
+                  if isinstance(text, str) and not good_db.get(subject)}
+    witness = os.path.join(place, OUT_DIRECTORY_NAME,
+                           error_witness_name(record.test, record.choice))
+    if os.path.isfile(witness):
+        with open(witness, encoding="utf-8", errors="replace",
+                  newline="") as handle:
+            text_db["stderr"] = handle.read()
+    return tuple({"kind": OUTPUT_KIND, "directory": directory,
+                  "test": record.test, "choice": record.choice,
+                  "subject": subject, "text": text}
+                 for subject, text in text_db.items())
+
+
+def fault_of_output(message):
+    """RETURN: None, where 'message' is a 'case.output' of this form; str,
+    else: what is wrong with it, one line."""
+    if not isinstance(message, dict): return "it is no object"
+    fault = fault_of_keys(message, _OUTPUT_DB, "an output")
+    if fault is not None: return fault
+    return None if message["kind"] == OUTPUT_KIND \
+           else "its kind is not '%s'" % OUTPUT_KIND
 
 
 def _finding_list(finding_db):

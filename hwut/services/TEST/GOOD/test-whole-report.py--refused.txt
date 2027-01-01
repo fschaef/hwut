@@ -1,0 +1,18 @@
+$ hwut.run --whole-report=one   [exit 2]
+    REFUSED: '--whole-report': 'one' is a directory => a file
+$ hwut.run --whole-report=mine.txt   [exit 2]
+    REFUSED: '--whole-report': 'mine.txt' stands and is no report => another name
+    mine.txt begins with: my own words
+books written: 0
+$ hwut.run --whole-report=out/whole.report test-nothing.sh   [exit 3]
+    out/whole.report begins with: {"kind": "re
+$ hwut.run --whole-report=out/whole.report --glob test-b.sh   [exit 1]
+$ hwut.run --whole-report=out/whole.report --glob test-d.sh   [exit 0]
+--- out/whole.report: a report
+    head: host local, toolboxes none, revision fixture; ends with 'plan.done': True
+    record  two/TEST   test-d.sh  -  ok
+    last:   {"kind": "plan.done", "exit": 0}
+$ hwut.run nowhere/TEST/test-a.sh --whole-report=refused.report   [exit 2]
+    REFUSED: the directory 'nowhere/TEST' does not exist
+    refused.report: does not stand
+<hwut-end>

@@ -1,0 +1,13 @@
+## green
+    nothing
+## one file of two is red
+    log.txt    "b\n"
+## nothing was compared, one file was recorded
+    stdout     "half\n"
+## nothing was recorded
+    nothing
+## it spoke on stderr, and no text alone
+    stderr     "no such device \ufffd\n"
+## green, and it spoke on stderr
+    nothing
+<hwut-end>

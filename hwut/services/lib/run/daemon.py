@@ -21,6 +21,9 @@ EVENTS on stdout. Platform kinds never reach the near side's stream.
       run, directory,
       provides, caps,
       toolless}
+                       case.output {directory, test, choice, subject,
+                         text}          what a red case printed, a line per
+                                        file; before the record of the case
                        platform.record {directory, test, choice, ...}
                                         one per test run, as it ends: the
                                         near side books it
@@ -54,7 +57,8 @@ import os
 import sys
 import threading
 
-from ....engine.orchestrator.run.host_record import record_of
+from ....engine.orchestrator.run.host_record import (output_tuple_of,
+                                                         record_of)
 from ....engine.platforms.identity           import RECORD_FORM, identity
 
 #  THE HEARTBEAT (D-11): every 5 s; the near side counts three missed as
@@ -189,8 +193,11 @@ def plan_run(order, self_name, send=send):
         send({"kind": "run.event", "event": event})
 
     def homeward(directory, record):
-        """RETURN: None. The record of one case, as data, on its way home:
-        this run books nothing."""
+        """RETURN: None. The record of one case, as data, on its way home,
+        before it what the case printed, where it is red: this run books
+        nothing."""
+        for message in output_tuple_of(directory, record, directory):
+            send(message)
         send(record_of(directory, record))
 
     try:

@@ -162,6 +162,12 @@ The faces:
                  directory, a report of no runner of the plan;
                  '--reports' beside a hosts file, whose hosts are all
                  started from here.
+                 WITH '--whole-report=<file>' (spec/88 4.1) the run stands
+                 beside the book in one file, of the form of a host's
+                 report ('lib/run/whole_report.py'): its events, its
+                 records as they were booked, what a red case printed,
+                 its exit. Without the last line the file was cut. It
+                 stands OUTSIDE THE TREE.
 
     hwut.accept  (accept.py, accept_first.py, accept_adapt.py,
                   _accept_common.py)

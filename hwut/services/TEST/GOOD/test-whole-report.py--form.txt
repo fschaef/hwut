@@ -1,0 +1,17 @@
+  as it is written     read
+  another kind         its kind is not 'case.output'
+  no text              'text' of an output is of another type
+  a test of no name    'test' of an output is of another type
+  a key left out       an output has no 'subject'
+  a key too many       'path' is no key of an output
+  no object            it is no object
+$ --runners=ci:1 --json=plan.json   [exit 0]
+    PLAN: 8 case(s) for 1 host(s) => plan.json
+        ci-1         8 case(s), lab
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'ci-1', 8 case(s) => reports/ci-1.report
+$ hwut.run --plan=plan.json --reports=reports --whole-report=whole.report   [exit 4]
+    NOTE: host 'ci-1' NOT FUNCTIONAL (active): the output of a case may not be read ('text' of an output is of another type); left out; take it out: '--exclude-host ci-1'.
+its records are the lines of the books: True, 8
+outputs: test-e.sh stderr, test-e.sh stdout
+<hwut-end>
