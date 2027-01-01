@@ -53,15 +53,21 @@
 #              2026-12-27: "when a disk freespace is below limit, the
 #              reason may be anything ... a failure of the host to fulfill
 #              its responsibility to provide the toolbox"). test-fill.sh,
-#              green and booked; then the floor stands 200 MB below what
-#              is free, and while the case runs 400 MB are written BESIDE
-#              its directory -- nothing of it is the case's own, its cap
-#              'disk_mb' is not met. The supervisor ends the case: the
+#              green and booked; then, while it runs, the free space falls
+#              from 10000 MB to 100, the floor stands at 1000. Nothing of
+#              it is the case's own. The supervisor ends the case: the
 #              HOST's -- 'no-disk [SKIP]', the row of before stays as it
 #              was, the NOTE, exit 4. MEASURED before (main 1fe08ac7):
 #              'no-disk [FAIL]', booked 'false test-app-disk-low'.
-#              THE MARGINS ARE THE PAGE'S: 200 MB to each side of the
-#              floor, against what else writes on the disk meanwhile.
+#              THE DISK IS THE PAGE'S OWN WORD: the run asks a file for the
+#              free space ('_RUN_ON_A_STATED_DISK'), and the case writes
+#              into it; what else the machine writes or frees is not
+#              seen. That the free space of a real disk is asked, 'disk'
+#              shows. MEASURED before (c51be2b8): the floor was set from
+#              the real disk, the case was to write 400 MB; hwut's limit
+#              of 10 MB for a file stopped it, and the nominal held that
+#              -- 'stderr [FAIL]'. On a runner of GitHub its neighbours
+#              took the disk below the floor: red, twice of two.
 import os
 import re
 import subprocess
@@ -95,10 +101,28 @@ def test(root, name, shebang, body, mode=0o755):
         fh.write("x\n<hwut-end>\n")
 
 
-def run(root):
+#  'hwut.run' ON A DISK WHOSE FREE SPACE A FILE STATES: the first word is
+#  that file, it holds the megabytes. hwut asks 'shutil.disk_usage' at both
+#  places: before a case starts, and while it runs.
+_RUN_ON_A_STATED_DISK = """import shutil, sys
+from collections import namedtuple
+stated = sys.argv.pop(1)
+def disk_usage(path):
+    with open(stated) as handle: free = int(handle.read()) * 1024 * 1024
+    return namedtuple("usage", "total used free")(2 * free, free, free)
+shutil.disk_usage = disk_usage
+from hwut.services.run import main
+sys.exit(main(sys.argv[1:]))
+"""
+
+
+def run(root, disk=None):
     """RETURN: None. 'hwut.run' in the TEST directory: its exit, the case
-    lines, RESULTS and the NOTEs."""
-    done = subprocess.run([sys.executable, "-m", "hwut.services.run",
+    lines, RESULTS and the NOTEs. 'disk': the file that states the free
+    space; None: the disk of this machine."""
+    start = ["-m", "hwut.services.run"] if disk is None \
+            else ["-c", _RUN_ON_A_STATED_DISK, disk]
+    done = subprocess.run([sys.executable, *start,
                            "--plain", "--jobs=1", "--deterministic"],
                           cwd=os.path.join(root, "TEST"),
                           env=dict(os.environ, PYTHONPATH=os.path.dirname(
@@ -192,32 +216,30 @@ def test_disk(root):
 def test_disk_low(root):
     """RETURN: bool. The disk falls below its floor under a running case:
     the host's -- skipped, the row of before stays."""
-    import shutil
     directory = os.path.join(root, "TEST")
     for name in ("test-ok.sh", os.path.join("GOOD", "test-ok.sh.txt")):
         os.remove(os.path.join(directory, name))
     path = os.path.join(directory, "test-fill.sh")
     with open(path, "w") as fh:
         fh.write('#! /bin/sh\n'
-                 '# @hwut { title: "test-fill.sh"\n'
-                 '#         caps { disk_mb: 50, '
-                 'file_size_mb: 512 } }\n'
+                 '# @hwut { title: "test-fill.sh" }\n'
                  'if [ -f ../fill.go ]; then\n'
-                 '    head -c 419430400 /dev/zero > ../elsewhere.bin\n'
+                 '    echo 100 > ../free.new; mv ../free.new ../free.txt\n'
                  '    sleep 20\n'
                  'fi\n'
                  'echo x\necho "<hwut-end>"\n')
     os.chmod(path, 0o755)
     with open(os.path.join(directory, "GOOD", "test-fill.sh.txt"), "w") as fh:
         fh.write("x\n<hwut-end>\n")
-    run(root)
+    disk = os.path.join(root, "free.txt")
+    with open(disk, "w") as fh: fh.write("10000")
+    run(root, disk)
     book(root)
-    free_mb = int(shutil.disk_usage(directory).free / (1024 * 1024))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT",
                                           "setup.conf")) as fh:
-        fh.write("hwut {\n    free_disk_min_mb: %i\n}\n" % (free_mb - 200))
+        fh.write("hwut {\n    free_disk_min_mb: 1000\n}\n")
     with open(os.path.join(root, "fill.go"), "w"): pass
-    run(root)
+    run(root, disk)
     book(root)
     return True
 

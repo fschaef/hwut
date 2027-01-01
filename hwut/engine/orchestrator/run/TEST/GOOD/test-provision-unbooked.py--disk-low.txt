@@ -4,11 +4,11 @@ $ hwut.run   [exit 0]
     RESULTS: 1 ok, 0 fail
     NOTE: verdicts for revision=fixture
     book: test-fill.sh true ok
-$ hwut.run   [exit 1]
+$ hwut.run   [exit 4]
     START test-fill.sh
-    END   test-fill.sh ........................................ stderr [FAIL]
-    RESULTS: 0 ok, 1 fail
-    NOTE: verdicts for revision=fixture
-    book: test-fill.sh false unexpected-stderr
+    END   test-fill.sh ....................................... no-disk [SKIP]
+    RESULTS: 0 ok, 0 fail, 1 untested
+    NOTE: host 'local' NOT PROVIDED (provide): the disk fell below its floor under a case (floor <n> MB free); 1 case(s) skipped, not booked.
+    book: test-fill.sh true ok
 SUCCESS: the platform's failures leave the book alone; the test's are booked.
 <hwut-end>
