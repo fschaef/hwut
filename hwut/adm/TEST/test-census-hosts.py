@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title:   "The census that hwut spreads itself: its hosts file, its workflow (spec/63 S-5c)"
+#     title:   "The census that hwut spreads itself: its runners, its workflow (spec/63 S-5c, spec/88 S-3)"
 #     choices {
-#         hosts    { requirements: ["adm.census_hosts_stand"] }
+#         runners  { requirements: ["adm.census_hosts_stand"] }
 #         workflow { requirements: ["adm.census_hosts_stand"] }
 #         red      { requirements: ["adm.gh_red_of_report"] }
 #     }
@@ -17,17 +17,20 @@ PURPOSE: WHAT '.github/workflows/census-hosts.yml' STANDS ON, ASKED OF THE
          a face or an option that is renamed here would break it there
          without a red case.
 
-CHOICES: hosts, workflow, red;
+CHOICES: runners, workflow, red;
 
-hosts     'adm/census-hosts.conf', read by hwut's own reader for this root:
-          it reads; every host answers by a report -- nothing of it is
-          started from the job that collects; every toolbox it lists is a
-          toolbox of this root; no host stands in no list. How many hosts
-          it holds is not said: more or fewer runners is a line of that
-          file and no change of a nominal.
+runners   the word 'RUNNERS' of the workflow, read by hwut's own reader for
+          this root: it reads; every runner answers by a report -- nothing
+          of it is started from the job that collects; every runner
+          provides every tool of 'HWUT_ROOT/toolbox.conf'; a case that needs
+          none goes to a runner too, and no case is left to the job that
+          collects. How many runners there are is not said: more or fewer
+          is a word of the workflow and no change of a nominal.
+          MEASURED before (main 9afcf359): 1891 of 3344 cases needed no
+          tool and ran in the job that collects, 10 to 17 minutes long.
 workflow  every face that the workflow calls stands in 'bin/'; every option
-          that it passes to a face stands in the help of that face; the
-          hosts file that it names is the one of 'hosts'; its three jobs
+          that it passes to a face stands in the help of that face; no
+          hosts file is named to a face; its three jobs
           are 'plan', 'host' and 'collect', each needing the one before.
 red       'adm/gh/red-of-report.py': the workflow calls it; of a report with
           three records, one of them red, it names that one and has
@@ -48,11 +51,11 @@ HERE     = os.path.dirname(os.path.abspath(__file__))
 HWUT     = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.dirname(HWUT))
 from hwut.engine.orchestrator.exploration.hosts_conf import HostsRefused  # noqa E402
-from hwut.engine.platforms                           import live_f        # noqa E402
+from hwut.engine.orchestrator.exploration.tools_conf import tool_db_of     # noqa E402
+from hwut.engine.platforms                           import LOCAL         # noqa E402
 from hwut.services.lib                               import hosts_word    # noqa E402
 from hwut.services._launch      import face_argv, face_env        # noqa E402
 
-HOSTS    = os.path.join(HWUT, "adm", "census-hosts.conf")
 WORKFLOW = os.path.join(os.path.dirname(HWUT), ".github", "workflows",
                         "census-hosts.yml")
 
@@ -62,26 +65,29 @@ def said(sentence, good_f):
     print("  %-62s %s" % (sentence, "yes" if good_f else "NO"))
 
 
-def test_hosts():
+def test_runners():
     """RETURN: None. See the head of this file."""
+    with open(WORKFLOW, encoding="utf-8") as handle:
+        found = re.search(r"^  RUNNERS:\s*(\S+)\s*$", handle.read(),
+                          re.MULTILINE)
+    said("the workflow states its runners", found is not None)
+    if found is None: return
     try:
-        hosts = hosts_word.read(HOSTS, HWUT)
+        hosts = hosts_word.runners_said(found.group(1), HWUT)
     except HostsRefused as refused:
         print("REFUSED: %s" % refused)
         return
-    listed_set = {name for name, _ in hosts.provide_tuple}
-    said("it reads as a hosts file of this root", True)
-    said("it holds hosts", bool(hosts.host_tuple))
-    said("every host answers by a report",
-         all(not live_f(host.kind) for host in hosts.host_tuple))
-    said("every host provides something",
-         all(host.name in listed_set for host in hosts.host_tuple))
-    print("  this host provides: %s"
-          % ", ".join(sorted(hosts.tools_of("local"))))
-    print("  the namespaces of what the others provide: %s"
-          % ", ".join(sorted({tool.rpartition(".")[0] or "none"
-                              for name, tool_tuple in hosts.provide_tuple
-                              if name != "local" for tool in tool_tuple})))
+    tool_set = set(tool_db_of(HWUT)[0].path_tuple())
+    name_tuple = tuple(host.name for host in hosts.host_tuple)
+    said("they read as runners of this root", bool(name_tuple))
+    said("every runner answers by a report",
+         hosts.reported_tuple() == name_tuple)
+    said("every runner provides every tool of the toolbox",
+         all(set(hosts.tools_of(name)) == tool_set for name in name_tuple))
+    said("a case that needs no tool goes to a runner",
+         hosts.toolless_tuple == name_tuple)
+    said("nothing is left to the job that collects",
+         not hosts.tools_of(LOCAL) and LOCAL not in hosts.toolless_tuple)
 
 
 def command_list():
@@ -125,10 +131,9 @@ def test_workflow():
               "; its help does not know: %s" % ", ".join(missing)
               if missing else "".join(", with %s" % option
                                       for option in sorted(option_db[face])))))
-    named = re.search(r"^\s*HOSTS:\s*(\S+)\s*$", text, re.MULTILINE)
-    said("the hosts file that it names stands",
-         named is not None
-         and os.path.samefile(os.path.join(HWUT, named.group(1)), HOSTS))
+    said("no hosts file is named to a face",
+         not re.search(r"bin/hwut[.\w]*[^|>;\n]*\.conf|^\s*HOSTS:", text,
+                       re.MULTILINE))
     text     = text[text.index("\njobs:\n"):]
     job_list = re.findall(r"^  (\w[\w-]*):\s*$", text, re.MULTILINE)
     needs_db = dict(re.findall(r"^  (\w[\w-]*):\s*\n\s+needs:\s*(.+)$", text,
@@ -184,6 +189,6 @@ def test_red():
 
 
 if __name__ == "__main__":
-    {"hosts": test_hosts, "workflow": test_workflow,
+    {"runners": test_runners, "workflow": test_workflow,
      "red": test_red}[sys.argv[1]]()
     print("<hwut-end>")

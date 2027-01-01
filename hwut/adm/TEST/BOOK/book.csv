@@ -1,12 +1,12 @@
-# vut-register 5 generation:90 apps:15 marks:0=4,1=7,2=0,3=1,4=4,5=3,6=1,8=4,9=3,10=4,11=4,12=0,13=0,14=19
+# vut-register 5 generation:92 apps:15 marks:0=4,1=7,2=0,3=1,4=4,5=3,6=1,8=4,9=4,10=4,11=4,12=0,13=0,14=19
 test;choice;stain;test_id;choice_id
 test-book_stain.py;convert;;3;0
 test-bundle.sh;base;;0;2
 ;branch;;0;3
 ;refused;;0;0
 ;self;;0;1
-test-census-hosts.py;hosts;;9;0
-;red;;9;2
+test-census-hosts.py;red;;9;2
+;runners;;9;3
 ;workflow;;9;1
 test-faces-started.py;;;12
 test-gh.sh;refused;;10;0

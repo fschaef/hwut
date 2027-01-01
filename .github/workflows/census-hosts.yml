@@ -1,17 +1,17 @@
 name: census-hosts
 #  THE CENSUS, SPREAD BY hwut ITSELF (intend/63 S-5c; spec/63 section 15).
 #
-#      plan      hwut.plan <hosts file> --json=<file>
-#                    cuts the run among the hosts of 'hwut/adm/census-hosts.conf'
-#                    and starts nothing. ONE FILE, 'plan.json': below "hosts",
-#                    under the name of each host, THE PLAN of its share; these
-#                    names are the matrix below
+#      plan      hwut.plan --runners=<name>:<n> --json=<file>
+#                    cuts the run among n runners, all alike, and starts
+#                    nothing. ONE FILE, 'plan.json': below "hosts", under the
+#                    name of each runner, THE PLAN of its share; these names
+#                    are the matrix below
 #      host      hwut.run.remote_agent <host> --plan=<file> --reports=<directory>
 #                    one job per host; it takes what stands under its name,
 #                    operates that plan, REPORTS and books nothing
-#      collect   hwut.run <hosts file> --plan=<file> --reports=<directory>
-#                    reads the cut and the reports, runs what no host has,
-#                    and BOOKS;
+#      collect   hwut.run --plan=<file> --reports=<directory>
+#                    reads the cut and the reports, runs NO CASE ITSELF, and
+#                    BOOKS;
 #                    then 'hwut.gate': GO or NO-GO is this job's verdict
 #
 #  ONE REVISION, ONE hwut: every job checks out the same commit; the head of
@@ -24,6 +24,11 @@ name: census-hosts
 #
 #  A HOST'S JOB IS GREEN WHERE ITS REPORT IS WHOLE; whether a case is red is
 #  said once, by 'collect'.
+#
+#  EVERY RUNNER TAKES ANY CASE, one that needs no tool too: so each of them
+#  has what the collecting job alone had before.
+#
+#  MORE OR FEWER RUNNERS: 'RUNNERS' below. Nothing else names their number.
 #
 #  BESIDE 'census.yml', the census in wishlists cut by hand, until this one
 #  has answered on GitHub what that one answers.
@@ -38,7 +43,7 @@ concurrency:
   group: census-hosts-${{ github.ref }}
   cancel-in-progress: true
 env:
-  HOSTS: adm/census-hosts.conf
+  RUNNERS: github:19
 jobs:
   plan:
     runs-on: ubuntu-24.04
@@ -53,7 +58,7 @@ jobs:
         name: cut the run among the hosts
         working-directory: hwut
         run: |
-          bin/hwut.plan "$HOSTS" --json="$RUNNER_TEMP/plan.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          bin/hwut.plan --runners="$RUNNERS" --json="$RUNNER_TEMP/plan.json" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "hosts=$(python3 -c 'import json, sys; print(json.dumps(list(json.load(open(sys.argv[1]))["hosts"])))' "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -76,6 +81,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: python3 -m pip install -r hwut/adm/requirements.lock pyserial
+      - name: what the cases outside the container need
+        uses: ./.github/actions/runner-packages
       - name: the development container's image
         env:
           TOKEN: ${{ github.token }}
@@ -132,12 +139,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: python3 -m pip install -r hwut/adm/requirements.lock pyserial
-      - name: what the cases of this host need
-        #  The cases that no host has run here: those without a toolbox, and
-        #  those of the toolbox 'local' ('libvterm', 'make').
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends zsh libvterm0 make latexmk texlive-latex-base texlive-latex-recommended
       - uses: actions/download-artifact@v4
         with:
           pattern: report-*
@@ -152,13 +153,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/reports" "$RUNNER_TEMP/census"
           cp "$RUNNER_TEMP"/got/report-*/reports/*.report "$RUNNER_TEMP/reports/" || true
           ls -l "$RUNNER_TEMP/reports"
-      - name: collect, run the rest, book
+      - name: collect and book
         working-directory: hwut
         #  The run's exit is kept, not obeyed: the gate judges.
         run: |
           OUT="$RUNNER_TEMP/census"
           set +e
-          bin/hwut.run "$HOSTS" --plan="$RUNNER_TEMP/plan.json" --reports="$RUNNER_TEMP/reports" --no-colour --plain > "$OUT/census.txt" 2>&1
+          bin/hwut.run --plan="$RUNNER_TEMP/plan.json" --reports="$RUNNER_TEMP/reports" --no-colour --plain > "$OUT/census.txt" 2>&1
           echo "exit=$?" > "$OUT/exit.txt"
           bin/hwut.report.list --fail > "$OUT/fail.txt" 2>&1
           bin/hwut.gate > "$OUT/gate.txt" 2>&1

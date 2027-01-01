@@ -1,0 +1,7 @@
+  the workflow states its runners                                yes
+  they read as runners of this root                              yes
+  every runner answers by a report                               yes
+  every runner provides every tool of the toolbox                yes
+  a case that needs no tool goes to a runner                     yes
+  nothing is left to the job that collects                       yes
+<hwut-end>

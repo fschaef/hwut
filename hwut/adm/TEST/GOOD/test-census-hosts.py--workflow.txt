@@ -1,9 +1,9 @@
   hwut.dev.podman.pull         stands
   hwut.gate                    stands
-  hwut.plan                    stands, with --json
+  hwut.plan                    stands, with --json, with --runners
   hwut.report.list             stands, with --fail
   hwut.run                     stands, with --no-colour, with --plain, with --plan, with --reports
   hwut.run.remote_agent        stands, with --plan, with --reports
-  the hosts file that it names stands                            yes
+  no hosts file is named to a face                               yes
   its jobs: plan, host (needs plan), collect (needs [plan, host])
 <hwut-end>
