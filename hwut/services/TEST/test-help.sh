@@ -83,7 +83,7 @@ explain)
     printf 'line\n<hwut-end>\n' > tree/TEST/GOOD/test-err.sh.txt
     ( cd tree/TEST && $RUN --jobs=1 > ../run.txt 2>&1 )
     echo "--- the run's HINTS end with the pointer:"
-    sed -n '/^HINTS/,/^REFUSED\|^=\{20,\}$/p' tree/run.txt \
+    sed -n -E '/^HINTS/,/^REFUSED|^={20,}$/p' tree/run.txt \
         | grep -v '^[=-]*$' | sed 's/^/    /'
     echo "--- hwut.help:"
     face "$HELP" --directory=tree

@@ -158,7 +158,7 @@ def test_good_unchanged():
 
 def test_good_editor():
     print("-- 'e', 'c-e' under an editor replacing 'c' by 'b', 'S'")
-    session(["e", C_E, "S"], editor_argv=["sed", "-i", "s/^c$/b/"])
+    session(["e", C_E, "S"], editor_argv=editor_argv_of("^c$", "b"))
 
 
 def test_good_cc():
@@ -256,10 +256,10 @@ def test_discard():
 
 def test_f6():
     print("-- <F6> on GOOD: an editor replacing 'c' by 'b', 'S'")
-    session([F6, "S"], editor_argv=["sed", "-i", "s/^c$/b/"])
+    session([F6, "S"], editor_argv=editor_argv_of("^c$", "b"))
     print("-- <F5>, <F6> on the pane: the numeric proposal uncommented, 'S'")
-    display = session([F5, F6, "S"], editor_argv=[
-                          "sed", "-i", "s/# numeric_ratio: /numeric_ratio: /"])
+    display = session([F5, F6, "S"], editor_argv=editor_argv_of(
+                          "# numeric_ratio: ", "numeric_ratio: "))
     print("     in memory: numeric ratio %s"
           % display.tolerance_options.pattern_finder.numeric_tolerance_ratio)
 

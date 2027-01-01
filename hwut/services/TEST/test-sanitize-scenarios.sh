@@ -82,9 +82,9 @@ propose() {               #  <argument>...: status and both streams
     echo "\$ hwut.sanitize.propose $*"
     $PROPOSE "$@" > out.txt 2> err.txt
     echo "STATUS: $?"
-    echo "STDOUT {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9]\+/pid <n>/' \
+    echo "STDOUT {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9][0-9]*/pid <n>/' \
                     < out.txt | sed 's/^/    /'; echo "}"
-    echo "STDERR {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9]\+/pid <n>/; s/^/    /' \
+    echo "STDERR {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9][0-9]*/pid <n>/; s/^/    /' \
                     < err.txt; echo "}"
 }
 
@@ -265,7 +265,7 @@ Bookkeeper('tree/c01-aspirant/TEST').run_id_of('test-new.sh', allocate_f=True)"
         | grep -E 's13-orphan-moved|s14-orphan-readded|s15-orphan-twice' > moved.txt
     sed 's/^/    /' moved.txt
     $APPLY moved.txt 2>&1 | grep -E '^ *(move|forget) |Done|REFUSED' \
-        | sed 's/ \.\+ / /; s/^ */    /'
+        | sed -E 's/ \.+ / /; s/^ */    /'
     here() { [ -f "tree/$1" ] && echo yes || echo NO; }
     echo "    s13: the nominal left          : $([ -f tree/s13-orphan-moved/TEST/GOOD/test-far.sh.txt ] && echo NO || echo yes)"
     echo "    s13: and stands in c06-home    : $(here c06-home/TEST/GOOD/test-far.sh.txt)"

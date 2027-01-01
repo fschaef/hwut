@@ -83,16 +83,16 @@ printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root 
 face() {                  #  <face> <argument>...: status and both streams
     $1 "${@:2}" > out.txt 2> err.txt
     echo "STATUS: $?"
-    echo "STDOUT {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9]\+/pid <n>/' \
+    echo "STDOUT {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9][0-9]*/pid <n>/' \
                     < out.txt | sed 's/^/    /'; echo "}"
-    if [ -s err.txt ]; then echo "STDERR {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9]\+/pid <n>/; s/^/    /' < err.txt; echo "}"; fi
+    if [ -s err.txt ]; then echo "STDERR {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9][0-9]*/pid <n>/; s/^/    /' < err.txt; echo "}"; fi
 }
 
 commands() {              #  a proposal's commands alone, and its status
     $PROPOSE "$@" > out.txt 2> err.txt
     echo "STATUS: $?"
     echo "COMMANDS {"; grep -v '^#' out.txt | grep -v '^$' | sed 's/^/    /'; echo "}"
-    if [ -s err.txt ]; then echo "STDERR {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9]\+/pid <n>/; s/^/    /' < err.txt; echo "}"; fi
+    if [ -s err.txt ]; then echo "STDERR {"; sed 's|'"$WORK"'|<work>|g; s/pid [0-9][0-9]*/pid <n>/; s/^/    /' < err.txt; echo "}"; fi
 }
 
 shell_pid() {             #  THIS shell's pid as the system knows it: Git's
@@ -127,7 +127,7 @@ tree() {                  #  one directory, one application, one choice
 
 listing() {               #  what still stands, so 'report' can be proved
     echo "STANDING {"
-    ( cd tree && find . -not -name "." | sed 's|^\./||' | sort | sed 's/^/    /' )
+    ( cd tree && find . -not -name "." | sed 's|^\./||' | LC_ALL=C sort | sed 's/^/    /' )
     echo "}"
 }
 

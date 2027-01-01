@@ -25,6 +25,11 @@ PURPOSE: THE CENSUS RUNS ON LINUX, with GNU sed. A page that uses one of its
                  writes the letter. Both take a real line end after a
                  backslash, and '$(printf ...)'.
 
+    basic        '\\|', '\\+', '\\?' in a basic expression of sed: GNU's
+                 own. BSD sed takes them as the letters (6 places, 14 red
+                 cases). Both take 'sed -E' with '|', '+', '?'.
+    word edge    '\\b' in an expression of sed: GNU's. Both take the edge
+                 written out, '(^|[^0-9a-f])...([^0-9a-f]|$)'.
     scratch      'mktemp -d' without a template: on macOS it makes the
                  directory in the user's own temporary directory, not in
                  TMPDIR -- outside the scratch hwut gives a case, behind a
@@ -60,6 +65,22 @@ RULE_LIST = [
 ]
 
 
+#  '\\b' IN AN EXPRESSION OF sed: GNU's word edge; BSD sed takes a 'b'.
+WORD_EDGE_RE = re.compile(r"\bsed\s[^#]*\\b")
+
+
+def basic_f(line):
+    """RETURN: bool, True where a 'sed' of 'line' that is not called with
+    '-E' (or '-r') holds '\\|', '\\+' or '\\?' in its script: GNU's own
+    in a basic expression. The line is read command by command (' | ')."""
+    for command in re.split(r"\s\|\s", line):
+        match = re.search(r"\bsed\s+(.*)", command)
+        if match is None: continue
+        if re.match(r"(-\S+\s+)*-\S*[Er]", match.group(1)): continue
+        if re.search(r"\\[|+?]", match.group(1)): return True
+    return False
+
+
 def found_list():
     """RETURN: list of (str, int, str), sorted: file (relative to the tree),
     line number and the rule's name, for every line of a shell page that a
@@ -74,10 +95,14 @@ def found_list():
             with open(path, encoding="utf-8", errors="replace") as fh:
                 for n, line in enumerate(fh, start=1):
                     if line.lstrip().startswith("#"): continue
-                    for rule, rule_re in RULE_LIST:
-                        if rule_re.search(line):
-                            result.append((os.path.relpath(path, HWUT)
-                                           .replace("\\", "/"), n, rule))
+                    rule_list = [rule for rule, rule_re in RULE_LIST
+                                 if rule_re.search(line)]
+                    if basic_f(line): rule_list.append("basic")
+                    if any(WORD_EDGE_RE.search(command)
+                           for command in re.split(r"\s\|\s", line)):
+                        rule_list.append("word edge")
+                    result += [(os.path.relpath(path, HWUT).replace("\\", "/"),
+                                n, rule) for rule in rule_list]
     return sorted(result)
 
 

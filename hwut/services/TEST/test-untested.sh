@@ -58,7 +58,7 @@ broken_conf() {         # <dir>: a conf that does not read
     printf 'hwut {\n    caps { timeout_sek: 1 }\n}\n' > "$1/hwut.conf"
 }
 in_test() {             # <dir>: run there, the tail and the status
-    (cd "$1" && $RUN 2>&1 | shown | sed -n '/^=====\|^REFUSED/,$p'
+    (cd "$1" && $RUN 2>&1 | shown | sed -n -E '/^=====|^REFUSED/,$p'
      echo "STATUS: ${PIPESTATUS[0]}")
 }
 

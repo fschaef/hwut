@@ -38,7 +38,7 @@ export GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:
 said() {                # <command>... -- hashes by the letter of their order
     "$@" > out.txt 2>&1
     local status=$?
-    sed -E "s|$WORK|<work>|g; s/\b[0-9a-f]{7,40}\b/<hash>/g" out.txt | sed 's/^/    /'
+    sed -E "s|$WORK|<work>|g; s/(^|[^0-9a-f])[0-9a-f]{7,40}([^0-9a-f]|$)/\1<hash>\2/g" out.txt | sed 's/^/    /'
     echo "    exit $status"
 }
 take()  { ( cd clone && said sh "$GH/take-branch.sh" "$@"; rm -f out.txt ); }

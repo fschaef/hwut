@@ -254,7 +254,7 @@ interactive)
     echo "--- the candidate stayed: the next run judges anew"
     #  A raw flow of three runs: '--deterministic --jobs=1' (display D-16).
     $RUN --directory=tree/suite/TEST --deterministic --jobs=1 2>&1 \
-        | grep -E '\[OK\]|\[FAIL\]' | sed 's/ \.\+/ /; s/^/    /'
+        | grep -E '\[OK\]|\[FAIL\]' | sed -E 's/ \.+/ /; s/^/    /'
     echo "--- the book notes the acceptance of 'a' only"
     grep -c 'test-two.sh;a;' tree/suite/TEST/BOOK/book.csv | sed 's/^/    a: /'
     ;;
@@ -297,7 +297,7 @@ first)
     $RUN --directory=tree --plain test-ok.sh > out.txt 2> err.txt
     echo "STATUS: $?"
     grep -E '\[FAIL\]|\[OK\]|RESULTS' out.txt \
-        | sed 's/ \.\+ / /; s/, [0-9.]* \[sec\]//; s/^/    /'
+        | sed -E 's/ \.+ / /; s/, [0-9.]* \[sec\]//; s/^/    /'
     ;;
 
 onedoor)
@@ -364,7 +364,7 @@ unaccepted)
     $RUN --directory=tree --plain > out.txt 2> err.txt
     echo "STATUS: $?"
     grep -E '\[FAIL\]|\[OK\]|RESULTS|unaccepted lines' out.txt \
-        | sed 's/ \.\+ / /; s/, [0-9.]* \[sec\]//; s/^/    /'
+        | sed -E 's/ \.+ / /; s/, [0-9.]* \[sec\]//; s/^/    /'
     echo "--- '--unaccepted' selects the cases with NO nominal: test-two.sh"
     $WISHLIST --directory=tree/suite/TEST --unaccepted | sed 's/^/    /'
     echo "--- accepting them, and nothing else, without a question"
