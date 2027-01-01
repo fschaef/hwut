@@ -103,6 +103,10 @@ jobs:
             [ -f "$path" ] || continue
             echo "=== $path $choice"
             ( cd "$(dirname "$path")" && "$GITHUB_WORKSPACE/hwut/bin/hwut.diff" "$(basename "$path")" $choice ) 2>&1 | head -80 || true
+            #  A case that broke down said so on stderr and nowhere else
+            #  (2026-12-31, PowerShell: 16 red, 'stderr SPOKE', and not a word of it).
+            err="$(dirname "$path")/OUT/$(basename "$path")${choice:+--$choice}.err"
+            [ -s "$err" ] && { echo "--- its stderr"; head -c 2000 "$err"; echo; } || true
           done < "$OUT/fail.txt"
       - name: green?
         run: |

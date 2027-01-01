@@ -140,4 +140,43 @@ DECISION  Ruled for every language; the reasons and the measurement stand in
           no run compiles C# by 'Add-Type' any more. The clerks' mutex is .NET's
           'System.Threading.Mutex'; 'stock_moved' goes
           into the runspaces as text ('move' is an alias of 'Move-Item').
+
+DEMO-POWERSHELL-8  ONE FILE OF .NET, WRITTEN BY ALL, KILLS ALL     (2027-01-01)
+------------------------------------------------------------------------------
+PROBLEM   Red in the census now and then, green when run again: run 53042871285
+          (16 cases and a frame script, from one moment to the end of the
+          directory, nothing on stdout), run 53050487395 ('demo.ps1 analogies').
+          2 of about 135 runs.
+ROOT      .NET's, not hwut's and not the demonstration's. pwsh keeps a note of
+          the methods that it compiled, for a faster next start:
+          '$HOME/.cache/powershell/StartupProfileData-NonInteractive'. Every pwsh
+          reads it at its start, and as it ends empties it and writes it anew,
+          in 15,000 to 23,000 writes of some 4 bytes, with no lock. In the
+          container all pwsh of a run share one $HOME. Two that end together can
+          leave a mixture. Where a generic signature in it is wrong, the next
+          pwsh dies as it reads it, before it runs a line of the script -- and,
+          dead, it does not write the file anew: every pwsh after it dies too.
+          Known upstream: PowerShell #26528, dotnet/runtime #121977, both open.
+MEASURED  (pwsh 7.4.6, 2 processors)
+          -- Mixtures of two or three real files, page by page: of 1,453 one is
+             deadly. 1,000 by single writes at an equal pace: none.
+          -- 1,000 files with damaged records: 454 deadly, each time at a
+             signature; exit 139, 3 times 134 with 'Stack overflow.' on stderr.
+             Damaged names, headers, method numbers: none of 2,000 and more.
+          -- A deadly file stays as it is: 12 files, 3 starts each, 36 dead.
+          -- THE FINGERPRINT: this directory on a deadly file of the second kind
+             gives every one of the 16 red cases the verdict word that it had on
+             GitHub, and the frame script's note.
+          -- NOT SEEN: two undisturbed pwsh that leave a deadly file: 1,600
+             starts, 64 at once, 85 rounds of three whose writes were slowed so
+             that they overlap, 175 more with random pauses -- none. That two
+             can is shown by the mixtures and by upstream's reports.
+DECISION  'DOTNET_MultiCoreJitNoProfileGather=1' in the development container:
+          .NET writes no such file. 120 starts, 4 at once: none written. It costs
+          some 30 ms a start (278 against 249 ms). Who runs pwsh outside the
+          container reads of it in '../../test_writing/powershell/README.txt'.
+          The census prints the stderr of a red case: here nobody had read it.
+GRAVEYARD A retry: the file stays, and so does the red. A $HOME for each case:
+          more to set up and to clear away. The switch where a deadly file stands
+          already: pwsh still reads it; it is to be deleted.
 ==============================================================================

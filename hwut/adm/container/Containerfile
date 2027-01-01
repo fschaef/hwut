@@ -211,6 +211,11 @@ RUN python3.13 -m venv /opt/hwut-venv \
         flexparser==0.4 platformdirs==4.16.0 typing_extensions==4.16.0 wcwidth==0.9.6
 # END requirements.lock
 
+#  'DOTNET_MultiCoreJitNoProfileGather=1': every pwsh writes a note of what it
+#  compiled, into ONE file below $HOME, as it ends and with no lock. Two that end
+#  together can leave a file that kills every pwsh after them, at its start
+#  ('support/demo/powershell/RATIONALE.txt', DEMO-POWERSHELL-8). With it, none is
+#  written.
 ENV PATH=/opt/hwut-venv/bin:$PATH \
     COLUMNS=300 \
     NO_COLOR=1 \
@@ -218,6 +223,7 @@ ENV PATH=/opt/hwut-venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     POWERSHELL_TELEMETRY_OPTOUT=1 \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-    DOTNET_NOLOGO=1
+    DOTNET_NOLOGO=1 \
+    DOTNET_MultiCoreJitNoProfileGather=1
 
 CMD ["bash"]

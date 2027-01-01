@@ -161,6 +161,14 @@ script runs first (and may print), and pwsh sends start-up telemetry unless
 POWERSHELL_TELEMETRY_OPTOUT=1 is set. Neither can be switched off from inside
 the script; see RATIONALE PS-1.
 
+SEVERAL pwsh AT ONCE, as hwut runs them, share one file that .NET writes as each
+of them ends, with no lock: '~/.cache/powershell/StartupProfileData-*' (Windows:
+'%LOCALAPPDATA%\Microsoft\PowerShell'). Seldom, two leave a damaged one. Then
+EVERY pwsh ends at its start with nothing on stdout (on Linux by exit 139 or
+134), until the file is deleted. 'DOTNET_MultiCoreJitNoProfileGather=1' in the
+environment that hwut is called from: none is written. hwut's development
+container sets it (../../demo/powershell/RATIONALE.txt, DEMO-POWERSHELL-8).
+
 
 4  NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------
