@@ -105,6 +105,15 @@ def banner(label):
     print("--- %s ---" % label)
 
 
+def found(name):
+    """RETURN: str, the program 'name' as the PATH finds it -- on Windows a
+    bare 'bash' is looked for in the system's directory first, where the
+    launcher of the Windows Subsystem for Linux stands (MEASURED
+    2027-01-01: its UTF-16 notice was the page's output); 'name' itself,
+    where the PATH has none."""
+    return shutil.which(name) or name
+
+
 def ask(line, shell="bash", table_db=TABLE_DB):
     """RETURN: None. The line, and the completer's answer on one line --
                '(nothing)' where it answers nothing."""
@@ -373,12 +382,12 @@ def test_bash():
         env = dict(os.environ, PATH=BIN + os.pathsep + os.environ["PATH"],
                    HWUT_COMPLETE_DB=written_table(root))
         banner("sourced: every face on PATH registered; a TAB answered")
-        done = subprocess.run(["bash", "-c", program], env=env, cwd=root,
+        done = subprocess.run([found("bash"), "-c", program], env=env, cwd=root,
                               capture_output=True, text=True)
         print(done.stdout, end="")
         print("    status %i, stderr %r" % (done.returncode, done.stderr))
         banner("no face on PATH: sourced quietly")
-        done = subprocess.run(["bash", "-c", "source %s; echo $?" % script],
+        done = subprocess.run([found("bash"), "-c", "source %s; echo $?" % script],
                               env=dict(env, PATH="/usr/bin:/bin"),
                               capture_output=True, text=True)
         print("    %s, stderr %r" % (done.stdout.strip(), done.stderr))
@@ -398,8 +407,8 @@ def shell_run(program_name, argv, root):
         return
     env = dict(os.environ, PATH=BIN + os.pathsep + os.environ["PATH"],
                HWUT_COMPLETE_DB=written_table(root))
-    done = subprocess.run(argv, env=env, cwd=root, capture_output=True,
-                          text=True)
+    done = subprocess.run([found(argv[0])] + list(argv[1:]), env=env,
+                          cwd=root, capture_output=True, text=True)
     print(done.stdout, end="")
     print("    status %i, stderr %r" % (done.returncode, done.stderr))
 

@@ -168,6 +168,9 @@ jobs:
         if: always() && runner.os == 'Windows'
         working-directory: hwut
         run: |
+          #  Every part is measured: an exit that is not 0 ends nothing here
+          #  (the first round stopped at its second part).
+          set +e +o pipefail
           export PYTHONPATH="$(cd .. && pwd)"
           work="$RUNNER_TEMP/measured"; mkdir -p "$work"
           echo "== what Python raises where the reader of its stdout hangs up"

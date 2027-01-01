@@ -30,17 +30,28 @@ sys.path.insert(0, os.path.abspath(os.path.join(
 from hwut.engine.operations.run.core import utf8_said   # noqa: E402
 
 
-def said(title, db, system, inherited):
-    """RETURN: None. What 'utf8_said' answers for one case is printed."""
+OK_LIST = []
+
+
+def said(title, db, system, inherited, expected):
+    """RETURN: None. What 'utf8_said' answers for one case is printed, and
+    whether its 'PYTHONIOENCODING' is the one 'expected' (None: none) is
+    noted for the verdict."""
     answer = utf8_said(dict(db), system=system, inherited=inherited)
-    print("%-44s -> %s" % (title, ", ".join(
+    OK_LIST.append(answer.get("PYTHONIOENCODING") == expected)
+    print("%-50s -> %s" % (title, ", ".join(
         "%s=%s" % pair for pair in sorted(answer.items())) or "(nothing)"))
 
 
-said("Windows, nothing said",                 {}, "nt", {})
-said("Windows, the test's variables say it",  {"PYTHONIOENCODING": "cp1252"}, "nt", {})
-said("Windows, the person's environment says it", {}, "nt", {"PYTHONIOENCODING": "latin-1"})
-said("Windows, UTF-8 mode is set or unset by the person", {}, "nt", {"PYTHONUTF8": "0"})
-said("Windows, other variables stand",        {"A": "1"}, "nt", {})
-said("Linux, macOS",                          {}, "posix", {})
+said("Windows, nothing said",                 {}, "nt", {}, "utf-8")
+said("Windows, the test's variables say it",  {"PYTHONIOENCODING": "cp1252"},
+     "nt", {}, "cp1252")
+said("Windows, the person's environment says it", {}, "nt",
+     {"PYTHONIOENCODING": "latin-1"}, None)
+said("Windows, UTF-8 mode is the person's to set", {}, "nt",
+     {"PYTHONUTF8": "0"}, None)
+said("Windows, other variables stand",        {"A": "1"}, "nt", {}, "utf-8")
+said("Linux, macOS",                          {}, "posix", {}, None)
+print("%s: a Python started on Windows writes what hwut reads; what a "
+      "person set stands." % ("SUCCESS" if all(OK_LIST) else "FAILURE"))
 print("<hwut-end>")

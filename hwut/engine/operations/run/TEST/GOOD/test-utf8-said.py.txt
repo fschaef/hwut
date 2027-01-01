@@ -1,7 +1,8 @@
-Windows, nothing said                        -> PYTHONIOENCODING=utf-8
-Windows, the test's variables say it         -> PYTHONIOENCODING=cp1252
-Windows, the person's environment says it    -> (nothing)
-Windows, UTF-8 mode is set or unset by the person -> (nothing)
-Windows, other variables stand               -> A=1, PYTHONIOENCODING=utf-8
-Linux, macOS                                 -> (nothing)
+Windows, nothing said                              -> PYTHONIOENCODING=utf-8
+Windows, the test's variables say it               -> PYTHONIOENCODING=cp1252
+Windows, the person's environment says it          -> (nothing)
+Windows, UTF-8 mode is the person's to set         -> (nothing)
+Windows, other variables stand                     -> A=1, PYTHONIOENCODING=utf-8
+Linux, macOS                                       -> (nothing)
+SUCCESS: a Python started on Windows writes what hwut reads; what a person set stands.
 <hwut-end>

@@ -1,0 +1,9 @@
+BrokenPipeError, POSIX                       -> the reader hung up
+BrokenPipeError, Windows                     -> the reader hung up
+errno 22, Windows, stdout refuses a flush    -> the reader hung up
+errno 22, Windows, stdout takes a flush      -> another error
+errno 22, POSIX                              -> another error
+a file that is not there, Windows            -> another error
+an error that is no OSError, Windows         -> another error
+SUCCESS: a reader that hung up is told from a fault on every system.
+<hwut-end>

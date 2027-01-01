@@ -89,6 +89,7 @@ import textwrap
 import time
 
 from hwut.auxiliary.shown_path import shown_path
+from hwut.auxiliary.reader_gone import reader_gone_f
 
 # Compatibility policy: this file restricts itself to language features
 # available across the widest practical range of Python 3 versions --
@@ -1468,6 +1469,7 @@ class Interpreter:
         except (PypeError, BrokenPipeError):
             raise
         except Exception as error:                    # noqa: BLE001
+            if reader_gone_f(error): raise
             where = handler.where
             tb    = error.__traceback__
             while tb is not None:
@@ -1933,11 +1935,10 @@ def main(argv=None, stream=None):
     except PypeError as error:
         print("pype: %s" % error, file=sys.stderr)
         return 1
-    except BrokenPipeError:
+    except OSError as error:
         #  THE READER HUNG UP ('hwut.pype ... | head', D-64): an ordinary
         #  ending, the face's guard says it (E-55) -- not a fault here.
-        raise
-    except OSError as error:
+        if reader_gone_f(error): raise
         print("pype: %s" % error, file=sys.stderr)
         return 1
     return 0
@@ -1980,9 +1981,8 @@ def _system_main(pype_system, file_name, flag_db, search_dir_list,
     except PypeError as error:
         print("pype: %s" % error, file=sys.stderr)
         return 1
-    except BrokenPipeError:
-        raise                       # the reader hung up (D-64), as above
     except (IOError, OSError) as error:
+        if reader_gone_f(error): raise   # the reader hung up (D-64), as above
         print("pype: %s" % error, file=sys.stderr)
         return 1
     return 0
@@ -2001,7 +2001,8 @@ def _main_quiet_on_closed_pipe():
     """
     try:
         return main()
-    except BrokenPipeError:
+    except OSError as error:
+        if not reader_gone_f(error): raise
         try:
             os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         except OSError:

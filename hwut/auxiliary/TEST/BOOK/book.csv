@@ -1,4 +1,4 @@
-# vut-register 5 generation:47 apps:7 marks:0=8,1=4,2=7,3=2,4=3,5=6,6=9
+# vut-register 5 generation:48 apps:8 marks:0=8,1=4,2=7,3=2,4=3,5=6,6=9,7=0
 test;choice;stain;test_id;choice_id
 test-command.py;env;;2;0
 ;python;;2;6
@@ -20,6 +20,7 @@ test-hwucon_facade.py;bottleneck;;5;5
 ;table;;5;1
 ;text;;5;2
 ;variables;;5;4
+test-reader-gone.py;;;7
 test-remove_tree.py;ignored;;4;0
 ;missing;;4;1
 ;protected;;4;2

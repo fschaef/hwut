@@ -50,6 +50,7 @@ from hwut.engine                      import platforms
 from hwut.engine.orchestrator.run     import host_record
 from hwut.engine.platforms.link       import Link
 from hwut.services._launch            import face_argv, face_env
+from hwut.support.test_writing.python import stand_in
 from hwut.support.test_writing.python import fixture_root
 
 SETUP = 'hwut { }\n'
@@ -147,6 +148,15 @@ def tool_directory(root, tool_tuple):
     if not os.path.isdir(tool_dir):
         os.makedirs(tool_dir)
         for tool in tool_tuple:
+            if stand_in.WINDOWS_F:
+                #  A PROGRAM THERE TOO: Windows starts no file by its first
+                #  line (MEASURED 2027-01-01: "'hwut-deep' cannot be called
+                #  here", "a tool did not answer"; 31 cases of six pages).
+                stand_in.python_program(tool_dir, "hwut-" + tool,
+                    "import subprocess, sys\n"
+                    "if len(sys.argv) == 1: print(%r); sys.exit(0)\n"
+                    "sys.exit(subprocess.call(sys.argv[1:]))\n" % tool)
+                continue
             with open(os.path.join(tool_dir, "hwut-" + tool), "w") as handle:
                 handle.write("#! /bin/sh\n[ $# = 0 ] || exec \"$@\"\n"
                              "echo %s\n" % tool)

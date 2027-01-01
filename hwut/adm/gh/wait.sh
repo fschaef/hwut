@@ -56,7 +56,7 @@ while :; do
         sleep "$EVERY"; continue
     fi
     if [ "$NOW" != "$BEFORE" ]; then
-        echo "$NOW" | awk -F'|' '{ printf "   %-20s %s\n", $1, $2 == "completed" ? $3 : $2 }'
+        echo "$NOW" | awk -F'|' '{ printf "   %-20s %s\n", $1, ($2 == "completed" ? $3 : $2) }'
         echo "   --"
         BEFORE=$NOW
     fi

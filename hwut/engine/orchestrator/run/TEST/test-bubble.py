@@ -896,8 +896,14 @@ def test_label():
                               stderr=subprocess.STDOUT,
                               text=True)
         print("$ hwut.help   [exit %i]" % done.returncode)
+        #  UP TO WHAT IS OPTIONAL AND ABSENT on this machine, which the face
+        #  says last (macOS brings no libvterm): no word of this page.
+        line_list = done.stdout.splitlines()
+        for i, line in enumerate(line_list):
+            if line.startswith("OPTIONAL: "): del line_list[i:]; break
+        while line_list and not line_list[-1].strip(): del line_list[-1]
         shown_f = False
-        for line in done.stdout.splitlines():
+        for line in line_list:
             shown_f = shown_f or line.startswith("TOOLBOX")
             if shown_f: print("    %s" % root_masked(line, root, "<root>"))
     finally:

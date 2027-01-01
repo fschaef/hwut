@@ -259,7 +259,12 @@ def guarded(name, main_f, *argument_tuple, **argument_db):
     except (ValueError, OSError, AttributeError):
         pass                       # not the main thread, or no SIGTERM
     try:
-        return main_f(*argument_tuple, **argument_db)
+        code = main_f(*argument_tuple, **argument_db)
+        #  WHAT IS STILL TO BE WRITTEN, HERE: a reader that hung up is met
+        #  inside this guard, not by the interpreter at its exit (MEASURED
+        #  on Windows: exit 120 and its words on stderr).
+        sys.stdout.flush()
+        return code
     except KeyboardInterrupt:
         _ENDING["signal"] = None         # heard
         sys.stderr.write("%s ended forcefully.\n" % name)
@@ -271,10 +276,13 @@ def guarded(name, main_f, *argument_tuple, **argument_db):
         #  remainder of a process that is already ending.
         sys.unraisablehook = lambda unraisable: None
         return ending["code"]
-    except BrokenPipeError:
+    except OSError as error:
         #  THE READER HUNG UP ('hwut.diff ... | head'): an ordinary
         #  ending. stdout is pointed at the void so the interpreter's
-        #  own flush at exit cannot raise a second time.
+        #  own flush at exit cannot raise a second time. What says so
+        #  differs by system ('reader_gone_f').
+        from ..auxiliary.reader_gone import reader_gone_f
+        if not reader_gone_f(error): raise
         try:
             os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         except OSError:
