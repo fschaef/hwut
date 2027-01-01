@@ -221,8 +221,12 @@ def test_ssh():
             fault_list.append(step())
             print("  %s: %s" % (title, fault_list[-1] or "well"))
             for call in rig.calls()[n:]: print("      $ %s" % said(call))
-        argv = [os.path.basename(link.daemon_argv("--self", "pc-lab3")[0])] \
-               + link.daemon_argv("--self", "pc-lab3")[1:]
+        #  THE PROGRAM'S NAME, without what a stand-in is called on Windows
+        #  ('ssh.CMD', measured 2027-01-01).
+        program = os.path.basename(link.daemon_argv("--self", "pc-lab3")[0])
+        if program.lower().endswith(stand_in.WINDOWS_EXTENSION):
+            program = os.path.splitext(program)[0]
+        argv = [program] + link.daemon_argv("--self", "pc-lab3")[1:]
         print("  the daemon is started by:")
         print("      $ %s" % said(argv))
         gone = Ssh(hosts_conf.CHost("unreachable"), "/w").fault_of_reach()

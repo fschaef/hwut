@@ -412,3 +412,34 @@ DECISION  macOS, pages: the optional-library block of 'hwut.help' is three
 OPEN      Windows: the spread pages (25 cases: tools and tests are sh
           scripts started directly), cp1252 (13), the procsitter pages,
           'test-launched-tool.py' 4, 'test-refresh.py' 3 and the singles.
+
+
+macOS, FIFTH ROUND AND Windows (2027-01-01, 89f2d5c6)
+----------------------------------------------------------------------------
+MEASURED  macOS 1797 ok, 8 fail; Windows 1599 ok, 97 fail; Linux 2905 ok,
+          0 fail.
+DECISION  macOS, pages: 'grep -v "^A$\|^B$"' does not take out there
+          ('-E' with a group: 'test-book-defects-5.sh move-no-empty'); the
+          terminal echoes the end of input as '^D' ('play-menu'); 'sort'
+          in the locale's order ('test-play.sh reading'); 'ls' of what is
+          absent says it in the system's words ('test-rename.sh across',
+          GOOD moved); a she-bang that names the launcher by path starts
+          nothing, the launcher being a script -- through 'env', as the
+          manual writes it ('test-pype.py pipe'); the optional block in a
+          second choice of 'test-run-uncapped.sh'.
+          Windows, pages: 'ssh.CMD' is the stand-in's name ('test-hosts.py
+          ssh'); a command's path below '<root>' ('test-launched-tool.py'
+          3); hwut asks the console itself there, the stood-in terminal of
+          'test-accept-door.py' answers that too (7). '@OS.WINDOWS { skip
+          }': four choices of 'test-call-ended.py' (their container leaves
+          its starter by fork and setsid), 'test-launched-tool.py gone'
+          (a directory whose script runs is not renamed there).
+OPEN      'hwut.help --help' begins with the block of what is optional
+          and absent, before NAME: 'test-help-pages.sh shape' and
+          'test-launchers.sh answer' are red wherever libvterm is absent,
+          on Linux too. The block is written when the module is read
+          ('services/help.py', before 'main'). Two rulings meet; asked.
+          Windows, each a matter of its own: 'hwut.pype' into a closed
+          pipe speaks (99 bytes, exit 1; 'pipe-quiet'); 'max_cpu_time_sec'
+          is not watched; a build past its caps reads 'build-contained';
+          'interpreter-not-found'; the spread pages; cp1252.

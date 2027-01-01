@@ -165,6 +165,7 @@ case "$1" in
         export PYTHONPATH="$WORK/shim:$ROOT"
         $RUN 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}"
         echo "--- hwut.help"
-        $HELP 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
+        #  What is optional and absent on this machine is not the subject.
+        $HELP 2>&1 | awk '/^OPTIONAL: the shared library .vterm./ { skip = 1; next } skip && /^    / { next } { skip = 0; print }' | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
 esac
 echo "<hwut-end>"

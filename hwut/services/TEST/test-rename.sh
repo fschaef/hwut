@@ -253,7 +253,12 @@ across)
         echo "STATUS: $?"
         grep -hE "REFUSED" out.txt err.txt | sed 's/^/    /'
     done
-    ls tree/suite/GOOD tree/GOOD 2>&1 | sed 's/^/    /'
+    #  NOT 'ls' OF WHAT IS ABSENT: its words and their order are the
+    #  system's (macOS: "ls: tree/GOOD: No such ...", that one first).
+    for directory in tree/suite/GOOD tree/GOOD; do
+        [ -e $directory ] && ls $directory | sed 's/^/    /' \
+            || echo "    $directory: absent"
+    done
     ;;
 
 notes)

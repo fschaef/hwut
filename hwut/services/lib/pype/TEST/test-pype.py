@@ -1574,7 +1574,10 @@ def run_pipe():
     print("}")
     with CRunScript(
             file_name       = "tmp-filter.pype",
-            shebang         = "#!" + LAUNCHER_PATH,
+            #  THROUGH 'env', as the manual writes it: the launcher is a
+            #  script, and macOS starts no script as the interpreter of
+            #  another (measured 2027-01-01: "LAUNCH FAILED").
+            shebang         = "#! /usr/bin/env " + LAUNCHER_PATH,
             script_txt_list = script_txt_list,
             display_f       = False) as script_path:
         result = spawn(

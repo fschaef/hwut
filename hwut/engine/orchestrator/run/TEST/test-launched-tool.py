@@ -220,6 +220,12 @@ def face(root, name, *word_tuple, where="", keep_re=None, slow_f=False):
         """RETURN: str, 'line' without what differs from run to run."""
         for run in run_set: line = line.replace(run, "<run>")
         line = root_masked(line, root, "<root>")
+        #  A PATH BELOW '<root>' IN A COMMAND SHOWN: with '/', and without
+        #  the quotes it gets where it holds a backslash (MEASURED on
+        #  Windows: "sh '<root>/rig.sh' exec <run> '<root>\\gcc\\TEST'").
+        line = re.sub(r"'(<root>[^' ]*)'", r"\1", line)
+        line = re.sub(r"<root>[^ ']*",
+                      lambda m: m.group(0).replace("\\", "/"), line)
         line = re.sub(r"\s+\|\|\d+$", "", line)
         return re.sub(r"\d+\.\d+ \[sec\].*$", "<t>", line).rstrip()
     print("$ %shwut.%s %s   [exit %i]"

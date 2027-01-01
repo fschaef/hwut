@@ -352,6 +352,9 @@ while True:
         os.write(fd, b"\x04" if answer == "EOF" else (answer + "\n").encode())
         sent = True
 _, status = os.waitpid(pid, 0)
+#  THE END OF INPUT, ECHOED: the terminal of macOS writes '^D' and steps
+#  back over it; Linux's writes nothing (measured 2027-01-01).
+out = out.replace(b"^D\x08\x08", b"")
 sys.stdout.write(out.decode(errors="replace").replace("\r", ""))
 print("exit %d" % os.waitstatus_to_exitcode(status))
 PY
@@ -665,7 +668,7 @@ PY
             echo "== hwut.move --dont-ask"
             "$BIN/hwut.move" world/TEST/test-a.sh formation/TEST/test-a.sh --dont-ask 2>&1 \
                 | grep -E "requirement|written" | ids | shown
-            echo "== formation/TEST holds"; ls formation/TEST | grep -v "^GOOD$\|^OUT$\|^TMP$"
+            echo "== formation/TEST holds"; ls formation/TEST | grep -Ev "^(GOOD|OUT|TMP)$"
             echo "== the moved test links"; sed -n 2p formation/TEST/test-a.sh | ids
             echo "== hwut.requirements.report"; "$BIN/hwut.requirements.report" 2>&1 | shown
         fi ;;

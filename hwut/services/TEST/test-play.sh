@@ -68,6 +68,9 @@ export PYTHONPATH="$ROOT"
 export PATH="$ROOT/hwut/bin:$PATH"    # '#! /usr/bin/env hwut.pype'
 FACE="python3 -m hwut.services.lib.run.play"
 unset NO_COLOR CI COLUMNS
+#  'sort' IN ONE ORDER on every system (macOS: 'hwut.conf' before 'TMP',
+#  measured 2027-01-01, the choice 'reading').
+export LC_ALL=C
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT

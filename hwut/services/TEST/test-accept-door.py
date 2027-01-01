@@ -57,6 +57,7 @@ import contextlib
 
 from   config import HwutRunner                                  # noqa F401,E402
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
+from hwut.auxiliary import terminal                 # noqa E402
 from hwut.services import accept                                # noqa: E402
 from hwut.services.lib.accept import engine                     # noqa: E402
 from hwut.services.lib.accept import interactive                # noqa: E402
@@ -114,6 +115,12 @@ def door(act_list):
         if act_list is None: raise RuntimeError("no terminal to stand in for")
         return KeyedDisplay(act_script=list(act_list), color_f=False)
     engine.adapter_for = scripted
+    #  ON WINDOWS hwut asks the console itself whether a stream is a
+    #  terminal ('GetConsoleMode' of its handle): the stood-in terminal
+    #  answers there too (MEASURED 2027-01-01: "'hwut.merge' would ask,
+    #  and no terminal is here to answer", seven cases).
+    real_console_f = terminal._console_f
+    terminal._console_f = lambda file_descriptor: True
     line_list = []
     here = os.getcwd()
     try:
@@ -131,6 +138,7 @@ def door(act_list):
     finally:
         os.chdir(here)
         engine.adapter_for = real_adapter_for
+        terminal._console_f = real_console_f
         sys.stdin, sys.stderr = real_stdin, real_stderr
     print("  exit        : %s" % code.name)
     print("  GOOD after  : %s" % open(good).read().splitlines()[0])
