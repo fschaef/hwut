@@ -161,7 +161,9 @@ reported)
     echo "--- the wallflowers, as the report finds them"
     $REPORT > found.txt; echo "STATUS: $?"; sed 's/^/    /' < found.txt
     echo "--- piped into the face that settles them"
-    face $(cat found.txt) --dont-ask
+    #  The names alone: this page starts the module, not the launcher
+    #  that ends a line with a line feed on every system.
+    face $(tr -d '\r' < found.txt) --dont-ask
     conf a/TEST
     echo "--- none left"
     $REPORT > found.txt; echo "STATUS: $?"; sed 's/^/    /' < found.txt

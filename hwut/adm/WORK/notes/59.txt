@@ -561,3 +561,56 @@ NOT DONE  'created_tuple' of a result still lists what a neighbour made.
           No cap of the Verilog demonstration was raised: with this the
           sleeper holds nothing of the build.
 BIN       procsitter RATIONALE (rest of D-24); display RATIONALE D-31.
+
+
+Windows 39: ONE TEXT ON EVERY SYSTEM (2027-01-02, order 2)
+----------------------------------------------------------------------------
+RULED     hwut writes '/' everywhere: 'four\TEST' is a defect of hwut.
+MEASURED  windows-latest. 39 red on 6f0d3524; 53 on 47c4bad2 (a case's
+          name said with '/' in one place and not in the others: "the
+          plan that was handed over names 'one/TEST: test-a.sh x'; this
+          tree does not hold it"); 20 on a271464d.
+          - 'os.path.normpath' and 'os.path.relpath' answer in the
+            system's spelling. A case's name was made by them in four
+            places ('case_place', 'plan_data.case_tuple_of', 'host_part',
+            'orchestrate'): 'one\TEST\test-a.sh' in a plan's part matched
+            no line of a report written elsewhere -- cases untested,
+            durations not taken, a case that runs nowhere not said.
+          - the digest of an installation named and ordered its files in
+            the system's spelling.
+          - a face started by its launcher ended its lines '\r\n':
+            "'a/TEST/bench.log\r' is no file that stands".
+          - 'test-reporting.sh multi': the storm used 'os.fork', which
+            Windows has not; no process was started, and hwut said what
+            was true ("unexpected stderr"). The page named the wrong
+            reason, not hwut. Without 'fork' the process cap is named
+            there.
+DECISION  Every relative path hwut makes is turned where it is made; page
+          'adm/TEST/test-one-separator.py' keeps it so (24 places, 15
+          unturned before). The four places of a case's name say '/'.
+          'utf8_streams' sets a line feed as the line's end of stdout and
+          stderr, on every system; page 'test-line-end.py'.
+          The live tap takes '\r\n' as a line's end ('tapped').
+          Pages: masks by 'root_masked' (the root in either spelling);
+          'adm/ruff.toml' leaves the pages out by the directory's name
+          too; a dead holder's lock is one that began a minute ago (a pid
+          is given again within the second on Windows: the two lock pages
+          were red one run in three).
+          Not run on Windows, with the reason in the 'hwut.conf':
+          'test-start-stated.sh apps-executable' and 'test-pype.py pipe'
+          (a file started by its first line; hwut reads none, N-16),
+          'test-provision.py source_kinds' and 'test-refresh.py' (what
+          their Makefiles build is no program of Windows).
+COST      OF D-149, SEEN HERE: on Windows the stand-in of the file-size
+          cap goes by the same ledger. A file that a call writes while a
+          neighbour runs in the directory is charged to neither, so the
+          stand-in does not see it: 'test-reporting.sh caps' reads
+          "output cut short" for its file offender there, where it read
+          "file-size cap exceeded" before D-149. Not mended.
+OPEN      AGAINST N-16: 'script_argv' (built 2027-01-01 for the interview
+          of an hwut 1.0 application) reads a '#!' line on Windows. N-16
+          says hwut reads none, on any system. To be ruled: kept for 1.0
+          applications alone, or taken out.
+          A lock's holder is "the same" within 1.0 s of its start: on
+          Windows a pid given again within that second reads as the
+          holder alive.

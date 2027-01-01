@@ -213,7 +213,9 @@ def test_lock_dead_holder():
     lock_path = os.path.join(directory, LOCK_DIRECTORY_NAME)
     os.makedirs(lock_path)
     with open(os.path.join(lock_path, "holder.json"), "w") as fh:
-        json.dump({"pid": child.pid, "started": time.time()}, fh)
+        #  A holder that began a minute ago: see 'auxiliary/TEST/
+        #  test-directory-mutex.py dead' (a pid given again on Windows).
+        json.dump({"pid": child.pid, "started": time.time() - 60.0}, fh)
 
     lock  = DirectoryLock(directory)
     taken = lock.acquire()

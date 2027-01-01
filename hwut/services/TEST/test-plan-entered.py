@@ -42,6 +42,7 @@ import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree
 from hwut.services.plan         import main as plan_main
 
+from hwut.auxiliary.shown_path import root_masked
 from spread import (agent, book_of, red_project, said, timeless, told,
                     written)
 
@@ -104,7 +105,7 @@ def test_stray():
         agent(root, "ci-1", "--plan=plan.json", "--reports=reports")
         for line in told(root, "--plan=plan.json", "--reports=reports"):
             if line.startswith("REFUSED"):
-                print("    %s" % line.replace(os.path.realpath(root),
+                print("    %s" % root_masked(line, os.path.realpath(root),
                                               "<root>"))
     remove_tree(root)
 

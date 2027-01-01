@@ -1,4 +1,7 @@
 exclude = [
+    #  BY THE DIRECTORY'S NAME TOO: on Windows the pattern with '/' below
+    #  left every page in (measured 2027-01-02: 35 F401 of pages).
+    "TEST",
     "**/TEST/*"
 ]
 

@@ -146,7 +146,12 @@ def _dead_holder(directory, record_extra=None):
     child = subprocess.Popen([sys.executable, "-c", "pass"])
     child.wait()                                # dead, and its pid known
     os.makedirs(_lock_path(directory))
-    record = {"pid": child.pid, "started": time.time()}
+    #  A HOLDER THAT BEGAN A WHILE AGO: on Windows a pid is given again
+    #  within a second (measured 2026-12-31: soonest after 1.10 s, and in a
+    #  census sooner), and a process that took the dead child's pid in the
+    #  second of 'now' read as the holder, alive -- the case was red one run
+    #  in three there. A minute is outside every tolerance.
+    record = {"pid": child.pid, "started": time.time() - 60.0}
     record.update(record_extra or {})
     with open(os.path.join(_lock_path(directory), "holder.json"), "w") as fh:
         json.dump(record, fh)

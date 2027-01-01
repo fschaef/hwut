@@ -58,6 +58,7 @@ from hwut.engine.platforms.link       import Link
 from hwut.services._launch            import face_argv, face_env
 from hwut.services.run                import main as run_main
 from hwut.support.test_writing.python import stand_in
+from hwut.auxiliary.shown_path         import root_masked
 from hwut.support.test_writing.python import fixture_root
 
 SETUP = 'hwut { }\n'
@@ -143,7 +144,7 @@ def said(root, face, *word_tuple):
     print("$ %s   [exit %i]" % (" ".join(word_tuple), code))
     for line in line_list:
         for text in str(line).splitlines():
-            print("    %s" % text.replace(root, "<root>").rstrip())
+            print("    %s" % root_masked(text, root, "<root>").rstrip())
     return code
 
 
@@ -236,7 +237,7 @@ def agent(root, *word_tuple, tool_tuple=("far",)):
     print("$ hwut.run.remote_agent %s   [exit %i]"
           % (" ".join(word_tuple), done.returncode))
     for line in (done.stdout + done.stderr).splitlines():
-        print("    %s" % line.replace(root, "<root>").rstrip())
+        print("    %s" % root_masked(line, root, "<root>").rstrip())
     return done.returncode
 
 
