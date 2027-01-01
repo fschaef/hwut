@@ -1,0 +1,2 @@
+A face of hwut ends every line it writes to stdout and stderr with a line feed, on every system; on Windows too, where text otherwise ends a line with a carriage return before it.
+Ruled 2027-01-01 (one text on every system); measured on windows-latest; 'services/_launch.py utf8_streams'.

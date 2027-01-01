@@ -58,6 +58,7 @@ import time
 import config                                                     # noqa F401
 
 from hwut.auxiliary.remove_tree    import remove_tree
+from hwut.auxiliary.shown_path import root_masked
 from hwut.engine.display.console   import CRenderingWish, console_view
 from hwut.engine.platforms.identity import identity
 from hwut.services.lib.face        import FaceError
@@ -95,7 +96,7 @@ def play(there, here, commit="fixture", quiet_f=False, name="whole.report"):
     except FaceError as error:
         print("    shown: %i line(s); exit %i; %s"
               % (len(line_list), error.code,
-                 error.said.replace(there, "<there>")
+                 root_masked(error.said, there, "<there>")
                            .replace(os.path.basename(there), "<there>")
                            .replace(HWUT["version"], "<version>")
                            .replace(HWUT["compare"][:12], "<compare>")))

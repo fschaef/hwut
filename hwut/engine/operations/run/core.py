@@ -320,6 +320,17 @@ def utf8_fault_of(text):
            % (len(found), line, column, ord(ch) - 0xdc00)
 
 
+def tapped(raw):
+    """RETURN: str, the raw line 'raw' (bytes) as the tap shows it: what is
+    no UTF-8 and what is a control character marked -- the carriage return
+    of a line that ends '\\r\\n' excepted: it is the line's end, as the
+    programs of Windows write it, and no character of the line (MEASURED
+    2027-01-01 there: every line of a test's output reached the live pane
+    with a marked '\\r', 'test-provider.py live')."""
+    if raw.endswith(b"\r\n"): raw = raw[:-2] + b"\n"
+    return shown(marked_line(raw))
+
+
 async def read_all(reader, on_line=None, errors="replace"):
     """RETURN: str, everything the reader yields, to EOF.
 
@@ -341,7 +352,7 @@ async def read_all(reader, on_line=None, errors="replace"):
         raw = await reader.readline()
         if not raw: break
         line_list.append(raw)
-        on_line(shown(marked_line(raw)))          # display only (B-53)
+        on_line(tapped(raw))                      # display only (B-53)
     return b"".join(line_list).decode("utf-8", errors=errors)
 
 
@@ -365,7 +376,7 @@ async def read_all_timed(reader, on_line=None, errors="replace"):
         delta_list.append(round(now - mark, 6))
         mark = now
         line_list.append(raw)
-        if on_line is not None: on_line(shown(marked_line(raw)))
+        if on_line is not None: on_line(tapped(raw))
     return (b"".join(line_list).decode("utf-8", errors=errors),
             tuple(delta_list))
 

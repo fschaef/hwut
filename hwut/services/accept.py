@@ -1467,7 +1467,8 @@ def accept_one(directory, result, bookkeeper, case_sequence,
         name = case.source_file if case.choice is None \
                else "%s %s" % (case.source_file, case.choice)
         if brief_list is not None:
-            brief_list.append(((os.path.relpath(directory, os.getcwd()),
+            brief_list.append(((shown_path(os.path.relpath(directory,
+                                                           os.getcwd())),
                                 case.source_file, case.choice or ""),
                                ERROR_TEXT, NO_RECORDING_TEXT))
         else:

@@ -183,8 +183,8 @@ def failed_text(error):
     while tb is not None:
         file_name = os.path.abspath(tb.tb_frame.f_code.co_filename)
         if file_name.startswith(package + os.sep):
-            place = "%s:%i" % (os.path.relpath(file_name, package),
-                               tb.tb_lineno)
+            place = "%s:%i" % (os.path.relpath(file_name, package)
+                                      .replace(os.sep, "/"), tb.tb_lineno)
         tb = tb.tb_next
     text = "%s: %s" % (type(error).__name__, error)
     return text if place is None else "%s (%s)" % (text, place)
@@ -231,14 +231,21 @@ def run_face(module, face):
 
 def utf8_streams():
     """
-    RETURN: None. stdout and stderr write UTF-8, whatever the locale says
+    RETURN: None. stdout and stderr write UTF-8, whatever the locale says,
+            and end a line with a line feed, whatever the system does
             (intend/59 o-7, ruled 2026-12-18; services E-256): hwut's text
             is UTF-8, as a test's output must be (run O-61). A stream that
             cannot be set (no 'reconfigure') stays as it is.
     """
+    #  AND A LINE ENDS IN A LINE FEED, whatever the system's way (Windows:
+    #  '\r\n'): what one face writes is a word another takes, and a shell
+    #  too (MEASURED 2027-01-01 there: "'a/TEST/bench.log\r' is no file
+    #  that stands"; words for completion that ended in '\r').
     for stream in (sys.stdout, sys.stderr):
-        try:                                    stream.reconfigure(encoding="utf-8")
-        except (AttributeError, ValueError):    pass
+        try:
+            stream.reconfigure(encoding="utf-8", newline="\n")
+        except (AttributeError, ValueError):
+            pass
 
 
 def launch(module, face=None):

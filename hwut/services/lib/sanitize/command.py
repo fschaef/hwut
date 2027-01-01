@@ -490,7 +490,8 @@ class CContext:
         if name in {test for test, _ in sanitize.offered_key_set(result.app_set)}:
             return CDone(E_Done.REFUSED, "a test, not a wallflower")
         said = []
-        status = config_ignore.do([os.path.relpath(path)], ask_f=False,
+        status = config_ignore.do([shown_path(os.path.relpath(path))],
+                                  ask_f=False,
                                   write=said.append)
         if status != 0:
             return CDone(E_Done.FAULT, " ".join(said) or "not written")

@@ -46,8 +46,21 @@ cd "$WORK"
 #  header, so the run is quick and the violation is unambiguous. Each
 #  has a nominal, so the gate (E-41) lets it run.
 #  --------------------------------------------------------------------------
+storm() {
+    #  Forty processes that sleep, started one by one, and the starter
+    #  sleeps beside them.
+    export STORM="$WORK/storm.py"
+    cat > "$STORM" << 'EOF_STORM'
+import subprocess, sys, time
+for _ in range(40):
+    subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"])
+time.sleep(5)
+EOF_STORM
+}
+
 tree() {                # $1: 'plain' or 'multi'
     local mode=$1
+    storm
     mkdir -p tree/suite/TEST/GOOD
     mkdir -p HWUT_ROOT
     printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
@@ -71,11 +84,12 @@ x = bytearray(64 * 1024 * 1024); import time; time.sleep(2)"'
 #  CPython ignores SIGXFSZ and dies by its own EFBIG exception; 'dd'
 #  does not, and dies by the signal -- the death the cap is for.
 BLOW_FSIZE='exec dd if=/dev/zero of=big bs=1M count=4 status=none'
-BLOW_PIDS='exec python3 -c "
-import os, time
-for _ in range(40):
-    if os.fork() == 0: time.sleep(5); os._exit(0)
-time.sleep(5)"'
+#  A STORM OF PROCESSES WITHOUT 'fork': Windows has none. MEASURED there
+#  2027-01-01: the offence ended in "module 'os' has no attribute 'fork'"
+#  before one process stood, and hwut said what was true -- "unexpected
+#  stderr". The page had named the wrong reason, not hwut. The storm
+#  stands in a file of its own ('storm' below).
+BLOW_PIDS='exec python3 "$STORM"'
 
 offender_plain() {
     local d=tree/suite/TEST
@@ -120,11 +134,7 @@ while read -r verb choice out err; do
                 b_blow)
                     #  THE OFFENCE, in the session's own process group:
                     #  a storm past the process cap.
-                    python3 -c "
-import os, time
-for _ in range(40):
-    if os.fork() == 0: time.sleep(5); os._exit(0)
-time.sleep(5)" > "$out" 2> "$err"
+                    python3 "$STORM" > "$out" 2> "$err"
                     printf '<hwut-end>\n' >> "$out" ;;
                 *)  printf 'steady %s\n<hwut-end>\n' "$choice" > "$out"; : > "$err" ;;
             esac

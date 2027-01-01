@@ -278,7 +278,8 @@ def inner_note_list(view):
     for path in inner_root_tuple(view.top):
         if any(path.startswith(outer + os.sep) for outer in found): continue
         found.append(path)
-    return [inner_root_note(view.run_path(os.path.relpath(path, view.top)))
+    return [inner_root_note(view.run_path(shown_path(
+                                os.path.relpath(path, view.top))))
             [len("NOTE  "):] for path in found]
 
 
@@ -431,6 +432,7 @@ def do(request):
     if request.test_to_feature_f:
         line_list = []
         #  '--directory=<path>': THAT DIRECTORY'S TABLES ONLY.
+        #  THE SYSTEM'S SPELLING: asked only whether it leads out ('..').
         for path in sorted(
                 each for each in view.relation.test_directory_db
                 if not os.path.relpath(os.path.join(view.top, each),

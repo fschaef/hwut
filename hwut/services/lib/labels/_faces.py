@@ -107,6 +107,8 @@ def selected_key_tuple(directory, wish, view):
     tongue rather than as an absolute path.
     """
     root   = os.path.abspath(directory)
+    #  THE SYSTEM'S SPELLING: joined below, turned where it is written
+    #  ('_boundary_relative').
     prefix = os.path.relpath(root, view.boundary)
     found  = selection.of_tree(root, wish, view)
 

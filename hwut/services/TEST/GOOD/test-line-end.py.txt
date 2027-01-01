@@ -1,0 +1,4 @@
+stdout: b'a line\n'
+stderr: b'a line\n'
+SUCCESS: a line of a face ends in a line feed, whatever the system's way.
+<hwut-end>

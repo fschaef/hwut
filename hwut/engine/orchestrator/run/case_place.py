@@ -216,7 +216,10 @@ class CCasePlaces:
             #  outside this plan, handed over as one; on the far side every
             #  other case is the near side's -- also one that has no place,
             #  unless it is this host that lacks the tool.
-            name = os.path.relpath(os.path.join(directory, test), self.root)
+            #  THE NAME OF A CASE IS ONE TEXT ON EVERY SYSTEM: a plan's part
+            #  and a report name it with '/', wherever they were written.
+            name = shown_path(os.path.relpath(os.path.join(directory, test),
+                                              self.root))
             if self.here == bubble.LOCAL_PLATFORM:
                 if place.host != self.here and place.reason is None:
                     need = self._need_of(directory, app_set, place)
@@ -258,8 +261,8 @@ class CCasePlaces:
             admit = self.gate(directory, app_set)
 
             def admit_of_part(test, choice):
-                name = os.path.relpath(os.path.join(directory, test),
-                                       self.root)
+                name = shown_path(os.path.relpath(
+                           os.path.join(directory, test), self.root))
                 if not in_part_f((name, choice)): return OUTSIDE_WISH
                 return admit(test, choice)
             return admit_of_part

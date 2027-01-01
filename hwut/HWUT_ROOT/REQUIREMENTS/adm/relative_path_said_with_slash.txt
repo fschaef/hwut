@@ -1,0 +1,2 @@
+A relative path that hwut makes in its own code is said with '/' on every system, in the statement that makes it or where it is given a name; one that is only handed to the system is marked as the system's spelling with its reason.
+Ruled 2027-01-01 (hwut writes '/' everywhere); measured on windows-latest; 'adm/TEST/test-one-separator.py'.

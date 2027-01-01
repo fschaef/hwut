@@ -40,5 +40,6 @@ def file_list(place):
             to it, sorted; empty, where there is no such directory.
     """
     return sorted(os.path.relpath(os.path.join(directory, name), place)
+                         .replace(os.sep, "/")
                   for directory, _, name_list in os.walk(place)
                   for name in name_list)

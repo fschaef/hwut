@@ -51,7 +51,10 @@ def _source_path_list(root):
                                   for f in sorted(file_list)
                                   if f.endswith(".py"))
                 if path not in generated_set)
-    return sorted(path_list, key=lambda path: os.path.relpath(path, root))
+    #  ONE ORDER AND ONE NAME ON EVERY SYSTEM ('/'): the digest below is of
+    #  the installation, not of the system that holds it.
+    return sorted(path_list, key=lambda path: os.path.relpath(path, root)
+                                                     .replace(os.sep, "/"))
 
 
 def package_version(name):
@@ -81,7 +84,8 @@ def source_digest():
         path_list = _source_path_list(root)
         digest    = hashlib.sha256()
         for path in path_list:
-            digest.update(os.path.relpath(path, root).encode("utf-8") + b"\0")
+            digest.update(os.path.relpath(path, root).replace(os.sep, "/")
+                                 .encode("utf-8") + b"\0")
             with open(path, "rb") as handle: digest.update(handle.read())
             digest.update(b"\0")
         for name in JUDGING_PACKAGE_TUPLE:

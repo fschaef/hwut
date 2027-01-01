@@ -168,41 +168,27 @@ jobs:
         if: always() && runner.os == 'Windows'
         working-directory: hwut
         run: |
-          #  Every part is measured: an exit that is not 0 ends nothing here.
+          #  Every part is measured: an exit that is not 0 ends nothing here,
+          #  and nothing may hang the job (124: ended by the time limit).
           set +e +o pipefail
-          #  NOTHING HERE MAY HANG THE JOB: the first round of this step stood
-          #  for thirteen minutes in one of its parts and was stopped, its
-          #  log lost with it. 124 is 'ended by the time limit'.
           T="timeout -k 5 150"
           export PYTHONPATH="$(cd .. && pwd)"
           work="$RUNNER_TEMP/measured"; mkdir -p "$work"
-          echo "== test-procsitter_limits.py stderr_tail_cap, by itself: stdout, then stderr"
-          (cd engine/procsitter/TEST && $T python test-procsitter_limits.py stderr_tail_cap > "$work/o.txt" 2> "$work/e.txt"; echo "exit $?"; tail -12 "$work/o.txt" | cut -c1-300; echo "-- stderr: $(wc -c < "$work/e.txt") byte(s)"; tail -12 "$work/e.txt" | cut -c1-300)
-          for choice in cancelled_run stderr_tail_cap; do
-            echo "== test-procsitter_limits.py $choice, under hwut"
-            (cd engine/procsitter/TEST && $T ../../../bin/hwut.run --plain test-procsitter_limits.py $choice 2>&1 | tail -6 | cut -c1-300
-             ls -la OUT | grep -- "--$choice" | cut -c1-200
-             for f in OUT/test-procsitter_limits.py--$choice.*; do echo "-- $f"; tail -8 "$f" | cut -c1-300; done
-             ../../../bin/hwut.help test-procsitter_limits.py $choice 2>&1 | grep -E "^    [a-z]" | head -4)
-          done
-          for choice in caps multi; do
-            echo "== test-reporting.sh $choice, by itself"
-            (cd engine/procsitter/TEST && SECONDS=0 && $T bash test-reporting.sh $choice > "$work/o.txt" 2> "$work/e.txt"; echo "exit $?, $SECONDS s"; tail -25 "$work/o.txt" | cut -c1-300; echo "-- stderr:"; tail -8 "$work/e.txt" | cut -c1-300)
-          done
-          echo "== an hwut 1.0 application asked '--hwut-info': what the resolver and procsitter answer"
-          $T python -c "
-          import asyncio, os, sys, tempfile
-          from hwut.auxiliary import command
-          from hwut.engine.procsitter.api import Procsitter, ProcsitterConfig
-          d = tempfile.mkdtemp()
-          p = os.path.join(d, 'old-app.py')
-          open(p, 'w').write('#! /usr/bin/env python3\nprint(1)\n')
-          print('resolve:', command.resolve(p, d))
-          r = asyncio.run(Procsitter(ProcsitterConfig(max_wall_clock_sec=10.0), d).run([p, '--hwut-info']))
-          print('containment:', r.containment.name, 'exit:', r.exit_code)
-          "
-          for page in "services/TEST test-refresh.py accept" "engine/operations/run/TEST test-provision.py source_kinds" "engine/orchestrator/exploration/TEST test-revision.py refused"; do
-            set -- $page
-            echo "== $2 $3, by itself: the end of stdout, then of stderr"
-            (cd $1 && $T python $2 $3 > "$work/o.txt" 2> "$work/e.txt"; echo "exit $?"; tail -14 "$work/o.txt" | cut -c1-300; echo "-- stderr:"; tail -14 "$work/e.txt" | cut -c1-300)
-          done
+          while read -r directory page choice; do
+            echo "== $page $choice, by itself: the end of stdout, then of stderr"
+            case "$page" in *.sh) how=bash ;; *) how=python ;; esac
+            (cd $directory && $T $how $page $choice > "$work/o.txt" 2> "$work/e.txt"; echo "exit $?"; tail -22 "$work/o.txt" | cut -c1-300; echo "-- stderr:"; tail -12 "$work/e.txt" | cut -c1-300)
+          done << 'EOF_PAGES'
+          adm/TEST test-census-hosts.py red
+          auxiliary/TEST test-revision.py refused
+          services/TEST test-book-defects-8.sh living-chdir
+          services/TEST test-accept.sh stderr
+          services/TEST test-report.sh run_agrees
+          services/TEST test-urgency.sh module-absent
+          services/TEST test-shares.py durations
+          services/TEST test-reports.py cut
+          engine/operations/TEST test-diagnosis.py resolution
+          engine/procsitter/TEST test-reporting.sh multi
+          EOF_PAGES
+          echo "== the static analysis: what ruff names first"
+          $T python -m ruff check --select F --output-format concise . 2>&1 | head -12 | cut -c1-200

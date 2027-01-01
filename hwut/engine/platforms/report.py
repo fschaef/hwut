@@ -36,6 +36,7 @@ import os
 from dataclasses import dataclass
 
 from .identity import RECORD_FORM, identity
+from ...auxiliary.shown_path import shown_path
 from .link     import Link
 
 SUFFIX      = ".report"
@@ -205,12 +206,15 @@ class ReportLink(Link):
         """RETURN: None, where the report of this host stands, is one, and
         its head names this host; str, else: why not, one line."""
         report = self.report()
-        if report is None: return "no report '%s'" % self.path()
+        #  SAID WITH '/' on every system (measured on Windows:
+        #  "no report 'reports\\r-2.report'").
+        said   = shown_path(self.path())
+        if report is None: return "no report '%s'" % said
         if report.fault is not None:
-            return "its report '%s' %s" % (self.path(), report.fault)
+            return "its report '%s' %s" % (said, report.fault)
         if report.head["host"] != self.name:
             return "the report '%s' is of host '%s'" \
-                   % (self.path(), report.head["host"])
+                   % (said, report.head["host"])
         return None
 
     def fault_of_hwut(self):

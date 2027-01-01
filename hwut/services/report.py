@@ -535,6 +535,7 @@ def entry_stream_of(root, wish, silent_db=None, reach=None):
     #  A DIRECTORY IS NAMED FROM THE TREE'S ROOT, as the run names it,
     #  wherever the face is called (2026-10-19): a name means one place.
     try:
+        #  THE SYSTEM'S SPELLING: joined below, turned there.
         base = os.path.relpath(os.path.abspath(root),
                                root_conf_directory(os.path.abspath(root)))
     except RootConfMissing:
@@ -547,7 +548,7 @@ def entry_stream_of(root, wish, silent_db=None, reach=None):
                      .replace(os.sep, "/")
         app_db     = {app.source_file: app for app in result.app_set}
         if silent_db is not None:
-            silent_db[os.path.relpath(whole)] = \
+            silent_db[shown_path(os.path.relpath(whole))] = \
                 sorted(result.app_set.silent_tuple)
         row_list   = []
         for case in (entry.case for entry in selected_list):

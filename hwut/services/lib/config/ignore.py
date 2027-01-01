@@ -112,7 +112,7 @@ def do(path_list, ask_f=True, write=print, ask=input):
     for path in path_list:
         #  A LIST'S './' IS A PLACE, not the reader's standpoint: shown
         #  as seen from here, like every other path this face names.
-        if os.path.isabs(path): path = os.path.relpath(path)
+        if os.path.isabs(path): path = shown_path(os.path.relpath(path))
         if not os.path.isfile(path):
             write("REFUSED: '%s' is no file that stands" % path)
             return E_ExitCode.REFUSED

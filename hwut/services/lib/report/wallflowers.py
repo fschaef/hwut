@@ -68,7 +68,8 @@ def main(argv=None, write=None):
     directory_db = {}
     try:
         for relative, result in explore_tree_stream(root):
-            directory_db[os.path.relpath(os.path.join(root, relative))] = \
+            directory_db[shown_path(os.path.relpath(
+                             os.path.join(root, relative)))] = \
                 sorted(result.app_set.silent_tuple)
     except RootConfMissing as error:
         write("REFUSED: %s" % error)
