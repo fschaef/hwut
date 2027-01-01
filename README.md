@@ -327,7 +327,7 @@ Where to read next:
 
 - 2.0 is a complete rewrite of 1.0 and a spare-time project.
 - Tests: 911 ok, 1 fail (`services/TEST/test-dev_podman.py refused`), measured by `hwut` from the root at commit `70417c0` (branch `26y10m4d-review-todo-and-done`).
-- On PyPI as pre-releases (`2.0.0a1` to `2.0.0a3`); the wheel is built by `hwut/adm/packaging/build.py`, no `pyproject.toml` stands in the tree. Not there yet: a test suite in a language other than Python and shell. All test applications in the tree are Python or shell.
+- On PyPI as pre-releases (`2.0.0a1` to `2.0.0a4`); the wheel is built by `hwut/adm/packaging/build.py`, no `pyproject.toml` stands in the tree. Not there yet: a test suite in a language other than Python and shell. All test applications in the tree are Python or shell.
 - Open work: `hwut/adm/WORK/TODO.txt`.
 
 ## Trusting the tool
