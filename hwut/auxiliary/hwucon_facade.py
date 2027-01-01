@@ -380,6 +380,10 @@ class CValues:
     root:      str  | None = None     # the project's root
     directory: str  | None = None     # where the case runs
     run:       str  | None = None     # a word of this run and no other
+    call:      str  | None = None     # the word of one case's call, which
+                                      # everything it started carries in
+                                      # 'HWUT_CALL' ('call_mark'); known to
+                                      # a tool's 'end_call' alone
     call_db:   dict | None = None     # path of a tool -> tuple of str, the
                                       # words that start it
 
@@ -405,7 +409,7 @@ class CValues:
         return (self.call_db or {}).get(path) if kind == "toolbox" else None
 
 
-_PLAIN_NAME_TUPLE = ("choice", "root", "directory", "run")
+_PLAIN_NAME_TUPLE = ("choice", "root", "directory", "run", "call")
 
 
 @dataclass(frozen=True, slots=True, repr=False)

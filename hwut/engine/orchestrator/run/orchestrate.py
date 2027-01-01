@@ -38,6 +38,7 @@ from ...bookkeeper.api       import (Bookkeeper, DirectoryBusy,
                                      file_row_split, standing_book_path)
 from ....auxiliary.directory_mutex import busy_text
 from ....auxiliary.command import system_variant
+from ....auxiliary.call_mark import call_word
 from .                       import directory_script
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
@@ -140,6 +141,14 @@ _PROVISION_WORDS_DB = {
 #  token that the table names and that has no words above is skipped, not
 #  booked and noted all the same, in general words: THE CLASS DECIDES WHAT
 #  IS DONE, the words only how it reads.
+#  THE REPORTS OF A CASE WHOSE CALLER hwut ENDED BY FORCE: a cap fired. What
+#  the caller started behind a tool is ended there ('call_ended', D-145).
+FORCED_REPORT_SET = frozenset(
+    "test-app-%s" % word for word in (
+        "contained", "wall-clock-exceeded", "cpu-time-exceeded",
+        "memory-exceeded", "file-size-exceeded", "pids-exceeded",
+        "disk-exceeded", "disk-low"))
+
 PROVISION_SET = {
     token: _PROVISION_WORDS_DB.get(
         token, ("NOT PROVIDED", "what its host did not provide ('%s')" % token))
@@ -974,6 +983,10 @@ class CLocalPart:
         #  after RESULTS counts them.
         #  platform -> [remedy, skip n, failure, step, log]
         self.broken_db    = {}
+        #  launched tool -> the cases ended by force in it that it could not
+        #  end inside (it states no 'end_call'), or the remedy of an
+        #  'end_call' that failed (D-145)
+        self.unended_db   = {}
         #  toolbox -> {(report, tool's detail): [skip n, first detail]} (O-43)
         self.provision_db = {}
         self.live         = None     # the workflow scheduler
@@ -1215,6 +1228,9 @@ class CLocalPart:
             return field_db
         case = self._case_of(node)
         if case is None: return field_db
+        if node.kind is E_TaskKind.TEST \
+           and getattr(record, "report", None) in FORCED_REPORT_SET:
+            self.call_ended(case)
         entry     = self.unit_db[node.directory].entry
         needed_db = needed_db_of(entry, case.file, case.choice)
         for name in case.unit_tuple:
@@ -1241,6 +1257,39 @@ class CLocalPart:
             if target.kind is E_TaskKind.TEST: return target
             key_list += self.plan.supports_db.get(target.key(), ())
         return None
+
+    def call_ended(self, case):
+        """
+        RETURN: None. What the case 'case' started inside the launched
+                tools it took is ended there: each that stands is told the
+                word of the call ('LaunchedTool.call_ended'). One that
+                states no 'end_call' is counted for the NOTE of the run's
+                end; one whose 'end_call' fails is noted with its remedy.
+
+        FOR A CASE WHOSE CALLER hwut ENDED BY FORCE (the list of errors
+        D-145, ruled 2027-01-01): the caller of a tool is what hwut ends;
+        the program behind it -- in a container -- runs on. A session that
+        serves every choice of an application carries the application's
+        word: both words are told.
+        """
+        whole = os.path.normpath(os.path.join(self.tree_plan.root,
+                                              case.directory))
+        word_list = [call_word(whole, case.file, case.choice)]
+        if case.choice is not None:
+            word_list.append(call_word(whole, case.file))
+        for name in case.unit_tuple:
+            platform = self.platform_db.get(name)
+            if platform is None or name in self.broken_db \
+               or platform.stage is not E_PlatformStage.ACTIVE \
+               or not hasattr(platform, "call_ended"): continue
+            for word in word_list:
+                result = platform.call_ended(word)
+                if result is None:
+                    self.unended_db[name] = self.unended_db.get(name, 0) + 1
+                    break
+                if not result.good_f:
+                    self.unended_db[name] = result.remedy
+                    break
 
     def probed_unit(self, name, needed=()):
         """RETURN: None. The launched tool 'name' is asked whether it
@@ -1347,6 +1396,14 @@ class CLocalPart:
                       **_told(self.platform_db, name,
                               "%s; %i case(s) skipped, not booked"
                               % (remedy, skip_n)), **extra)
+        for name, left in sorted(self.unended_db.items()):
+            self.emit("warning", text=(
+                "NOTE: tool '%s' states no 'end_call': what %i case(s) "
+                "that hwut ended by force started in it may still run "
+                "there, until its shutdown." % (name, left)
+                if isinstance(left, int) else
+                "NOTE: tool '%s': %s -- what the case started in it may "
+                "still run there, until its shutdown." % (name, left)))
         for name, report_db in self.provision_db.items():
             for (report, _), (skip_n, detail) in report_db.items():
                 failure, what = PROVISION_SET[report]

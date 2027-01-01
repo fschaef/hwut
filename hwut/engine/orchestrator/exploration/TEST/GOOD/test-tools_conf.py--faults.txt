@@ -12,7 +12,7 @@
     tools read: none
 ## a key no tool has
     | a { doc: "x", probe: "a", image: "i" }
-    toolbox.conf:2:27: VOCABULARY: tool 'a': unknown key 'image' -- probe, doc, call, jobs, setup, launch, shutdown, teardown, alive
+    toolbox.conf:2:27: VOCABULARY: tool 'a': unknown key 'image' -- probe, doc, call, jobs, setup, launch, shutdown, teardown, alive, end_call
     tools read: none
 ## 'jobs' of none
     | a { doc: "x", probe: "a", jobs: 0 }

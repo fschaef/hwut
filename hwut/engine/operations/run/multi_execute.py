@@ -111,6 +111,7 @@ from   ..configuration            import exit_detail_of
 from   ..consume.terminal         import pype_owned_f
 from   ...procsitter.api   import Procsitter, E_Containment
 from   .containment               import token_of, detail_of
+from   ....auxiliary.call_mark    import marked_env
 from   ...procsitter.api import Link, chain
 from   .core                      import (Supply, STDOUT, STDERR,
                                           scratch_dir_of, support_env,
@@ -194,7 +195,10 @@ class MultiExecute(I_MultiProvider):
             caps = replace(caps, env={**(caps.env or {}),
                                       "HWUT_NO_TERMINAL": "1"})
         caps = replace(caps, scratch_dir=scratch_dir_of(configuration))
-        caps = replace(caps, env=support_env(caps.env))
+        #  ONE PROCESS SERVES EVERY CHOICE: its word is the application's.
+        caps = replace(caps, env=marked_env(
+                   support_env(caps.env), configuration.test_directory,
+                   os.path.basename(str(configuration.source_file))))
         procsitter = Procsitter(caps,
                                 work_dir=str(configuration.test_directory))
         self._down   = Link()

@@ -43,6 +43,7 @@ NAME_DB = {
     "setup":          ("root", "run"),   "launch":   ("root", "run"),
     "shutdown":       ("root", "run"),   "teardown": ("root", "run"),
     "alive":          ("root", "run"),
+    "end_call":       ("call", "root", "run"),
 }
 
 

@@ -27,6 +27,7 @@ from   .core                      import (Supply, scratch_dir_of,
 from   .provider                  import I_ExecuteProvider
 from   ..configuration            import caps_of, E_SourceKind
 from   .containment               import token_of, detail_of
+from   ....auxiliary.call_mark    import marked_env
 
 
 class StageExecute(I_ExecuteProvider):
@@ -67,7 +68,10 @@ class StageExecute(I_ExecuteProvider):
                                       "HWUT_NO_TERMINAL": "1"})
         caps = replace(caps, scratch_dir=scratch_dir_of(configuration,
                                                          self.choice_name))
-        caps = replace(caps, env=support_env(caps.env))
+        caps = replace(caps, env=marked_env(
+                   support_env(caps.env), configuration.test_directory,
+                   os.path.basename(str(configuration.source_file)),
+                   self.choice_name))
         #  THE ERROR WITNESS IS CLEARED BEFORE THE RUN, never after:
         #  what stands in 'OUT/' when this returns is THIS run's.
         self._clear_error_witness()

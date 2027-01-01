@@ -541,3 +541,37 @@ NOT YET   D-145: a program past its time limit goes on in the container.
           (measured: TERM, INT, HUP, KILL). What ends the program there is
           not ruled.
 PINNED    'orchestrator/run/TEST/test-interrupt.py'.
+
+PL-17 A PROGRAM PAST ITS LIMIT DOES NOT GO ON INSIDE A LAUNCHED TOOL  (2027-01-01)
+PROBLEM   The list of errors D-145. hwut ends a case at its limit by ending
+          what it started: the caller of a tool, 'podman exec'. The program
+          in the container ran on, beside the next case, until the run
+          ended. podman passes no signal on (measured: TERM, INT, HUP,
+          KILL). Ruled: "a program past its time limit must not go on in
+          the container."
+DECISION  Way (a) of five measured ('claude/NOTE-to-dev-team-d145-...').
+          'auxiliary/call_mark': every program that hwut starts for a case
+          carries the word of its call in 'HWUT_CALL' -- the process and
+          the case, so that who starts and who ends say the same word
+          without handing it over. A launched tool states 'end_call: "$(
+          ... %{call} ... )"' beside 'alive' (o-1); '%{call}' is known to
+          that key alone. Where a cap ends a case ('FORCED_REPORT_SET'),
+          the run tells every launched tool the case took
+          ('CTreeWork.call_ended', 'LaunchedTool.call_ended'); a session
+          that serves every choice carries the application's word, both
+          are told. A tool without 'end_call', and an 'end_call' that
+          fails: one NOTE at the run's end (o-2). Not at Ctrl-C: the
+          shutdown ends the container (o-4, PL-16). 'end_call' without
+          'launch' is refused.
+          'dev' of hwut's own toolbox: 'podman exec -e HWUT_CALL', and
+          'adm/container/end-call.sh' by 'end_call'.
+          MEASURED with a real container (podman 4.9.3): a case past its
+          limit with a program and a 'setsid' grandchild, another case
+          beside it -- 6 s in, with 'end_call' the other case's program
+          alone runs; without, all three.
+COST      One 'podman exec' per case that a cap ended. A program that
+          clears its environment takes the mark from its children.
+NOT YET   docker; crun; a container on another host.
+PINNED    'orchestrator/run/TEST/test-call-ended.py' (limit, beside,
+          no-key, fails, stated); 'exploration/TEST/test-tools_conf.py
+          faults' (the keys a tool may state).

@@ -1,0 +1,4 @@
+without 'launch': exit 2
+    REFUSED: HWUT_ROOT/toolbox.conf:1:11: VOCABULARY: tool 'x' states 'end_call' and no 'launch': nothing of it is launched in which a call could go on
+with 'launch' and 'alive': exit 0
+<hwut-end>

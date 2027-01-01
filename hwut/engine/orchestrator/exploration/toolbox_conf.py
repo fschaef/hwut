@@ -44,16 +44,17 @@ from ....auxiliary.hwucon_facade import (HWUT_WORD_TUPLE, ObjectNode,
                                          argument_tuple, read_text)
 from .fault         import E_FaultKind, Position
 from .toolbox_tree  import HERE, START_WORD, CToolTree
-from .tools_conf    import (ALIVE_KEY, SCRIPT_KEY_TUPLE, _KEY_READER_DB,
+from .tools_conf    import (ALIVE_KEY, END_CALL_KEY, SCRIPT_KEY_TUPLE,
+                            _KEY_READER_DB,
                             _NAME_RE, Reader)
 
 OUTER_WORD = "toolbox"
 
 _TOOL_KEY_TUPLE      = ("probe", "doc", "call")
 _HERE_KEY_TUPLE      = _TOOL_KEY_TUPLE + ("jobs",) + SCRIPT_KEY_TUPLE \
-                       + (ALIVE_KEY,)
+                       + (ALIVE_KEY, END_CALL_KEY)
 _NAMESPACE_KEY_TUPLE = (OUTER_WORD, "doc", "probe", "jobs") \
-                       + SCRIPT_KEY_TUPLE + (ALIVE_KEY,)
+                       + SCRIPT_KEY_TUPLE + (ALIVE_KEY, END_CALL_KEY)
 
 
 def read_toolbox(text, file, **reading):

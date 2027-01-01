@@ -1,4 +1,4 @@
-# vut-register 5 generation:211 apps:25 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=12,9=17,11=6,14=8,15=3,16=1,17=13,18=5,19=2,20=4,21=4,22=3,23=8,24=4
+# vut-register 5 generation:217 apps:26 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=12,9=17,11=6,14=8,15=3,16=1,17=13,18=5,19=2,20=4,21=4,22=3,23=8,24=4,25=5
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -36,6 +36,11 @@ test-bubble.py;below;;5;11
 ;stream;;5;5
 ;toolbox;;5;16
 ;untouched;;5;0
+test-call-ended.py;beside;;25;0
+;fails;;25;1
+;limit;;25;2
+;no-key;;25;3
+;stated;;25;4
 test-caps-host.py;faults;;23;5
 ;general;;23;1
 ;gone;;23;6

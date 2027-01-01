@@ -1,0 +1,2 @@
+A program that runs past its limit does not go on inside a launched tool. Every program that hwut starts for a case carries the word of its call in 'HWUT_CALL'. Where a cap ends a case, each launched tool that the case took is told by its 'end_call', with '%{call}' the word: everything that carries it is ended there, and nothing else. A tool that states no 'end_call' is named in one NOTE at the run's end, as is an 'end_call' that fails. 'end_call' without 'launch' is refused.
+The list of errors D-145; ruled 2027-01-01 (way (a); o-1 to o-4).

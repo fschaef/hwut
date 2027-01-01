@@ -42,6 +42,7 @@ ______________________________________________________________________________
 import os
 import threading
 import uuid
+from dataclasses import replace
 
 from ...auxiliary.hwucon_facade import CValues
 
@@ -156,6 +157,29 @@ class LaunchedTool(Platform):
                     % (key, call.raw, code, _last(output)))
         self.asked(needed)
         return CStepResult.passed()
+
+    def call_ended(self, call):
+        """
+        RETURN: CStepResult, passed where the tool's 'end_call' exited 0:
+                what the case of the word 'call' started inside the tool is
+                ended there ('%{call}' in the line is that word);
+                failed NOT_TERMINABLE, where it did not exit 0;
+                None, where the tool states no 'end_call': nothing was
+                done, and what the case started may still run in it.
+
+        For a case whose caller hwut ended by force -- a time limit, a cap
+        (the list of errors D-145). The tool's author knows how a call is
+        ended inside; hwut knows when.
+        """
+        line = self.tool.end_call
+        if line is None: return None
+        values = replace(self._values(), call=call)
+        code, output = self.host.ran(line.raw, 120, values)
+        if code == 0: return CStepResult.passed()
+        return CStepResult.failed(
+            E_PlatformFailure.NOT_TERMINABLE,
+            "its end_call '%s' exited %i: %s" % (line.raw, code,
+                                                 _last(output)))
 
     def _script_ran(self, line, timeout):
         """RETURN: (int, str), the exit status of 'line' on the host and what

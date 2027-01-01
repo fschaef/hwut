@@ -1,0 +1,8 @@
+$ hwut.run   [exit 1]
+    test-long.sh   killed [FAIL]
+    RESULTS: 0 ok, 1 fail
+the rig was told:
+    launch
+    end the-word-of-the-long-case
+    shutdown: 0 program(s) still ran
+<hwut-end>

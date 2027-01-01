@@ -14,6 +14,9 @@ PURPOSE: WHAT A TOOL IS -- the record of one, the reader of its keys, and the
     setup, launch                             a "$( )": once per run, before
     shutdown, teardown                        the first case, after the last
     alive     a "$( )"                        does it STAND, after its launch?
+    end_call  a "$( )"                        how is everything ended in it
+                                              that one case started?
+                                              '%{call}' is the case's word
 
 'probe' AND 'alive' (intend/80 F-4, ruled 2026-12-27): 'probe' says whether
 the tool CAN BE HAD and is asked before its launch; a probe of names -- the
@@ -48,6 +51,9 @@ TOOLBOX_CONF_NAME = TOOLBOX_FILE_NAME
 #  THE SCRIPTS A TOOL MAY STATE, in the order they are taken.
 SCRIPT_KEY_TUPLE = ("setup", "launch", "shutdown", "teardown")
 ALIVE_KEY        = "alive"
+#  HOW EVERYTHING THAT ONE CASE STARTED INSIDE IT IS ENDED ('%{call}', the
+#  list of errors D-145, ruled 2027-01-01).
+END_CALL_KEY     = "end_call"
 #  A TOOL'S NAME stands in a path, 'dev.gcc', and in lists: one bare word.
 _NAME_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_+-]*\Z")
 
@@ -72,6 +78,9 @@ class CTool:
     alive:         CText | None = None   # the line inside the '$( )' that
                                          # says whether it stands, after its
                                          # launch; None: it states none
+    end_call:      CText | None = None   # the line inside the '$( )' that
+                                         # ends what carries '%{call}' in
+                                         # it; None: it states none
     namespace_f:   bool         = False  # a place: a namespace with an inside
     outer_tuple:   tuple        = ()     # of str, the places around it, the
                                          # outermost first
@@ -219,7 +228,8 @@ class Reader:
                                            if key in found),
                      held_tuple    = found.get("tools", ()),
                      jobs          = found.get("jobs"),
-                     alive         = found.get(ALIVE_KEY), **more)
+                     alive         = found.get(ALIVE_KEY),
+                     end_call      = found.get(END_CALL_KEY), **more)
 
     def _alive_checked(self, entry, said, found):
         """RETURN: None. A fault where the tool of 'entry', 'found' its keys
@@ -235,6 +245,10 @@ class Reader:
             self.fault(E_FaultKind.VOCABULARY, entry.key_position,
                        "%s states 'alive' and no 'launch': nothing of it is "
                        "launched that could stand" % said)
+        if END_CALL_KEY in found and "launch" not in found:
+            self.fault(E_FaultKind.VOCABULARY, entry.key_position,
+                       "%s states 'end_call' and no 'launch': nothing of it "
+                       "is launched in which a call could go on" % said)
 
     def _refused_key(self, inner, said, key_tuple, holder):
         """RETURN: None. The fault of a key no tool states there."""
@@ -336,7 +350,8 @@ class Reader:
                           "%s: 'jobs' is a number >= 1" % said)
 
 _KEY_READER_DB = dict({key: Reader._line
-                       for key in SCRIPT_KEY_TUPLE + (ALIVE_KEY,)},
+                       for key in SCRIPT_KEY_TUPLE + (ALIVE_KEY,
+                                                      END_CALL_KEY)},
                       probe=Reader._probe, doc=Reader._text,
                       call=Reader._call, jobs=Reader._jobs)
 _WHY_DB = {
