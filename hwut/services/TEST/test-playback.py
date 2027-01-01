@@ -58,16 +58,15 @@ import time
 import config                                                     # noqa F401
 
 from hwut.auxiliary.remove_tree    import remove_tree
-from hwut.engine.bookkeeper        import revision_record
 from hwut.engine.display.console   import CRenderingWish, console_view
 from hwut.engine.platforms.identity import identity
 from hwut.services.lib.face        import FaceError
 from hwut.services.lib.run         import playback
 from hwut.services.plan            import main as plan_main
-from hwut.services.run             import main as run_main
 from hwut.services._launch         import face_argv, face_env
 
-from spread import agent, red_project, run, said, tool_directory, written
+from spread import (agent, book_of, out_shown, red_project, run, said, timeless,
+                    told, tool_directory, written)
 
 SETUP = "HWUT_ROOT/setup.conf"
 HWUT  = identity()               # of now: no GOOD file holds it
@@ -112,63 +111,10 @@ def play(there, here, commit="fixture", quiet_f=False, name="whole.report"):
     return line_list, found
 
 
-def timeless(text):
-    """RETURN: str, 'text' without a time, a duration and a job."""
-    return re.sub(r"\d+[.:][\d.:]+|\|\|\d+|^TIME.*", "#", text).rstrip()
-
-
-def book_of(root):
-    """RETURN: list of str, sorted: the lines of the books of 'root', each
-    with its directory, without its time and its check."""
-    found = []
-    for directory, _, name_list in os.walk(root):
-        if revision_record.VERDICT_FILE_NAME not in name_list: continue
-        place = os.path.dirname(directory)
-        for line in revision_record.read(
-                        os.path.join(directory,
-                                     revision_record.VERDICT_FILE_NAME),
-                        revision_record.dir_name_of(place, root)).line_list:
-            found.append("%-10s %s" % (os.path.relpath(place, root),
-                                       " ".join(cell or "-" for cell in (
-                                           line.test, line.choice,
-                                           line.verdict, line.revision,
-                                           line.env, line.report))))
-    return sorted(found)
-
-
 def book_shown(root):
     """RETURN: None. The lines of the books of 'root' are printed."""
     for line in book_of(root): print("    %s" % line)
     if not book_of(root): print("    the book is empty")
-
-
-def out_shown(root):
-    """RETURN: None. Every file of an 'OUT/' below 'root' is printed."""
-    for directory, dir_list, name_list in os.walk(root):
-        dir_list.sort()
-        if "OUT" not in directory.split(os.sep): continue
-        for name in sorted(name_list):
-            path = os.path.join(directory, name)
-            with open(path) as handle:
-                print("    %s: %s" % (os.path.relpath(path, root),
-                                      json.dumps(handle.read())))
-
-
-def told(root, *word_tuple):
-    """RETURN: list of str, what 'hwut.run' with 'word_tuple' writes in
-    'root', the tools of the project on its PATH."""
-    line_list    = []
-    before, path = os.getcwd(), os.environ["PATH"]
-    os.environ["PATH"] = tool_directory(root, ("far", "deep")) + os.pathsep \
-                         + path
-    os.chdir(root)
-    try:
-        run_main([*word_tuple, "--plain", "--jobs=1", "--strategy=linear"],
-                 write=line_list.append, write_error=line_list.append)
-    finally:
-        os.chdir(before)
-        os.environ["PATH"] = path
-    return line_list
 
 
 def test_same():

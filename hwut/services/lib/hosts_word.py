@@ -158,6 +158,27 @@ def with_reports(hosts, hosts_file, reports):
     return replace(hosts, reports=reports)
 
 
+def directory_of(plan, directory):
+    """
+    RETURN: str, where a run that reads the plan file 'plan' walks: the
+            directory that the plan was asked for in, of the project in which
+            'directory' stands; 'directory', where 'plan' is None or is none
+            ('with_plan' says so).
+    Raises HostsRefused, where the plan names a directory that this project
+    does not have.
+    """
+    document = None if plan is None else plan_file.read(plan)
+    if not isinstance(document, dict): return directory
+    top   = root_conf_directory(directory)
+    place = plan_file.place_of(document, top)
+    if place is None:
+        raise HostsRefused("'--plan': '%s' was cut for the directory '%s', "
+                           "which this project does not have => the revision "
+                           "it was cut for"
+                           % (shown_path(plan), document["directory"]))
+    return directory if place == os.path.realpath(directory) else place
+
+
 def with_plan(hosts, plan):
     """
     RETURN: CHosts, for a run that READS THE CUT among its hosts in the plan

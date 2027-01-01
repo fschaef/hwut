@@ -1,0 +1,2 @@
+Where the service gives no result of a run -- it does not answer for five minutes, the run was cancelled by somebody else, ran on another commit, or left none -- nothing is booked and no verdict made up: 'hwut.run.indirect' says what is known of the run and exits with 4. A start that is not answered is not sent again. A result that lacks a runner is booked as far as it goes; exit 4.
+spec/88 1.6, 2.3, 3.4, S-10 ("go" 2027-01-01, 16:33).

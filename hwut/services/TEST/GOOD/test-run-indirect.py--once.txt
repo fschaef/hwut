@@ -1,0 +1,53 @@
+== while it runs
+$ hwut.run.indirect github   [exit 130]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    meanwhile | Ctrl-C: run 77 is being cancelled; a second Ctrl-C leaves it
+    meanwhile | run 77 has ended, cancelled: https://github.com/me/shop/actions/runs/77
+    asked: GET /repos/me/shop/commits/fixture/branches-where-head  [token]
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {"NUMBER_OF_HOSTS": "2", "SELECTION": "", "WISHLIST": "", "SYSTEM": "linux"}, "return_run_details": true}
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    asked: Ctrl-C
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+== before the answer
+$ hwut.run.indirect github   [exit 130]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    meanwhile | Ctrl-C: run 77 is being cancelled; a second Ctrl-C leaves it
+    meanwhile | run 77 has ended, cancelled: https://github.com/me/shop/actions/runs/77
+    asked: GET /repos/me/shop/commits/fixture/branches-where-head  [token]
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {"NUMBER_OF_HOSTS": "2", "SELECTION": "", "WISHLIST": "", "SYSTEM": "linux"}, "return_run_details": true}
+    asked: Ctrl-C
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+== before the start
+$ hwut.run.indirect github   [exit 130]
+    meanwhile | Ctrl-C: nothing was started
+    asked: GET /repos/me/shop/commits/fixture/branches-where-head  [token]
+    asked: Ctrl-C
+== in the queue
+$ hwut.run.indirect jenkins   [exit 130]
+    meanwhile | RUN (queued): <url>/job/shop/, 2 runner(s)
+    meanwhile | Ctrl-C: the run in the queue is being cancelled; a second Ctrl-C leaves it
+    meanwhile | the run in the queue has ended, cancelled: <url>/job/shop/
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        NUMBER_OF_HOSTS=2&SELECTION=&WISHLIST=&REVISION=fixture&START_WORD=<word>
+    asked: GET /queue/item/5/api/json  [token]
+    asked: Ctrl-C
+    asked: POST /queue/cancelItem?id=5  [token]
+    asked: GET /queue/item/5/api/json  [token]
+    asked: GET /queue/item/5/api/json  [token]
+Ctrl-C is Python's again: True
+<hwut-end>

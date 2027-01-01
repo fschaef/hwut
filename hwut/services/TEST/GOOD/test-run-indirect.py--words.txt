@@ -1,0 +1,61 @@
+$ hwut.run.indirect    [exit 2]
+    result    | REFUSED: no service is named => 'github' or 'jenkins', before the tests
+$ hwut.run.indirect --plain   [exit 2]
+    result    | REFUSED: no service is named => 'github' or 'jenkins', before the tests
+$ hwut.run.indirect gitlab --runners=2   [exit 2]
+    result    | REFUSED: 'gitlab' is no service => 'github' or 'jenkins', before the tests
+$ hwut.run.indirect test-a.sh --runners=2   [exit 2]
+    result    | REFUSED: 'test-a.sh' is no service => 'github' or 'jenkins', before the tests
+$ hwut.run.indirect github --runners=0   [exit 2]
+    result    | REFUSED: '--runners' takes a number from 1 to 256, not '0'
+$ hwut.run.indirect github --runners=257   [exit 2]
+    result    | REFUSED: '--runners' takes a number from 1 to 256, not '257'
+$ hwut.run.indirect github --runners=two   [exit 2]
+    result    | REFUSED: '--runners' takes a number from 1 to 256, not 'two'
+$ hwut.run.indirect github --fail   [exit 2]
+    result    | REFUSED: '--fail': the machines there hold no verdict and no duration => hwut.report.list --fail > /tmp/some.wish; hwut.run.indirect github --runners=2 --wishlist /tmp/some.wish
+$ hwut.run.indirect github --pass   [exit 2]
+    result    | REFUSED: '--pass': the machines there hold no verdict and no duration => hwut.report.list --pass > /tmp/some.wish; hwut.run.indirect github --runners=2 --wishlist /tmp/some.wish
+$ hwut.run.indirect github --untested   [exit 2]
+    result    | REFUSED: '--untested': the machines there hold no verdict and no duration => hwut.report.list --untested > /tmp/some.wish; hwut.run.indirect github --runners=2 --wishlist /tmp/some.wish
+$ hwut.run.indirect github --since=2h   [exit 2]
+    result    | REFUSED: '--since': the machines there hold no verdict and no duration => hwut.report.list --since=<...> > /tmp/some.wish; hwut.run.indirect github --runners=2 --wishlist /tmp/some.wish
+$ hwut.run.indirect github --until=2h   [exit 2]
+    result    | REFUSED: '--until': the machines there hold no verdict and no duration => hwut.report.list --until=<...> > /tmp/some.wish; hwut.run.indirect github --runners=2 --wishlist /tmp/some.wish
+$ hwut.run.indirect github --faster-than=2   [exit 2]
+    result    | REFUSED: '--faster-than': the machines there hold no verdict and no duration => hwut.report.list --faster-than=<...> > /tmp/some.wish; hwut.run.indirect github --runners=2 --wishlist /tmp/some.wish
+$ hwut.run.indirect github --host box   [exit 2]
+    result    | REFUSED: '--host', '--exclude-host': the machines are all alike, and the service gives them their names => without it
+$ hwut.run.indirect github --exclude-host box   [exit 2]
+    result    | REFUSED: '--host', '--exclude-host': the machines are all alike, and the service gives them their names => without it
+$ hwut.run.indirect github ci.conf   [exit 2]
+    result    | REFUSED: 'ci.conf' is a hosts file, and '--runners' says the hosts => without it, or hwut.run ci.conf
+$ hwut.run.indirect github --jobs=3   [exit 2]
+    result    | REFUSED: 'hwut.run.indirect' does not take: --jobs=3
+$ hwut.run.indirect github --variant=x   [exit 2]
+    result    | REFUSED: 'hwut.run.indirect' does not take: --variant=x -- did you mean '-v'?
+$ hwut.run.indirect github --system=beos   [exit 2]
+    result    | REFUSED: '--system' takes linux, windows, macos, not 'beos'
+$ hwut.run.indirect jenkins --system=windows   [exit 2]
+    result    | REFUSED: '--system=windows': Jenkins runs hwut on Linux alone
+$ hwut.run.indirect github --plain --silent   [exit 2]
+    result    | REFUSED: '--plain' beside '--silent' can want nothing
+$ hwut.run.indirect github --glob   [exit 2]
+    result    | REFUSED: '--glob' stands without a target
+$ hwut.run.indirect github nosuch/test-a.sh   [exit 2]
+    result    | REFUSED: the directory 'nosuch' does not exist
+$ hwut.run.indirect github --directory=nosuch   [exit 2]
+    result    | REFUSED: the directory 'nosuch' does not exist
+$ hwut.run.indirect github one/TEST/test-a.sh two/TEST/test-c.sh   [exit 2]
+    result    | REFUSED: the words name two directories: 'one/TEST' and 'two/TEST'
+$ hwut.run.indirect github --wishlist nosuch   [exit 2]
+    result    | REFUSED: the wishlist 'nosuch' cannot be read -- [Errno 2] No such file or directory: 'nosuch'
+$ hwut.run.indirect github --wishlist none.wish   [exit 3]
+    result    | EMPTY: the wishlist names no test => nothing is started
+no number:
+    REFUSED: on how many machines is not said => --runners=<n>
+    [exit 2]
+$ hwut.run.indirect github   [exit 2]
+    result    | REFUSED: the word 'two\nlines' is not one line of text: it cannot be handed to a service
+the service was asked:
+<hwut-end>

@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2696
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2703
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2521,3 +2521,10 @@ HWUT-2692 ; engine.platforms.service_file_github
 HWUT-2693 ; engine.platforms.service_file_jenkins
 HWUT-2694 ; engine.platforms.service_file_not_ours
 HWUT-2695 ; auxiliary.script_started_by_its_first_line
+HWUT-2696 ; engine.platforms.identity_on_every_system
+HWUT-2697 ; services.plan.plan_file_directory
+HWUT-2698 ; services.run.indirect
+HWUT-2699 ; services.run.indirect_cancel
+HWUT-2700 ; services.run.indirect_no_result
+HWUT-2701 ; services.run.indirect_refused
+HWUT-2702 ; services.run.indirect_selection

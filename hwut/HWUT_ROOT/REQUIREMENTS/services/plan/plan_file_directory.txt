@@ -1,0 +1,2 @@
+A run that is cut among hosts may be asked for in any directory of the project, by the directory of the call, by '--directory', or by a test named with its path. The plan file says which, below the top of the project, and says nothing where it is the top. Who reads the file -- 'hwut.run.remote_agent', 'hwut.run --plan' -- goes there from wherever it stands in its checkout, so that the cases, counted from that directory, are found. A plan that names a directory which the project does not have, or one outside of it, is refused.
+spec/88 1.4, S-10 ("go" 2027-01-01, 16:33).

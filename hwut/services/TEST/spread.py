@@ -34,11 +34,15 @@ PURPOSE: THE PROJECT OF THE PAGES ON A RUN THAT IS SPREAD OVER HOSTS
     Loop, loop_kind_stood()      hosts of the kind 'loop': a daemon on this
                                  machine, no ssh
     report_shown(root, path)     a report, as far as a GOOD may hold it
+    told(root, ...)              'hwut.run' in this process: what it writes
+    timeless(text)               a line of it, without times
+    book_of(root), out_shown(root)   the books in full; what stands in 'OUT/'
 ______________________________________________________________________________
 """
 import csv
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -47,9 +51,11 @@ import tempfile
 import config
 
 from hwut.engine                      import platforms
+from hwut.engine.bookkeeper           import revision_record
 from hwut.engine.orchestrator.run     import host_record
 from hwut.engine.platforms.link       import Link
 from hwut.services._launch            import face_argv, face_env
+from hwut.services.run                import main as run_main
 from hwut.support.test_writing.python import stand_in
 from hwut.support.test_writing.python import fixture_root
 
@@ -479,3 +485,56 @@ def books_of(root):
                     row["test"], row["choice"] or "-",
                     row["verdict"] == "true"))
     return sorted(line_list)
+
+
+def timeless(text):
+    """RETURN: str, 'text' without a time, a duration and a job."""
+    return re.sub(r"\d+[.:][\d.:]+|\|\|\d+|^TIME.*", "#", text).rstrip()
+
+
+def book_of(root):
+    """RETURN: list of str, sorted: the lines of the books of 'root', each
+    with its directory, without its time and its check."""
+    found = []
+    for directory, _, name_list in os.walk(root):
+        if revision_record.VERDICT_FILE_NAME not in name_list: continue
+        place = os.path.dirname(directory)
+        for line in revision_record.read(
+                        os.path.join(directory,
+                                     revision_record.VERDICT_FILE_NAME),
+                        revision_record.dir_name_of(place, root)).line_list:
+            found.append("%-10s %s" % (os.path.relpath(place, root),
+                                       " ".join(cell or "-" for cell in (
+                                           line.test, line.choice,
+                                           line.verdict, line.revision,
+                                           line.env, line.report))))
+    return sorted(found)
+
+
+def out_shown(root):
+    """RETURN: None. Every file of an 'OUT/' below 'root' is printed."""
+    for directory, dir_list, name_list in os.walk(root):
+        dir_list.sort()
+        if "OUT" not in directory.split(os.sep): continue
+        for name in sorted(name_list):
+            path = os.path.join(directory, name)
+            with open(path) as handle:
+                print("    %s: %s" % (os.path.relpath(path, root),
+                                      json.dumps(handle.read())))
+
+
+def told(root, *word_tuple, place="."):
+    """RETURN: list of str, what 'hwut.run' with 'word_tuple' writes in the
+    directory 'place' of 'root', the tools of the project on its PATH."""
+    line_list    = []
+    before, path = os.getcwd(), os.environ["PATH"]
+    os.environ["PATH"] = tool_directory(root, ("far", "deep")) + os.pathsep \
+                         + path
+    os.chdir(os.path.join(root, place))
+    try:
+        run_main([*word_tuple, "--plain", "--jobs=1", "--strategy=linear"],
+                 write=line_list.append, write_error=line_list.append)
+    finally:
+        os.chdir(before)
+        os.environ["PATH"] = path
+    return line_list

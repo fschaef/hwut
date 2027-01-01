@@ -1,0 +1,2 @@
+Ctrl-C in 'hwut.run.indirect' cancels the run at the service, again where the service refuses it at that instant, until it says that the run has ended; that is said. Before the start is answered the answer is waited for. A second Ctrl-C leaves at once; the run that goes on and the line that cancels it are said. Exit 130.
+spec/88 2.4, S-10 ("go" 2027-01-01, 16:33).

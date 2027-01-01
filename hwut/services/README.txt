@@ -111,8 +111,30 @@ The faces:
                  4 where a case has no place, 3 where no case is another
                  host's. WITH '--runners=<name>:<n>' in the place of the
                  hosts file (spec/88 3.1): n hosts, all alike, every
-                 case to one of them. The file stands OUTSIDE THE TREE:
+                 case to one of them. "directory" says where the run was
+                 asked for, below the top of the project: who reads the
+                 file goes there. The file stands OUTSIDE THE TREE:
                  in it, it is a change, and no report is booked on that.
+
+    hwut.run.indirect  (lib/run/indirect.py)
+                 A RUN ON THE MACHINES OF A SERVICE (spec/88), 'github' or
+                 'jenkins', of the commit that stands here, on
+                 '--runners=<n>' of them. The service runs 'hwut.plan',
+                 'hwut.run.remote_agent' and 'hwut.run --plan' there, by
+                 the file that 'service { }' of 'HWUT_ROOT/setup.conf'
+                 makes ('engine/platforms/service_file.py'); this face
+                 starts it, watches it ('engine/platforms/service.py') and
+                 plays its whole report back ('lib/run/playback.py').
+                 NO PLAN IS MADE HERE. The words of the wish travel as
+                 typed, a wishlist as its text; words that ask an earlier
+                 verdict, a duration or a host are refused. So are, before
+                 the start, each with the line to write: no token in the
+                 environment, files that differ from the commit, a
+                 workflow file that is not as the configuration makes it
+                 (it is written), a commit that is not pushed. Ctrl-C
+                 cancels the run there; a second one leaves it. The exit
+                 is that of the run there; 4 where the service gives no
+                 result.
 
     hwut.run.remote_agent  (lib/run/remote_agent.py)
                  A HOST'S SHARE, RUN WHERE NO WIRE REACHES IN (spec/63
@@ -173,7 +195,7 @@ The faces:
                  THE WAY BACK (spec/88 S-6), 'lib/run/playback.py': a
                  whole report shown by this face's display and booked by
                  its bookkeeper, in another clone: no plan, no test run.
-                 No face calls it yet ('hwut.run.indirect', S-10).
+                 'hwut.run.indirect' calls it.
 
     hwut.accept  (accept.py, accept_first.py, accept_adapt.py,
                   _accept_common.py)

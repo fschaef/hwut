@@ -8,6 +8,8 @@
     remote_agent.py  'hwut.run.remote_agent': a host that no wire reaches
                    runs its share of a run and writes its REPORT; it books
                    nothing (spec/63 section 15).
+    indirect.py    'hwut.run.indirect': a run on the machines of GitHub or a
+                   Jenkins, started, shown and booked here (spec/88).
     daemon.py      what a host runs at the far end of a wire.
 
 The name says to the user what the face is: a way of RUNNING (services

@@ -1,0 +1,85 @@
+in '.': 
+    run in    .
+    NUMBER_OF_HOSTS "2"
+    SELECTION       ""
+    SYSTEM          "linux"
+    WISHLIST        ""
+in '.': test-a.sh x
+    run in    .
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "test-a.sh\nx"
+    SYSTEM          "linux"
+    WISHLIST        ""
+in '.': --glob github --system=macos --plain github
+    run in    .
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "--glob\ngithub\ngithub"
+    SYSTEM          "macos"
+    WISHLIST        ""
+in '.': --dir=two/** $(rm it)
+    run in    .
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "--dir=two/**\n$(rm it)"
+    SYSTEM          "linux"
+    WISHLIST        ""
+in '.': --label a AND b
+    run in    .
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "--label\na AND b"
+    SYSTEM          "linux"
+    WISHLIST        ""
+in '.': two/TEST/test-c.sh p
+    run in    two/TEST
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "two/TEST/test-c.sh\np"
+    SYSTEM          "linux"
+    WISHLIST        ""
+in 'two': test-c.sh
+    run in    two
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "--directory=two\ntest-c.sh"
+    SYSTEM          "linux"
+    WISHLIST        ""
+in 'two': TEST/test-c.sh
+    run in    two/TEST
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "--directory=two\nTEST/test-c.sh"
+    SYSTEM          "linux"
+    WISHLIST        ""
+in '.': --directory=two TEST/test-c.sh
+    run in    two/TEST
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "--directory=two\nTEST/test-c.sh"
+    SYSTEM          "linux"
+    WISHLIST        ""
+in '.': --directory two --directory one
+    run in    one
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "--directory=one"
+    SYSTEM          "linux"
+    WISHLIST        ""
+in '.': --wishlist near.wish
+    run in    .
+    NUMBER_OF_HOSTS "2"
+    SELECTION       ""
+    SYSTEM          "linux"
+    WISHLIST        "two/TEST/test-c.sh p\n!two/TEST/test-d.sh\none/TEST/test-a.sh\n:/test-b.sh\ntwo/TEST/"
+in 'two': --wishlist=near.wish --exclude test-d.sh
+    run in    two
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "--directory=two\n--exclude\ntest-d.sh"
+    SYSTEM          "linux"
+    WISHLIST        "TEST/test-c.sh p\n!TEST/test-d.sh\none/TEST/test-a.sh\n:/test-b.sh\nTEST/"
+in '.': --wishlist near.wish --wishlist <outside>
+    run in    .
+    NUMBER_OF_HOSTS "2"
+    SELECTION       ""
+    SYSTEM          "linux"
+    WISHLIST        "two/TEST/test-c.sh p\n!two/TEST/test-d.sh\none/TEST/test-a.sh\n:/test-b.sh\ntwo/TEST/\ntwo/TEST/test-c.sh p"
+in 'one': --wishlist near.wish
+    run in    one
+    NUMBER_OF_HOSTS "2"
+    SELECTION       "--directory=one"
+    SYSTEM          "linux"
+    WISHLIST        "../two/TEST/test-c.sh p\n!../two/TEST/test-d.sh\none/TEST/test-a.sh\n:/test-b.sh\n../two/TEST/"
+<hwut-end>

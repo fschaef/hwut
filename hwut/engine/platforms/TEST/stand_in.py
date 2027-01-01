@@ -95,7 +95,10 @@ class _Handler(BaseHTTPRequestHandler):
         for name, value in header_db.items(): self.send_header(name, value)
         self.send_header("Content-Length", str(len(content)))
         self.end_headers()
-        self.wfile.write(content)
+        try:
+            self.wfile.write(content)
+        except ConnectionError:
+            pass                            # who asked has left (Ctrl-C)
 
     do_GET = do_POST = _answered
 

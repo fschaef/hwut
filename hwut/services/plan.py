@@ -68,7 +68,8 @@ from ..engine.orchestrator.exploration.task_list import SelectionError
 from .lib.labels import view_at
 from .lib.labels._file import LabelFileError
 from   hwut.engine.orchestrator.exploration.tree_explorer \
-                                                    import RootConfMissing
+                                                    import (RootConfMissing,
+                                                  path_from_root_conf)
 from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP,
                                                                WishError,
                                                                parse_wish,
@@ -272,8 +273,10 @@ class Cut:
     the cases that no host may take and those that run nowhere, each
     ((test, choice), reason), the test from the directory asked about;
     'here_n', the cases that this host runs without having a share of
-    them; 'weight', where the cut went by durations, a CWeight."""
+    them; 'weight', where the cut went by durations, a CWeight; 'directory',
+    where it was asked for, below the top of the project, None: the top."""
     path:           str
+    directory:      str | None = None
     share_tuple:    tuple = ()
     no_place_tuple: tuple = ()
     refused_tuple:  tuple = ()
@@ -469,6 +472,7 @@ def do_cut(request):
 
     return Cut(
         path           = request.json,
+        directory      = path_from_root_conf(directory),
         share_tuple    = tuple(map(share_text_of, tree_plan.share_tuple)),
         no_place_tuple = refused_tuple(True),
         refused_tuple  = refused_tuple(False),
@@ -530,7 +534,8 @@ def cut_written(cut, write):
         with open(cut.path, "w", encoding="utf-8") as handle:
             handle.write(plan_file.text_of(host_list, here,
                                            cut.no_place_tuple,
-                                           cut.refused_tuple))
+                                           cut.refused_tuple,
+                                           cut.directory))
     except OSError as error:
         write("FAULT: '%s' cannot be written: %s" % (cut.path,
                                                      error.strerror))

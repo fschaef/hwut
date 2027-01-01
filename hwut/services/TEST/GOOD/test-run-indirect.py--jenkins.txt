@@ -1,0 +1,63 @@
+$ hwut.run.indirect jenkins --runners=2 --plain   [exit 1]
+    meanwhile | RUN (queued): <url>/job/shop/, 2 runner(s)
+    meanwhile | waits for a machine
+    meanwhile | RUN 12: <url>/job/shop/12/, 2 runner(s)
+    meanwhile | 1 of 2 runners done
+    result    | DIR  one/TEST
+    result    | START test-a.sh  x                                                         #
+    result    | END   :          x ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-a.sh x: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START :          y                                                         #
+    result    | END   :          y ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-a.sh y: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START :          z                                                         #
+    result    | END   :          z ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-a.sh z: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START test-b.sh                                                            #
+    result    | END   test-b.sh .................................................. [FAIL]  #
+    result    | NOTE  REGISTERED test-b.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | DIR  two/TEST
+    result    | START test-c.sh  p                                                         #
+    result    | END   :          p ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-c.sh p: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START :          q                                                         #
+    result    | END   :          q ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-c.sh q: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START test-d.sh                                                            #
+    result    | END   test-d.sh .................................................... [OK]  #
+    result    | NOTE  REGISTERED test-d.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START test-e.sh                                                            #
+    result    | END   test-e.sh ........................................... stderr [FAIL]  #
+    result    | NOTE  REGISTERED test-e.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | ==============================================================================
+    result    | DIRECTORIES                                             6 ok, 2 fail, #
+    result    | ------------------------------------------------------------------------------
+    result    |    +--- one/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      3/4
+    result    |    '--- two/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      3/4
+    result    | ==============================================================================
+    result    | HINTS
+    result    | ------------------------------------------------------------------------------
+    result    | EXECUTION -- application invocation error
+    result    |     two/TEST
+    result    |         test-e.sh   unexpected stderr
+    result    | HINT: use 'hwut.help' for explanation of subtle issues.
+    result    | ==============================================================================
+    result    | RESULTS: 6 ok, 2 fail, # [sec], # [sec] total
+    result    | |                           ok                            |       fail       |
+    result    | NOTE: verdicts for revision=fixture
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        NUMBER_OF_HOSTS=2&SELECTION=&WISHLIST=&REVISION=fixture&START_WORD=<word>
+    asked: GET /queue/item/5/api/json  [token]
+    asked: GET /queue/item/5/api/json  [token]
+    asked: GET /job/shop/12/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    asked: GET /job/shop/12/consoleText  [token]
+    asked: GET /job/shop/12/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    asked: GET /job/shop/12/consoleText  [token]
+    asked: GET /job/shop/12/artifact/result.report  [token]
+what is said here is what the run said: True
+the book is the book there: True, 8 lines
+OUT here:
+    one/TEST/OUT/test-b.sh.txt: "<hwut-end>\n"
+    two/TEST/OUT/test-e.sh.err: "no such device\n"
+    two/TEST/OUT/test-e.sh.txt: ""
+<hwut-end>

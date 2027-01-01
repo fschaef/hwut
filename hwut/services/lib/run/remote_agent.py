@@ -116,6 +116,27 @@ def share_read(asked):
            else plan_file.share_of(document, asked.host, asked.plan)
 
 
+def entered(asked, root):
+    """
+    RETURN: CAsked, 'asked' with its files named from where this process
+                    stands now: the directory of the project at 'root' in which
+                    the run was asked for, as the plan file says it;
+            str,    else: why it cannot stand there.
+    """
+    from .. import plan_file
+    document = plan_file.read(asked.plan)
+    place    = plan_file.place_of(document, root)
+    if place is None:
+        return "the plan file '%s' was cut for the directory '%s', which " \
+               "this project does not have => the revision it was cut for" \
+               % (asked.plan, document["directory"])
+    if place == os.path.realpath("."): return asked
+    asked = CAsked(asked.host, os.path.abspath(asked.plan),
+                   os.path.abspath(asked.reports), asked.jobs)
+    os.chdir(place)
+    return asked
+
+
 def refusal_of(asked, root, share):
     """
     RETURN: None, where the host 'asked' may run 'share' in the project at
@@ -185,6 +206,10 @@ def main(argv=None, write=None):
         share   = share_read(asked)
         refusal = share if isinstance(share, str) \
                   else refusal_of(asked, root, share)
+        if refusal is None:
+            found = entered(asked, root)
+            if isinstance(found, str): refusal = found
+            else:                      asked   = found
         head    = None if refusal else head_of(asked, root, share)
     except (RootConfMissing, RevisionRefused) as error:
         refusal = str(error)

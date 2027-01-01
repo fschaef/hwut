@@ -1,0 +1,2 @@
+The words of 'hwut.run.indirect' that select mean what they mean to 'hwut.run' in the same directory, and travel as they were typed; the files of '--wishlist' travel as text, a line './...' named from where the run walks. In a wishlist outside of the project './' is the directory of the call, for 'hwut.report.list' writes it so. A word that asks an earlier verdict or a duration, or that names a host, is refused, with the line that serves in its place; a wishlist that names no test starts nothing.
+spec/88 1.3 to 1.5, S-10 ("go" 2027-01-01, 16:33).

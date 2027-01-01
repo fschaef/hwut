@@ -8,6 +8,8 @@ PURPOSE: THE PLAN FILE, 'plan.json' (intend/88 L-14; spec/88 3.6 to 3.10): ONE
 
     {"kind":     "hwut.plan.json",
      "record":   the form of the talk ('platforms/identity.RECORD_FORM')
+     "directory": where the run was asked for, below the top of the project;
+                 the key stands only where that is not the top itself
      "hosts":    {"github-1": <its share>, "github-2": <its share>, ...}
      "here":     <a share>, or null
      "no_place": [[<case>, <reason>], ...]
@@ -28,6 +30,10 @@ nobody is started for it.
                   among runners, else on the 'local' of who cut
      "plan":      the run plan of the share, as 'plan/plan_data.py' writes it}
 
+THE DIRECTORY BELONGS TO THE PLAN: its cases are counted from there. A machine
+that is handed the file stands at the top of its checkout; who reads the file
+goes where it says ('place_of').
+
 "no_place" are the cases that no host may take; "refused" those that no host
 runs for another reason: no GOOD file stands. <case> is [test, choice], the
 test below the directory that was asked about.
@@ -37,6 +43,7 @@ test below the directory that was asked about.
     plan_file_f(path)           whether a file is one
     read(path)                  the file, read and held to its form -- or why
                                 not
+    place_of(document, top)     the directory of the run, in this checkout
     share_of(document, host)    the share of one host in it -- or why there is
                                 none
 
@@ -46,6 +53,7 @@ is run.
 ______________________________________________________________________________
 """
 import json
+import os
 from   dataclasses import dataclass, field
 
 from ...engine.orchestrator.exploration.configuration_tree import Caps
@@ -82,13 +90,15 @@ class CShareText:
                   self.plan_text)
 
 
-def text_of(share_iterable, here=None, no_place=(), refused=()):
+def text_of(share_iterable, here=None, no_place=(), refused=(),
+            directory=None):
     """
     RETURN: str, the plan file: the shares of 'share_iterable' under the names
             of their hosts, in that order, each of them a CShareText that
             holds a case; 'here', the CShareText of the host that cut the run,
             or None; 'no_place' and 'refused', each of ((test, choice),
-            reason).
+            reason); 'directory', of the run below the top of the project,
+            '/' between, None: the top.
     """
     def listed(case_iterable):
         """RETURN: str, cases and their reasons, one a line."""
@@ -96,9 +106,11 @@ def text_of(share_iterable, here=None, no_place=(), refused=()):
                      for case, reason in case_iterable]
         return "[%s]" % ",\n  ".join(line_list)
 
-    return '{"kind": %s, "record": %i,\n"hosts": {%s},\n"here": %s,\n' \
+    return '{"kind": %s, "record": %i,%s\n"hosts": {%s},\n"here": %s,\n' \
            '"no_place": %s,\n"refused": %s}\n' \
            % (json.dumps(KIND), RECORD_FORM,
+              "" if directory is None
+              else " \"directory\": %s," % json.dumps(directory),
               ",".join("\n  %s: %s" % (json.dumps(share.host), share.text())
                        for share in share_iterable),
               "null" if here is None else here.text(),
@@ -135,6 +147,23 @@ def read(path):
                "'refused' do not stand in it as they must => %s" \
                % (path, REMEDY)
     return document
+
+
+def place_of(document, top):
+    """
+    RETURN: str, the directory in which the run of the plan file 'document' was
+                 asked for, in the project at 'top'; 'top', where the file
+                 names none;
+            None, where it names no directory that stands below 'top'.
+    """
+    inner = document.get("directory")
+    if inner is None: return top
+    if not isinstance(inner, str) or "\0" in inner or os.path.isabs(inner):
+        return None
+    top   = os.path.realpath(top)
+    place = os.path.realpath(os.path.join(top, inner))
+    return place if os.path.isdir(place) \
+                    and os.path.commonpath([top, place]) == top else None
 
 
 def share_of(document, host, path):

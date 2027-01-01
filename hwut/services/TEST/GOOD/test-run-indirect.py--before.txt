@@ -1,0 +1,44 @@
+$ hwut.run.indirect github   [exit 2]
+    result    | REFUSED: HWUT_ROOT/setup.conf does not say where GitHub runs hwut => service { github { repository: "<owner>/<name>" } }
+the token:
+$ hwut.run.indirect github   [exit 2]
+    result    | REFUSED: GH_TOKEN is not set => export GH_TOKEN=<token>
+$ hwut.run.indirect github   [exit 2]
+    result    | REFUSED: GH_TOKEN does not hold what it should => export GH_TOKEN=<token>
+$ hwut.run.indirect jenkins   [exit 2]
+    result    | REFUSED: JENKINS_TOKEN does not hold what it should => export JENKINS_TOKEN=<user>:<token>
+files that differ:
+$ hwut.run.indirect github   [exit 2]
+    result    | REFUSED: files differ from the revision fixture, and a service runs what is committed => commit, push
+    result    |     M a.py
+    result    |     M b.py
+    result    |     M c.py
+    result    |     (+2)
+the file of the workflow:
+$ hwut.run.indirect github   [exit 2]
+    result    | REFUSED: '.github/workflows/hwut.yml' did not stand as HWUT_ROOT/setup.conf wants it; now it does => commit it, push it
+    it starts at a push: True
+again, and the commit is not pushed:
+$ hwut.run.indirect github   [exit 2]
+    result    | REFUSED: no branch and no tag of 'me/shop' has fixture as its head, and GitHub starts nothing else => git push <remote> HEAD:<branch>
+somebody's own:
+$ hwut.run.indirect github   [exit 2]
+    result    | REFUSED: '.github/workflows/hwut.yml' was not written by hwut, and is not written over => give it another name
+a workflow that is not known:
+$ hwut.run.indirect github   [exit 2]
+    result    | REFUSED: start 'hwut.yml' on 'refs/heads/trunk': not there (Not Found)
+    result    |     GitHub knows a workflow once it has stood on the default branch => bring '.github/workflows/hwut.yml' there
+$ hwut.run.indirect jenkins   [exit 2]
+    result    | REFUSED: start 'shop' on 'fixture': not there
+    result    |     => make the job there, 'Pipeline script from SCM', script path 'Jenkinsfile.hwut'
+a selection too long:
+$ hwut.run.indirect github --wishlist two.wish   [exit 2]
+    result    | REFUSED: the selection has 69999 characters, a service takes 65000 => fewer tests, by '--dir' or '--glob'
+no run was watched:
+    asked: GET /repos/me/shop/commits/fixture/branches-where-head  [token]
+    asked: GET /repos/me/shop/commits/fixture/branches-where-head  [token]
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {"NUMBER_OF_HOSTS": "2", "SELECTION": "", "WISHLIST": "", "SYSTEM": "linux"}, "return_run_details": true}
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        NUMBER_OF_HOSTS=2&SELECTION=&WISHLIST=&REVISION=fixture&START_WORD=<word>
+<hwut-end>

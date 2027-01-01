@@ -1,0 +1,47 @@
+== while it is cancelled
+$ hwut.run.indirect github   [exit 130]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    meanwhile | Ctrl-C: run 77 is being cancelled; a second Ctrl-C leaves it
+    meanwhile | run 77 goes on there: https://github.com/me/shop/actions/runs/77
+    meanwhile |     to cancel it: curl -X POST -H "Authorization: Bearer $GH_TOKEN" <url>/repos/me/shop/actions/runs/77/cancel
+    asked: GET /repos/me/shop/commits/fixture/branches-where-head  [token]
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {"NUMBER_OF_HOSTS": "2", "SELECTION": "", "WISHLIST": "", "SYSTEM": "linux"}, "return_run_details": true}
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    asked: Ctrl-C
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    asked: Ctrl-C
+== no place to cancel yet
+$ hwut.run.indirect github   [exit 130]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    meanwhile | Ctrl-C: run 77 is being cancelled; a second Ctrl-C leaves it
+    meanwhile | run 77 goes on there: https://github.com/me/shop/actions/runs/77
+    meanwhile |     to cancel it: curl -X POST -H "Authorization: Bearer $GH_TOKEN" <url>/repos/me/shop/actions/runs/77/cancel
+    asked: GET /repos/me/shop/commits/fixture/branches-where-head  [token]
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {"NUMBER_OF_HOSTS": "2", "SELECTION": "", "WISHLIST": "", "SYSTEM": "linux"}, "return_run_details": true}
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    asked: Ctrl-C
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    asked: Ctrl-C
+== it ends, and takes its time
+$ hwut.run.indirect github   [exit 130]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    meanwhile | Ctrl-C: run 77 is being cancelled; a second Ctrl-C leaves it
+    meanwhile | run 77 is being cancelled there, its end was not waited for: https://github.com/me/shop/actions/runs/77
+    meanwhile |     to cancel it: curl -X POST -H "Authorization: Bearer $GH_TOKEN" <url>/repos/me/shop/actions/runs/77/cancel
+    asked: GET /repos/me/shop/commits/fixture/branches-where-head  [token]
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {"NUMBER_OF_HOSTS": "2", "SELECTION": "", "WISHLIST": "", "SYSTEM": "linux"}, "return_run_details": true}
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    asked: Ctrl-C
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    asked: Ctrl-C
+<hwut-end>

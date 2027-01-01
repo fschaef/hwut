@@ -22,22 +22,36 @@ RECORD_FORM = 6
 def identity():
     """
     RETURN: dict, what makes this hwut's verdicts this hwut's: 'version'
-            (adm/version.py) and 'compare', the sha256 over every source
-            of engine/compare and engine/canonicaliser, sorted by path.
+            (adm/version.py) and 'compare', the 'digest_of' the sources of
+            engine/compare.
     """
     import hwut.adm.version as version
-    base   = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-    digest = hashlib.sha256()
-    for part in ("compare",):
-        top = os.path.normpath(os.path.join(base, part))
-        for directory, dir_list, file_list in sorted(os.walk(top)):
-            dir_list.sort()
-            if "TEST" in directory.split(os.sep): continue
-            for name in sorted(file_list):
-                if not name.endswith(".py"): continue
-                path = os.path.join(directory, name)
-                digest.update(os.path.relpath(path, top).encode())
-                with open(path, "rb") as fh:
-                    digest.update(fh.read())
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     return {"version": getattr(version, "string", "?"),
-            "compare": digest.hexdigest()}
+            "compare": digest_of(os.path.normpath(os.path.join(base,
+                                                               "compare")))}
+
+
+def digest_of(top):
+    """
+    RETURN: str, the sha256 over every '.py' below the directory 'top', but for
+            'TEST/': its path and its text, in the order of the paths.
+
+    ONE hwut, ONE DIGEST ON EVERY SYSTEM. MEASURED 2027-01-01: the paths were
+    digested as the system writes them, '\\' on Windows, and a run on Windows
+    was refused at a desk with Linux ("compares in another way"): the same
+    commit. So are the ends of the lines: a checkout on Windows may have given
+    them another.
+    """
+    found = []
+    for directory, _dir_list, file_list in os.walk(top):
+        place = os.path.relpath(directory, top).replace(os.sep, "/")
+        if "TEST" in place.split("/"): continue
+        found += [("" if place == "." else place + "/", name)
+                  for name in file_list if name.endswith(".py")]
+    digest = hashlib.sha256()
+    for place, name in sorted(found):
+        digest.update((place + name).encode())
+        with open(os.path.join(top, place, name), "rb") as handle:
+            digest.update(handle.read().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()

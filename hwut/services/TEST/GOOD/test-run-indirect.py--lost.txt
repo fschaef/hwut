@@ -1,0 +1,134 @@
+== no answer to the start
+$ hwut.run.indirect github --plain   [exit 4]
+    result    | FAULT: <host> answers 'not now' (503)
+    result    |     a run may have begun all the same => look there before the next one
+    booked: 0 line(s)
+    asked: GET /repos/me/shop/commits/fixture/branches-where-head  [token]
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {"NUMBER_OF_HOSTS": "2", "SELECTION": "", "WISHLIST": "", "SYSTEM": "linux"}, "return_run_details": true}
+== no answer
+$ hwut.run.indirect github --plain   [exit 4]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    meanwhile | <host> answers 'not now' (503); asked again
+    result    | FAULT: <host> answers 'not now' (503)
+    result    |     nothing is known of run 77, https://github.com/me/shop/actions/runs/77
+    result    |     it may go on; to cancel it: curl -X POST -H "Authorization: Bearer $GH_TOKEN" <url>/repos/me/shop/actions/runs/77/cancel
+    booked: 0 line(s)
+== the token is taken no longer
+$ hwut.run.indirect github --plain   [exit 4]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    result    | FAULT: run 77: the token in GH_TOKEN is not taken (Bad credentials)
+    result    |     nothing is known of run 77, https://github.com/me/shop/actions/runs/77
+    result    |     it may go on; to cancel it: curl -X POST -H "Authorization: Bearer $GH_TOKEN" <url>/repos/me/shop/actions/runs/77/cancel
+    booked: 0 line(s)
+== the branch has moved
+$ hwut.run.indirect github --plain   [exit 4]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    result    | FAULT: run 77 was of another, not of fixture: the branch has moved in between; it is cancelled => again
+    booked: 0 line(s)
+== cancelled there
+$ hwut.run.indirect github --plain   [exit 4]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    meanwhile | 1 of 2 runners done
+    result    | FAULT: run 77 was cancelled there, not from here; nothing is booked: https://github.com/me/shop/actions/runs/77
+    booked: 0 line(s)
+== no result
+$ hwut.run.indirect github --plain   [exit 4]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    result    | FAULT: run 77 left no result; why is said there: https://github.com/me/shop/actions/runs/77
+    booked: 0 line(s)
+== the report ends early
+$ hwut.run.indirect github --plain   [exit 4]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    result    | DIR  one/TEST
+    result    | START test-a.sh  x                                                         #
+    result    | END   :          x ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-a.sh x: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START :          y                                                         #
+    result    | END   :          y ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-a.sh y: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START :          z                                                         #
+    result    | END   :          z ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-a.sh z: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START test-b.sh                                                            #
+    result    | END   test-b.sh .................................................. [FAIL]  #
+    result    | NOTE  REGISTERED test-b.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | DIR  two/TEST
+    result    | START test-c.sh  p                                                         #
+    result    | END   :          p ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-c.sh p: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START :          q                                                         #
+    result    | END   :          q ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-c.sh q: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START test-d.sh                                                            #
+    result    | END   test-d.sh .................................................... [OK]  #
+    result    | NOTE  REGISTERED test-d.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START test-e.sh                                                            #
+    result    | END   test-e.sh ........................................... stderr [FAIL]  #
+    result    | NOTE  REGISTERED test-e.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | ==============================================================================
+    result    | DIRECTORIES                                             6 ok, 2 fail, #
+    result    | ------------------------------------------------------------------------------
+    result    |    +--- one/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      3/4
+    result    |    '--- two/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      3/4
+    result    | ==============================================================================
+    result    | HINTS
+    result    | ------------------------------------------------------------------------------
+    result    | EXECUTION -- application invocation error
+    result    |     two/TEST
+    result    |         test-e.sh   unexpected stderr
+    result    | HINT: use 'hwut.help' for explanation of subtle issues.
+    result    | ==============================================================================
+    result    | RESULTS: 6 ok, 2 fail, # [sec], # [sec] total
+    result    | |                           ok                            |       fail       |
+    result    | NOTE: host 'local' NOT FUNCTIONAL (active): the report of the run ends without 'plan.done'.
+    result    | NOTE: verdicts for revision=fixture
+    booked: 8 line(s)
+== no answer for a while
+$ hwut.run.indirect github --plain   [exit 1]
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    meanwhile | <host> answers 'not now' (503); asked again
+    result    | DIR  one/TEST
+    result    | START test-a.sh  x                                                         #
+    result    | END   :          x ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-a.sh x: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START :          y                                                         #
+    result    | END   :          y ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-a.sh y: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START :          z                                                         #
+    result    | END   :          z ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-a.sh z: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START test-b.sh                                                            #
+    result    | END   test-b.sh .................................................. [FAIL]  #
+    result    | NOTE  REGISTERED test-b.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | DIR  two/TEST
+    result    | START test-c.sh  p                                                         #
+    result    | END   :          p ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-c.sh p: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START :          q                                                         #
+    result    | END   :          q ................................................. [OK]  #
+    result    | NOTE  REGISTERED test-c.sh q: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START test-d.sh                                                            #
+    result    | END   test-d.sh .................................................... [OK]  #
+    result    | NOTE  REGISTERED test-d.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | START test-e.sh                                                            #
+    result    | END   test-e.sh ........................................... stderr [FAIL]  #
+    result    | NOTE  REGISTERED test-e.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    result    | ==============================================================================
+    result    | DIRECTORIES                                             6 ok, 2 fail, #
+    result    | ------------------------------------------------------------------------------
+    result    |    +--- one/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      3/4
+    result    |    '--- two/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      3/4
+    result    | ==============================================================================
+    result    | HINTS
+    result    | ------------------------------------------------------------------------------
+    result    | EXECUTION -- application invocation error
+    result    |     two/TEST
+    result    |         test-e.sh   unexpected stderr
+    result    | HINT: use 'hwut.help' for explanation of subtle issues.
+    result    | ==============================================================================
+    result    | RESULTS: 6 ok, 2 fail, # [sec], # [sec] total
+    result    | |                           ok                            |       fail       |
+    result    | NOTE: verdicts for revision=fixture
+    booked: 8 line(s)
+<hwut-end>

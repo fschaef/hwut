@@ -1,0 +1,7 @@
+as it stands             508d19b0be552a962ec6fa3c2764ab7a80a6a1ebe5ecf1af7f20e84bd844a150
+other line ends          508d19b0be552a962ec6fa3c2764ab7a80a6a1ebe5ecf1af7f20e84bd844a150
+a test, a text           508d19b0be552a962ec6fa3c2764ab7a80a6a1ebe5ecf1af7f20e84bd844a150
+another text             33f4a9e84cecfb606d286803508e110934f8286e2857bc47923dbfea8407e66d
+another name             f02d1ef96522b7ec02931b6783516bc1f2223b467c7d5eab8216621bcee7ec31
+another place            5fd6688aff3467c39b1941bbad2352ca891dde5447ae8684c281d81b3cfb13a4
+<hwut-end>

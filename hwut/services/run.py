@@ -794,6 +794,9 @@ def _place_said(arguments, write):
         hosts = None if hosts_file is None \
                 else hosts_word.read(hosts_file, directory)
         hosts = hosts_word.with_plan(hosts, arguments.plan)
+        #  THE PLAN SAYS WHERE IT WAS ASKED FOR: its cases are counted from
+        #  there.
+        directory = hosts_word.directory_of(arguments.plan, directory)
         return CPlaceSaid(directory, word_list, hosts_file,
                           hosts_word.with_reports(hosts, hosts_file,
                                                   arguments.reports))
@@ -996,15 +999,6 @@ def _run_said(request, rendering_wish, arguments, write, write_error,
             by 'write'. No tuple.
     """
     directory = request.directory
-    #  The face knows its own sink; display knows what a terminal is
-    #  worth. Tier, ink and width are decided there, once.
-    from hwut.auxiliary.terminal import is_terminal, ansi_enabled
-    tty_f = (not captured_f) and is_terminal(sys.stdout)
-    #  THE PROGRESS LINE ERASES WITH AN ESCAPE ('\x1b[K'), colour or
-    #  none: a Windows console draws it once its virtual-terminal
-    #  processing is on (intend/59 N-36).
-    if tty_f: ansi_enabled()
-
     whole = None if arguments.whole_report is None \
             else _whole_report(arguments.whole_report, directory, write)
     if isinstance(whole, E_ExitCode): return whole
@@ -1013,12 +1007,8 @@ def _run_said(request, rendering_wish, arguments, write, write_error,
     with optional_log_writer(rendering_wish.log_path, write_error) as write_log, \
          optional_event_writer(arguments.events, event_sink,
                                write_error) as event_sink:
-        flow = console_view(rendering_wish, write, write_error,
-                            os.environ, tty_f, write_log=write_log,
-                            color_of=preferences.load().color,
-                            write_wallflowers=wallflowers_writer(write_error),
-                            root=directory, started_at=started_at,
-                            here_name=path_from_root_conf(directory))
+        flow = flow_of(rendering_wish, write, write_error, captured_f,
+                       write_log, directory, started_at)
         try:
             tally = do(request, sink=event_sink, flow=flow, write=write,
                        booked_sink=None if whole is None else whole.booked)
@@ -1029,6 +1019,27 @@ def _run_said(request, rendering_wish, arguments, write, write_error,
         flow.tail()
     if whole is not None: whole.ended(exit_code_of(tally))
     return tally, flow.tier
+
+
+def flow_of(rendering_wish, write, write_error, captured_f, write_log,
+            directory, started_at):
+    """RETURN: CPlainFlow, the display of a run of 'directory', as
+    'rendering_wish' asks for it; 'captured_f': 'write' is no terminal.
+    'hwut.run.indirect' shows by it too."""
+    #  The face knows its own sink; display knows what a terminal is
+    #  worth. Tier, ink and width are decided there, once.
+    from hwut.auxiliary.terminal import is_terminal, ansi_enabled
+    tty_f = (not captured_f) and is_terminal(sys.stdout)
+    #  THE PROGRESS LINE ERASES WITH AN ESCAPE ('\x1b[K'), colour or
+    #  none: a Windows console draws it once its virtual-terminal
+    #  processing is on (intend/59 N-36).
+    if tty_f: ansi_enabled()
+    return console_view(rendering_wish, write, write_error, os.environ,
+                        tty_f, write_log=write_log,
+                        color_of=preferences.load().color,
+                        write_wallflowers=wallflowers_writer(write_error),
+                        root=directory, started_at=started_at,
+                        here_name=path_from_root_conf(directory))
 
 
 def _whole_report(path, directory, write):
@@ -1084,7 +1095,7 @@ def _said_after(tally, directory, wish, word_list, arguments, write):
            and not tally.configuration_n and not tally.empty_said_f:
             write("EMPTY: the wish selects no case in '%s'"
                   % shown_path(os.path.relpath(directory)))
-    for line in _link_error_line_list(directory):
+    for line in link_error_line_list(directory):
         write(line)
     note = variants_idle_note()
     if note is not None: write(note)
@@ -1094,7 +1105,7 @@ def _said_after(tally, directory, wish, word_list, arguments, write):
             write(line)
 
 
-def _link_error_line_list(directory):
+def link_error_line_list(directory):
     """
     RETURN: list of str, one line per link of a test run below
             'directory' that names no requirement id (spec/47 2.1) -- the run,

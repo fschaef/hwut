@@ -1,0 +1,2 @@
+'hwut.run.indirect github|jenkins --runners=<n>' starts a run of the commit that stands here on n machines of a service, watches it, fetches its result, and shows and books it here: what is shown, the book, what the red cases printed and the exit equal what the run showed, booked and gave there. While it runs, the number of the run, its address and how many runners are done are said, on stderr, and no case.
+spec/88 1, 2.1, 2.2, 4.3, S-10 ("go" 2027-01-01, 16:33).

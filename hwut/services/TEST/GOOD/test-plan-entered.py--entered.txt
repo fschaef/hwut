@@ -1,0 +1,59 @@
+## in '.'
+$ --runners=ci:2 --json=plan.json   [exit 0]
+    PLAN: 8 case(s) for 2 host(s) => plan.json
+        ci-1         4 case(s), lab
+        ci-2         4 case(s), lab
+    directory: -
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 0]
+    REPORT: host 'ci-1', 4 case(s) => reports/ci-1.report
+$ hwut.run.remote_agent ci-2 --plan=plan.json --reports=reports   [exit 0]
+    REPORT: host 'ci-2', 4 case(s) => reports/ci-2.report
+    RESULTS: 6 ok, 2 fail, # [sec], # [sec] total
+    the verdicts of 'hwut.run': True
+    one/TEST   test-a.sh x true fixture lab,ci-1 ok
+    one/TEST   test-a.sh y true fixture lab,ci-1 ok
+    one/TEST   test-a.sh z true fixture lab,ci-1 ok
+    one/TEST   test-b.sh - false fixture lab,ci-1 not-equivalent-with-nominal
+    two/TEST   test-c.sh p true fixture lab,ci-2 ok
+    two/TEST   test-c.sh q true fixture lab,ci-2 ok
+    two/TEST   test-d.sh - true fixture lab,ci-2 ok
+    two/TEST   test-e.sh - false fixture lab,ci-2 unexpected-stderr
+## in '.'
+$ --runners=ci:2 --json=plan.json two/TEST/test-c.sh p   [exit 0]
+    PLAN: 1 case(s) for 1 host(s) => plan.json
+        ci-1         1 case(s), lab
+        ci-2         no case
+    directory: two/TEST
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 0]
+    REPORT: host 'ci-1', 1 case(s) => <root>/reports/ci-1.report
+    RESULTS: 1 ok, 0 fail, # [sec], # [sec] total
+    the verdicts of 'hwut.run': True
+    two/TEST   test-c.sh p true fixture lab,ci-1 ok
+## in '.'
+$ --runners=ci:2 --json=plan.json --directory=two   [exit 0]
+    PLAN: 4 case(s) for 2 host(s) => plan.json
+        ci-1         2 case(s), lab
+        ci-2         2 case(s), lab
+    directory: two
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 0]
+    REPORT: host 'ci-1', 2 case(s) => <root>/reports/ci-1.report
+$ hwut.run.remote_agent ci-2 --plan=plan.json --reports=reports   [exit 0]
+    REPORT: host 'ci-2', 2 case(s) => <root>/reports/ci-2.report
+    RESULTS: 3 ok, 1 fail, # [sec], # [sec] total
+    the verdicts of 'hwut.run': True
+    two/TEST   test-c.sh p true fixture lab,ci-1 ok
+    two/TEST   test-c.sh q true fixture lab,ci-1 ok
+    two/TEST   test-d.sh - true fixture lab,ci-2 ok
+    two/TEST   test-e.sh - false fixture lab,ci-2 unexpected-stderr
+## in 'two'
+$ --runners=ci:2 --json=../plan.json test-e.sh   [exit 0]
+    PLAN: 1 case(s) for 1 host(s) => ../plan.json
+        ci-1         1 case(s), lab
+        ci-2         no case
+    directory: two
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 0]
+    REPORT: host 'ci-1', 1 case(s) => <root>/reports/ci-1.report
+    RESULTS: 0 ok, 1 fail, # [sec], # [sec] total
+    the verdicts of 'hwut.run': True
+    two/TEST   test-e.sh - false fixture lab,ci-1 unexpected-stderr
+<hwut-end>

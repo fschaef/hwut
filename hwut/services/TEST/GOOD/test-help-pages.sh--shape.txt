@@ -52,6 +52,7 @@ hwut.report.wallflowers      -          ok
 hwut.requirements.rename     -          ok
 hwut.requirements.report     -          ok
 hwut.run                     EXAMPLE    ok
+hwut.run.indirect            -          ok
 hwut.run.remote_agent        -          ok
 hwut.run.stability           EXAMPLE    ok
 hwut.sanitize                EXAMPLE    ok

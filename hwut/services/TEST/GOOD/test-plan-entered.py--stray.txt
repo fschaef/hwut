@@ -1,0 +1,29 @@
+$ --runners=ci:2 --json=plan.json --directory=two   [exit 0]
+    PLAN: 4 case(s) for 2 host(s) => plan.json
+        ci-1         2 case(s), lab
+        ci-2         2 case(s), lab
+## nosuch
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: the plan file 'plan.json' was cut for the directory 'nosuch', which this project does not have => the revision it was cut for
+    REFUSED: '--plan': 'plan.json' was cut for the directory 'nosuch', which this project does not have => the revision it was cut for
+## ..
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: the plan file 'plan.json' was cut for the directory '..', which this project does not have => the revision it was cut for
+    REFUSED: '--plan': 'plan.json' was cut for the directory '..', which this project does not have => the revision it was cut for
+## two/../../
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: the plan file 'plan.json' was cut for the directory 'two/../../', which this project does not have => the revision it was cut for
+    REFUSED: '--plan': 'plan.json' was cut for the directory 'two/../../', which this project does not have => the revision it was cut for
+## <root>
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: the plan file 'plan.json' was cut for the directory '<root>', which this project does not have => the revision it was cut for
+    REFUSED: '--plan': 'plan.json' was cut for the directory '<root>', which this project does not have => the revision it was cut for
+## two/TEST/test-d.sh
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: the plan file 'plan.json' was cut for the directory 'two/TEST/test-d.sh', which this project does not have => the revision it was cut for
+    REFUSED: '--plan': 'plan.json' was cut for the directory 'two/TEST/test-d.sh', which this project does not have => the revision it was cut for
+## 7
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: the plan file 'plan.json' was cut for the directory '7', which this project does not have => the revision it was cut for
+    REFUSED: '--plan': 'plan.json' was cut for the directory '7', which this project does not have => the revision it was cut for
+<hwut-end>
