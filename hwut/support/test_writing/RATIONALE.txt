@@ -311,3 +311,8 @@ COST      THE C# GARAGE LACKS TWO CHOICES, 'borders' and 'sizes', and takes its
           holds no parser in C#. Four requirements 'demo.csharp.conf.*_hwucon'
           are without a test until it does.
 GRAVEYARD A choice of the garage that prints what a parser would have given it.
+
+T-53  hwut REQUIRES hwucon==0.1.0a3                               (2027-01-01)
+DECISION  Ruled 2027-01-01. It is the first 'hwucon' with a parser in C#: the
+          cost that T-52 names is paid ('demo/csharp/RATIONALE.txt',
+          DEMO-CSHARP-6), and its four requirements have their test.

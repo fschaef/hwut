@@ -28,7 +28,7 @@ MISSING: the Python module 'pint' (absent) -- quantities with units
     pip:            pip install 'pint>=0.26.2'
 MISSING: the Python module 'hwucon' (absent) -- the language of every
     configuration; the parsers 'hwut.support' writes.
-    pip:            pip install 'hwucon==0.1.0a2'
+    pip:            pip install 'hwucon==0.1.0a3'
     widest line: <= 72
     a note ending in "':.": False
 <hwut-end>

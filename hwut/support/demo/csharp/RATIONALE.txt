@@ -44,4 +44,13 @@ DECISION  Ruled for every language; the reasons and the measurement stand in
           '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
           in 'TMP/'.
           'sqlite.cs' is gone, and DEMO-CSHARP-3 with it.
+
+DEMO-CSHARP-6  THE GARAGE READS ITS CASES WITH HWUCON             (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  'hwucon' 0.1.0a3 holds the parser in C#; what DEMO-CSHARP-2 waited for
+          stands. 'borders' and 'sizes' are in, linked to Python's GOODs, and
+          'space' and 'random' take their numbers from 'garage-space.conf' and
+          'garage-cases.conf' as in every other language. No GOOD moved.
+          THE PARSER IS COMPILED INTO THE GARAGE ALONE ('Makefile'): every
+          program is compiled whole, and the others do not read HWUCON.
 ==============================================================================

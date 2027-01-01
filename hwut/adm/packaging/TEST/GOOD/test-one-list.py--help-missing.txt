@@ -28,7 +28,7 @@ MISSING: the Python module 'pint' (absent) -- quantities with units
     pip:            pip install 'pint>=0.26.2'
 MISSING: the Python module 'hwucon' (absent) -- the language of every
     configuration; the parsers 'hwut.support' writes.
-    pip:            pip install 'hwucon==0.1.0a2'
+    pip:            pip install 'hwucon==0.1.0a3'
 
 <hwut-system>
 face:    hwut.help
@@ -47,7 +47,7 @@ missing: python bidict (absent) apt: python3-bidict | pip: bidict>=0.22.1
          python prompt_toolkit (absent) apt: python3-prompt-toolkit | pip: prompt_toolkit>=3.0.43
          python psutil (absent) apt: python3-psutil | pip: psutil>=5.9.8
          python pint (absent) apt: python3-pint | pip: pint>=0.26.2
-         python hwucon (absent) pip: hwucon==0.1.0a2
+         python hwucon (absent) pip: hwucon==0.1.0a3
 </hwut-system>
 
 Pass the lines from <hwut-system> to </hwut-system> to your AI assistant: they say what this machine is and what went wrong on it.

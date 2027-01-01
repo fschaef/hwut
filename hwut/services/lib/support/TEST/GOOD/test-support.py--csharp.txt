@@ -1,6 +1,7 @@
 -- hwut.support csharp <dir>   (exit 0)
    WRITTEN: <dir> -- the test writing support in C#, and its demonstration
        <dir>/csharp
+       <dir>/hwucon   (the HWUCON parser in C#, from the package 'hwucon')
        <dir>/TEST
    NEXT:    cd <dir>/TEST && hwut --plain
    MAKE IT IMPORTABLE -- for a test of your own:
@@ -8,10 +9,10 @@
    A TEST THEN WRITES:
        using Hwut;
    NOTE:    built with 'sh $HWUT_SUPPORT_CSHARP/csc.sh my-test.exe my-test.cs $HWUT_SUPPORT_CSHARP/*.cs'; in a project of your own: <Compile Include="$(HWUT_SUPPORT_CSHARP)/*.cs" />
-   <dir>: HWUT_ROOT TEST csharp
-   cases: ((25))
+   <dir>: HWUT_ROOT TEST csharp hwucon
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((25)) ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 -- the marked line pointing nowhere; unset: HWUT_SUPPORT_CSHARP; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((25)) ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
 <hwut-end>

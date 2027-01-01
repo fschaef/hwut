@@ -125,7 +125,7 @@ in its 'execute', or 'caps { file_size_mb: 2097152 }'.
 
 4  NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------
-HWUCON's parser      the package 'hwucon''s. Its C# port is not released yet.
+HWUCON's parser      the package 'hwucon''s.
 'script_runner.py'   a fixture for hwut's own tests of its faces.
 'hwut.pype'          a face, not a library a test links.
 ==============================================================================

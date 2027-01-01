@@ -5,9 +5,13 @@
  *     execute:  "%( dev.sh ./%.exe )"
  *     interactive: true
  *     choices {
- *         space       { requirements: ["$p.conf.space_iterator", "$p.conf.hwut_runner"]
+ *         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
- *         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+ *         borders     { requirements: ["$p.conf.table_from_hwucon", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
+ *                       tolerance { constraints: ["mismatches == 0"] } }
+ *         sizes       { requirements: ["$p.conf.variants_from_hwucon", "$p.conf.table_from_hwucon", "$p.conf.hwut_runner"]
+ *                       tolerance { constraints: ["mismatches == 0"] } }
+ *         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.relation_from_hwucon", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
  *         race-naive  { requirements: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["overbooked > 0"] } }
@@ -25,11 +29,22 @@
  * No choice writes its cases out by hand. Each GENERATES them, with one of
  * hwut's helpers for writing tests -- the C# port, namespace 'Hwut':
  *
- * space        three lists -- capacities, cars arriving, cars leaving -- and
- *              'SpaceIterator.Product' walks every combination: 3 x 5 x 4 =
- *              60 cases. Each is printed as one cell of a matrix, and checked
- *              against the model: admitted = min(arriving, capacity), out =
- *              min(leaving, admitted).
+ * space        'garage-space.conf' states the tested space -- capacities,
+ *              cars arriving, cars leaving -- in HWUCON, read by
+ *              'Hwucon.Parser'. A reviewer edits the space without reading
+ *              C#. 'SpaceIterator.Product' walks every combination: 3 x 5 x
+ *              4 = 60 cases. Each is printed as one cell of a matrix, and
+ *              checked against the model: admitted = min(arriving,
+ *              capacity), out = min(leaving, admitted).
+ *
+ * borders      'garage-cases.conf' holds CHOSEN cases as a folded table of
+ *              HWUCON: a case a row, with what is expected of it. A row
+ *              says what it means -- "one too many" is 'size + 1' cars, a
+ *              relation, not a number that happens to fit.
+ *
+ * sizes        the same table, the text read once for '@GARAGE.SMALL' and
+ *              once for '@GARAGE.LARGE': a variant sets 'size', and every
+ *              row follows.
  *
  * random       'new DeterministicStream(4711)' draws 1000 cars arriving and
  *              leaving at a garage of 5. The draw is the same on every
@@ -61,6 +76,7 @@
  */
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Hwut;
@@ -124,10 +140,23 @@ class Gate(string name, string timeline, Counter garage, bool atomicF, Action<st
 
 static class Garage
 {
+    /// RETURN: ObjectNode, the document of 'file', which stands beside this
+    ///         test, read for the variants 'variantList' names (none: the text
+    ///         as it stands). Every fault the HWUCON reader found is printed
+    ///         with '!!' first.
+    static Hwucon.ObjectNode ReadConf(string file, params string[] variantList)
+    {
+        Hwucon.Result result = Hwucon.Parser.Parse(File.ReadAllBytes(file), file, new Hwucon.Reading { Variants = variantList });
+        foreach (Hwucon.ParseFault fault in result.FaultList) Console.WriteLine("!! " + fault);
+        return result.Document;
+    }
+
+    /// RETURN: int, the number 'node' holds.
+    static int Number(Hwucon.Node node) => (int)(long)((Hwucon.ScalarNode)node).Value;
+
     // _________________________________________________________________________
     // space -- every combination, walked by SpaceIterator
     //
-    static readonly int[] CAPACITY = [1, 2, 3], ARRIVING = [0, 1, 2, 3, 4], LEAVING = [0, 1, 2, 3];
 
     /// RETURN: int, the cars 'garage' refused of 'arriving' ones; then 'leaving'
     ///         cars drove out.
@@ -141,11 +170,14 @@ static class Garage
     /// RETURN: nothing; every case of the space is printed as a matrix cell.
     static void Space()
     {
-        Console.WriteLine($"space: capacity {PyText.Repr(CAPACITY)}  x  arriving {PyText.Repr(ARRIVING)}  x  leaving {PyText.Repr(LEAVING)}");
+        var space = (Hwucon.ObjectNode)ReadConf("garage-space.conf")["space"];
+        int[][] valueList = space.EntryList.Select(e => ((Hwucon.ListNode)e.Node).ItemList.Select(Number).ToArray()).ToArray();
+        (int[] capacityList, int[] arrivingList, int[] leavingList) = (valueList[0], valueList[1], valueList[2]);
+        Console.WriteLine("space: " + string.Join("  x  ", space.Keys.Zip(valueList, (name, values) => $"{name} {PyText.Repr(values)}")));
         Console.WriteLine("cell: cars inside / cars refused at the gate ('!!' differs from the model)");
         int mismatchN = 0;
         var cellDb = new Dictionary<(int, int), List<string>>();
-        foreach (object[] point in SpaceIterator.Product(CAPACITY, ARRIVING, LEAVING))
+        foreach (object[] point in SpaceIterator.Product(capacityList, arrivingList, leavingList))
         {
             (int capacity, int arriving, int leaving) = ((int)point[0], (int)point[1], (int)point[2]);
             var  garage   = new Counter(capacity);
@@ -156,34 +188,77 @@ static class Garage
             cellDb.TryAdd((capacity, arriving), new());
             cellDb[(capacity, arriving)].Add($"{garage.Occupied}/{refused}{(sameF ? "  " : "!!")}");
         }
-        foreach (int capacity in CAPACITY)
+        foreach (int capacity in capacityList)
         {
-            Console.WriteLine($"capacity {capacity}   {string.Join("  ", LEAVING.Select(l => $"leave {l,-3}"))}".TrimEnd());
-            foreach (int arriving in ARRIVING)
+            Console.WriteLine($"capacity {capacity}   {string.Join("  ", leavingList.Select(l => $"leave {l,-3}"))}".TrimEnd());
+            foreach (int arriving in arrivingList)
                 Console.WriteLine($"  arrive {arriving}   {string.Join("  ", cellDb[(capacity, arriving)].Select(c => $"{c,-9}"))}".TrimEnd());
         }
         Console.WriteLine($"cases {cellDb.Values.Sum(c => c.Count)}, differing from the model ((mismatches: {mismatchN}))");
     }
 
     // _________________________________________________________________________
+    // borders, sizes -- chosen cases from a table of HWUCON, read for a variant
+    //
+    /// RETURN: int, the number of rows of the table 'borders' that differ from
+    ///         what the garage did. Prints the garage's size as the text read
+    ///         for 'variantList' has it, and a line per row.
+    static int BorderCases(params string[] variantList)
+    {
+        Hwucon.ObjectNode document = ReadConf("garage-cases.conf", variantList);
+        int size = Number(document["size"]), mismatchN = 0;
+        Console.WriteLine($"garage of {size}");
+        foreach (Hwucon.Entry row in ((Hwucon.ObjectNode)document["borders"]).EntryList)
+        {
+            var cell     = (Hwucon.ObjectNode)row.Node;
+            int arriving = Number(cell["arriving"]), leaving = Number(cell["leaving"]);
+            int inside   = Number(cell["inside"]),   refused = Number(cell["refused"]);
+            var garage   = new Counter(size);
+            int gotRefused = Driven(garage, arriving, leaving);
+            bool differsF  = garage.Occupied != inside || gotRefused != refused;
+            if (differsF) ++mismatchN;
+            Console.WriteLine($"  {row.Key,-21} arrive {arriving,2}, leave {leaving,2}: inside {garage.Occupied,2}, refused {gotRefused,2}"
+                              + (differsF ? $"  !! expected {inside}, {refused}" : ""));
+        }
+        return mismatchN;
+    }
+
+    /// RETURN: nothing; every row of the table 'borders' is printed, the text read as it stands.
+    static void Borders() => Console.WriteLine($"rows differing from the table ((mismatches: {BorderCases()}))");
+
+    /// RETURN: nothing; the table 'borders' is printed for a small and for a large garage.
+    static void Sizes()
+    {
+        int mismatchN = 0;
+        foreach (string variant in new[] { "GARAGE.SMALL", "GARAGE.LARGE" })
+        {
+            Console.WriteLine($"read for {variant}");
+            mismatchN += BorderCases(variant);
+        }
+        Console.WriteLine($"rows differing from the table ((mismatches: {mismatchN}))");
+    }
+
+    // _________________________________________________________________________
     // random -- a deterministic stream of arrivals and departures
     //
     /// RETURN: nothing; the summary of the drawn cars, model-checked, is printed.
+    ///         Seed, capacity and the number of cars stand in 'garage-cases.conf'.
     static void RandomStream()
     {
-        const int SEED = 4711, CAPACITY_N = 5, CAR_N = 200 * CAPACITY_N;
-        var stream = new DeterministicStream(SEED);
-        var garage = new Counter(CAPACITY_N);
+        var setup = (Hwucon.ObjectNode)ReadConf("garage-cases.conf")["random"];
+        int seed = Number(setup["seed"]), capacity = Number(setup["capacity"]), carN = Number(setup["cars"]);
+        var stream = new DeterministicStream(seed);
+        var garage = new Counter(capacity);
         int model = 0, arriveN = 0, refusedN = 0, leaveN = 0, emptyN = 0, mismatchN = 0;
-        int[] histogram = new int[CAPACITY_N + 1];
+        int[] histogram = new int[capacity + 1];
         string strip = "";
-        for (int i = 0; i < CAR_N; ++i)
+        for (int i = 0; i < carN; ++i)
         {
             if (stream.Coin(0.55))
             {
                 ++arriveN;
                 if (!garage.Arrive()) ++refusedN;
-                model = Math.Min(CAPACITY_N, model + 1);
+                model = Math.Min(capacity, model + 1);
                 strip += '+';
             }
             else
@@ -196,7 +271,7 @@ static class Garage
             if (garage.Occupied != model) ++mismatchN;
             histogram[garage.Occupied] += 1;
         }
-        Console.WriteLine($"seed {SEED}, garage of {CAPACITY_N}, {CAR_N} cars drawn: '+' arrives, '-' leaves");
+        Console.WriteLine($"seed {seed}, garage of {capacity}, {carN} cars drawn: '+' arrives, '-' leaves");
         Console.WriteLine("first 60: " + strip[..60]);
         Console.WriteLine($"arrivals {arriveN}, refused {refusedN}; departures {leaveN}, from an empty garage {emptyN}");
         Console.WriteLine("cars inside after each event:");
@@ -242,6 +317,8 @@ static class Garage
     static int Main(string[] args) =>
         new HwutRunner(args, "Demo: a garage's space counter -- a space, a stream and races, generated;")
             .Choice("space",       Space)
+            .Choice("borders",     Borders)
+            .Choice("sizes",       Sizes)
             .Choice("random",      RandomStream)
             .Choice("race-naive",  () => Race(false))
             .Choice("race-atomic", () => Race(true))

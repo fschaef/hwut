@@ -73,7 +73,7 @@ python   prompt_toolkit>=3.0.43  census  python3-prompt-toolkit>=3.0.43  the key
 python   psutil>=5.9.8           census  python3-psutil>=5.9.8           hwut imports it
 python   pint>=0.26.2            census  python3-pint                    quantities with units ('quantity(...)' in pype)
 #        RQ-7, measured with 0.26.2 only; Debian's numbering not measured
-python   hwucon==0.1.0a2         census  pip:hwucon                      the language of every configuration; the parsers 'hwut.support' writes
+python   hwucon==0.1.0a3         census  pip:hwucon                      the language of every configuration; the parsers 'hwut.support' writes
 #        ONE VERSION, not the oldest (ruled 2026-12-31): a configuration read
 #        otherwise is another hwut. Debian has no package of it (measured
 #        2026-12-31): the deb of hwut names 'python3-hwucon' all the same, so

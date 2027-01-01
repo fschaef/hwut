@@ -55,10 +55,12 @@ door.pype         door's events into a state machine; a known-broken
                   door whose GOOD is its breach report
 
 garage.cs         CASES GENERATED, NOT WRITTEN: 'SpaceIterator',
-                  'DeterministicStream', 'TriggerDispatcher' (races drawn as
-                  strings); 'HwutRunner' as front end, 'interactive: true'.
-                  Two choices of the other languages are missing: they read a
-                  table of 'hwucon', whose C# parser is not released yet
+garage-space.conf 'Hwucon', 'DeterministicStream', 'TriggerDispatcher'
+garage-cases.conf (races drawn as strings); 'HwutRunner' as front end,
+                  'interactive: true';
+                  chosen cases as a table of 'hwucon', read for
+                  variants, their numbers relations. The parser is
+                  the package 'hwucon''s, no part of the support
 
 shop.cs           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
