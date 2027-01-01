@@ -26,6 +26,11 @@ PURPOSE: THE PROJECT OF THE PAGES ON A RUN THAT IS SPREAD OVER HOSTS
                                  a plan file that the cut would not write
     plan_shown(root, path)       a plan file, as far as a GOOD may hold it
     book_shown(root)             every verdict line of the tree
+    red_project()                'one' and 'two' without a hosts file, two of
+                                 their cases red
+    run(root, *words)            'hwut.run' in it, as a process
+    books_of(root)               the verdict lines of it, as tuples
+    written(root, name, text)    a file of it
     Loop, loop_kind_stood()      hosts of the kind 'loop': a daemon on this
                                  machine, no ssh
     report_shown(root, path)     a report, as far as a GOOD may hold it
@@ -44,6 +49,7 @@ import config
 from hwut.engine                      import platforms
 from hwut.engine.orchestrator.run     import host_record
 from hwut.engine.platforms.link       import Link
+from hwut.services._launch            import face_argv, face_env
 from hwut.support.test_writing.python import fixture_root
 
 SETUP = 'hwut { }\n'
@@ -390,3 +396,62 @@ def plan_shown(root, path):
             print("    %s: %s%s -- %s"
                   % (key, test, "" if choice is None else " " + choice,
                      reason))
+
+
+GOOD_B = "one/TEST/GOOD/test-b.sh.txt"
+
+
+def red_project():
+    """RETURN: str, the root of a project with 'one' and 'two' and without a
+    hosts file. Two cases are red: 'one/TEST/test-b.sh' prints other than its
+    GOOD file says; 'two/TEST/test-e.sh' speaks on stderr and breaks
+    down."""
+    root = project("hosts { }\n", tuple(test for test in TEST_TUPLE
+                                        if test[0] in ("one", "two")))
+    os.remove(os.path.join(root, "ci.conf"))
+    written(root, GOOD_B, "another\n<hwut-end>\n")
+    path = "two/TEST/test-e.sh"
+    written(root, path, '#! /bin/sh\n# @hwut { title: "breaks down", execute: '
+                        '"%( lab.far ./test-e.sh )" }\n'
+                        'echo "no such device" >&2\nexit 3\n')
+    os.chmod(os.path.join(root, path), 0o755)
+    written(root, "two/TEST/GOOD/test-e.sh.txt", "<hwut-end>\n")
+    return root
+
+
+def written(root, name, text):
+    """RETURN: None. The file 'name' of 'root' holds 'text'."""
+    with open(os.path.join(root, name), "w") as handle: handle.write(text)
+
+
+def run(root, *word_tuple):
+    """RETURN: None. 'hwut.run' with 'word_tuple' in 'root', the tools of the
+    project on its PATH; its exit and what it refused or noted is printed."""
+    env = dict(face_env())
+    env["PATH"] = tool_directory(root, ("far", "deep")) + os.pathsep \
+                  + env.get("PATH", os.environ["PATH"])
+    done = subprocess.run(
+        face_argv("hwut.run") + [*word_tuple, "--plain", "--jobs=1",
+                                 "--strategy=linear"],
+        cwd=root, capture_output=True, text=True,
+        timeout=600,    # a wall clock stops what never ends: wide
+        env=env)
+    print("$ hwut.run %s   [exit %i]" % (" ".join(word_tuple),
+                                         done.returncode))
+    for line in (done.stdout + done.stderr).splitlines():
+        if line.startswith(("REFUSED", "NOTE: host")): print("    %s" % line)
+
+
+def books_of(root):
+    """RETURN: list of tuple, sorted: every line of the books of 'root': the
+    directory, the test, the choice, whether it is good."""
+    line_list = []
+    for directory, _, name_list in os.walk(root):
+        if "hwut-verdicts.csv" not in name_list: continue
+        with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
+            for row in csv.DictReader(handle, delimiter=";"):
+                line_list.append((
+                    os.path.relpath(os.path.dirname(directory), root),
+                    row["test"], row["choice"] or "-",
+                    row["verdict"] == "true"))
+    return sorted(line_list)

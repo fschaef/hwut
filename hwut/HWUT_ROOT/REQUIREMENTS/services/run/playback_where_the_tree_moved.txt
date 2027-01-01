@@ -1,0 +1,2 @@
+Where the files here are no longer those of the run that is played back -- another revision, or files that differ --, its verdicts are booked under the revision of the run, and what is of now stays: 'TEST/OUT' and the GOOD files are as they were; the output of the red cases stands in a directory of its own, which is named; a verdict that was given for the files of now stays in the book, which holds one line for a case; a case that is no longer here is not booked. A NOTE says the revision of now and counts both.
+spec/88 4.5, 4.6, S-6 ("go" 2027-01-01, 09:55).

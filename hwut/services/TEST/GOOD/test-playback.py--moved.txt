@@ -1,0 +1,20 @@
+    exit 1
+    NOTE: the files here are of revision=later now
+          not booked: 2 case(s) that are no longer here
+          not booked: 1 case(s) with a verdict of the files of now
+          the output of the red cases: <directory>
+    NOTE: verdicts for revision=fixture
+    one/TEST   test-a.sh x true fixture lab,local ok
+    one/TEST   test-a.sh y true fixture lab,local ok
+    one/TEST   test-a.sh z true fixture lab,local ok
+    one/TEST   test-b.sh - false fixture lab,local not-equivalent-with-nominal
+    two/TEST   test-d.sh - true later lab,local ok
+    two/TEST   test-e.sh - false fixture lab,local unexpected-stderr
+OUT here:
+    one/TEST/OUT/test-b.sh.txt: "newer\n"
+    two/TEST/OUT/test-d.sh.txt: "<hwut-end>\n"
+in the directory:
+    one/TEST/OUT/test-b.sh.txt: "<hwut-end>\n"
+    two/TEST/OUT/test-e.sh.err: "no such device\n"
+    two/TEST/OUT/test-e.sh.txt: ""
+<hwut-end>

@@ -44,10 +44,8 @@ refused   The file is a directory, stands and is no report: refused, exit 2,
           over. A run that is refused leaves none.
 ______________________________________________________________________________
 """
-import csv
 import json
 import os
-import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -57,66 +55,9 @@ import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree                 import remove_tree
 from hwut.engine.orchestrator.run               import host_record
 from hwut.engine.platforms                      import report
-from hwut.services._launch                      import face_argv, face_env
 from hwut.services.plan                         import main as plan_main
 
-from spread import TEST_TUPLE, agent, project, said, tool_directory
-
-GOOD_B = "one/TEST/GOOD/test-b.sh.txt"
-
-
-def red_project():
-    """RETURN: str, the root of the project that the head of this file
-    describes."""
-    root = project("hosts { }\n", tuple(test for test in TEST_TUPLE
-                                        if test[0] in ("one", "two")))
-    os.remove(os.path.join(root, "ci.conf"))
-    written(root, GOOD_B, "another\n<hwut-end>\n")
-    path = "two/TEST/test-e.sh"
-    written(root, path, '#! /bin/sh\n# @hwut { title: "breaks down", execute: '
-                        '"%( lab.far ./test-e.sh )" }\n'
-                        'echo "no such device" >&2\nexit 3\n')
-    os.chmod(os.path.join(root, path), 0o755)
-    written(root, "two/TEST/GOOD/test-e.sh.txt", "<hwut-end>\n")
-    return root
-
-
-def written(root, name, text):
-    """RETURN: None. The file 'name' of 'root' holds 'text'."""
-    with open(os.path.join(root, name), "w") as handle: handle.write(text)
-
-
-def run(root, *word_tuple):
-    """RETURN: None. 'hwut.run' with 'word_tuple' in 'root', the tools of the
-    project on its PATH; its exit and what it refused or noted is printed."""
-    env = dict(face_env())
-    env["PATH"] = tool_directory(root, ("far", "deep")) + os.pathsep \
-                  + env.get("PATH", os.environ["PATH"])
-    done = subprocess.run(
-        face_argv("hwut.run") + [*word_tuple, "--plain", "--jobs=1",
-                                 "--strategy=linear"],
-        cwd=root, capture_output=True, text=True,
-        timeout=600,    # a wall clock stops what never ends: wide
-        env=env)
-    print("$ hwut.run %s   [exit %i]" % (" ".join(word_tuple),
-                                         done.returncode))
-    for line in (done.stdout + done.stderr).splitlines():
-        if line.startswith(("REFUSED", "NOTE: host")): print("    %s" % line)
-
-
-def books_of(root):
-    """RETURN: list of tuple, sorted: every line of the books of 'root': the
-    directory, the test, the choice, whether it is good."""
-    line_list = []
-    for directory, _, name_list in os.walk(root):
-        if "hwut-verdicts.csv" not in name_list: continue
-        with open(os.path.join(directory, "hwut-verdicts.csv")) as handle:
-            for row in csv.DictReader(handle, delimiter=";"):
-                line_list.append((
-                    os.path.relpath(os.path.dirname(directory), root),
-                    row["test"], row["choice"] or "-",
-                    row["verdict"] == "true"))
-    return sorted(line_list)
+from spread import agent, books_of, red_project, run, said, written
 
 
 def of_kind(found, kind):

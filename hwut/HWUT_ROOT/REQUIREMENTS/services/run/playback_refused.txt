@@ -1,0 +1,2 @@
+Nothing of a whole report is shown, booked or written where it does not stand or is none; where its head names another revision than the one that was sent to run, another version of hwut, another 'compare' or another form of a record; where a line of it does not read; or where a name in it leads out of the project, by '..', from the root or by a link. The reason is said, the exit status is 4. Nothing of a report is executed.
+spec/88 4.4, 4.7, S-6 ("go" 2027-01-01, 09:55).

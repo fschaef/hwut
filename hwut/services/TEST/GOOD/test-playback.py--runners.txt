@@ -1,0 +1,24 @@
+$ --runners=ci:2 --json=plan.json   [exit 0]
+    PLAN: 8 case(s) for 2 host(s) => plan.json
+        ci-1         4 case(s), lab
+        ci-2         4 case(s), lab
+$ hwut.run.remote_agent ci-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'ci-1', 4 case(s) => reports/ci-1.report
+$ hwut.run.remote_agent ci-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'ci-2', 4 case(s) => reports/ci-2.report
+$ hwut.run --plan=plan.json --reports=reports --whole-report=whole.report   [exit 1]
+    exit 1
+    NOTE: verdicts for revision=fixture
+    one/TEST   test-a.sh x true fixture lab,ci-1 ok
+    one/TEST   test-a.sh y true fixture lab,ci-1 ok
+    one/TEST   test-a.sh z true fixture lab,ci-1 ok
+    one/TEST   test-b.sh - false fixture lab,ci-1 not-equivalent-with-nominal
+    two/TEST   test-c.sh p true fixture lab,ci-2 ok
+    two/TEST   test-c.sh q true fixture lab,ci-2 ok
+    two/TEST   test-d.sh - true fixture lab,ci-2 ok
+    two/TEST   test-e.sh - false fixture lab,ci-2 unexpected-stderr
+it is the book there: True
+    one/TEST/OUT/test-b.sh.txt: "<hwut-end>\n"
+    two/TEST/OUT/test-e.sh.err: "no such device\n"
+    two/TEST/OUT/test-e.sh.txt: ""
+<hwut-end>

@@ -1,0 +1,22 @@
+no file:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/absent.report' does not stand
+no report:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/none.report' is no report: line 1 is no JSON object
+the run was of another revision:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/whole.report' is of revision fixture, the run was of 0a1b2c3
+files differed there:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' is of revision fixture+changes, the run was of fixture
+another hwut:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' is of hwut 1.0, this is <version>
+another compare:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' is of a hwut that compares in another way ('compare' 000000000000, here <compare>)
+another form:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' holds records of form 1, this hwut reads form 6
+a line that is none:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' holds a line of kind 'exec'
+a verdict of no bool:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' holds what may not be read: 'subjects' holds what is no bool ('test-a.sh')
+an event of no object:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' holds an event that is none
+    the book is empty
+<hwut-end>

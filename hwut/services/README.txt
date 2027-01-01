@@ -170,6 +170,10 @@ The faces:
                  records as they were booked, what a red case printed,
                  its exit. Without the last line the file was cut. It
                  stands OUTSIDE THE TREE.
+                 THE WAY BACK (spec/88 S-6), 'lib/run/playback.py': a
+                 whole report shown by this face's display and booked by
+                 its bookkeeper, in another clone: no plan, no test run.
+                 No face calls it yet ('hwut.run.indirect', S-10).
 
     hwut.accept  (accept.py, accept_first.py, accept_adapt.py,
                   _accept_common.py)

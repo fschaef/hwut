@@ -22,6 +22,8 @@ PURPOSE: THE WHOLE REPORT OF A RUN, 'hwut.run --whole-report=<file>' (spec/88
         .ended(code)              the last line; the file is closed
         .dropped()                nothing was run: no file is left
 
+WHO READS IT: 'playback.py', which shows and books the run elsewhere.
+
 IT STANDS OUTSIDE THE TREE: a file written into the tree makes the revision
 '<commit>+changes'.
 ______________________________________________________________________________

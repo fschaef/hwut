@@ -1,0 +1,19 @@
+a directory above:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' leads out of the project: directory '../<there>_here_beside/TEST', test 'test-b.sh', choice None, file 'stdout'
+a directory from the root:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' leads out of the project: directory '/tmp/TEST', test 'test-b.sh', choice None, file 'stdout'
+a directory by a link:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' leads out of the project: directory 'link/TEST', test 'test-b.sh', choice None, file 'stdout'
+a test:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' leads out of the project: directory 'one/TEST', test '../../x.sh', choice None, file 'stdout'
+a choice:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' leads out of the project: directory 'one/TEST', test 'test-b.sh', choice '/../../../x', file 'stdout'
+a file:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' leads out of the project: directory 'one/TEST', test 'test-b.sh', choice None, file '/../../../x'
+a record's directory:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' leads out of the project: directory '../<there>_here_beside/TEST', test 'test-a.sh', choice 'x', file 'stdout'
+a null byte:
+    shown: 0 line(s); exit 4; NOT BOOKED: the report '<there>/other.report' leads out of the project: directory 'one/TEST', test 'test-b.sh', choice None, file 'x\x00'
+    the book is empty
+beside the project: []
+<hwut-end>

@@ -16,6 +16,7 @@ PURPOSE: THE REPORT OF A HOST, AS A FILE (spec/63 section 15, D-53): what a
 
     path_of(directory, host)       where the report of a host stands
     report_read(path)              a CReport; None, where no file stands
+    hwut_fault_of(head)            why a report is not of this hwut; None
     head_of(host, boxes, revision) the head line of a report written here
     ReportLink                     the link to a runner, which answers by one:
                                    what 'link.py' asks of every kind, ASKED OF
@@ -73,6 +74,23 @@ def head_of(host, toolbox_iterable, revision):
     return dict({"kind": HEAD_KIND, "host": host,
                  "toolboxes": list(toolbox_iterable), "revision": revision,
                  "record": RECORD_FORM}, **identity())
+
+
+def hwut_fault_of(head):
+    """RETURN: None, where the report with the head line 'head' was written by
+    this hwut, with records in the form that this hwut reads (U-61, D-59);
+    str, else: what it is of, said after the word for the report."""
+    here = identity()
+    if head["version"] != here["version"]:
+        return "is of hwut %s, this is %s" % (head["version"],
+                                              here["version"])
+    if head["compare"] != here["compare"]:
+        return "is of a hwut that compares in another way ('compare' %s, " \
+               "here %s)" % (head["compare"][:12], here["compare"][:12])
+    if head["record"] != RECORD_FORM:
+        return "holds records of form %i, this hwut reads form %i" \
+               % (head["record"], RECORD_FORM)
+    return None
 
 
 def report_read(path):
@@ -198,18 +216,8 @@ class ReportLink(Link):
     def fault_of_hwut(self):
         """RETURN: None, where the report was written by this hwut, with
         records in the form that this hwut reads (U-61, D-59); str, else."""
-        head, here = self.report().head, identity()
-        if head["version"] != here["version"]:
-            return "its report is of hwut %s, this is %s" \
-                   % (head["version"], here["version"])
-        if head["compare"] != here["compare"]:
-            return "its report is of a hwut that compares in another way " \
-                   "('compare' %s, here %s)" \
-                   % (head["compare"][:12], here["compare"][:12])
-        if head["record"] != RECORD_FORM:
-            return "its report holds records of form %i, this hwut reads " \
-                   "form %i" % (head["record"], RECORD_FORM)
-        return None
+        fault = hwut_fault_of(self.report().head)
+        return None if fault is None else "its report %s" % fault
 
     def fault_of_root(self):
         """RETURN: None: where its project stands is the host's own

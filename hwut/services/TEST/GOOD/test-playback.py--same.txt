@@ -1,0 +1,68 @@
+    | DIR  one/TEST
+    | START test-a.sh  x                                                         #
+    | END   :          x ................................................. [OK]  #
+    | NOTE  REGISTERED test-a.sh x: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | START :          y                                                         #
+    | END   :          y ................................................. [OK]  #
+    | NOTE  REGISTERED test-a.sh y: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | START :          z                                                         #
+    | END   :          z ................................................. [OK]  #
+    | NOTE  REGISTERED test-a.sh z: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | START test-b.sh                                                            #
+    | END   test-b.sh .................................................. [FAIL]  #
+    | NOTE  REGISTERED test-b.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | DIR  two/TEST
+    | START test-c.sh  p                                                         #
+    | END   :          p ................................................. [OK]  #
+    | NOTE  REGISTERED test-c.sh p: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | START :          q                                                         #
+    | END   :          q ................................................. [OK]  #
+    | NOTE  REGISTERED test-c.sh q: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | START test-d.sh                                                            #
+    | END   test-d.sh .................................................... [OK]  #
+    | NOTE  REGISTERED test-d.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | START test-e.sh                                                            #
+    | END   test-e.sh ........................................... stderr [FAIL]  #
+    | NOTE  REGISTERED test-e.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | 
+    | ==============================================================================
+    | DIRECTORIES                                             6 ok, 2 fail, #
+    | ------------------------------------------------------------------------------
+    |    +--- one/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      3/4
+    |    '--- two/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      3/4
+    | 
+    | ==============================================================================
+    | HINTS
+    | ------------------------------------------------------------------------------
+    | EXECUTION -- application invocation error
+    |     two/TEST
+    |         test-e.sh   unexpected stderr
+    | 
+    | HINT: use 'hwut.help' for explanation of subtle issues.
+    | ==============================================================================
+    | 
+    | RESULTS: 6 ok, 2 fail, # [sec], # [sec] total
+    | |                           ok                            |       fail       |
+    exit 1
+    NOTE: verdicts for revision=fixture
+what is said here is what the run said: True, 46 lines
+the book here:
+    one/TEST   test-a.sh x true fixture lab,local ok
+    one/TEST   test-a.sh y true fixture lab,local ok
+    one/TEST   test-a.sh z true fixture lab,local ok
+    one/TEST   test-b.sh - false fixture lab,local not-equivalent-with-nominal
+    two/TEST   test-c.sh p true fixture lab,local ok
+    two/TEST   test-c.sh q true fixture lab,local ok
+    two/TEST   test-d.sh - true fixture lab,local ok
+    two/TEST   test-e.sh - false fixture lab,local unexpected-stderr
+it is the book there: True
+OUT here:
+    one/TEST/OUT/test-b.sh.txt: "<hwut-end>\n"
+    two/TEST/OUT/test-e.sh.err: "no such device\n"
+    two/TEST/OUT/test-e.sh.txt: ""
+hwut.diff reads it: True
+played again:
+    exit 1
+    NOTE: verdicts for revision=fixture
+the book is as it was: True
+<hwut-end>

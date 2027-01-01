@@ -1,0 +1,32 @@
+    | DIR  one/TEST
+    | START test-a.sh  x                                                         #
+    | END   :          x ................................................. [OK]  #
+    | NOTE  REGISTERED test-a.sh x: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | START :          y                                                         #
+    | END   :          y ................................................. [OK]  #
+    | NOTE  REGISTERED test-a.sh y: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | START :          z                                                         #
+    | END   :          z ................................................. [OK]  #
+    | NOTE  REGISTERED test-a.sh z: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | START test-b.sh                                                            #
+    | NOTE  REGISTERED test-b.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+    | END   test-b.sh .................................................. [FAIL]  #
+    | 
+    | ==============================================================================
+    | DIRECTORIES                                             3 ok, 1 fail, #
+    | ------------------------------------------------------------------------------
+    |    +--- one/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      3/4
+    |    '--- two/TEST . . . . . . . . . . . . . . . . . . . . .     [FAIL]      0/0
+    |     the stream ended without 'tree-done'
+    | ==============================================================================
+    | 
+    | RESULTS: 3 ok, 1 fail, # [sec], # [sec] total
+    | |                           ok                            |       fail       |
+    | NOTE: host 'local' NOT FUNCTIONAL (active): the report of the run ends without 'plan.done'.
+    exit 4
+    NOTE: verdicts for revision=fixture
+    one/TEST   test-a.sh x true fixture lab,local ok
+    one/TEST   test-a.sh y true fixture lab,local ok
+    one/TEST   test-a.sh z true fixture lab,local ok
+    one/TEST   test-b.sh - false fixture lab,local not-equivalent-with-nominal
+<hwut-end>

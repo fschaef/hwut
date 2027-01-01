@@ -641,6 +641,12 @@ def do(request: Request, sink=None, flow=None, write=None, plan=None,
         raise Refused("REFUSED: %s" % error) from error
         
     if record_sink is None: _moved_within_marked(directory, since)
+    return tally_of(event_list)
+
+
+def tally_of(event_list):
+    """RETURN: Tally, what the run came to whose whole stream is
+    'event_list', events as dicts: the fold of it (O-4)."""
     summary = fold(event_list)
     fail_n  = summary.fail_n if summary.fail_n is not None else 0
     return Tally(case_n      = len(summary.verdict_db),

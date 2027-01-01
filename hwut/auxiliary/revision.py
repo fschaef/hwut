@@ -40,6 +40,7 @@ ______________________________________________________________________________
 import os
 import re
 import subprocess
+from contextlib  import contextmanager
 from dataclasses import dataclass
 
 from .         import hwucon_facade as hwucon
@@ -303,6 +304,35 @@ def _asked_now(root):
     return CRevision(revision      = revision,
                      changed_tuple = changed_tuple,
                      hint          = value_db["local_changes_hint"].strip())
+
+
+def now_name(root):
+    """
+    RETURN: str, the revision that the tree bounded by 'root' stands on at
+                 this instant, '+changes' at its end where files differ;
+                 what 'obtain' answers stays
+            raises RevisionRefused, as 'obtain'.
+    """
+    return _asked_now(os.path.realpath(root)).name()
+
+
+@contextmanager
+def given(root, name):
+    """
+    YIELD: None. Meanwhile 'obtain' answers the revision 'name' for 'root'
+                 without asking: the verdicts that are booked are of a run
+                 on 'name' that ran elsewhere (spec/88 4.5); afterwards, what
+                 it answered before.
+    """
+    root = os.path.realpath(root)
+    before, last = _OBTAINED_DB.get(root), _LAST[0]
+    _OBTAINED_DB[root] = _LAST[0] = CRevision(name, (), "")
+    try:
+        yield
+    finally:
+        _LAST[0] = last
+        if before is None: del _OBTAINED_DB[root]
+        else:              _OBTAINED_DB[root] = before
 
 
 def refreshed(root):
