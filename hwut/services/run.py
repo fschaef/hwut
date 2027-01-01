@@ -45,10 +45,10 @@ PURPOSE: THE 'hwut.run' COMMAND LINE -- the tree run made visible. It
     --plan=<file>               the plan file of the run ('hwut.plan
                                 --json=<file>'): the cut among its hosts
                                 is read, not made again. Without a hosts
-                                file it says the hosts and the cases
-    --reports=<directory>       with '--plan': where the hosts that
-                                answer by a report left theirs. They
-                                are read and booked here
+                                file it says the runners and the cases
+    --reports=<directory>       with a '--plan' of runners: where they
+                                left their reports. These are read and
+                                booked here
     -v --verbose                every event as it arrives
     --plain                     the default rendering, statable
     --quiet                     the closing blocks alone
@@ -185,27 +185,25 @@ HELP = """hwut.run -- the tree run, rendered live
                         the larger counts. The book is written
                         here. A host holds the revision of this run, or
                         nothing runs there
-    hwut.run <hosts file> --plan=<file> --reports=<directory> ...
-                        A HOST THAT ANSWERS BY A REPORT (kind 'github.action')
-                        is not started from here. 'hwut.plan <hosts file>
-                        --json=<file>' cut the run, the host ran its share by
-                        'hwut.run.remote_agent' and left
-                        '<directory>/<host>.report'. This run reads the cut
-                        ('--plan=<file>': it makes none of its own) and every
-                        report, and BOOKS what the hosts say; what is this
-                        host's, it runs. A report of another hwut or another
-                        revision is not taken; a host that left none is said,
-                        its cases skipped, exit 4. A case that several hosts
-                        report is one line: false beats true, and 'env'
-                        names them all
     hwut.run --plan=<file> --reports=<directory>
-                        THE SAME WITHOUT A HOSTS FILE, for a plan of
-                        'hwut.plan --runners=<name>:<n> --json=<file>'. The
-                        plan says the hosts and THE CASES OF THE RUN: no
-                        selection stands beside it, and no case runs here.
+                        A RUN CUT AMONG RUNNERS, for a plan of 'hwut.plan
+                        --runners=<name>:<n> --json=<file>'. No runner is
+                        started from here: each ran its share by
+                        'hwut.run.remote_agent' and left
+                        '<directory>/<runner>.report'. The plan says the
+                        runners and THE CASES OF THE RUN: no selection
+                        stands beside it, and no case runs here. This run
+                        reads every report and BOOKS what they say. A report
+                        of another hwut or another revision is not taken; a
+                        runner that left none is said, its cases skipped,
+                        exit 4. A case that several report is one line:
+                        false beats true, and 'env' names them all.
                         The plan file and the reports stand OUTSIDE THE TREE:
                         in it they are a change of the tree, and nothing is
                         booked on that
+    hwut.run <hosts file> --plan=<file>
+                        the cut that 'hwut.plan <hosts file> --json=<file>'
+                        made among these hosts is read, and not made again
 
 """ + WISH_HELP + """
 

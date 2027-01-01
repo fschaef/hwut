@@ -14,7 +14,7 @@ PURPOSE: THE HOSTS FILE AS A WORD OF THE COMMAND LINE (spec/63 section 14,
                                  spec/88 3.9); without a hosts file, the
                                  runners that the plan names
     with_reports(hosts, ...)     the same, for a run that reads the reports
-                                 of its hosts ('--reports', spec/63 D-55)
+                                 of its runners ('--reports', spec/63 D-55)
 ______________________________________________________________________________
 """
 import os
@@ -97,46 +97,41 @@ def runners_said(text, directory):
 def with_reports(hosts, hosts_file, reports):
     """
     RETURN: CHosts, 'hosts' -- of the hosts file 'hosts_file'; where that is
-            None, of a plan file; None, where the command line names neither
-            -- for a run that reads the reports of its hosts in the directory
-            'reports' (None: the command line names none).
+            None, the runners of a plan file; None, where the command line
+            names neither -- for a run that reads the reports of its runners
+            in the directory 'reports' (None: the command line names none).
     Raises HostsRefused where the two do not fit, before anything is read or
     run: a doubt is not passed over (intend/76).
     """
-    if hosts is None:
-        if reports is None: return None
-        raise HostsRefused("'--reports' without '--plan': the run reads what "
-                           "its hosts were handed => --plan=<file>, the "
-                           "file that 'hwut.plan --json=<file>' wrote")
-    reported, name = hosts.reported_tuple(), shown_path(hosts.file)
     if reports is None:
-        if not reported: return hosts
+        if hosts is None or hosts_file is not None: return hosts
         raise HostsRefused(
-            "%s of '%s' answer%s by a report => --reports=<directory>, where "
-            "the reports stand%s"
-            % (_named(reported), name, "s" if len(reported) == 1 else "",
-               "" if hosts_file is None else
-               "; 'hwut.plan %s --json=<file>' cuts their shares" % name))
-    if not reported:
-        raise HostsRefused("'--reports': no host of '%s' answers by a report"
-                           % name)
+            "the runners of '%s' answer by a report => --reports=<directory>, "
+            "where the reports stand" % shown_path(hosts.file))
+    if hosts_file is not None:
+        raise HostsRefused(
+            "'--reports': every host of '%s' is started from here, none "
+            "answers by a report => without it, or a run that was cut among "
+            "runners: hwut.run --plan=<file> --reports=<directory>"
+            % shown_path(hosts_file))
+    if hosts is None:
+        raise HostsRefused("'--reports' without '--plan': the run reads what "
+                           "its runners were handed => --plan=<file>, the "
+                           "file that 'hwut.plan --json=<file>' wrote")
     if not os.path.isdir(reports):
         raise HostsRefused("'--reports': '%s' is no directory"
                            % shown_path(reports))
-    stray = sorted(file for file in os.listdir(reports)
-                   if file.endswith(SUFFIX)
-                   and file[:-len(SUFFIX)] not in reported)
+    reported = hosts.reported_tuple()
+    stray    = sorted(file for file in os.listdir(reports)
+                      if file.endswith(SUFFIX)
+                      and file[:-len(SUFFIX)] not in reported)
     if stray:
+        name = shown_path(hosts.file)
         raise HostsRefused(
-            "'--reports': %s in '%s' %s of no host of '%s' that answers by a "
-            "report => the directory, or '%s'"
+            "'--reports': %s in '%s' %s of no runner of '%s' => the "
+            "directory, or '%s'"
             % (_named(stray), shown_path(reports),
                "is" if len(stray) == 1 else "are", name, name))
-    if hosts.cut is None:
-        raise HostsRefused(
-            "'--reports' without '--plan': the run reads what its hosts were "
-            "handed, it does not cut again => --plan=<file>, the file that "
-            "'hwut.plan %s --json=<file>' wrote" % name)
     return replace(hosts, reports=reports)
 
 

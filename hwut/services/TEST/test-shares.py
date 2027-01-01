@@ -66,7 +66,7 @@ refused   '--json' without the hosts of a run; over a file that is no plan
           file, which stays as it is; two hosts files; the words that are
           gone, '--shares' and '--format'. Each before anything is read.
 nowhere   A CASE THAT RUNS NOWHERE NEEDS NO HOST: 'two/TEST/test-n.sh' has no
-          GOOD file and needs a tool of r1 and r2. It is in nobody's share
+          GOOD file and needs a tool of r-1 and r-2. It is in nobody's share
           and stands under 'refused'. The run that books says it, as a run
           of one machine does: "no GOOD file", counted as failed, exit 1.
           MEASURED before (main af2ff65b): the cut gave it to r1, r1 did not
@@ -182,32 +182,27 @@ def test_refused():
 
 def test_nowhere():
     """RETURN: None. See the head of this file."""
-    #  r1 and r2 answer by a report.
-    root = project(HOSTS.replace('{ provides: [ "lab" ]',
-                                 '{ kind: "github.action", '
-                                 'provides: [ "lab" ]'),
-                   tuple(test for test in TEST_TUPLE
-                         if test[0] in ("one", "two")))
+    root = project(HOSTS, tuple(test for test in TEST_TUPLE
+                                if test[0] in ("one", "two")))
     path = os.path.join(root, "two", "TEST", "test-n.sh")
     with open(path, "w") as handle:
         handle.write('#! /bin/sh\n# @hwut { title: "no nominal", '
                      'execute: "%( lab.far ./test-n.sh )" }\n'
                      'echo "<hwut-end>"\n')
     os.chmod(path, 0o755)
-    said(root, plan_main, "ci.conf", "--json=plan.json")
+    said(root, plan_main, "--runners=r:2", "--json=plan.json")
     plan_shown(root, "plan.json")
-    for host in ("r1", "r2"):
+    for host in ("r-1", "r-2"):
         agent(root, host, "--plan=plan.json", "--reports=reports", "--jobs=1")
     line_list = []
     before = os.getcwd()
     os.chdir(root)
     try:
-        code = run_main(["ci.conf", "--plan=plan.json", "--reports=reports",
-                         "--plain", "--jobs=1"], write=line_list.append)
+        code = run_main(["--plan=plan.json", "--reports=reports", "--plain",
+                         "--jobs=1"], write=line_list.append)
     finally:
         os.chdir(before)
-    print("$ hwut.run ci.conf --plan=plan.json --reports=reports   [exit %i]"
-          % code)
+    print("$ hwut.run --plan=plan.json --reports=reports   [exit %i]" % code)
     for line in line_list:
         if "no GOOD" in line or line.startswith(("RESULTS", "REFUSED")):
             print("    %s" % line.strip().split("  ||")[0]

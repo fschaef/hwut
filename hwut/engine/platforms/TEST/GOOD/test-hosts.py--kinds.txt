@@ -1,5 +1,4 @@
   asked of every kind: daemon_argv, fault_of_hwut, fault_of_reach, fault_of_root, removed, sent
-  github.action keys: runner           answers: all
   ssh   keys: user, port, key  answers: all
   planted 'half' leaves out: daemon_argv, fault_of_hwut, fault_of_root, removed, sent
   a host that states no kind: ssh

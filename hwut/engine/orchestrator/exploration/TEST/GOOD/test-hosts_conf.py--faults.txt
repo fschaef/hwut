@@ -25,10 +25,10 @@
     hosts.conf:1:13: VOCABULARY: host 'a': 'password' is no key => provides, caps, kind, user, port, key, root, jobs, setup, launch, shutdown, teardown
 ## a kind nobody knows
     | hosts { a { kind: "telnet", user: "u" } }
-    hosts.conf:1:13: VOCABULARY: host 'a': 'kind' is one of: ssh, github.action
+    hosts.conf:1:13: VOCABULARY: host 'a': 'kind' is one of: ssh
 ## a kind that is no text
     | hosts { a { kind: 1 } }
-    hosts.conf:1:13: VOCABULARY: host 'a': 'kind' is one of: ssh, github.action
+    hosts.conf:1:13: VOCABULARY: host 'a': 'kind' is one of: ssh
 ## 'jobs' of none
     | hosts { a { jobs: 0 } }
     hosts.conf:1:13: TYPE: host 'a': 'jobs' is a number >= 1

@@ -1,10 +1,10 @@
-$ ci.conf --json=plan.json   [exit 0]
+$ --runners=r:2 --json=plan.json   [exit 0]
     PLAN: 7 case(s) for 2 host(s) => plan.json
-        r1           4 case(s), lab
-        r2           3 case(s), lab
+        r-1          4 case(s), lab
+        r-2          3 case(s), lab
     NOTE: 1 case(s) run nowhere, the run that books says them: 'two/TEST/test-n.sh' -- no nominal stands in GOOD/: not accepted, not run
---- plan.json: kind hwut.plan.json; hosts: r1, r2
-    r1: toolboxes lab; toolless False; its plan: 9 node(s), 15 link(s), 0 exclusion set(s)
+--- plan.json: kind hwut.plan.json; hosts: r-1, r-2
+    r-1: toolboxes lab; toolless True; its plan: 9 node(s), 15 link(s), 0 exclusion set(s)
           0 CHECK lab
           1 PHONY start-tests
           2 SETUP lab
@@ -14,7 +14,7 @@ $ ci.conf --json=plan.json   [exit 0]
           6 TEST  one/TEST test-a.sh y
           7 TEST  one/TEST test-a.sh z
           8 TEST  one/TEST test-b.sh
-    r2: toolboxes lab; toolless False; its plan: 8 node(s), 10 link(s), 0 exclusion set(s)
+    r-2: toolboxes lab; toolless True; its plan: 8 node(s), 10 link(s), 0 exclusion set(s)
           0 CHECK lab
           1 PHONY start-tests
           2 SETUP lab
@@ -25,11 +25,11 @@ $ ci.conf --json=plan.json   [exit 0]
           7 TEST  two/TEST test-d.sh
     here: nothing
     refused: two/TEST/test-n.sh -- no nominal stands in GOOD/: not accepted, not run
-$ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r2', 3 case(s) => reports/r2.report
-$ hwut.run ci.conf --plan=plan.json --reports=reports   [exit 1]
+$ hwut.run.remote_agent r-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-1', 4 case(s) => reports/r-1.report
+$ hwut.run.remote_agent r-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-2', 3 case(s) => reports/r-2.report
+$ hwut.run --plan=plan.json --reports=reports   [exit 1]
     SKIP  test-n.sh ..................................... no GOOD file [FAIL]
     test-n.sh   no GOOD file; not accepted
     RESULTS: 7 ok, 1 fail

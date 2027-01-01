@@ -141,28 +141,27 @@ The faces:
                  decision ('--colour', '--no-colour') govern the
                  rendering. '--no-store' suppresses recording; '--jobs'
                  bounds parallel work per directory.
-                 WITH A HOSTS FILE AND '--reports=<directory>' (spec/63
-                 D-55) it is the run THAT BOOKS WHAT ITS HOSTS
-                 REPORTED: a host of the kind 'github.action' is not
-                 started; its '<directory>/<host>.report' is asked what
-                 the host would have been asked, and its records are
-                 booked here, 'env' '<toolbox>,<host>'. Refused before
-                 anything is read ('lib/hosts_word.py with_reports'):
-                 no hosts file, no host that answers by a report, no
-                 directory, a report of no host of the file -- and such
-                 hosts without '--reports'.
                  WITH '--plan=<file>' (spec/63 o-24 (a), D-87; spec/88
                  3.9) THE CUT AMONG THE HOSTS IS READ, NOT MADE: every
                  host has what the file says under its name ('hwut.plan
-                 <hosts file> --json' wrote it), of the cases that this
-                 run asks for. '--reports' is refused without it.
-                 WITHOUT A HOSTS FILE (spec/88 3.3), for a plan of
-                 '--runners', the file says the hosts AND THE CASES OF
-                 THE RUN: a selection beside it is refused, and no case
-                 runs here. Refused too ('lib/hosts_word.py with_plan'):
-                 no plan file, a share of no host of the hosts file, one that
+                 --json' wrote it).
+                 BESIDE A HOSTS FILE: of the cases that this run asks
+                 for. Refused ('lib/hosts_word.py with_plan'): no plan
+                 file, a share of no host of the hosts file, one that
                  does not read -- and, by the run itself, a cut that
                  leaves a case of this run to nobody.
+                 WITHOUT A HOSTS FILE (spec/88 3.3), for a plan of
+                 '--runners', the file says the runners AND THE CASES OF
+                 THE RUN, and this is the run THAT BOOKS WHAT THEY
+                 REPORTED: none is started; '<directory>/<runner>.report'
+                 of '--reports=<directory>' is asked what a host would
+                 have been asked, and its records are booked here, 'env'
+                 '<toolbox>,<runner>'. No case runs here; a selection
+                 beside the plan is refused. Refused too before anything
+                 is read ('with_reports'): a plan without '--reports', no
+                 directory, a report of no runner of the plan;
+                 '--reports' beside a hosts file, whose hosts are all
+                 started from here.
 
     hwut.accept  (accept.py, accept_first.py, accept_adapt.py,
                   _accept_common.py)

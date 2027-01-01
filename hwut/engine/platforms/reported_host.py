@@ -37,9 +37,9 @@ from .report   import RECORD_KIND, ReportLink
 
 
 class ReportedHost(Platform):
-    """The host 'spec' (a CHost), of a hosts file or a runner, whatever its
-    kind, for one run of the project at 'root' whose revision is 'asked' (CRevisionAsked); its report stands
-    in 'directory'."""
+    """The runner 'spec' (a CHost), for one run of the project at 'root' whose
+    revision is 'asked' (CRevisionAsked); its report stands in
+    'directory'."""
     KIND = "host"
 
     def __init__(self, spec, root, asked, directory):

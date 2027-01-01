@@ -470,7 +470,7 @@ def test_reported():
     from hwut.engine.platforms          import ReportedHost
     from hwut.engine.platforms.identity import RECORD_FORM, identity
     directory = tempfile.mkdtemp(prefix="hwut_reported_")
-    spec      = hosts_conf.CHost("r1", "github.action")
+    spec      = hosts_conf.CHost("r1", runner_f=True)
     path      = os.path.join(directory, "r1.report")
     head = dict({"kind": "report.head", "host": "r1", "toolboxes": ["lab"],
                  "revision": "R", "record": RECORD_FORM}, **identity())

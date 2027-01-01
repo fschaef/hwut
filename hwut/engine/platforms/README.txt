@@ -36,16 +36,14 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
                     brought there
     host.py         Host: a host of a hosts file, on the wire of 'daemon_talk':
                     its bring-up, 'check_revision', its part, its way back;
-                    LINK_DB, the class of each kind; 'live_f(kind)', whether
-                    a wire leads to it
+                    LINK_DB, the class of each kind
     report.py       THE REPORT OF A HOST, AS A FILE ('<dir>/<host>.report':
                     a head line, then the lines of the wire): 'report_read'
                     -- of one that was cut, a case is reported where its end
-                    stands; ReportLink, the kind that answers by one -- what
+                    stands; ReportLink, the link to a runner -- what
                     'link.py' asks, asked of the report
-    github_action.py  GithubAction, the kind 'github.action': a job of a
-                    workflow; its key 'runner'
-    reported_host.py  ReportedHost: a host that answers by a report, walked
+    reported_host.py  ReportedHost: a runner, which answers by a report and
+                    stands in no hosts file (spec/88 3.1), walked
                     through the steps of 'host.py' -- nothing of it is
                     started. check: the report stands and is this host's;
                     setup: it is of this hwut and of the revision of the

@@ -6,7 +6,7 @@ PURPOSE: THE PART OF ANOTHER HOST (spec/63 section 14; spec/50 section 9): the
          steps ('platforms/host.py'); its daemon runs the part; every case
          event comes back into this run's stream as it happens, every record
          is booked here.
-         A HOST THAT ANSWERS BY A REPORT (spec/63 section 15, D-55) is walked
+         A RUNNER, WHICH ANSWERS BY A REPORT (spec/63 section 15, D-55), is walked
          through the same steps, asked of its report
          ('platforms/reported_host.py'): nothing of it is started.
 
@@ -16,7 +16,7 @@ PURPOSE: THE PART OF ANOTHER HOST (spec/63 section 14; spec/50 section 9): the
 
 WHO GETS WHICH CASES: THE CUT ('plan/share.py') -- every host of the list of
 a toolbox has its share, with a wire or without (S-5d; until then the first
-host with a wire had them all, D-31). For hosts that answer by a report, what
+host with a wire had them all, D-31). For runners, what
 'hwut.plan --json' wrote for them is what this run expects of them; one of
 them without a case and without a report is no part.
 

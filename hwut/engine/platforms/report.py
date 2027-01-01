@@ -15,9 +15,9 @@ PURPOSE: THE REPORT OF A HOST, AS A FILE (spec/63 section 15, D-53): what a
 
     path_of(directory, host)       where the report of a host stands
     report_read(path)              a CReport; None, where no file stands
-    ReportLink                     the kind of host that answers by one: what
-                                   'link.py' asks of every kind, ASKED OF ITS
-                                   REPORT, as if the host had just answered
+    ReportLink                     the link to a runner, which answers by one:
+                                   what 'link.py' asks of every kind, ASKED OF
+                                   ITS REPORT, as if it had just answered
 
 WHO WRITES IT: 'hwut.run.remote_agent' ('services/lib/run/remote_agent.py').
 WHO READS IT: the run that books, by 'reported_host.py'. NOTHING OF IT IS
@@ -148,7 +148,6 @@ class ReportLink(Link):
     """The host 'host' (a CHost) as one that answers by a report; 'directory'
     is where its report stands -- said by the run that reads it, before it
     asks anything."""
-    live_f = False
 
     def __init__(self, host, root):
         Link.__init__(self, host, root)

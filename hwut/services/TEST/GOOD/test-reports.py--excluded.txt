@@ -1,11 +1,11 @@
 --- every host reports, the run collects: the register holds every case
-$ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r2', 4 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r3', 1 case(s) => reports/r3.report
-$ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 0]
+$ hwut.run.remote_agent r-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-1', 4 case(s) => reports/r-1.report
+$ hwut.run.remote_agent r-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-2', 3 case(s) => reports/r-2.report
+$ hwut.run.remote_agent r-3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-3', 3 case(s) => reports/r-3.report
+$ hwut.run --plan=plan.json --reports=reports   [exit 0]
     RESULTS: 10 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
@@ -17,49 +17,52 @@ $ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 0]
     shown   two/TEST test-c.sh p: ok
     shown   two/TEST test-c.sh q: ok
     shown   two/TEST test-d.sh: ok
---- r2 never reported
-$ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 4]
-    RESULTS: 6 ok, 0 fail, 4 untested
-    NOTE: host 'r2' NOT AVAILABLE (check): no report 'reports/r2.report'; 4 case(s) skipped, not booked; take it out: '--exclude-host r2'.
+--- r-2 never reported
+$ hwut.run --plan=plan.json --reports=reports   [exit 4]
+    RESULTS: 7 ok, 0 fail, 3 untested
+    NOTE: host 'r-2' NOT AVAILABLE (check): no report 'reports/r-2.report'; 3 case(s) skipped, not booked; take it out: '--exclude-host r-2'.
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
     shown   one/TEST test-a.sh y: ok
     shown   one/TEST test-a.sh z: ok
     shown   one/TEST test-b.sh: ok
-    shown   three/TEST test-f.sh: ok
---- r2 never reported; it is taken out
-$ hwut.run ci.conf --reports=reports --plan=plan.json --exclude-host r2   [exit 0]
-    RESULTS: 6 ok, 0 fail
+    shown   three/TEST test-e.sh: ok
+    shown   two/TEST test-d.sh: ok
+--- r-2 never reported; it is taken out
+$ hwut.run --plan=plan.json --reports=reports --exclude-host r-2   [exit 0]
+    RESULTS: 7 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
     shown   one/TEST test-a.sh y: ok
     shown   one/TEST test-a.sh z: ok
     shown   one/TEST test-b.sh: ok
-    shown   three/TEST test-f.sh: ok
-    booked  four/TEST   test-g.sh     true   local,local            ok
-    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
-    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
-    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
-    booked  one/TEST    test-b.sh     true   lab,r1                 ok
-    booked  three/TEST  test-f.sh     true   rig,r3                 ok
+    shown   three/TEST test-e.sh: ok
+    shown   two/TEST test-d.sh: ok
+    booked  four/TEST   test-g.sh     true   local,r-3              ok
+    booked  one/TEST    test-a.sh  x  true   lab,r-1                ok
+    booked  one/TEST    test-a.sh  y  true   lab,r-1                ok
+    booked  one/TEST    test-a.sh  z  true   lab,r-1                ok
+    booked  one/TEST    test-b.sh     true   lab,r-1                ok
+    booked  three/TEST  test-e.sh     true   lab,r-3                ok
+    booked  two/TEST    test-d.sh     true   lab,r-3                ok
 --- 'hwut.gate' after it
 $    [exit 4]
-    untested  three/TEST/test-e.sh
+    untested  three/TEST/test-f.sh
     untested  two/TEST/test-c.sh p
     untested  two/TEST/test-c.sh q
-    untested  two/TEST/test-d.sh
-    NO-GO: revision=fixture -- cases: 10, failed: 0, untested: 4, records not genuine: 0
---- r2 reported; it is taken out all the same
-$ hwut.run ci.conf --reports=reports --plan=plan.json --exclude-host r2   [exit 0]
-    RESULTS: 6 ok, 0 fail
+    NO-GO: revision=fixture -- cases: 10, failed: 0, untested: 3, records not genuine: 0
+--- r-2 reported; it is taken out all the same
+$ hwut.run --plan=plan.json --reports=reports --exclude-host r-2   [exit 0]
+    RESULTS: 7 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
     shown   one/TEST test-a.sh y: ok
     shown   one/TEST test-a.sh z: ok
     shown   one/TEST test-b.sh: ok
-    shown   three/TEST test-f.sh: ok
---- r1, the first of its list, never reported; it is taken out
-$ hwut.run ci.conf --reports=reports --plan=plan.json --exclude-host r1   [exit 0]
+    shown   three/TEST test-e.sh: ok
+    shown   two/TEST test-d.sh: ok
+--- r-1, the first of its list, never reported; it is taken out
+$ hwut.run --plan=plan.json --reports=reports --exclude-host r-1   [exit 0]
     RESULTS: 6 ok, 0 fail
     shown   four/TEST test-g.sh: ok
     shown   three/TEST test-e.sh: ok

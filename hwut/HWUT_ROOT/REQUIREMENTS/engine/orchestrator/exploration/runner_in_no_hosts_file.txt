@@ -1,0 +1,2 @@
+Every host of a hosts file is started from here. A runner of a service, which answers by a report, stands in no hosts file: 'kind: "github.action"' is refused, with its place and the line that takes its place, 'hwut.plan --runners=<name>:<n> --json=<file>'; nothing else is said of that host.
+spec/88 S-4 ("go" 2027-01-01), L-2; before: spec/63 section 15, D-41, D-55; intend/78.

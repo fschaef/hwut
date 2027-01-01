@@ -33,9 +33,9 @@ equal    the hosts file puts 'lab' on r1 and 'rig' on r3. The plan of
          those of the plan made here.
          MEASURED before (main dbec2757): no plan of another host existed
          here -- its part was a list of (test, choice).
-shares   'lab' on r1 and r2, which answer by a report: the plan made here
+shares   two runners, r-1 and r-2: the plan made here
          for the SHARE of each ('host_plan_of(name, case_tuple)') -- the
-         cases of 'lab' are in one of the two and in no other; what
+         cases are in one of the two and in no other; what
          'dependency' ties stays in one plan, with its link.
 one-place  ONE PLANNER for 'hwut.plan' and 'hwut.run' (plan/README section
          14): who calls each step of planning, read from hwut's sources, the
@@ -63,11 +63,6 @@ from hwut.services.lib                                  import hosts_word
 HOSTS_ONE = '''hosts {
     r1 { provides: [ "lab" ] }
     r3 { provides: [ "rig" ] }
-}
-'''
-HOSTS_REPORTED = '''hosts {
-    r1 { kind: "github.action", runner: "ubuntu-latest", provides: [ "lab" ] }
-    r2 { kind: "github.action", runner: "ubuntu-latest", provides: [ "lab" ] }
 }
 '''
 
@@ -114,9 +109,9 @@ def test_equal():
 def test_shares():
     tests = tuple(test for test in spread.TEST_TUPLE
                   if test[3] == "lab.far" or test[3] is None)
-    spread.framed_project(HOSTS_REPORTED, tests)
+    spread.framed_project(HOSTS_ONE, tests)
     wish, _rest = parse_wish([])
-    near = dataclasses.replace(wish, hosts=hosts_word.read("ci.conf", "."))
+    near = dataclasses.replace(wish, hosts=hosts_word.runners_said("r:2", "."))
     tree_plan = orchestrate(".", near)
     seen_db = {}
     for share in tree_plan.share_tuple:

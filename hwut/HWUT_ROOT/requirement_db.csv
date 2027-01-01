@@ -2329,7 +2329,7 @@ HWUT-2498 ; services.run.remote_agent_refused
 HWUT-2499 ; services.run.remote_agent_reports
 HWUT-2500 ; services.lib.support.demo_service_waits_for_reader
 HWUT-2501 ; engine.orchestrator.run.asked_where_red
-HWUT-2502 ; engine.orchestrator.exploration.host_answers_by_report
+HWUT-2502 ; engine.orchestrator.exploration.runner_in_no_hosts_file
 HWUT-2503 ; engine.orchestrator.run.reported_more_than_once
 HWUT-2504 ; services.run.report_not_taken
 HWUT-2505 ; services.run.reports_collected

@@ -5,7 +5,7 @@
 #     choices {
 #         reads   { requirements: ["engine.orchestrator.exploration.hosts_conf", "engine.orchestrator.exploration.host_kind"] }
 #         faults  { requirements: ["engine.orchestrator.exploration.hosts_conf", "engine.orchestrator.exploration.host_kind"] }
-#         report  { requirements: ["engine.orchestrator.exploration.host_answers_by_report"] }
+#         gone    { requirements: ["engine.orchestrator.exploration.runner_in_no_hosts_file"] }
 #         told    { requirements: ["engine.orchestrator.exploration.hosts_conf"] }
 #         runners { requirements: ["engine.orchestrator.exploration.runners_no_file_names"] }
 #     }
@@ -16,7 +16,7 @@ ______________________________________________________________________________
 
 PURPOSE: 'exploration/hosts_conf.py' (spec/63 section 14, D-25 to D-31).
 
-CHOICES: reads, faults, report, told, runners;
+CHOICES: reads, faults, gone, told, runners;
 
 reads     every key of a host, its 'kind' too; one that states none; a step of one call and of
           a list; a file to be sent; what a host 'provides': a path is a
@@ -24,12 +24,12 @@ reads     every key of a host, its 'kind' too; one that states none; a step of o
           24); the hosts of a tool, in the order of the file -- 'local' has its
           place in it --, nobody where no host does (law 26).
 faults    everything that is refused, each with its place.
-report    THE KIND 'github.action', A HOST THAT ANSWERS BY A REPORT (spec/63
-          section 15, D-41, D-55): its key 'runner'; which hosts of a file
-          answer so; they are used all, no host of them "not used yet".
-          Refused: a key of a host that is started from here ('root',
-          'jobs', a step); 'runner' on a host with a wire; a tool that hosts
-          of both sorts provide, 'local' among them; said once per two hosts.
+gone      THE KIND 'github.action' IS GONE (spec/88 S-4): a runner of a service
+          stands in no hosts file. It is refused at its place, once per
+          host, with the line that takes its place and no word on its other
+          keys; every host that a file holds is started from here.
+          MEASURED before (main e781500b): such a host took the key 'runner'
+          and answered by a report.
 told      which word of a command line is a hosts file: by what it holds, or
           by '.conf' where it does not read; a 'hwut.conf', a test, a
           directory are none.
@@ -158,44 +158,29 @@ def reads():
     print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))
 
 
-_REPORT_TEXT = """hosts {
-    r1 { kind: "github.action", provides: [ "linux" ] }
-    r2 { kind: "github.action", runner: "macos-14", provides: [ "linux" ] }
-    pc { provides: [ "lab" ] }
-}
-"""
-_REPORT_FAULT_TUPLE = (
-    ("where the project stands there",
-     'hosts { r1 { kind: "github.action", root: "/srv/work" } }'),
-    ("how many jobs",   'hosts { r1 { kind: "github.action", jobs: 4 } }'),
-    ("a step",
-     'hosts { r1 { kind: "github.action", setup: "$( git pull )" } }'),
-    ("'runner' on a host with a wire", 'hosts { pc { runner: "x" } }'),
-    ("a runner that is no text",
-     'hosts { r1 { kind: "github.action", runner: 24 } }'),
-    ("a tool of both sorts",
-     'hosts { r1 { kind: "github.action", provides: [ "lab" ] }, '
-     'pc { provides: [ "lab" ] } }'),
-    ("this host beside hosts that answer by a report",
-     'hosts { local { provides: [ "lab" ] }, '
-     'r1 { kind: "github.action", provides: [ "lab" ] } }'),
+_GONE_TUPLE = (
+    ("the kind that is gone",
+     'hosts { r1 { kind: "github.action", provides: [ "linux" ] } }'),
+    ("with its key of before, and keys it never had",
+     'hosts { r1 { kind: "github.action", runner: "macos-14", jobs: 4 } }'),
+    ("two of them beside a host with a wire",
+     'hosts { r1 { kind: "github.action" }, '
+     'pc { provides: [ "lab" ] }, r2 { kind: "github.action" } }'),
+    ("its key on a host with a wire", 'hosts { pc { runner: "x" } }'),
 )
 
 
-def report():
+def gone():
     """RETURN: None. See the head of this file."""
-    hosts, fault_list = _read(_REPORT_TEXT)
-    for host in hosts.host_tuple:
-        print("%-3s kind=%s runner=%s provides=%s; a wire leads there: %s"
-              % (host.name, host.kind, host.runner, ",".join(host.provides),
-                 hosts.live_f(host.name)))
-    print("a wire leads to 'local': %s" % hosts.live_f("local"))
-    print("they answer by a report: %s" % ", ".join(hosts.reported_tuple()))
-    print("## faults: %s" % (", ".join(map(str, fault_list)) or "none"))
-    for title, text in _REPORT_FAULT_TUPLE:
+    for title, text in _GONE_TUPLE:
         print("## %s" % title)
         print("    | %s" % text)
-        for fault in _read(text)[1]: print("    %s" % fault)
+        hosts, fault_list = _read(text)
+        for fault in fault_list: print("    %s" % fault)
+        print("    started from here: %s; answer by a report: %s"
+              % (", ".join(host.name for host in hosts.host_tuple
+                           if hosts.live_f(host.name)) or "none",
+                 ", ".join(hosts.reported_tuple()) or "none"))
 
 
 def faults():
@@ -241,13 +226,13 @@ def runners():
     for title, each in (
             ("three runners",     hosts),
             ("one runner",        runners_of("jenkins", 1, tree)),
-            ("a hosts file",      _read(_REPORT_TEXT)[0]),
+            ("a hosts file",      _read(_TEXT)[0]),
             ("handed, told so",   handed("github-2", (), toolless_f=True)),
             ("handed, not told",  handed("pc", ("linux.gcc",)))):
         print("%-17s %s" % (title, ", ".join(each.toolless_tuple)))
 
 
 if __name__ == "__main__":
-    {"reads": reads, "faults": faults, "report": report,
+    {"reads": reads, "faults": faults, "gone": gone,
      "told": told, "runners": runners}[sys.argv[1]]()
     print("<hwut-end>")

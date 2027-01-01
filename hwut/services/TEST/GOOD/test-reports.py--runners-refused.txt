@@ -26,7 +26,7 @@ $ --runners=ci:3 --json=plan.json   [exit 0]
         ci-3         3 case(s), lab
     NOTE: 1 case(s) run nowhere, the run that books says them: 'two/TEST/test-n.sh' -- no nominal stands in GOOD/: not accepted, not run
 $ hwut.run --plan=plan.json   [exit 2]
-    REFUSED: 'ci-1', 'ci-2', 'ci-3' of 'plan.json' answer by a report => --reports=<directory>, where the reports stand
+    REFUSED: the runners of 'plan.json' answer by a report => --reports=<directory>, where the reports stand
 $ hwut.run --plan=plan.json --reports=reports --glob test-a*   [exit 2]
     REFUSED: the plan file says the cases of the run: no selection stands beside it => 'hwut.plan' with that selection cuts another run
 $ hwut.run --plan=plan.json --reports=reports test-a.sh   [exit 2]

@@ -1,7 +1,6 @@
   read: engine/platforms/__init__.py
   read: engine/platforms/daemon_cache.py
   read: engine/platforms/daemon_talk.py
-  read: engine/platforms/github_action.py
   read: engine/platforms/host.py
   read: engine/platforms/identity.py
   read: engine/platforms/launched_tool.py

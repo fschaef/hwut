@@ -35,7 +35,6 @@ import os
 from dataclasses import dataclass
 
 from .daemon_talk   import DaemonTalk
-from .github_action import GithubAction
 from .launched_tool import run_word
 from .platform      import (CStepResult, E_PlatformFailure, Platform,
                             SCRIPT_SEC, SCRIPT_SEC_DB)
@@ -43,7 +42,7 @@ from .ssh           import Ssh
 
 #  THE KINDS OF A HOST, by their word in a hosts file; the one of a host that
 #  states none.
-LINK_DB          = {Ssh.KIND: Ssh, GithubAction.KIND: GithubAction}
+LINK_DB          = {Ssh.KIND: Ssh}
 KIND_DEFAULT     = Ssh.KIND
 
 SCRIPT_DIRECTORY = ".hwut/script"
@@ -65,13 +64,6 @@ def kind_key_db():
     """RETURN: dict, per kind of host -- its word in a hosts file -- the keys
     of a host that this kind alone reads."""
     return {kind: link.KEY_TUPLE for kind, link in LINK_DB.items()}
-
-
-def live_f(kind):
-    """RETURN: bool, True where a wire leads to a host of the kind 'kind'
-    (None: the one of a host that states none): it is started from here.
-    False: it answers by a report."""
-    return LINK_DB[kind or KIND_DEFAULT].live_f
 
 
 class Host(DaemonTalk, Platform):

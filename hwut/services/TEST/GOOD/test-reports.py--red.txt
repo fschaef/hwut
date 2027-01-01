@@ -1,10 +1,10 @@
-$ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r2', 4 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r3', 1 case(s) => reports/r3.report
-$ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 1]
+$ hwut.run.remote_agent r-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-1', 4 case(s) => reports/r-1.report
+$ hwut.run.remote_agent r-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-2', 3 case(s) => reports/r-2.report
+$ hwut.run.remote_agent r-3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-3', 3 case(s) => reports/r-3.report
+$ hwut.run --plan=plan.json --reports=reports   [exit 1]
     RESULTS: 9 ok, 1 fail
     shown   four/TEST test-g.sh: ok
     shown   one/TEST test-a.sh x: ok
@@ -16,14 +16,14 @@ $ hwut.run ci.conf --reports=reports --plan=plan.json   [exit 1]
     shown   two/TEST test-c.sh p: ok
     shown   two/TEST test-c.sh q: ok
     shown   two/TEST test-d.sh: ok
-    booked  four/TEST   test-g.sh     true   local,local            ok
-    booked  one/TEST    test-a.sh  x  true   lab,r1                 ok
-    booked  one/TEST    test-a.sh  y  true   lab,r1                 ok
-    booked  one/TEST    test-a.sh  z  true   lab,r1                 ok
-    booked  one/TEST    test-b.sh     false  lab,r1                 not-equivalent-with-nominal
-    booked  three/TEST  test-e.sh     true   lab,r2                 ok
-    booked  three/TEST  test-f.sh     true   rig,r3                 ok
-    booked  two/TEST    test-c.sh  p  true   lab,r2                 ok
-    booked  two/TEST    test-c.sh  q  true   lab,r2                 ok
-    booked  two/TEST    test-d.sh     true   lab,r2                 ok
+    booked  four/TEST   test-g.sh     true   local,r-3              ok
+    booked  one/TEST    test-a.sh  x  true   lab,r-1                ok
+    booked  one/TEST    test-a.sh  y  true   lab,r-1                ok
+    booked  one/TEST    test-a.sh  z  true   lab,r-1                ok
+    booked  one/TEST    test-b.sh     false  lab,r-1                not-equivalent-with-nominal
+    booked  three/TEST  test-e.sh     true   lab,r-3                ok
+    booked  three/TEST  test-f.sh     true   rig,r-2                ok
+    booked  two/TEST    test-c.sh  p  true   lab,r-2                ok
+    booked  two/TEST    test-c.sh  q  true   lab,r-2                ok
+    booked  two/TEST    test-d.sh     true   lab,r-3                ok
 <hwut-end>

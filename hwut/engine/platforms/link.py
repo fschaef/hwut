@@ -2,8 +2,8 @@
 ______________________________________________________________________________
 
 PURPOSE: THE KIND OF A HOST (intend/78 K-1, K-3; spec/63 section 15): how hwut
-         gets at a host of a hosts file -- by a wire, or by none. ONE BASE
-         CLASS says what a host is asked on its way up and down; each kind
+         gets at a host of a hosts file, and at a runner. ONE BASE CLASS
+         says what a host is asked on its way up and down; each kind
          answers in its own way.
 
     hosts { pc-lab3 { kind: "ssh", user: "frank" } }      # 'ssh' where none
@@ -18,21 +18,16 @@ PURPOSE: THE KIND OF A HOST (intend/78 K-1, K-3; spec/63 section 15): how hwut
         sent(), removed()    a file brought there; a directory taken away
         daemon_argv()    how the daemon there is started from here
 
-        live_f           True: a wire leads there, the host is started and
-                         walked through its steps from here ('host.py').
-                         False: it answers by a REPORT, a file; nothing of
-                         it is started, and the methods above are not asked
-
     ssh.py            Ssh            a machine that runs already: 'ssh', 'scp'
-    github_action.py  GithubAction   a job of a workflow: it answers by a
-                                     report
+    report.py         ReportLink     a runner, which answers by a report: no
+                                     kind of a hosts file
 
 EVERY 'fault_of_...' ANSWERS None WHERE ALL IS WELL, and else one line: what
 is missing, for the NOTE of the run.
 
-A KIND WITHOUT A WIRE is not walked through its steps from a desk: its share
-travels there as a file ('hwut.plan --json'), and what it has to say comes
-back as one, its REPORT ('report.py'). The run that books asks the report
+A RUNNER HAS NO WIRE and is not walked through its steps from a desk: its
+share travels there as a file ('hwut.plan --json'), and what it has to say
+comes back as one, its REPORT ('report.py'). The run that books asks the report
 what it would have asked the host ('reported_host.py'). NO HOST WRITES A
 VERDICT, of whatever kind: the run that hands out the cases books what is
 reported (ruled 2026-12-26).
@@ -45,7 +40,6 @@ class Link:
     where the project stands there."""
     KIND      = None
     KEY_TUPLE = ()
-    live_f    = True
 
     def __init__(self, host, root):
         self.name = host.name

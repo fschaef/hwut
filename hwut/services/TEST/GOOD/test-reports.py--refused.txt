@@ -1,19 +1,21 @@
-$ hwut.run.remote_agent r1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r1', 4 case(s) => reports/r1.report
-$ hwut.run.remote_agent r2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r2', 4 case(s) => reports/r2.report
-$ hwut.run.remote_agent r3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
-    REPORT: host 'r3', 1 case(s) => reports/r3.report
+$ hwut.run.remote_agent r-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-1', 4 case(s) => reports/r-1.report
+$ hwut.run.remote_agent r-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-2', 3 case(s) => reports/r-2.report
+$ hwut.run.remote_agent r-3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-3', 3 case(s) => reports/r-3.report
 $ hwut.run --reports=reports   [exit 2]
-    REFUSED: '--reports' without '--plan': the run reads what its hosts were handed => --plan=<file>, the file that 'hwut.plan --json=<file>' wrote
-$ hwut.run wire.conf --reports=reports   [exit 2]
-    REFUSED: '--reports': no host of 'wire.conf' answers by a report
-$ hwut.run ci.conf --reports=nowhere   [exit 2]
+    REFUSED: '--reports' without '--plan': the run reads what its runners were handed => --plan=<file>, the file that 'hwut.plan --json=<file>' wrote
+$ hwut.run wired.conf --reports=reports   [exit 2]
+    REFUSED: '--reports': every host of 'wired.conf' is started from here, none answers by a report => without it, or a run that was cut among runners: hwut.run --plan=<file> --reports=<directory>
+$ hwut.run wired.conf --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: '--plan': 'r-1', 'r-2', 'r-3' of 'plan.json' are no host of 'wired.conf' => the plan, or the hosts file
+$ hwut.run --plan=plan.json --reports=nowhere   [exit 2]
     REFUSED: '--reports': 'nowhere' is no directory
-$ hwut.run ci.conf --reports=reports   [exit 2]
-    REFUSED: '--reports': 'r9.report' in 'reports' is of no host of 'ci.conf' that answers by a report => the directory, or 'ci.conf'
-$ hwut.run ci.conf   [exit 2]
-    REFUSED: 'r1', 'r2', 'r3' (+1) of 'ci.conf' answer by a report => --reports=<directory>, where the reports stand; 'hwut.plan ci.conf --json=<file>' cuts their shares
+$ hwut.run --plan=plan.json --reports=reports   [exit 2]
+    REFUSED: '--reports': 'r9.report' in 'reports' is of no runner of 'plan.json' => the directory, or 'plan.json'
+$ hwut.run --plan=plan.json   [exit 2]
+    REFUSED: the runners of 'plan.json' answer by a report => --reports=<directory>, where the reports stand
     booked  nothing
 of a run '--fail --glob test-c* --toolbox lab --ignore=memory_mb --jobs=2 --lenient=build --abort-on-first-fail --variant=OPT.O3' a host is told beside its plan:
     abort_on_first_fail: true, ignored_caps: ["memory_mb"], lenient: ["build"], variant: "OPT.O3"

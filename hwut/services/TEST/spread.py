@@ -298,7 +298,7 @@ def crafted_plan(root, host, toolboxes, name_list):
     """
     RETURN: str, the name of a plan file in 'root' that has for the host
             'host', providing 'toolboxes' ("lab,local"), a share that
-            'hwut.plan --json' would not write for it: the cases that
+            'hwut.plan --runners --json' would not write for it: the cases that
             'name_list' names, one after another -- the share of a host in
             'plan.json' ("share of r1"), or a case 'path/test [choice]'. Made
             as the host itself makes its entries of a handed plan
@@ -334,7 +334,8 @@ def crafted_plan(root, host, toolboxes, name_list):
         provides  = [tool for box in box_tuple
                      for tool in (dict(tree.box_tuple())[box] if box == "local"
                                   else tree.below(box))]
-        wish = dataclasses.replace(wish, hosts=handed(host, provides))
+        wish = dataclasses.replace(wish, hosts=handed(host, provides,
+                                                       toolless_f=True))
         plan = plan_made_of(orchestrate(".", wish, here=host,
                                         case_set=frozenset(case_list)),
                             E_RunStrategy.LINEAR)
@@ -346,7 +347,7 @@ def crafted_plan(root, host, toolboxes, name_list):
         handle.write(plan_file.text_of([plan_file.CShareText(
             host, box_tuple, len(case_list),
             json.dumps(plan_data.data_of(plan)),
-            {"provides": provides, "caps": {}, "toolless": False})]))
+            {"provides": provides, "caps": {}, "toolless": True})]))
     return name
 
 

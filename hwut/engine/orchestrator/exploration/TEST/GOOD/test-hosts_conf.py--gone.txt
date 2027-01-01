@@ -1,0 +1,18 @@
+## the kind that is gone
+    | hosts { r1 { kind: "github.action", provides: [ "linux" ] } }
+    hosts.conf:1:14: VOCABULARY: host 'r1': the kind 'github.action' is gone, a runner of a service stands in no hosts file => hwut.plan --runners=<name>:<n> --json=<file>
+    started from here: none; answer by a report: none
+## with its key of before, and keys it never had
+    | hosts { r1 { kind: "github.action", runner: "macos-14", jobs: 4 } }
+    hosts.conf:1:14: VOCABULARY: host 'r1': the kind 'github.action' is gone, a runner of a service stands in no hosts file => hwut.plan --runners=<name>:<n> --json=<file>
+    started from here: none; answer by a report: none
+## two of them beside a host with a wire
+    | hosts { r1 { kind: "github.action" }, pc { provides: [ "lab" ] }, r2 { kind: "github.action" } }
+    hosts.conf:1:14: VOCABULARY: host 'r1': the kind 'github.action' is gone, a runner of a service stands in no hosts file => hwut.plan --runners=<name>:<n> --json=<file>
+    hosts.conf:1:72: VOCABULARY: host 'r2': the kind 'github.action' is gone, a runner of a service stands in no hosts file => hwut.plan --runners=<name>:<n> --json=<file>
+    started from here: pc; answer by a report: none
+## its key on a host with a wire
+    | hosts { pc { runner: "x" } }
+    hosts.conf:1:14: VOCABULARY: host 'pc': 'runner' is no key => provides, caps, kind, user, port, key, root, jobs, setup, launch, shutdown, teardown
+    started from here: none; answer by a report: none
+<hwut-end>

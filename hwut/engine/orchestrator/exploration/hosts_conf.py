@@ -17,8 +17,6 @@ PURPOSE: THE HOSTS FILE (intend/63 H-3, H-11 to H-13; spec/63 section 14):
                                        'engine/platforms' ('link.py')
                          user  "..."   port <n>   key "..."      the login of
                                        the kind 'ssh': the keys are the kind's
-                         runner "..."  of the kind 'github.action': what the
-                                       workflow's 'runs-on' gets
                          root  "..."   where the project stands there; none
                                        stated: the path it has here
                          jobs  <n>     cases at the same time there; none
@@ -27,13 +25,12 @@ PURPOSE: THE HOSTS FILE (intend/63 H-3, H-11 to H-13; spec/63 section 14):
                                        and its way back: "$( ... )" or a list
                                        of them, run there, in 'root', no shell
                                        in between } }
-                         A KIND THAT ANSWERS BY A REPORT ('github.action')
-                         takes its own keys, 'kind' and 'provides', no
-                         other: nothing of it is started from here.
+                         EVERY HOST OF A FILE HAS A WIRE: it is started from
+                         here. A runner of a service, which answers by a
+                         report, stands in no file ('runners_of').
 
 WHO PROVIDES A TOOL: the hosts that say so, IN THE ORDER OF THE FILE -- that is
-the order of preference. They have a wire, or they answer by a report: the
-hosts of one tool are of one sort.
+the order of preference.
 
 THE NAME OF A HOST is what ssh is given. 'local' is this host: it states
 'provides' and 'caps', nothing else, and is no name in a 'provides': its tools are named
@@ -59,7 +56,7 @@ from ....auxiliary               import command
 from ....auxiliary.hwucon_facade import (ListNode, ObjectNode, read_file,
                                          read_text)
 from ....auxiliary.shown_path    import shown_path
-from ...platforms                import KIND_DEFAULT, kind_key_db, live_f
+from ...platforms                import KIND_DEFAULT, kind_key_db
 from .                           import variables
 from .fault                      import E_FaultKind
 from .validator                  import caps_of
@@ -77,37 +74,41 @@ TOP_TUPLE    = ("hosts",)
 #  THE SECTION OF BEFORE: toolbox -> hosts. It is refused with the lines to
 #  write at the hosts.
 SECTION_BEFORE = "toolboxes"
+#  THE KIND OF BEFORE: a job of a workflow (gone, spec/88 S-4). It is refused
+#  with the line that takes its place.
+KIND_BEFORE    = "github.action"
 
 
 def key_tuple_of(kind):
     """RETURN: tuple of str, the keys that a host of the kind 'kind' may
     state, in the order a remedy names them: 'provides', 'caps', 'kind', those of the
-    kind alone, those of every host that is reached from here."""
+    kind alone, those of every host."""
     return (PROVIDES_KEY, CAPS_KEY, KIND_KEY) + kind_key_db()[kind] \
-           + (COMMON_TUPLE if live_f(kind) else ())
+           + COMMON_TUPLE
+
+
 SCRIPT_MARK  = "script."
 
 
 @dataclass(frozen=True, slots=True)
 class CHost:
-    """One host of the file."""
+    """One host of the file, or a runner."""
     name:      str
     kind:      str | None = None      # None: the one of 'KIND_DEFAULT'
     user:      str | None = None
     port:      int | None = None
     key:       str | None = None
-    runner:    str | None = None
     root:      str | None = None
     jobs:      int | None = None
     script_db: tuple      = ()        # of (step, tuple of CText)
     provides:  tuple      = ()        # of str: the tools, each by its path
-    #  A RUNNER ('runners_of'): it answers by a report, whatever its kind.
+    #  A RUNNER ('runners_of'): no wire leads to it, it answers by a report.
     runner_f:  bool       = False
 
     def live_f(self):
         """RETURN: bool, True where a wire leads to this host: it is started
         from here; False: it answers by a report."""
-        return not self.runner_f and live_f(self.kind)
+        return not self.runner_f
 
     def script_tuple(self, step):
         """RETURN: tuple of CText, the lines of the step 'step', in order;
@@ -296,7 +297,7 @@ class _Found:
     """What stands under 'hosts', as it is read."""
     host_list:    list = field(default_factory=list)
     #  WHAT EACH HOST PROVIDES, 'local' too, in the order of the file: of
-    #  (host, tuple of tools, where its 'provides' stands).
+    #  (host, tuple of tools).
     provide_list: list = field(default_factory=list)
     caps_list:    list = field(default_factory=list)   # of (host, Caps)
 
@@ -327,33 +328,8 @@ class _HostsReader(Reader):
                            % (entry.key, entry.key))
             else:
                 for each in entry.node.entry_list: self._host(each, found)
-        hosts = CHosts(self.file, tuple(found.host_list),
-                       tuple((name, tool_tuple) for name, tool_tuple, _
-                             in found.provide_list),
-                       tuple(found.caps_list))
-        self._sorts_checked(hosts, found)
-        return hosts
-
-    def _sorts_checked(self, hosts, found):
-        """RETURN: None. A tool of 'hosts' (a CHosts) that a host with a wire
-        provides beside one that answers by a report is a fault, said where
-        the second of the two says 'provides'; once per two hosts."""
-        position_db = {name: position
-                       for name, _, position in found.provide_list}
-        said_set    = set()
-        for tool in dict.fromkeys(tool for _, tool_tuple in hosts.provide_tuple
-                                  for tool in tool_tuple):
-            name_tuple = hosts.provider_tuple(tool)
-            wired  = [name for name in name_tuple if hosts.live_f(name)]
-            silent = [name for name in name_tuple if not hosts.live_f(name)]
-            if not wired or not silent \
-               or (silent[0], wired[0]) in said_set: continue
-            said_set.add((silent[0], wired[0]))
-            later = max(wired[0], silent[0], key=name_tuple.index)
-            self.fault(E_FaultKind.VOCABULARY, position_db[later],
-                       "tool '%s': '%s' answers by a report, '%s' is "
-                       "reached from here; the hosts of a tool are of one "
-                       "sort" % (tool, silent[0], wired[0]))
+        return CHosts(self.file, tuple(found.host_list),
+                      tuple(found.provide_list), tuple(found.caps_list))
 
     def _host(self, entry, found):
         """RETURN: None. The host of 'entry' is among 'found'."""
@@ -369,6 +345,7 @@ class _HostsReader(Reader):
         #  'local' IS THIS HOST: nothing reaches it, nothing brings it up.
         #  What it provides and what a case gets on it is all there is to say.
         local_f   = entry.key == LOCAL
+        if not local_f and self._kind_before_f(entry, said): return None
         kind      = None if local_f else self._kind(entry, said)
         key_tuple = (PROVIDES_KEY, CAPS_KEY) if local_f \
                     else key_tuple_of(kind or KIND_DEFAULT)
@@ -381,10 +358,8 @@ class _HostsReader(Reader):
                 continue
             value_db[inner.key] = _HOST_READER_DB[inner.key](self, inner, said)
         if len(self.fault_list) != before: return None
-        stated = entry.node.get(PROVIDES_KEY)
-        if stated is not None:
-            found.provide_list.append((entry.key, value_db[PROVIDES_KEY],
-                                       stated.key_position))
+        if PROVIDES_KEY in value_db:
+            found.provide_list.append((entry.key, value_db[PROVIDES_KEY]))
         caps = value_db.pop(CAPS_KEY, None)
         if caps is not None: found.caps_list.append((entry.key, caps))
         if local_f: return None
@@ -394,6 +369,19 @@ class _HostsReader(Reader):
                             for key in SCRIPT_KEY_TUPLE if key in value_db),
             **value_db))
         return None
+
+    def _kind_before_f(self, entry, said):
+        """RETURN: bool, True where the host of 'entry' states the kind that
+        is gone, 'KIND_BEFORE': the one fault of it, with the line to write
+        in its place; False, else."""
+        stated = entry.node.get(KIND_KEY)
+        if stated is None \
+           or getattr(stated.node, "value", None) != KIND_BEFORE: return False
+        self.fault(E_FaultKind.VOCABULARY, stated.key_position,
+                   "%s: the kind '%s' is gone, a runner of a service stands "
+                   "in no hosts file => hwut.plan --runners=<name>:<n> "
+                   "--json=<file>" % (said, KIND_BEFORE))
+        return True
 
     def _kind(self, entry, said):
         """RETURN: str, the kind that the host of 'entry' states, one that
@@ -515,6 +503,5 @@ _HOST_READER_DB = dict({key: _HostsReader._script for key in SCRIPT_KEY_TUPLE},
                        provides=_HostsReader._provides,
                        caps=_HostsReader._caps,
                        user=_HostsReader._text, key=_HostsReader._text,
-                       runner=_HostsReader._text,
                        root=_HostsReader._text, jobs=_HostsReader._jobs,
                        port=_HostsReader._port)

@@ -1,4 +1,4 @@
---- made here for the share of r1: 9 node(s), 17 link(s)
+--- made here for the share of r-1: 12 node(s), 25 link(s)
      0 CHECK    -           check[lab]     lab    -
      1 PHONY    -           start-tests    -      -
      2 SETUP    -           setup[lab]     lab    -
@@ -8,22 +8,25 @@
      6 TEST     one/TEST    test-a.sh y    lab    lab
      7 TEST     one/TEST    test-a.sh z    lab    lab
      8 TEST     one/TEST    test-b.sh      lab    lab
+     9 FRAME    two/TEST    on_entry       -      -
+    10 TEST     two/TEST    test-d.sh      lab    lab
+    11 FRAME    two/TEST    on_exit        -      -
     link: test-a.sh x -> test-b.sh
     link: test-a.sh y -> test-b.sh
     link: test-a.sh z -> test-b.sh
---- made here for the share of r2: 13 node(s), 29 link(s)
+--- made here for the share of r-2: 13 node(s), 26 link(s)
      0 CHECK    -           check[lab]     lab    -
      1 PHONY    -           start-tests    -      -
      2 SETUP    -           setup[lab]     lab    -
      3 LAUNCH   -           launch[lab 1]  lab    -
      4 SHUTDOWN -           shutdown[lab 1] lab    -
-     5 FRAME    three/TEST  on_entry       -      -
-     6 TEST     three/TEST  test-e.sh      lab    lab
-     7 FRAME    three/TEST  on_exit        -      -
-     8 FRAME    two/TEST    on_entry       -      -
-     9 TEST     two/TEST    test-c.sh p    lab    lab
-    10 TEST     two/TEST    test-c.sh q    lab    lab
-    11 TEST     two/TEST    test-d.sh      lab    lab
+     5 TEST     four/TEST   test-g.sh      local  -
+     6 FRAME    three/TEST  on_entry       -      -
+     7 TEST     three/TEST  test-e.sh      lab    lab
+     8 FRAME    three/TEST  on_exit        -      -
+     9 FRAME    two/TEST    on_entry       -      -
+    10 TEST     two/TEST    test-c.sh p    lab    lab
+    11 TEST     two/TEST    test-c.sh q    lab    lab
     12 FRAME    two/TEST    on_exit        -      -
---- the cases of 'lab': 8, each in the plan of one host: yes
+--- the cases of 'lab': 9, each in the plan of one host: yes
 <hwut-end>
