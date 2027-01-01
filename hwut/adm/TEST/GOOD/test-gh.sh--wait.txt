@@ -1,0 +1,58 @@
+--- two, one ends later
+    census/85: commit <hash>
+       census               queued
+       image                in_progress
+       --
+       census               in_progress
+       image                success
+       --
+       census               success
+       image                success
+       --
+    all ended well
+    exit 0
+    asked 4 times
+--- one is red
+    census/85: commit <hash>
+       census               failure
+       image                success
+       --
+    RED: census  => gh run view 7 --log-failed
+    exit 1
+--- the other alone
+    census/85: commit <hash>
+       image                success
+       --
+    all ended well
+    exit 0
+--- started again: the newest counts
+    census/85: commit <hash>
+       census               success
+       --
+    all ended well
+    exit 0
+--- no run yet, then GitHub silent once
+    census/85: commit <hash>
+       census               success
+       --
+    all ended well
+    exit 0
+--- a tag
+    v1: commit <hash>
+       publish              success
+       --
+    all ended well
+    exit 0
+--- no run of this commit
+    census/85: commit <hash>
+    STOP: no run of 'census' for this commit
+    exit 1
+--- no such branch
+    STOP: 'origin' has no branch and no tag 'census/none'
+    exit 1
+--- the command line
+    usage: sh hwut/adm/gh/wait.sh <branch or tag> [<workflow>] [--every=<seconds>]
+    exit 2
+    usage: sh hwut/adm/gh/wait.sh <branch or tag> [<workflow>] [--every=<seconds>]
+    exit 2
+<hwut-end>

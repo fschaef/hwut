@@ -1,0 +1,1 @@
+'adm/gh/wait.sh <branch or tag>' sleeps until the workflows that GitHub runs for the commit that stands there now have ended, and says each change of state. All ended well: exit 0; one did not, or none is found: exit 1, the red one named with the call that shows why. A run of an older commit does not count.
