@@ -3,10 +3,11 @@
  *
  * THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
  *
- *     fixture.exe open            a fresh 'TMP/shop.db', stocked as below, and
- *                                 an empty 'TMP/frame.log' ('on_entry', and
+ *     fixture.exe open            a fresh 'TMP/stock.txt', stocked as below,
+ *                                 an empty 'TMP/journal.txt' and an empty
+ *                                 'TMP/frame.log' ('on_entry', and
  *                                 'hwut.execute fixture open')
- *     fixture.exe close           both removed ('on_exit')
+ *     fixture.exe close           the three removed ('on_exit')
  *     fixture.exe check <when> <app> [<choice>]
  *                                 'when' is 'before' or 'after': whether the
  *                                 stock adds up around the test run '<app>
@@ -17,7 +18,8 @@
  * which hwut sets for the run the check stands around; a test without
  * choices has none. 'check' concerns the shop's tests alone. The stock ADDS
  * UP where every item's quantity is its opening quantity plus every movement
- * of the journal.
+ * of the journal. 'check' needs no lock: hwut runs it inside the test run it
+ * stands around, and 'collision' keeps the shop's two writers apart.
  *
  * Built by 'on_entry' ('make fixture.exe'), before it opens the shop.
  * _____________________________________________________________________________
@@ -34,11 +36,11 @@
 #   define WIN32_LEAN_AND_MEAN
 #   include <windows.h>                      /* GetModuleFileNameA */
 #endif
-#include <sqlite3.h>
 
-static char TMP[PATH_MAX + 8], DB_PATH[PATH_MAX + 32], LOG_PATH[PATH_MAX + 32];
+static char TMP[PATH_MAX + 8], STOCK_PATH[PATH_MAX + 32], JOURNAL_PATH[PATH_MAX + 32], LOG_PATH[PATH_MAX + 32];
 
-static const struct { const char* item; int qty; } OPENING_DB[3] = {
+enum { OPENING_N = 3 };
+static const struct { const char* item; int qty; } OPENING_DB[OPENING_N] = {
     { "apple", 10 }, { "pear", 5 }, { "plum", 5 }
 };
 static const char* const SHOP_TEST_SET[] = { "delivery.json", "shop.c", NULL };
@@ -46,7 +48,8 @@ static const char* const SHOP_TEST_SET[] = { "delivery.json", "shop.c", NULL };
 static void
 paths_init(void)
 /* RETURN: nothing; TMP is 'TMP/' beside this executable (the test
- *         directory's), DB_PATH and LOG_PATH the shop's files in it.       */
+ *         directory's), STOCK_PATH, JOURNAL_PATH, LOG_PATH the shop's files
+ *         in it.                                                           */
 {
     char    path[PATH_MAX];
 #ifdef _WIN32
@@ -58,49 +61,38 @@ paths_init(void)
 #endif
     path[n] = '\0';
     snprintf(TMP,      sizeof(TMP),      "%s/TMP",       dirname(path));
-    snprintf(DB_PATH,  sizeof(DB_PATH),  "%s/shop.db",   TMP);
-    snprintf(LOG_PATH, sizeof(LOG_PATH), "%s/frame.log", TMP);
+    snprintf(STOCK_PATH,   sizeof(STOCK_PATH),   "%s/stock.txt",   TMP);
+    snprintf(JOURNAL_PATH, sizeof(JOURNAL_PATH), "%s/journal.txt", TMP);
+    snprintf(LOG_PATH,     sizeof(LOG_PATH),     "%s/frame.log",   TMP);
 }
 
 static int
 open_shop(void)
-/* RETURN: int, 0 -- a fresh, stocked database and an empty log written;
- *         1, else (SQLite's word on stderr).                               */
+/* RETURN: int, 0 -- the opening stock, an empty journal and an empty log
+ *                   are written;
+ *         1, one of them cannot be (said on stderr).                       */
 {
-    sqlite3* db;
-    char     sql[256];
-    int      i;
-    FILE*    fh;
+    const char* const path[3] = { STOCK_PATH, JOURNAL_PATH, LOG_PATH };
+    FILE*             fh;
+    int               i, k;
 #ifdef _WIN32
     mkdir(TMP);                              /* no mode on Windows */
 #else
     mkdir(TMP, 0777);
 #endif
-    remove(DB_PATH); remove(LOG_PATH);
-    if( sqlite3_open(DB_PATH, &db) != SQLITE_OK ) { fprintf(stderr, "fixture.exe: %s\n", sqlite3_errmsg(db)); return 1; }
-    sqlite3_exec(db, "BEGIN;"
-                     "CREATE TABLE opening (item TEXT PRIMARY KEY, qty INTEGER);"
-                     "CREATE TABLE stock   (item TEXT PRIMARY KEY, qty INTEGER);"
-                     "CREATE TABLE journal (item TEXT, delta INTEGER, source TEXT);", NULL, NULL, NULL);
     for(i = 0; i < 3; ++i) {
-        snprintf(sql, sizeof(sql), "INSERT INTO opening VALUES ('%s', %d);"
-                                   "INSERT INTO stock   VALUES ('%s', %d);",
-                 OPENING_DB[i].item, OPENING_DB[i].qty, OPENING_DB[i].item, OPENING_DB[i].qty);
-        sqlite3_exec(db, sql, NULL, NULL, NULL);
+        if( ! (fh = fopen(path[i], "w")) ) { perror(path[i]); return 1; }
+        for(k = 0; i == 0 && k < OPENING_N; ++k) fprintf(fh, "%s %d\n", OPENING_DB[k].item, OPENING_DB[k].qty);
+        fclose(fh);
     }
-    if( sqlite3_exec(db, "COMMIT", NULL, NULL, NULL) != SQLITE_OK ) {
-        fprintf(stderr, "fixture.exe: %s\n", sqlite3_errmsg(db)); sqlite3_close(db); return 1;
-    }
-    sqlite3_close(db);
-    if( (fh = fopen(LOG_PATH, "w")) ) fclose(fh);
     return 0;
 }
 
 static int
 close_shop(void)
-/* RETURN: int, 0 -- the database and the log removed (where they stood). */
+/* RETURN: int, 0 -- stock, journal and log removed (where they stood). */
 {
-    remove(DB_PATH); remove(LOG_PATH);
+    remove(STOCK_PATH); remove(JOURNAL_PATH); remove(LOG_PATH);
     return 0;
 }
 
@@ -108,24 +100,19 @@ static int
 adds_up(void)
 /* RETURN: 1, if every item's stock is its opening quantity plus its
  *            journal's movements;
- *         0, else.                                                          */
+ *         0, else -- also where stock or journal cannot be read.           */
 {
-    sqlite3*      db;
-    sqlite3_stmt* statement;
-    int           ok_f = 1;
-    if( sqlite3_open_v2(DB_PATH, &db, SQLITE_OPEN_READONLY, NULL) != SQLITE_OK ) { sqlite3_close(db); return 0; }
-    sqlite3_busy_timeout(db, 10000);
-    if( sqlite3_prepare_v2(db,
-            "SELECT o.item, o.qty + COALESCE(SUM(j.delta), 0), s.qty"
-            "  FROM opening o JOIN stock s ON s.item = o.item"
-            "  LEFT JOIN journal j ON j.item = o.item GROUP BY o.item", -1, &statement, NULL) != SQLITE_OK ) {
-        sqlite3_close(db); return 0;
-    }
-    while( sqlite3_step(statement) == SQLITE_ROW )
-        ok_f &= sqlite3_column_int(statement, 1) == sqlite3_column_int(statement, 2);
-    sqlite3_finalize(statement);
-    sqlite3_close(db);
-    return ok_f;
+    int   expected[OPENING_N], got[OPENING_N], qty, k;
+    char  item[32];
+    FILE *stock = fopen(STOCK_PATH, "r"), *journal = fopen(JOURNAL_PATH, "r");
+    if( ! stock || ! journal ) return 0;
+    for(k = 0; k < OPENING_N; ++k) { expected[k] = OPENING_DB[k].qty; got[k] = INT_MIN; }
+    while( fscanf(journal, "%31s %d %*s", item, &qty) == 2 )
+        for(k = 0; k < OPENING_N; ++k) if( strcmp(OPENING_DB[k].item, item) == 0 ) expected[k] += qty;
+    while( fscanf(stock, "%31s %d", item, &qty) == 2 )
+        for(k = 0; k < OPENING_N; ++k) if( strcmp(OPENING_DB[k].item, item) == 0 ) got[k] = qty;
+    fclose(journal); fclose(stock);
+    return memcmp(expected, got, sizeof(got)) == 0;
 }
 
 static int

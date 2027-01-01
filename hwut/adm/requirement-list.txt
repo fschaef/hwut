@@ -125,7 +125,7 @@ kind     name            need                  debian                    for
 program  make            support:all           make                      the ports' builds, the demonstrations' helpers
 program  cc              support:all           gcc                       the C port and every port standing on it
 program  g++             support:cpp,verilog_c_testbench   g++                       C++; a verilated model
-header   sqlite3.h       support:c,cpp,rust,verilog_c_testbench,vhdl_c_testbench,haskell,fortran  libsqlite3-dev  the shop demonstration, linked to SQLite
+header   sqlite3.h       support:cpp,rust,verilog_c_testbench,vhdl_c_testbench,haskell,fortran  libsqlite3-dev  the shop demonstration, linked to SQLite
 library  sqlite3         support:perl,go,java,csharp,guile,powershell,prolog     libsqlite3-0    the shop demonstration, SQLite loaded at run time
 perl     FFI::Platypus   support:perl          libffi-platypus-perl>=2.08  Perl's libvterm and SQLite
 program  javac           support:java          openjdk-21-jdk-headless   Java 21 (the FFM preview)

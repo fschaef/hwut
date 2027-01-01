@@ -80,4 +80,31 @@ DEMO-C-2  FOUR GOODS OF THEIR OWN                                  (2026-11-01)
           Each was recorded by hwut and accepted by 'hwut.accept --unlink'
           over a link to the Python GOOD ('shop.c report' recorded by
           'hwut.run', since 'hwut.play' runs no dependency).
+
+DEMO-C-3  THE SHOP DOES WITHOUT SQLITE                             (2027-01-01)
+------------------------------------------------------------------------------
+PROBLEM   The shop stood on SQLite. In C that is a library and its header to
+          install, in other languages a binding to write: work on a database,
+          where the demonstration is to show hwut. And SQLite's own lock kept
+          delivery and sale apart; 'collision' was not needed.
+DECISION  Ruled by Frank-Rene, for every language. Stock and journal are two
+          text files, 'TMP/stock.txt' ('item quantity') and 'TMP/journal.txt'
+          ('item change source'), read and written by the demonstration's own
+          code with the standard library. The opening stock stands in the
+          fixture. Three clerks sell in three threads under one mutex.
+          DELIVERY AND SALE ARE KEPT APART BY 'collision' ALONE: a mutex ends
+          at its process. The fixture's check takes no lock either: hwut runs
+          'on_before_test' and 'on_after_test' inside the test run, so
+          'collision' holds for them too.
+          'sqlite3's trace' in DEMO-C-1 is replaced by a line 'moved: <item>
+          <change> <source>' on stderr, for 'stderr_ignored' to have its use.
+          MEASURED (2 CPUs, 1000 rounds each, does the stock add up after):
+            three clerks, as it stands                      0 broken
+            the same without the mutex                   1000 broken
+            delivery and sale started at once by hand       6 broken
+          No GOOD moved: 27 ok. ThreadSanitizer is silent.
+COST      A run that is killed between the two files leaves a stock that does
+          not add up. 'on_entry' writes both anew.
+GRAVEYARD A file lock between the processes: it would do what 'collision' is
+          there to show.
 ==============================================================================

@@ -13,8 +13,11 @@
  * SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
  * _____________________________________________________________________________
  *
- * SUBJECT  the stock of a small shop, kept in an SQLite database: a delivery
- *          comes in, three clerks sell at once, and the stock is reported.
+ * SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+ *          delivery comes in, three clerks sell at once, and the stock is
+ *          reported.
+ *              stock.txt     'item quantity', one line per item
+ *              journal.txt   'item change source', one line per movement
  * REQUIREMENT  Every movement of the stock is journalled, so that the stock
  *              always ADDS UP: opening quantity plus the journal's movements.
  *
@@ -22,7 +25,7 @@
  * this file, read it first. hwut, when it enters this directory:
  *
  *     on_entry        'make ... && ./fixture.exe open': the helpers built,
- *                     and a fresh 'TMP/shop.db', stocked
+ *                     and a fresh stock and journal
  *     on_before_test  './fixture.exe check before $HWUT_TEST $HWUT_CHOICE',
  *     on_after_test   './fixture.exe check after ...': around every test
  *                     run, whether the stock adds up, into 'TMP/frame.log'
@@ -33,21 +36,23 @@
  *                     takes it out of the files hwut ignores by default
  *                     ('*.json'); 'execute' says how it is run --
  *                     './shop.exe deliver delivery.json'.
- *     collision       'delivery.json' and 'shop.c sell' both write the
- *                     database. SQLite lets one writer at a time hold the
- *                     file; one that waits too long fails with 'database
- *                     is locked'. hwut never runs the two at once.
+ *     collision       'delivery.json' and 'shop.c sell' both read the
+ *                     stock, change it and write it back. Run at the same
+ *                     time, one would overwrite what the other wrote. The
+ *                     clerks' mutex holds within one process and does not
+ *                     help here: NOTHING BUT 'collision' keeps the two
+ *                     apart. hwut never runs them at once.
  *     dependency      'shop.c report' runs after both, whatever their
  *                     verdict: it reports what they left.
  *
- * STDERR  Every SQL statement is logged on stderr, as a server would. A word
- * on stderr fails a run ('unexpected stderr') unless the header says
- * 'stderr_ignored = true': the words there are on purpose, and no error.
+ * STDERR  Every movement of the stock is logged on stderr, as a server would.
+ * A word on stderr fails a run ('unexpected stderr') unless the header says
+ * 'stderr_ignored: true': the words there are on purpose, and no error.
  *
  * CHOICES
  *
- * sell     three clerks sell at once, each in a thread of its own with a
- *          connection of its own. The sales are printed as '##! table
+ * sell     three clerks sell at once, each in a thread of its own; a
+ *          mutex lets one at a time at the stock. The sales are printed as '##! table
  *          unordered sep={;}': rows of 'item;qty', in any order -- and no
  *          column is a key, 'apple;1' stands four times.
  *
@@ -59,10 +64,8 @@
  *          ran first is free), and before this report.
  *
  * deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
- *          delivery note: every line on the stock and into the journal, in
- *          one transaction. The note is read by the small JSON reader below.
- *
- * WANTS the SQLite library and its header (Debian: libsqlite3-dev).
+ *          delivery note: every line on the stock and into the journal.
+ *          The note is read by the small JSON reader below.
  * _____________________________________________________________________________
  */
 #define _POSIX_C_SOURCE 200809L
@@ -78,9 +81,8 @@
 #   define WIN32_LEAN_AND_MEAN
 #   include <windows.h>                      /* GetModuleFileNameA */
 #endif
-#include <sqlite3.h>
 
-static char HERE[PATH_MAX], DB_PATH[PATH_MAX + 16], LOG_PATH[PATH_MAX + 16];
+static char HERE[PATH_MAX], STOCK_PATH[PATH_MAX + 20], JOURNAL_PATH[PATH_MAX + 20], LOG_PATH[PATH_MAX + 20];
 
 /* What each clerk sells, one item per sale. */
 static const struct { const char* name; const char* item[4]; } CLERK_DB[3] = {
@@ -92,7 +94,8 @@ static const struct { const char* name; const char* item[4]; } CLERK_DB[3] = {
 static void
 paths_init(void)
 /* RETURN: nothing; HERE is the directory this executable stands in (the test
- *         directory), DB_PATH and LOG_PATH the shop's files in its 'TMP/'. */
+ *         directory); STOCK_PATH, JOURNAL_PATH, LOG_PATH the shop's files in its
+ *         'TMP/'.                                                          */
 {
     char    path[PATH_MAX];
 #ifdef _WIN32
@@ -104,65 +107,65 @@ paths_init(void)
 #endif
     path[n] = '\0';
     snprintf(HERE, sizeof(HERE), "%s", dirname(path));
-    snprintf(DB_PATH,  sizeof(DB_PATH),  "%s/TMP/shop.db",   HERE);
-    snprintf(LOG_PATH, sizeof(LOG_PATH), "%s/TMP/frame.log", HERE);
+    snprintf(STOCK_PATH,   sizeof(STOCK_PATH),   "%s/TMP/stock.txt",   HERE);
+    snprintf(JOURNAL_PATH, sizeof(JOURNAL_PATH), "%s/TMP/journal.txt", HERE);
+    snprintf(LOG_PATH,     sizeof(LOG_PATH),     "%s/TMP/frame.log",   HERE);
+}
+
+/* _____________________________________________________________________________
+ * THE STOCK -- two text files
+ */
+enum { ITEM_MAX = 16 };
+
+typedef struct { char item[32]; int qty; } Shelf;
+
+static FILE*
+opened(const char* path, const char* mode)
+/* RETURN: FILE*, the shop's file 'path', opened in 'mode'.
+ *         Exits 1 where it cannot be: 'on_entry' writes it.                */
+{
+    FILE* fh = fopen(path, mode);
+    if( fh ) return fh;
+    fprintf(stderr, "shop.exe: no %s -- 'on_entry' writes it; by hand: "
+                    "'hwut.execute fixture open'\n", path);
+    exit(1);
 }
 
 static int
-traced(unsigned kind, void* context, void* statement, void* sql)
-/* RETURN: int, 0 -- the statement about to run logged on stderr, 'sql: ...'. */
+stock_read(Shelf* shelf)
+/* RETURN: int, the number of items in stock, at most ITEM_MAX; each stands
+ *         in 'shelf' with its quantity, in the file's order.               */
 {
-    (void)kind; (void)context; (void)statement;
-    fprintf(stderr, "sql: %s\n", (const char*)sql);
-    return 0;
-}
-
-static sqlite3*
-connect(void)
-/* RETURN: sqlite3*, a connection to the shop's database, every statement it
- *         executes logged on stderr, waiting up to 10 s for a lock.
- *         Exits 1 where the database does not stand: 'on_entry' writes it. */
-{
-    sqlite3* db;
-    if( access(DB_PATH, F_OK) != 0 ) {
-        fprintf(stderr, "shop.exe: no %s -- 'on_entry' writes it; by hand: "
-                        "'hwut.execute fixture open'\n", DB_PATH);
-        exit(1);
-    }
-    if( sqlite3_open(DB_PATH, &db) != SQLITE_OK ) {
-        fprintf(stderr, "shop.exe: %s\n", sqlite3_errmsg(db));
-        exit(1);
-    }
-    sqlite3_busy_timeout(db, 10000);
-    sqlite3_trace_v2(db, SQLITE_TRACE_STMT, traced, NULL);
-    return db;
+    FILE* fh = opened(STOCK_PATH, "r");
+    int   n  = 0;
+    while( n < ITEM_MAX && fscanf(fh, "%31s %d", shelf[n].item, &shelf[n].qty) == 2 ) ++n;
+    fclose(fh);
+    return n;
 }
 
 static int
-move(sqlite3* db, const char* item, int delta, const char* source)
-/* RETURN: int, SQLITE_OK -- the stock of 'item' changed by 'delta' and the
- *         change journalled, in one transaction; else SQLite's error code
- *         (the transaction rolled back).                                   */
+move(const char* item, int delta, const char* source)
+/* RETURN: int, 1 -- the stock of 'item' is changed by 'delta', the movement
+ *                   journalled as from 'source' and logged on stderr;
+ *         0, the shop has no such item, and nothing is changed.
+ *
+ * READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else does so
+ * meanwhile -- the clerks by their mutex, two test runs by 'collision'.     */
 {
-    sqlite3_stmt* statement;
-    int           result = sqlite3_exec(db, "BEGIN IMMEDIATE", NULL, NULL, NULL);
-    if( result != SQLITE_OK ) return result;
-    sqlite3_prepare_v2(db, "UPDATE stock SET qty = qty + ? WHERE item = ?", -1, &statement, NULL);
-    sqlite3_bind_int(statement, 1, delta);
-    sqlite3_bind_text(statement, 2, item, -1, SQLITE_STATIC);
-    result = sqlite3_step(statement) == SQLITE_DONE ? SQLITE_OK : sqlite3_errcode(db);
-    sqlite3_finalize(statement);
-    if( result == SQLITE_OK ) {
-        sqlite3_prepare_v2(db, "INSERT INTO journal VALUES (?, ?, ?)", -1, &statement, NULL);
-        sqlite3_bind_text(statement, 1, item, -1, SQLITE_STATIC);
-        sqlite3_bind_int(statement, 2, delta);
-        sqlite3_bind_text(statement, 3, source, -1, SQLITE_STATIC);
-        result = sqlite3_step(statement) == SQLITE_DONE ? SQLITE_OK : sqlite3_errcode(db);
-        sqlite3_finalize(statement);
-    }
-    if( result == SQLITE_OK ) result = sqlite3_exec(db, "COMMIT", NULL, NULL, NULL);
-    if( result != SQLITE_OK ) sqlite3_exec(db, "ROLLBACK", NULL, NULL, NULL);
-    return result;
+    Shelf shelf[ITEM_MAX];
+    int   n = stock_read(shelf), at = 0, i;
+    FILE* fh;
+    while( at < n && strcmp(shelf[at].item, item) != 0 ) ++at;
+    if( at == n ) return 0;
+    shelf[at].qty += delta;
+    fh = opened(STOCK_PATH, "w");
+    for(i = 0; i < n; ++i) fprintf(fh, "%s %d\n", shelf[i].item, shelf[i].qty);
+    fclose(fh);
+    fh = opened(JOURNAL_PATH, "a");
+    fprintf(fh, "%s %+d %s\n", item, delta, source);
+    fclose(fh);
+    fprintf(stderr, "moved: %s %+d %s\n", item, delta, source);
+    return 1;
 }
 
 /* _____________________________________________________________________________
@@ -267,9 +270,6 @@ deliver(const char* path)
     const char* at = text;
     size_t      n, i;
     const Json *note, *line_list, *line;
-    sqlite3*    db;
-    sqlite3_stmt* statement;
-    int         ok_f = 1;
     if( ! fh ) { fprintf(stderr, "shop.exe: cannot read %s\n", path); exit(1); }
     n = fread(text, 1, sizeof(text) - 1, fh); text[n] = '\0'; fclose(fh);
     note      = Json_parse(&at);
@@ -277,26 +277,12 @@ deliver(const char* path)
     if( ! line_list || ! Json_get(note, "note") || ! Json_get(note, "supplier") ) {
         fprintf(stderr, "shop.exe: %s is no delivery note\n", path); exit(1);
     }
-    db = connect();
-    sqlite3_exec(db, "BEGIN IMMEDIATE", NULL, NULL, NULL);
     for(i = 0; i < line_list->item_n; ++i) {
         line = line_list->item[i];
-        sqlite3_prepare_v2(db, "UPDATE stock SET qty = qty + ? WHERE item = ?", -1, &statement, NULL);
-        sqlite3_bind_int(statement, 1, (int)Json_get(line, "qty")->number);
-        sqlite3_bind_text(statement, 2, Json_get(line, "item")->string, -1, SQLITE_STATIC);
-        ok_f &= sqlite3_step(statement) == SQLITE_DONE;
-        sqlite3_finalize(statement);
-        sqlite3_prepare_v2(db, "INSERT INTO journal VALUES (?, ?, ?)", -1, &statement, NULL);
-        sqlite3_bind_text(statement, 1, Json_get(line, "item")->string, -1, SQLITE_STATIC);
-        sqlite3_bind_int(statement, 2, (int)Json_get(line, "qty")->number);
-        sqlite3_bind_text(statement, 3, Json_get(note, "note")->string, -1, SQLITE_STATIC);
-        ok_f &= sqlite3_step(statement) == SQLITE_DONE;
-        sqlite3_finalize(statement);
+        if( move(Json_get(line, "item")->string, (int)Json_get(line, "qty")->number,
+                 Json_get(note, "note")->string) ) continue;
+        fprintf(stderr, "shop.exe: the shop has no '%s'\n", Json_get(line, "item")->string); exit(1);
     }
-    if( ! ok_f || sqlite3_exec(db, "COMMIT", NULL, NULL, NULL) != SQLITE_OK ) {
-        fprintf(stderr, "shop.exe: the delivery failed -- %s\n", sqlite3_errmsg(db)); exit(1);
-    }
-    sqlite3_close(db);
     printf("delivery note %s from %s:\n", Json_get(note, "note")->string, Json_get(note, "supplier")->string);
     for(i = 0; i < line_list->item_n; ++i)
         printf("    %-6s +%d\n", Json_get(line_list->item[i], "item")->string,
@@ -306,80 +292,78 @@ deliver(const char* path)
 /* _____________________________________________________________________________
  * sell -- three clerks at once
  */
-static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static char            sale_list[16][32];
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;     /* the stock, and: */
+static const char*     sale_list[16];
 static size_t          sale_n;
-static char            error_text[1024];
 
 static void*
 clerk(void* argument)
-/* RETURN: NULL. The clerk sold her items, each in a transaction of its own;
- *         a failure is noted in 'error_text'.                              */
+/* RETURN: NULL. The clerk number 'argument' of CLERK_DB sold her items, one
+ *         at a time; each sale stands in 'sale_list'.
+ *         Exits 1 where the shop has no such item.                         */
 {
-    size_t   k = (size_t)argument, i;
-    sqlite3* db = connect();
-    int      result;
+    size_t k = (size_t)argument, i;
     for(i = 0; CLERK_DB[k].item[i]; ++i) {
-        result = move(db, CLERK_DB[k].item[i], -1, CLERK_DB[k].name);
         pthread_mutex_lock(&lock);
-        if( result == SQLITE_OK )
-            snprintf(sale_list[sale_n++], sizeof(sale_list[0]), "%s;1", CLERK_DB[k].item[i]);
-        else
-            snprintf(error_text + strlen(error_text), sizeof(error_text) - strlen(error_text),
-                     "%s%s: %s", error_text[0] ? "; " : "", CLERK_DB[k].name, sqlite3_errstr(result));
+        if( ! move(CLERK_DB[k].item[i], -1, CLERK_DB[k].name) ) {
+            fprintf(stderr, "shop.exe: the shop has no '%s'\n", CLERK_DB[k].item[i]); exit(1);
+        }
+        sale_list[sale_n++] = CLERK_DB[k].item[i];
         pthread_mutex_unlock(&lock);
-        if( result != SQLITE_OK ) break;
     }
-    sqlite3_close(db);
     return NULL;
 }
 
 static void
 sell(void)
-/* RETURN: nothing. Three clerks sell at once; prints every sale. Exits 1
- *         where a sale failed.                                              */
+/* RETURN: nothing. Three clerks sell at once; prints every sale.           */
 {
     pthread_t thread[3];
     size_t    i;
-    sqlite3_close(connect());
     for(i = 0; i < 3; ++i) pthread_create(&thread[i], NULL, clerk, (void*)i);
     for(i = 0; i < 3; ++i) pthread_join(thread[i], NULL);
-    if( error_text[0] ) {
-        fprintf(stderr, "shop.exe: a sale failed -- %s\n", error_text);
-        exit(1);
-    }
     printf("sales, item;qty -- in the order the clerks booked them:\n");
     printf("##! table unordered sep={;}\n");
-    for(i = 0; i < sale_n; ++i) printf("%s\n", sale_list[i]);
+    for(i = 0; i < sale_n; ++i) printf("%s;1\n", sale_list[i]);
     printf("####\n");
 }
 
 /* _____________________________________________________________________________
  * report -- the stock, 'stock.csv', and the frame log
  */
+static int
+by_item(const void* a, const void* b)
+/* RETURN: int, < 0, 0, > 0 -- the item of Shelf 'a' is before, the same as,
+ *         after that of 'b'.                                               */
+{ return strcmp(((const Shelf*)a)->item, ((const Shelf*)b)->item); }
+
+static int
+by_quantity(const void* a, const void* b)
+/* RETURN: int, < 0, 0, > 0 -- there is less, as much, more of 'a' than of
+ *         'b'; where as much, as 'by_item'.                                */
+{
+    int difference = ((const Shelf*)a)->qty - ((const Shelf*)b)->qty;
+    return difference ? difference : by_item(a, b);
+}
+
 static void
 report(void)
 /* RETURN: nothing. Prints the stock and the frame log; writes 'stock.csv'. */
 {
-    sqlite3*      db = connect();
-    sqlite3_stmt* statement;
-    char          path[PATH_MAX + 16], line[256];
-    FILE*         fh;
+    Shelf shelf[ITEM_MAX];
+    int   n = stock_read(shelf), i;
+    char  path[PATH_MAX + 16], line[256];
+    FILE* fh;
     snprintf(path, sizeof(path), "%s/stock.csv", HERE);
+    qsort(shelf, n, sizeof(Shelf), by_item);
     fh = fopen(path, "w");
     fprintf(fh, "item;qty\n");
-    sqlite3_prepare_v2(db, "SELECT item, qty FROM stock ORDER BY item", -1, &statement, NULL);
-    while( sqlite3_step(statement) == SQLITE_ROW )
-        fprintf(fh, "%s;%d\n", sqlite3_column_text(statement, 0), sqlite3_column_int(statement, 1));
-    sqlite3_finalize(statement);
+    for(i = 0; i < n; ++i) fprintf(fh, "%s;%d\n", shelf[i].item, shelf[i].qty);
     fclose(fh);
+    qsort(shelf, n, sizeof(Shelf), by_quantity);
     printf("stock, item;qty (also written to stock.csv):\n");
     printf("##! table key=0 sep={;}\n");
-    sqlite3_prepare_v2(db, "SELECT item, qty FROM stock ORDER BY qty, item", -1, &statement, NULL);
-    while( sqlite3_step(statement) == SQLITE_ROW )
-        printf("%s;%d\n", sqlite3_column_text(statement, 0), sqlite3_column_int(statement, 1));
-    sqlite3_finalize(statement);
-    sqlite3_close(db);
+    for(i = 0; i < n; ++i) printf("%s;%d\n", shelf[i].item, shelf[i].qty);
     printf("####\n");
     printf("the frame, around the delivery and the sale:\n");
     printf("##! potpourri\n");

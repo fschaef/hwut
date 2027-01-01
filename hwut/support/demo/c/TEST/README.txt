@@ -65,7 +65,7 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  SQLite through its C library (libsqlite3-dev).
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support c-vterm <dir>' writes that demonstration.

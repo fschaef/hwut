@@ -46,10 +46,10 @@ garage.exe: garage.c $(RUNNER) $(SUPPORT)/space_iterator.c $(HWUCON)/hwucon.c $(
 	           $(SUPPORT)/deterministic_random.c $(SUPPORT)/deterministic_timeline.c -lm
 
 shop.exe: shop.c
-	$(COMPILE) $< -lsqlite3 -lpthread
+	$(COMPILE) $< -lpthread
 
 fixture.exe: fixture.c
-	$(COMPILE) $< -lsqlite3
+	$(COMPILE) $<
 
 clean:
 	rm -f *.exe
