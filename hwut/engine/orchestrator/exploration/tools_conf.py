@@ -26,7 +26,11 @@ tool through it ends red. A NAMESPACE THAT STATES 'launch' STATES 'alive';
 without a 'launch' there is nothing to ask it of.
 
 A name in a probe is a PROGRAM, found as a call of it would be found, or
-'library:<x>', a shared library.
+'library:<x>', a shared library. IT IS LOOKED FOR WHERE THE TOOL RUNS (the
+list of errors D-147): for a tool in a place that has the start word 'execute',
+inside it, by that word -- of the nearest place around it that has one --; for
+every other, and for 'execute' itself, the door, on this machine. So is a
+library always: no call says whether the loader inside a place finds one.
 
 The variables of hwut in 'call', a probe's "$( )" and the scripts are kept as
 written ('CText'); they are put in where they are used.
@@ -84,6 +88,11 @@ class CTool:
     namespace_f:   bool         = False  # a place: a namespace with an inside
     outer_tuple:   tuple        = ()     # of str, the places around it, the
                                          # outermost first
+    start_call:    CText | None = None   # of a place: the words that start a
+                                         # program inside it, 'execute' of it
+                                         # or of the nearest place around it;
+                                         # None: what it holds runs on this
+                                         # machine
 
     def script(self, key):
         """RETURN: CText, the line of the script 'key' ('launch');

@@ -1,0 +1,9 @@
+on this machine: yes
+$ hwut.run
+    EXIT: 4
+    END   test-x.sh .......................................... no-tool [SKIP]
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [SKIP]      0/1
+    RESULTS: 0 ok, 0 fail, 1 untested
+    NOTE: toolbox 'bench' NOT PROVIDED (provide): a tool that is not to be had ('bench' lacks the tool 'bench.scope' (scope-ctl)); 1 case(s) skipped, not booked.
+    BOOK: 0
+<hwut-end>

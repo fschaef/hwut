@@ -67,6 +67,10 @@ KIND_DB = {
     "dir-done":   ({"directory": str, "good": bool,
                     "fail_db": dict}, {"by_case": list,
                                        "skipped_n": int}),
+    #  CASES OF THE DIRECTORY THAT NO HOST BROUGHT (the list of errors D-146):
+    #  its 'dir-done' is this host's word and knows its own cases alone.
+    #  Said when every host has ended; absent where there are none.
+    "dir-left":   ({"directory": str, "skipped_n": int}, {}),
     "tree-done":  ({"good": bool, "fail_n": int}, {"meta_n": int,
                                                      "skip_n": int,
                                                      "untested_n": int,
@@ -179,7 +183,8 @@ _FIELD_TEXT_DB = {
     "fail_db":        "task name -> terminal state, the failures "
                       "alone",
     "skipped_n":      "how many cases of the directory ended without a "
-                      "line: their toolbox not to be had, or the run over",
+                      "line: their toolbox not to be had, or the run over; "
+                      "on 'dir-left': those of other hosts",
     "by_case":        "the failed builds and deploys of 'fail_db' that a "
                       "case is red for: counted by that case, not beside it",
     "fail_n":         "how many cases failed, tree-wide; a build or deploy "

@@ -50,6 +50,7 @@
 ## in the interpreter
     runs:    toolbox far
     tools:   far.gcc from far
+    launch:  far
 ## choice 'one'; two choices, two places
     runs:    nowhere
     tools:   gcc from nobody

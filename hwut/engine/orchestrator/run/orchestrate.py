@@ -65,6 +65,7 @@ from ..plan.host_caps              import tree_with_caps
 from ..plan.share                  import (CShare, share_tuple_of,
                                            share_tuple_read)
 from ...platforms                  import E_PlatformStage
+from ...platforms.report           import task_of
 from ...platforms.way_out          import ended_by_force
 from ..plan.form                   import (CTask,
                                            PLATFORM_STEP_KIND_SET)
@@ -1435,11 +1436,21 @@ class CTreeRun:
         #  THE BOOKKEEPER'S SIDE OF THE RUN: every host's records are handed
         #  to it (intend/82 H-4).
         self.book       = CRunBook(tree_plan, self.emit, owner.booked_sink)
+        #  (directory, task) of every case whose end stands in the stream, of
+        #  whatever host ('_left_said').
+        self._ended_set = set()
 
     def emit(self, kind, **field_db):
         """RETURN: None. The event 'kind' with its fields, at the owner's
         clock, is in the stream."""
-        self.queue.put_nowait(event(kind, self.owner.clock(), **field_db))
+        self._put(event(kind, self.owner.clock(), **field_db))
+
+    def _put(self, item):
+        """RETURN: None. The event 'item', of this host or of another, is in
+        the stream."""
+        if item.get("kind") == "run-ended":
+            self._ended_set.add((item.get("directory"), item.get("task")))
+        self.queue.put_nowait(item)
 
     async def run(self):
         """RETURN: None. Every host of the run was handed its plan and has
@@ -1456,6 +1467,7 @@ class CTreeRun:
         #  WHAT THE BOOK IS STILL OWED: a case that only a report has, of
         #  those that this run was to run (intend/82 H-4c).
         self.book.closed()
+        self._left_said()
         self._ended(local, done_list)
         self.queue.put_nowait(None)
 
@@ -1478,7 +1490,7 @@ class CTreeRun:
         part_tuple = tree_plan.host_part_tuple
         while part_tuple:
             unit_list = [CHostPart(part, tree_plan, self.emit,
-                                   self.queue.put_nowait, self.book,
+                                   self._put, self.book,
                                    self._others_f(part, lost_set))
                          for part in part_tuple]
             done_list += await asyncio.gather(
@@ -1491,6 +1503,28 @@ class CTreeRun:
             part_tuple, nobody_n = self._taken_over(left_db, lost_set)
             if nobody_n: done_list.append((False, 0, nobody_n))
         return done_list
+
+    def _left_said(self):
+        """
+        RETURN: None. Per directory with cases that were OTHER HOSTS' and
+                whose end nobody said, their number is in the stream.
+
+        WHATEVER THE WAY BY WHICH THEY WERE LOST -- a report that is not
+        there, is of another hwut, is cut; a host that does not answer, or
+        did not provide; nobody left to take them over --: asked is what
+        stands in the stream, not why. A 'dir-done' is this host's word and
+        knows its own cases alone. MEASURED before (the list of errors
+        D-146): '4 untested', exit 4, and each directory '[OK] 0/0'.
+        """
+        left_db = {}
+        for part in self.tree_plan.host_part_tuple:
+            for test, choice in part[2]:
+                directory = os.path.dirname(test) or "."
+                if (directory, task_of(os.path.basename(test), choice)) \
+                   not in self._ended_set:
+                    left_db[directory] = left_db.get(directory, 0) + 1
+        for directory, left_n in sorted(left_db.items()):
+            self.emit("dir-left", directory=directory, skipped_n=left_n)
 
     def _taker_tuple(self, case, lost_set):
         """RETURN: tuple of str, the hosts that may take the case 'case' over,

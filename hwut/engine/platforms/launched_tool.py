@@ -40,18 +40,24 @@ is 'not ready yet' after three times as long.
 ______________________________________________________________________________
 """
 import os
+import shlex
 import threading
 import uuid
 from dataclasses import replace
 
 from ...auxiliary.hwucon_facade import CValues
 
-from .local_host import (LocalHost, PROBE_SAYS, lacking_on,
+from .local_host import (LIBRARY_MARK, LocalHost, PROBE_SAYS, lacking_on,
                          lacking_text)
 from .platform  import CStepResult, E_PlatformFailure, Platform
 
 #  A SETUP THAT TAKES LONGER THAN THIS SAYS WHAT IT DOES.
 SAY_SEC = 2.0
+
+#  HOW PROGRAMS ARE LOOKED FOR INSIDE A PLACE: the POSIX shell there writes each
+#  that it does not find, and ends 0. 'which' stands in fewer images than 'sh'.
+_LOOK_LINE = "sh -c 'for each in \"$@\"; do command -v \"$each\" > /dev/null " \
+             "2>&1 || echo \"$each\"; done' sh"
 
 #  WHAT '%{run}' STANDS FOR: one word per process that runs cases.
 _RUN_WORD_DB = {}
@@ -79,7 +85,7 @@ class LaunchedTool(Platform):
         self.host        = host or LocalHost(root)
         self.asked_tuple = tuple(asked_tuple)
         self.toolbox     = toolbox or tool.name   # that it is taken from
-        self.lacking_db  = {}          # held tool -> (its probe,): silent
+        self.lacking_db  = {}          # held tool -> what its probe misses
         self._write      = None        # where a setup says what it does
 
     def job_n(self):
@@ -120,16 +126,62 @@ class LaunchedTool(Platform):
         name_tuple = self.asked_tuple if name_iterable is None \
                      else tuple(name_iterable)
         for name in name_tuple:
-            if name not in self.lacking_db and not self.answers_f(name):
-                self.lacking_db[name] = (self.tool.held(name).probe_call.raw,)
+            if name in self.lacking_db: continue
+            lacking = self._lacking_of(name)
+            if lacking: self.lacking_db[name] = lacking
         return tuple(name for name in name_tuple if name in self.lacking_db)
 
-    def answers_f(self, name):
-        """RETURN: bool, True where the probe of the held tool 'name' answers
-        now; also where it is no call -- there is nothing to ask."""
+    def _lacking_of(self, name):
+        """
+        RETURN: tuple of str, what the probe of the held tool 'name' misses
+                now: its call, where that does not exit 0; of a probe that
+                names programs, those that are not found WHERE THE TOOL RUNS.
+                Empty, where it answers, and where this tool holds none of
+                that name.
+
+        A tool runs inside a place that has the start word 'execute'
+        ('CTool.start_call'): its programs are looked for there, by that
+        word. THE START WORD ITSELF IS THE DOOR: this machine starts it, and
+        its programs are looked for here; so are those of every tool in a
+        place without one. A LIBRARY is looked for here as well: no call says
+        whether the loader inside finds one.
+        MEASURED before (the list of errors D-147): a probe of names was
+        taken to answer, and the case was booked red for a program that
+        nobody has.
+        """
         held = self.tool.held(name)
-        if held is None or held.probe_call is None: return True
-        return self._script_ran(held.probe_call.raw, 120)[0] == 0
+        if held is None: return ()
+        if held.probe_call is not None:
+            line = held.probe_call.raw
+            return () if self._script_ran(line, 120)[0] == 0 else (line,)
+        door = self.tool.start_call
+        if door is None or held.call is not None and held.call.raw == door.raw:
+            return tuple(program for program in held.program_tuple
+                         if not self.host.found(program))
+        library_tuple = tuple(each for each in held.program_tuple
+                              if each.startswith(LIBRARY_MARK))
+        program_tuple = tuple(each for each in held.program_tuple
+                              if each not in library_tuple)
+        return tuple("%s: looked for on this machine; inside '%s' => probe: "
+                     "\"$( ... )\"" % (each, self.name)
+                     for each in library_tuple if not self.host.found(each)) \
+               + self._lacking_inside(door, program_tuple)
+
+    def _lacking_inside(self, door, program_tuple):
+        """RETURN: tuple of str, the programs of 'program_tuple' that are not
+        found inside this place, asked by its start word 'door' (CText); that
+        they cannot be looked for, where it starts no 'sh'."""
+        if not program_tuple: return ()
+        code, output = self._script_ran(
+            " ".join([door.raw, _LOOK_LINE]
+                     + [shlex.quote(each) for each in program_tuple]),
+            120)
+        if code != 0:
+            return ("%s: cannot be looked for inside '%s', its 'execute' "
+                    "starts no 'sh' => probe: \"$( ... )\""
+                    % (", ".join(program_tuple), self.name),)
+        said = {line.strip() for line in output.splitlines()}
+        return tuple(program for program in program_tuple if program in said)
 
     def functional(self, instance=1, needed=()):
         """
@@ -144,7 +196,8 @@ class LaunchedTool(Platform):
         ruled 2026-12-27; it was: the other held tools of the run, to tell
         a tool that lacks from a holder that is gone -- spec/63 E-42).
 
-        A probe of names is not asked again: a program does not leave PATH.
+        ITS OWN probe of names is not asked again: a program does not leave
+        PATH. What it holds was asked by nobody: names there are looked for.
         """
         key, call = ("alive", self.tool.alive) if self.tool.alive is not None \
                     else ("probe", self.tool.probe_call)

@@ -1,0 +1,9 @@
+on this machine: no
+$ hwut.run
+    EXIT: 1
+    END   test-x.sh .................................................. [FAIL]
+    NOTE  REGISTERED test-x.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/1
+    RESULTS: 0 ok, 1 fail
+    BOOK: 1
+<hwut-end>

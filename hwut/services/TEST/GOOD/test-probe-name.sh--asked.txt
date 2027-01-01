@@ -1,0 +1,7 @@
+$ hwut.tools.probe
+    EXIT: 4
+    bench
+        bench          ready
+          bench.scope    NO ANSWER: scope-ctl
+          bench.execute  ready
+<hwut-end>

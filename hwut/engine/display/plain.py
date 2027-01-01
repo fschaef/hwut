@@ -1214,6 +1214,16 @@ class CPlainFlow(CRunReportReceiver):
         for the closing block -- in every tier but SILENT (D-81)."""
         self.no_test_db[directory] = text
 
+    def _skipped(self, directory, n):
+        """RETURN: None. 'n' more cases of 'directory' ended without a
+        line."""
+        self.skipped_db[directory] = self.skipped_db.get(directory, 0) + n
+
+    def on_dir_left(self, when, directory, skipped_n):
+        """RETURN: None. 'skipped_n' cases of 'directory' were another
+        host's, and none brought them: skipped as well (D-146)."""
+        self._skipped(directory, skipped_n)
+
     def on_dir_done(self, when, directory, good, fail_db, by_case=None,
                     skipped_n=None):
         """RETURN: None. Accounted for the roll-call; a line in the
@@ -1223,9 +1233,7 @@ class CPlainFlow(CRunReportReceiver):
         self.by_case_db[directory] = frozenset(by_case or ())
         #  THE CASES THAT ENDED WITHOUT A LINE -- their toolbox not to be
         #  had -- are skipped as well (D-106).
-        if skipped_n:
-            self.skipped_db[directory] = self.skipped_db.get(directory, 0) \
-                                         + skipped_n
+        if skipped_n: self._skipped(directory, skipped_n)
         if directory not in self.dir_order:
             self.dir_order.append(directory)
         self.dir_good_db[directory] = good

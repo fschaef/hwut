@@ -296,11 +296,12 @@ def _unit_tuple(found, tool_db):
 
 def _unit_f(tool):
     """RETURN: bool, True where the CTool 'tool' is more to a run than a
-    program: it has a script; its 'jobs' bound it; its probe is a '$( )', or
-    that of a tool in it, which is asked where a case ends red (H-14)."""
+    program: it has a script; its 'jobs' bound it; its probe is a '$( )'; or
+    it is A PLACE: what it holds is asked where a case ends red (H-14), a
+    probe that is a '$( )' and one that names programs (the list of errors
+    D-147)."""
     return bool(tool.script_db) or tool.jobs is not None \
-           or any(each.probe_call is not None
-                  for each in (tool,) + tool.held_tuple)
+           or tool.namespace_f or tool.probe_call is not None
 
 
 def _no_place(decision, needed, box, host, absent_db):

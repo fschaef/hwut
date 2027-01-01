@@ -1190,6 +1190,13 @@ one sees that it is there), its 'call', where it can be called, its 'jobs'
 from the outer toolbox down: 'make', 'dev.gcc'. A path is one tool; nothing is
 searched.
 
+A PROBE is a "$( )", called on this machine as it is written, or the name of a
+program, or a list of names. A NAME IS LOOKED FOR WHERE THE TOOL RUNS: inside
+its place, by the start word 'execute' of that place or of the nearest one
+around it ('sh' has to stand there); on this machine, where there is none, and
+for 'execute' itself, which is the door. 'library:<x>' is looked for on this
+machine, in a place too: of a library inside a container, a "$( )" can tell.
+
 A PLACE is a namespace with a script -- 'setup', 'launch', 'alive',
 'shutdown', 'teardown', once per run -- or with a tool 'execute', the START
 WORD, "start this inside me". What is in it is there and not here; what is

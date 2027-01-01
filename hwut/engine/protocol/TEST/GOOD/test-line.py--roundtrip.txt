@@ -1,5 +1,6 @@
   0.41:dir-begun:sample text,7,sample text
   0.41:dir-done:{"directory": "sample text", "good": true, "fail_db": {"k": "v", "test-b.sh": "FAILED"}, "by_case": ["a", "b c"], "skipped_n": 7, "platform": "sample text"}
+  0.41:dir-left:{"directory": "sample text", "skipped_n": 7, "platform": "sample text"}
   0.41:fault:"sample text" "sample text": sample text
   0.41:file-ended:sample text,sample text,sample text,sample text,true,sample text
   0.41:frame:sample text,sample text,true,sample text,sample text,sample text
@@ -16,6 +17,7 @@
   0.41:warning:{"text": "sample text", "platform": "sample text"}
   OK  : dir-begun: the dict comes back whole; t = 0.41
   OK  : dir-done: the dict comes back whole; t = 0.41
+  OK  : dir-left: the dict comes back whole; t = 0.41
   OK  : fault: the dict comes back whole; t = 0.41
   OK  : file-ended: the dict comes back whole; t = 0.41
   OK  : frame: the dict comes back whole; t = 0.41
@@ -31,5 +33,5 @@
   OK  : tree-done: the dict comes back whole; t = 0.41
   OK  : warning: the dict comes back whole; t = 0.41
   OK  : 'when' is derived from the origin and t
-SUCCESS: one grammar, 16 kinds, round trip
+SUCCESS: one grammar, 17 kinds, round trip
 <hwut-end>

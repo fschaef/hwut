@@ -30,6 +30,28 @@ _READY_SEC    = float(os.environ.get("HWUT_DAEMON_READY_SEC", "60"))
 HEARTBEAT_SEC = float(os.environ.get("HWUT_DAEMON_HEARTBEAT_SEC", "5"))
 
 
+def _differing_text(ready, mine):
+    """RETURN: str, that the daemon which answered 'ready' is not of this
+    hwut, whose identity is 'mine': WHAT DIFFERS, its version, its compare or
+    both, each as it is there and here; and the remedy. What is the same is
+    not named (the list of errors D-148)."""
+    differing = [(word, ready.get(word), mine[word])
+                 for word in ("version", "compare")
+                 if ready.get(word) != mine[word]]
+    return ("the daemon's %s %s not this hwut's (%s): one that is not the "
+            "same is never talked to (U-61) => hwut.daemon.build"
+            % (" and ".join(word for word, _, _ in differing),
+               "is" if len(differing) == 1 else "are",
+               "; ".join("%s %s, here %s" % (word, _shown(there), _shown(here))
+                         for word, there, here in differing)))
+
+
+def _shown(value):
+    """RETURN: str, a version as it is; of a digest its first 12 letters."""
+    text = str(value)
+    return text if len(text) <= 24 else text[:12] + "..."
+
+
 class DaemonTalk:
     """
     The near half of the wire. 'daemon' is the running daemon process,
@@ -66,11 +88,7 @@ class DaemonTalk:
         if (ready.get("version"), ready.get("compare")) \
            != (mine["version"], mine["compare"]):
             self._stop_daemon()
-            return ("the daemon's compare is not this hwut's (hwut %s, "
-                    "compare %s...; here hwut %s, compare %s...) -- never "
-                    "talk to a host without a certified compare (U-61)"
-                    % (ready.get("version"), str(ready.get("compare"))[:12],
-                       mine["version"], mine["compare"][:12]))
+            return _differing_text(ready, mine)
         if ready.get("record") != RECORD_FORM:
             self._stop_daemon()
             return ("the daemon is of another build: its records are of form "

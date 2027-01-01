@@ -15,6 +15,7 @@
 #         runners-refused { requirements: ["services.run.plan_says_the_run"] }
 #         excluded  { requirements: ["services.run.report_host_excluded"] }
 #         host-report { requirements: ["services.report.host_alone"] }
+#         directories { requirements: ["engine.orchestrator.run.cases_left_by_hosts_counted"] }
 #         refused   { requirements: ["services.run.reports_refused"] }
 #     }
 # }
@@ -44,7 +45,8 @@ and every line of every 'BOOK/hwut-verdicts.csv' -- test, choice, verdict,
 'env', report.
 
 CHOICES: collected, red, missing, other, cut, twice, foreign, shares,
-         excluded, runners, runners-refused, host-report, refused;
+         excluded, runners, runners-refused, host-report, directories,
+         refused;
 
 collected r-1, r-2, r-3 report their shares. Every case is shown once and
           booked HERE: 'env' says the toolbox and the runner that ran it. No
@@ -122,6 +124,14 @@ excluded  '--exclude-host <runner>' TAKES A RUNNER OUT (ruled 2026-12-29; the
           out at all. With '--exclude-host r1' the whole toolbox went, and
           the report of r2 was called NOT FUNCTIONAL ("its record of
           'test-c.sh' is of 'two/TEST', no directory of this run"), exit 4.
+directories  A DIRECTORY WHOSE CASES NO REPORT BROUGHT IS NOT GREEN (the list
+          of errors, D-146): the final tree of the run, where no runner
+          reported; where every report is of another hwut; where that of r-3
+          is missing ('three' lost one of its two cases, 'four' its only
+          one); where that of r-1 is cut behind its second case; where r-3
+          is taken out -- not asked for, so not counted.
+          MEASURED before (main 4f659e0b): '10 untested', exit 4, and every
+          directory '[OK] 0/0'.
 refused   '--reports' without a plan; beside a hosts file, every host of which
           is started from here; what is no directory; a report of no runner
           of the plan; a plan of runners and no '--reports'.
@@ -150,7 +160,8 @@ from hwut.services                      import run as run_face
 from hwut.services.gate                 import main as gate_main
 from hwut.services.plan                 import main as plan_main
 
-from spread import (TEST_TUPLE, agent, book_shown, crafted_plan, project,
+from spread import (TEST_TUPLE, agent, book_shown, crafted_plan,
+                    directories_of, project,
                     said, tool_directory)
 
 #  A HOSTS FILE, for what is refused of one: its hosts are never reached.
@@ -309,6 +320,43 @@ def test_missing():
     reported(root, "r-2")
     collected(root)
     remove_tree(root)
+
+
+def test_directories():
+    """RETURN: None. See the head of this file."""
+    def shown(title, root, *word_tuple):
+        """RETURN: None. The final tree of 'hwut.run' in 'root'."""
+        done = subprocess.run(
+            face_argv("hwut.run") + [*BASE, *word_tuple, "--plain", "--jobs=1"],
+            cwd=root, capture_output=True, text=True, timeout=600,
+            env=face_env())
+        print("--- %s   [exit %i]" % (title, done.returncode))
+        for line in directories_of(done.stdout.splitlines()):
+            print("    %s" % line)
+        remove_tree(root)
+
+    root = cut()
+    os.makedirs(os.path.join(root, "reports"))
+    shown("nobody reported", root)
+    root = cut()
+    all_reported(root)
+    for host in ("r-1", "r-2", "r-3"):
+        doctored(root, host, head_db={"version": "1.9.9"})
+    shown("every report is of another hwut", root)
+    root = cut()
+    reported(root, "r-1")
+    reported(root, "r-2")
+    shown("r-3 did not report", root)
+    root = cut()
+    all_reported(root)
+    path = os.path.join(root, "reports", "r-1.report")
+    end  = [n for n, line in enumerate(open(path), 1) if '"run-ended"' in line]
+    doctored(root, "r-1", line_n=end[1])
+    shown("the report of r-1 is cut behind its second case", root)
+    root = cut()
+    reported(root, "r-1")
+    reported(root, "r-2")
+    shown("r-3 is taken out", root, "--exclude-host", "r-3")
 
 
 def test_other():
@@ -557,7 +605,7 @@ def test_refused():
              there.wish.hosts.provide_tuple))
 
 
-{"collected": test_collected, "host-report": test_host_report, "red": test_red, "missing": test_missing,
+{"directories": test_directories, "collected": test_collected, "host-report": test_host_report, "red": test_red, "missing": test_missing,
  "other": test_other, "cut": test_cut, "twice": test_twice,
  "foreign": test_foreign, "shares": test_shares,
  "excluded": test_excluded, "runners": test_runners,

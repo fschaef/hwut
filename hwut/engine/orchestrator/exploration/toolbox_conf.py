@@ -40,6 +40,8 @@ paths, and each place under its path, its tools held by it -- under THEIR
 paths.
 ______________________________________________________________________________
 """
+from dataclasses import replace
+
 from ....auxiliary.hwucon_facade import (HWUT_WORD_TUPLE, ObjectNode,
                                          argument_tuple, read_text)
 from .fault         import E_FaultKind, Position
@@ -83,6 +85,7 @@ def read_toolbox(text, file, **reading):
                      "states no 'toolbox' => toolbox { <tool> { doc: ..., "
                      "probe: ..., call: ... } }")
     if outer is not None: reader.toolbox(outer, "", ())
+    reader.start_calls_entered()
     return reader.tree, reader.fault_list
 
 
@@ -123,6 +126,19 @@ class _TreeReader(Reader):
         if not path:
             for tool in found: self.tree[tool.name] = tool
         return found
+
+    def start_calls_entered(self):
+        """RETURN: None. Every place of the tree knows the words that start a
+        program inside it ('CTool.start_call')."""
+        for path, tool in list(self.tree.items()):
+            if not tool.namespace_f: continue
+            call = next((start.call for name in (path,) + tool.outer_tuple[::-1]
+                         if name in self.tree
+                         for start in [self.tree[name].held(
+                                           "%s.%s" % (name, START_WORD))]
+                         if start is not None and start.call is not None),
+                        None)
+            self.tree[path] = replace(tool, start_call=call)
 
     def _entry(self, entry, outer, outer_tuple):
         """RETURN: list of CTool, as 'toolbox', for the one 'entry' of the

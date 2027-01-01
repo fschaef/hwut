@@ -166,6 +166,12 @@ class CRunReportReceiver:
         failed builds and deploys of 'fail_db' that a case is red for,
         'skipped_n' counts its cases that ended without a line."""
 
+    def on_dir_left(self, when, directory, skipped_n):
+        """RETURN: None. 'skipped_n' cases of the directory were another
+        host's, and no host brought a word of them. Said once, after the
+        directory's 'dir-done'. A receiver that does not care ignores it."""
+        pass
+
     def on_not_run(self, when, directory, platform, reason, text):
         """RETURN: None. A bubble not run here (spec/42): 'reason'
         'available' or 'reachable', 'text' the NOTE's. Nothing of it is

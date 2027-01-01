@@ -112,7 +112,8 @@ step's name says, its exit and last line the remedy.
                           'alive' (where it states none, its own probe, being
                           a '$( )'). It does not answer: IT IS THE ROOT, NOT
                           FUNCTIONAL. Then the probes of the held tools that
-                          this case took, and of no other. One is silent: THE
+                          this case took, and of no other -- a name is looked
+                          for where the tool runs (PL-18). One is silent: THE
                           ROOT IS THAT TOOL -- the case is the platform's,
                           skipped, not booked, and so is every later case
                           and build of that tool, without running. All

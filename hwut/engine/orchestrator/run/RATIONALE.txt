@@ -3079,3 +3079,26 @@ DECISION  'adapter._choice_execute_of': started for ONE choice, an interactive
           'execute' stays whole (intend/66).
 COST      None seen.
 PINNED    'services/TEST/test-play.sh session'.
+
+
+O-87  CASES THAT NO HOST BROUGHT ARE SAID TO THEIR DIRECTORY      (2027-01-01)
+      (the list of errors D-146)
+----------------------------------------------------------------------------
+PROBLEM   Reports that could not be used: '4 untested', exit 4, and each
+          directory '[OK] 0/0'. 'dir-done' is the word of THIS host's part of
+          the run ('silent_set'): it knows its own cases, and is said before
+          the other hosts have ended.
+DECISION  'dir-left {directory, skipped_n}', a new kind of the stream, once per
+          directory when every host has ended: the cases of the hosts' parts
+          whose 'run-ended' never stood in the stream. WHAT STANDS IN THE
+          STREAM IS ASKED, NOT WHY: one place for every way -- no report, one
+          of another hwut or revision, one that is cut, a host that does not
+          come up or lacks the tool, nobody left to take over. The final tree
+          counts them as it counts the cases of 'skipped_n' (D-106).
+COST      None seen. A consumer that does not know the kind ignores it (the
+          promise of 'protocol/vocabulary.py').
+GRAVEYARD 'dir-done' held back until the hosts have ended: the end of a
+          directory would wait for a host that has nothing of it. A second
+          'dir-done': its 'good' would overwrite the first.
+PINNED    'services/TEST/test-reports.py directories', 'test-cut-wired.py
+          directories'; HWUT-2704.

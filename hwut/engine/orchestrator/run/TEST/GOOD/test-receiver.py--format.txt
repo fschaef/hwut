@@ -93,7 +93,12 @@ dir-done
     good             bool   true where the thing stood
     fail_db          dict   task name -> terminal state, the failures alone
     by_case          list   (optional) the failed builds and deploys of 'fail_db' that a case is red for: counted by that case, not beside it
-    skipped_n        int    (optional) how many cases of the directory ended without a line: their toolbox not to be had, or the run over
+    skipped_n        int    (optional) how many cases of the directory ended without a line: their toolbox not to be had, or the run over; on 'dir-left': those of other hosts
+    platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
+
+dir-left
+    directory        str    the test directory, RELATIVE to the root, '/'-separated
+    skipped_n        int    how many cases of the directory ended without a line: their toolbox not to be had, or the run over; on 'dir-left': those of other hosts
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 tree-done

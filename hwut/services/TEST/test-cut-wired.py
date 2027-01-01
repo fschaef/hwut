@@ -9,6 +9,7 @@
 #         local { requirements: ["engine.orchestrator.run.wired_hosts_share", "services.run.cut_read"] }
 #         fallback { requirements: ["engine.orchestrator.run.fallback"] }
 #         host     { requirements: ["engine.orchestrator.run.host_wanted"] }
+#         directories { requirements: ["engine.orchestrator.run.cases_left_by_hosts_counted"] }
 #         equal    { requirements: ["engine.orchestrator.run.hosts_equal_books"] }
 #     }
 # }
@@ -26,7 +27,7 @@ THE PROJECT   that of 'spread.framed_project'. THE HOSTS are of the kind
               'loop' ('spread.Loop'): hwut's daemon on this machine, each
               host its own tree. No ssh.
 
-CHOICES: cut, tools, caps, local, fallback, host, equal;
+CHOICES: cut, tools, caps, local, fallback, host, directories, equal;
 
 cut      'lab' on r1 AND r2, 'rig' on r3. What the run determines: the part
          of each host and the nodes of its plan. Then 'hwut.run ci.conf':
@@ -85,6 +86,12 @@ host     '--host <name>' IN A RUN (intend/85 S-15): the cut is made as ever, and
          host that the file has not: REFUSED. Then, after a run of the
          whole, the same words in 'hwut.report.list': THE LAST VERDICT'S
          HOST, and no cut.
+directories  A DIRECTORY WHOSE CASES NO HOST BROUGHT IS NOT GREEN (the list of
+         errors, D-146): the final tree of 'hwut.run ci.conf' -- r1 fails at
+         its bring-up and provides 'lab' alone; r1 lacks the tool; r1 and r2
+         fail, nobody is left; r1 fails and r2 takes its cases over: all ok.
+         MEASURED before (main 4f659e0b): '8 untested', exit 4, and 'one'
+         and 'two' '[OK] 0/0'.
 equal    S-7, THE PROOF (spec/63 D-94): WITH AND WITHOUT A HOSTS FILE, EQUAL
          BOOKS. The whole project -- nine cases that are ok, one that is
          red, one whose tool nobody has -- is run twice: by this host
@@ -289,6 +296,28 @@ def test_fallback():
         os.chdir(HERE)
 
 
+def test_directories():
+    for title, lab, broken, toolless in (
+            ("r1 fails at its bring-up and provides 'lab' alone",
+             ("r1",), ("r1",), ()),
+            ("r1 lacks the tool of its toolbox and provides it alone",
+             ("r1",), (), ("r1",)),
+            ("r1 and r2 fail: nobody is left",
+             ("r1", "r2"), ("r1", "r2"), ()),
+            ("r1 fails; r2 takes its cases over",
+             ("r1", "r2"), ("r1",), ())):
+        world(lab, broken, toolless)
+        line_list = []
+        code = run_face.main(["ci.conf", "--plain", "--jobs=1",
+                              "--strategy=linear"], write=line_list.append)
+        print("--- %s   [exit %i]" % (title, code))
+        for line in spread.directories_of(
+                        each for text in line_list
+                        for each in str(text).splitlines()):
+            print("    %s" % line)
+        os.chdir(HERE)
+
+
 def test_host():
     for title, broken, word_tuple in (
             ("r1", (), ("--host=r1",)),
@@ -373,7 +402,7 @@ if __name__ == "__main__":
     try:
         {"cut": test_cut, "tools": test_tools, "caps": test_caps,
          "local": test_local, "fallback": test_fallback,
-         "host": test_host,
+         "host": test_host, "directories": test_directories,
          "equal": test_equal}[sys.argv[1]]()
     finally:
         root = os.getcwd()

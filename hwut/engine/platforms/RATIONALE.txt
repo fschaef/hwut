@@ -575,3 +575,47 @@ NOT YET   docker; crun; a container on another host.
 PINNED    'orchestrator/run/TEST/test-call-ended.py' (limit, beside,
           no-key, fails, stated); 'exploration/TEST/test-tools_conf.py
           faults' (the keys a tool may state).
+
+PL-18 A PROBE THAT IS A NAME IS LOOKED FOR WHERE THE TOOL RUNS  (2027-01-01)
+PROBLEM   The list of errors D-147. 'bench { toolbox { scope { probe:
+          "scope-ctl" }, execute { ... } } }', 'scope-ctl' nowhere: the case
+          that took it was FAIL, exit 1, 'false' in the book. Two roots. The
+          error checker took a held tool without a '$( )' to answer, "there is
+          nothing to ask"; and a place whose probes are all names was no unit
+          of the run, so that nobody asked it at all.
+DECISION  A place is a unit of the run, whatever its probes are
+          ('plan/place.py'). Where a case ends red, the names of the tools it
+          took are looked for WHERE THEY RUN:
+            a place with the start word 'execute'    inside it, by that word:
+                                                     '<execute> sh -c ...
+                                                     command -v <name>'
+            one without, in a place with one         inside that one
+            no such place around it                  on this machine
+            'execute' itself                         on this machine: it is
+                                                     the door, and this
+                                                     machine starts it
+          'command -v' of the POSIX shell, not 'which': more images have it.
+          Where the place has no 'sh', the name cannot be looked for: the case
+          is untested, and the NOTE says to write a '$( )'. TO BOOK IT RED
+          WOULD SAY WHAT NOBODY KNOWS.
+          'library:<x>' is looked for on this machine, in a place too: no call
+          says whether the loader inside finds one. Where it is not here, the
+          NOTE says where it was looked for, and to write a '$( )'.
+COST      One call per tool and red case, as for a '$( )'. Who writes the
+          caller as the probe of a tool inside -- 'gcc { probe: "podman" }' --
+          has it looked for inside, where it is not: the NOTE names it.
+GRAVEYARD Looked for on this machine always: a container has other programs
+          than its host; found here says nothing of there.
+          'library:<x>' REFUSED in a place with a start word: MEASURED in the
+          census of this cut -- every project that 'hwut.support
+          <language>-vterm' wrote has one, in a place whose start word is
+          'env'. None of them would have been read any more.
+PINNED    'services/TEST/test-probe-name.sh'; HWUT-2705.
+
+PL-19 A DAEMON THAT IS NOT OURS: WHAT DIFFERS IS NAMED  (2027-01-01)
+PROBLEM   The list of errors D-148. Version and compare are asked, and the line
+          blamed the compare always: "the daemon's compare is not this
+          hwut's", beside two compares that are equal. No remedy.
+DECISION  Named is what differs, as it is there and here, and nothing else;
+          '=> hwut.daemon.build', as for a daemon of another record form.
+PINNED    'orchestrator/run/TEST/test-ssh-host.py differs', 'foreign'.

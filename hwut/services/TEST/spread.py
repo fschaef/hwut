@@ -35,6 +35,7 @@ PURPOSE: THE PROJECT OF THE PAGES ON A RUN THAT IS SPREAD OVER HOSTS
                                  machine, no ssh
     report_shown(root, path)     a report, as far as a GOOD may hold it
     told(root, ...)              'hwut.run' in this process: what it writes
+    directories_of(lines)        its final tree: directory, badge, count
     timeless(text)               a line of it, without times
     book_of(root), out_shown(root)   the books in full; what stands in 'OUT/'
 ______________________________________________________________________________
@@ -485,6 +486,18 @@ def books_of(root):
                     row["test"], row["choice"] or "-",
                     row["verdict"] == "true"))
     return sorted(line_list)
+
+
+def directories_of(line_iterable):
+    """RETURN: list of str, of what a run wrote, 'line_iterable': the line of
+    each directory in its final tree, name, badge and count; then RESULTS."""
+    found = []
+    for line in line_iterable:
+        match = re.search(r"(\S+/TEST) [ .]+(\[\w+\])\s+(\d+/\d+)", str(line))
+        if match: found.append("%-12s %-7s %s" % match.groups())
+        elif str(line).startswith("RESULTS:"):
+            found.append(re.sub(r", [\d.]+ \[sec\].*$", "", str(line)))
+    return found
 
 
 def timeless(text):

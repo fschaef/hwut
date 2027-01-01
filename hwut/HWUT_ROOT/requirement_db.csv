@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2704
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2706
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2529,3 +2529,5 @@ HWUT-2700 ; services.run.indirect_no_result
 HWUT-2701 ; services.run.indirect_refused
 HWUT-2702 ; services.run.indirect_selection
 HWUT-2703 ; engine.procsitter.disk_cap_counts_no_neighbour
+HWUT-2704 ; engine.orchestrator.run.cases_left_by_hosts_counted
+HWUT-2705 ; engine.platforms.probe_name_looked_for_inside

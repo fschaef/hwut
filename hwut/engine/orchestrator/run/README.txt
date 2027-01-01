@@ -42,7 +42,7 @@ One flat JSON-able dict per event; every event carries 'format' (integer),
 'kind' (plain string) and 'when' (ISO-8601 UTC). The kinds:
 
     tree-begun  dir-begun  frame  run-begun  run-ended
-    fault  report  dir-done  tree-done
+    fault  report  dir-done  dir-left  tree-done
 
 'run-ended' carries 'verdict' -- WHY it ended so: ok, test-failed,
 build-failed, launch-failed, unsupported, misdep, open-ended -- and

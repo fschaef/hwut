@@ -1,0 +1,50 @@
+--- nobody reported   [exit 4]
+    four/TEST    [SKIP]  0/1
+    one/TEST     [SKIP]  0/4
+    three/TEST   [SKIP]  0/2
+    two/TEST     [SKIP]  0/3
+    RESULTS: 0 ok, 0 fail, 10 untested
+$ hwut.run.remote_agent r-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-1', 4 case(s) => reports/r-1.report
+$ hwut.run.remote_agent r-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-2', 3 case(s) => reports/r-2.report
+$ hwut.run.remote_agent r-3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-3', 3 case(s) => reports/r-3.report
+--- every report is of another hwut   [exit 4]
+    four/TEST    [SKIP]  0/1
+    one/TEST     [SKIP]  0/4
+    three/TEST   [SKIP]  0/2
+    two/TEST     [SKIP]  0/3
+    RESULTS: 0 ok, 0 fail, 10 untested
+$ hwut.run.remote_agent r-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-1', 4 case(s) => reports/r-1.report
+$ hwut.run.remote_agent r-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-2', 3 case(s) => reports/r-2.report
+--- r-3 did not report   [exit 4]
+    four/TEST    [SKIP]  0/1
+    one/TEST     [OK]    4/4
+    three/TEST   [OK]    1/1
+    two/TEST     [OK]    2/2
+    RESULTS: 7 ok, 0 fail, 3 untested
+$ hwut.run.remote_agent r-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-1', 4 case(s) => reports/r-1.report
+$ hwut.run.remote_agent r-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-2', 3 case(s) => reports/r-2.report
+$ hwut.run.remote_agent r-3 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-3', 3 case(s) => reports/r-3.report
+--- the report of r-1 is cut behind its second case   [exit 4]
+    four/TEST    [OK]    1/1
+    one/TEST     [OK]    2/2
+    three/TEST   [OK]    2/2
+    two/TEST     [OK]    3/3
+    RESULTS: 8 ok, 0 fail, 2 untested
+$ hwut.run.remote_agent r-1 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-1', 4 case(s) => reports/r-1.report
+$ hwut.run.remote_agent r-2 --plan=plan.json --reports=reports --jobs=1   [exit 0]
+    REPORT: host 'r-2', 3 case(s) => reports/r-2.report
+--- r-3 is taken out   [exit 0]
+    one/TEST     [OK]    4/4
+    three/TEST   [OK]    1/1
+    two/TEST     [OK]    2/2
+    RESULTS: 7 ok, 0 fail
+<hwut-end>

@@ -11,6 +11,7 @@
 #         silent    { requirements: ["engine.orchestrator.run.ssh_host"] }
 #         hostile   { requirements: ["engine.orchestrator.run.ssh_host", "engine.orchestrator.run.host_record_data"] }
 #         finding   { requirements: ["engine.orchestrator.run.host_record_data"] }
+#         differs   { requirements: ["engine.orchestrator.run.ssh_host"] }
 #         older     { requirements: ["engine.orchestrator.run.host_record_form"] }
 #         probe     { requirements: ["engine.orchestrator.run.ssh_host", "engine.orchestrator.plan.probe_per_system"] }
 #         steps     { requirements: ["engine.orchestrator.run.host_steps"] }
@@ -37,8 +38,8 @@
 # one with PyInstaller -- proved by hand, plan/50 PF-6c.) SO THE CALLS ARE
 # PROVED, AND WHAT THE DAEMON DOES; NOT THAT A SECOND MACHINE WORKS.
 #
-# CHOICES: ssh, resend, absent, nodaemon, foreign, silent, hostile, finding,
-#          older, probe, steps, failing, revision, place, excluded, words;
+# CHOICES: ssh, resend, absent, nodaemon, foreign, differs, silent, hostile,
+#          finding, older, probe, steps, failing, revision, place, excluded, words;
 #
 # ssh       a/ needs nothing and runs here, b/ needs 'lab.far' and runs on the
 #           host -- its 'kind' stated, "ssh" --, in 'root' there: both END [OK], b booked here as
@@ -57,6 +58,11 @@
 #           remedy names 'hwut.daemon.build'; exit 4.
 # foreign   the daemon answers with another compare: NOT PROVIDED -- "never
 #           talk to a host without a certified compare" (U-61).
+# differs   WHAT DIFFERS IS NAMED, AND THE REMEDY (the list of errors, D-148): a
+#           daemon of another version with this hwut's compare; one of this
+#           version with another compare. MEASURED before (main 4f659e0b): "the
+#           daemon's compare is not this hwut's", and the two compares shown
+#           were equal; no remedy.
 # silent    the daemon answers 'ready', then falls silent in its part: after
 #           three heartbeats NOT FUNCTIONAL.
 # hostile   the host's daemon answers with a record that holds a pickle
@@ -203,6 +209,20 @@ for line in sys.stdin:
     if json.loads(line)["kind"] == "platform.launch":
         print(json.dumps({"kind": "platform.ready", "version": "0.9",
                           "compare": "0" * 64, "jobs": 1}), flush=True)
+"""
+DIFFERS = """#! %s
+import json, sys
+sys.path.insert(0, %r)
+from hwut.engine.platforms.identity import RECORD_FORM, identity
+if sys.argv[1:] == ["--sha256"]:
+    import hashlib
+    print(hashlib.sha256(open(__file__, "rb").read()).hexdigest()); sys.exit(0)
+for line in sys.stdin:
+    if json.loads(line)["kind"] == "platform.launch":
+        print(json.dumps(dict({"kind": "platform.ready", "jobs": 1,
+                               "record": RECORD_FORM}, **dict(identity(),
+                                                               **%r))),
+              flush=True)
 """
 SILENT = """#! %s
 import json, sys
@@ -380,6 +400,8 @@ class World:
         line = re.sub(r"\d+\.\d+ \[sec\].*$", "<t>", line.rstrip())
         line = re.sub(r"compare [0-9a-f]{12}\.\.\.", "compare <h>...", line)
         line = re.sub(r"hwut \d[^,)]*", "hwut <v>", line)
+        line = re.sub(r"here [0-9a-f]{12}\.\.\.", "here <h>...", line)
+        line = re.sub(r"(version [\w.]+, here) \d[\w.]*\w", r"\1 <v>", line)
         line = re.sub(r"\d+\.\d+\.\d+\w*/(windows|linux)", "<v>/\\1", line)
         line = re.sub(r"\b[0-9a-f]{40}\b", lambda m: self.revision_db.setdefault(
                       m.group(0), "<rev %i>" % (len(self.revision_db) + 1)),
@@ -512,6 +534,13 @@ def test_daemon(text):
     world = World(daemon=text)
     simple(world)
     world.close()
+
+
+def test_differs():
+    """RETURN: None. See the head of this file."""
+    for other_db in ({"version": "0.9"}, {"compare": "0" * 64}):
+        print("=== another %s" % next(iter(other_db)))
+        test_daemon(DIFFERS % (sys.executable, PARENT, other_db))
 
 
 def test_hostile():
@@ -688,6 +717,7 @@ def test_words():
  "nodaemon": test_nodaemon,
  "foreign":  lambda: test_daemon(FOREIGN % sys.executable),
  "silent":   lambda: test_daemon(SILENT % (sys.executable, PARENT)),
+ "differs":  test_differs,
  "older":    lambda: test_daemon(OLDER % (sys.executable, PARENT)),
  "hostile":  test_hostile,
  "finding":  test_finding,
