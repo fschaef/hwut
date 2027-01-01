@@ -96,7 +96,7 @@ if [ "$1" == "too-old" ]; then
 from hwut.services._launch import too_old_problem, least_python
 least = least_python()
 print("least  %s" % least)
-for version in ((3, 8, 10), (3, 9, 18), (3, 10, 0), (3, 13, 1)):
+for version in ((3, 8, 10), (3, 9, 18), (3, 10, 0), (3, 11, 0), (3, 13, 1)):
     print("%-10s %s" % (".".join(map(str, version)),
                         too_old_problem(version, least)))
 EOF

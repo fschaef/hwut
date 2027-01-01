@@ -18,7 +18,7 @@ THE SAME SOFTWARE IN EVERY FORM; they differ in where it lands.
     python3 -m venv .venv && . .venv/bin/activate && pip install hwut
                                        a project's own environment
 
-Python 3.10 or newer. The modules hwut needs come with it; which, and the
+Python 3.11 or newer. The modules hwut needs come with it; which, and the
 oldest version of each, stand in 'adm/requirement-list.txt'.
 
 WHAT IS MISSING. Where a module is absent or too old, 'hwut.help' says so

@@ -24,7 +24,7 @@ accepted.
 
 ## Try it
 
-Three commands, about a minute. Python 3.10 or newer.
+Three commands, about a minute. Python 3.11 or newer.
 
 ```
 git clone https://github.com/fschaef/hwut && cd hwut

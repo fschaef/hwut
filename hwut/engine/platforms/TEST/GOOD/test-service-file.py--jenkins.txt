@@ -15,7 +15,7 @@
 //   - 'Build' it once by hand. Jenkins drops, without a word, every parameter that
 //     it does not know, and it learns the others below from this first build, which
 //     does no more and ends red.
-// THE MACHINES need: git, and python3 (3.10 or later) with its 'venv'.
+// THE MACHINES need: git, and python3 (3.11 or later) with its 'venv'.
 //
 // WHAT IT DOES, as a program:
 //

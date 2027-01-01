@@ -53,7 +53,7 @@
 --- jenkins
     
     -// THE MACHINES need: git, and python3 (@[PYTHON_LEAST]@ or later) with its 'venv'.
-    +// THE MACHINES need: git, and python3 (3.10 or later) with its 'venv'.
+    +// THE MACHINES need: git, and python3 (3.11 or later) with its 'venv'.
     
     -    string(name: 'NUMBER_OF_HOSTS', defaultValue: '@[NUMBER_OF_HOSTS]@')   // here: 3
     -    string(name: 'REVISION',        defaultValue: '@[BRANCH]@')   // the commit

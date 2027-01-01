@@ -34,7 +34,7 @@ from .identity import identity
 MARK           = "Written by hwut from HWUT_ROOT/setup.conf"
 MARK_LINE_N    = 5              # so near to the head of the file it stands
 PYTHON         = "3.13"         # the one that a runner of GitHub is given
-PYTHON_LEAST   = "3.10"         # hwut's own, 'adm/requirement-list.txt'
+PYTHON_LEAST   = "3.11"         # hwut's own, 'adm/requirement-list.txt'
 PATH_DB        = {"github":  ".github/workflows/hwut.yml",
                   "jenkins": "Jenkinsfile.hwut"}
 TEMPLATE_DB    = {"github":  "github.yml", "jenkins": "jenkins.groovy"}

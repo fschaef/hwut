@@ -52,7 +52,7 @@ WHAT A USER'S INSTALLATION REQUIRES is read off this list, never restated
 ------------------------------------------------------------------------------
 kind     name            need    debian                 for
 ------------------------------------------------------------------------------
-program  python3         census  python3>=3.10          everything ('match')
+program  python3         census  python3>=3.11          everything ('hwucon')
 program  bash            census  bash                   every shell page; 'adm/bundle.sh'
 program  git             census  git                    'adm/bundle.sh', 'hwut.affected'
 program  gcc             census  gcc                    gcov, the C road of 'hwut.cov.run'

@@ -131,7 +131,7 @@ def wheel_dependencies(path=LIST_PATH):
 
 def python_least(path=LIST_PATH):
     """
-    RETURN: str, the oldest Python stated ('3.10'), the wheel's
+    RETURN: str, the oldest Python stated ('3.11'), the wheel's
             'requires-python'; None, where the list states none.
     """
     for r in user_rows(path):
@@ -142,7 +142,7 @@ def python_least(path=LIST_PATH):
 def debian_depends(path=LIST_PATH):
     """
     RETURN: str, the Debian package's 'Depends' line, its versions in
-            Debian's numbering: 'python3 (>= 3.10), python3-bidict (>=
+            Debian's numbering: 'python3 (>= 3.11), python3-bidict (>=
             0.22.1), ..., libvterm0'. A module that only pip has is named as
             Debian would name it, 'python3-hwucon': apt then refuses by that
             name, it does not install a hwut that cannot start.

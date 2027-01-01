@@ -137,8 +137,8 @@ def face_of(module):
 def too_old_problem(version_tuple, least_text):
     """
     RETURN: str, the problem an interpreter of 'version_tuple' has when
-            hwut needs 'least_text' ('3.10') -- 'Python 3.8.10 is older
-            than 3.10, the least hwut runs on'.
+            hwut needs 'least_text' ('3.11') -- 'Python 3.8.10 is older
+            than 3.11, the least hwut runs on'.
             None, where 'version_tuple' is not older.
     """
     least = tuple(int(part) for part in least_text.split("."))
@@ -151,7 +151,7 @@ def too_old_problem(version_tuple, least_text):
 def least_python():
     """
     RETURN: str, the least Python version the requirement list names for
-            'python3' ('3.10'); None, where the list names none.
+            'python3' ('3.11'); None, where the list names none.
     """
     from .lib.requirements import rows
     for row in rows():
