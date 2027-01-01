@@ -2,6 +2,6 @@
   it holds hosts                                                 yes
   every host answers by a report                                 yes
   every host provides something                                  yes
-  this host provides: bash, libvterm, make
+  this host provides: bash, flock, libvterm, make
   the namespaces of what the others provide: dev
 <hwut-end>
