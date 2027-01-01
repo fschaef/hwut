@@ -1,0 +1,2 @@
+A file that states its interpreter in its first line alone ('#!') is started by hwut through the program that line names, on a system that does not do so itself (Windows); an hwut 1.0 application answers '--hwut-info' there as elsewhere.
+intend/59; measured 2027-01-01 on windows-latest; 'auxiliary/command.py script_argv'.

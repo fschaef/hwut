@@ -164,44 +164,41 @@ jobs:
               bin/hwut.help --directory "$(dirname "$file")" "$(basename "$file")" $choice 2>&1 | head -16 | cut -c1-300 || true
             fi
           done < <(tr -d '\r' < "$RUNNER_TEMP/census/fail.txt")
-      - name: "measured: a reader that hangs up, a holder that is gone, procsitter's pages"
+      - name: "measured: what is still unread on Windows"
         if: always() && runner.os == 'Windows'
         working-directory: hwut
         run: |
-          #  Every part is measured: an exit that is not 0 ends nothing here
-          #  (the first round stopped at its second part).
+          #  Every part is measured: an exit that is not 0 ends nothing here.
           set +e +o pipefail
           export PYTHONPATH="$(cd .. && pwd)"
           work="$RUNNER_TEMP/measured"; mkdir -p "$work"
-          echo "== what Python raises where the reader of its stdout hangs up"
-          python -c "
-          import sys
-          try:
-              for i in range(200000): print(i)
-              sys.stdout.flush()
-          except BaseException as e:
-              sys.stderr.write('%r errno=%r winerror=%r\n' % (e, getattr(e, 'errno', None), getattr(e, 'winerror', None)))
-          " 2> "$work/e1.txt" | head -1; echo "exit ${PIPESTATUS[0]}"; head -5 "$work/e1.txt"
-          echo "== hwut.pype into a reader that hangs up"
-          printf 'on: <else> => { print(pype.line()) }\non: <eof> => ignore;\n' > "$work/a.pype"
-          seq 1 200000 > "$work/in.txt"
-          bin/hwut.pype "$work/a.pype" "$work/in.txt" 2> "$work/e2.txt" | head -1; echo "exit ${PIPESTATUS[0]}"; tail -12 "$work/e2.txt" | cut -c1-300
-          echo "== a child that has ended and is still held, as psutil sees it"
-          python -c "
-          import subprocess, sys, time, psutil
-          c = subprocess.Popen([sys.executable, '-c', 'pass']); c.wait()
-          print('pid_exists', psutil.pid_exists(c.pid), 'now', time.time())
-          try:
-              p = psutil.Process(c.pid)
-              print('create_time', p.create_time(), 'is_running', p.is_running(), 'status', p.status())
-          except Exception as e: print('Process():', repr(e))
-          "
-          for choice in cancelled_run clean_under_caps file_size; do
-            echo "== test-procsitter_limits.py $choice, whole"
-            (cd engine/procsitter/TEST && python test-procsitter_limits.py $choice 2>&1 | tail -30 | cut -c1-300) || true
+          echo "== test-procsitter_limits.py stderr_tail_cap, by itself: stdout, then stderr"
+          (cd engine/procsitter/TEST && python test-procsitter_limits.py stderr_tail_cap > "$work/o.txt" 2> "$work/e.txt"; echo "exit $?"; tail -12 "$work/o.txt" | cut -c1-300; echo "-- stderr: $(wc -c < "$work/e.txt") byte(s)"; tail -12 "$work/e.txt" | cut -c1-300)
+          for choice in cancelled_run stderr_tail_cap; do
+            echo "== test-procsitter_limits.py $choice, under hwut"
+            (cd engine/procsitter/TEST && ../../../bin/hwut.run --plain test-procsitter_limits.py $choice 2>&1 | tail -6 | cut -c1-300
+             ls -la OUT | grep -- "--$choice" | cut -c1-200
+             for f in OUT/test-procsitter_limits.py--$choice.*; do echo "-- $f"; tail -8 "$f" | cut -c1-300; done
+             ../../../bin/hwut.help test-procsitter_limits.py $choice 2>&1 | grep -E "^    [a-z]" | head -4)
           done
-          for page in "engine/bookkeeper/TEST test-stream_store.py lock_dead" "engine/operations/run/TEST test-provider.py live" "engine/orchestrator/exploration/TEST test-interview.py procsitter" "engine/coverage/database/TEST test-binary.py measures"; do
+          for choice in caps multi; do
+            echo "== test-reporting.sh $choice, by itself"
+            (cd engine/procsitter/TEST && SECONDS=0 && bash test-reporting.sh $choice > "$work/o.txt" 2> "$work/e.txt"; echo "exit $?, $SECONDS s"; tail -25 "$work/o.txt" | cut -c1-300; echo "-- stderr:"; tail -8 "$work/e.txt" | cut -c1-300)
+          done
+          echo "== an hwut 1.0 application asked '--hwut-info': what the resolver and procsitter answer"
+          python -c "
+          import asyncio, os, sys, tempfile
+          from hwut.auxiliary import command
+          from hwut.engine.procsitter.api import Procsitter, ProcsitterConfig
+          d = tempfile.mkdtemp()
+          p = os.path.join(d, 'old-app.py')
+          open(p, 'w').write('#! /usr/bin/env python3\nprint(1)\n')
+          print('resolve:', command.resolve(p, d))
+          r = asyncio.run(Procsitter(ProcsitterConfig(max_wall_clock_sec=10.0), d).run([p, '--hwut-info']))
+          print('containment:', r.containment.name, 'exit:', r.exit_code)
+          "
+          for page in "services/TEST test-refresh.py accept" "engine/operations/run/TEST test-provision.py source_kinds" "engine/orchestrator/exploration/TEST test-revision.py refused"; do
             set -- $page
-            echo "== $2 $3, whole"
-            (cd $1 && python $2 $3 2>&1 | tail -25 | cut -c1-300) || true
+            echo "== $2 $3, by itself: the end of stdout, then of stderr"
+            (cd $1 && python $2 $3 > "$work/o.txt" 2> "$work/e.txt"; echo "exit $?"; tail -14 "$work/o.txt" | cut -c1-300; echo "-- stderr:"; tail -14 "$work/e.txt" | cut -c1-300)
           done

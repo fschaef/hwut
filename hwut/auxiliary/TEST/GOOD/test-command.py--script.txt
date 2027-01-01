@@ -1,0 +1,21 @@
+'env' and a name:
+    Windows    <hwut's Python> <dir>/app
+    elsewhere  <dir>/app
+a place written out:
+    Windows    <on PATH>/sh <dir>/app
+    elsewhere  <dir>/app
+further words:
+    Windows    <on PATH>/sh -e <dir>/app
+    elsewhere  <dir>/app
+a name that nothing bears:
+    Windows    no-such-program-x <dir>/app
+    elsewhere  <dir>/app
+no first line of the kind:
+    Windows    <dir>/app
+    elsewhere  <dir>/app
+'env' and nothing:
+    Windows    <dir>/app
+    elsewhere  <dir>/app
+a file that is not there:
+    Windows    <dir>/gone
+<hwut-end>

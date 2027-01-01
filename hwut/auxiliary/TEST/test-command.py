@@ -7,6 +7,7 @@
 #         refused   { requirements: ["auxiliary.command_without_shell"] }
 #         resolve   { requirements: ["auxiliary.command_resolved_by_hwut"] }
 #         python    { requirements: ["auxiliary.python_is_hwuts_own"] }
+#         script    { requirements: ["auxiliary.script_started_by_its_first_line"] }
 #         env       { requirements: ["auxiliary.env_block_of_root"] }
 #         systems   { requirements: ["auxiliary.env_section_per_system"] }
 #     }
@@ -38,6 +39,14 @@ python    'python3' and 'python' are THE PYTHON THAT hwut RUNS WITH, not
           Here: a stand-in 'python3' first on PATH is not what hwut starts;
           one that 'env.path' of the project names is; a path written out
           is taken as written.
+script    the words that start a file which states its interpreter in
+          its first line alone. MEASURED before (2027-01-01,
+          windows-latest): hwut handed the file itself to the system,
+          which starts no file by its first line there; an hwut 1.0
+          application asked '--hwut-info' read 'not a test application'
+          ('test-interview.py procsitter'). Here, for Windows and for
+          the other systems: '#! /usr/bin/env python3', a place written
+          out, further words, a name that nothing bears, no first line.
 env       'env { }' of a root: variables naming each other and the
           environment, 'path' made absolute; its faults, by position.
 systems   a section per operating system in 'env { }' (C-4, 2026-12-17;
@@ -256,7 +265,40 @@ def systems():
             remove_tree(root, ignore_errors=True)
 
 
+def script():
+    """RETURN: None. What 'script_argv' answers, by first line and system."""
+    directory = tempfile.mkdtemp(prefix="hwut-command-")
+    try:
+        def shown(word):
+            """RETURN: str, 'word' without what is this machine's."""
+            if word == sys.executable or word == command.own_python("python3"):
+                return "<hwut's Python>"
+            if os.path.isabs(word) and os.path.dirname(word) != directory:
+                return "<on PATH>/%s" % os.path.basename(word)
+            return word.replace(directory + os.sep, "<dir>/")
+        for title, first in (
+                ("'env' and a name",        "#! /usr/bin/env python3\n"),
+                ("a place written out",     "#!/bin/sh\n"),
+                ("further words",           "#! /usr/bin/env sh -e\n"),
+                ("a name that nothing bears", "#! /opt/no-such-program-x\n"),
+                ("no first line of the kind", "print(1)\n"),
+                ("'env' and nothing",       "#! /usr/bin/env\n")):
+            path = os.path.join(directory, "app")
+            with open(path, "w") as fh: fh.write(first + "x\n")
+            print("%s:" % title)
+            for system, name in (("nt", "Windows"), ("posix", "elsewhere")):
+                print("    %-10s %s" % (name, " ".join(
+                    shown(w) for w in command.script_argv(path, directory,
+                                                          system=system))))
+        print("a file that is not there:")
+        print("    Windows    %s" % " ".join(shown(w) for w in
+              command.script_argv(os.path.join(directory, "gone"), directory,
+                                  system="nt")))
+    finally:
+        remove_tree(directory, ignore_errors=True)
+
+
 if __name__ == "__main__":
-    {"systems": systems, "words": words, "refused": refused,
+    {"script": script, "systems": systems, "words": words, "refused": refused,
      "resolve": resolve, "env": env, "python": python}[sys.argv[1]]()
     print("<hwut-end>")

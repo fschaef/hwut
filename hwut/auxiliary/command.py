@@ -209,6 +209,39 @@ def resolve(name, cwd, env=None, path=None):
            or _found_in(name, path.split(os.pathsep))
 
 
+def script_argv(path, cwd, system=None):
+    """
+    RETURN: list[str], the words that start the file 'path':
+                 ['path'] on a system that starts a file by its first
+                 line itself (POSIX), and on Windows for a file whose
+                 first line is no '#!';
+                 on Windows for a script: the program its first line
+                 names -- 'env' before it passed over, the program
+                 resolved as every program that hwut starts ('resolve',
+                 from 'cwd') or left as written where nothing bears the
+                 name -- its further words, then 'path'.
+
+    WINDOWS STARTS NO FILE BY ITS FIRST LINE. Where hwut starts a file
+    that states no interpreter anywhere else -- an hwut 1.0 application
+    asked '--hwut-info' -- the first line is all that says how (MEASURED
+    2027-01-01, windows-latest: every such application read 'not a test
+    application'). 'system' is for the page: 'os.name' where None.
+    """
+    if (os.name if system is None else system) != "nt": return [path]
+    try:
+        with open(path, "rb") as handle: first = handle.readline(1024)
+    except OSError:
+        return [path]
+    if not first.startswith(b"#!"): return [path]
+    word_list = first[2:].decode("utf-8", "replace").split()
+    if word_list and os.path.basename(word_list[0]) == "env": del word_list[0]
+    if not word_list: return [path]
+    #  THE NAME, not the place: '/usr/bin/python3' is a place of another
+    #  system; what bears the name here is what is meant.
+    name = os.path.basename(word_list[0])
+    return [resolve(name, cwd) or name] + word_list[1:] + [path]
+
+
 def _found_in(name, directory_iterable):
     """RETURN: str, the first file that can be started and bears 'name' in
     a directory of 'directory_iterable', in its order (an empty entry is

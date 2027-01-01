@@ -53,7 +53,10 @@ def test_board():
             print("psutil %s, resource %s"
                   % ("present" if psutil_f   else "absent",
                      "present" if resource_f else "absent"))
-            board = capability_db(psutil_f, resource_f)
+            #  THE COMMON ROW, named: the board of this page is the one of
+            #  the systems that have 'resource'; Windows' row, where cpu
+            #  time rests on psutil (N-8), is shown by 'utilities'.
+            board = capability_db(psutil_f, resource_f, platform="linux")
             for name in sorted(board):
                 print("    %-22s %s" % (name,
                                         "watched" if board[name] else "NOT"))

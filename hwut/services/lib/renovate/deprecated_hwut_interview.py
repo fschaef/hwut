@@ -37,6 +37,7 @@ from ....engine.orchestrator.exploration.configuration_tree import (TestParamete
                                  Tolerance)
 from ....engine.orchestrator.exploration.fault import Position
 from ....auxiliary.no_entry import TRANSIENT_DIRECTORY_NAME
+from ....auxiliary.command  import script_argv
 
 #  Caps of the interview itself. An interview is a question, not a test:
 #  it may not spend, and it may not reach.
@@ -254,8 +255,11 @@ def _procsitter_runner(path, caps):
         #  THE WORK DIRECTORY IS THE APPLICATION'S OWN: an hwut 1.0
         #  application answers '--hwut-info' from where it lies, as it
         #  always has.
-        c      = chain([(Procsitter(config, os.path.dirname(path) or "."),
-                         [path, "--hwut-info"])],
+        #  STARTED AS ITS FIRST LINE SAYS, on a system that does not do
+        #  that itself ('script_argv').
+        directory = os.path.dirname(path) or "."
+        c      = chain([(Procsitter(config, directory),
+                         script_argv(path, directory) + ["--hwut-info"])],
                        stdin_reader=source.reader)
         record = (await asyncio.gather(*c.task_tuple))[0]
         chunk_list = []

@@ -152,10 +152,24 @@ def tool_directory(root, tool_tuple):
                 #  A PROGRAM THERE TOO: Windows starts no file by its first
                 #  line (MEASURED 2027-01-01: "'hwut-deep' cannot be called
                 #  here", "a tool did not answer"; 31 cases of six pages).
+                #  WHAT IT IS HANDED IS A SCRIPT of these pages ('#! /bin/sh'):
+                #  started by the program its first line names, as the
+                #  'exec "$@"' of the other systems has the kernel do it
+                #  (MEASURED the same day: 'subprocess' raised on the
+                #  script itself; the cases ran red by that traceback).
                 stand_in.python_program(tool_dir, "hwut-" + tool,
-                    "import subprocess, sys\n"
+                    "import os, shutil, subprocess, sys\n"
                     "if len(sys.argv) == 1: print(%r); sys.exit(0)\n"
-                    "sys.exit(subprocess.call(sys.argv[1:]))\n" % tool)
+                    "argv = sys.argv[1:]\n"
+                    "try:\n"
+                    "    with open(argv[0], 'rb') as fh: first = fh.readline()\n"
+                    "except OSError: first = b''\n"
+                    "if first.startswith(b'#!'):\n"
+                    "    word_list = first[2:].decode().split()\n"
+                    "    if os.path.basename(word_list[0]) == 'env': del word_list[0]\n"
+                    "    name = os.path.basename(word_list[0])\n"
+                    "    argv = [shutil.which(name) or name] + word_list[1:] + argv\n"
+                    "sys.exit(subprocess.call(argv))\n" % tool)
                 continue
             with open(os.path.join(tool_dir, "hwut-" + tool), "w") as handle:
                 handle.write("#! /bin/sh\n[ $# = 0 ] || exec \"$@\"\n"

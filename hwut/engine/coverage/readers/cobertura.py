@@ -151,6 +151,10 @@ def _rooted(path, source_list):
     if anchored_f(path): return path
     for source in source_list:
         joined = os.path.join(source, path)
+        #  ONE SPELLING PER FILE: the artefact writes '/', the system may
+        #  write another separator (Windows; measured 2027-01-01:
+        #  'C:\\...\\root/lib/util.sh' was no name any other record bore).
+        if os.altsep: joined = joined.replace(os.altsep, os.sep)
         if os.path.isfile(joined): return joined
     return path
 
