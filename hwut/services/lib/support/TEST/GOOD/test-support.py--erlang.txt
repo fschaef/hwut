@@ -12,11 +12,9 @@
        hwut_runner:run(Argv, "<title>", ChoiceMap).
    NOTE:    a test calls the modules by name; nothing is to be included
    <dir>: HWUT_ROOT TEST c erlang hwucon
-   cases: ((29))
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((29)) ok, 0 fail
-   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute escript ./%.erl %{choice} )"'
--- the marked line pointing nowhere; unset: ERL_LIBS; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((29)) ok, 0 fail
-   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute escript ./%.erl %{choice} )"'
+   RESULTS: ((27)) ok, 0 fail
+-- the marked line pointing nowhere; unset: ERL_LIBS; then only the MAKE IT IMPORTABLE lines: garage.erl sizes
+   RESULTS: ((1)) ok, 0 fail
 <hwut-end>

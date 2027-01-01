@@ -11,9 +11,9 @@
        #include "hwut_runner.hpp"
    NOTE:    and compile the support's .cpp files and $HWUT_SUPPORT_CPP/../c/*.c with it
    <dir>: HWUT_ROOT TEST c cpp hwucon
-   cases: ((29))
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((29)) ok, 0 fail
--- the marked line pointing nowhere; unset: HWUT_SUPPORT_CPP; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((29)) ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
+-- the marked line pointing nowhere; unset: HWUT_SUPPORT_CPP; then only the MAKE IT IMPORTABLE lines: garage.cpp sizes
+   RESULTS: ((1)) ok, 0 fail
 <hwut-end>

@@ -11,9 +11,9 @@
        use work.hwut_runner.all;
    NOTE:    built by the '%.exe' rule of the demonstration's Makefile
    <dir>: HWUT_ROOT TEST c hwucon vhdl_c_testbench
-   cases: ((29))
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((29)) ok, 0 fail
--- the marked line pointing nowhere; unset: HWUT_SUPPORT_VHDL; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((29)) ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
+-- the marked line pointing nowhere; unset: HWUT_SUPPORT_VHDL; then only the MAKE IT IMPORTABLE lines: garage.vhd sizes
+   RESULTS: ((1)) ok, 0 fail
 <hwut-end>

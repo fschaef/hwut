@@ -11,11 +11,9 @@
        using module <dir>/powershell/hwut_runner.psm1
    NOTE:    or dot-source the demonstration's 'hwut_support.ps1' <modules>, which finds the support by the variable
    <dir>: HWUT_ROOT TEST c hwucon powershell
-   cases: ((29))
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((29)) ok, 0 fail
-   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute pwsh ./%.ps1 %{choice} )"'
--- the marked line pointing nowhere; unset: HWUT_SUPPORT_POWERSHELL; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((29)) ok, 0 fail
-   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute pwsh ./%.ps1 %{choice} )"'
+   RESULTS: ((27)) ok, 0 fail
+-- the marked line pointing nowhere; unset: HWUT_SUPPORT_POWERSHELL; then only the MAKE IT IMPORTABLE lines: garage.ps1 sizes
+   RESULTS: ((1)) ok, 0 fail
 <hwut-end>

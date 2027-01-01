@@ -12,6 +12,6 @@
    cases: ((2))
 -- as written, the MAKE IT IMPORTABLE lines applied
    RESULTS: ((2)) ok, 0 fail
--- the marked line pointing nowhere; unset: nothing; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((2)) ok, 0 fail
+-- the marked line pointing nowhere; unset: nothing; then only the MAKE IT IMPORTABLE lines: screen.sh open
+   RESULTS: ((1)) ok, 0 fail
 <hwut-end>

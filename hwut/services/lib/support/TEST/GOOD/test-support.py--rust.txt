@@ -11,9 +11,9 @@
        use hwut::hwut_runner::HwutRunner;
    NOTE:    built with 'rustc --edition 2021 -O --extern hwut=<dir>/libhwut.rlib my-test.rs'
    <dir>: HWUT_ROOT TEST hwucon rust
-   cases: ((29))
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((29)) ok, 0 fail
--- the marked line pointing nowhere; unset: HWUT_SUPPORT_RUST; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((29)) ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
+-- the marked line pointing nowhere; unset: HWUT_SUPPORT_RUST; then only the MAKE IT IMPORTABLE lines: garage.rs sizes
+   RESULTS: ((1)) ok, 0 fail
 <hwut-end>

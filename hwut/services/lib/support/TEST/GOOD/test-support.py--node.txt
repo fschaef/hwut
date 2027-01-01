@@ -10,11 +10,9 @@
    A TEST THEN WRITES:
        const { HwutRunner } = require('hwut_runner');
    <dir>: HWUT_ROOT TEST hwucon node
-   cases: ((29))
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((29)) ok, 0 fail
-   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute node ./%.js %{choice} )"'
--- the marked line pointing nowhere; unset: NODE_PATH; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((29)) ok, 0 fail
-   ## not run here, 2:  (provide): a tool that is not to be had ('dev.libvterm' is here only inside 'dev', and has no call => start the test in there: 'execute: "%( dev.execute node ./%.js %{choice} )"'
+   RESULTS: ((27)) ok, 0 fail
+-- the marked line pointing nowhere; unset: NODE_PATH; then only the MAKE IT IMPORTABLE lines: garage.js sizes
+   RESULTS: ((1)) ok, 0 fail
 <hwut-end>

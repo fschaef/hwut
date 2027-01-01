@@ -11,9 +11,9 @@
        use hwut_runner
    NOTE:    the README shows the Makefile rule that compiles the support sources in order
    <dir>: HWUT_ROOT TEST c fortran hwucon
-   cases: ((29))
+   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((29)) ok, 0 fail
--- the marked line pointing nowhere; unset: HWUT_SUPPORT_FORTRAN; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((29)) ok, 0 fail
+   RESULTS: ((27)) ok, 0 fail
+-- the marked line pointing nowhere; unset: HWUT_SUPPORT_FORTRAN; then only the MAKE IT IMPORTABLE lines: garage.f90 sizes
+   RESULTS: ((1)) ok, 0 fail
 <hwut-end>

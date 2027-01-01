@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:    "hwut.support <language>: the support and its demonstration, written out and importable (E-217)"
-#     #  each choice builds and runs a whole demonstration, twice
+#     #  each choice builds and runs a whole demonstration
 #     caps { timeout_sec: 1800, cpu_sec: 7200, memory_mb: 8192, file_size_mb: 512, child_process_max_n: 512, disk_mb: 8192 }
 #     given { boxed: "%( dev.python test-support.py %{choice} )" }   # the whole test, where the language is
 #     #  THE MAKE IT IMPORTABLE LINES ARE THE SYSTEM'S (intend/59 N-18): sh on
@@ -60,9 +60,15 @@ PURPOSE: 'hwut.support <language> <dir>' -- what it writes, what it says,
                 for it; node needs its 'npm install'). (2) Written again
                 with its marked line pointing nowhere, every variable the
                 MAKE IT IMPORTABLE lines set first unset, and only those lines
-                applied, the demonstration runs again: the lines are all a
-                test of one's own needs. 'nowhere' is a path in the test's
-                own temporary directory, which is checked not to stand.
+                applied, ONE CASE runs: the lines are all a test of one's own
+                needs. 'nowhere' is a path in the test's own temporary
+                directory, which is checked not to stand.
+                THE ONE IS 'garage.* sizes' ('screen.* open' of a terminal
+                demonstration): in most languages no other program of the
+                demonstration uses the runner, and without the lines it is
+                red -- but for Python's, which hwut itself brings along, and
+                the terminal one in bash, which takes nothing. One case is enough, for the line is marked at ONE place
+                (intend/91 V-12); (1) has run them all.
                 'cases: ((N))' is what hwut selects there, 'RESULTS: ((N))
                 ok' what passed or was not run on this system; a '##' line
                 names what was not run (intend/59 N-34).
@@ -119,11 +125,11 @@ def unset_line(name):
            if WINDOWS_F else "unset %s" % name
 
 
-def results(test_dir, prologue=""):
+def results(test_dir, prologue="", case=""):
     """
     RETURN: str, the RESULTS line of 'hwut --plain --jobs=1' in 'test_dir',
             its times cut off -- run by bash after 'prologue', with hwut's
-            'bin/' first on PATH.
+            'bin/' first on PATH. 'case', "<file> <choice>": that one alone.
 
     ONE JOB, for this page holds one in the run that started it. MEASURED
     2026-12-25: without the word each language took every core for itself;
@@ -137,14 +143,15 @@ def results(test_dir, prologue=""):
                   "$env:PYTHONPATH = '%s' + $(if ($env:PYTHONPATH) "
                   "{ ';' + $env:PYTHONPATH })\n"
                   "& '%s' -m hwut.services._launch hwut --plain "
-                  "--jobs=1 2>&1"
+                  "--jobs=1 %s 2>&1"
                   % (prologue, test_dir, os.path.dirname(HWUT),
-                     sys.executable))
+                     sys.executable, case))
         argv = [shutil.which("pwsh") or "powershell", "-NoProfile",
                 "-Command", script]
         env  = dict(os.environ)
     else:
-        script = "%s\ncd '%s' && hwut --plain --jobs=1 2>&1" % (prologue, test_dir)
+        script = "%s\ncd '%s' && hwut --plain --jobs=1 %s 2>&1" \
+                 % (prologue, test_dir, case)
         argv = ["bash", "-c", script]
         env  = dict(os.environ,
                     PATH=BIN + os.pathsep + os.environ.get("PATH", ""))
@@ -224,13 +231,22 @@ def not_run(stdout):
     return result
 
 
-def declared_n(test_dir):
-    """RETURN: int, the number of cases hwut selects in 'test_dir' --
-    'hwut.report.list', which runs none: the count stands apart from the
-    run it is set against."""
+def declared(test_dir):
+    """RETURN: list of str, "<file> <choice>" of every case hwut selects in
+    'test_dir' -- 'hwut.report.list', which runs none: their number stands
+    apart from the run it is set against."""
     done = subprocess.run(face_argv("hwut.report.list"), cwd=test_dir,
                           capture_output=True, text=True, env=face_env())
-    return len([line for line in done.stdout.splitlines() if line.strip()])
+    return [line.strip().removeprefix("./") for line
+            in done.stdout.splitlines() if line.strip()]
+
+
+def case_on_support(case_list):
+    """RETURN: str, the case of 'case_list' that stands on the support (see
+    the head of this file). Raises StopIteration, where there is none: then
+    the second pass would show nothing."""
+    return next(case for case in case_list
+                if re.match(r"garage\.\w+ sizes$|screen\.\w+ open$", case))
 
 
 def face(*word_list, merged_f=False):
@@ -292,7 +308,8 @@ def test_language(language):
         nowhere = os.path.join(root, "hwut-support-not-here")
         assert not os.path.exists(nowhere)
         test, entry = core.written(language, bare, replacement=nowhere)
-        print("   cases: ((%i))" % declared_n(os.path.join(place, "TEST")))
+        case_list = declared(os.path.join(place, "TEST"))
+        print("   cases: ((%i))" % len(case_list))
         print("-- as written, the MAKE IT IMPORTABLE lines applied")
         print("   %s" % results(os.path.join(place, "TEST"), "\n".join(
               l.replace("<dir>", os.path.abspath(place)) for l in entry["use"])))
@@ -302,9 +319,11 @@ def test_language(language):
         prologue = "\n".join([unset_line(n) for n in name_set]
                              + [l.replace("<dir>", os.path.abspath(bare))
                                 for l in entry["use"]])
+        case = case_on_support(case_list)
         print("-- the marked line pointing nowhere; unset: %s; then only the "
-              "MAKE IT IMPORTABLE lines" % (" ".join(name_set) or "nothing"))
-        print("   %s" % results(test, prologue))
+              "MAKE IT IMPORTABLE lines: %s"
+              % (" ".join(name_set) or "nothing", case))
+        print("   %s" % results(test, prologue, case))
         if language == "python":
             #  THE PACKAGE 'hwut' stays reachable, BEHIND the copy -- as it
             #  is where hwut is installed; 'hwucon' is the package that hwut
