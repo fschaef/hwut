@@ -8,6 +8,7 @@
 #         refused { requirements: ["adm.gh_take_branch"] }
 #         undone  { requirements: ["adm.gh_take_branch"] }
 #         result  { requirements: ["adm.gh_census_result"] }
+#         wait    { requirements: ["adm.gh_wait"] }
 #     }
 # }
 #
@@ -25,6 +26,9 @@
 # undone   'origin' refuses the push: 'main' here stands as before.
 # result   the counts of two shares together, the reds, the line to go on with;
 #          a census that still runs; a branch without one.
+# wait     two workflows, one that ends later; one of them red; one alone asked
+#          for; a run that stands only after a while; GitHub silent once; the run
+#          of an older commit is none; a tag; no run, no branch, no command line.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 GH="$HERE/../gh"
@@ -147,6 +151,53 @@ STANDIN
         sh "$GH/census-result.sh" $branch 2>&1 | sed 's/^/    /'
         echo "    exit ${PIPESTATUS[0]}"
     done ;;
+
+wait)
+    fixture
+    C=$(git -C origin.git rev-parse census/85)
+    git -C origin.git tag v1 census/85
+    mkdir bin
+    #  'gh' answers its n-th call with the file 'answer.<n>', the last one for
+    #  good; 'silent' in it: GitHub does not answer. It reads '--jq' as no gh
+    #  does: what it prints is what the filter would leave.
+    cat > bin/gh <<'STANDIN'
+#! /bin/sh
+n=$(($(cat "$RIG/count") + 1)); echo $n > "$RIG/count"
+while [ ! -f "$RIG/answer.$n" ] && [ $n -gt 0 ]; do n=$((n - 1)); done
+[ $n -gt 0 ] || exit 0
+case "$*" in *"$(cat "$RIG/commit")"*) ;; *) exit 0 ;; esac
+grep -q silent "$RIG/answer.$n" && exit 1
+cat "$RIG/answer.$n"
+STANDIN
+    chmod +x bin/gh
+    export RIG="$WORK/rig"
+    PATH="$WORK/bin:$PATH"
+    answers() {         # <title> <answer>... -- lines of one answer parted by '/'
+        echo "--- $1"; shift
+        rm -rf rig; mkdir rig; echo 0 > rig/count; echo "$C" > rig/commit
+        local n=0
+        for a in "$@"; do n=$((n + 1)); printf '%s\n' "$a" | tr '/' '\n' > rig/answer.$n; done
+    }
+    waits() { ( cd clone && said sh "$GH/wait.sh" "$@" --every=0; rm -f out.txt ); }
+    answers "two, one ends later" "census|queued||7/image|in_progress||8" \
+            "census|in_progress||7/image|completed|success|8" \
+            "census|in_progress||7/image|completed|success|8" \
+            "census|completed|success|7/image|completed|success|8"
+    waits census/85;            echo "    asked $(cat rig/count) times"
+    answers "one is red"        "census|completed|failure|7/image|completed|success|8"
+    waits census/85
+    answers "the other alone"   "census|completed|failure|7/image|completed|success|8"
+    waits census/85 image
+    answers "started again: the newest counts" "census|completed|success|9/census|completed|failure|7"
+    waits census/85
+    answers "no run yet, then GitHub silent once" "" "silent" "census|completed|success|7"
+    waits census/85
+    answers "a tag"             "publish|completed|success|7"
+    waits v1
+    answers "no run of this commit" ""
+    waits census/85 census
+    echo "--- no such branch";  waits census/none
+    echo "--- the command line"; ( cd clone; said sh "$GH/wait.sh"; said sh "$GH/wait.sh" a --every=x ) ;;
 
 *)  echo "no such choice: $1"; exit 1 ;;
 esac
