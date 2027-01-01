@@ -65,23 +65,20 @@ jobs:
           out="$RUNNER_TEMP/evidence"; mkdir -p "$out"
           version=$(python3 -c 'from hwut.adm import version; print(version.string)')
           cd hwut
-          normal=0; meta=0; verify=0; gate=0; records=0
-          bin/hwut.run --plain > "$out/census-normal.txt" 2>&1 || normal=$?
-          bin/hwut.run --plain --glob 'test-*' > "$out/census-meta.txt" 2>&1 || meta=$?
+          run=0; verify=0; gate=0; records=0
+          #  ONCE, EVERY CASE. A second pass over 'test-*' ran 2419 of these
+          #  2954 cases again, 22 minutes, and no other (measured 2027-01-01).
+          bin/hwut.run --plain > "$out/census.txt" 2>&1 || run=$?
           #  THE STRUCTURE ALONE ON STDOUT (intend/55 o-1, E-250): the talk
           #  -- NOTE lines, a refusal -- goes into a file of its own.
-          bin/hwut.report --format=json > "$out/census-normal.json" \
-                          2> "$out/census-normal.talk.txt" || true
-          bin/hwut.report --format=json --glob 'test-*' > "$out/census-meta.json" \
-                          2> "$out/census-meta.talk.txt" || true
+          bin/hwut.report --format=json > "$out/census.json" \
+                          2> "$out/census.talk.txt" || true
           bin/hwut.about > "$out/about.txt" 2>&1
           #  THE VERDICT FILES that hold a line of this commit, line by
           #  line against their checks (intend/75).
           bin/hwut.verify --revision="$GITHUB_SHA" > "$out/verify.txt" 2>&1 || verify=$?
           #  GO OR NO-GO, as 'hwut.gate' reads it (E-254). A no-go stops the
-          #  release, IN ADDITION to the passes' own exits (ruled
-          #  2026-12-16): the record holds the last pass's verdict, so the
-          #  gate alone would not see a case red in the first pass.
+          #  release, IN ADDITION to the run's own exit (ruled 2026-12-16).
           bin/hwut.gate --revision="$GITHUB_SHA" > "$out/gate.txt" \
                         2> "$out/gate.talk.txt" || gate=$?
           #  THE RECORDS: 'BOOK/hwut-verdicts.csv' of every TEST directory.
@@ -96,13 +93,11 @@ jobs:
           fi
           #  WHAT STOPS IT, INTO THE LOG: the evidence is an artifact, which
           #  not everybody can fetch.
-          for f in census-normal census-meta; do
-              echo "== $f"; grep "^RESULTS" "$out/$f.txt" || true
-              grep -E "\[FAIL\]|untested|^ERROR|^NOTE|^REFUSED" "$out/$f.txt" | head -60 || true
-          done
+          echo "== census"; grep "^RESULTS" "$out/census.txt" || true
+          grep -E "\[FAIL\]|untested|^ERROR|^NOTE|^REFUSED" "$out/census.txt" | head -60 || true
           for f in verify gate gate.talk records; do echo "== $f"; tail -15 "$out/$f.txt"; done
-          echo "census normal: exit $normal; meta: exit $meta; verify: exit $verify; gate: exit $gate; records: exit $records"
-          [ $normal = 0 ] && [ $meta = 0 ] && [ $verify = 0 ] && [ $gate = 0 ] \
+          echo "census: exit $run; verify: exit $verify; gate: exit $gate; records: exit $records"
+          [ $run = 0 ] && [ $verify = 0 ] && [ $gate = 0 ] \
               && [ $records = 0 ] || exit 1
       - name: the evidence of a trial
         if: always() && github.event_name == 'workflow_dispatch'

@@ -42,6 +42,11 @@ P-3 A RELEASE IS PUBLISHED ONLY OVER A GREEN CENSUS: publish.yml's job
     'BOOK/<commit>.csv' -- whatever the outcome. 'pypi' needs it: a red
     case, an unreached platform (exit 4) or a record not 'signed ok' where
     a key was given stops the upload.
+    AMENDED 2027-01-01 (Frank-Rene: "the second release census needs to
+    go"): ONE pass, every case. MEASURED by 'hwut.plan': the 2419 cases of
+    the meta pass all stand among the 2954 of the normal one; 22 of 50
+    minutes. So P-7's two passes are one, too, and the gate sees its
+    verdicts.
 P-4 THE RECORD NAMES THE INSTALLED TOOL: services/TEST/test-verdict-
     record.sh 'tool' asserts that 'hwut=' and 'sources=' equal
     'adm/version.py' and the installation's digest, said 'equal', never

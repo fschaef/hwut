@@ -46,9 +46,9 @@ red on pristine `2388850` in the same sandbox:
   Python 3.13), the packages pinned in `hwut/adm/requirements.lock`, and,
   for the directories of the `linux` platform, the image that
   `hwut/adm/container/Containerfile` builds. That image holds libvterm.
-- **Every release** runs the normal and the meta pass there, verifies
-  the records' checksums, and attaches `evidence-<version>.tar` to the release: both
-  passes' output and JSON, `hwut.about`, `hwut.verify`, and every
+- **Every release** runs every case there, once, verifies
+  the records' checksums, and attaches `evidence-<version>.tar` to the release: the
+  run's output and JSON, `hwut.about`, `hwut.verify`, and every
   `BOOK/<commit>.csv`.
 - **A red case is no release.** The upload to PyPI needs the census job.
   A failed case, an unreached platform (exit 4), or a record that is not

@@ -29,17 +29,17 @@ green:
     census   on ubuntu-24.04, Python 3.13 and the packages of the lock
              ('adm/lock.py --check' first), the tools of 'dev' in the dev
              image:
-               1. hwut.run, the normal pass and the meta pass;
+               1. hwut.run, every case, once;
                2. every TEST directory's 'BOOK/hwut-verdicts.csv'
                   written, each line naming the commit, the hwut that
                   judged and a check (intend/75);
                3. 'hwut.verify --revision=<commit>';
                4. 'evidence-<version>.tar' attached to the release,
-                  whatever the outcome: both passes' output and JSON
-                  ('census-*.json' the structure alone, its talk in
-                  'census-*.talk.txt'), 'hwut.about', 'hwut.verify',
+                  whatever the outcome: the run's output and JSON
+                  ('census.json' the structure alone, its talk in
+                  'census.talk.txt'), 'hwut.about', 'hwut.verify',
                   'hwut.gate' ('gate.txt': go or no-go as the gate
-                  reads it; a no-go stops the job, as a failing pass
+                  reads it; a no-go stops the job, as a red run
                   does), and
                   'records.tar' with every verdict file
                   ('release-records.sh'; 'records.txt' their count).
