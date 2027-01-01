@@ -63,3 +63,15 @@ jobs:
           from=""
           [ "${{ matrix.source }}" = commit ] && from="--wheel $(ls wheel/*.whl)"
           python hwut/adm/gh/first-ten-minutes.py "$RUNNER_TEMP/first" $from $languages
+      #  THE MAC TWICE (ruled 2027-01-01): once as it comes -- bash 3.2, the
+      #  bash demonstration untested with a NOTE -- and once after what
+      #  that NOTE says to do. Measured there: 27 of 27 with brew's bash.
+      - name: the walk of bash, after 'brew install bash'
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          brew install bash
+          hash -r; bash -c 'echo "bash found: $BASH_VERSION"'
+          from=""
+          [ "${{ matrix.source }}" = commit ] && from="--wheel $(ls wheel/*.whl)"
+          python hwut/adm/gh/first-ten-minutes.py "$RUNNER_TEMP/second" $from bash

@@ -1,0 +1,15 @@
+-- hwut.help --help   [exit 0]
+   begins with: NAME
+   the block: last
+   | 
+   | OPTIONAL: the shared library 'vterm' (absent) -- testing terminal programs
+   |     ('hwut_vterm').
+   |     Debian/Ubuntu:  sudo apt install libvterm0
+-- hwut.help    [exit 0]
+   begins with: INSTALLED:
+   the block: last
+   | 
+   | OPTIONAL: the shared library 'vterm' (absent) -- testing terminal programs
+   |     ('hwut_vterm').
+   |     Debian/Ubuntu:  sudo apt install libvterm0
+<hwut-end>

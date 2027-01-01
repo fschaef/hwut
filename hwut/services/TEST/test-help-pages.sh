@@ -4,7 +4,11 @@
 # @hwut {
 #     title:   "'--help' of every face: one manual page shape, examples that run."
 #     requirements: ["services.face.help_page"]
-#     choices: ["examples", "shape"]
+#     choices: {
+#         examples      {}
+#         shape         {}
+#         optional-last { requirements: ["services.help.optional_said_last"] }
+#     }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -23,6 +27,13 @@
 #           face refuses is a page that lies. A line that needs a person
 #           -- '$EDITOR', or a question a terminal must answer -- says so
 #           and is not typed.
+# optional-last  'hwut.help' on a machine WITHOUT libvterm (taken away
+#           for the face alone): its '--help' and its own answer begin
+#           as on every machine, and the block 'OPTIONAL: ...' is what
+#           they end with. MEASURED before (2027-01-01, macOS, which
+#           brings no libvterm): the block stood before NAME; 'shape'
+#           and 'test-launchers.sh answer' were red there. Ruled the
+#           same day: the block goes to the end of the page.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 VUT=$(cd "$HERE/../.." && pwd)
@@ -78,6 +89,29 @@ case "$1" in
                 || said="$said USAGE-names-another-face"
             printf '%-28s %-9s %s\n' "$name" \
                    "$([ -n "$e" ] && echo EXAMPLE || echo -)" "${said:- ok}"
+        done ;;
+    optional-last)
+        #  libvterm TAKEN AWAY for the face alone: the search for a shared
+        #  library answers 'none' for this one name.
+        mkdir "$WORK/shim" "$WORK/empty"
+        printf '%s\n' 'import ctypes.util as _u' '_real = _u.find_library' \
+            '_u.find_library = lambda name: None if name == "vterm" else _real(name)' \
+            > "$WORK/shim/sitecustomize.py"
+        export PYTHONPATH="$WORK/shim:$(dirname "$VUT")"
+        cd "$WORK/empty"
+        export COLUMNS=80
+        for asked in "--help" ""; do
+            "$VUT/bin/hwut.help" $asked > page.txt 2> err.txt < /dev/null
+            echo "-- hwut.help $asked   [exit $?]"
+            echo "   begins with: $(head -n 1 page.txt | awk '{ print $1 }')"
+            o=$(grep -n -m1 '^OPTIONAL: ' page.txt | cut -d: -f1)
+            if [ -z "$o" ]; then echo "   the block: NOT SAID"; continue; fi
+            #  Below the block's first line nothing but its own indented lines.
+            rest=$(sed -n "$((o + 1)),\$p" page.txt | grep -c -v '^    ')
+            [ "$o" -gt 1 ] && [ "$rest" = 0 ] && echo "   the block: last" \
+                                             || echo "   the block: NOT LAST (line $o)"
+            sed -n "$((o - 1)),\$p" page.txt | sed 's/^/   | /'
+            [ -s err.txt ] && echo "   stderr spoke"
         done ;;
     examples)
         export PYTHONPATH="$(dirname "$VUT")"

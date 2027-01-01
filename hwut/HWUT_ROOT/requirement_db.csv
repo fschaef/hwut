@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2683
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2684
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2508,3 +2508,4 @@ HWUT-2679 ; services.plan.cut_by_durations
 HWUT-2680 ; services.run.playback
 HWUT-2681 ; services.run.playback_refused
 HWUT-2682 ; services.run.playback_where_the_tree_moved
+HWUT-2683 ; services.help.optional_said_last

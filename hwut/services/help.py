@@ -107,9 +107,12 @@ if __name__ == "__main__":
             + "\n\n" + _system_report.ADVICE + "\n")
         if any(row.kind == "python" for row, _ in _missing_list):
             sys.exit(1)
-    #  WHAT IS OPTIONAL is named, never a problem (intend/59 N-13).
-    sys.stdout.write(_requirements.optional_text(
-        _requirements.optional_missing()))
+    #  WHAT IS OPTIONAL is named, never a problem (intend/59 N-13) -- AT
+    #  THE END of what the face says (ruled 2027-01-01): a page begins
+    #  with NAME on every machine, whatever that machine lacks. Found
+    #  here, before a module that may be absent is read; said below.
+    _optional_text = _requirements.optional_text(
+        _requirements.optional_missing())
 
 from .lib.face import write_refusal
 from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP,
@@ -741,4 +744,6 @@ def main(argv=None, write=None):
 if __name__ == "__main__":
     #  A TERMINAL SIGNAL IS AN ENDING, NOT A CRASH (E-55).
     from ._exit import guarded
-    sys.exit(guarded("hwut.help", main))
+    _code = guarded("hwut.help", main)
+    if _optional_text: sys.stdout.write("\n" + _optional_text)
+    sys.exit(_code)
