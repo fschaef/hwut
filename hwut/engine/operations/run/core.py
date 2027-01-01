@@ -131,10 +131,35 @@ def support_env(env=None):
             os.symlink(package, tmp)
             os.replace(tmp, link)
         except OSError:
-            return dict(env or {})
+            return utf8_said(dict(env or {}))
     db       = dict(env or {})
     inherited = db.get("PYTHONPATH", os.environ.get("PYTHONPATH", ""))
     db["PYTHONPATH"] = lead + (os.pathsep + inherited if inherited else "")
+    return utf8_said(db)
+
+
+def utf8_said(db, system=None, inherited=None):
+    """
+    RETURN: dict, 'db' itself -- on Windows with 'PYTHONIOENCODING=utf-8'
+            in it, unless 'db' or the inherited environment says how
+            Python writes ('PYTHONIOENCODING', 'PYTHONUTF8'); elsewhere
+            unchanged.
+
+    hwut READS WHAT A TEST WRITES AS UTF-8. A Python whose output is no
+    terminal writes it on Windows in the system's code page (cp1252):
+    a test that printed 'Ω' ended there in a 'UnicodeEncodeError', one
+    that printed 'é' was read as text that is no UTF-8 (MEASURED
+    2026-12-31, windows-latest: about a dozen pages of this tree). What
+    a person set stands. 'system' and 'inherited' are for the page:
+    'os.name' and 'os.environ', where None.
+    """
+    import os
+    if system is None:    system    = os.name
+    if inherited is None: inherited = os.environ
+    if system != "nt": return db
+    if any(name in db or name in inherited
+           for name in ("PYTHONIOENCODING", "PYTHONUTF8")): return db
+    db["PYTHONIOENCODING"] = "utf-8"
     return db
 
 

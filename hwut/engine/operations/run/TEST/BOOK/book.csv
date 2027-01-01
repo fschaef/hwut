@@ -1,4 +1,4 @@
-# vut-register 5 generation:26 apps:3 marks:0=7,1=6,2=10
+# vut-register 5 generation:27 apps:4 marks:0=7,1=6,2=10,3=0
 test;choice;stain;test_id;choice_id
 test-multi-execute.py;files;;0;0
 ;held;;0;6
@@ -23,3 +23,4 @@ test-provision.py;absent_application;;2;0
 ;source_kinds;;2;7
 ;stages;;2;8
 ;subjects;;2;9
+test-utf8-said.py;;;3

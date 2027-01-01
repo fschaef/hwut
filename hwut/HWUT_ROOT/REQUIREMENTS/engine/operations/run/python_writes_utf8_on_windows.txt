@@ -1,0 +1,2 @@
+A Python that hwut starts on Windows is told to write UTF-8 ('PYTHONIOENCODING'), as hwut reads what a test writes; what the test's variables or the person's environment say about it stands, and nothing is said on other systems.
+intend/59, measured 2026-12-31; 'engine/operations/run/core.py utf8_said'.

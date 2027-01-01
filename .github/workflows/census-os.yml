@@ -157,4 +157,48 @@ jobs:
             bin/hwut.diff --directory "$(dirname "$file")" "$(basename "$file")" $choice --plain --width 150 > "$RUNNER_TEMP/diff.txt" 2>&1 || true
             head -4 "$RUNNER_TEMP/diff.txt"
             grep -E "^(S|N) +[0-9]* +[0-9]* *\|" "$RUNNER_TEMP/diff.txt" | head -16 || true
+            #  NOTHING DIFFERS and the case is red: what 'hwut.help' says of
+            #  it (measured: four Windows cases stayed unread without it).
+            if ! grep -qE "^(S|N) +[0-9]* +[0-9]* *\|" "$RUNNER_TEMP/diff.txt"; then
+              echo "-- hwut.help says:"
+              bin/hwut.help --directory "$(dirname "$file")" "$(basename "$file")" $choice 2>&1 | head -16 | cut -c1-300 || true
+            fi
           done < <(tr -d '\r' < "$RUNNER_TEMP/census/fail.txt")
+      - name: "measured: a reader that hangs up, a holder that is gone, procsitter's pages"
+        if: always() && runner.os == 'Windows'
+        working-directory: hwut
+        run: |
+          export PYTHONPATH="$(cd .. && pwd)"
+          work="$RUNNER_TEMP/measured"; mkdir -p "$work"
+          echo "== what Python raises where the reader of its stdout hangs up"
+          python -c "
+          import sys
+          try:
+              for i in range(200000): print(i)
+              sys.stdout.flush()
+          except BaseException as e:
+              sys.stderr.write('%r errno=%r winerror=%r\n' % (e, getattr(e, 'errno', None), getattr(e, 'winerror', None)))
+          " 2> "$work/e1.txt" | head -1; echo "exit ${PIPESTATUS[0]}"; head -5 "$work/e1.txt"
+          echo "== hwut.pype into a reader that hangs up"
+          printf 'on: <else> => { print(pype.line()) }\non: <eof> => ignore;\n' > "$work/a.pype"
+          seq 1 200000 > "$work/in.txt"
+          bin/hwut.pype "$work/a.pype" "$work/in.txt" 2> "$work/e2.txt" | head -1; echo "exit ${PIPESTATUS[0]}"; tail -12 "$work/e2.txt" | cut -c1-300
+          echo "== a child that has ended and is still held, as psutil sees it"
+          python -c "
+          import subprocess, sys, time, psutil
+          c = subprocess.Popen([sys.executable, '-c', 'pass']); c.wait()
+          print('pid_exists', psutil.pid_exists(c.pid), 'now', time.time())
+          try:
+              p = psutil.Process(c.pid)
+              print('create_time', p.create_time(), 'is_running', p.is_running(), 'status', p.status())
+          except Exception as e: print('Process():', repr(e))
+          "
+          for choice in cancelled_run clean_under_caps file_size; do
+            echo "== test-procsitter_limits.py $choice, whole"
+            (cd engine/procsitter/TEST && python test-procsitter_limits.py $choice 2>&1 | tail -30 | cut -c1-300) || true
+          done
+          for page in "engine/bookkeeper/TEST test-stream_store.py lock_dead" "engine/operations/run/TEST test-provider.py live" "engine/orchestrator/exploration/TEST test-interview.py procsitter" "engine/coverage/database/TEST test-binary.py measures"; do
+            set -- $page
+            echo "== $2 $3, whole"
+            (cd $1 && python $2 $3 2>&1 | tail -25 | cut -c1-300) || true
+          done
