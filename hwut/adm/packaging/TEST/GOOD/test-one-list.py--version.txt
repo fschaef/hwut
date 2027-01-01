@@ -1,6 +1,6 @@
 
 --- the version ---
-    adm/version.py      2.0.0a4
-    pyproject.toml      2.0.0a4
+    adm/version.py      2.0.0a5
+    pyproject.toml      2.0.0a5
     the same:           True
 <hwut-end>
