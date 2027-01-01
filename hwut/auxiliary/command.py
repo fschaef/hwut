@@ -193,23 +193,58 @@ def resolve(name, cwd, env=None, path=None):
     RETURN: str, the file hwut starts for the program 'name': a name
                  holding a path separator taken from 'cwd'; a bare name
                  searched in 'env.path_tuple' ('env { }' of the root
-                 above 'cwd' where None), then in 'path' (the PATH of
-                 this process where None), the first match
+                 above 'cwd' where None); then, for 'python3' and
+                 'python', the Python that hwut runs with ('own_python');
+                 then in 'path' (the PATH of this process where None),
+                 the first match
             None, where nothing that can be started bears the name.
     """
     if env is None: env = env_at(cwd)
     separator_f = os.sep in name or (os.altsep is not None
                                      and os.altsep in name)
-    if separator_f or os.path.isabs(name):
-        for candidate in _candidate_list(os.path.join(cwd, name)):
-            if _program_f(candidate): return candidate
-        return None
+    if separator_f or os.path.isabs(name): return _found_in(name, (cwd,))
     if path is None: path = os.environ.get("PATH", os.defpath)
-    for directory in list(env.path_tuple) + path.split(os.pathsep):
+    return _found_in(name, env.path_tuple) \
+           or own_python(name) \
+           or _found_in(name, path.split(os.pathsep))
+
+
+def _found_in(name, directory_iterable):
+    """RETURN: str, the first file that can be started and bears 'name' in
+    a directory of 'directory_iterable', in its order (an empty entry is
+    passed over); None, where none does."""
+    for directory in directory_iterable:
         if not directory: continue
         for candidate in _candidate_list(os.path.join(directory, name)):
             if _program_f(candidate): return candidate
     return None
+
+
+#  THE NAMES BY WHICH A COMMAND LINE ASKS FOR PYTHON, whatever the system.
+OWN_PYTHON_NAME_SET = frozenset(("python3", "python"))
+
+
+def own_python(name):
+    """
+    RETURN: str, the file of the Python that hwut runs with, where 'name'
+                 is 'python3' or 'python' (on Windows also with '.exe')
+            None, for every other name; and where hwut is a packed program
+                 and no interpreter ('sys.frozen'), or knows none.
+
+    'python3' IN A COMMAND LINE THAT hwut STARTS IS hwut's OWN PYTHON
+    (ruled 2027-01-01): a Python test runs with the Python that hwut runs
+    with, so what hwut brings -- 'hwucon', its own package -- is there for
+    the test. The first 'python3' on PATH is another one where hwut stands
+    in an environment: MEASURED on 'windows-latest', where 'python -m venv'
+    writes 'python.exe' and no 'python3.exe' -- the system's Python was
+    started, 'import hwucon' failed, six cases of 'garage.py' were red.
+    'env.path' of the project still comes first; a path written out is
+    taken as written.
+    """
+    stem = name[:-4] if name.lower().endswith(".exe") else name
+    if stem not in OWN_PYTHON_NAME_SET: return None
+    if getattr(sys, "frozen", False) or not sys.executable: return None
+    return sys.executable if _program_f(sys.executable) else None
 
 
 def argv(line, cwd, env=None, call_db=None, values=None):

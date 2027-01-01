@@ -6,6 +6,7 @@
 #         words     { requirements: ["auxiliary.command_without_shell"] }
 #         refused   { requirements: ["auxiliary.command_without_shell"] }
 #         resolve   { requirements: ["auxiliary.command_resolved_by_hwut"] }
+#         python    { requirements: ["auxiliary.python_is_hwuts_own"] }
 #         env       { requirements: ["auxiliary.env_block_of_root"] }
 #         systems   { requirements: ["auxiliary.env_section_per_system"] }
 #     }
@@ -28,6 +29,15 @@ refused   shell syntax, each sign by name; a quote left open; no word; a
           '${NAME}' stated nowhere; a program not found.
 resolve   a bare name by 'env.path' before PATH, first match; a name
           with a separator from the directory the command runs in.
+python    'python3' and 'python' are THE PYTHON THAT hwut RUNS WITH, not
+          the first of that name on PATH (ruled 2027-01-01). MEASURED on
+          'windows-latest': an environment made by 'python -m venv' holds
+          'python.exe' and no 'python3.exe'; 'interpreter: "$( python3 )"'
+          started the system's Python, which had no 'hwucon', and six
+          cases of the demonstration's 'garage.py' ended 'no-session'.
+          Here: a stand-in 'python3' first on PATH is not what hwut starts;
+          one that 'env.path' of the project names is; a path written out
+          is taken as written.
 env       'env { }' of a root: variables naming each other and the
           environment, 'path' made absolute; its faults, by position.
 systems   a section per operating system in 'env { }' (C-4, 2026-12-17;
@@ -132,6 +142,37 @@ def resolve():
         remove_tree(base, ignore_errors=True)
 
 
+def python():
+    base = tempfile.mkdtemp(prefix="hwut-command-")
+    try:
+        other   = os.path.join(base, "other")
+        project = os.path.join(base, "project")
+        for directory in (other, project):
+            for name in ("python3", "python"): _program(directory, name)
+        work = os.path.join(base, "work"); os.makedirs(work)
+        def shown(label, name, env, path):
+            answer = command.resolve(name, work, env, path)
+            own_f  = answer is not None and os.path.samefile(answer,
+                                                             sys.executable)
+            print("    %-44s %s" % (label, "the Python that hwut runs with"
+                  if own_f else None if answer is None
+                  else stand_in.shown(os.path.relpath(answer, base))))
+        for name in ("python3", "python"):
+            print("## %s" % name)
+            shown("another of that name first on PATH", name,
+                  command.NO_ENV, other)
+            shown("none of that name on PATH", name, command.NO_ENV, "")
+            shown("'env.path' of the project names one", name,
+                  command.CEnv((project,), {}), other)
+        print("## written with a path: taken as written")
+        shown("../other/python3", "../other/python3", command.NO_ENV, "")
+        print("## another interpreter is searched as before")
+        _program(other, "perl")
+        shown("perl", "perl", command.NO_ENV, other)
+    finally:
+        remove_tree(base, ignore_errors=True)
+
+
 def env():
     os.environ["HWUT_TEST_HOME"] = "/home/x"
     for label, text in (
@@ -217,5 +258,5 @@ def systems():
 
 if __name__ == "__main__":
     {"systems": systems, "words": words, "refused": refused,
-     "resolve": resolve, "env": env}[sys.argv[1]]()
+     "resolve": resolve, "env": env, "python": python}[sys.argv[1]]()
     print("<hwut-end>")

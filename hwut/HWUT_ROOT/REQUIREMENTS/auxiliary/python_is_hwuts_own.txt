@@ -1,0 +1,2 @@
+In a command line that hwut starts, the program 'python3' or 'python' is the Python that hwut runs with: a Python test runs with it, and what hwut brings is there for the test. 'env.path' of the project comes first; a path written out is taken as written; a hwut that is a packed program searches PATH as for any name.
+Ruled 2027-01-01; measured on windows-latest: six red cases of the demonstration's 'garage.py'.

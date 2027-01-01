@@ -1,0 +1,13 @@
+## python3
+    another of that name first on PATH           the Python that hwut runs with
+    none of that name on PATH                    the Python that hwut runs with
+    'env.path' of the project names one          project/python3
+## python
+    another of that name first on PATH           the Python that hwut runs with
+    none of that name on PATH                    the Python that hwut runs with
+    'env.path' of the project names one          project/python
+## written with a path: taken as written
+    ../other/python3                             other/python3
+## another interpreter is searched as before
+    perl                                         other/perl
+<hwut-end>

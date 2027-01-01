@@ -1,6 +1,7 @@
-# vut-register 5 generation:46 apps:7 marks:0=8,1=4,2=6,3=2,4=3,5=6,6=9
+# vut-register 5 generation:47 apps:7 marks:0=8,1=4,2=7,3=2,4=3,5=6,6=9
 test;choice;stain;test_id;choice_id
 test-command.py;env;;2;0
+;python;;2;6
 ;refused;;2;2
 ;resolve;;2;3
 ;systems;;2;4

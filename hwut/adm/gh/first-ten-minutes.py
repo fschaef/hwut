@@ -126,8 +126,12 @@ class Walk:
         demonstration's 'protocol.sh' does not find the face (intend/59).
         MEASURED 2026-12-31 on 'windows-latest': neither 'hwut.pype' nor
         'hwut.pype.exe' is found with that directory first on PATH."""
+        #  AND WHICH PYTHON HAS 'hwucon': the environment's 'python', or the
+        #  'python3' that PATH finds (MEASURED 2027-01-01: the system's).
         asked = ("command -v hwut.pype; command -v hwut.pype.exe; "
-                 "command -v hwut; command -v python; command -v python3")
+                 "command -v hwut; command -v python; command -v python3; "
+                 "for p in python python3; do $p -c 'import hwucon' "
+                 "2> /dev/null; echo $p: import hwucon ended $?; done")
         done  = subprocess.run('bash -c "%s"' % asked, shell=True,
                                cwd=test_dir, env=self.env,
                                stdin=subprocess.DEVNULL,
