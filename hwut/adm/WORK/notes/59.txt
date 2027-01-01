@@ -314,3 +314,52 @@ NOT READ  to the root: 'test-reports.py' 12 ('a tool did not answer' on
           'test-refresh.py' 3, 'test-book-defects-5.sh' 3, and about 30
           single cases.
 
+
+
+'python3' IS hwut's OWN PYTHON (2027-01-01, ruled)
+----------------------------------------------------------------------------
+PROBLEM   Six cases of the demonstration's 'garage.py' ended 'no-session'
+          on Windows, in the first ten minutes. MEASURED on
+          'windows-latest': 'python3 -c "import hwucon"' ends 1, 'python
+          -c "import hwucon"' ends 0. An environment of 'python -m venv'
+          holds 'python.exe' and no 'python3.exe'; 'interpreter: "$(
+          python3 )"' started the system's Python. hwut hands a test its
+          own package alone ('support_env'), and 'hwucon' is a package of
+          its own since 2026-12-31.
+DECISION  Ruled: a Python test runs with the Python that hwut runs with.
+          'command.resolve': 'env.path' of the project, then for
+          'python3' and 'python' hwut's interpreter ('own_python'; not
+          where hwut is a packed program), then PATH. A path written out
+          is taken as written. It holds for every command line hwut
+          starts. MEASURED after: the python demonstration on Windows 27
+          ok, 0 fail; the Linux census 2896 ok, 0 fail.
+COST      A hwut installed apart (pipx) runs Python tests with its own
+          Python: what a test imports must stand there, or the project
+          names its Python in 'env.path' or by path.
+BIN       auxiliary README-command, RATIONALE-command; the demonstration's
+          README (which Python runs a test).
+
+
+macOS, THIRD ROUND (2027-01-01)
+----------------------------------------------------------------------------
+MEASURED  c3aa67a8: 1754 ok, 49 fail, 1093 untested.
+DECISION  Pages: '\|' and '\+' in a basic expression of sed
+          ('test-untested.sh' 6, 'test-accept.sh' 3, 'test-help.sh
+          explain', the pid of a holder in 'test-sanitize.sh' and
+          'test-sanitize-scenarios.sh'); '\b' in sed ('test-gh.sh' 2);
+          'LC_ALL=C sort' for a listing ('test-sanitize.sh'); three more
+          'sed -i' editors of 'test-editing.py'. 'test-pages-portable.py'
+          reads each command of a line for them.
+NOT READ  'test-bundle.sh' 4 ('adm/bundle.sh --use-find' writes no bundle
+          there), 'chamber.sh' 2 (awk), 'test-urgency.sh' 2,
+          'test-run-uncapped.sh', 'test-book-defects-5.sh' 2 ('play-menu'
+          needs libvterm and does not name the tool), and the single
+          cases: a TeX, 'dpkg-deb', the make of macOS quoting with a
+          backtick, the message of clang, a file name that is no UTF-8.
+
+
+D-145 (2027-01-01): MEASURED, PROPOSED, NOT BUILT
+----------------------------------------------------------------------------
+'claude/NOTE-to-dev-team-d145-a-program-past-its-limit-in-a-container-
+measured-2027-01-01.md': five ways measured with podman; a mark in the
+call's environment and a key 'end_call' of a launched tool is proposed.
