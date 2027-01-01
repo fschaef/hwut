@@ -1,0 +1,17 @@
+--- measured, all of them; 'd/c' has a build of 1000
+    d/a      x       100
+    d/a      y       300
+    d/c      x       700
+    d/c      y       700
+--- one of 'd/c' asked for: the whole build is its
+    d/c      x      1200
+--- 'd/new' was not measured: the mean of 100 and 300
+    d/a      x       100
+    d/a      y       300
+    d/new    None    200
+--- none of them was measured
+    d/new    x         1
+    d/new    y         1
+--- below a millisecond a part: never less than 1
+    d/a      None      1
+<hwut-end>

@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2678
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2680
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2503,3 +2503,5 @@ HWUT-2674 ; engine.orchestrator.run.output_of_a_red_case
 HWUT-2675 ; services.run.whole_report
 HWUT-2676 ; adm.gh_wait
 HWUT-2677 ; engine.orchestrator.run.call_ended_inside
+HWUT-2678 ; engine.orchestrator.plan.share_weight
+HWUT-2679 ; services.plan.cut_by_durations

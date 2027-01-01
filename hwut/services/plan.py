@@ -33,6 +33,9 @@ PURPOSE: THE 'hwut.plan' COMMAND LINE -- what the framework INTENDS. It
     --json=<file>               THE PLAN FILE, written and nothing drawn
                                 (spec/88 3.6): for every host what it has to
                                 do ('lib/plan_file.py'). Nothing is started.
+    --durations=<file>          with '--json': the whole report of an earlier
+                                run; the cut weighs by what its cases took
+                                (spec/88 3.11)
     --tree, --tree=json         the tree, drawn or as data; without either
                                 it is drawn
     <the wish>                  which cases are wanted; the keywords
@@ -96,12 +99,16 @@ PARSER.add_argument("--runners", default=None, metavar="name>:<n",
 PARSER.add_argument("--json", default=None, metavar="file",
                     help="write the plan of every host into this file; draw "
                          "nothing")
+PARSER.add_argument("--durations", default=None, metavar="file",
+                    help="the whole report of an earlier run: the cut "
+                         "weighs by what its cases took")
 #  '--tree[=json]': its value stands behind '=' alone and is read before the
 #  parser ('_tree_word_of'); here it is named, for usage and completion.
 PARSER.add_argument("--tree", nargs="?", const=None, default=None,
                     metavar="json",
                     help="the tree of the plan: drawn, or as data")
-ARG_DB = {"--directory": True, "--deterministic": False, "--json": True}
+ARG_DB = {"--directory": True, "--deterministic": False, "--json": True,
+          "--durations": True}
 USAGE  = usage_of(PARSER, ARG_DB)
 
 HELP = """hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
@@ -147,6 +154,14 @@ HELP = """hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
                         '<name>-1' to '<name>-<n>', each with every tool of
                         'HWUT_ROOT/toolbox.conf'. EVERY case goes to one of
                         them, one that needs no tool too
+    ... --durations=<file>
+                        beside '--json': THE CUT WEIGHS BY TIME. <file> is the
+                        whole report of an earlier run ('hwut.run
+                        --whole-report'): a case weighs what it took there,
+                        with its part of its build; one that was not measured,
+                        the mean of the others. Without it, and where the file
+                        does not stand or does not read, which a NOTE says,
+                        the number of cases decides. No verdict hangs on it
 
 """ + WISH_HELP + """
 
@@ -257,14 +272,28 @@ class Cut:
     the cases that no host may take and those that run nowhere, each
     ((test, choice), reason), the test from the directory asked about;
     'here_n', the cases that this host runs without having a share of
-    them."""
+    them; 'weight', where the cut went by durations, a CWeight."""
     path:           str
     share_tuple:    tuple = ()
     no_place_tuple: tuple = ()
     refused_tuple:  tuple = ()
     here_n:         int   = 0
+    weight:         object | None = None
     fault_tuple:    tuple = ()
     warning_tuple:  tuple = ()
+
+
+@dataclass(frozen=True)
+class CWeight:
+    """What the cut by durations expects, in milliseconds: 'host_db', per host
+    the sum of its share; 'known_n', how many of the 'case_n' cases were
+    measured; 'test' and 'test_ms', the test application that takes longest
+    and what it takes: it stays on one host."""
+    host_db: dict
+    known_n: int
+    case_n:  int
+    test:    str
+    test_ms: int
 
 
 def request_of(wish, directory, deterministic_f=False, json=None):
@@ -417,13 +446,15 @@ def do_cut(request):
     except (RootConfMissing, SelectionError) as error:
         raise Refused("REFUSED: %s" % error) from error
 
+    durations = None if wish.hosts is None else wish.hosts.durations
+
     def share_text_of(share):
         """RETURN: CShareText, 'share' with its plan, made here for its
         host."""
         plan_text = None if not share.case_tuple else json.dumps(
             plan_data.data_of(plan_made_of(
                 tree_plan.host_plan_of(share.host, share.case_tuple),
-                strategy)), sort_keys=True)
+                strategy, durations)), sort_keys=True)
         return plan_file.CShareText(share.host, share.toolbox_tuple,
                                     len(share.case_tuple), plan_text,
                                     share.handed_db)
@@ -448,10 +479,28 @@ def do_cut(request):
                          - sum(len(share.case_tuple)
                                for share in tree_plan.share_tuple
                                if share.host == LOCAL_PLATFORM),
+        weight         = _weight_of(tree_plan.share_tuple, durations),
         fault_tuple    = tuple(str(f) for f in tree_plan.fault_tuple)
                          + tuple(str(f) for entry in tree_plan
                                  for f in entry.fault_tuple),
         warning_tuple  = tuple(tree_plan.warning_tuple))
+
+
+def _weight_of(share_tuple, durations):
+    """RETURN: CWeight, what the cut 'share_tuple' expects by 'durations';
+    None, where it knew none, or none of its cases."""
+    case_list = [case for share in share_tuple for case in share.case_tuple]
+    known_n   = 0 if durations is None \
+                else sum(case in durations.case_db for case in case_list)
+    if not known_n: return None
+    weight_db, test_db = durations.weight_db(case_list), {}
+    for case in case_list:
+        test_db[case[0]] = test_db.get(case[0], 0) + weight_db[case]
+    test = max(sorted(test_db), key=test_db.__getitem__)
+    return CWeight({share.host: sum(weight_db[case]
+                                    for case in share.case_tuple)
+                    for share in share_tuple},
+                   known_n, len(case_list), test, test_db[test])
 
 
 def _case_of(directory, name):
@@ -493,6 +542,7 @@ def cut_written(cut, write):
         write("    %-12s %s"
               % (share.host, "no case" if not share.case_n else
                  ", ".join(("%i case(s)" % share.case_n,)
+                           + _seconds_said(cut.weight, share.host)
                            + share.toolbox_tuple)))
     if cut.here_n:
         write("    %-12s %i case(s), in no share: this host runs them"
@@ -506,8 +556,29 @@ def cut_written(cut, write):
               % (len(case_tuple), text,
                  test if choice is None else "%s %s" % (test, choice),
                  ", ..." if len(case_tuple) > 1 else "", reason))
+    if cut.weight is not None: write(_weight_said(cut.weight))
     if cut.no_place_tuple: return E_ExitCode.INCOMPLETE
     return E_ExitCode.OK if case_n else E_ExitCode.EMPTY
+
+
+def _seconds_said(weight, host):
+    """RETURN: tuple of str, what the share of 'host' takes by the CWeight
+    'weight', "61 s of work"; empty, where the cut knew no duration."""
+    return () if weight is None \
+           else ("%.0f s of work" % (weight.host_db[host] / 1000.0),)
+
+
+def _weight_said(weight):
+    """RETURN: str, the NOTE of a cut by durations: how many cases were
+    measured, and the test that no cut divides, where it alone takes longer
+    than the shares do on average."""
+    said = "NOTE: cut by the durations of %i of %i case(s)" \
+           % (weight.known_n, weight.case_n)
+    mean = sum(weight.host_db.values()) / max(1, len(weight.host_db))
+    if weight.test_ms <= mean or len(weight.host_db) < 2: return said
+    return "%s; '%s' alone is %.0f s of work, a share %.0f s on average: " \
+           "a test stays on one host" \
+           % (said, weight.test, weight.test_ms / 1000.0, mean / 1000.0)
 
 
 def _where(directory, text):
@@ -746,6 +817,9 @@ def _hosts_refusal(arguments, hosts_file):
     if hosts_file is not None and arguments.runners is not None:
         return "REFUSED: a hosts file and '--runners' both say the hosts of " \
                "the run => one of the two"
+    if arguments.json is None and arguments.durations is not None:
+        return "REFUSED: '--durations' stands with '--json': it weighs a " \
+               "cut among hosts => --json=<file>"
     if arguments.json is None:
         return None if arguments.runners is None else \
                "REFUSED: '--runners' stands with '--json': all that runs is " \
@@ -783,6 +857,11 @@ def _request_said(arguments, wish, write):
         if arguments.runners is not None:
             wish = replace(wish, hosts=hosts_word.runners_said(
                                            arguments.runners, directory))
+        if arguments.durations is not None:
+            durations, note = hosts_word.durations_read(arguments.durations)
+            if note is not None: write(note)
+            wish = replace(wish, hosts=replace(wish.hosts,
+                                               durations=durations))
     except (HostsRefused, RootConfMissing) as refusal:
         write("REFUSED: %s" % refusal)
         return None

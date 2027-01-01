@@ -105,7 +105,9 @@ The faces:
                  loops over these names. "here" is the share of this
                  host, "no_place" the cases that no host may take,
                  "refused" those that run nowhere, each with its reason.
-                 The rule is 'engine/orchestrator/plan/share.py''s. Exit
+                 The rule is 'engine/orchestrator/plan/share.py''s;
+                 '--durations=<file>', the whole report of an earlier
+                 run, has it weigh by time (spec/88 3.11). Exit
                  4 where a case has no place, 3 where no case is another
                  host's. WITH '--runners=<name>:<n>' in the place of the
                  hosts file (spec/88 3.1): n hosts, all alike, every

@@ -1,0 +1,11 @@
+the cases, in milliseconds:
+    d/TEST/test-a.sh       x      1500
+    d/TEST/test-a.sh       y z     250
+    d/TEST/test-b.sh       None   4000
+    d/TEST/test-twice.sh   None   2000
+    e/TEST/test-c.c        None   1000
+the builds: {'d/TEST/test-c.c': 8000}
+the names in 'd/TEST': {'test-a.sh x': 1500.0, 'test-a.sh y z': 250.0, 'test-b.sh': 4000.0, 'test-twice.sh': 2000.0}
+the names in './e/TEST': {'test-c.c': 1000.0}
+the names in 'f/TEST': {}
+<hwut-end>

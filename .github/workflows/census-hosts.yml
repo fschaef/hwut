@@ -28,6 +28,13 @@ name: census-hosts
 #  EVERY RUNNER TAKES ANY CASE, one that needs no tool too: so each of them
 #  has what the collecting job alone had before.
 #
+#  THE CUT WEIGHS BY WHAT THE CASES TOOK IN THE LAST RUN ('--durations').
+#  'collect' keeps the whole report of its run in GitHub's cache, 'plan' takes
+#  the newest one. It is a hint: where none is there, where GitHub has dropped
+#  it after a week without use, or where it does not read, 'hwut.plan' says so
+#  and cuts by the number of cases. A branch reads its own cache and that of
+#  'main', never another branch's.
+#
 #  MORE OR FEWER RUNNERS: 'RUNNERS' below. Nothing else names their number.
 #
 #  BESIDE 'census.yml', the census in wishlists cut by hand, until this one
@@ -54,11 +61,19 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: python3 -m pip install -r hwut/adm/requirements.lock pyserial
+      - name: what the cases took in the last run
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/census/whole.report
+          #  No key is like this one: the newest that begins so is taken.
+          key: hwut-durations-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: hwut-durations-
       - id: cut
         name: cut the run among the hosts
         working-directory: hwut
         run: |
-          bin/hwut.plan --runners="$RUNNERS" --json="$RUNNER_TEMP/plan.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          bin/hwut.plan --runners="$RUNNERS" --json="$RUNNER_TEMP/plan.json" --durations="$RUNNER_TEMP/census/whole.report" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "hosts=$(python3 -c 'import json, sys; print(json.dumps(list(json.load(open(sys.argv[1]))["hosts"])))' "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -183,6 +198,14 @@ jobs:
         with:
           name: census
           path: ${{ runner.temp }}/census/
+      - name: keep what the cases took, for the next run
+        #  A step of its own and before the verdict: a run with a red case has
+        #  measured as well as a green one.
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/census/whole.report
+          key: hwut-durations-${{ github.run_id }}-${{ github.run_attempt }}
       - name: GO?
         run: |
           cat "$RUNNER_TEMP/census/results.txt" "$RUNNER_TEMP/census/exit.txt"

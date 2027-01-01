@@ -6,6 +6,7 @@
 #         cut           { requirements: ["services.plan.plan_file_written", "engine.orchestrator.plan.share_cut"] }
 #         alike         { requirements: ["engine.orchestrator.plan.share_cut"] }
 #         wish          { requirements: ["services.plan.plan_file_written"] }
+#         durations     { requirements: ["services.plan.cut_by_durations"] }
 #         refused       { requirements: ["services.plan.plan_file_written"] }
 #         nowhere       { requirements: ["services.plan.runs_nowhere_needs_no_host"] }
 #         tree          { requirements: ["services.plan.page"] }
@@ -44,7 +45,7 @@ THE PROJECT   the place 'lab' has the tool 'far', 'rig' the tool 'deep';
          (D-44, R-2; spec/88 3.8): the host takes what stands under its
          name, operates that plan and REPORTS; it writes no verdict.
 
-CHOICES: cut, alike, wish, refused, nowhere, tree, report, absent, agent-refused,
+CHOICES: cut, alike, wish, durations, refused, nowhere, tree, report, absent, agent-refused,
          no-share, caps, lacking;
 
 cut       what the face says, and what the file holds. The unit of four
@@ -62,6 +63,15 @@ caps      the limits that a host states stand in its share (intend/85 law 31):
           there. r2 states none.
 wish      the wish narrows the cut: 'test-c*' alone; a wish that leaves no
           case to another host: exit 3.
+durations '--durations=<file>', the whole report of an earlier run (spec/88
+          3.11). 'test-d.sh' took 59 s there and the seven others 1 to 7 s;
+          'test-e.sh' was not measured: it weighs the mean. The cut goes by
+          the seconds and says them for every host, how many cases were
+          measured, and that 'test-d.sh' alone takes longer than a share. The
+          plan of r2 is ranked by them too: 'test-c.sh q' before 'p'. A file
+          that does not stand, one that is no report, and a report in which
+          no case ran: a NOTE, and the cut 'cut' shows. Without '--json': a
+          refusal.
 refused   '--json' without the hosts of a run; over a file that is no plan
           file, which stays as it is; two hosts files; the words that are
           gone, '--shares' and '--format'. Each before anything is read.
@@ -158,6 +168,50 @@ def test_wish():
     plan_shown(root, "plan.json")
     said(root, plan_main, "ci.conf", "--json=none-of-it.json", "--glob",
          "test-g*")
+    remove_tree(root)
+
+
+def test_durations():
+    """RETURN: None. See the head of this file."""
+    root = project()
+    def line(**message): return json.dumps(message) + "\n"
+    head = line(kind="report.head", host="local", toolboxes=[], revision="r",
+                version="v", compare="c", record=plan_file.RECORD_FORM)
+    done = line(kind="plan.done", exit=0)
+    def ran(directory, task, seconds):
+        """RETURN: str, the two lines of a test of 'directory' that took
+        'seconds'."""
+        return "".join(line(kind="run.event", event=dict(
+                           kind=kind, directory=directory + "/TEST", task=task,
+                           task_kind="TEST",
+                           when="2027-01-01T10:00:%02i+00:00" % second))
+                       for kind, second in (("run-begun", 0),
+                                            ("run-ended", seconds)))
+    for name, text in (
+            ("whole.report", head + ran("two", "test-d.sh", 59)
+                             + ran("two", "test-c.sh p", 1)
+                             + ran("two", "test-c.sh q", 7)
+                             + ran("one", "test-a.sh x", 2)
+                             + ran("one", "test-a.sh y", 3)
+                             + ran("one", "test-a.sh z", 4)
+                             + ran("one", "test-b.sh", 3)
+                             + ran("three", "test-f.sh", 5) + done),
+            ("broken.report", "no JSON\n"), ("empty.report", head + done)):
+        with open(os.path.join(root, name), "w") as handle: handle.write(text)
+    def order_said(host):
+        """RETURN: None. The tests of the plan of 'host', by their rank."""
+        node_list = [node for node in share_of(root, host)["plan"]["nodes"]
+                     if node["kind"] == "TEST"]
+        print("    the plan of %s: %s" % (host, ", ".join(
+              " ".join(filter(None, (node["file"], node["choice"])))
+              for node in sorted(node_list, key=lambda n: n["rank"]))))
+    said(root, plan_main, "ci.conf", "--json=plan.json",
+         "--durations=whole.report")
+    order_said("r2")
+    for name in ("absent", "broken", "empty"):
+        said(root, plan_main, "ci.conf", "--json=plan.json",
+             "--durations=%s.report" % name)
+    said(root, plan_main, "--durations=whole.report")
     remove_tree(root)
 
 
@@ -348,7 +402,7 @@ def test_caps():
 {"cut": test_cut, "alike": test_alike, "wish": test_wish,
  "refused": test_refused, "report": test_report, "absent": test_absent,
  "agent-refused": test_agent_refused, "nowhere": test_nowhere,
- "tree": test_tree,
+ "tree": test_tree, "durations": test_durations,
  "no-share": test_no_share,
  "lacking": test_lacking, "caps": test_caps}[sys.argv[1]]()
 print("<hwut-end>")

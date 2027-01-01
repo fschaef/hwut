@@ -74,6 +74,7 @@ import sys
 import config                                                   # noqa: F401
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner
+from hwut.engine.coverage.database         import measure
 from hwut.engine.coverage.database.measure import (I_Measure, PointMeasure,
                                          NamedPointMeasure, register,
                                          measure_of, measure_of_tag,
@@ -85,6 +86,25 @@ from hwut.engine.coverage.database.record import (ranges_of, FileCoverage,
                                          parse_record, merge,
                                          MeasureNotMergeable, RecordFault)
 from hwut.engine.bookkeeper.api import TestRunId
+
+
+def registry_kept(test):
+    """RETURN: callable, 'test' that leaves the registry as it was. THE CHOICES
+    OF THIS PAGE SHARE A PROCESS ('interactive') and come in any order: what
+    'union' had registered, 'registration' found, the first time that it ran
+    after it (GitHub, 2027-01-01)."""
+    def kept():
+        """RETURN: what 'test' returns."""
+        before_list = [dict(db) for db in (measure._MEASURE_DB,
+                                           measure._TAG_DB)]
+        try:
+            return test()
+        finally:
+            for db, before in zip((measure._MEASURE_DB, measure._TAG_DB),
+                                  before_list):
+                db.clear()
+                db.update(before)
+    return kept
 
 
 def banner(label):
@@ -363,6 +383,7 @@ def test_points():
     verdict(ok, "one shape for every measure.")
 
 
+@registry_kept
 def test_union():
     """Why a mask merges where a count could not."""
     a = record_with({"branch": ((2, 1, 2),), "mcdc": ((4, 1, 3),)})

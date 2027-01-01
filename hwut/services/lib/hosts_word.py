@@ -9,6 +9,8 @@ PURPOSE: THE HOSTS FILE AS A WORD OF THE COMMAND LINE (spec/63 section 14,
     read(path, directory)        the file, read for a project
     runners_said(text, ...)      hosts that no file names, '--runners'
                                  (spec/88 3.1)
+    durations_read(path)         what an earlier run took, '--durations'
+                                 (spec/88 3.11)
     with_plan(hosts, plan)       the hosts for a run that reads the cut among
                                  them in a plan file ('--plan', spec/63 o-24;
                                  spec/88 3.9); without a hosts file, the
@@ -33,7 +35,7 @@ from ...engine.orchestrator.exploration.tools_conf import tool_db_of
 from ...engine.orchestrator.exploration.tree_explorer import (
                                                            root_conf_directory)
 from ...engine.platforms                import LOCAL
-from ...engine.platforms.report         import SUFFIX
+from ...engine.platforms.report         import SUFFIX, report_read
 from .                                  import plan_file
 
 #  WHAT A RUNNER MAY BE CALLED: its name is part of the name of a file, of a
@@ -92,6 +94,27 @@ def runners_said(text, directory):
         raise HostsRefused("'--runners=%s' => a name and how many, "
                            "'--runners=github:19'" % text)
     return runners_of(name, int(number), _tree_of(directory))
+
+
+def durations_read(path):
+    """
+    RETURN: (CDurations, None), what the cases took of which the report 'path'
+                  tells: the whole report of a run, or that of a host;
+            (None, str), where it tells of none: the NOTE that says why.
+
+    A DURATION IS A HINT, and no reason to refuse a run: the first run of a
+    service has no file yet, and one that does not read would stop every run
+    after it.
+    """
+    from ...engine.orchestrator.plan.duration import durations_of
+    found = report_read(path)
+    why   = "does not stand" if found is None else found.fault
+    if why is None:
+        durations = durations_of(found.message_tuple)
+        if durations.case_db: return durations, None
+        why = "tells of no case that ran"
+    return None, "NOTE: '--durations': '%s' %s; the cut goes by the number " \
+                 "of cases" % (shown_path(path), why)
 
 
 def with_reports(hosts, hosts_file, reports):

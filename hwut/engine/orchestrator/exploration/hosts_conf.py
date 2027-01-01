@@ -152,6 +152,9 @@ class CHosts:
     #  from no hosts file: a frozenset of such cases (spec/88 3.3). None: the
     #  wish says it.
     case_set:      frozenset | None = None
+    #  WHAT THE CASES TOOK IN AN EARLIER RUN, for a run that cuts: a
+    #  CDurations ('plan/duration.py'). None: the cut goes by their number.
+    durations:     object | None = None
 
     def host(self, name):
         """RETURN: CHost, the one of that name; None, else."""

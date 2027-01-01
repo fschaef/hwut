@@ -20,19 +20,24 @@ PURPOSE: THE CUT OF A RUN AMONG ITS HOSTS, BEFORE IT STARTS
     THE UNIT              a test application with its choices, and with it
                           every application of its directory that
                           'dependency' ties to it: one build, one order
-    THE RULE              the unit with the most cases first, to the host
-                          with the fewest so far; equal: by path, and by the
-                          order of the hosts file
+    THE RULE              the heaviest unit first, to the host with the least
+                          so far; equal: by path, and by the order of the
+                          hosts file
+    THE WEIGHT            of a case: what it took in an earlier run, where the
+                          cut is told ('hwut.plan --durations', spec/88 3.11;
+                          'duration.py'); else each weighs the same, and the
+                          number of cases decides
 
-IT READS NOTHING THAT A CHECKOUT DOES NOT HOLD: no duration, no verdict of
-before.
+IT READS NO VERDICT OF BEFORE, and a duration only where one is handed in: the
+cut is made once and carried, nobody has to make it a second time.
 
 THE CUT IS MADE ONCE (spec/63 o-24 (a), read out of intend/82 H-2: the plan
 that a host was handed is the one statement of what it has). The run that
 collects what the hosts report does not cut again: it READS the cut that was
 written, where it is told where the plan stands ('--plan').
 
-    share_tuple_of(need_db, tie_db, order)   the shares, one per host: made
+    share_tuple_of(need_db, tie_db, order, weight_db)
+                                             the shares, one per host: made
     share_tuple_read(cut, need_db)           the shares as they were
                                              written, held to this run
 ______________________________________________________________________________
@@ -64,7 +69,7 @@ class CNeed:
     host_tuple: tuple = ()
 
 
-def share_tuple_of(need_db, tie_db, order):
+def share_tuple_of(need_db, tie_db, order, weight_db=None):
     """
     RETURN: tuple of CShare, one per host that may take a case of 'need_db',
             in the order of 'order', the names of the hosts -- also one that
@@ -76,6 +81,8 @@ def share_tuple_of(need_db, tie_db, order):
                without a place is not cut, it is said.
     'tie_db':  directory below that root -> its 'dependency', Target ->
                tuple of Target.
+    'weight_db': case -> int, what every case of 'need_db' weighs; None: one
+               each.
     """
     #  'local' IS A HOST AS EVERY OTHER (spec/63 E-132): behind another host
     #  it takes its share; the run that cuts determines this host a second
@@ -86,11 +93,19 @@ def share_tuple_of(need_db, tie_db, order):
                            []).append(case)
     may_set = {name for need in need_db.values() for name in need.host_tuple}
     case_db = {name: [] for name in order if name in may_set}
+    load_db = dict.fromkeys(case_db, 0)
+
+    def weight_of(case_list):
+        """RETURN: int, what the cases 'case_list' weigh together."""
+        return len(case_list) if weight_db is None \
+               else sum(weight_db[case] for case in case_list)
     for (may_tuple, _), case_list in sorted(
-            unit_db.items(), key=lambda item: (-len(item[1]), item[0][1])):
-        #  THE FEWEST SO FAR; among equals 'min' takes the first of the file.
-        case_db[min(may_tuple, key=lambda name: len(case_db[name]))] \
-            += case_list
+            unit_db.items(),
+            key=lambda item: (-weight_of(item[1]), item[0][1])):
+        #  THE LEAST SO FAR; among equals 'min' takes the first of the file.
+        name = min(may_tuple, key=load_db.__getitem__)
+        case_db[name] += case_list
+        load_db[name] += weight_of(case_list)
     return tuple(
         CShare(name,
                tuple(sorted({box for case in case_list

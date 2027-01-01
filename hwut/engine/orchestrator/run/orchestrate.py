@@ -2426,8 +2426,11 @@ def _cut(places, hosts):
     """RETURN: tuple of CShare, the cut as '_share_tuple' says it. Raises
     PlatformRefused as said there."""
     if hosts.cut is None:
-        return share_tuple_of(places.host_need_db, places.host_tie_db,
-                              [name for name, _ in hosts.provide_tuple])
+        return share_tuple_of(
+                   places.host_need_db, places.host_tie_db,
+                   [name for name, _ in hosts.provide_tuple],
+                   None if hosts.durations is None
+                   else hosts.durations.weight_db(places.host_need_db))
     share_tuple, left_tuple = share_tuple_read(hosts.cut, places.host_need_db)
     if left_tuple:
         test, choice = left_tuple[0]
@@ -2686,10 +2689,11 @@ def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
     return queue
 
 
-def plan_made_of(tree_plan, strategy):
+def plan_made_of(tree_plan, strategy, durations=None):
     """
     RETURN: CTestPlan, the run plan of 'tree_plan' under the E_RunStrategy
-            'strategy', ranked by the durations that this machine measured.
+            'strategy', ranked by the CDurations 'durations'; None: by those
+            that this machine measured.
 
     THE ONE PLACE WHERE A RUN'S PLAN IS MADE (intend/82 H-2): of the tree
     plan of 'local' and of the tree plan of the part of another host
@@ -2697,6 +2701,8 @@ def plan_made_of(tree_plan, strategy):
     'hwut.plan --json' writes. Who operates a plan is handed it.
     """
     root = tree_plan.root
+    if durations is not None:
+        return run_plan_of(tree_plan, strategy, durations.name_db)
     return run_plan_of(
                tree_plan, strategy,
                lambda directory: duration_db_of(os.path.normpath(

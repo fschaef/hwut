@@ -11,7 +11,7 @@ $ hwut.plan --since=noon
                      [--host <name>]... [--exclude-host <name>]...
                      [--faster-than=<sec>] [<file-glob> [choice-glob]...]
                      [--directory=<path>] [--deterministic] [--runners=<name>:<n>]
-                     [--json=<path>] [--tree[=json]]
+                     [--json=<path>] [--durations=<path>] [--tree[=json]]
     [status 2]
 
 --- '--fail' beside '--pass' ---
@@ -26,7 +26,7 @@ $ hwut.plan --fail --pass
                      [--host <name>]... [--exclude-host <name>]...
                      [--faster-than=<sec>] [<file-glob> [choice-glob]...]
                      [--directory=<path>] [--deterministic] [--runners=<name>:<n>]
-                     [--json=<path>] [--tree[=json]]
+                     [--json=<path>] [--durations=<path>] [--tree[=json]]
     [status 2]
 
 --- an OPTION the face does not take ---
@@ -41,6 +41,6 @@ $ hwut.plan --sideways
                      [--host <name>]... [--exclude-host <name>]...
                      [--faster-than=<sec>] [<file-glob> [choice-glob]...]
                      [--directory=<path>] [--deterministic] [--runners=<name>:<n>]
-                     [--json=<path>] [--tree[=json]]
+                     [--json=<path>] [--durations=<path>] [--tree[=json]]
     [status 2]
 <hwut-end>

@@ -17,5 +17,5 @@ $ ci.conf --tree=xml   [exit 2]
                      [--host <name>]... [--exclude-host <name>]...
                      [--faster-than=<sec>] [<file-glob> [choice-glob]...]
                      [--directory=<path>] [--deterministic] [--runners=<name>:<n>]
-                     [--json=<path>] [--tree[=json]]
+                     [--json=<path>] [--durations=<path>] [--tree[=json]]
 <hwut-end>

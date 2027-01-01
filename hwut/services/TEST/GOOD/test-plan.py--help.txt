@@ -14,7 +14,7 @@ $ hwut.plan --help
                   [--host <name>]... [--exclude-host <name>]...
                   [--faster-than=<sec>] [<file-glob> [choice-glob]...]
                   [--directory=<path>] [--deterministic] [--runners=<name>:<n>]
-                  [--json=<path>] [--tree[=json]]
+                  [--json=<path>] [--durations=<path>] [--tree[=json]]
 
     DESCRIPTION
         hwut.plan           the plan of everything the tree below the
@@ -58,6 +58,14 @@ $ hwut.plan --help
                             '<name>-1' to '<name>-<n>', each with every tool of
                             'HWUT_ROOT/toolbox.conf'. EVERY case goes to one of
                             them, one that needs no tool too
+        ... --durations=<file>
+                            beside '--json': THE CUT WEIGHS BY TIME. <file> is the
+                            whole report of an earlier run ('hwut.run
+                            --whole-report'): a case weighs what it took there,
+                            with its part of its build; one that was not measured,
+                            the mean of the others. Without it, and where the file
+                            does not stand or does not read, which a NOTE says,
+                            the number of cases decides. No verdict hangs on it
 
     SELECTION -- the wish; an absent keyword asks nothing
         --fail              the last recorded run's verdict was negative

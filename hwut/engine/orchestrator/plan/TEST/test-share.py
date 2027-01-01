@@ -6,6 +6,7 @@
 #         rule  { requirements: ["engine.orchestrator.plan.share_cut"] }
 #         unit  { requirements: ["engine.orchestrator.plan.share_cut"] }
 #         hosts { requirements: ["engine.orchestrator.plan.share_cut"] }
+#         weight { requirements: ["engine.orchestrator.plan.share_weight"] }
 #         read  { requirements: ["services.run.cut_read"] }
 #     }
 # }
@@ -15,7 +16,7 @@ ______________________________________________________________________________
 
 PURPOSE: 'share.py' (spec/63 section 15, D-43), asked directly.
 
-CHOICES: rule, unit, hosts, read;
+CHOICES: rule, unit, hosts, weight, read;
 
 rule    THE LARGEST UNIT FIRST, TO THE HOST WITH THE FEWEST: seven
         applications of 5, 3, 3, 2, 1, 1, 1 cases over three hosts. Equal
@@ -29,6 +30,12 @@ hosts   WHO MAY TAKE A CASE: a host that provides EVERY tool it needs. A case
         may take no case of the run is not named at all; one that gets no
         case is named with none. 'local' behind another host takes its share;
         no two hosts need to provide the same.
+weight  EACH CASE WEIGHS WHAT THE CUT IS TOLD (spec/88 3.11): five cases of 1
+        and two of 9 each. By the number, 'five' goes first, and both of 9
+        to the other host; by the weights each host gets one of 9. What is
+        tied weighs together.
+        MEASURED before (census-hosts of 2027-01-01): 153 cases each, 18
+        runners took 49 to 107 s, one 376 s.
 read    THE CUT AS IT WAS WRITTEN, HELD TO A RUN ('share_tuple_read'; spec/63
         o-24 (a), D-87): a run that reads the cut and asks for all of it,
         for less, and for a case that no share holds.
@@ -120,6 +127,25 @@ def test_hosts():
                          | cases("e", "c", 1, ("r2",), ("rig",)), {}, ORDER))
 
 
+def test_weight():
+    """RETURN: None. See the head of this file."""
+    need_db = {}
+    need_db.update(cases("d", "five", 5))
+    need_db.update(cases("d", "slow-a", 0))
+    need_db.update(cases("d", "slow-b", 0))
+    weight_db = {case: 9 if "slow" in case[0] else 1 for case in need_db}
+    shown("by the number", share_tuple_of(need_db, {}, ORDER))
+    first = share_tuple_of(need_db, {}, ORDER, weight_db)
+    shown("'slow-a' and 'slow-b' weigh 9, the others 1", first)
+    print("one each says what the number says: %s"
+          % (share_tuple_of(need_db, {}, ORDER, dict.fromkeys(need_db, 1))
+             == share_tuple_of(need_db, {}, ORDER)))
+    shown("'slow-b' after 'slow-a': one unit of 18",
+          share_tuple_of(need_db, {"d/TEST": {Target("slow-b"):
+                                              (Target("slow-a"),)}},
+                         ORDER, weight_db))
+
+
 def test_read():
     """RETURN: None. THE CUT AS IT WAS WRITTEN, HELD TO A RUN
     ('share_tuple_read'; spec/63 o-24 (a), D-87): a host has of its share
@@ -147,5 +173,6 @@ def test_read():
 
 
 {"rule": test_rule, "unit": test_unit, "hosts": test_hosts,
+ "weight": test_weight,
  "read": test_read}[sys.argv[1]]()
 print("<hwut-end>")

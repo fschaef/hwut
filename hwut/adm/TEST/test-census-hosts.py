@@ -32,6 +32,9 @@ workflow  every face that the workflow calls stands in 'bin/'; every option
           that it passes to a face stands in the help of that face; no
           hosts file is named to a face; its three jobs
           are 'plan', 'host' and 'collect', each needing the one before.
+          The durations of the last run (spec/88 3.11): the file that the
+          cut reads is the one that the last job writes, and its key is
+          the same where it is kept and where it is fetched.
 red       'adm/gh/red-of-report.py': the workflow calls it; of a report with
           three records, one of them red, it names that one and has
           'hwut.diff' say it in its directory (a stand-in here, which says
@@ -134,6 +137,13 @@ def test_workflow():
     said("no hosts file is named to a face",
          not re.search(r"bin/hwut[.\w]*[^|>;\n]*\.conf|^\s*HOSTS:", text,
                        re.MULTILINE))
+    durations  = set(re.findall(r'--durations="\$RUNNER_TEMP/([^"]*)"', text))
+    cache_list = re.findall(r"actions/cache/(\w+)@.*?path: \$\{\{ runner\.temp "
+                            r"\}\}/(\S+).*?key: (.*?)\n", text, re.DOTALL)
+    said("the durations read are the whole report that was kept",
+         [name for name, _, _ in cache_list] == ["restore", "save"]
+         and {path for _, path, _ in cache_list} == durations
+         and len({key for _, _, key in cache_list}) == 1)
     text     = text[text.index("\njobs:\n"):]
     job_list = re.findall(r"^  (\w[\w-]*):\s*$", text, re.MULTILINE)
     needs_db = dict(re.findall(r"^  (\w[\w-]*):\s*\n\s+needs:\s*(.+)$", text,
