@@ -317,9 +317,11 @@ class CHostPart:
         It was "booked when the part has ended" (O-48 amended).
         """
         self._record_n += 1
+        #  The case's NAME, as a plan's part names it: with '/'.
         self._record_set.add((os.path.normpath(os.path.join(
                                   str(message.get("directory")),
-                                  str(message.get("test")))),
+                                  str(message.get("test"))))
+                                     .replace(os.sep, "/"),
                               message.get("choice")))
         key = (message.get("directory"),
                task_of(message.get("test"), message.get("choice")))

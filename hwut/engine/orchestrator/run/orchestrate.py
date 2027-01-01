@@ -2534,14 +2534,20 @@ def _inside_wish(tree_plan, wish, share_tuple):
         #  A DIRECTORY WHOSE CASES RUN ON ANOTHER HOST is not empty.
         tree_plan = replace(tree_plan, entry_tuple=tuple(
             replace(entry, report_tuple=_not_empty_tuple(entry))
-            if os.path.normpath(entry.directory) in host_set else entry
+            if _name_of(entry.directory) in host_set else entry
             for entry in tree_plan))
     if not wish.asks_toolbox_f() and not wish.asks_host_f(): return tree_plan
     return replace(tree_plan, entry_tuple=tuple(
         entry for entry in tree_plan
         if len(entry.plan) or _not_empty_tuple(entry) or entry.refused_tuple
            or entry.fault_tuple or entry.conf_fault_tuple
-           or os.path.normpath(entry.directory) in host_set))
+           or _name_of(entry.directory) in host_set))
+
+
+def _name_of(directory):
+    """RETURN: str, the directory 'directory' of a tree as the cases of a
+    share name it: normal, with '/' on every system."""
+    return os.path.normpath(directory).replace(os.sep, "/")
 
 
 def _not_empty_tuple(entry):

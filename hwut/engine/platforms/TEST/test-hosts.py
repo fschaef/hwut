@@ -75,6 +75,7 @@ import tempfile
 import config                                                     # noqa F401
 from   config import HwutRunner                                   # noqa E402
 from hwut.auxiliary.remove_tree import remove_tree                # noqa E402
+from hwut.auxiliary.shown_path import root_masked   # noqa: E402
 from hwut.engine.orchestrator.exploration.toolbox_conf import read_toolbox  # noqa E402
 from hwut.engine.platforms import LaunchedTool                    # noqa E402
 from hwut.engine.orchestrator.exploration import hosts_conf       # noqa E402
@@ -494,6 +495,9 @@ def test_reported():
         """RETURN: str, 'text' without what differs from day to day."""
         #  A FILE BELOW '<dir>' IS SHOWN WITH '/' ON EVERY SYSTEM (measured
         #  on Windows: '<dir>\\r1.report').
+        #  hwut says it with '/' itself now; 'root_masked' takes the root
+        #  in either spelling.
+        text = root_masked(text, directory, "<dir>")
         for word, name in ((directory + os.sep, "<dir>/"),
                            (directory, "<dir>"),
                            (identity()["version"], "<this hwut>"),

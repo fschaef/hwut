@@ -108,7 +108,11 @@ def case_tuple_of(plan):
     """RETURN: tuple of (str, str), the cases of the CTestPlan 'plan', in its
     order: the test below the root of the run, and its choice -- as a run
     names the cases of a part of it."""
-    return tuple((os.path.normpath(os.path.join(node.directory, node.file)),
+    #  A NAME, NOT A PLACE: '/' on every system ('normpath' answers in the
+    #  system's spelling; measured on Windows: 'one\\TEST\\test-a.sh' in a
+    #  plan's part, which no report written elsewhere names so).
+    return tuple((os.path.normpath(os.path.join(node.directory, node.file))
+                         .replace(os.sep, "/"),
                   node.choice)
                  for node in plan if node.kind is E_TaskKind.TEST)
 
