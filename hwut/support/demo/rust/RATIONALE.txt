@@ -110,4 +110,12 @@ PROBLEM   MEASURED: the second run failed 'screen.rs scroll' once: 'open'
           1-0 of 0'). 'python-vterm/TEST/screen.py' writes the same one file.
 DECISION  Each choice writes its sample to 'TMP/<choice>/race.txt' -- the
           name on the screen stays 'race.txt'. Three runs after: 27 ok.
+
+DEMO-RUST-5  THE SHOP DOES WITHOUT SQLITE                         (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'shop_db.rs' is gone, and what is said of SQLite above with it: the
+          demonstration links nothing but Rust's standard library.
 ==============================================================================

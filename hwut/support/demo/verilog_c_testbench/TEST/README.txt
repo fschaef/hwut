@@ -18,8 +18,8 @@ is what the directory says. A file's comment says what each of its choices
 shows. Where a run is seeded anew ('/dev/urandom') its output differs from
 run to run, and every choice passes anyway.
 
-WANTS: Verilator 5 (measured: 5.020) with g++, a C compiler, make; libsqlite3
-for the shop. A first run builds eight simulations, some 30 s to 2 min each.
+WANTS: Verilator 5 (measured: 5.020) with g++, a C compiler, make. A first
+run builds eight simulations, some 30 s to 2 min each.
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -57,13 +57,13 @@ garage-cases.conf 'deterministic_timeline' (races drawn as strings);
                   the package 'hwucon''s, no part of the support
 
 shop.sv           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
-shop_db.sv        'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
+shop_stock.sv     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
 delivery.json     'script_caps', 'ignore', 'admit', 'app_defaults',
 fixture.sv        'collision', 'dependency', 'apps' (a test without a
 hwut.conf         header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  SQLite through DPI-C ('-lsqlite3')
+                  Stock and journal are two text files in 'TMP/'
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support verilog_c_testbench-vterm <dir>' writes that demonstration.

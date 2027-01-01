@@ -11,8 +11,11 @@
 -- }
 --
 -- _____________________________________________________________________________
--- SUBJECT  the stock of a small shop, kept in an SQLite database: a delivery
---          comes in, three clerks sell at once, and the stock is reported.
+-- SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+--          delivery comes in, three clerks sell at once, and the stock is
+--          reported.
+--              stock.txt     'item quantity', one line per item
+--              journal.txt   'item change source', one line per movement
 -- REQUIREMENT  Every movement of the stock is journalled, so that the stock
 --              always ADDS UP: opening quantity plus the journal's movements.
 --
@@ -20,7 +23,7 @@
 -- this file, read it first. hwut, when it enters this directory:
 --
 --     on_entry        'make ... && ./fixture.exe open': the helpers built, a
---                     fresh 'TMP/shop.db', stocked
+--                     fresh stock and journal
 --     on_before_test  'fixture.exe check before $HWUT_TEST $HWUT_CHOICE',
 --     on_after_test   'fixture.exe check after ...': around every test run,
 --                     whether the stock adds up, into 'TMP/frame.log' --
@@ -31,23 +34,26 @@
 --                     takes it out of the files hwut ignores by default
 --                     ('*.json'); 'execute' says how it is run --
 --                     'shop.exe deliver delivery.json'.
---     collision       'delivery.json' and 'shop.hs sell' both write the
---                     database. SQLite lets one writer at a time hold the
---                     file; one that waits too long fails with 'database
---                     is locked'. hwut never runs the two at once.
+--     collision       'delivery.json' and 'shop.hs sell' both read the
+--                     stock, change it and write it back. Run at the same
+--                     time, one would overwrite what the other wrote. The
+--                     clerks' mutex holds within one process and does not
+--                     help here: NOTHING BUT 'collision' keeps the two
+--                     apart. hwut never runs them at once.
 --     dependency      'shop.hs report' runs after both, whatever their
 --                     verdict: it reports what they left.
 --
--- STDERR  Every SQL statement is logged on stderr, as a server would. A
--- word on stderr fails a run ('unexpected stderr') unless the header says
--- 'stderr_ignored = true': the words there are on purpose, and no error.
+-- STDERR  Every movement of the stock is logged on stderr, as a server would.
+--
+-- A word on stderr fails a run ('unexpected stderr') unless the header says
+-- 'stderr_ignored: true': the words there are on purpose, and no error.
 --
 -- CHOICES
 --
--- sell     three clerks sell at once, each in a thread of its own. The sales
---          are printed as '##! table unordered sep={;}': rows of 'item;qty',
---          in any order -- and no column is a key, 'apple;1' stands four
---          times.
+-- sell     three clerks sell at once, each in a thread of its own; a mutex
+--          lets one at a time at the stock. The sales are printed as '##!
+--          table unordered sep={;}': rows of 'item;qty', in any order -- and
+--          no column is a key, 'apple;1' stands four times.
 --
 -- report   the stock, as '##! table key=0 sep={;}', and the same rows
 --          written to 'stock.csv': 'output' names the file, hwut reads it
@@ -57,8 +63,7 @@
 --          ran first is free), and before this report.
 --
 -- deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
---          delivery note: every line on the stock and into the journal, in
---          one transaction.
+--          delivery note: every line on the stock and into the journal.
 --
 -- The delivery note is read by the small JSON reader below: GHC ships no
 -- JSON package.
@@ -66,11 +71,11 @@
 module Main (main) where
 
 import Control.Concurrent      (forkIO)
-import Control.Concurrent.MVar (modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, takeMVar)
+import Control.Concurrent.MVar (modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, takeMVar, withMVar)
 import Control.Exception       (SomeException, displayException, try)
 import Control.Monad           (forM, forM_, unless)
 import Data.Char               (isDigit, isSpace)
-import Data.List               (intercalate, isInfixOf, sort)
+import Data.List               (intercalate, isInfixOf, sort, sortOn)
 import System.Directory        (doesFileExist)
 import System.Environment      (getArgs, getExecutablePath)
 import System.Exit             (ExitCode (..), exitWith)
@@ -78,36 +83,48 @@ import System.FilePath         (takeDirectory, (</>))
 import System.IO               (hPutStrLn, stderr)
 import Text.Printf             (printf)
 
-import Sqlite
-
 -- | What each clerk sells, one item per sale.
 clerkList :: [(String, [String])]
 clerkList = [("anna", ["apple", "apple", "pear"]), ("ben", ["apple", "plum"]), ("chloe", ["apple"])]
 
--- | RETURN: IO FilePath, the directory this program stands in.
-here :: IO FilePath
-here = takeDirectory <$> getExecutablePath
+-- | RETURN: IO FilePath, the file 'name' in the directory this program stands in.
+here :: FilePath -> IO FilePath
+here name = (</> name) . takeDirectory <$> getExecutablePath
 
--- | RETURN: IO Db, a connection to the shop's database, every statement it
---           executes logged on stderr. Exits 1 where the database does not
---           stand: 'on_entry' writes it.
-connect :: IO Db
-connect = do
-    dbPath <- (</> ("TMP" </> "shop.db")) <$> here
-    there  <- doesFileExist dbPath
+stockPath, journalPath, logPath :: IO FilePath
+stockPath   = here ("TMP" </> "stock.txt")
+journalPath = here ("TMP" </> "journal.txt")
+logPath     = here ("TMP" </> "frame.log")
+
+-- | RETURN: IO [(String, Int)], every item in stock with its quantity, sorted
+--           by item. Exits 1 where there is no stock: 'on_entry' writes it.
+stockRead :: IO [(String, Int)]
+stockRead = do
+    path  <- stockPath
+    there <- doesFileExist path
     unless there $ do
-        hPutStrLn stderr ("shop.exe: no " ++ dbPath ++ " -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'")
+        hPutStrLn stderr ("shop.exe: no " ++ path ++ " -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'")
         exitWith (ExitFailure 1)
-    open dbPath 10.0 (Just (hPutStrLn stderr . ("sql: " ++)))
+    text <- readFile path
+    --  'length': the file is read to its end, and closed, before it is written.
+    length text `seq` return (sort [ (item, read qty) | [item, qty] <- map words (lines text) ])
 
--- | RETURN: IO (); the stock of 'item' changed by 'delta' and journalled, in
---           one transaction.
-move :: Db -> String -> Int -> String -> IO ()
-move db item delta source = do
-    execute db "BEGIN IMMEDIATE" []
-    execute db "UPDATE stock SET qty = qty + ? WHERE item = ?" [SqlInt delta, SqlText item]
-    execute db "INSERT INTO journal VALUES (?, ?, ?)" [SqlText item, SqlInt delta, SqlText source]
-    execute db "COMMIT" []
+-- | RETURN: IO (); the stock of 'item' is changed by 'delta', the movement
+--           journalled as from 'source' and logged on stderr. Throws where the
+--           shop has no such item; nothing is changed then.
+--
+--   READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else does so
+--   meanwhile -- the clerks by their mutex, two test runs by 'collision'.
+move :: String -> Int -> String -> IO ()
+move item delta source = do
+    stock <- stockRead
+    unless (item `elem` map fst stock) $ ioError (userError ("the shop has no '" ++ item ++ "'"))
+    path  <- stockPath
+    writeFile path (unlines [ name ++ " " ++ show (if name == item then qty + delta else qty) | (name, qty) <- stock ])
+    let movement = printf "%s %+d %s" item delta source
+    journal <- journalPath
+    appendFile journal (movement ++ "\n")
+    hPutStrLn stderr ("moved: " ++ movement)
 
 -- ____________________________________________________________________________
 -- JSON, as much as a delivery note needs
@@ -178,12 +195,7 @@ deliver path = do
         Nothing     -> hPutStrLn stderr ("shop.exe: " ++ path ++ " is no JSON") >> exitWith (ExitFailure 1)
     let lineList = case member "lines" note of { JArray xs -> xs; _ -> [] }
         noteId   = textOf (member "note" note)
-    db <- connect
-    execute db "BEGIN IMMEDIATE" []
-    forM_ lineList $ \l -> do
-        execute db "UPDATE stock SET qty = qty + ? WHERE item = ?" [SqlInt (numberOf (member "qty" l)), SqlText (textOf (member "item" l))]
-        execute db "INSERT INTO journal VALUES (?, ?, ?)" [SqlText (textOf (member "item" l)), SqlInt (numberOf (member "qty" l)), SqlText noteId]
-    execute db "COMMIT" []
+    forM_ lineList $ \l -> move (textOf (member "item" l)) (numberOf (member "qty" l)) noteId
     printf "delivery note %s from %s:\n" noteId (textOf (member "supplier" note))
     forM_ lineList $ \l -> printf "    %-6s +%d\n" (textOf (member "item" l)) (numberOf (member "qty" l))
 
@@ -192,16 +204,15 @@ sell :: IO ()
 sell = do
     saleList  <- newMVar []
     errorList <- newMVar []
-    connect >>= close
-    doneList <- forM clerkList $ \(name, itemList) -> do
+    mutex     <- newMVar ()
+    _         <- stockRead                   -- exits here where there is no shop
+    doneList  <- forM clerkList $ \(name, itemList) -> do
         done <- newEmptyMVar
         _ <- forkIO $ do
-            result <- try $ do
-                db <- connect
-                forM_ itemList $ \item -> do
-                    move db item (-1) name
+            result <- try $ forM_ itemList $ \item ->
+                withMVar mutex $ \_ -> do
+                    move item (-1) name
                     modifyMVar_ saleList (return . ((item ++ ";1") :))
-                close db
             case result of
                 Left problem -> modifyMVar_ errorList (return . ((name ++ ": " ++ displayException (problem :: SomeException)) :))
                 Right ()     -> return ()
@@ -221,18 +232,15 @@ sell = do
 -- | RETURN: IO (); the stock and the frame log printed; 'stock.csv' written.
 report :: IO ()
 report = do
-    directory <- here
-    db <- connect
-    rowList <- query db "SELECT item, qty FROM stock ORDER BY qty, item" []
-    close db
-    writeFile (directory </> "stock.csv")
-              (unlines ("item;qty" : [ item ++ ";" ++ qty | [item, qty] <- sort rowList ]))
+    stock <- stockRead
+    csv   <- here "stock.csv"
+    writeFile csv (unlines ("item;qty" : [ item ++ ";" ++ show qty | (item, qty) <- stock ]))
     putStrLn "stock, item;qty (also written to stock.csv):"
     putStrLn "##! table key=0 sep={;}"
-    forM_ rowList $ \[item, qty] -> putStrLn (item ++ ";" ++ qty)
+    forM_ (sortOn snd stock) $ \(item, qty) -> putStrLn (item ++ ";" ++ show qty)
     putStrLn "####"
     lineList <- map (reverse . dropWhile isSpace . reverse) . lines
-                <$> readFile (directory </> "TMP" </> "frame.log")
+                <$> (logPath >>= readFile)
     length lineList `seq` putStrLn "the frame, around the delivery and the sale:"
     putStrLn "##! potpourri"
     mapM_ putStrLn [ l | l <- lineList, not ("shop.hs report" `isInfixOf` l) ]

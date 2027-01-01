@@ -89,4 +89,13 @@ DEMO-NODE-5  MEASURED                                             (2026-11-01)
 that prints exact text ('plain', 'garage.js' x4, 'protocol.sh' x3) is
 'diff'-identical to its Python GOOD; 'screen.js' differs in the one
 command line.
+
+DEMO-NODE-6  THE SHOP DOES WITHOUT SQLITE                         (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'node:sqlite' is not loaded any more, and node need not be 22.5 for the
+          shop. 'sell' keeps its three worker threads; their mutex is a word of
+          shared memory ('Atomics.wait', 'Atomics.notify').
 ==============================================================================

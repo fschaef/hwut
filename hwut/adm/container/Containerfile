@@ -62,10 +62,10 @@
 #                            openjdk-21 (FFM preview), verilator 5.020,
 #                            ghdl 4.1, erlang 25, guile-3.0, ghc 9.4.7,
 #                            swi-prolog 9.0.4, gfortran 13,
-#                            libffi-platypus-perl, libsqlite3-dev; and from
-#                            their own releases, which Ubuntu packages
-#                            too old: Go 1.24.7 (go.mod), node 22.23.4
-#                            (node:sqlite), Rust 1.97.0, PowerShell 7.4.6
+#                            libffi-platypus-perl; and from their own
+#                            releases, which Ubuntu packages too old:
+#                            Go 1.24.7 (go.mod), node 22.23.4, Rust 1.97.0,
+#                            PowerShell 7.4.6
 #     .NET 10 SDK            the C# port, MEASURED 2026-12-31 with 10.0.116:
 #                            Ubuntu's own package, the release with long
 #                            support (to 2028-11; .NET 8 ended 2026-11). Its
@@ -140,7 +140,6 @@ RUN sed -i 's|^URIs: .*|URIs: https://snapshot.ubuntu.com/ubuntu/20261224T000000
         gfortran \
         dotnet-sdk-10.0 \
         libffi-platypus-perl \
-        libsqlite3-0 libsqlite3-dev \
         util-linux \
  && rm -rf /var/lib/apt/lists/*
 

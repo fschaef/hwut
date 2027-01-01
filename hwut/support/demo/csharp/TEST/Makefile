@@ -19,10 +19,7 @@ SUPPORT = $(subst \,/,$(strip $(HWUT_SUPPORT_CSHARP)))
 %.exe: %.cs $(wildcard $(SUPPORT)/*.cs) $(SUPPORT)/csc.sh
 	sh $(SUPPORT)/csc.sh $@ $(filter %.cs,$^)
 
-#  The shop and its fixture speak to SQLite through 'sqlite.cs'.
-shop.exe fixture.exe: sqlite.cs
-
-all: $(patsubst %.cs,%.exe,$(filter-out sqlite.cs,$(wildcard *.cs)))
+all: $(patsubst %.cs,%.exe,$(wildcard *.cs))
 
 clean:
 	rm -rf *.exe *.exe.tmp *.out

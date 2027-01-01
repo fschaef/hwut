@@ -59,13 +59,13 @@ garage-cases.conf 'DeterministicStream', 'deterministic_timeline' (races
                   the package 'hwucon''s, no part of the support
 
 shop.rs           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
-shop_db.rs        'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
-delivery.json     'script_caps', 'ignore', 'admit', 'app_defaults',
-fixture.rs        'collision', 'dependency', 'apps' (a test without a
-hwut.conf         header), 'execute', a choice-less test, 'target'
+delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
+fixture.rs        'script_caps', 'ignore', 'admit', 'app_defaults',
+hwut.conf         'collision', 'dependency', 'apps' (a test without a
+                  header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  SQLite through libsqlite3, declared in 'shop_db.rs'
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support rust-vterm <dir>' writes that demonstration.
@@ -84,8 +84,7 @@ clock_random.rs   those that are no tests. 'clock_random.rs': random
 
 WHAT IT WANTS
 ------------------------------------------------------------------------------
-rustc (1.75 or later, edition 2021) and make; libsqlite3 to link
-('shop.rs', 'fixture.rs'; Debian: libsqlite3-dev); python3 for hwut and
+rustc (1.75 or later, edition 2021) and make; python3 for hwut and
 its pype. The first run compiles eight programs, the support crate twice
 (some 100 s of CPU); later runs reuse them.
 

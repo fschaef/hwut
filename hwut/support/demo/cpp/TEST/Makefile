@@ -47,14 +47,14 @@ chamber.exe door.exe build.exe protocol.exe: %.exe: %.cpp
 demo.exe: demo.cpp $(SUPPORT)/deterministic_random.cpp $(C_SUPPORT)/deterministic_random.c
 	$(call build,-pthread)
 
-#  THE SHOP: SQLite. 'delivery.exe' is 'shop.cpp' again, a target of its own
+#  THE SHOP. 'delivery.exe' is 'shop.cpp' again, a target of its own
 #  for the header-less test 'delivery.json' (hwut.conf, 'apps'); 'fixture.exe'
 #  is built by 'on_entry'.
 shop.exe delivery.exe: shop.cpp
-	$(call build,-pthread -lsqlite3)
+	$(call build,-pthread)
 
 fixture.exe: fixture.cpp
-	$(call build,-lsqlite3)
+	$(call build,)
 
 garage.exe: garage.cpp $(RUNNER) \
             $(HWUCON)/cpp/hwucon.cpp $(HWUCON)/c/hwucon.c \

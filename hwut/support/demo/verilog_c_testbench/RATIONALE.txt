@@ -128,4 +128,13 @@ into its text, the root's 'hwut-root.conf' written by
     fallback '../verilog_c_testbench', no variable set           27 ok, 0 fail, 95 s
     fallback '/hwut-support-not-here',
     'export HWUT_SUPPORT_VERILOG=<dir>/verilog_c_testbench'      27 ok, 0 fail, 89 s
+
+DEMO-VERILOG-4  THE SHOP DOES WITHOUT SQLITE                      (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'shop_db.sv' is gone, and what is said of SQLite above with it;
+          'shop_stock.sv' reads and writes the two files for the shop and its
+          fixture. The clerks' mutex is a 'semaphore' of one key.
 ==============================================================================

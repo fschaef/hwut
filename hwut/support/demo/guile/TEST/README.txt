@@ -55,14 +55,13 @@ garage-cases.conf '(hwut deterministic-random)',
                   the package 'hwucon''s, no part of the support
 
 shop.scm          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
-shop-db.scm       'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
-delivery.json     'script_caps', 'ignore', 'admit', 'app_defaults',
-fixture.scm       'collision', 'dependency', 'apps' (a test without a
-hwut.conf         header), 'execute', a choice-less test, 'target'
+delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
+fixture.scm       'script_caps', 'ignore', 'admit', 'app_defaults',
+hwut.conf         'collision', 'dependency', 'apps' (a test without a
+                  header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  SQLite through 'shop-db.scm': libsqlite3 by
-                  '(system foreign)'
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support guile-vterm <dir>' writes that demonstration.

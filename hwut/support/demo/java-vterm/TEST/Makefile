@@ -13,7 +13,7 @@
 # beside this tree.
 #
 # '--enable-preview': the Foreign Function & Memory API (libvterm, the
-# pseudo-terminal, SQLite) is final in JDK 22, a preview in JDK 21.
+# pseudo-terminal) is final in JDK 22, a preview in JDK 21.
 # JAVA_TOOL_OPTIONS is moved onto the command line by the launcher, so the
 # JVM's note 'Picked up JAVA_TOOL_OPTIONS' stands in no test's output.
 #______________________________________________________________________________

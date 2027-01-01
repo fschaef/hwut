@@ -12,8 +12,11 @@
 // }
 //
 // _____________________________________________________________________________
-// SUBJECT  the stock of a small shop, kept in an SQLite database: a delivery
-//          comes in, three clerks sell at once, and the stock is reported.
+// SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+//          delivery comes in, three clerks sell at once, and the stock is
+//          reported.
+//              stock.txt     'item quantity', one line per item
+//              journal.txt   'item change source', one line per movement
 // REQUIREMENT  Every movement of the stock is journalled, so that the stock
 //              always ADDS UP: opening quantity plus the journal's movements.
 //
@@ -21,34 +24,34 @@
 // SINGLE TEST CAN -- in 'hwut.conf' beside this file, read it first:
 //
 //     on_entry        'make -s helpers' -- the programs that are no test --
-//                     then 'fixture.exe open': a fresh 'TMP/shop.db', stocked
+//                     then 'fixture.exe open': a fresh stock and journal
 //     on_before_test  'fixture.exe check before $HWUT_TEST $HWUT_CHOICE',
 //     on_after_test   'fixture.exe check after ...': around every test run,
 //                     whether the stock adds up, into 'TMP/frame.log'
 //     on_exit         'fixture.exe close'
 //     apps            'delivery.json' is a test, though it carries no
 //                     header; 'execute' runs 'shop.exe deliver delivery.json'
-//     collision       'delivery.json' and 'shop.go sell' both write the
-//                     database; hwut never runs the two at once.
+//     collision       'delivery.json' and 'shop.go sell' both read the
+//                     stock, change it and write it back. Run at the same
+//                     time, one would overwrite what the other wrote. The
+//                     clerks' mutex holds within one process and does not
+//                     help here: NOTHING BUT 'collision' keeps the two
+//                     apart. hwut never runs them at once.
 //     dependency      'shop.go report' runs after both, whatever their
 //                     verdict: it reports what they left.
 //
-// STDERR  Every SQL statement is logged on stderr, as a server would; the
-// header says 'stderr_ignored = true'.
-//
-// SQLITE  Go's standard library has none: 'sqlite.go', built into this
-// program, loads 'libsqlite3.so.0' at run time -- the library Python's
-// 'sqlite3' stands on.
+// STDERR  Every movement of the stock is logged on stderr, as a server would;
+// the header says 'stderr_ignored: true'.
 //
 // CHOICES
 //
-// sell     three clerks sell at once, each in a goroutine and a connection of
-//          its own: '##! table unordered sep={;}', rows of 'item;qty'.
+// sell     three clerks sell at once, each in a goroutine of its own; a mutex
+//          lets one at a time at the stock: '##! table unordered sep={;}',
+//          rows of 'item;qty'.
 // report   the stock, as '##! table key=0 sep={;}', and the same rows written
 //          to 'stock.csv' ('output'); then the frame log of the shop's tests.
 // deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
-//          delivery note: every line on the stock and into the journal, in
-//          one transaction.
+//          delivery note: every line on the stock and into the journal.
 // _____________________________________________________________________________
 
 package main
@@ -84,44 +87,66 @@ func here() string {
 }
 
 var (
-	dbPath  = filepath.Join(here(), "TMP", "shop.db")
-	logPath = filepath.Join(here(), "TMP", "frame.log")
+	stockPath   = filepath.Join(here(), "TMP", "stock.txt")   // 'item quantity'
+	journalPath = filepath.Join(here(), "TMP", "journal.txt") // 'item change source'
+	logPath     = filepath.Join(here(), "TMP", "frame.log")
 )
 
-// RETURN: *sqliteDB, to the shop's database, every statement it executes
-// logged on stderr. Exits 1 where the database does not stand: 'on_entry'
-// writes it.
-func connect() *sqliteDB {
-	if _, err := os.Stat(dbPath); err != nil {
-		fmt.Fprintf(os.Stderr, "shop.go: no %s -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'\n", dbPath)
-		os.Exit(1)
-	}
-	db, err := sqliteOpen(dbPath, 10000)
+// RETURN: map, the quantity of every item in stock. Exits 1 where there is no
+// stock: 'on_entry' writes it.
+func stockRead() map[string]int {
+	data, err := os.ReadFile(stockPath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "shop.go: %s\n", err)
+		fmt.Fprintf(os.Stderr, "shop.go: no %s -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'\n", stockPath)
 		os.Exit(1)
 	}
-	db.trace = func(sql string) { fmt.Fprintf(os.Stderr, "sql: %s\n", sql) }
-	return db
+	stock := map[string]int{}
+	word := strings.Fields(string(data))
+	for i := 0; i+1 < len(word); i += 2 {
+		stock[word[i]], _ = strconv.Atoi(word[i+1])
+	}
+	return stock
 }
 
-// RETURN: nil, the stock of 'item' changed by 'delta' and journalled, in one
-// transaction, if success; error, else.
-func move(db *sqliteDB, item string, delta int, source string) error {
-	for _, step := range []struct {
-		sql     string
-		argList []any
-	}{
-		{"BEGIN IMMEDIATE", nil},
-		{"UPDATE stock SET qty = qty + ? WHERE item = ?", []any{delta, item}},
-		{"INSERT INTO journal VALUES (?, ?, ?)", []any{item, delta, source}},
-		{"COMMIT", nil},
-	} {
-		if err := db.Exec(step.sql, step.argList...); err != nil {
-			return err
-		}
+// RETURN: []string, the items of 'stock', sorted by name.
+func itemList(stock map[string]int) []string {
+	var list []string
+	for item := range stock {
+		list = append(list, item)
 	}
-	return nil
+	sort.Strings(list)
+	return list
+}
+
+// RETURN: nil, the stock of 'item' is changed by 'delta', the movement
+//
+//	     journalled as from 'source' and logged on stderr;
+//	error, else -- the shop has no such item and nothing is changed, or
+//	     a file cannot be written.
+//
+// READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else does so
+// meanwhile -- the clerks by their mutex, two test runs by 'collision'.
+func move(item string, delta int, source string) error {
+	stock := stockRead()
+	if _, ok := stock[item]; !ok {
+		return fmt.Errorf("the shop has no '%s'", item)
+	}
+	stock[item] += delta
+	var text strings.Builder
+	for _, name := range itemList(stock) {
+		fmt.Fprintf(&text, "%s %d\n", name, stock[name])
+	}
+	if err := os.WriteFile(stockPath, []byte(text.String()), 0o644); err != nil {
+		return err
+	}
+	journal, err := os.OpenFile(journalPath, os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	defer journal.Close()
+	fmt.Fprintf(os.Stderr, "moved: %s %+d %s\n", item, delta, source)
+	_, err = fmt.Fprintf(journal, "%s %+d %s\n", item, delta, source)
+	return err
 }
 
 // RETURN: nothing. Books the delivery note in 'path' and prints it.
@@ -142,13 +167,12 @@ func deliver(path string) {
 		fmt.Fprintf(os.Stderr, "shop.go: %s\n", err)
 		os.Exit(1)
 	}
-	db := connect()
-	db.MustExec("BEGIN IMMEDIATE")
 	for _, line := range note.Lines {
-		db.MustExec("UPDATE stock SET qty = qty + ? WHERE item = ?", line.Qty, line.Item)
-		db.MustExec("INSERT INTO journal VALUES (?, ?, ?)", line.Item, line.Qty, note.Note)
+		if err := move(line.Item, line.Qty, note.Note); err != nil {
+			fmt.Fprintf(os.Stderr, "shop.go: %s\n", err)
+			os.Exit(1)
+		}
 	}
-	db.MustExec("COMMIT")
 	fmt.Printf("delivery note %s from %s:\n", note.Note, note.Supplier)
 	for _, line := range note.Lines {
 		fmt.Printf("    %-6s +%d\n", line.Item, line.Qty)
@@ -160,22 +184,18 @@ func sell() {
 	var lock sync.Mutex
 	var group sync.WaitGroup
 	var saleList, errorList []string
-	connect().Close()
+	stockRead() // exits here where there is no shop
 	for _, clerk := range clerkList {
 		group.Add(1)
 		go func(name string, itemList []string) {
 			defer group.Done()
-			db := connect()
-			defer db.Close()
 			for _, item := range itemList {
-				if err := move(db, item, -1, name); err != nil {
-					lock.Lock()
-					errorList = append(errorList, name+": "+err.Error())
-					lock.Unlock()
-					return
-				}
 				lock.Lock()
-				saleList = append(saleList, item+";1")
+				if err := move(item, -1, name); err != nil {
+					errorList = append(errorList, name+": "+err.Error())
+				} else {
+					saleList = append(saleList, item+";1")
+				}
 				lock.Unlock()
 			}
 		}(clerk.name, clerk.itemList)
@@ -195,19 +215,12 @@ func sell() {
 
 // RETURN: nothing. Prints the stock and the frame log; writes 'stock.csv'.
 func report() {
-	db := connect()
-	rowList, err := db.Query("SELECT item, qty FROM stock ORDER BY qty, item")
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "shop.go: %s\n", err)
-		os.Exit(1)
-	}
-	sortedList := append([][]string(nil), rowList...)
-	sort.Slice(sortedList, func(i, j int) bool { return sortedList[i][0] < sortedList[j][0] })
+	stock := stockRead()
+	rowList := itemList(stock)
 	var csv strings.Builder
 	csv.WriteString("item;qty\n")
-	for _, row := range sortedList {
-		qty, _ := strconv.Atoi(row[1])
-		fmt.Fprintf(&csv, "%s;%d\n", row[0], qty)
+	for _, item := range rowList {
+		fmt.Fprintf(&csv, "%s;%d\n", item, stock[item])
 	}
 	if err := os.WriteFile(filepath.Join(here(), "stock.csv"), []byte(csv.String()), 0o644); err != nil {
 		fmt.Fprintf(os.Stderr, "shop.go: %s\n", err)
@@ -215,8 +228,9 @@ func report() {
 	}
 	fmt.Println("stock, item;qty (also written to stock.csv):")
 	fmt.Println("##! table key=0 sep={;}")
-	for _, row := range rowList {
-		fmt.Printf("%s;%s\n", row[0], row[1])
+	sort.SliceStable(rowList, func(i, j int) bool { return stock[rowList[i]] < stock[rowList[j]] })
+	for _, item := range rowList {
+		fmt.Printf("%s;%d\n", item, stock[item])
 	}
 	fmt.Println("####")
 	data, err := os.ReadFile(logPath)

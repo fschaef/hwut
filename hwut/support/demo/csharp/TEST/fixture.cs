@@ -1,10 +1,11 @@
 /* ______________________________________________________________________________
  * THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
  *
- *     fixture.exe open            a fresh 'TMP/shop.db', stocked as below, and
- *                                 an empty 'TMP/frame.log' ('on_entry', and
- *                                 'hwut.execute fixture open')
- *     fixture.exe close           both removed ('on_exit')
+ *     fixture.exe open           a fresh 'TMP/stock.txt', stocked as below,
+ *                                an empty 'TMP/journal.txt' and an empty
+ *                                'TMP/frame.log' ('on_entry', and
+ *                                'hwut.execute fixture open')
+ *     fixture.exe close          the three removed ('on_exit')
  *     fixture.exe check <when> <app> [<choice>]
  *                                 'when' is 'before' or 'after': whether the
  *                                 stock adds up around the test run '<app>
@@ -15,7 +16,9 @@
  * which hwut sets for the run the check stands around; a test without
  * choices has none. 'check' concerns the shop's tests alone. The stock
  * ADDS UP where every item's quantity is its opening quantity plus every
- * movement of the journal.
+ * movement of the journal. 'check' needs no lock:
+ * hwut runs it inside the test run it stands around, and 'collision'
+ * keeps the shop's two writers apart.
  *
  * 'make fixture.exe' builds it -- 'on_entry' does, before it opens the shop.
  * ______________________________________________________________________________
@@ -28,49 +31,36 @@ using System.Linq;
 static class Fixture
 {
     //  THE DIRECTORY THIS PROGRAM STANDS IN: the parent of its 'fixture.out/'.
-    static readonly string HERE     = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
-    static readonly string DB_PATH  = Path.Combine(HERE, "TMP", "shop.db");
-    static readonly string LOG_PATH = Path.Combine(HERE, "TMP", "frame.log");
+    static readonly string HERE         = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
+    static readonly string STOCK_PATH   = Path.Combine(HERE, "TMP", "stock.txt");      // 'item quantity'
+    static readonly string JOURNAL_PATH = Path.Combine(HERE, "TMP", "journal.txt");    // 'item change source'
+    static readonly string LOG_PATH     = Path.Combine(HERE, "TMP", "frame.log");
     static readonly (string item, int qty)[] OPENING = [("apple", 10), ("pear", 5), ("plum", 5)];
     static readonly string[] SHOP_TEST = ["delivery.json", "shop.cs"];
 
-    /// RETURN: nothing; a fresh, stocked database and an empty log were written.
+    /// RETURN: nothing; the opening stock, an empty journal and an empty log
+    ///         were written.
     static void OpenShop()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(DB_PATH));
-        CloseShop();
-        using (var db = new Sqlite(DB_PATH))
-        {
-            db.Execute("BEGIN");
-            db.Execute("CREATE TABLE opening (item TEXT PRIMARY KEY, qty INTEGER)");
-            db.Execute("CREATE TABLE stock   (item TEXT PRIMARY KEY, qty INTEGER)");
-            db.Execute("CREATE TABLE journal (item TEXT, delta INTEGER, source TEXT)");
-            foreach ((string item, int qty) in OPENING)
-            {
-                db.Execute("INSERT INTO opening VALUES (?, ?)", item, qty);
-                db.Execute("INSERT INTO stock   VALUES (?, ?)", item, qty);
-            }
-            db.Execute("COMMIT");
-        }
+        Directory.CreateDirectory(Path.Combine(HERE, "TMP"));
+        File.WriteAllText(STOCK_PATH, string.Concat(OPENING.Select(row => $"{row.item} {row.qty}\n")));
+        File.WriteAllText(JOURNAL_PATH, "");
         File.WriteAllText(LOG_PATH, "");
     }
 
-    /// RETURN: nothing; the database and the log are removed.
+    /// RETURN: nothing; stock, journal and log are removed.
     static void CloseShop()
     {
-        File.Delete(DB_PATH);
-        File.Delete(LOG_PATH);
+        foreach (string path in new[] { STOCK_PATH, JOURNAL_PATH, LOG_PATH }) File.Delete(path);
     }
 
     /// RETURN: bool, true, if every item's stock is its opening quantity plus its
     ///         journal's movements; false, else.
     static bool AddsUp()
     {
-        using var db = new Sqlite(DB_PATH);
-        return db.Query("SELECT o.item, o.qty + COALESCE(SUM(j.delta), 0), s.qty"
-                        + "  FROM opening o JOIN stock s ON s.item = o.item"
-                        + "  LEFT JOIN journal j ON j.item = o.item GROUP BY o.item")
-                 .All(row => row[1].Equals(row[2]));
+        Dictionary<string, int> got = File.ReadLines(STOCK_PATH).Select(line => line.Split(' ')).ToDictionary(w => w[0], w => int.Parse(w[1]));
+        ILookup<string, int> movement = File.ReadLines(JOURNAL_PATH).Select(line => line.Split(' ')).ToLookup(w => w[0], w => int.Parse(w[1]));
+        return OPENING.All(row => got.GetValueOrDefault(row.item) == row.qty + movement[row.item].Sum());
     }
 
     /// RETURN: nothing; one line is appended to the log for a shop test run.

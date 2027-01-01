@@ -49,9 +49,9 @@ chamber.exe: %.exe: %.hs ClockRandom.hs $(LIBRARY)
 garage.exe: %.exe: %.hs $(LIBRARY) $(HWUCON)/Hwucon.hs
 	$(GHC) $(GHC_ALL) -i$(HWUCON) $<
 
-#  SQLite, by the C library ('Sqlite.hs' binds it).
-shop.exe fixture.exe: %.exe: %.hs Sqlite.hs
-	$(GHC) $(GHC_ALL) -threaded $< -lsqlite3
+#  Three clerks are three threads.
+shop.exe: %.exe: %.hs
+	$(GHC) $(GHC_ALL) -threaded $<
 
 all: demo.exe chamber.exe door.exe garage.exe build.exe shop.exe \
      fixture.exe producer.exe

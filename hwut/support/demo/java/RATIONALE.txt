@@ -129,4 +129,11 @@ DEMO-JAVA-8   A BOOK ROW 'hwut.good.link' LEFT                   (2026-11-01)
           would take the whole test). The row was taken out of
           'GOOD/book.csv' by hand, the two choice rows kept. A defect of
           'hwut.good.link' for a 'same' nominal, outside this directory.
+
+DEMO-JAVA-9  THE SHOP DOES WITHOUT SQLITE                         (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'Sqlite.java' is gone, and DEMO-JAVA-4 with it.
 ==============================================================================

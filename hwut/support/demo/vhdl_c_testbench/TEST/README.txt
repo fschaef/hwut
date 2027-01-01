@@ -63,8 +63,8 @@ fixture.vhd       'script_caps', 'ignore', 'admit', 'app_defaults',
 hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
-                  'stderr_ignored'; '##! table unordered sep={;}'. The
-                  stock is SQLite's, by VHPIDIRECT ('demo_sql.vhd').
+                  'stderr_ignored'; '##! table unordered sep={;}'. Stock
+                  and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support vhdl_c_testbench-vterm <dir>' writes that demonstration.
@@ -79,8 +79,8 @@ compiler.pype     'same: true' -- serial and parallel share one GOOD;
 Makefile          the build of every program, and WHERE THE SUPPORT
 demo_launch.sh    STANDS (its line marked 'HWUT-SUPPORT-PATH'); the
 demo_vhpi.vhd     launcher; what VHDL cannot do itself -- the clock, files,
-demo_vhpi.c       stderr, SQLite, a raw terminal -- by VHPIDIRECT
-demo_sql.vhd
+demo_vhpi.c       stderr, a raw terminal -- by VHPIDIRECT;
+demo_stock.vhd    the shop's two text files
 
 MAKE IT IMPORTABLE
 ------------------------------------------------------------------------------
@@ -97,8 +97,7 @@ support's packages into the test's own work directory and builds its
     use work.hwut_runner.all;
 
 WANTED: GHDL with VHDL-2008 (measured: 4.1.0, mcode), a C99 compiler,
-make, libsqlite3 (for the shop),
-and python3 with hwut for the pype scripts.
+make, and python3 with hwut for the pype scripts.
 
 NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------

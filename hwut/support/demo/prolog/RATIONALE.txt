@@ -148,4 +148,12 @@ DEMO-PROLOG-5 WHAT STANDS OUTSIDE THIS DIRECTORY                      (2026-11-0
           - 'hwut.run' says "12 feature(s) not registered": the central
             feature file has this directory's ids not yet
             ('hwut.features.register', outside).
+
+DEMO-PROLOG-6  THE SHOP DOES WITHOUT SQLITE                       (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'shop_db.pro', 'shop_db4pl.c' and the 'Makefile' are gone, and
+          DEMO-PROLOG-3 with them: this directory compiles nothing any more.
 ==============================================================================

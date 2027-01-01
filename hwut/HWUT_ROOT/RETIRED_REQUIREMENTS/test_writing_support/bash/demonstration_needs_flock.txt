@@ -1,2 +1,4 @@
 The bash demonstration names the tool 'flock' (util-linux): its shop, its pool of jobs and its fixture hold their files under it. Where no 'flock' is found -- macOS has none -- its cases are untested, and one NOTE says how it is had. A copy written by 'hwut.support bash' gets the entry.
 intend/59, cut 5; measured 2027-01-01 on macos-latest.
+
+retired: bash's mutex is 'mkdir' (2027-01-01): the demonstration needs no 'flock'

@@ -21,8 +21,8 @@ where the output names a Haskell file ('../RATIONALE.txt', DEMO-HASKELL-3).
 BUILT, NOT INTERPRETED: each test's header says 'build { framework: "make",
 target: "%.exe" }'; hwut runs 'make demo.exe' HERE, where the
 'Makefile' stands, and runs 'demo.exe <choice>'. 'on_entry' builds the
-helpers no header builds. GHC with its boot packages, make, a C compiler
-(for SQLite's binding), libsqlite3 -- no cabal, no Hackage.
+helpers no header builds. GHC with its boot packages, make -- no cabal,
+no Hackage.
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -65,8 +65,8 @@ fixture.hs        'script_caps', 'ignore', 'admit', 'app_defaults',
 hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
-                  'stderr_ignored'; '##! table unordered sep={;}'
-Sqlite.hs         SQLite for both, bound to the C library by the FFI
+                  'stderr_ignored'; '##! table unordered sep={;}'.
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support haskell-vterm <dir>' writes that demonstration.

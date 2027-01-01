@@ -60,13 +60,14 @@ garage-cases.conf 'deterministic_timeline' (races drawn as strings);
                   the package 'hwucon''s, no part of the support
 
 shop.f90          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
-shop_db.f90       'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
+shop_stock.f90    'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
 delivery.json     'script_caps', 'ignore', 'admit', 'app_defaults',
 fixture.f90       'collision', 'dependency', 'apps' (a test without a
 hwut.conf         header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  SQLite through ISO_C_BINDING ('shop_db.f90')
+                  Stock and journal are two text files in 'TMP/'
+                  ('shop_stock.f90' reads and writes them)
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support fortran-vterm <dir>' writes that demonstration.
@@ -88,8 +89,7 @@ WHAT IT WANTS
 ------------------------------------------------------------------------------
 gfortran (13, '-std=f2018') with OpenMP ('-fopenmp', the threads of 'demo',
 'build', 'producer' and 'shop'), make, a C compiler (the one C module
-'hwut_vterm' binds), libsqlite3 (link: '-lsqlite3', no header), libvterm at
-run time, 'stty', Linux.
+'hwut_vterm' binds), libvterm at run time, 'stty', Linux.
 
 MAKE IT IMPORTABLE
 ------------------------------------------------------------------------------

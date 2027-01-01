@@ -3,10 +3,11 @@
 #
 # THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
 #
-#     fixture.pl open            a fresh 'TMP/shop.db', stocked as below, and
-#                                an empty 'TMP/frame.log' ('on_entry', and
+#     fixture.pl open            a fresh 'TMP/stock.txt', stocked as below,
+#                                an empty 'TMP/journal.txt' and an empty
+#                                'TMP/frame.log' ('on_entry', and
 #                                'hwut.execute fixture open')
-#     fixture.pl close           both removed ('on_exit')
+#     fixture.pl close           the three removed ('on_exit')
 #     fixture.pl check <when> <app> [<choice>]
 #                                'when' is 'before' or 'after': whether the
 #                                stock adds up around the test run '<app>
@@ -17,43 +18,57 @@
 # which hwut sets for the run the check stands around; a test without
 # choices has none. 'check' concerns the shop's tests alone. The stock
 # ADDS UP where every item's quantity is its opening quantity plus every
-# movement of the journal.
+# movement of the journal. 'check' needs no lock:
+# hwut runs it inside the test run it stands around, and 'collision'
+# keeps the shop's two writers apart.
 #______________________________________________________________________________
 use strict;
 use warnings;
 use FindBin;
-use lib $FindBin::Bin;
 use File::Path qw(make_path);
-use ShopDb;
 
-my $HERE     = $FindBin::Bin;
-my $DB_PATH  = "$HERE/TMP/shop.db";
-my $LOG_PATH = "$HERE/TMP/frame.log";
-my @OPENING  = (["apple", 10], ["pear", 5], ["plum", 5]);
-my %SHOP_TEST = map { $_ => 1 } ("delivery.json", "shop.pl");
+my $HERE         = $FindBin::Bin;
+my $STOCK_PATH   = "$HERE/TMP/stock.txt";      # 'item quantity'
+my $JOURNAL_PATH = "$HERE/TMP/journal.txt";    # 'item change source'
+my $LOG_PATH     = "$HERE/TMP/frame.log";
+my %OPENING      = (apple => 10, pear => 5, plum => 5);
+my %SHOP_TEST    = map { $_ => 1 } ("delivery.json", "shop.pl");
 
 
-sub open_shop {
-    # RETURN: nothing. Writes a fresh, stocked database and an empty log.
-    make_path("$HERE/TMP");
-    -e $_ and unlink $_ for $DB_PATH, $LOG_PATH;
-    my $db = ShopDb->connect($DB_PATH);
-    $db->execute("CREATE TABLE opening (item TEXT PRIMARY KEY, qty INTEGER)");
-    $db->execute("CREATE TABLE stock   (item TEXT PRIMARY KEY, qty INTEGER)");
-    $db->execute("CREATE TABLE journal (item TEXT, delta INTEGER, source TEXT)");
-    for my $pair (@OPENING) {
-        $db->execute("INSERT INTO opening VALUES (?, ?)", @$pair);
-        $db->execute("INSERT INTO stock   VALUES (?, ?)", @$pair);
-    }
-    $db->close;
-    open(my $fh, ">", $LOG_PATH) or die "fixture.pl: $LOG_PATH: $!\n";
+sub written {
+    # RETURN: nothing. The file 'path' holds 'text', and nothing else.
+    my ($path, $text) = @_;
+    open(my $fh, ">", $path) or die "fixture.pl: $path: $!\n";
+    print $fh $text;
     close $fh;
 }
 
 
+sub open_shop {
+    # RETURN: nothing. Writes the opening stock, an empty journal and an
+    #         empty log.
+    make_path("$HERE/TMP");
+    written($STOCK_PATH, join("", map { "$_ $OPENING{$_}\n" } sort keys %OPENING));
+    written($JOURNAL_PATH, "");
+    written($LOG_PATH, "");
+}
+
+
 sub close_shop {
-    # RETURN: nothing. Removes the database and the log.
-    -e $_ and unlink $_ for $DB_PATH, $LOG_PATH;
+    # RETURN: nothing. Removes stock, journal and log.
+    -e $_ and unlink $_ for $STOCK_PATH, $JOURNAL_PATH, $LOG_PATH;
+}
+
+
+sub summed {
+    # RETURN: hash, per item the sum of the second words of its lines in the
+    #         file 'path'.
+    my ($path) = @_;
+    my %sum;
+    open(my $fh, "<", $path) or die "fixture.pl: $path: $!\n";
+    while (<$fh>) { my ($item, $n) = split; $sum{$item} += $n }
+    close $fh;
+    return %sum;
 }
 
 
@@ -61,13 +76,9 @@ sub adds_up {
     # RETURN: 1, if every item's stock is its opening quantity plus its
     #            journal's movements;
     #         0, else.
-    my $db = ShopDb->connect($DB_PATH, timeout_s => 10);
-    my @row = $db->rows(
-        "SELECT o.item, o.qty + COALESCE(SUM(j.delta), 0), s.qty"
-      . "  FROM opening o JOIN stock s ON s.item = o.item"
-      . "  LEFT JOIN journal j ON j.item = o.item GROUP BY o.item");
-    $db->close;
-    return (grep { $_->[1] != $_->[2] } @row) ? 0 : 1;
+    my %stock   = summed($STOCK_PATH);
+    my %journal = summed($JOURNAL_PATH);
+    return (grep { ($stock{$_} // "none") ne $OPENING{$_} + ($journal{$_} // 0) } keys %OPENING) ? 0 : 1;
 }
 
 

@@ -12,8 +12,11 @@
 # }
 #
 #______________________________________________________________________________
-# SUBJECT  the stock of a small shop: a delivery comes in, three clerks sell
-#          at once, and the stock is reported.
+# SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+#          delivery comes in, three clerks sell at once, and the stock is
+#          reported.
+#              stock.txt     'item quantity', one line per item
+#              journal.txt   'item change source', one line per movement
 # REQUIREMENT  Every movement of the stock is journalled, so that the stock
 #              always ADDS UP: opening quantity plus the journal's movements.
 #
@@ -22,76 +25,61 @@
 # 'on_entry'/'on_exit' ('fixture.sh open'/'close'), 'on_before_test'/
 # 'on_after_test' ('fixture.sh check ...', into 'TMP/frame.log'), 'apps'
 # ('delivery.json' is a test without a header: 'shop.sh deliver
-# delivery.json'), 'collision' (the delivery and the sale both write the
-# database; hwut never runs them at once), 'dependency' ('shop.sh report'
-# runs after both).
+# delivery.json'), 'collision' (the delivery and the sale never run at once),
+# 'dependency' ('shop.sh report' runs after both).
 #
-# THE DATABASE is 'fixture.sh's: a directory of text tables, one writer at
-# a time by 'flock' on its 'lock' -- bash has no SQLite. A writer that waits
-# longer than 10 s fails with 'database is locked', as SQLite's.
+# NOTHING BUT 'collision' keeps the delivery and the sale apart: both read the
+# stock, change it and write it back, and run at the same time one would
+# overwrite what the other wrote. The clerks' mutex is a directory of one run
+# and does not help there.
 #
-# STDERR  every statement on the database is logged on stderr, as a server
-# would; the header says 'stderr_ignored: true'.
+# STDERR  every movement of the stock is logged on stderr, as a server would;
+# the header says 'stderr_ignored: true'.
 #
 # CHOICES
 #
 # sell     three clerks sell at once, each in a background subshell. The
-#          sales are printed as '##! table unordered sep={;}'.
+#          mutex is 'mkdir': of all who try at once, one makes the directory.
+#          The sales are printed as '##! table unordered sep={;}'.
 # report   the stock, as '##! table key=0 sep={;}', and the same rows written
 #          to 'stock.csv' ('output' names it; its GOOD is its own); then the
 #          frame log of the shop's tests.
 # deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
-#          delivery note: every line on the stock and into the journal, in
-#          one transaction.
+#          delivery note: every line on the stock and into the journal.
 #______________________________________________________________________________
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-DB_PATH=$HERE/TMP/shop.db
+STOCK_PATH=$HERE/TMP/stock.txt
+JOURNAL_PATH=$HERE/TMP/journal.txt
 LOG_PATH=$HERE/TMP/frame.log
 
 #  What each clerk sells, one item per sale.
 CLERK_NAMES=(anna ben chloe)
 declare -A CLERK_MAP=([anna]="apple apple pear" [ben]="apple plum" [chloe]="apple")
 
-connect() {
-    #  RETURN: 0, the shop's database stands;
-    #          exits 1 where it does not: 'on_entry' writes it.
-    [[ -d $DB_PATH ]] && return 0
-    echo "shop.sh: no $DB_PATH -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'" >&2
+shop_stands() {
+    #  RETURN: 0, there is a stock;
+    #          exits 1 where there is none: 'on_entry' writes it.
+    [[ -f $STOCK_PATH ]] && return 0
+    echo "shop.sh: no $STOCK_PATH -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'" >&2
     exit 1
 }
 
-sql() {
-    #  RETURN: 0; the statement '$*' is logged on stderr.
-    echo "sql: $*" >&2
-}
-
-stock_moved() {
-    #  RETURN: 0; the stock file holds the stock of item '$1' changed by
-    #          '$2' -- written aside and renamed, so no reader sees half.
-    #  The caller holds the lock.
-    local item qty
+move() {
+    #  RETURN: 0, the stock of item '$1' is changed by '$2' ('+6', '-1'), the
+    #             movement journalled as from '$3' and logged on stderr;
+    #          1, the shop has no such item, and nothing is changed.
+    #
+    #  READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else does
+    #  so meanwhile -- the clerks by their mutex, two test runs by 'collision'.
+    local item qty text= found_f=
     while read -r item qty; do
-        [[ $item == "$1" ]] && qty=$(( qty + $2 ))
-        echo "$item $qty"
-    done < "$DB_PATH/stock" > "$DB_PATH/stock.$$"
-    mv -f "$DB_PATH/stock.$$" "$DB_PATH/stock"
-}
-
-transaction() {
-    #  RETURN: 0, the moves '$2...' ('item:delta' each) are on the stock and
-    #             in the journal, as from source '$1', in one transaction;
-    #          1, the lock was not had within 10 s ('database is locked').
-    local source=$1 move; shift
-    {   sql "BEGIN IMMEDIATE"
-        flock -w 10 9 || { echo "database is locked" >&2; return 1; }
-        for move; do
-            sql "UPDATE stock SET qty = qty + ${move#*:} WHERE item = '${move%%:*}'"
-            stock_moved "${move%%:*}" "${move#*:}"
-            sql "INSERT INTO journal VALUES ('${move%%:*}', ${move#*:}, '$source')"
-            echo "${move%%:*} ${move#*:} $source" >> "$DB_PATH/journal"
-        done
-        sql "COMMIT"
-    } 9> "$DB_PATH/lock"
+        [[ $item == "$1" ]] && { qty=$(( qty + $2 )); found_f=1; }
+        text+="$item $qty"$'\n'
+    done < "$STOCK_PATH"
+    [[ $found_f ]] || { echo "shop.sh: the shop has no '$1'" >&2; return 1; }
+    printf '%s' "$text" > "$STOCK_PATH"
+    echo "$1 $2 $3" >> "$JOURNAL_PATH"
+    echo "moved: $1 $2 $3" >&2
 }
 
 deliver() {
@@ -99,20 +87,21 @@ deliver() {
     #  JSON IS READ BY PATTERN: bash has no JSON parser, and the note has
     #  one shape -- 'note', 'supplier', 'lines' of '{ "item", "qty" }'.
     local text note supplier rest
-    local -a item_list=() qty_list=() move_list=()
+    local -a item_list=() qty_list=()
     text=$(< "$1")
     [[ $text =~ \"note\":[[:space:]]*\"([^\"]*)\" ]]     && note=${BASH_REMATCH[1]}
     [[ $text =~ \"supplier\":[[:space:]]*\"([^\"]*)\" ]] && supplier=${BASH_REMATCH[1]}
     rest=$text
     while [[ $rest =~ \"item\":[[:space:]]*\"([^\"]*)\"[[:space:]]*,[[:space:]]*\"qty\":[[:space:]]*([0-9]+) ]]; do
         item_list+=("${BASH_REMATCH[1]}") qty_list+=("${BASH_REMATCH[2]}")
-        move_list+=("${BASH_REMATCH[1]}:${BASH_REMATCH[2]}")
         rest=${rest#*"${BASH_REMATCH[0]}"}
     done
-    connect
-    transaction "$note" "${move_list[@]}" || exit 1
-    echo "delivery note $note from $supplier:"
+    shop_stands
     local i
+    for (( i = 0; i < ${#item_list[@]}; ++i )); do
+        move "${item_list[i]}" "+${qty_list[i]}" "$note" || exit 1
+    done
+    echo "delivery note $note from $supplier:"
     for (( i = 0; i < ${#item_list[@]}; ++i )); do
         printf '    %-6s +%d\n' "${item_list[i]}" "${qty_list[i]}"
     done
@@ -122,22 +111,20 @@ sell() {
     #  RETURN: 0; three clerks sold at once, every sale printed; exits 1
     #          where a sale failed.
     local scratch name item
-    connect
+    shop_stands
     scratch=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
-    : > "$scratch/sales"; : > "$scratch/errors"
+    : > "$scratch/sales"
     for name in "${CLERK_NAMES[@]}"; do
         (   for item in ${CLERK_MAP[$name]}; do
-                if transaction "$name" "$item:-1"; then echo "$item;1" >> "$scratch/sales"
-                else echo "$name: database is locked" >> "$scratch/errors"; exit 1
+                until mkdir "$scratch/mutex" 2> /dev/null; do sleep 0.01; done
+                if move "$item" -1 "$name"; then echo "$item;1" >> "$scratch/sales"
+                else : > "$scratch/failed"
                 fi
+                rmdir "$scratch/mutex"
             done ) &
     done
     wait
-    if [[ -s $scratch/errors ]]; then
-        echo "shop.sh: a sale failed -- $(paste -sd';' "$scratch/errors")" >&2
-        rm -rf "$scratch"
-        exit 1
-    fi
+    if [[ -e $scratch/failed ]]; then rm -rf "$scratch"; exit 1; fi
     echo "sales, item;qty -- in the order the clerks booked them:"
     echo "##! table unordered sep={;}"
     cat "$scratch/sales"
@@ -149,10 +136,9 @@ report() {
     #  RETURN: 0; the stock and the frame log printed, 'stock.csv' written.
     local -a row_list line_list
     local line
-    connect
-    sql "SELECT item, qty FROM stock ORDER BY qty, item"
-    mapfile -t row_list < <(LC_ALL=C sort -k2,2n -k1,1 "$DB_PATH/stock")
-    { echo "item;qty"; LC_ALL=C sort -k1,1 "$DB_PATH/stock" | tr ' ' ';'; } > "$HERE/stock.csv"
+    shop_stands
+    mapfile -t row_list < <(LC_ALL=C sort -k2,2n -k1,1 "$STOCK_PATH")
+    { echo "item;qty"; LC_ALL=C sort -k1,1 "$STOCK_PATH" | tr ' ' ';'; } > "$HERE/stock.csv"
     echo "stock, item;qty (also written to stock.csv):"
     echo "##! table key=0 sep={;}"
     for line in "${row_list[@]}"; do echo "${line/ /;}"; done

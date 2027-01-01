@@ -58,11 +58,11 @@ garage-cases.conf 'Hwut::TriggerDispatcher' (races drawn as strings);
 shop.pl           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
 fixture.pl        'script_caps', 'ignore', 'admit', 'app_defaults',
-ShopDb.pm         'collision', 'dependency', 'apps' (a test without a
-hwut.conf         header), 'execute', a choice-less test, 'target'
+hwut.conf         'collision', 'dependency', 'apps' (a test without a
+                  header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  SQLite through FFI::Platypus ('ShopDb.pm').
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support perl-vterm <dir>' writes that demonstration.
@@ -90,7 +90,7 @@ and the test then writes
     use Hwut::Runner;          # and Hwut::SpaceIterator, ...
 
 Perl itself, 5.26 or later, and its core modules are all else a test
-needs; 'Hwut::Vterm' (and 'ShopDb.pm' here) want FFI::Platypus as well.
+needs; 'Hwut::Vterm' wants FFI::Platypus as well.
 
 NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------

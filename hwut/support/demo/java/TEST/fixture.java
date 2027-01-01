@@ -1,10 +1,11 @@
 /* ______________________________________________________________________________
  * THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
  *
- *     fixture.exe open            a fresh 'TMP/shop.db', stocked as below, and
- *                                 an empty 'TMP/frame.log' ('on_entry', and
- *                                 'hwut.execute fixture open')
- *     fixture.exe close           both removed ('on_exit')
+ *     fixture.exe open           a fresh 'TMP/stock.txt', stocked as below,
+ *                                an empty 'TMP/journal.txt' and an empty
+ *                                'TMP/frame.log' ('on_entry', and
+ *                                'hwut.execute fixture open')
+ *     fixture.exe close          the three removed ('on_exit')
  *     fixture.exe check <when> <app> [<choice>]
  *                                 'when' is 'before' or 'after': whether the
  *                                 stock adds up around the test run '<app>
@@ -15,7 +16,9 @@
  * which hwut sets for the run the check stands around; a test without
  * choices has none. 'check' concerns the shop's tests alone. The stock
  * ADDS UP where every item's quantity is its opening quantity plus every
- * movement of the journal.
+ * movement of the journal. 'check' needs no lock:
+ * hwut runs it inside the test run it stands around, and 'collision'
+ * keeps the shop's two writers apart.
  *
  * 'make fixture.exe' builds it -- 'on_entry' does, before it opens the shop.
  * ______________________________________________________________________________
@@ -26,15 +29,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 final class Fixture {
-    static final Path HERE     = here();
-    static final Path DB_PATH  = HERE.resolve("TMP").resolve("shop.db");
-    static final Path LOG_PATH = HERE.resolve("TMP").resolve("frame.log");
+    static final Path HERE         = here();
+    static final Path STOCK_PATH   = HERE.resolve("TMP").resolve("stock.txt");      // 'item quantity'
+    static final Path JOURNAL_PATH = HERE.resolve("TMP").resolve("journal.txt");    // 'item change source'
+    static final Path LOG_PATH     = HERE.resolve("TMP").resolve("frame.log");
     static final Map<String, Integer> OPENING_DB = new LinkedHashMap<>();
     static { OPENING_DB.put("apple", 10); OPENING_DB.put("pear", 5); OPENING_DB.put("plum", 5); }
     static final Set<String> SHOP_TEST_SET = Set.of("delivery.json", "shop.java");
@@ -46,43 +51,36 @@ final class Fixture {
         catch (URISyntaxException error) { throw new IllegalStateException(error); }
     }
 
-    /** RETURN: nothing; a fresh, stocked database and an empty log were written. */
+    /** RETURN: nothing; the opening stock, an empty journal and an empty log
+     *          were written. */
     static void openShop() throws IOException {
-        Files.createDirectories(DB_PATH.getParent());
-        Files.deleteIfExists(DB_PATH);
-        Files.deleteIfExists(LOG_PATH);
-        try (Sqlite db = Sqlite.open(DB_PATH.toString(), 10000, null)) {
-            db.execute("BEGIN");
-            db.execute("CREATE TABLE opening (item TEXT PRIMARY KEY, qty INTEGER)");
-            db.execute("CREATE TABLE stock   (item TEXT PRIMARY KEY, qty INTEGER)");
-            db.execute("CREATE TABLE journal (item TEXT, delta INTEGER, source TEXT)");
-            for (Map.Entry<String, Integer> e : OPENING_DB.entrySet()) {
-                db.execute("INSERT INTO opening VALUES (?, ?)", e.getKey(), e.getValue());
-                db.execute("INSERT INTO stock   VALUES (?, ?)", e.getKey(), e.getValue());
-            }
-            db.execute("COMMIT");
-        }
+        Files.createDirectories(STOCK_PATH.getParent());
+        StringBuilder stock = new StringBuilder();
+        for (Map.Entry<String, Integer> e : OPENING_DB.entrySet()) stock.append(e.getKey()).append(' ').append(e.getValue()).append('\n');
+        Files.writeString(STOCK_PATH, stock, StandardCharsets.UTF_8);
+        Files.write(JOURNAL_PATH, new byte[0]);
         Files.write(LOG_PATH, new byte[0]);
     }
 
-    /** RETURN: nothing; the database and the log are removed. */
+    /** RETURN: nothing; stock, journal and log are removed. */
     static void closeShop() throws IOException {
-        Files.deleteIfExists(DB_PATH);
-        Files.deleteIfExists(LOG_PATH);
+        for (Path path : List.of(STOCK_PATH, JOURNAL_PATH, LOG_PATH)) Files.deleteIfExists(path);
     }
 
     /** RETURN: true, if every item's stock is its opening quantity plus its
      *          journal's movements;
      *          false, else. */
-    static boolean addsUp() {
-        try (Sqlite db = Sqlite.open(DB_PATH.toString(), 10000, null)) {
-            List<List<Object>> rowList = db.query(
-                "SELECT o.item, o.qty + COALESCE(SUM(j.delta), 0), s.qty"
-                + "  FROM opening o JOIN stock s ON s.item = o.item"
-                + "  LEFT JOIN journal j ON j.item = o.item GROUP BY o.item");
-            for (List<Object> row : rowList) if (!row.get(1).equals(row.get(2))) return false;
-            return true;
+    static boolean addsUp() throws IOException {
+        Map<String, Integer> expected = new HashMap<>(OPENING_DB), got = new HashMap<>();
+        for (String line : Files.readAllLines(JOURNAL_PATH, StandardCharsets.UTF_8)) {
+            String[] word = line.split(" ");
+            expected.merge(word[0], Integer.valueOf(word[1]), Integer::sum);
         }
+        for (String line : Files.readAllLines(STOCK_PATH, StandardCharsets.UTF_8)) {
+            String[] word = line.split(" ");
+            got.put(word[0], Integer.valueOf(word[1]));
+        }
+        return got.equals(expected);
     }
 
     /** RETURN: nothing; one line is appended to the log for a shop test run. */

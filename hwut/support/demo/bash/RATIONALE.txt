@@ -112,4 +112,13 @@ DEMO-BASH-6  OUTSIDE THIS DIRECTORY
           port alone leaves 'screen.sh' failing ('No rule to make target
           ../c/hwut_vterm.c'). The face must write the C port's two files
           beside it, or the port must carry them. Not worked around here.
+
+DEMO-BASH-7  THE SHOP DOES WITHOUT SQLITE                         (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'flock' is gone, from the shop, from 'demo.sh pool' and from the toolbox,
+          and what is said of both in DEMO-BASH-2 with it. bash's mutex is
+          'mkdir': it is exclusive on every system, and no tool to install.
 ==============================================================================

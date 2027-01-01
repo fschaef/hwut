@@ -85,4 +85,13 @@ THE BOOK AND A SHARED GOOD   'hwut.good.link' over 'build.py.txt' (one
           choice-less case in the book, and the run said 'in book, no such
           choice'. The book was written afresh by the run instead
           (E-41, 'REGISTERED'); reported, not mended here.
+
+DEMO-PERL-4  THE SHOP DOES WITHOUT SQLITE                         (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'ShopDb.pm' is gone, and what is said of SQLite above with it. The
+          clerks are threads now ('threads', 'threads::shared', both in the core),
+          no processes: 'lock' on a shared variable is their mutex.
 ==============================================================================

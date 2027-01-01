@@ -3,10 +3,11 @@
 //
 // THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
 //
-//     fixture.exe open           a fresh 'TMP/shop.db', stocked as below, and
-//                                an empty 'TMP/frame.log' ('on_entry', and
+//     fixture.exe open           a fresh 'TMP/stock.txt', stocked as below,
+//                                an empty 'TMP/journal.txt' and an empty
+//                                'TMP/frame.log' ('on_entry', and
 //                                'hwut.execute fixture open')
-//     fixture.exe close          both removed ('on_exit')
+//     fixture.exe close          the three removed ('on_exit')
 //     fixture.exe check <when> <app> [<choice>]
 //                                'when' is 'before' or 'after': whether the
 //                                stock adds up around the test run '<app>
@@ -17,46 +18,50 @@
 // which hwut sets for the run the check stands around; a test without
 // choices has none. 'check' concerns the shop's tests alone. The stock ADDS
 // UP where every item's quantity is its opening quantity plus every movement
-// of the journal.
+// of the journal. 'check' needs no lock:
+// hwut runs it inside the test run it stands around, and 'collision'
+// keeps the shop's two writers apart.
 // _____________________________________________________________________________
 import hwut_runner::*;
-import shop_db::*;
+import shop_stock::*;
+
+localparam string OPENING_ITEM[3] = '{"apple", "pear", "plum"};
+localparam int    OPENING_QTY[3]  = '{10, 5, 5};
 
 function automatic void open_shop();
-    // RETURN: nothing; a fresh, stocked database and an empty log stand.
-    chandle db;
-    int     fd;
+    // RETURN: nothing; the opening stock, an empty journal and an empty log
+    //         stand.
+    string text = "";
+    foreach (OPENING_ITEM[i]) text = {text, $sformatf("%s %0d\n", OPENING_ITEM[i], OPENING_QTY[i])};
     void'(mkdir("TMP", 'o755));
-    void'(remove(DB_PATH));
-    void'(remove(LOG_PATH));
-    db = opened(DB_PATH);
-    void'(execute(db, "CREATE TABLE opening (item TEXT PRIMARY KEY, qty INTEGER)"));
-    void'(execute(db, "CREATE TABLE stock   (item TEXT PRIMARY KEY, qty INTEGER)"));
-    void'(execute(db, "CREATE TABLE journal (item TEXT, delta INTEGER, source TEXT)"));
-    void'(execute(db, "INSERT INTO opening VALUES ('apple', 10), ('pear', 5), ('plum', 5)"));
-    void'(execute(db, "INSERT INTO stock   VALUES ('apple', 10), ('pear', 5), ('plum', 5)"));
-    void'(sqlite3_close(db));
-    fd = $fopen(LOG_PATH, "w");
-    if (fd != 0) $fclose(fd);
+    put_text(STOCK_PATH,   0, text);
+    put_text(JOURNAL_PATH, 0, "");
+    put_text(LOG_PATH,     0, "");
 endfunction
 
 function automatic void close_shop();
-    // RETURN: nothing; the database and the log are gone.
-    void'(remove(DB_PATH));
+    // RETURN: nothing; stock, journal and log are gone.
+    void'(remove(STOCK_PATH));
+    void'(remove(JOURNAL_PATH));
     void'(remove(LOG_PATH));
+endfunction
+
+function automatic int summed(string path, string item);
+    // RETURN: the sum of the numbers that the lines of 'item' carry in the
+    //         file 'path'; 0 where it has none.
+    string item_list[$] = {};
+    int    n_list[$] = {};
+    int    sum = 0;
+    read_rows(path, item_list, n_list);
+    foreach (item_list[i]) if (item_list[i] == item) sum += n_list[i];
+    return sum;
 endfunction
 
 function automatic bit adds_up();
     // RETURN: 1, if every item's stock is its opening quantity plus its
     //         journal's movements; 0, else.
-    string  cell_list[$] = {};
-    chandle db = opened(DB_PATH);
-    void'(query(db, {"SELECT o.item, o.qty + COALESCE(SUM(j.delta), 0), s.qty",
-                     "  FROM opening o JOIN stock s ON s.item = o.item",
-                     "  LEFT JOIN journal j ON j.item = o.item GROUP BY o.item"}, cell_list));
-    void'(sqlite3_close(db));
-    for (int i = 0; i + 2 < cell_list.size(); i += 3)
-        if (cell_list[i + 1] != cell_list[i + 2]) return 0;
+    foreach (OPENING_ITEM[i])
+        if (summed(STOCK_PATH, OPENING_ITEM[i]) != OPENING_QTY[i] + summed(JOURNAL_PATH, OPENING_ITEM[i])) return 0;
     return 1;
 endfunction
 

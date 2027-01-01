@@ -45,10 +45,7 @@ demo.exe: %.exe: %.rs clock_random.rs $(LIBRARY_RS)
 chamber.exe build.exe producer.exe: %.exe: %.rs clock_random.rs
 	+$(RUSTC) $(RUSTFLAGS) --crate-type bin -o $@ $<
 
-shop.exe fixture.exe: %.exe: %.rs shop_db.rs
-	+$(RUSTC) $(RUSTFLAGS) --crate-type bin -o $@ $<
-
-door.exe: %.exe: %.rs
+door.exe shop.exe fixture.exe: %.exe: %.rs
 	+$(RUSTC) $(RUSTFLAGS) --crate-type bin -o $@ $<
 
 helpers: $(HELPERS)

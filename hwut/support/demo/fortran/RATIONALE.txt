@@ -125,4 +125,13 @@ MEASURED  (2026-11-01; gfortran 13.3.0, GNU make 4.3, SQLite 3.45.1, libvterm
     the root conf as 'hwut.demo.python' writes it -- the marked line's
     fallback replaced by '../fortran': 27 ok; by '/hwut-support-not-here'
     with only 'export HWUT_SUPPORT_FORTRAN=/tmp/x/fortran': 27 ok.
+
+DEMO-FORTRAN-4  THE SHOP DOES WITHOUT SQLITE                      (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'shop_db.f90' is gone, and what is said of SQLite above with it;
+          'shop_stock.f90' reads and writes the two files for the shop and its
+          fixture. The clerks' mutex is OpenMP's 'critical'.
 ==============================================================================

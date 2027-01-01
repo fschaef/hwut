@@ -2,7 +2,7 @@
 #______________________________________________________________________________
 #
 # THE GO DEMONSTRATION'S BUILD: every program here is built by 'go build' from
-# its one source ('shop.exe' and 'fixture.exe' with 'sqlite.go' beside it).
+# its one source.
 #
 #     make demo.exe          what hwut asks, for a test whose header says
 #                            'build { framework = "make", target = "%.exe" }'
@@ -46,10 +46,6 @@ define workspace
 endef
 
 helpers: $(HELPER_LIST)
-
-shop.exe fixture.exe: %.exe: %.go sqlite.go FORCE
-	$(workspace)
-	GOWORK=$(CURDIR)/.gowork/$*.work $(GO) build -o $@ $*.go sqlite.go
 
 %.exe: %.go FORCE
 	$(workspace)

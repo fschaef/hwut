@@ -56,11 +56,9 @@ build_FLAGS      = $(OPENMP)
 producer_SOURCES = $(POSIX) producer.f90
 producer_FLAGS   = $(OPENMP)
 garage_SOURCES   = $(GENERATE) garage.f90
-shop_SOURCES     = $(POSIX) shop_db.f90 shop.f90
+shop_SOURCES     = $(POSIX) shop_stock.f90 shop.f90
 shop_FLAGS       = $(OPENMP)
-shop_LIBS        = -lsqlite3
-fixture_SOURCES  = $(POSIX) shop_db.f90 fixture.f90
-fixture_LIBS     = -lsqlite3
+fixture_SOURCES  = $(POSIX) shop_stock.f90 fixture.f90
 
 # $(call build,<flags>,<libraries>): the Fortran sources among the
 # prerequisites compiled in order, linked with the C sources among them,

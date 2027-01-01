@@ -12,8 +12,11 @@
  *     }
  * }
  * ______________________________________________________________________________
- * SUBJECT  the stock of a small shop, kept in an SQLite database: a delivery
- *          comes in, three clerks sell at once, and the stock is reported.
+ * SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+ *          delivery comes in, three clerks sell at once, and the stock is
+ *          reported.
+ *              stock.txt     'item quantity', one line per item
+ *              journal.txt   'item change source', one line per movement
  * REQUIREMENT  Every movement of the stock is journalled, so that the stock
  *              always ADDS UP: opening quantity plus the journal's movements.
  *
@@ -21,7 +24,7 @@
  * this file, read it first. hwut, when it enters this directory:
  *
  *     on_entry        'make fixture.exe shop.exe ...', then 'fixture.exe open': a
- *                     fresh 'TMP/shop.db', stocked
+ *                     fresh stock and journal
  *     on_before_test  'fixture.exe check before $HWUT_TEST $HWUT_CHOICE',
  *     on_after_test   'fixture.exe check after ...': around every test run,
  *                     whether the stock adds up, into 'TMP/frame.log' --
@@ -32,26 +35,26 @@
  *                     takes it out of the files hwut ignores by default
  *                     ('*.json'); 'execute' says how it is run --
  *                     'shop.exe deliver delivery.json'.
- *     collision       'delivery.json' and 'shop.cs sell' both write the
- *                     database. SQLite lets one writer at a time hold the
- *                     file; one that waits too long fails with 'database
- *                     is locked'. hwut never runs the two at once.
+ *     collision       'delivery.json' and 'shop.cs sell' both read the
+ *                     stock, change it and write it back. Run at the same
+ *                     time, one would overwrite what the other wrote. The
+ *                     clerks' mutex holds within one process and does not
+ *                     help here: NOTHING BUT 'collision' keeps the two
+ *                     apart. hwut never runs them at once.
  *     dependency      'shop.cs report' runs after both, whatever their
  *                     verdict: it reports what they left.
  *
- * SQLITE is the library itself, called through 'sqlite.cs' beside this
- * file (.NET brings no SQLite; see there).
+ * STDERR  Every movement of the stock is logged on stderr, as a server would.
  *
- * STDERR  Every SQL statement is logged on stderr, as a server would. A
- * word on stderr fails a run ('unexpected stderr') unless the header says
- * 'stderr_ignored = true': the words there are on purpose, and no error.
+ * A word on stderr fails a run ('unexpected stderr') unless the header says
+ * 'stderr_ignored: true': the words there are on purpose, and no error.
  *
  * CHOICES
  *
- * sell     three clerks sell at once, each in a thread of its own. The sales
- *          are printed as '##! table unordered sep={;}': rows of 'item;qty',
- *          in any order -- and no column is a key, 'apple;1' stands four
- *          times.
+ * sell     three clerks sell at once, each in a thread of its own; a mutex
+ *          lets one at a time at the stock. The sales are printed as '##!
+ *          table unordered sep={;}': rows of 'item;qty', in any order -- and
+ *          no column is a key, 'apple;1' stands four times.
  *
  * report   the stock, as '##! table key=0 sep={;}', and the same rows
  *          written to 'stock.csv': 'output' names the file, hwut reads it
@@ -61,12 +64,11 @@
  *          ran first is free), and before this report.
  *
  * deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
- *          delivery note: every line on the stock and into the journal, in
- *          one transaction.
+ *          delivery note: every line on the stock and into the journal.
  * ______________________________________________________________________________
  */
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -75,32 +77,41 @@ using System.Threading;
 static class Shop
 {
     //  THE DIRECTORY THIS PROGRAM STANDS IN: the parent of its 'shop.out/'.
-    static readonly string HERE     = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
-    static readonly string DB_PATH  = Path.Combine(HERE, "TMP", "shop.db");
-    static readonly string LOG_PATH = Path.Combine(HERE, "TMP", "frame.log");
+    static readonly string HERE         = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
+    static readonly string STOCK_PATH   = Path.Combine(HERE, "TMP", "stock.txt");
+    static readonly string JOURNAL_PATH = Path.Combine(HERE, "TMP", "journal.txt");
+    static readonly string LOG_PATH     = Path.Combine(HERE, "TMP", "frame.log");
 
     //  What each clerk sells, one item per sale.
     static readonly (string name, string[] itemList)[] CLERK = [("anna", ["apple", "apple", "pear"]), ("ben", ["apple", "plum"]), ("chloe", ["apple"])];
 
-    /// RETURN: Sqlite, a connection to the shop's database, every statement it
-    ///         executes logged on stderr. Exits 1 where the database does not
-    ///         stand: 'on_entry' writes it.
-    static Sqlite Connect()
+    /// RETURN: Dictionary, the quantity of every item in stock.
+    ///         Exits 1 where there is no stock: 'on_entry' writes it.
+    static Dictionary<string, int> StockRead()
     {
-        if (!File.Exists(DB_PATH))
+        if (!File.Exists(STOCK_PATH))
         {
-            Console.Error.WriteLine($"shop.cs: no {DB_PATH} -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'");
+            Console.Error.WriteLine($"shop.cs: no {STOCK_PATH} -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'");
             Environment.Exit(1);
         }
-        return new Sqlite(DB_PATH, trace: sql => Console.Error.WriteLine("sql: " + sql));
+        return File.ReadLines(STOCK_PATH).Select(line => line.Split(' ')).ToDictionary(word => word[0], word => int.Parse(word[1]));
     }
 
-    /// RETURN: nothing; the stock of 'item' was changed by 'delta' and journalled
-    ///         -- within the transaction that stands.
-    static void Move(Sqlite db, string item, long delta, string source)
+    /// RETURN: nothing; the stock of 'item' is changed by 'delta', the movement
+    ///         journalled as from 'source' and logged on stderr. Throws
+    ///         KeyNotFoundException where the shop has no such item; nothing is
+    ///         changed then.
+    ///
+    /// READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else does so
+    /// meanwhile -- the clerks by their mutex, two test runs by 'collision'.
+    static void Move(string item, int delta, string source)
     {
-        db.Execute("UPDATE stock SET qty = qty + ? WHERE item = ?", delta, item);
-        db.Execute("INSERT INTO journal VALUES (?, ?, ?)", item, delta, source);
+        Dictionary<string, int> stock = StockRead();
+        stock[item] = stock[item] + delta;
+        File.WriteAllText(STOCK_PATH, string.Concat(stock.Select(row => $"{row.Key} {row.Value}\n")));
+        string movement = $"{item} {delta:+0;-0} {source}";
+        File.AppendAllText(JOURNAL_PATH, movement + "\n");
+        Console.Error.WriteLine("moved: " + movement);
     }
 
     /// RETURN: nothing; the delivery note in 'path' was booked and printed.
@@ -110,45 +121,31 @@ static class Shop
         JsonElement note = text.RootElement;
         string      name = note.GetProperty("note").GetString();
         var lineList = note.GetProperty("lines").EnumerateArray()
-                           .Select(line => (item: line.GetProperty("item").GetString(), qty: line.GetProperty("qty").GetInt64())).ToList();
-        using (Sqlite db = Connect())
-        {
-            db.Execute("BEGIN IMMEDIATE");
-            foreach ((string item, long qty) in lineList) Move(db, item, qty, name);
-            db.Execute("COMMIT");
-        }
+                           .Select(line => (item: line.GetProperty("item").GetString(), qty: line.GetProperty("qty").GetInt32())).ToList();
+        foreach ((string item, int qty) in lineList) Move(item, qty, name);
         Console.WriteLine($"delivery note {name} from {note.GetProperty("supplier").GetString()}:");
-        foreach ((string item, long qty) in lineList) Console.WriteLine($"    {item,-6} +{qty}");
+        foreach ((string item, int qty) in lineList) Console.WriteLine($"    {item,-6} +{qty}");
     }
 
     /// RETURN: nothing; three clerks sold at once; every sale is printed.
     static void Sell()
     {
-        var saleList  = new ConcurrentQueue<string>();
-        var errorList = new ConcurrentQueue<string>();
-        Connect().Dispose();
+        var saleList = new List<string>();
+        var mutex    = new Lock();
+        StockRead();                         // exits here where there is no shop
         Thread[] pool = CLERK.Select(clerk => new Thread(() =>
         {
-            try
+            foreach (string item in clerk.itemList)
             {
-                using Sqlite db = Connect();
-                foreach (string item in clerk.itemList)
+                lock (mutex)
                 {
-                    db.Execute("BEGIN IMMEDIATE");
-                    Move(db, item, -1, clerk.name);
-                    db.Execute("COMMIT");
-                    saleList.Enqueue(item + ";1");
+                    Move(item, -1, clerk.name);
+                    saleList.Add(item + ";1");
                 }
             }
-            catch (SqliteError error) { errorList.Enqueue(clerk.name + ": " + error.Message); }
         })).ToArray();
         foreach (Thread t in pool) t.Start();
         foreach (Thread t in pool) t.Join();
-        if (!errorList.IsEmpty)
-        {
-            Console.Error.WriteLine("shop.cs: a sale failed -- " + string.Join("; ", errorList));
-            Environment.Exit(1);
-        }
         Console.WriteLine("sales, item;qty -- in the order the clerks booked them:");
         Console.WriteLine("##! table unordered sep={;}");
         foreach (string row in saleList) Console.WriteLine(row);
@@ -159,8 +156,7 @@ static class Shop
     ///         written.
     static void Report()
     {
-        string[] row;
-        using (Sqlite db = Connect()) row = db.Query("SELECT item, qty FROM stock ORDER BY qty, item").Select(r => $"{r[0]};{r[1]}").ToArray();
+        string[] row = StockRead().OrderBy(r => r.Value).ThenBy(r => r.Key, StringComparer.Ordinal).Select(r => $"{r.Key};{r.Value}").ToArray();
         File.WriteAllText(Path.Combine(HERE, "stock.csv"), "item;qty\n" + string.Concat(row.Order(StringComparer.Ordinal).Select(r => r + "\n")));
         Console.WriteLine("stock, item;qty (also written to stock.csv):");
         Console.WriteLine("##! table key=0 sep={;}");

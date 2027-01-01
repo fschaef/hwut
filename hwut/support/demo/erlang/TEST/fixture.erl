@@ -2,10 +2,11 @@
 %%_____________________________________________________________________________
 %% THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
 %%
-%%     fixture.erl open            a fresh 'TMP/shop.db', stocked as below, and
-%%                                 an empty 'TMP/frame.log' ('on_entry', and
-%%                                 'hwut.execute fixture open')
-%%     fixture.erl close           both removed ('on_exit')
+%%     fixture.erl open           a fresh 'TMP/stock.txt', stocked as below,
+%%                                an empty 'TMP/journal.txt' and an empty
+%%                                'TMP/frame.log' ('on_entry', and
+%%                                'hwut.execute fixture open')
+%%     fixture.erl close          the three removed ('on_exit')
 %%     fixture.erl check <when> <app> [<choice>]
 %%                                 'when' is 'before' or 'after': whether the
 %%                                 stock adds up around the test run '<app>
@@ -16,11 +17,12 @@
 %% which hwut sets for the run the check stands around; a test without
 %% choices has none. 'check' concerns the shop's tests alone. The stock
 %% ADDS UP where every item's quantity is its opening quantity plus every
-%% movement of the journal. The database is 'shop_db.hrl's.
+%% movement of the journal. 'check' needs no lock:
+%% hwut runs it inside the test run it stands around, and 'collision'
+%% keeps the shop's two writers apart.
 %%_____________________________________________________________________________
 %% INTERPRETED, not '-mode(compile)': it runs around every test of the
 %% directory, twice, and compiling it would cost each run more than it does.
--include("shop_db.hrl").
 
 -define(OPENING, #{"apple" => 10, "pear" => 5, "plum" => 5}).
 -define(SHOP_TESTS, ["delivery.json", "shop.erl"]).
@@ -38,27 +40,40 @@ main(Argv) ->
              halt(2)
     end.
 
-%% RETURN: ok; a fresh, stocked database and an empty log are written --
-%%         a writer's lock a broken run left behind removed.
+%% RETURN: string, the path of 'Name' in this directory's 'TMP'.
+in_tmp(Name) -> filename:join([filename:dirname(filename:absname(escript:script_name())), "TMP", Name]).
+
+stock_path()   -> in_tmp("stock.txt").      % 'item quantity'
+journal_path() -> in_tmp("journal.txt").    % 'item change source'
+log_path()     -> in_tmp("frame.log").
+
+%% RETURN: ok; the opening stock, an empty journal and an empty log are
+%%         written.
 open_shop() ->
-    ok = filelib:ensure_dir(db_path()),
-    [file:delete(P) || P <- [db_path(), db_path() ++ ".lock", log_path()]],
-    db_write(#{opening => ?OPENING, stock => ?OPENING, journal => []}),
+    ok = filelib:ensure_dir(stock_path()),
+    ok = file:write_file(stock_path(), [io_lib:format("~s ~b~n", [I, Q]) || {I, Q} <- maps:to_list(?OPENING)]),
+    ok = file:write_file(journal_path(), <<>>),
     ok = file:write_file(log_path(), <<>>).
 
-%% RETURN: ok; the database, its lock and the log are removed.
+%% RETURN: ok; stock, journal and log are removed.
 close_shop() ->
-    [file:delete(P) || P <- [db_path(), db_path() ++ ".lock", log_path()]],
+    [file:delete(P) || P <- [stock_path(), journal_path(), log_path()]],
     ok.
+
+%% RETURN: number, the sum of the second words of the lines of 'Item' in the
+%%         file 'Path'.
+summed(Path, Item) ->
+    {ok, Text} = file:read_file(Path),
+    Rows = [string:lexemes(L, " ") || L <- string:lexemes(binary_to_list(Text), "\n")],
+    lists:sum([list_to_integer(N) || [I, N | _] <- Rows, I == Item]).
 
 %% RETURN: true, if every item's stock is its opening quantity plus its
 %%         journal's movements;
 %%         false, else.
 adds_up() ->
-    #{opening := Opening, stock := Stock, journal := Journal} = db_read(),
     lists:all(fun({Item, Qty}) ->
-                      Qty + lists:sum([D || {I, D, _} <- Journal, I == Item]) == maps:get(Item, Stock)
-              end, maps:to_list(Opening)).
+                      summed(stock_path(), Item) == Qty + summed(journal_path(), Item)
+              end, maps:to_list(?OPENING)).
 
 %% RETURN: ok; one line is appended to the log for a run of a shop test.
 check(When, Test, Choice) ->

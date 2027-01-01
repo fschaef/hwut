@@ -130,4 +130,14 @@ average 10-19 on 2 CPUs from neighbouring sessions):
           all four choices byte-identical to the Python GOODs; 'door.ps1'
           through 'door.pype' identical; 'screen.ps1' differs from the
           Python GOOD in its first line alone.
+
+DEMO-POWERSHELL-7  THE SHOP DOES WITHOUT SQLITE                   (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'shop_db.ps1' is gone, and what DEMO-POWERSHELL-4 says of SQLite with it:
+          no run compiles C# by 'Add-Type' any more. The clerks' mutex is .NET's
+          'System.Threading.Mutex'; 'stock_moved' goes
+          into the runspaces as text ('move' is an alias of 'Move-Item').
 ==============================================================================

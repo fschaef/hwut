@@ -14,8 +14,11 @@
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 // _____________________________________________________________________________
 //
-// SUBJECT  the stock of a small shop, kept in an SQLite database: a delivery
-//          comes in, three clerks sell at once, and the stock is reported.
+// SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+//          delivery comes in, three clerks sell at once, and the stock is
+//          reported.
+//              stock.txt     'item quantity', one line per item
+//              journal.txt   'item change source', one line per movement
 // REQUIREMENT  Every movement of the stock is journalled, so that the stock
 //              always ADDS UP: opening quantity plus the journal's movements.
 //
@@ -23,7 +26,7 @@
 // this file, read it first. hwut, when it enters this directory:
 //
 //     on_entry        builds the helpers ('make'), then 'fixture.exe open':
-//                     a fresh 'TMP/shop.db', stocked
+//                     a fresh stock and journal
 //     on_before_test  'fixture.exe check before $HWUT_TEST $HWUT_CHOICE',
 //     on_after_test   'fixture.exe check after ...': around every test run,
 //                     whether the stock adds up, into 'TMP/frame.log' --
@@ -34,28 +37,30 @@
 //                     takes it out of the files hwut ignores by default
 //                     ('*.json'); 'execute' says how it is run --
 //                     'shop.exe deliver delivery.json'.
-//     collision       'delivery.json' and 'shop.sv sell' both write the
-//                     database. SQLite lets one writer at a time hold the
-//                     file; one that waits too long fails with 'database
-//                     is locked'. hwut never runs the two at once.
+//     collision       'delivery.json' and 'shop.sv sell' both read the
+//                     stock, change it and write it back. Run at the same
+//                     time, one would overwrite what the other wrote. The
+//                     clerks' mutex holds within one process and does not
+//                     help here: NOTHING BUT 'collision' keeps the two
+//                     apart. hwut never runs them at once.
 //     dependency      'shop.sv report' runs after both, whatever their
 //                     verdict: it reports what they left.
 //
-// STDERR  Every SQL statement is logged on stderr, as a server would. A
-// word on stderr fails a run ('unexpected stderr') unless the header says
-// 'stderr_ignored = true': the words there are on purpose, and no error.
+// STDERR  Every movement of the stock is logged on stderr, as a server would.
 //
-// SQLITE is the C library itself, reached through DPI-C ('shop_db.sv');
-// the delivery note, JSON, is read by 'hwucon' -- HWUCON reads
-// JSON as it stands, the note's outer object bound to a key.
+// A word on stderr fails a run ('unexpected stderr') unless the header says
+// 'stderr_ignored: true': the words there are on purpose, and no error.
+//
+// THE DELIVERY NOTE, JSON, is read by 'hwucon' -- HWUCON reads JSON as it
+// stands, the note's outer object bound to a key.
 //
 // CHOICES
 //
-// sell     three clerks sell at once, each a PROCESS of the simulation with
-//          a connection of its own, a delay drawn between two sales. The
-//          sales are printed as '##! table unordered sep={;}': rows of
-//          'item;qty', in any order -- and no column is a key, 'apple;1'
-//          stands four times.
+// sell     three clerks sell at once, each a PROCESS of the simulation, a
+//          delay drawn between two sales; a 'semaphore' of one key, the
+//          language's mutex, lets one at a time at the stock. The sales are
+//          printed as '##! table unordered sep={;}': rows of 'item;qty', in
+//          any order -- and no column is a key, 'apple;1' stands four times.
 //
 // report   the stock, as '##! table key=0 sep={;}', and the same rows
 //          written to 'stock.csv': 'output' names the file, hwut reads it
@@ -65,49 +70,58 @@
 //          potpourri': which ran first is free), and before this report.
 //
 // deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
-//          delivery note: every line on the stock and into the journal, in
-//          one transaction.
+//          delivery note: every line on the stock and into the journal.
 // _____________________________________________________________________________
 import hwut_runner::*;
 import hwucon::*;
 import deterministic_random::*;
-import shop_db::*;
+import shop_stock::*;
 
 module shop;
     timeunit 1ms;
     timeprecision 1us;
 
     DeterministicStream stream;
+    semaphore           mutex = new(1);
 
-    function automatic chandle connect();
-        // RETURN: a connection to the shop's database, every statement it
-        //         executes logged on stderr. Exits 1 where the database does
-        //         not stand: 'on_entry' writes it.
-        chandle db;
-        if (!exists(DB_PATH)) begin
+    function automatic void stock_read(ref string item_list[$], ref int qty_list[$]);
+        // RETURN: nothing; 'item_list' holds every item in stock, 'qty_list'
+        //         its quantity. Exits 1 where there is no stock: 'on_entry'
+        //         writes it.
+        if (!exists(STOCK_PATH)) begin
             $fdisplay(32'h8000_0002, "shop.exe: no %s -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'",
-                      DB_PATH);
+                      STOCK_PATH);
             exit_(1);
         end
-        log_f = 1;
-        db    = opened(DB_PATH);
-        if (db == null) begin
-            $fdisplay(32'h8000_0002, "shop.exe: %s cannot be opened", DB_PATH);
-            exit_(1);
-        end
-        return db;
+        read_rows(STOCK_PATH, item_list, qty_list);
     endfunction
 
-    function automatic string move(chandle db, string item, int delta, string source);
-        // RETURN: '', the stock of 'item' changed by 'delta' and journalled,
-        //         in one transaction; the database's error text, else.
-        string error = execute(db, "BEGIN IMMEDIATE");
-        if (error.len()) return error;
-        error = execute(db, $sformatf("UPDATE stock SET qty = qty + %0d WHERE item = '%s'", delta, item));
-        if (error.len() == 0)
-            error = execute(db, $sformatf("INSERT INTO journal VALUES ('%s', %0d, '%s')", item, delta, source));
-        if (error.len()) begin void'(execute(db, "ROLLBACK")); return error; end
-        return execute(db, "COMMIT");
+    function automatic void move(string item, int delta, string source);
+        // RETURN: nothing; the stock of 'item' is changed by 'delta', the
+        //         movement journalled as from 'source' and logged on stderr.
+        //         Exits 1 where the shop has no such item; nothing is changed
+        //         then.
+        //
+        // READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else
+        // does so meanwhile -- the clerks by their mutex, two test runs by
+        // 'collision'.
+        string item_list[$] = {};
+        int    qty_list[$] = {};
+        string text = "", movement;
+        bit    found_f = 0;
+        stock_read(item_list, qty_list);
+        foreach (item_list[i]) begin
+            if (item_list[i] == item) begin qty_list[i] += delta; found_f = 1; end
+            text = {text, $sformatf("%s %0d\n", item_list[i], qty_list[i])};
+        end
+        if (!found_f) begin
+            $fdisplay(32'h8000_0002, "shop.exe: the shop has no '%s'", item);
+            exit_(1);
+        end
+        put_text(STOCK_PATH, 0, text);
+        movement = $sformatf("%s %s%0d %s", item, delta < 0 ? "" : "+", delta, source);
+        put_text(JOURNAL_PATH, 1, {movement, "\n"});
+        $fdisplay(32'h8000_0002, "moved: %s", movement);
     endfunction
 
     function automatic void deliver(string path);
@@ -120,7 +134,6 @@ module shop;
         ScalarNode name, supplier;
         string     item[$] = {};
         int        qty[$] = {};
-        chandle    db;
         read_lines(path, text_list);
         foreach (text_list[i]) text = {text, i == 0 ? "" : "\n", text_list[i]};
         document = parse(text, path, fault_list);
@@ -139,53 +152,39 @@ module shop;
             void'($cast(field, line.get("item")));   item.push_back(field.s);
             void'($cast(field, line.get("qty")));    qty.push_back(int'(field.i));
         end
-        db = connect();
-        void'(execute(db, "BEGIN IMMEDIATE"));
-        foreach (item[i]) begin
-            void'(execute(db, $sformatf("UPDATE stock SET qty = qty + %0d WHERE item = '%s'", qty[i], item[i])));
-            void'(execute(db, $sformatf("INSERT INTO journal VALUES ('%s', %0d, '%s')", item[i], qty[i], name.s)));
-        end
-        void'(execute(db, "COMMIT"));
-        void'(sqlite3_close(db));
+        foreach (item[i]) move(item[i], qty[i], name.s);
         $display("delivery note %s from %s:", name.s, supplier.s);
         foreach (item[i]) $display("    %-6s +%0d", item[i], qty[i]);
     endfunction
 
-    task automatic clerk(string name, string item_list[$], ref string sale_list[$], ref string error_list[$]);
+    task automatic clerk(string name, string item_list[$], ref string sale_list[$]);
         // RETURN: nothing; the clerk 'name' sold 'item_list', one item per
-        //         sale, each noted in 'sale_list' -- what failed in
-        //         'error_list'.
-        chandle db = connect();
+        //         sale, each noted in 'sale_list'.
         foreach (item_list[i]) begin
-            string error;
             #(5.0 * stream.next_float());
-            error = move(db, item_list[i], -1, name);
-            if (error.len()) begin error_list.push_back({name, ": ", error}); break; end
+            mutex.get(1);
+            move(item_list[i], -1, name);
             sale_list.push_back({item_list[i], ";1"});
+            mutex.put(1);
         end
-        void'(sqlite3_close(db));
     endtask
 
     task automatic sell();
         // RETURN: nothing; three clerks sold at once; every sale was printed.
-        string sale_list[$] = {}, error_list[$] = {};
+        string sale_list[$] = {};
         string anna[$] = {}, ben[$] = {}, chloe[$] = {};
-        string text = "";
+        string stock[$] = {};
+        int    qty[$] = {};
         //  What each clerk sells, one item per sale.
         anna.push_back("apple"); anna.push_back("apple"); anna.push_back("pear");
         ben.push_back("apple");  ben.push_back("plum");
         chloe.push_back("apple");
-        void'(sqlite3_close(connect()));
+        stock_read(stock, qty);              // exits here where there is no shop
         fork
-            clerk("anna",  anna,  sale_list, error_list);
-            clerk("ben",   ben,   sale_list, error_list);
-            clerk("chloe", chloe, sale_list, error_list);
+            clerk("anna",  anna,  sale_list);
+            clerk("ben",   ben,   sale_list);
+            clerk("chloe", chloe, sale_list);
         join
-        if (error_list.size()) begin
-            foreach (error_list[i]) text = {text, i ? string'("; ") : string'(""), error_list[i]};
-            $fdisplay(32'h8000_0002, "shop.exe: a sale failed -- %s", text);
-            exit_(1);
-        end
         $display("sales, item;qty -- in the order the clerks booked them:");
         $display("##! table unordered sep={;}");
         foreach (sale_list[i]) $display("%s", sale_list[i]);
@@ -195,20 +194,27 @@ module shop;
     function automatic void report();
         // RETURN: nothing; the stock and the frame log were printed;
         //         'stock.csv' was written.
-        chandle db = connect();
-        string  cell_list[$] = {};
-        string  line_list[$] = {};
-        int     fd;
-        void'(query(db, "SELECT item, qty FROM stock ORDER BY item", cell_list));
-        fd = $fopen("stock.csv", "w");
-        $fdisplay(fd, "item;qty");
-        for (int i = 0; i + 1 < cell_list.size(); i += 2) $fdisplay(fd, "%s;%s", cell_list[i], cell_list[i + 1]);
-        $fclose(fd);
-        void'(query(db, "SELECT item, qty FROM stock ORDER BY qty, item", cell_list));
-        void'(sqlite3_close(db));
+        string item_list[$] = {};
+        int    qty_list[$] = {};
+        string line_list[$] = {};
+        string text = "item;qty\n";
+        int    order[$] = {};
+        stock_read(item_list, qty_list);
+        foreach (item_list[i]) begin         // 'order': by item
+            int k = 0;
+            while (k < order.size() && item_list[order[k]] < item_list[i]) k++;
+            order.insert(k, i);
+        end
+        foreach (order[k]) text = {text, $sformatf("%s;%0d\n", item_list[order[k]], qty_list[order[k]])};
+        put_text("stock.csv", 0, text);
         $display("stock, item;qty (also written to stock.csv):");
         $display("##! table key=0 sep={;}");
-        for (int i = 0; i + 1 < cell_list.size(); i += 2) $display("%s;%s", cell_list[i], cell_list[i + 1]);
+        while (order.size()) begin           // the smallest quantity first
+            int least = 0;
+            foreach (order[k]) if (qty_list[order[k]] < qty_list[order[least]]) least = k;
+            $display("%s;%0d", item_list[order[least]], qty_list[order[least]]);
+            order.delete(least);
+        end
         $display("####");
         read_lines(LOG_PATH, line_list);
         $display("the frame, around the delivery and the sale:");

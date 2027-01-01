@@ -3,10 +3,11 @@
 ;; _____________________________________________________________________________
 ;; THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
 ;;
-;;     fixture.scm open            a fresh 'TMP/shop.db', stocked as below, and
-;;                                 an empty 'TMP/frame.log' ('on_entry', and
-;;                                 'hwut.execute fixture open')
-;;     fixture.scm close           both removed ('on_exit')
+;;     fixture.scm open           a fresh 'TMP/stock.txt', stocked as below,
+;;                                an empty 'TMP/journal.txt' and an empty
+;;                                'TMP/frame.log' ('on_entry', and
+;;                                'hwut.execute fixture open')
+;;     fixture.scm close          the three removed ('on_exit')
 ;;     fixture.scm check <when> <app> [<choice>]
 ;;                                 'when' is 'before' or 'after': whether the
 ;;                                 stock adds up around the test run '<app>
@@ -17,12 +18,15 @@
 ;; which hwut sets for the run the check stands around; a test without
 ;; choices has none. 'check' concerns the shop's tests alone. The stock
 ;; ADDS UP where every item's quantity is its opening quantity plus every
-;; movement of the journal.
+;; movement of the journal. 'check' needs no lock:
+;; hwut runs it inside the test run it stands around, and 'collision'
+;; keeps the shop's two writers apart.
 ;; _____________________________________________________________________________
-(load "shop-db.scm")
+(use-modules (ice-9 rdelim) (srfi srfi-1))
 
 (define HERE          (dirname (canonicalize-path (current-filename))))
-(define DB-PATH       (string-append HERE "/TMP/shop.db"))
+(define STOCK-PATH    (string-append HERE "/TMP/stock.txt"))      ; 'item quantity'
+(define JOURNAL-PATH  (string-append HERE "/TMP/journal.txt"))    ; 'item change source'
 (define LOG-PATH      (string-append HERE "/TMP/frame.log"))
 (define OPENING-LIST  '(("apple" . 10) ("pear" . 5) ("plum" . 5)))
 (define SHOP-TEST-SET '("delivery.json" "shop.scm"))
@@ -31,37 +35,44 @@
   "RETURN: unspecified. 'path' is gone, whether it stood or not."
   (when (file-exists? path) (delete-file path)))
 
+(define (written path . text-list)
+  "RETURN: unspecified. The file 'path' holds the texts, and nothing else."
+  (call-with-output-file path
+    (lambda (port) (display (string-concatenate text-list) port))))
+
 (define (open-shop)
-  "RETURN: unspecified. Writes a fresh, stocked database and an empty log."
-  (unless (file-exists? (dirname DB-PATH)) (mkdir (dirname DB-PATH)))
-  (for-each remove-if-there (list DB-PATH LOG-PATH))
-  (let ((db (db-open DB-PATH)))
-    (db-exec db "BEGIN")
-    (db-exec db "CREATE TABLE opening (item TEXT PRIMARY KEY, qty INTEGER)")
-    (db-exec db "CREATE TABLE stock   (item TEXT PRIMARY KEY, qty INTEGER)")
-    (db-exec db "CREATE TABLE journal (item TEXT, delta INTEGER, source TEXT)")
-    (for-each (lambda (entry)
-                (db-exec db "INSERT INTO opening VALUES (?, ?)" (car entry) (cdr entry))
-                (db-exec db "INSERT INTO stock   VALUES (?, ?)" (car entry) (cdr entry)))
-              OPENING-LIST)
-    (db-exec db "COMMIT")
-    (db-close db))
-  (close-port (open-output-file LOG-PATH)))
+  "RETURN: unspecified. Writes the opening stock, an empty journal and an
+empty log."
+  (unless (file-exists? (dirname STOCK-PATH)) (mkdir (dirname STOCK-PATH)))
+  (apply written STOCK-PATH
+         (map (lambda (entry) (string-append (car entry) " " (number->string (cdr entry)) "\n"))
+              OPENING-LIST))
+  (written JOURNAL-PATH)
+  (written LOG-PATH))
 
 (define (close-shop)
-  "RETURN: unspecified. Removes the database and the log."
-  (for-each remove-if-there (list DB-PATH LOG-PATH)))
+  "RETURN: unspecified. Removes stock, journal and log."
+  (for-each remove-if-there (list STOCK-PATH JOURNAL-PATH LOG-PATH)))
+
+(define (summed path item)
+  "RETURN: number, the sum of the second words of the lines of 'item' in the
+file 'path'; 0 where it has none."
+  (call-with-input-file path
+    (lambda (port)
+      (let loop ((sum 0))
+        (let ((line (read-line port)))
+          (if (eof-object? line)
+              sum
+              (let ((word (string-split line #\space)))
+                (loop (if (string=? (car word) item) (+ sum (string->number (cadr word))) sum)))))))))
 
 (define (adds-up?)
   "RETURN: #t, if every item's stock is its opening quantity plus its
 journal's movements; #f, else."
-  (let* ((db       (db-open DB-PATH))
-         (row-list (db-exec db (string-append
-                                "SELECT o.item, o.qty + COALESCE(SUM(j.delta), 0), s.qty"
-                                "  FROM opening o JOIN stock s ON s.item = o.item"
-                                "  LEFT JOIN journal j ON j.item = o.item GROUP BY o.item"))))
-    (db-close db)
-    (every (lambda (row) (equal? (cadr row) (caddr row))) row-list)))
+  (every (lambda (entry)
+           (= (summed STOCK-PATH (car entry))
+              (+ (cdr entry) (summed JOURNAL-PATH (car entry)))))
+         OPENING-LIST))
 
 (define* (check moment test #:optional (choice ""))
   "RETURN: unspecified. Appends one line to the log for a shop test run."

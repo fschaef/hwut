@@ -142,4 +142,13 @@ load of 12 to 21 from other sessions)
                          IMPORTABLE applied                    27 ok
                        each with the C port's 'hwut_vterm.[ch]' at
                        '<dir>/c'; without them 25 ok, 'screen.erl' 2 fail
+
+DEMO-ERLANG-10  THE SHOP DOES WITHOUT SQLITE                      (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'shop_db.hrl' is gone, and the half of DEMO-ERLANG-3 that speaks of
+          SQLite; its half on JSON stands. The clerks' mutex is a process,
+          'till', by which every sale goes.
 ==============================================================================

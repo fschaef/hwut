@@ -93,4 +93,12 @@ runs no case it depends on.
           no such choice'; 'hwut.sanitize.propose' would not forget it
           ("would take the whole test"). The book was written anew by the
           run (E-41: every linked nominal registered).
+
+DEMO-GO-5  THE SHOP DOES WITHOUT SQLITE                           (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'sqlite.go' is gone, and what DEMO-GO-3 says of SQLite with it. The
+          demonstration builds without a C compiler now.
 ==============================================================================

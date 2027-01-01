@@ -13,15 +13,18 @@
 #
 """
 ______________________________________________________________________________
-SUBJECT  the stock of a small shop, kept in an SQLite database: a delivery
-         comes in, three clerks sell at once, and the stock is reported.
+SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+         delivery comes in, three clerks sell at once, and the stock is
+         reported.
+             stock.txt     'item quantity', one line per item
+             journal.txt   'item change source', one line per movement
 REQUIREMENT  Every movement of the stock is journalled, so that the stock
              always ADDS UP: opening quantity plus the journal's movements.
 
 THE DIRECTORY ARRANGES WHAT NO SINGLE TEST CAN -- in 'hwut.conf' beside
 this file, read it first. hwut, when it enters this directory:
 
-    on_entry        'fixture.py open': a fresh 'TMP/shop.db', stocked
+    on_entry        'fixture.py open': a fresh stock and journal
     on_before_test  'fixture.py check before $HWUT_TEST $HWUT_CHOICE',
     on_after_test   'fixture.py check after ...': around every test run,
                     whether the stock adds up, into 'TMP/frame.log' --
@@ -32,23 +35,26 @@ this file, read it first. hwut, when it enters this directory:
                     takes it out of the files hwut ignores by default
                     ('*.json'); 'execute' says how it is run --
                     'shop.py deliver delivery.json'.
-    collision       'delivery.json' and 'shop.py sell' both write the
-                    database. SQLite lets one writer at a time hold the
-                    file; one that waits too long fails with 'database
-                    is locked'. hwut never runs the two at once.
+    collision       'delivery.json' and 'shop.py sell' both read the
+                    stock, change it and write it back. Run at the same
+                    time, one would overwrite what the other wrote. The
+                    clerks' mutex holds within one process and does not
+                    help here: NOTHING BUT 'collision' keeps the two
+                    apart. hwut never runs them at once.
     dependency      'shop.py report' runs after both, whatever their
                     verdict: it reports what they left.
 
-STDERR  Every SQL statement is logged on stderr, as a server would. A
-word on stderr fails a run ('unexpected stderr') unless the header says
+STDERR  Every movement of the stock is logged on stderr, as a server would.
+
+A word on stderr fails a run ('unexpected stderr') unless the header says
 'stderr_ignored: true': the words there are on purpose, and no error.
 
 CHOICES
 
-sell     three clerks sell at once, each in a thread of its own. The sales
-         are printed as '##! table unordered sep={;}': rows of 'item;qty',
-         in any order -- and no column is a key, 'apple;1' stands four
-         times.
+sell     three clerks sell at once, each in a thread of its own; a mutex
+         lets one at a time at the stock. The sales are printed as '##!
+         table unordered sep={;}': rows of 'item;qty', in any order -- and
+         no column is a key, 'apple;1' stands four times.
 
 report   the stock, as '##! table key=0 sep={;}', and the same rows
          written to 'stock.csv': 'output' names the file, hwut reads it
@@ -58,19 +64,18 @@ report   the stock, as '##! table key=0 sep={;}', and the same rows
          ran first is free), and before this report.
 
 deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
-         delivery note: every line on the stock and into the journal, in
-         one transaction.
+         delivery note: every line on the stock and into the journal.
 ______________________________________________________________________________
 """
 import json
 import os
-import sqlite3
 import sys
 import threading
 
-HERE     = os.path.dirname(os.path.abspath(__file__))
-DB_PATH  = os.path.join(HERE, "TMP", "shop.db")
-LOG_PATH = os.path.join(HERE, "TMP", "frame.log")
+HERE         = os.path.dirname(os.path.abspath(__file__))
+STOCK_PATH   = os.path.join(HERE, "TMP", "stock.txt")
+JOURNAL_PATH = os.path.join(HERE, "TMP", "journal.txt")
+LOG_PATH     = os.path.join(HERE, "TMP", "frame.log")
 
 #  What each clerk sells, one item per sale.
 CLERK_DB = {"anna":  ["apple", "apple", "pear"],
@@ -78,40 +83,44 @@ CLERK_DB = {"anna":  ["apple", "apple", "pear"],
             "chloe": ["apple"]}
 
 
-def connect():
+def stock_read():
     """
-    RETURN: sqlite3.Connection, to the shop's database, every statement it
-            executes logged on stderr.
-    Exits 1 where the database does not stand: 'on_entry' writes it.
+    RETURN: dict, the quantity of every item in stock.
+    Exits 1 where there is no stock: 'on_entry' writes it.
     """
-    if not os.path.exists(DB_PATH):
+    if not os.path.exists(STOCK_PATH):
         print("shop.py: no %s -- 'on_entry' writes it; by hand: "
-              "'hwut.execute fixture open'" % DB_PATH, file=sys.stderr)
+              "'hwut.execute fixture open'" % STOCK_PATH, file=sys.stderr)
         sys.exit(1)
-    db = sqlite3.connect(DB_PATH, timeout=10, isolation_level=None)
-    db.set_trace_callback(lambda sql: print("sql: " + sql, file=sys.stderr))
-    return db
+    with open(STOCK_PATH) as fh:
+        return {item: int(qty) for item, qty in map(str.split, fh)}
 
 
-def move(db, item, delta, source):
-    """RETURN: None. Changes the stock of 'item' by 'delta' and journals it,
-    in one transaction."""
-    db.execute("BEGIN IMMEDIATE")
-    db.execute("UPDATE stock SET qty = qty + ? WHERE item = ?", (delta, item))
-    db.execute("INSERT INTO journal VALUES (?, ?, ?)", (item, delta, source))
-    db.execute("COMMIT")
+def move(item, delta, source):
+    """
+    RETURN: None. The stock of 'item' is changed by 'delta', the movement
+            journalled as from 'source' and logged on stderr. Throws KeyError
+            where the shop has no such item; nothing is changed then.
+
+    READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else does
+    so meanwhile -- the clerks by their mutex, two test runs by 'collision'.
+    """
+    stock = stock_read()
+    stock[item] += delta
+    with open(STOCK_PATH, "w") as fh:
+        for name, qty in stock.items():
+            fh.write("%s %d\n" % (name, qty))
+    with open(JOURNAL_PATH, "a") as fh:
+        fh.write("%s %+d %s\n" % (item, delta, source))
+    print("moved: %s %+d %s" % (item, delta, source), file=sys.stderr)
 
 
 def deliver(path):
     """RETURN: None. Books the delivery note in 'path' and prints it."""
     with open(path) as fh:
         note = json.load(fh)
-    db = connect()
-    db.execute("BEGIN IMMEDIATE")
     for line in note["lines"]:
-        db.execute("UPDATE stock SET qty = qty + ? WHERE item = ?", (line["qty"], line["item"]))
-        db.execute("INSERT INTO journal VALUES (?, ?, ?)", (line["item"], line["qty"], note["note"]))
-    db.execute("COMMIT")
+        move(line["item"], line["qty"], note["note"])
     print("delivery note %s from %s:" % (note["note"], note["supplier"]))
     for line in note["lines"]:
         print("    %-6s +%d" % (line["item"], line["qty"]))
@@ -124,16 +133,14 @@ def sell():
 
     def clerk(name, item_list):
         try:
-            db = connect()
             for item in item_list:
-                move(db, item, -1, name)
                 with lock:
+                    move(item, -1, name)
                     sale_list.append("%s;1" % item)
-            db.close()
         except Exception as error:
             error_list.append("%s: %s" % (name, error))
 
-    connect().close()
+    stock_read()                     # exits here where there is no shop
     pool = [threading.Thread(target=clerk, args=pair) for pair in CLERK_DB.items()]
     for thread in pool: thread.start()
     for thread in pool: thread.join()
@@ -149,8 +156,7 @@ def sell():
 
 def report():
     """RETURN: None. Prints the stock and the frame log; writes 'stock.csv'."""
-    db = connect()
-    row_list = db.execute("SELECT item, qty FROM stock ORDER BY qty, item").fetchall()
+    row_list = sorted(stock_read().items(), key=lambda row: (row[1], row[0]))
     with open(os.path.join(HERE, "stock.csv"), "w") as fh:
         fh.write("item;qty\n")
         for item, qty in sorted(row_list):

@@ -71,11 +71,11 @@ garage.exe: garage.sv $(LIBRARY) $(RANDOM) $(SUPPORT)/space_iterator.sv \
             $(SUPPORT)/deterministic_timeline.sv $(HWUCON)
 	$(call build,)
 
-shop.exe: shop.sv $(LIBRARY) $(RANDOM) $(HWUCON) shop_db.sv
-	$(call build,-LDFLAGS -lsqlite3)
+shop.exe: shop.sv $(LIBRARY) $(RANDOM) $(HWUCON) shop_stock.sv
+	$(call build,)
 
-fixture.exe: fixture.sv $(LIBRARY) shop_db.sv
-	$(call build,-LDFLAGS -lsqlite3)
+fixture.exe: fixture.sv $(LIBRARY) shop_stock.sv
+	$(call build,)
 
 clean:
 	rm -rf *.exe *.exe.obj

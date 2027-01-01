@@ -3,10 +3,11 @@
 ______________________________________________________________________________
 THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
 
-    fixture.ps1 open           a fresh 'TMP/shop.db', stocked as below, and
-                               an empty 'TMP/frame.log' ('on_entry', and
+    fixture.ps1 open           a fresh 'TMP/stock.txt', stocked as below,
+                               an empty 'TMP/journal.txt' and an empty
+                               'TMP/frame.log' ('on_entry', and
                                'hwut.execute fixture open')
-    fixture.ps1 close          both removed ('on_exit')
+    fixture.ps1 close          the three removed ('on_exit')
     fixture.ps1 check <when> <app> [<choice>]
                                'when' is 'before' or 'after': whether the
                                stock adds up around the test run '<app>
@@ -15,39 +16,42 @@ THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
 
 'hwut.conf' passes '<app>' and '<choice>' as '$HWUT_TEST $HWUT_CHOICE',
 which hwut sets for the run the check stands around; a test without
-choices has none. 'check' concerns the shop's tests alone -- and loads the
-database only for them: the other runs cost a pwsh start, no compile. The
-stock ADDS UP where every item's quantity is its opening quantity plus
-every movement of the journal.
+choices has none. 'check' concerns the shop's tests alone. The stock ADDS UP where every item's quantity is its opening quantity plus
+every movement of the journal. 'check' needs no lock:
+hwut runs it inside the test run it stands around, and 'collision'
+keeps the shop's two writers apart.
 ______________________________________________________________________________
 #>
 $ErrorActionPreference = 'Stop'
-$HERE     = $PSScriptRoot
-$DB_PATH  = Join-Path $HERE 'TMP/shop.db'
-$LOG_PATH = Join-Path $HERE 'TMP/frame.log'
+$HERE         = $PSScriptRoot
+$STOCK_PATH   = Join-Path $HERE 'TMP/stock.txt'      # 'item quantity'
+$JOURNAL_PATH = Join-Path $HERE 'TMP/journal.txt'    # 'item change source'
+$LOG_PATH     = Join-Path $HERE 'TMP/frame.log'
 $OPENING_DB = [ordered]@{ apple = 10; pear = 5; plum = 5 }
 $SHOP_TEST_SET = @('delivery.json', 'shop.ps1')
 
-<# RETURN: nothing. Writes a fresh, stocked database and an empty log. #>
+<# RETURN: nothing. Writes the opening stock, an empty journal and an empty log. #>
 function open_shop {
-    [void](New-Item -ItemType Directory -Force -Path (Split-Path $DB_PATH))
-    foreach ($path in $DB_PATH, $LOG_PATH) { if (Test-Path $path) { Remove-Item $path } }
-    . "$HERE/shop_db.ps1"
-    $db = [ShopDb]::new($DB_PATH, 10000, $false)
-    [void]$db.Execute('CREATE TABLE opening (item TEXT PRIMARY KEY, qty INTEGER)', @())
-    [void]$db.Execute('CREATE TABLE stock   (item TEXT PRIMARY KEY, qty INTEGER)', @())
-    [void]$db.Execute('CREATE TABLE journal (item TEXT, delta INTEGER, source TEXT)', @())
-    foreach ($item in $OPENING_DB.Keys) {
-        [void]$db.Execute('INSERT INTO opening VALUES (?, ?)', @($item, $OPENING_DB[$item]))
-        [void]$db.Execute('INSERT INTO stock   VALUES (?, ?)', @($item, $OPENING_DB[$item]))
-    }
-    $db.Close()
+    [void](New-Item -ItemType Directory -Force -Path (Split-Path $STOCK_PATH))
+    $line_list = foreach ($item in $OPENING_DB.Keys) { "$item $($OPENING_DB[$item])`n" }
+    [System.IO.File]::WriteAllText($STOCK_PATH, -join $line_list)
+    [System.IO.File]::WriteAllText($JOURNAL_PATH, '')
     [System.IO.File]::WriteAllText($LOG_PATH, '')
 }
 
-<# RETURN: nothing. Removes the database and the log. #>
+<# RETURN: nothing. Removes stock, journal and log. #>
 function close_shop {
-    foreach ($path in $DB_PATH, $LOG_PATH) { if (Test-Path $path) { Remove-Item $path } }
+    foreach ($path in $STOCK_PATH, $JOURNAL_PATH, $LOG_PATH) { if (Test-Path $path) { Remove-Item $path } }
+}
+
+<#
+RETURN: hashtable, per item the sum of the second words of its lines in the
+        file 'path'.
+#>
+function summed([string]$path) {
+    $sum = @{}
+    foreach ($line in [System.IO.File]::ReadAllLines($path)) { $word = $line.Split(' '); $sum[$word[0]] += [int]$word[1] }
+    return $sum
 }
 
 <#
@@ -56,13 +60,8 @@ RETURN: $true, if every item's stock is its opening quantity plus its
         $false, else.
 #>
 function adds_up {
-    . "$HERE/shop_db.ps1"
-    $db = [ShopDb]::new($DB_PATH, 10000, $false)
-    $row_list = $db.Execute('SELECT o.item, o.qty + COALESCE(SUM(j.delta), 0), s.qty' +
-                            '  FROM opening o JOIN stock s ON s.item = o.item' +
-                            '  LEFT JOIN journal j ON j.item = o.item GROUP BY o.item', @())
-    $db.Close()
-    foreach ($row in $row_list) { if ($row[1] -ne $row[2]) { return $false } }
+    $stock, $journal = (summed $STOCK_PATH), (summed $JOURNAL_PATH)
+    foreach ($item in $OPENING_DB.Keys) { if ($stock[$item] -ne $OPENING_DB[$item] + $journal[$item]) { return $false } }
     return $true
 }
 

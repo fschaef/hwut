@@ -12,8 +12,11 @@
 // }
 //
 //______________________________________________________________________________
-// SUBJECT  the stock of a small shop, kept in an SQLite database: a delivery
-//          comes in, three clerks sell at once, and the stock is reported.
+// SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+//          delivery comes in, three clerks sell at once, and the stock is
+//          reported.
+//              stock.txt     'item quantity', one line per item
+//              journal.txt   'item change source', one line per movement
 // REQUIREMENT  Every movement of the stock is journalled, so that the stock
 //              always ADDS UP: opening quantity plus the journal's movements.
 //
@@ -21,7 +24,7 @@
 // this file, read it first. hwut, when it enters this directory:
 //
 //     on_entry        'make helpers', then 'fixture.exe open': the helper
-//                     programs built, a fresh 'TMP/shop.db', stocked
+//                     programs built, a fresh stock and journal
 //     on_before_test  'fixture.exe check before $HWUT_TEST $HWUT_CHOICE',
 //     on_after_test   'fixture.exe check after ...': around every test run,
 //                     whether the stock adds up, into 'TMP/frame.log'
@@ -31,60 +34,91 @@
 //                     takes it out of the files hwut ignores by default;
 //                     'execute' says how it is run -- 'shop.exe deliver
 //                     delivery.json'.
-//     collision       'delivery.json' and 'shop.rs sell' both write the
-//                     database; SQLite lets one writer at a time hold it.
-//                     hwut never runs the two at once.
+//     collision       'delivery.json' and 'shop.rs sell' both read the
+//                     stock, change it and write it back. Run at the same
+//                     time, one would overwrite what the other wrote. The
+//                     clerks' mutex holds within one process and does not
+//                     help here: NOTHING BUT 'collision' keeps the two
+//                     apart. hwut never runs them at once.
 //     dependency      'shop.rs report' runs after both, whatever their
 //                     verdict: it reports what they left.
 //
-// STDERR  Every SQL statement is logged on stderr, as a server would; the
-// header says 'stderr_ignored = true': the words there are on purpose.
+// STDERR  Every movement of the stock is logged on stderr, as a server would;
+// the header says 'stderr_ignored: true': the words there are on purpose.
 //
 // CHOICES
 //
-// sell     three clerks sell at once, each in a thread of its own, printed as
-//          '##! table unordered sep={;}': rows of 'item;qty', in any order.
+// sell     three clerks sell at once, each in a thread of its own; a mutex lets
+//          one at a time at the stock. Printed as '##! table unordered
+//          sep={;}': rows of 'item;qty', in any order.
 // report   the stock, as '##! table key=0 sep={;}', and the same rows written
 //          to 'stock.csv' ('output' names the file; hwut compares it with its
 //          own GOOD). Then the frame log of the shop's tests ('##! potpourri':
 //          which ran first is free), and the line before this report.
 // deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
-//          delivery note: every line on the stock and into the journal, in
-//          one transaction. The note is JSON, read by the few lines of
-//          'Json' below: Rust's standard library reads none.
+//          delivery note: every line on the stock and into the journal.
+//          The note is JSON, read by the few lines of 'Json' below: Rust's
+//          standard library reads none.
 //______________________________________________________________________________
-mod shop_db;
-
-use std::sync::{Arc, Mutex};
+use std::collections::BTreeMap;
+use std::io::Write;
+use std::sync::Mutex;
 use std::thread;
 
-use shop_db::{db_path, log_path, quoted, Db};
+const STOCK:   &str = "TMP/stock.txt";      // 'item quantity'
+const JOURNAL: &str = "TMP/journal.txt";    // 'item change source'
+const LOG:     &str = "TMP/frame.log";
 
 //  What each clerk sells, one item per sale.
 const CLERK_LIST: [(&str, &[&str]); 3] = [("anna",  &["apple", "apple", "pear"]),
                                           ("ben",   &["apple", "plum"]),
                                           ("chloe", &["apple"])];
 
-/// RETURN: Db, connected to the shop's database, every statement logged on
-///         stderr. Exits 1 where the database does not stand: 'on_entry'
-///         writes it.
-fn connect() -> Db {
-    let path = db_path();
-    if !std::path::Path::new(&path).exists() {
-        eprintln!("shop.exe: no {} -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'", path);
-        std::process::exit(1);
-    }
-    Db::open(&path, true).unwrap_or_else(|error| { eprintln!("shop.exe: {}", error); std::process::exit(1) })
+/// RETURN: String, the path of 'name' in the directory this program stands in
+///         -- the test directory, where the Makefile built it.
+fn here(name: &str) -> String {
+    let directory = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())).unwrap_or_default();
+    directory.join(name).to_string_lossy().into_owned()
 }
 
-/// RETURN: Ok(()), the stock of 'item' changed by 'delta' and journalled, in
-///         one transaction;
-///         Err(String), SQLite's message, else.
-fn shift(db: &Db, item: &str, delta: i64, source: &str) -> Result<(), String> {
-    db.execute("BEGIN IMMEDIATE")?;
-    db.execute(&format!("UPDATE stock SET qty = qty + {} WHERE item = {}", delta, quoted(item)))?;
-    db.execute(&format!("INSERT INTO journal VALUES ({}, {}, {})", quoted(item), delta, quoted(source)))?;
-    db.execute("COMMIT")?;
+/// RETURN: Ok(BTreeMap), per item the sum of the second words of its lines in
+///         the file 'name' -- the quantities of the stock, the movements of
+///         the journal;
+///         Err(String), where it cannot be read.
+fn summed(name: &str) -> Result<BTreeMap<String, i64>, String> {
+    let text = std::fs::read_to_string(here(name)).map_err(|e| format!("{}: {}", here(name), e))?;
+    let mut sum = BTreeMap::new();
+    for line in text.lines() {
+        let word: Vec<&str> = line.split(' ').collect();
+        *sum.entry(word[0].to_string()).or_insert(0) += word[1].parse::<i64>().map_err(|e| e.to_string())?;
+    }
+    Ok(sum)
+}
+
+/// RETURN: BTreeMap, the quantity of every item in stock. Exits 1 where there is
+///         no stock: 'on_entry' writes it.
+fn stock_read() -> BTreeMap<String, i64> {
+    summed(STOCK).unwrap_or_else(|error| {
+        eprintln!("shop.exe: {} -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'", error);
+        std::process::exit(1)
+    })
+}
+
+/// RETURN: Ok(()), the stock of 'item' is changed by 'delta', the movement
+///                 journalled as from 'source' and logged on stderr;
+///         Err(String), else -- the shop has no such item and nothing is
+///                 changed, or a file cannot be written.
+///
+/// READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else does so
+/// meanwhile -- the clerks by their mutex, two test runs by 'collision'.
+fn shift(item: &str, delta: i64, source: &str) -> Result<(), String> {
+    let mut stock = stock_read();
+    *stock.get_mut(item).ok_or(format!("the shop has no '{}'", item))? += delta;
+    let text: String = stock.iter().map(|(name, qty)| format!("{} {}\n", name, qty)).collect();
+    std::fs::write(here(STOCK), text).map_err(|e| e.to_string())?;
+    let mut journal = std::fs::OpenOptions::new().append(true).open(here(JOURNAL)).map_err(|e| e.to_string())?;
+    writeln!(journal, "{} {:+} {}", item, delta, source).map_err(|e| e.to_string())?;
+    eprintln!("moved: {} {:+} {}", item, delta, source);
     Ok(())
 }
 
@@ -210,15 +244,7 @@ fn deliver(path: &str) -> Result<(), String> {
     let note = json_of(&std::fs::read_to_string(path).map_err(|e| format!("{}: {}", path, e))?)?;
     let Json::List(line_list) = note.get("lines") else { return Err("no 'lines' in the note".to_string()) };
     let quantity = |line: &Json| match line.get("qty") { Json::Number(x) => *x as i64, _ => 0 };
-    let db = connect();
-    db.execute("BEGIN IMMEDIATE")?;
-    for line in line_list {
-        let item = line.get("item").text();
-        db.execute(&format!("UPDATE stock SET qty = qty + {} WHERE item = {}", quantity(line), quoted(&item)))?;
-        db.execute(&format!("INSERT INTO journal VALUES ({}, {}, {})", quoted(&item), quantity(line),
-                            quoted(&note.get("note").text())))?;
-    }
-    db.execute("COMMIT")?;
+    for line in line_list { shift(&line.get("item").text(), quantity(line), &note.get("note").text())?; }
     println!("delivery note {} from {}:", note.get("note").text(), note.get("supplier").text());
     for line in line_list { println!("    {:<6} +{}", line.get("item").text(), quantity(line)); }
     Ok(())
@@ -227,27 +253,22 @@ fn deliver(path: &str) -> Result<(), String> {
 /// RETURN: Ok(()), three clerks sold at once and every sale was printed;
 ///         Err(String), the failed sales, else.
 fn sell() -> Result<(), String> {
-    let sale_list = Arc::new(Mutex::new(Vec::<String>::new()));
-    let error_list = Arc::new(Mutex::new(Vec::<String>::new()));
-    drop(connect());
-    let pool: Vec<_> = CLERK_LIST.iter().map(|(name, item_list)| {
-        let (sale_list, error_list) = (sale_list.clone(), error_list.clone());
-        thread::spawn(move || {
-            let db = connect();
+    let sale_list = &Mutex::new(Vec::<&str>::new());     // its lock guards the stock as well
+    stock_read();                            // exits here where there is no shop
+    thread::scope(|scope| {
+        let pool: Vec<_> = CLERK_LIST.iter().map(|(name, item_list)| scope.spawn(move || {
             for item in item_list.iter() {
-                match shift(&db, item, -1, name) {
-                    Ok(())     => sale_list.lock().unwrap().push(format!("{};1", item)),
-                    Err(error) => { error_list.lock().unwrap().push(format!("{}: {}", name, error)); return; }
-                }
+                let mut sale_list = sale_list.lock().unwrap();
+                shift(item, -1, name).map_err(|error| format!("a sale failed -- {}: {}", name, error))?;
+                sale_list.push(item);
             }
-        })
-    }).collect();
-    for clerk in pool { let _ = clerk.join(); }
-    let error_list = error_list.lock().unwrap();
-    if !error_list.is_empty() { return Err(format!("a sale failed -- {}", error_list.join("; "))); }
+            Ok(())
+        })).collect();
+        pool.into_iter().map(|clerk| clerk.join().unwrap()).collect::<Result<(), String>>()
+    })?;
     println!("sales, item;qty -- in the order the clerks booked them:");
     println!("##! table unordered sep={{;}}");
-    for row in sale_list.lock().unwrap().iter() { println!("{}", row); }
+    for row in sale_list.lock().unwrap().iter() { println!("{};1", row); }
     println!("####");
     Ok(())
 }
@@ -256,18 +277,16 @@ fn sell() -> Result<(), String> {
 ///         written;
 ///         Err(String), the reason, else.
 fn report() -> Result<(), String> {
-    let db = connect();
-    let row_list = db.execute("SELECT item, qty FROM stock ORDER BY qty, item")?;
-    let mut sorted_list = row_list.clone();
-    sorted_list.sort();
-    let mut csv = String::from("item;qty\n");
-    for row in &sorted_list { csv += &format!("{};{}\n", row[0], row[1]); }
-    std::fs::write(format!("{}/stock.csv", shop_db::here()), csv).map_err(|e| e.to_string())?;
+    let stock = stock_read();
+    let csv: String = stock.iter().map(|(item, qty)| format!("{};{}\n", item, qty)).collect();
+    std::fs::write(here("stock.csv"), format!("item;qty\n{}", csv)).map_err(|e| e.to_string())?;
+    let mut row_list: Vec<_> = stock.iter().collect();
+    row_list.sort_by_key(|(_, qty)| **qty);              // stable: equal quantities stay by item
     println!("stock, item;qty (also written to stock.csv):");
     println!("##! table key=0 sep={{;}}");
-    for row in &row_list { println!("{};{}", row[0], row[1]); }
+    for (item, qty) in row_list { println!("{};{}", item, qty); }
     println!("####");
-    let log = std::fs::read_to_string(log_path()).map_err(|e| e.to_string())?;
+    let log = std::fs::read_to_string(here(LOG)).map_err(|e| e.to_string())?;
     let line_list: Vec<&str> = log.lines().map(str::trim_end).collect();
     println!("the frame, around the delivery and the sale:");
     println!("##! potpourri");

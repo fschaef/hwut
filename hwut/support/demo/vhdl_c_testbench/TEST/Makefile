@@ -39,18 +39,16 @@ GLUE       = $(SUPPORT)/hwut_vhpi.c $(C_SUPPORT)/hwut_pytext.c $(C_SUPPORT)/hwut
              $(HWUCON_VHD)/hwucon_vhpi.c $(HWUCON)/c/hwucon.c $(C_SUPPORT)/hwut_vterm.c demo_vhpi.c
 HEADER     = $(wildcard $(C_SUPPORT)/*.h) $(SUPPORT)/hwut_vhpi.h $(HWUCON_VHD)/hwucon_vhpi.h $(HWUCON)/c/hwucon.h
 
-# The shop and its fixture keep their stock in SQLite.
-shop.exe fixture.exe: SQL_VHD = demo_sql.vhd
-shop.exe fixture.exe: SQL_C   = -DDEMO_SQLITE
-shop.exe fixture.exe: SQL_LIB = -lsqlite3
-shop.exe fixture.exe: demo_sql.vhd
+# The shop and its fixture read and write two text files.
+shop.exe fixture.exe: STOCK_VHD = demo_stock.vhd
+shop.exe fixture.exe: demo_stock.vhd
 
 # x.exe: x.vhd, entity 'x'.
 %.exe: %.vhd $(PACKAGE) $(GLUE) $(HEADER) demo_launch.sh
 	rm -rf $*.work && mkdir $*.work
-	$(CC) $(CFLAGS) $(SQL_C) -fPIC -shared -I$(C_SUPPORT) -I$(HWUCON_VHD) -I$(HWUCON)/c -o $*.work/libhwut_vhdl.so $(GLUE) \
-	      -lm -ldl -lutil $(SQL_LIB)
-	$(GHDL) -a $(GHDLFLAGS) --workdir=$*.work $(PACKAGE) $(SQL_VHD) $<
+	$(CC) $(CFLAGS) -fPIC -shared -I$(C_SUPPORT) -I$(HWUCON_VHD) -I$(HWUCON)/c -o $*.work/libhwut_vhdl.so $(GLUE) \
+	      -lm -ldl -lutil
+	$(GHDL) -a $(GHDLFLAGS) --workdir=$*.work $(PACKAGE) $(STOCK_VHD) $<
 	printf '#! /bin/sh\nexec sh "$$(dirname "$$0")/demo_launch.sh" %s "$$@"\n' "$*" > $@.tmp
 	chmod +x $@.tmp && mv $@.tmp $@
 

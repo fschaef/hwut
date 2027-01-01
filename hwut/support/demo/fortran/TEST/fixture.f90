@@ -1,10 +1,11 @@
 ! _____________________________________________________________________________
 ! THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
 !
-!     fixture.exe open           a fresh 'TMP/shop.db', stocked as below, and an
-!                                empty 'TMP/frame.log' ('on_entry', and
+!     fixture.exe open           a fresh 'TMP/stock.txt', stocked as below,
+!                                an empty 'TMP/journal.txt' and an empty
+!                                'TMP/frame.log' ('on_entry', and
 !                                'hwut.execute fixture open')
-!     fixture.exe close          both removed ('on_exit')
+!     fixture.exe close          the three removed ('on_exit')
 !     fixture.exe check <when> <app> [<choice>]
 !                                'when' is 'before' or 'after': whether the
 !                                stock adds up around the test run '<app>
@@ -15,10 +16,11 @@
 ! which hwut sets for the run the check stands around; a test without choices
 ! has none. 'check' concerns the shop's tests alone. The stock ADDS UP where
 ! every item's quantity is its opening quantity plus every movement of the
-! journal.
+! journal. 'check' needs no lock: hwut runs it inside the test run it stands
+! around, and 'collision' keeps the shop's two writers apart.
 ! _____________________________________________________________________________
 module shop_fixture
-    use shop_db
+    use shop_stock
     use hwut_text
     implicit none
     private
@@ -28,15 +30,6 @@ module shop_fixture
     integer, parameter      :: OPENING_QTY(3)  = [10, 5, 5]
 
 contains
-
-    function here() result(directory)
-        ! RETURN: the directory this program stands in, with a '/' at its
-        !         end; '' where it was called without one.
-        character(:), allocatable :: directory
-        character(4096)           :: path
-        call get_command_argument(0, path)
-        directory = path(1:index(path, "/", back = .true.))
-    end function
 
     subroutine removed(path)
         ! RETURN: nothing; no file 'path' stands any more.
@@ -48,69 +41,49 @@ contains
     end subroutine
 
     subroutine open_shop()
-        ! RETURN: nothing; a fresh, stocked database and an empty log stand.
-        call make_directory(here() // "TMP")
-        call removed(here() // "TMP/shop.db")
-        call removed(here() // "TMP/frame.log")
-        call stocked(here() // "TMP/shop.db")
-        call empty_log(here() // "TMP/frame.log")
-    end subroutine
-
-    subroutine stocked(path)
-        ! RETURN: nothing; the database 'path' holds the three tables, the
-        !         opening stock in 'opening' and in 'stock', an empty journal.
-        use, intrinsic :: iso_c_binding, only: c_ptr
-        character(*), intent(in) :: path
-        type(c_ptr)              :: db
-        type(Statement)          :: s
-        integer                  :: i, code
-        db = connected(path)
-        call execute(db, "BEGIN")
-        call execute(db, "CREATE TABLE opening (item TEXT PRIMARY KEY, qty INTEGER)")
-        call execute(db, "CREATE TABLE stock   (item TEXT PRIMARY KEY, qty INTEGER)")
-        call execute(db, "CREATE TABLE journal (item TEXT, delta INTEGER, source TEXT)")
+        ! RETURN: nothing; the opening stock, an empty journal and an empty log
+        !         stand.
+        type(string) :: row(size(OPENING_ITEM)), none(0)
+        integer      :: i
         do i = 1, size(OPENING_ITEM)
-            s = prepared(db, "INSERT INTO opening VALUES (?, ?)")
-            call s%bind_text(1, trim(OPENING_ITEM(i))); call s%bind_int(2, OPENING_QTY(i))
-            code = s%step(); call s%finalize()
-            s = prepared(db, "INSERT INTO stock   VALUES (?, ?)")
-            call s%bind_text(1, trim(OPENING_ITEM(i))); call s%bind_int(2, OPENING_QTY(i))
-            code = s%step(); call s%finalize()
+            row(i)%s = trim(OPENING_ITEM(i)) // " " // str(OPENING_QTY(i))
         end do
-        call execute(db, "COMMIT")
-        call disconnect(db)
-    end subroutine
-
-    subroutine empty_log(path)
-        ! RETURN: nothing; the file 'path' stands, empty.
-        character(*), intent(in) :: path
-        integer                  :: unit
-        open(newunit = unit, file = path, status = "replace", action = "write")
-        close(unit)
+        call make_directory(here("TMP"))
+        call written(here("TMP/stock.txt"), row)
+        call written(here("TMP/journal.txt"), none)
+        call written(here("TMP/frame.log"), none)
     end subroutine
 
     subroutine close_shop()
-        ! RETURN: nothing; the database and the log are removed.
-        call removed(here() // "TMP/shop.db")
-        call removed(here() // "TMP/frame.log")
+        ! RETURN: nothing; stock, journal and log are removed.
+        call removed(here("TMP/stock.txt"))
+        call removed(here("TMP/journal.txt"))
+        call removed(here("TMP/frame.log"))
     end subroutine
+
+    integer function summed(path, name) result(total)
+        ! RETURN: the sum of the numbers that the lines of item 'name' carry in
+        !         the file 'path'; 0 where it has none.
+        character(*), intent(in)  :: path, name
+        type(string), allocatable :: item(:)
+        integer, allocatable      :: n(:)
+        integer                   :: i
+        call rows_read(path, item, n)
+        total = 0
+        do i = 1, size(item)
+            if( item(i)%s == name ) total = total + n(i)
+        end do
+    end function
 
     logical function adds_up()
         ! RETURN: .true., if every item's stock is its opening quantity plus
         !         its journal's movements; .false., else.
-        use, intrinsic :: iso_c_binding, only: c_ptr
-        type(c_ptr)     :: db
-        type(Statement) :: s
-        db = connected(here() // "TMP/shop.db")
-        s = prepared(db, "SELECT o.item, o.qty + COALESCE(SUM(j.delta), 0), s.qty" &
-                         // "  FROM opening o JOIN stock s ON s.item = o.item" &
-                         // "  LEFT JOIN journal j ON j.item = o.item GROUP BY o.item")
+        integer :: i
         adds_up = .true.
-        do while( s%step() == SQLITE_ROW )
-            if( s%column_int(1) /= s%column_int(2) ) adds_up = .false.
+        do i = 1, size(OPENING_ITEM)
+            if( summed(here("TMP/stock.txt"), trim(OPENING_ITEM(i))) &
+                /= OPENING_QTY(i) + summed(here("TMP/journal.txt"), trim(OPENING_ITEM(i))) ) adds_up = .false.
         end do
-        call s%finalize()
-        call disconnect(db)
     end function
 
     subroutine check(when, test, choice)
@@ -120,15 +93,12 @@ contains
         character(:), allocatable :: run
         character(6)              :: when_padded
         character(15)             :: run_padded
-        integer                   :: unit
         if( test /= "delivery.json" .and. test /= "shop.f90" ) return
         run = trim(test // " " // choice)
         when_padded = when
         run_padded  = run
-        open(newunit = unit, file = here() // "TMP/frame.log", position = "append", action = "write")
-        write(unit, '(a)') when_padded // " " // run_padded // run(min(len(run), 15) + 1:) // " " &
-                           // trim(merge("stock adds up", "STOCK BROKEN ", adds_up()))
-        close(unit)
+        call appended(here("TMP/frame.log"), when_padded // " " // run_padded // run(min(len(run), 15) + 1:) // " " &
+                      // trim(merge("stock adds up", "STOCK BROKEN ", adds_up())))
     end subroutine
 
 end module shop_fixture

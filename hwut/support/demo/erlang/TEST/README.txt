@@ -60,10 +60,11 @@ garage-cases.conf 'deterministic_timeline' (races drawn as strings);
 shop.erl          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
 fixture.erl       'script_caps', 'ignore', 'admit', 'app_defaults',
-shop_db.hrl       'collision', 'dependency', 'apps' (a test without a
-hwut.conf         header), 'execute', a choice-less test, 'target'
+hwut.conf         'collision', 'dependency', 'apps' (a test without a
+                  header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
-                  'stderr_ignored'; '##! table unordered sep={;}'
+                  'stderr_ignored'; '##! table unordered sep={;}'.
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support erlang-vterm <dir>' writes that demonstration.

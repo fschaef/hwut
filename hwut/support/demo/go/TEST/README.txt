@@ -26,9 +26,7 @@ programs that are no test -- 'fixture.exe', 'producer.exe',
 and 'shop.exe' for 'delivery.json' -- are built by 'on_entry' ('make
 helpers') before any test runs. By hand: 'make demo.exe && ./demo.exe race'.
 
-WANTS: Go 1.24 (GOTOOLCHAIN=local, nothing is downloaded), make, a C
-compiler for cgo ('shop.go' and 'fixture.go' through 'sqlite.go'), and
-libsqlite3 ('libsqlite3-0') at run time -- no header of it.
+WANTS: Go 1.24 (GOTOOLCHAIN=local, nothing is downloaded), make.
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -67,10 +65,11 @@ garage-cases.conf 'deterministictimeline' (races drawn as strings);
 shop.go           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
 fixture.go        'script_caps', 'ignore', 'admit', 'app_defaults',
-sqlite.go         'collision', 'dependency', 'apps' (a test without a
-hwut.conf         header), 'execute', a choice-less test, 'target'
+hwut.conf         'collision', 'dependency', 'apps' (a test without a
+                  header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
-                  'stderr_ignored'; '##! table unordered sep={;}'
+                  'stderr_ignored'; '##! table unordered sep={;}'.
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support go-vterm <dir>' writes that demonstration.

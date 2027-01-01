@@ -45,9 +45,7 @@ jobs:
         #  census; without it those cases are untested and a NOTE says so.
         if: runner.os == 'macOS'
         run: |
-          #  'flock' as well: the bash demonstration holds its files under
-          #  it, and macOS has none (untested there with a NOTE, otherwise).
-          brew install bash flock
+          brew install bash
           #  ITS bash ALONE goes first on PATH. The whole of brew's 'bin'
           #  brought brew's Python with it, which has none of the packages
           #  (measured on b0332571: "the Python module 'hwucon' is absent",

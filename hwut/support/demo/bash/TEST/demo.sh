@@ -56,7 +56,8 @@
 #     race         '##! potpourri': three workers -- background subshells --
 #                  print as they finish
 #     pool         '##! potpourri subset duplicates': four workers take
-#                  twelve jobs from one queue (a counter under 'flock')
+#                  twelve jobs from one queue (a counter, its mutex a
+#                  directory: 'mkdir')
 #     progress     'nothing': lines that count as none
 #     lisp         'analogy: ["{", "}"]': markers of one's own
 #     clusters     '##! point-cloud ... pair dist=Linf' -- the clustering in
@@ -129,7 +130,8 @@ race() {
 
 pool() {
     #  RETURN: 0; four workers take twelve jobs from one queue -- a counter
-    #          file under 'flock' -- and each reports the job it finished.
+    #          file; its mutex is 'mkdir', which one of all who try succeeds
+    #          in -- and each reports the job it finished.
     #          Who takes how many is the scheduler's.
     local queue name
     queue=$(mktemp -d "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX")
@@ -138,10 +140,10 @@ pool() {
         (
             local left nap
             while :; do
-                {   flock 9
-                    read -r left < "$queue/left"
-                    (( left > 0 )) && echo $(( left - 1 )) > "$queue/left"
-                } 9> "$queue/lock"
+                until mkdir "$queue/mutex" 2> /dev/null; do sleep 0.01; done
+                read -r left < "$queue/left"
+                (( left > 0 )) && echo $(( left - 1 )) > "$queue/left"
+                rmdir "$queue/mutex"
                 (( left > 0 )) || exit 0
                 printf -v nap '0.%04d' $(( SRANDOM % 51 )); sleep "$nap"
                 echo "job done by worker $name" >> "$queue/done"

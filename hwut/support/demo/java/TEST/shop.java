@@ -12,8 +12,11 @@
  *     }
  * }
  * ______________________________________________________________________________
- * SUBJECT  the stock of a small shop, kept in an SQLite database: a delivery
- *          comes in, three clerks sell at once, and the stock is reported.
+ * SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+ *          delivery comes in, three clerks sell at once, and the stock is
+ *          reported.
+ *              stock.txt     'item quantity', one line per item
+ *              journal.txt   'item change source', one line per movement
  * REQUIREMENT  Every movement of the stock is journalled, so that the stock
  *              always ADDS UP: opening quantity plus the journal's movements.
  *
@@ -21,7 +24,7 @@
  * this file, read it first. hwut, when it enters this directory:
  *
  *     on_entry        'make fixture.exe shop.exe', then 'fixture.exe open': a
- *                     fresh 'TMP/shop.db', stocked
+ *                     fresh stock and journal
  *     on_before_test  'fixture.exe check before $HWUT_TEST $HWUT_CHOICE',
  *     on_after_test   'fixture.exe check after ...': around every test run,
  *                     whether the stock adds up, into 'TMP/frame.log' --
@@ -32,26 +35,26 @@
  *                     takes it out of the files hwut ignores by default
  *                     ('*.json'); 'execute' says how it is run --
  *                     'shop.exe deliver delivery.json'.
- *     collision       'delivery.json' and 'shop.java sell' both write the
- *                     database. SQLite lets one writer at a time hold the
- *                     file; one that waits too long fails with 'database
- *                     is locked'. hwut never runs the two at once.
+ *     collision       'delivery.json' and 'shop.java sell' both read the
+ *                     stock, change it and write it back. Run at the same
+ *                     time, one would overwrite what the other wrote. The
+ *                     clerks' mutex holds within one process and does not
+ *                     help here: NOTHING BUT 'collision' keeps the two
+ *                     apart. hwut never runs them at once.
  *     dependency      'shop.java report' runs after both, whatever their
  *                     verdict: it reports what they left.
  *
- * SQLITE is the library itself, called through 'Sqlite.java' beside this
- * file (Java brings no SQLite; see there).
+ * STDERR  Every movement of the stock is logged on stderr, as a server would.
  *
- * STDERR  Every SQL statement is logged on stderr, as a server would. A
- * word on stderr fails a run ('unexpected stderr') unless the header says
- * 'stderr_ignored = true': the words there are on purpose, and no error.
+ * A word on stderr fails a run ('unexpected stderr') unless the header says
+ * 'stderr_ignored: true': the words there are on purpose, and no error.
  *
  * CHOICES
  *
- * sell     three clerks sell at once, each in a thread of its own. The sales
- *          are printed as '##! table unordered sep={;}': rows of 'item;qty',
- *          in any order -- and no column is a key, 'apple;1' stands four
- *          times.
+ * sell     three clerks sell at once, each in a thread of its own; a mutex
+ *          lets one at a time at the stock. The sales are printed as '##!
+ *          table unordered sep={;}': rows of 'item;qty', in any order -- and
+ *          no column is a key, 'apple;1' stands four times.
  *
  * report   the stock, as '##! table key=0 sep={;}', and the same rows
  *          written to 'stock.csv': 'output' names the file, hwut reads it
@@ -61,8 +64,7 @@
  *          ran first is free), and before this report.
  *
  * deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
- *          delivery note: every line on the stock and into the journal, in
- *          one transaction.
+ *          delivery note: every line on the stock and into the journal.
  * ______________________________________________________________________________
  */
 import java.io.IOException;
@@ -70,16 +72,19 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.locks.ReentrantLock;
 
 final class Shop {
-    static final Path HERE     = here();
-    static final Path DB_PATH  = HERE.resolve("TMP").resolve("shop.db");
-    static final Path LOG_PATH = HERE.resolve("TMP").resolve("frame.log");
+    static final Path HERE         = here();
+    static final Path STOCK_PATH   = HERE.resolve("TMP").resolve("stock.txt");
+    static final Path JOURNAL_PATH = HERE.resolve("TMP").resolve("journal.txt");
+    static final Path LOG_PATH     = HERE.resolve("TMP").resolve("frame.log");
 
     //  What each clerk sells, one item per sale.
     static final Map<String, List<String>> CLERK_DB = new LinkedHashMap<>();
@@ -96,25 +101,39 @@ final class Shop {
         catch (URISyntaxException error) { throw new IllegalStateException(error); }
     }
 
-    /** RETURN: Sqlite, a connection to the shop's database, every statement
-     *          it executes logged on stderr.
-     *          Exits 1 where the database does not stand: 'on_entry' writes it. */
-    static Sqlite connect() {
-        if (!Files.exists(DB_PATH)) {
-            System.err.println("shop.java: no " + DB_PATH + " -- 'on_entry' writes it; by hand: "
+    /** RETURN: Map, the quantity of every item in stock, sorted by item.
+     *          Exits 1 where there is no stock: 'on_entry' writes it. */
+    static TreeMap<String, Integer> stockRead() throws IOException {
+        if (!Files.exists(STOCK_PATH)) {
+            System.err.println("shop.java: no " + STOCK_PATH + " -- 'on_entry' writes it; by hand: "
                                + "'hwut.execute fixture open'");
             System.exit(1);
         }
-        return Sqlite.open(DB_PATH.toString(), 10000, sql -> System.err.println("sql: " + sql));
+        TreeMap<String, Integer> stock = new TreeMap<>();
+        for (String line : Files.readAllLines(STOCK_PATH, StandardCharsets.UTF_8)) {
+            String[] word = line.split(" ");
+            stock.put(word[0], Integer.valueOf(word[1]));
+        }
+        return stock;
     }
 
-    /** RETURN: nothing; the stock of 'item' was changed by 'delta' and
-     *          journalled, in one transaction. */
-    static void move(Sqlite db, String item, int delta, String source) {
-        db.execute("BEGIN IMMEDIATE");
-        db.execute("UPDATE stock SET qty = qty + ? WHERE item = ?", delta, item);
-        db.execute("INSERT INTO journal VALUES (?, ?, ?)", item, delta, source);
-        db.execute("COMMIT");
+    /** RETURN: nothing; the stock of 'item' is changed by 'delta', the movement
+     *          journalled as from 'source' and logged on stderr. Throws
+     *          IllegalArgumentException where the shop has no such item; nothing
+     *          is changed then.
+     *
+     *  READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else does
+     *  so meanwhile -- the clerks by their mutex, two test runs by 'collision'. */
+    static void move(String item, int delta, String source) throws IOException {
+        Map<String, Integer> stock = stockRead();
+        if (!stock.containsKey(item)) throw new IllegalArgumentException("the shop has no '" + item + "'");
+        stock.merge(item, delta, Integer::sum);
+        StringBuilder text = new StringBuilder();
+        for (Map.Entry<String, Integer> row : stock.entrySet()) text.append(row.getKey()).append(' ').append(row.getValue()).append('\n');
+        Files.writeString(STOCK_PATH, text, StandardCharsets.UTF_8);
+        String movement = String.format("%s %+d %s", item, delta, source);
+        Files.writeString(JOURNAL_PATH, movement + "\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+        System.err.println("moved: " + movement);
     }
 
     // _________________________________________________________________________
@@ -167,34 +186,32 @@ final class Shop {
     static void deliver(String path) throws IOException {
         Map<String, Object> note = (Map<String, Object>) json(Files.readString(Path.of(path), StandardCharsets.UTF_8), new int[] { 0 });
         List<Map<String, Object>> lineList = (List<Map<String, Object>>) note.get("lines");
-        try (Sqlite db = connect()) {
-            db.execute("BEGIN IMMEDIATE");
-            for (Map<String, Object> line : lineList) {
-                db.execute("UPDATE stock SET qty = qty + ? WHERE item = ?", line.get("qty"), line.get("item"));
-                db.execute("INSERT INTO journal VALUES (?, ?, ?)", line.get("item"), line.get("qty"), note.get("note"));
-            }
-            db.execute("COMMIT");
-        }
+        for (Map<String, Object> line : lineList)
+            move((String) line.get("item"), ((Long) line.get("qty")).intValue(), (String) note.get("note"));
         System.out.println("delivery note " + note.get("note") + " from " + note.get("supplier") + ":");
         for (Map<String, Object> line : lineList)
             System.out.println(String.format("    %-6s +%d", line.get("item"), line.get("qty")));
     }
 
     /** RETURN: nothing; three clerks sold at once; every sale is printed. */
-    static void sell() throws InterruptedException {
-        List<String> saleList  = Collections.synchronizedList(new ArrayList<>());
-        List<String> errorList = Collections.synchronizedList(new ArrayList<>());
-        connect().close();
-        List<Thread> pool = new ArrayList<>();
+    static void sell() throws IOException, InterruptedException {
+        List<String>  saleList  = new ArrayList<>();
+        List<String>  errorList = new ArrayList<>();
+        ReentrantLock mutex     = new ReentrantLock();        // the stock, and the two lists
+        List<Thread>  pool      = new ArrayList<>();
+        stockRead();                         // exits here where there is no shop
         for (Map.Entry<String, List<String>> clerk : CLERK_DB.entrySet()) {
             pool.add(new Thread(() -> {
-                try (Sqlite db = connect()) {
-                    for (String item : clerk.getValue()) {
-                        move(db, item, -1, clerk.getKey());
+                for (String item : clerk.getValue()) {
+                    mutex.lock();
+                    try {
+                        move(item, -1, clerk.getKey());
                         saleList.add(item + ";1");
+                    } catch (IOException | RuntimeException error) {
+                        errorList.add(clerk.getKey() + ": " + error.getMessage());
+                    } finally {
+                        mutex.unlock();
                     }
-                } catch (RuntimeException error) {
-                    errorList.add(clerk.getKey() + ": " + error.getMessage());
                 }
             }));
         }
@@ -213,16 +230,15 @@ final class Shop {
     /** RETURN: nothing; the stock and the frame log were printed, 'stock.csv'
      *          written. */
     static void report() throws IOException {
-        List<List<Object>> rowList;
-        try (Sqlite db = connect()) { rowList = db.query("SELECT item, qty FROM stock ORDER BY qty, item"); }
-        List<List<Object>> sortedList = new ArrayList<>(rowList);
-        sortedList.sort((a, b) -> ((String) a.get(0)).compareTo((String) b.get(0)));
+        TreeMap<String, Integer>         stock   = stockRead();
+        List<Map.Entry<String, Integer>> rowList = new ArrayList<>(stock.entrySet());
+        rowList.sort(Map.Entry.comparingByValue());          // stable: equal quantities stay by item
         StringBuilder csv = new StringBuilder("item;qty\n");
-        for (List<Object> row : sortedList) csv.append(row.get(0)).append(';').append(row.get(1)).append('\n');
+        for (Map.Entry<String, Integer> row : stock.entrySet()) csv.append(row.getKey()).append(';').append(row.getValue()).append('\n');
         Files.writeString(HERE.resolve("stock.csv"), csv, StandardCharsets.UTF_8);
         System.out.println("stock, item;qty (also written to stock.csv):");
         System.out.println("##! table key=0 sep={;}");
-        for (List<Object> row : rowList) System.out.println(row.get(0) + ";" + row.get(1));
+        for (Map.Entry<String, Integer> row : rowList) System.out.println(row.getKey() + ";" + row.getValue());
         System.out.println("####");
         List<String> lineList = new ArrayList<>();
         for (String line : Files.readAllLines(LOG_PATH, StandardCharsets.UTF_8)) lineList.add(line.stripTrailing());

@@ -13,8 +13,11 @@
  * SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
  * _____________________________________________________________________________
  *
- * SUBJECT  the stock of a small shop, kept in an SQLite database: a delivery
- *          comes in, three clerks sell at once, and the stock is reported.
+ * SUBJECT  the stock of a small shop, kept in two text files in 'TMP/': a
+ *          delivery comes in, three clerks sell at once, and the stock is
+ *          reported.
+ *              stock.txt     'item quantity', one line per item
+ *              journal.txt   'item change source', one line per movement
  * REQUIREMENT  Every movement of the stock is journalled, so that the stock
  *              always ADDS UP: opening quantity plus the journal's movements.
  *
@@ -22,7 +25,7 @@
  * this file, read it first. hwut, when it enters this directory:
  *
  *     on_entry        'make -s fixture.exe && ./fixture.exe open': a fresh
- *                     'TMP/shop.db', stocked
+ *                     stock and journal
  *     on_before_test  './fixture.exe check before $HWUT_TEST $HWUT_CHOICE',
  *     on_after_test   './fixture.exe check after ...': around every test run,
  *                     whether the stock adds up, into 'TMP/frame.log'
@@ -32,19 +35,23 @@
  *                     default ('*.json'); 'build' makes 'delivery.exe' -- this
  *                     source, a target of its own -- and 'execute' says how it
  *                     is run: 'delivery.exe deliver delivery.json'.
- *     collision       'delivery.json' and 'shop.cpp sell' both write the
- *                     database; hwut never runs the two at once.
+ *     collision       'delivery.json' and 'shop.cpp sell' both read the
+ *                     stock, change it and write it back. Run at the same
+ *                     time, one would overwrite what the other wrote. The
+ *                     clerks' mutex holds within one process and does not
+ *                     help here: NOTHING BUT 'collision' keeps the two
+ *                     apart. hwut never runs them at once.
  *     dependency      'shop.cpp report' runs after both, whatever their
  *                     verdict: it reports what they left.
  *
- * STDERR  Every SQL statement is logged on stderr, as a server would;
- * 'stderr_ignored = true': the words there are on purpose, and no error.
+ * STDERR  Every movement of the stock is logged on stderr, as a server
+ * would; 'stderr_ignored: true': the words there are on purpose, and no error.
  *
  * CHOICES
  *
- * sell     three clerks sell at once, each in a thread of its own, each on a
- *          connection of its own. The sales are printed as '##! table
- *          unordered sep={;}': rows of 'item;qty', in any order.
+ * sell     three clerks sell at once, each in a thread of its own; a mutex
+ *          lets one at a time at the stock. The sales are printed as '##!
+ *          table unordered sep={;}': rows of 'item;qty', in any order.
  *
  * report   the stock, as '##! table key=0 sep={;}', and the same rows written
  *          to 'stock.csv': 'output' names the file, hwut compares it with its
@@ -54,21 +61,22 @@
  *          choice's stdout GOOD is its own (RATIONALE DEMO-CPP-4).
  *
  * deliver  (no choice -- 'execute' of 'delivery.json' calls it) books a
- *          delivery note: every line on the stock and into the journal, in
- *          one transaction.
+ *          delivery note: every line on the stock and into the journal.
  * _____________________________________________________________________________
  */
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <map>
 #include <mutex>
 #include <regex>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
 #include <vector>
-#include <sqlite3.h>
 #include <unistd.h>
 #ifdef _WIN32
 #   define WIN32_LEAN_AND_MEAN
@@ -90,8 +98,9 @@ static std::string here()
     return slash == std::string::npos ? "." : self.substr(0, slash);
 }
 
-static const std::string DB_PATH  = here() + "/TMP/shop.db";
-static const std::string LOG_PATH = here() + "/TMP/frame.log";
+static const std::string STOCK_PATH   = here() + "/TMP/stock.txt";
+static const std::string JOURNAL_PATH = here() + "/TMP/journal.txt";
+static const std::string LOG_PATH     = here() + "/TMP/frame.log";
 
 //  What each clerk sells, one item per sale.
 static const std::vector<std::pair<std::string, std::vector<std::string>>> CLERK = {
@@ -100,60 +109,37 @@ static const std::vector<std::pair<std::string, std::vector<std::string>>> CLERK
     { "chloe", { "apple" } },
 };
 
-static int trace(unsigned kind, void*, void* statement, void*)
-/* RETURN: 0. The statement about to run, logged on stderr. */
+static std::map<std::string, int> stock_read()
+/* RETURN: std::map, the quantity of every item in stock.
+ *         Throws std::runtime_error where there is no stock: 'on_entry'
+ *         writes it.                                                     */
 {
-    if( kind == SQLITE_TRACE_STMT ) {
-        char* sql = sqlite3_expanded_sql((sqlite3_stmt*)statement);
-        std::fprintf(stderr, "sql: %s\n", sql ? sql : "");
-        sqlite3_free(sql);
-    }
-    return 0;
+    std::map<std::string, int> stock;
+    std::ifstream fh(STOCK_PATH);
+    if( ! fh ) throw std::runtime_error("no " + STOCK_PATH + " -- 'on_entry' writes it; "
+                                        "by hand: 'hwut.execute fixture open'");
+    std::string item;
+    for(int qty; fh >> item >> qty; ) stock[item] = qty;
+    return stock;
 }
 
-static sqlite3* connect()
-/* RETURN: sqlite3*, a connection to the shop's database, every statement it
- *         executes logged on stderr. Exits 1 where the database does not
- *         stand: 'on_entry' writes it.                                   */
+static void move(const std::string& item, int delta, const std::string& source)
+/* RETURN: nothing. The stock of 'item' is changed by 'delta', the movement
+ *         journalled as from 'source' and logged on stderr. Throws
+ *         std::out_of_range where the shop has no such item; nothing is
+ *         changed then.
+ *
+ * READ, CHANGE, WRITE BACK: who calls it sees to it that nobody else does so
+ * meanwhile -- the clerks by their mutex, two test runs by 'collision'.  */
 {
-    if( access(DB_PATH.c_str(), F_OK) != 0 ) {
-        std::fprintf(stderr, "shop.exe: no %s -- 'on_entry' writes it; by hand: 'hwut.execute fixture open'\n",
-                     DB_PATH.c_str());
-        std::exit(1);
-    }
-    sqlite3* db = nullptr;
-    if( sqlite3_open(DB_PATH.c_str(), &db) != SQLITE_OK ) {
-        std::fprintf(stderr, "shop.exe: %s\n", sqlite3_errmsg(db));
-        std::exit(1);
-    }
-    sqlite3_busy_timeout(db, 10000);
-    sqlite3_trace_v2(db, SQLITE_TRACE_STMT, trace, nullptr);
-    return db;
-}
-
-static void execute(sqlite3* db, const std::string& sql, const std::vector<std::string>& parameter = {})
-/* RETURN: nothing. 'sql' executed with 'parameter' bound ('?'), to the end;
- *         throws std::runtime_error with SQLite's text where it fails.   */
-{
-    sqlite3_stmt* statement = nullptr;
-    if( sqlite3_prepare_v2(db, sql.c_str(), -1, &statement, nullptr) != SQLITE_OK )
-        throw std::runtime_error(sqlite3_errmsg(db));
-    for(size_t i = 0; i < parameter.size(); ++i)
-        sqlite3_bind_text(statement, (int)i + 1, parameter[i].c_str(), -1, SQLITE_TRANSIENT);
-    int rc;
-    while( (rc = sqlite3_step(statement)) == SQLITE_ROW ) ;
-    sqlite3_finalize(statement);
-    if( rc != SQLITE_DONE ) throw std::runtime_error(sqlite3_errmsg(db));
-}
-
-static void move(sqlite3* db, const std::string& item, int delta, const std::string& source)
-/* RETURN: nothing. Changes the stock of 'item' by 'delta' and journals it,
- *         in one transaction.                                            */
-{
-    execute(db, "BEGIN IMMEDIATE");
-    execute(db, "UPDATE stock SET qty = qty + ? WHERE item = ?", { std::to_string(delta), item });
-    execute(db, "INSERT INTO journal VALUES (?, ?, ?)", { item, std::to_string(delta), source });
-    execute(db, "COMMIT");
+    std::map<std::string, int> stock = stock_read();
+    stock.at(item) += delta;
+    std::ofstream fh(STOCK_PATH);
+    for(const auto& [name, qty] : stock) fh << name << ' ' << qty << '\n';
+    std::ostringstream line;
+    line << item << ' ' << std::showpos << delta << ' ' << source << '\n';
+    std::ofstream(JOURNAL_PATH, std::ios::app) << line.str();
+    std::fprintf(stderr, "moved: %s", line.str().c_str());
 }
 
 struct Note {
@@ -183,14 +169,7 @@ static void deliver(const std::string& path)
 /* RETURN: nothing. Books the delivery note in 'path' and prints it. */
 {
     const Note note = read_note(path);
-    sqlite3* db = connect();
-    execute(db, "BEGIN IMMEDIATE");
-    for(const auto& [item, qty] : note.line_list) {
-        execute(db, "UPDATE stock SET qty = qty + ? WHERE item = ?", { std::to_string(qty), item });
-        execute(db, "INSERT INTO journal VALUES (?, ?, ?)", { item, std::to_string(qty), note.note });
-    }
-    execute(db, "COMMIT");
-    sqlite3_close(db);
+    for(const auto& [item, qty] : note.line_list) move(item, qty, note.note);
     std::printf("delivery note %s from %s:\n", note.note.c_str(), note.supplier.c_str());
     for(const auto& [item, qty] : note.line_list) std::printf("    %-6s +%d\n", item.c_str(), qty);
 }
@@ -200,22 +179,20 @@ static void sell()
 {
     std::vector<std::string> sale_list, error_list;
     std::mutex lock;
-    sqlite3_close(connect());
+    stock_read();                            // throws here where there is no shop
     std::vector<std::thread> pool;
     for(const auto& [name, item_list] : CLERK) {
         pool.emplace_back([&, name = name, item_list = item_list] {
-            sqlite3* db = connect();
             try {
                 for(const std::string& item : item_list) {
-                    move(db, item, -1, name);
                     std::lock_guard<std::mutex> guard(lock);
+                    move(item, -1, name);
                     sale_list.push_back(item + ";1");
                 }
             } catch( const std::exception& error ) {
                 std::lock_guard<std::mutex> guard(lock);
                 error_list.push_back(name + ": " + error.what());
             }
-            sqlite3_close(db);
         });
     }
     for(auto& thread : pool) thread.join();
@@ -234,18 +211,13 @@ static void sell()
 static void report()
 /* RETURN: nothing. Prints the stock and the frame log; writes 'stock.csv'. */
 {
-    sqlite3* db = connect();
-    sqlite3_stmt* statement = nullptr;
-    std::vector<std::pair<std::string, int>> row_list;
-    sqlite3_prepare_v2(db, "SELECT item, qty FROM stock ORDER BY qty, item", -1, &statement, nullptr);
-    while( sqlite3_step(statement) == SQLITE_ROW )
-        row_list.push_back({ (const char*)sqlite3_column_text(statement, 0), sqlite3_column_int(statement, 1) });
-    sqlite3_finalize(statement);
-    sqlite3_close(db);
-    std::map<std::string, int> sorted(row_list.begin(), row_list.end());
+    const std::map<std::string, int> stock = stock_read();
+    std::vector<std::pair<std::string, int>> row_list(stock.begin(), stock.end());
+    std::stable_sort(row_list.begin(), row_list.end(),
+                     [](const auto& a, const auto& b) { return a.second < b.second; });
     if( FILE* fh = std::fopen((here() + "/stock.csv").c_str(), "w") ) {
         std::fprintf(fh, "item;qty\n");
-        for(const auto& [item, qty] : sorted) std::fprintf(fh, "%s;%d\n", item.c_str(), qty);
+        for(const auto& [item, qty] : stock) std::fprintf(fh, "%s;%d\n", item.c_str(), qty);
         std::fclose(fh);
     }
     std::printf("stock, item;qty (also written to stock.csv):\n");
@@ -270,7 +242,7 @@ static void report()
 int main(int argc, char** argv)
 /* RETURN: 0, the command 'argv[1]' done, '<hwut-end>' after its output;
  *         1, where no known command is named (the choices are printed)
- *            or the database fails.                                      */
+ *            or the shop fails.                                          */
 {
     const std::string command = argc > 1 ? argv[1] : "";
     try {

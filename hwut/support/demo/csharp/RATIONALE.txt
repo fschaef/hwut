@@ -37,4 +37,11 @@ DEMO-CSHARP-4  THREE PROGRAMS ARE BUILT ON ENTRY                  (2026-12-31)
 DECISION  'on_entry' builds the fixture, the shop -- 'delivery.json' runs it and
           states no build of its own that could race with 'shop.cs' -- and the
           producer, which three choices of 'protocol.sh' may start at once.
+
+DEMO-CSHARP-5  THE SHOP DOES WITHOUT SQLITE                       (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'sqlite.cs' is gone, and DEMO-CSHARP-3 with it.
 ==============================================================================

@@ -13,7 +13,7 @@
 # beside this tree.
 #
 # '--enable-preview': the Foreign Function & Memory API (libvterm, the
-# pseudo-terminal, SQLite) is final in JDK 22, a preview in JDK 21.
+# pseudo-terminal) is final in JDK 22, a preview in JDK 21.
 # JAVA_TOOL_OPTIONS is moved onto the command line by the launcher, so the
 # JVM's note 'Picked up JAVA_TOOL_OPTIONS' stands in no test's output.
 #______________________________________________________________________________
@@ -40,11 +40,7 @@ class_of = $(shell echo '$(1)' | sed -E 's/(^|[-_])([a-z])/\U\2/g')
 	chmod +x $@.tmp
 	mv $@.tmp $@
 
-#  The shop and its fixture speak to SQLite through 'Sqlite.java'; each
-#  compiles its own copy of it.
-shop.exe fixture.exe: Sqlite.java
-
-all: $(patsubst %.java,%.exe,$(filter-out Sqlite.java producer.java,$(wildcard *.java)))
+all: $(patsubst %.java,%.exe,$(filter-out producer.java,$(wildcard *.java)))
 
 clean:
 	rm -rf *.exe *.exe.tmp *.classes

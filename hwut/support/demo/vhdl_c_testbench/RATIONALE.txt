@@ -123,4 +123,13 @@ DECISION  'on_entry' runs 'make -s fixture.exe producer.exe shop.exe' before
           'fixture.exe open'; 'protocol.sh' builds its producer where it is
           missing. 'script_caps' allows 120 s, not Python's 20: a cold
           build of the three is some 10 s, more on a loaded machine.
+
+DEMO-VHDL-7  THE SHOP DOES WITHOUT SQLITE                         (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'demo_sql.vhd' is gone, and the part of 'demo_vhpi.c' behind it;
+          'demo_stock.vhd' reads and writes the two files in VHDL alone. The
+          clerks' mutex is a protected type.
 ==============================================================================

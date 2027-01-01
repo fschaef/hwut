@@ -128,4 +128,12 @@ DECISION  Own GOODs, accepted through hwut ('hwut.play'/'hwut.run', then
                     the engine links output files.
 COST      Four files that a change of the Python demonstration does not
           reach.
+
+DEMO-HASKELL-4  THE SHOP DOES WITHOUT SQLITE                      (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'Sqlite.hs' is gone, and what is said of SQLite above with it. The
+          clerks' mutex is an 'MVar'.
 ==============================================================================

@@ -26,8 +26,7 @@ A JAVA TEST IS BUILT, then run: its header says 'build { framework =
 "make", target: "%.exe" }', and hwut runs 'make x.exe' here, by the
 'Makefile' beside it. 'make x.exe' compiles 'x.java' and the support
 classes it uses into 'x.classes/' -- each its own directory, so tests
-build at once -- and writes the launcher 'x.exe'. JDK 21; libsqlite3 for
-the shop.
+build at once -- and writes the launcher 'x.exe'. JDK 21.
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -66,11 +65,11 @@ garage-cases.conf (races drawn as strings); 'HwutRunner' as front end,
 shop.java         THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
 fixture.java      'script_caps', 'ignore', 'admit', 'app_defaults',
-Sqlite.java       'collision', 'dependency', 'apps' (a test without a
-hwut.conf         header), 'execute', a choice-less test, 'target'
+hwut.conf         'collision', 'dependency', 'apps' (a test without a
+                  header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  SQLite through the library itself ('Sqlite.java')
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support java-vterm <dir>' writes that demonstration.

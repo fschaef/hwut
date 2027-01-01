@@ -4,10 +4,11 @@
 // THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls,
 // built as 'fixture.exe' by 'on_entry' ('make -s fixture.exe').
 //
-//     fixture.exe open            a fresh 'TMP/shop.db', stocked as below, and
-//                                 an empty 'TMP/frame.log' ('on_entry', and
+//     fixture.exe open            a fresh 'TMP/stock.txt', stocked as below,
+//                                 an empty 'TMP/journal.txt' and an empty
+//                                 'TMP/frame.log' ('on_entry', and
 //                                 'hwut.execute fixture open')
-//     fixture.exe close           both removed ('on_exit')
+//     fixture.exe close           the three removed ('on_exit')
 //     fixture.exe check <when> <app> [<choice>]
 //                                 'when' is 'before' or 'after': whether the
 //                                 stock adds up around the test run '<app>
@@ -16,13 +17,16 @@
 //
 // 'hwut.conf' passes '<app>' and '<choice>' as '$HWUT_TEST $HWUT_CHOICE'. The
 // stock ADDS UP where every item's quantity is its opening quantity plus
-// every movement of the journal.
+// every movement of the journal. 'check' needs no lock: hwut runs it inside
+// the test run it stands around, and 'collision' keeps the shop's two writers
+// apart.
 // _____________________________________________________________________________
 #include <cstdio>
+#include <fstream>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
-#include <sqlite3.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #ifdef _WIN32
@@ -45,41 +49,32 @@ static std::string here()
     return slash == std::string::npos ? "." : self.substr(0, slash);
 }
 
-static const std::string DB_PATH  = here() + "/TMP/shop.db";
-static const std::string LOG_PATH = here() + "/TMP/frame.log";
-static const std::vector<std::pair<const char*, int>> OPENING = { { "apple", 10 }, { "pear", 5 }, { "plum", 5 } };
+static const std::string STOCK_PATH   = here() + "/TMP/stock.txt";      // 'item quantity'
+static const std::string JOURNAL_PATH = here() + "/TMP/journal.txt";    // 'item change source'
+static const std::string LOG_PATH     = here() + "/TMP/frame.log";
+static const std::map<std::string, int> OPENING = { { "apple", 10 }, { "pear", 5 }, { "plum", 5 } };
 static const std::vector<std::string> SHOP_TEST = { "delivery.json", "shop.cpp" };
 
 static int open_shop()
-/* RETURN: 0, a fresh, stocked database and an empty log written;
- *         1, where the database cannot be written.                       */
+/* RETURN: 0, the opening stock, an empty journal and an empty log written;
+ *         1, where one of them cannot be.                                */
 {
 #ifdef _WIN32
     mkdir((here() + "/TMP").c_str());        // no mode on Windows
 #else
     mkdir((here() + "/TMP").c_str(), 0777);
 #endif
-    std::remove(DB_PATH.c_str());
-    std::remove(LOG_PATH.c_str());
-    sqlite3* db = nullptr;
-    if( sqlite3_open(DB_PATH.c_str(), &db) != SQLITE_OK ) return 1;
-    std::string sql = "CREATE TABLE opening (item TEXT PRIMARY KEY, qty INTEGER);"
-                      "CREATE TABLE stock   (item TEXT PRIMARY KEY, qty INTEGER);"
-                      "CREATE TABLE journal (item TEXT, delta INTEGER, source TEXT);";
-    for(const auto& [item, qty] : OPENING) {
-        const std::string values = "('" + std::string(item) + "', " + std::to_string(qty) + ");";
-        sql += "INSERT INTO opening VALUES " + values + "INSERT INTO stock VALUES " + values;
-    }
-    int rc = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr);
-    sqlite3_close(db);
-    if( FILE* fh = std::fopen(LOG_PATH.c_str(), "w") ) std::fclose(fh);
-    return rc == SQLITE_OK ? 0 : 1;
+    std::ofstream stock(STOCK_PATH), journal(JOURNAL_PATH), log(LOG_PATH);
+    for(const auto& [item, qty] : OPENING) stock << item << ' ' << qty << '\n';
+    stock.close();
+    return stock && journal && log ? 0 : 1;
 }
 
 static int close_shop()
-/* RETURN: 0, the database and the log removed (where they stood). */
+/* RETURN: 0, stock, journal and log removed (where they stood). */
 {
-    std::remove(DB_PATH.c_str());
+    std::remove(STOCK_PATH.c_str());
+    std::remove(JOURNAL_PATH.c_str());
     std::remove(LOG_PATH.c_str());
     return 0;
 }
@@ -89,21 +84,13 @@ static bool adds_up()
  *         journal's movements;
  *         false, else.                                                   */
 {
-    sqlite3* db = nullptr;
-    if( sqlite3_open_v2(DB_PATH.c_str(), &db, SQLITE_OPEN_READONLY, nullptr) != SQLITE_OK ) return false;
-    sqlite3_busy_timeout(db, 10000);
-    sqlite3_stmt* statement = nullptr;
-    bool ok = sqlite3_prepare_v2(db,
-        "SELECT o.item, o.qty + COALESCE(SUM(j.delta), 0), s.qty"
-        "  FROM opening o JOIN stock s ON s.item = o.item"
-        "  LEFT JOIN journal j ON j.item = o.item GROUP BY o.item", -1, &statement, nullptr) == SQLITE_OK;
-    int rc;
-    while( ok && (rc = sqlite3_step(statement)) == SQLITE_ROW )
-        ok = sqlite3_column_int(statement, 1) == sqlite3_column_int(statement, 2);
-    if( ok && rc != SQLITE_DONE ) ok = false;
-    sqlite3_finalize(statement);
-    sqlite3_close(db);
-    return ok;
+    std::map<std::string, int> expected = OPENING, got;
+    std::ifstream stock(STOCK_PATH), journal(JOURNAL_PATH);
+    std::string   item, source;
+    int           n;
+    while( journal >> item >> n >> source ) expected[item] += n;
+    while( stock   >> item >> n )           got[item]       = n;
+    return got == expected;
 }
 
 static int check(const std::string& when, const std::string& test, const std::string& choice)

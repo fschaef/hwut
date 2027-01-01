@@ -69,8 +69,8 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  The database is node's own 'node:sqlite'; the clerks
-                  are worker threads.
+                  Stock and journal are two text files in 'TMP/'; the
+                  clerks are worker threads, their mutex 'Atomics'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support node-vterm <dir>' writes that demonstration.

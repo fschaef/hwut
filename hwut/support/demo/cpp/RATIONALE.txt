@@ -94,4 +94,11 @@ DEMO-CPP-4 FOUR GOOD FILES OF ITS OWN                              (2026-11-01)
                      ('hwut.good.link' refuses it; bookkeeper good_link).
           Each accepted through hwut ('hwut.play', 'hwut.accept'; the report
           after a 'hwut.run', since 'hwut.play' runs no dependency).
+
+DEMO-CPP-5  THE SHOP DOES WITHOUT SQLITE                          (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          Nothing is linked to the shop but the thread library.
 ==============================================================================

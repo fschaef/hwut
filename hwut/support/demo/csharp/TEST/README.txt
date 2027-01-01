@@ -26,7 +26,7 @@ A C# TEST IS BUILT, then run: its header says 'build { framework: "make",
 target: "%.exe" }', and hwut runs 'make x.exe' here, by the 'Makefile' beside
 it. 'make x.exe' compiles 'x.cs' and the support into 'x.out/' -- each its own
 directory, so tests build at once -- and writes the launcher 'x.exe'. The .NET
-SDK 10; libsqlite3 for the shop. No project file, no NuGet.
+SDK 10. No project file, no NuGet.
 
 FILE              WHAT IT SHOWS
 ------------------------------------------------------------------------------
@@ -63,11 +63,11 @@ garage.cs         CASES GENERATED, NOT WRITTEN: 'SpaceIterator',
 shop.cs           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
 fixture.cs        'script_caps', 'ignore', 'admit', 'app_defaults',
-sqlite.cs         'collision', 'dependency', 'apps' (a test without a
-hwut.conf         header), 'execute', a choice-less test, 'target'
+hwut.conf         'collision', 'dependency', 'apps' (a test without a
+                  header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  SQLite through the library itself ('sqlite.cs')
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support csharp-vterm <dir>' writes that demonstration.

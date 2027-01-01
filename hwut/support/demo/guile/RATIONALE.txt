@@ -67,4 +67,11 @@ DEMO-GUILE-2 THREE GOODS OF THEIR OWN, ONE COPY                    (2026-11-01)
           'shop.py--report.stock.csv', but a COPY: a '.link' holds stdout
           only (bookkeeper B-32, 'good_link.py': "only stdout links");
           'hwut.good.link' refuses a '.csv'.
+
+DEMO-GUILE-3  THE SHOP DOES WITHOUT SQLITE                        (2027-01-01)
+------------------------------------------------------------------------------
+DECISION  Ruled for every language; the reasons and the measurement stand in
+          '../c/RATIONALE.txt', DEMO-C-3. Stock and journal are two text files
+          in 'TMP/'.
+          'shop-db.scm' is gone, and what is said of SQLite above with it.
 ==============================================================================

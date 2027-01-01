@@ -8,7 +8,6 @@
 #         silent    { requirements: ["engine.platforms.probe_says_why"] }
 #         older     { requirements: ["engine.platforms.probe_says_why", "test_writing_support.bash.needs_bash_4"] }
 #         newer     { requirements: ["test_writing_support.bash.needs_bash_4"] }
-#         no-flock  { requirements: ["test_writing_support.bash.demonstration_needs_flock"] }
 #     }
 # }
 #
@@ -33,11 +32,6 @@
 #           version of this machine's bash shown as '<version>').
 # newer     the entry as it stands: the bash of this machine answers, the case
 #           runs.
-# no-flock  the entry 'flock' of this tree's toolbox, on a PATH that holds 'sh'
-#           and no 'flock' -- as macOS has it (MEASURED 2027-01-01: 'shop.sh:
-#           line 86: flock: command not found', six red cases of the bash
-#           demonstration). The case is untested, and the NOTE says how
-#           'flock' is had.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 export PYTHONPATH=$(cd "$HERE/../../.." && pwd)
@@ -60,7 +54,7 @@ root() {                # <entry of the toolbox> -- the project, one test of it
 }
 
 run() {                 # -- the run: its exit, its count, its NOTE
-    PATH=${RUN_PATH:-$PATH} python3 -m hwut.services.run --plain --jobs=1 \
+    python3 -m hwut.services.run --plain --jobs=1 \
         > "$WORK/out.txt" 2>&1
     echo "EXIT: $?"
     grep -E "^(NOTE|REFUSED|ERROR|RESULTS)" "$WORK/out.txt" \
@@ -93,12 +87,5 @@ case "$1" in
     newer)
         root "$(bash_entry)" bash
         run ;;
-    no-flock)
-        root "$(entry flock)" flock
-        mkdir "$WORK/bin"
-        for program in sh python3; do
-            ln -s "$(command -v $program)" "$WORK/bin/$program"
-        done
-        RUN_PATH="$WORK/bin" run ;;
 esac
 echo "<hwut-end>"

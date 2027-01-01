@@ -66,8 +66,8 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   header, BUILT and run by its 'apps' entry), 'execute',
                   a choice-less test, 'target' ('hwut.execute fixture
                   open'); 'output' files; 'stderr_ignored'; '##! table
-                  unordered sep={;}'. Needs SQLite ('apt install
-                  libsqlite3-dev').
+                  unordered sep={;}'. Stock and journal are two
+                  text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support cpp-vterm <dir>' writes that demonstration.
@@ -83,9 +83,8 @@ Makefile          builds every '.exe' here, each WHOLE: hwut builds
                   several at once, and no two share a file. Its one line
                   marked 'HWUT-SUPPORT-PATH' says where the support stands.
 
-WHAT IT WANTS: g++ (C++17) or clang++, a C99 compiler, make; SQLite's
-header and library; python3 (hwut itself, and the
-pypes).
+WHAT IT WANTS: g++ (C++17) or clang++, a C99 compiler, make; python3
+(hwut itself, and the pypes).
 
 MAKE IT IMPORTABLE
 ------------------------------------------------------------------------------

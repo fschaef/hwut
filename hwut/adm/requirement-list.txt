@@ -117,27 +117,24 @@ THE TEST WRITING SUPPORT AND ITS DEMONSTRATIONS ('support/', E-217). The
 versions are those MEASURED 2026-11-01 (Ubuntu 24.04; Go, node, Rust and
 PowerShell from their own releases): every port 47 ok, every demonstration
 27 ok. Older ones are not measured, and some are known not to do: Go below
-the 'go.mod's 1.24, node below 22.5 (no 'node:sqlite'), a JDK below 21 (no
-FFM preview). 'adm/container/Containerfile' installs exactly these.
+the 'go.mod's 1.24, a JDK below 21 (no FFM preview).
+'adm/container/Containerfile' installs exactly these.
 ------------------------------------------------------------------------------
 kind     name            need                  debian                    for
 ------------------------------------------------------------------------------
 program  make            support:all           make                      the ports' builds, the demonstrations' helpers
 program  cc              support:all           gcc                       the C port and every port standing on it
 program  g++             support:cpp,verilog_c_testbench   g++                       C++; a verilated model
-header   sqlite3.h       support:cpp,rust,verilog_c_testbench,vhdl_c_testbench,haskell,fortran  libsqlite3-dev  the shop demonstration, linked to SQLite
-library  sqlite3         support:perl,go,java,csharp,guile,powershell,prolog     libsqlite3-0    the shop demonstration, SQLite loaded at run time
-perl     FFI::Platypus   support:perl          libffi-platypus-perl>=2.08  Perl's libvterm and SQLite
+perl     FFI::Platypus   support:perl          libffi-platypus-perl>=2.08  Perl's libvterm
 program  javac           support:java          openjdk-21-jdk-headless   Java 21 (the FFM preview)
 program  rustc           support:rust          -                         Rust 1.97, the release tarball (rustc, std)
 program  go              support:go            -                         Go 1.24.7, the release tarball (go.mod: 1.24)
-program  node            support:node          -                         node 22.23.4, the release tarball (node:sqlite)
+program  node            support:node          -                         node 22.23.4, the release tarball
 program  npm             support:node          -                         comes with node; fetches koffi for hwut_vterm (the image holds it)
 program  verilator       support:verilog_c_testbench       verilator>=5.020          SystemVerilog
 program  ghdl            support:vhdl_c_testbench          ghdl>=4.1                 VHDL (the mcode back end)
 program  iverilog        support:remote        iverilog>=12              the Verilog agent and the prototype (support/remote/iverilog)
 program  vvp             support:remote        iverilog>=12              the same: the simulator
-program  flock           support:bash          util-linux                bash's shop
 program  pwsh            support:powershell    -                         PowerShell 7.4.6, the release tarball
 program  dotnet          support:csharp        dotnet-sdk-10.0           C# (.NET 10; the compiler that the SDK holds)
 program  escript         support:erlang        erlang-base>=1:25         Erlang/OTP 25

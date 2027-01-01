@@ -3,42 +3,40 @@
 # THE SHOP'S FIXTURE -- no test, a helper the directory's 'hwut.conf' calls.
 # 'fixture.py' of the Python demonstration, in bash.
 #
-#     fixture.sh open            a fresh 'TMP/shop.db', stocked as below, and
-#                                an empty 'TMP/frame.log' ('on_entry', and
+#     fixture.sh open            a fresh 'TMP/stock.txt', stocked as below,
+#                                an empty 'TMP/journal.txt' and an empty
+#                                'TMP/frame.log' ('on_entry', and
 #                                'hwut.execute fixture open')
-#     fixture.sh close           both removed ('on_exit')
+#     fixture.sh close           the three removed ('on_exit')
 #     fixture.sh check <when> <app> [<choice>]
 #                                'when' is 'before' or 'after': whether the
 #                                stock adds up around the test run '<app>
 #                                <choice>', appended to 'TMP/frame.log'
 #                                ('on_before_test', 'on_after_test')
 #
-# THE DATABASE is a directory of three tables, one text file each -- bash
-# has no SQLite: 'opening' and 'stock' ('item qty' per line), 'journal'
-# ('item delta source' per line); a writer holds 'lock' ('flock'), one at a
-# time, as SQLite's one writer. The stock ADDS UP where every item's
-# quantity is its opening quantity plus every movement of the journal.
+# The stock ADDS UP where every item's quantity is its opening quantity plus
+# every movement of the journal. 'check' needs no lock: hwut runs it inside
+# the test run it stands around, and 'collision' keeps the shop's two writers
+# apart.
 #______________________________________________________________________________
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-DB_PATH=$HERE/TMP/shop.db
+STOCK_PATH=$HERE/TMP/stock.txt        # 'item quantity'
+JOURNAL_PATH=$HERE/TMP/journal.txt    # 'item change source'
 LOG_PATH=$HERE/TMP/frame.log
 OPENING_TEXT=$'apple 10\npear 5\nplum 5'
 SHOP_TEST_LIST=(delivery.json shop.sh)
 
 open_shop() {
-    #  RETURN: 0; a fresh, stocked database and an empty log stand.
+    #  RETURN: 0; the opening stock, an empty journal and an empty log stand.
     mkdir -p "$HERE/TMP"
-    rm -rf "$DB_PATH" "$LOG_PATH"
-    mkdir "$DB_PATH"
-    echo "$OPENING_TEXT" > "$DB_PATH/opening"
-    echo "$OPENING_TEXT" > "$DB_PATH/stock"
-    : > "$DB_PATH/journal"
+    echo "$OPENING_TEXT" > "$STOCK_PATH"
+    : > "$JOURNAL_PATH"
     : > "$LOG_PATH"
 }
 
 close_shop() {
-    #  RETURN: 0; the database and the log are removed.
-    rm -rf "$DB_PATH" "$LOG_PATH"
+    #  RETURN: 0; stock, journal and log are removed.
+    rm -f "$STOCK_PATH" "$JOURNAL_PATH" "$LOG_PATH"
 }
 
 adds_up() {
@@ -47,9 +45,9 @@ adds_up() {
     #          1, else.
     local item qty delta source
     local -A expected=() got=()
-    while read -r item qty; do expected[$item]=$qty; done < "$DB_PATH/opening"
-    while read -r item delta source; do (( expected[$item] += delta )); done < "$DB_PATH/journal"
-    while read -r item qty; do got[$item]=$qty; done < "$DB_PATH/stock"
+    while read -r item qty; do expected[$item]=$qty; done <<< "$OPENING_TEXT"
+    while read -r item delta source; do (( expected[$item] += delta )); done < "$JOURNAL_PATH"
+    while read -r item qty; do got[$item]=$qty; done < "$STOCK_PATH"
     for item in "${!expected[@]}"; do
         [[ ${got[$item]-} == "${expected[$item]}" ]] || return 1
     done
@@ -62,9 +60,7 @@ check() {
     local test=${2-} run verdict
     [[ " ${SHOP_TEST_LIST[*]} " == *" $test "* ]] || return 0
     run="$test ${3-}"; run=${run% }
-    {   flock 9
-        if adds_up; then verdict="stock adds up"; else verdict="STOCK BROKEN"; fi
-    } 9> "$DB_PATH/lock"
+    if adds_up; then verdict="stock adds up"; else verdict="STOCK BROKEN"; fi
     printf '%-6s %-15s %s\n' "$1" "$run" "$verdict" >> "$LOG_PATH"
 }
 

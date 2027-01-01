@@ -63,12 +63,10 @@ shop.pro          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
 fixture.pro       'script_caps', 'ignore', 'admit', 'app_defaults',
 hwut.conf         'collision', 'dependency', 'apps' (a test without a
-shop_db.pro       header), 'execute', a choice-less test, 'target'
+                  header), 'execute', a choice-less test, 'target'
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'.
-                  SQLite through 'shop_db.pro', a foreign library built
-                  here by 'make' ('Makefile', 'shop_db4pl.c') when it is
-                  first loaded
+                  Stock and journal are two text files in 'TMP/'.
 
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support prolog-vterm <dir>' writes that demonstration.
@@ -84,11 +82,8 @@ support_path.pro  WHERE THE SUPPORT STANDS, named once (below)
 
 WHAT IT WANTS
 ------------------------------------------------------------------------------
-SWI-Prolog 9 ('swipl'), a C compiler and make (two foreign libraries are
-built on first load: the support's 'hwut_vterm4pl.so', this directory's
-'shop_db4pl.so'), SWI-Prolog's header 'SWI-Prolog.h' (it comes with the
-'swi-prolog' package), libsqlite3 at run time (loaded by 'dlopen': no
-header of it is needed), and python3 for hwut's pype.
+SWI-Prolog 9 ('swipl'), and python3 for hwut's pype. Nothing is compiled
+here.
 
 MAKE IT IMPORTABLE
 ------------------------------------------------------------------------------
