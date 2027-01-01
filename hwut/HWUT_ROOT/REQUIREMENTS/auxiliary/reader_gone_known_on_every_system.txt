@@ -1,2 +1,2 @@
-A face told from the error of a write whether the reader of its output hung up: 'BrokenPipeError' on every system, and on Windows errno 22 where stdout itself can no longer be written; the face then ends without a word, as on POSIX.
+A face told from the error of a write whether the reader of its output hung up: 'BrokenPipeError' on every system, and on Windows errno 22 that names no file while stdout is a pipe; the face then ends without a word, as on POSIX.
 services E-55, D-64; measured 2027-01-01 on windows-latest; 'auxiliary/reader_gone.py'.

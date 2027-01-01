@@ -30,19 +30,20 @@ sys.path.insert(0, os.path.abspath(os.path.join(
 
 from hwut.auxiliary.reader_gone import reader_gone_f   # noqa: E402
 
-GONE, STANDS = (lambda: True), (lambda: False)
+PIPE, OTHER = (lambda: True), (lambda: False)
 CASE_LIST = [
-    ("BrokenPipeError, POSIX",                    BrokenPipeError(),                "posix", STANDS, True),
-    ("BrokenPipeError, Windows",                  BrokenPipeError(),                "nt",    STANDS, True),
-    ("errno 22, Windows, stdout refuses a flush", OSError(errno.EINVAL, "Invalid"), "nt",    GONE,   True),
-    ("errno 22, Windows, stdout takes a flush",   OSError(errno.EINVAL, "Invalid"), "nt",    STANDS, False),
-    ("errno 22, POSIX",                           OSError(errno.EINVAL, "Invalid"), "posix", GONE,   False),
-    ("a file that is not there, Windows",         FileNotFoundError(2, "no"),       "nt",    GONE,   False),
-    ("an error that is no OSError, Windows",      ValueError("x"),                  "nt",    GONE,   False),
+    ("BrokenPipeError, POSIX",                    BrokenPipeError(),                "posix", OTHER,  True),
+    ("BrokenPipeError, Windows",                  BrokenPipeError(),                "nt",    OTHER,  True),
+    ("errno 22, Windows, stdout is a pipe",       OSError(errno.EINVAL, "Invalid"), "nt",    PIPE,   True),
+    ("errno 22, Windows, stdout is no pipe",      OSError(errno.EINVAL, "Invalid"), "nt",    OTHER,  False),
+    ("errno 22 of a named file, Windows",         OSError(errno.EINVAL, "Invalid", "x.txt"), "nt", PIPE, False),
+    ("errno 22, POSIX",                           OSError(errno.EINVAL, "Invalid"), "posix", PIPE,   False),
+    ("a file that is not there, Windows",         FileNotFoundError(2, "no"),       "nt",    PIPE,   False),
+    ("an error that is no OSError, Windows",      ValueError("x"),                  "nt",    PIPE,   False),
 ]
 ok_list = []
-for title, error, system, stdout_gone_f, expected in CASE_LIST:
-    answer = reader_gone_f(error, system=system, stdout_gone_f=stdout_gone_f)
+for title, error, system, stdout_pipe_f, expected in CASE_LIST:
+    answer = reader_gone_f(error, system=system, stdout_pipe_f=stdout_pipe_f)
     ok_list.append(answer == expected)
     print("%-44s -> %s" % (title, "the reader hung up" if answer
                                   else "another error"))

@@ -443,3 +443,42 @@ OPEN      'hwut.help --help' begins with the block of what is optional
           pipe speaks (99 bytes, exit 1; 'pipe-quiet'); 'max_cpu_time_sec'
           is not watched; a build past its caps reads 'build-contained';
           'interpreter-not-found'; the spread pages; cp1252.
+
+
+THE HELP FACE'S BLOCK, THE MAC'S SECOND WALK, Windows 83 (2027-01-01)
+----------------------------------------------------------------------------
+RULED     The block 'OPTIONAL: ...' of 'hwut.help' goes to the end of what
+          the face says; NAME stands first on every system.
+DECISION  Found where it was (before a module that may be absent is
+          read), said after 'main'. Page 'test-help-pages.sh
+          optional-last', libvterm taken away for the face alone; before:
+          'begins with: OPTIONAL:', 'the block: NOT LAST (line 1)'.
+          The walk on the Mac a second time, after 'brew install bash':
+          27 untested as it comes, 27 ok with bash 5.3.20.
+MEASURED  windows-latest, Python 3.13:
+          - a write into a reader that hung up raises 'OSError(22,
+            'Invalid argument')', no 'winerror'; a flush of stdout after
+            it is taken without an error;
+          - a child that has ended and is still held: psutil knows no
+            such process ('test-stream_store.py lock_dead' is green);
+          - libvterm is no requirement there: no block to say.
+DECISION  hwut's own, built:
+          - 'utf8_said': a Python that hwut starts on Windows gets
+            'PYTHONIOENCODING=utf-8' unless the test's variables or the
+            person's environment say how Python writes (about a dozen
+            cases green: 'test-not-utf8.py', 'test-pattern_finder.py',
+            ...). Page 'test-utf8-said.py'.
+          - 'auxiliary/reader_gone.py': one predicate for the reader
+            that hung up, in the faces' guard and in 'hwut.pype'; the
+            guard flushes stdout itself. Page 'test-reader-gone.py'.
+          Pages: the spread pages' tools are programs on Windows (found
+          now; their cases run and are red by an stderr not yet read);
+          'test-complete.py' starts the bash of the PATH; and the ones
+          named in the commits.
+OPEN      hwut's own on Windows, not built: a workload under caps ends 1
+          and the file-size cap does not stop a file ('clean_under_caps',
+          'file_size'); 'max_cpu_time_sec' is not watched; the process
+          cap is not seen ('test-reporting.sh multi'); an hwut 1.0
+          application is started by its first line ('test-interview.py');
+          a failed build reads 'build-contained'; directories in a
+          report are written with the system's separator ('four\TEST').
