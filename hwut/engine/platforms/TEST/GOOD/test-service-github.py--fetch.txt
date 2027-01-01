@@ -1,0 +1,28 @@
+fetched:
+    asked: GET /repos/me/shop/actions/runs/77/artifacts?per_page=100&page=1  [token]
+    asked: GET /repos/me/shop/actions/artifacts/9/zip  [token]
+    a file
+    the other machine was asked:
+    asked: GET /blob/9
+    whole.report: 'the lines\n'
+no report in it:
+    asked: GET /repos/me/shop/actions/runs/77/artifacts?per_page=100&page=1  [token]
+    asked: GET /repos/me/shop/actions/artifacts/9/zip  [token]
+    ODD: the result of run 77: "There is no item named 'result.report' in the archive"
+    the other machine was asked:
+    asked: GET /blob/9
+no archive:
+    asked: GET /repos/me/shop/actions/runs/77/artifacts?per_page=100&page=1  [token]
+    asked: GET /repos/me/shop/actions/artifacts/9/zip  [token]
+    ODD: the result of run 77: File is not a zip file
+    the other machine was asked:
+    asked: GET /blob/9
+too old:
+    asked: GET /repos/me/shop/actions/runs/77/artifacts?per_page=100&page=1  [token]
+    NOT_THERE: the result of run 77: the run left none
+    the other machine was asked:
+none left:
+    asked: GET /repos/me/shop/actions/runs/77/artifacts?per_page=100&page=1  [token]
+    NOT_THERE: the result of run 77: the run left none
+    the other machine was asked:
+<hwut-end>

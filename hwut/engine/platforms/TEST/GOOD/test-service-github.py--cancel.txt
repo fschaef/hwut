@@ -1,0 +1,11 @@
+right after the start:
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    NOT_NOW: cancel run 77: Cannot cancel a workflow run that has not been queued yet.
+again:
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    True
+after the end:
+    asked: POST /repos/me/shop/actions/runs/77/cancel  [token]
+    NOT_NOW: cancel run 77: Cannot cancel a workflow run that is completed.
+by hand: curl -X POST -H "Authorization: Bearer $GH_TOKEN" <url>/repos/me/shop/actions/runs/77/cancel
+<hwut-end>

@@ -56,6 +56,15 @@ Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
                     answer alike; RECORD_FORM, the form that a daemon and
                     a share file talk in -- a record, the plan of a host:
                     one of another form is not talked to
+    service.py      Service: A SERVICE THAT RUNS hwut ELSEWHERE, a whole run
+                    (intend/88), the base class -- which word checks out a
+                    commit, 'start', 'state', 'cancel', 'fetch', the line by
+                    which a person cancels. Every question answers (value,
+                    fault), none raises, waits or asks twice; the token, read
+                    from the dialect's variable, goes to the address of the
+                    service alone. NO HOST: nothing of the plan reaches it
+    service_github.py   ServiceGithub, GitHub Actions: GH_TOKEN
+    service_jenkins.py  ServiceJenkins, a Jenkins: JENKINS_TOKEN
     local_host.py   LocalHost: this host as the place of a tool -- how a
                     command line is started here ('ran') and how one asks
                     what is here ('found'); 'lacking_on': what the probe of

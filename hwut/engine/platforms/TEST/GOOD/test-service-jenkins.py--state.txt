@@ -1,0 +1,32 @@
+in the queue:
+    asked: GET /queue/item/5/api/json  [token]
+    WAITING, number None, hosts done [], result None, revision None
+out of it:
+    asked: GET /queue/item/5/api/json  [token]
+    asked: GET /job/shop/12/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    asked: GET /job/shop/12/consoleText  [token]
+    RUNNING, number 12, hosts done ['jenkins-1'], result None, revision None
+one of two:
+    asked: GET /job/shop/12/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    asked: GET /job/shop/12/consoleText  [token]
+    RUNNING, number 12, hosts done ['jenkins-1'], result None, revision ccccccc
+stopped, still at work:
+    asked: GET /job/shop/12/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    asked: GET /job/shop/12/consoleText  [token]
+    RUNNING, number 12, hosts done ['jenkins-1'], result None, revision ccccccc
+green:
+    asked: GET /job/shop/12/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    asked: GET /job/shop/12/consoleText  [token]
+    ENDED, number 12, hosts done ['jenkins-1'], result SUCCESS, good, revision ccccccc
+red:
+    asked: GET /job/shop/12/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    asked: GET /job/shop/12/consoleText  [token]
+    ENDED, number 12, hosts done ['jenkins-1'], result FAILURE, revision ccccccc
+aborted:
+    asked: GET /job/shop/12/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    asked: GET /job/shop/12/consoleText  [token]
+    ENDED, number 12, hosts done ['jenkins-1'], result ABORTED, cancelled, revision ccccccc
+cancelled in the queue:
+    asked: GET /queue/item/5/api/json  [token]
+    ENDED, number None, hosts done [], result ABORTED, cancelled, revision None
+<hwut-end>

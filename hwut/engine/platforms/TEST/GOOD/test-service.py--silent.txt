@@ -1,0 +1,35 @@
+nobody listens: github.ref_of: NO_ANSWER: <host> does not
+nobody listens: github.start: NO_ANSWER: <host> does not
+nobody listens: github.state: NO_ANSWER: <host> does not
+nobody listens: github.cancel: NO_ANSWER: <host> does not
+nobody listens: github.fetch: NO_ANSWER: <host> does not
+nobody listens: jenkins.ref_of: None
+nobody listens: jenkins.start: NO_ANSWER: <host> does not
+nobody listens: jenkins.state: NO_ANSWER: <host> does not
+nobody listens: jenkins.cancel: NO_ANSWER: <host> does not
+nobody listens: jenkins.fetch: NO_ANSWER: <host> does not
+502:
+    asked: GET /repos/me/shop/actions/runs/7  [token]
+    NO_ANSWER: <host> answers 'not now' (502)
+503:
+    asked: GET /repos/me/shop/actions/runs/7  [token]
+    NO_ANSWER: <host> answers 'not now' (503)
+asked too often:
+    asked: GET /repos/me/shop/actions/runs/7  [token]
+    NO_ANSWER: <host> answers 'not now' (403)
+may not:
+    asked: GET /repos/me/shop/actions/runs/7  [token]
+    REFUSED: run 7: the token in GH_TOKEN may not (no right)
+no JSON:
+    asked: GET /repos/me/shop/actions/runs/7  [token]
+    ODD: the answer (200) does not say how far run 7 is
+no object:
+    asked: GET /repos/me/shop/actions/runs/7  [token]
+    ODD: the answer (200) does not say how far run 7 is
+no JSON:
+    asked: GET /job/shop/7/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    ODD: the answer (200) does not say how far build 7 of 'shop' is
+breaks off:
+    asked: GET /job/shop/7/api/json?tree=number,url,building,inProgress,result,actions[lastBuiltRevision[SHA1]]  [token]
+    NO_ANSWER: <host> does not answer: IncompleteRead(1 bytes read, 8 more expected)
+<hwut-end>

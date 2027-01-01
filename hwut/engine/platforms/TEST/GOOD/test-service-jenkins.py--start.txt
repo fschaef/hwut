@@ -1,0 +1,35 @@
+the commit itself:
+    cccccccccccccccccccccccccccccccccccccccc
+two equal starts differ: True
+started:
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        NUMBER_OF_HOSTS=2&SELECTION=a+b%0A%24%28rm%29%0A&REVISION=cccccccccccccccccccccccccccccccccccccccc&START_WORD=<word>
+    CServiceRun(number=None, address='<url>/job/shop/', queue=5)
+a place at another address:
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        REVISION=cccccccccccccccccccccccccccccccccccccccc&START_WORD=<word>
+    CServiceRun(number=None, address='<url>/job/shop/', queue=5)
+it is asked here:
+    asked: GET /queue/item/5/api/json  [token]
+    WAITING, number None, hosts done [], result None, revision None
+no place:
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        REVISION=cccccccccccccccccccccccccccccccccccccccc&START_WORD=<word>
+    ODD: the answer (201) does not say the place in the queue
+answers 401:
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        REVISION=cccccccccccccccccccccccccccccccccccccccc&START_WORD=<word>
+    REFUSED: start 'shop' on 'cccccccccccccccccccccccccccccccccccccccc': the token in JENKINS_TOKEN is not taken
+answers 403:
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        REVISION=cccccccccccccccccccccccccccccccccccccccc&START_WORD=<word>
+    REFUSED: start 'shop' on 'cccccccccccccccccccccccccccccccccccccccc': the token in JENKINS_TOKEN may not
+answers 404:
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        REVISION=cccccccccccccccccccccccccccccccccccccccc&START_WORD=<word>
+    NOT_THERE: start 'shop' on 'cccccccccccccccccccccccccccccccccccccccc': not there
+a job in a folder:
+    asked: POST /job/team%20a/job/shop/buildWithParameters?delay=0sec  [token]
+        REVISION=cccccccccccccccccccccccccccccccccccccccc&START_WORD=<word>
+    ODD: start 'team a/shop' on 'cccccccccccccccccccccccccccccccccccccccc': answered 418
+<hwut-end>

@@ -1,0 +1,2 @@
+A service that runs hwut elsewhere is asked by one base class, 'Service': which word checks out a commit, a run to be started, how far it is, to be cancelled, its whole report. Every question answers a pair, the value or a fault; none raises, whatever the service sends, and none waits or asks twice. The kind of the fault says what the one who asked can do: no answer now, refused, not there, no branch for the commit, not at this instant, not understood.
+spec/88 section 5, S-8 ("go" 2027-01-01, 13:05); L-4.

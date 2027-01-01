@@ -1,0 +1,2 @@
+The dialect of Jenkins speaks Jenkins' interface itself. A commit needs no branch. A start is a place in the queue, which is asked for the number of the build; every start carries a word of its own, for Jenkins makes one build of two equal ones. A cancel asks the queue first; where the run has just left it, the build is stopped. A build that was stopped has ended only when nothing of it is in progress. A job may stand in folders.
+spec/88 section 5, S-8; 2.4, 2.5; S-7 (measured 2026-12-31).

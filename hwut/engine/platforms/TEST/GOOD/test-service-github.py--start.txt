@@ -1,0 +1,17 @@
+started:
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {"NUMBER_OF_HOSTS": "3", "SELECTION": "a b\n$(rm)\n"}, "return_run_details": true}
+    CServiceRun(number=77, address='https://github.com/me/shop/actions/runs/77', queue=None)
+GitHub does not know the file:
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {}, "return_run_details": true}
+    NOT_THERE: start 'hwut.yml' on 'refs/heads/trunk': not there (Not Found)
+a field it does not have:
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {}, "return_run_details": true}
+    ODD: start 'hwut.yml' on 'refs/heads/trunk': answered 422 (Unexpected inputs provided)
+no number:
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "refs/heads/trunk", "inputs": {}, "return_run_details": true}
+    ODD: the answer (204) does not say the number of the run that it started
+<hwut-end>

@@ -1,0 +1,2 @@
+The dialect of GitHub Actions speaks GitHub's interface itself. A commit is named by a branch, else a tag, whose head it is; where there is none, it says so with the 'git push' that helps. A start answers the number of the run. The state says which hosts are done, how the run ended and at which commit it stood. A cancel that GitHub does not take, right after the start or after the end, is a fault that says so. The result is read out of its archive by its name; nothing is unpacked.
+spec/88 section 5, S-8; intend/88 m-1, m-2, m-5, m-8 (measured 2026-12-31).

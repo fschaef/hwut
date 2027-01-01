@@ -1,0 +1,28 @@
+queued:
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    WAITING, number 77, hosts done [], result None, revision ccccccc
+the plan is made:
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    RUNNING, number 77, hosts done [], result None, revision ccccccc
+one of two:
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    RUNNING, number 77, hosts done ['github-1'], result None, revision ccccccc
+green:
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    ENDED, number 77, hosts done ['github-1', 'github-2'], result success, good, revision ccccccc
+red:
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    ENDED, number 77, hosts done ['github-1', 'github-2'], result failure, revision ccccccc
+cancelled:
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    asked: GET /repos/me/shop/actions/runs/77/jobs?per_page=100&page=1  [token]
+    ENDED, number 77, hosts done ['github-1'], result cancelled, cancelled, revision ccccccc
+a run that is not there:
+    asked: GET /repos/me/shop/actions/runs/77  [token]
+    NOT_THERE: run 77: not there
+<hwut-end>

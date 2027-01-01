@@ -1,0 +1,13 @@
+GH_TOKEN = None       NO_TOKEN: GH_TOKEN is not set => export GH_TOKEN=<token>
+GH_TOKEN = ''         NO_TOKEN: GH_TOKEN is not set => export GH_TOKEN=<token>
+GH_TOKEN = 'abc'      abc
+GH_TOKEN = 'desk:abc' desk:abc
+GH_TOKEN = 'desk:'    desk:
+GH_TOKEN = 'ab\ncd'   NO_TOKEN: GH_TOKEN does not hold what it should => export GH_TOKEN=<token>
+JENKINS_TOKEN = None       NO_TOKEN: JENKINS_TOKEN is not set => export JENKINS_TOKEN=<user>:<token>
+JENKINS_TOKEN = ''         NO_TOKEN: JENKINS_TOKEN is not set => export JENKINS_TOKEN=<user>:<token>
+JENKINS_TOKEN = 'abc'      NO_TOKEN: JENKINS_TOKEN does not hold what it should => export JENKINS_TOKEN=<user>:<token>
+JENKINS_TOKEN = 'desk:abc' desk:abc
+JENKINS_TOKEN = 'desk:'    NO_TOKEN: JENKINS_TOKEN does not hold what it should => export JENKINS_TOKEN=<user>:<token>
+JENKINS_TOKEN = 'ab\ncd'   NO_TOKEN: JENKINS_TOKEN does not hold what it should => export JENKINS_TOKEN=<user>:<token>
+<hwut-end>

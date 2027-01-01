@@ -1,0 +1,22 @@
+in the queue:
+    asked: POST /queue/cancelItem?id=5  [token]
+    asked: GET /queue/item/5/api/json  [token]
+    True
+just out of it:
+    asked: POST /queue/cancelItem?id=5  [token]
+    asked: GET /queue/item/5/api/json  [token]
+    asked: POST /job/shop/12/stop  [token]
+    True
+neither:
+    asked: POST /queue/cancelItem?id=5  [token]
+    asked: GET /queue/item/5/api/json  [token]
+    NOT_NOW: cancel: it still stands in the queue
+a build:
+    asked: POST /job/shop/12/stop  [token]
+    True
+a build of somebody else:
+    asked: POST /job/shop/12/stop  [token]
+    REFUSED: stop build 12 of 'shop': the token in JENKINS_TOKEN may not
+by hand: curl -X POST -u "$JENKINS_TOKEN" "<url>/queue/cancelItem?id=5"
+by hand: curl -X POST -u "$JENKINS_TOKEN" "<url>/job/shop/12/stop"
+<hwut-end>

@@ -1,0 +1,2 @@
+hwut keeps no key. Every dialect reads its token from one environment variable, GH_TOKEN or JENKINS_TOKEN ('<user>:<token>'); where it is not set or has not that form, the fault names it and its form. The token goes to the address of the service alone: where GitHub hands the result out from another machine, that one does not get it. It stands in no fault and in no line for a person, also where a service says it back.
+spec/88 5.2, 5.3, S-8; intend/88 L-13, F-5.

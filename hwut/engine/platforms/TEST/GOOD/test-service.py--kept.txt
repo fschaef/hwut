@@ -1,0 +1,19 @@
+github, said back:
+    asked: POST /repos/me/shop/actions/workflows/hwut.yml/dispatches  [token]
+        {"ref": "main", "inputs": {}, "return_run_details": true}
+    ODD: start 'hwut.yml' on 'main': answered 400 (bad '<token>')
+by hand: curl -X POST -H "Authorization: Bearer $GH_TOKEN" <url>/repos/me/shop/actions/runs/7/cancel
+jenkins, said back:
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        REVISION=main&START_WORD=<word>
+    ODD: start 'shop' on 'main': answered 400 (bad '<token>')
+jenkins, said back:
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        REVISION=main&START_WORD=<word>
+    ODD: start 'shop' on 'main': answered 400 (bad '<token>')
+jenkins, said back:
+    asked: POST /job/shop/buildWithParameters?delay=0sec  [token]
+        REVISION=main&START_WORD=<word>
+    ODD: start 'shop' on 'main': answered 400 (bad '<token>')
+by hand: curl -X POST -u "$JENKINS_TOKEN" "<url>/job/shop/7/stop"
+<hwut-end>

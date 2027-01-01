@@ -17,6 +17,10 @@ PURPOSE: WHAT IS MADE READY FOR A RUN AND ENDED AFTER IT (spec/50 section 1;
                     how a command line is started on this host, and what the
                     probe of a tool misses here
 
+THE DIALECTS OF A SERVICE ('service_github.py', 'service_jenkins.py') are imported
+by who starts a run there, not here: what speaks HTTP would cost every face 25 ms
+more at its start (measured 2027-01-01).
+
 THE ENGINE IMPORTS NOTHING OF THE FACES: this package imports the engine,
 the foundation ('auxiliary', 'adm') and the standard library, as
 adm/LAYERING.txt allows (spec/42 section 4, amended 2026-12-22).

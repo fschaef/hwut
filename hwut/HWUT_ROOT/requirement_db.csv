@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2686
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2690
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2511,3 +2511,7 @@ HWUT-2682 ; services.run.playback_where_the_tree_moved
 HWUT-2683 ; services.help.optional_said_last
 HWUT-2684 ; engine.operations.run.python_writes_utf8_on_windows
 HWUT-2685 ; auxiliary.reader_gone_known_on_every_system
+HWUT-2686 ; engine.platforms.service_fault_is_a_value
+HWUT-2687 ; engine.platforms.service_github
+HWUT-2688 ; engine.platforms.service_jenkins
+HWUT-2689 ; engine.platforms.service_token_kept

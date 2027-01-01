@@ -1,0 +1,8 @@
+fetched:
+    asked: GET /job/shop/12/artifact/result.report  [token]
+    a file
+    whole.report: 'the lines\n'
+none:
+    asked: GET /job/shop/12/artifact/result.report  [token]
+    NOT_THERE: the result of build 12 of 'shop': not there
+<hwut-end>

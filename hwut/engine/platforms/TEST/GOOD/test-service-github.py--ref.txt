@@ -1,0 +1,17 @@
+a branch:
+    asked: GET /repos/me/shop/commits/cccccccccccccccccccccccccccccccccccccccc/branches-where-head  [token]
+    refs/heads/trunk
+a tag:
+    asked: GET /repos/me/shop/commits/cccccccccccccccccccccccccccccccccccccccc/branches-where-head  [token]
+    asked: GET /repos/me/shop/tags?per_page=100&page=1  [token]
+    asked: GET /repos/me/shop/tags?per_page=100&page=2  [token]
+    refs/tags/v1
+neither:
+    asked: GET /repos/me/shop/commits/cccccccccccccccccccccccccccccccccccccccc/branches-where-head  [token]
+    asked: GET /repos/me/shop/tags?per_page=100&page=1  [token]
+    asked: GET /repos/me/shop/tags?per_page=100&page=2  [token]
+    NO_REF: no branch and no tag of 'me/shop' has cccccccccccc as its head, and GitHub starts nothing else => git push <remote> HEAD:<branch>
+not pushed:
+    asked: GET /repos/me/shop/commits/cccccccccccccccccccccccccccccccccccccccc/branches-where-head  [token]
+    NO_REF: no branch and no tag of 'me/shop' has cccccccccccc as its head, and GitHub starts nothing else => git push <remote> HEAD:<branch>
+<hwut-end>
