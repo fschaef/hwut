@@ -647,5 +647,7 @@ Windows 11 -> (2027-01-02): A WORD IN THE SYSTEM'S SPELLING IS A PATH
     as Python). 'test-report.sh run_agrees': the page's python list
     without the system's line end. 'test-probe-name.sh nearest': skipped
     on Windows (its tool is a '#! /bin/sh' file; N-16).
-    macOS, once: 'test-reporting.sh caps' red, 'test-pids.sh' with no
-    reason for its kill (process cap); green in the three runs before.
+    macOS, twice: 'test-reporting.sh caps' red -- the PAGE was killed for
+    memory at the unsaid 512 MB. Root: its storm is forty interpreters
+    since it lost 'fork' (2027-01-01), nothing shared. The page now says
+    'memory_mb: 8192' (a limit stands far above the need).

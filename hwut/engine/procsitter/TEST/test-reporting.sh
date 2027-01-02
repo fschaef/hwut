@@ -7,7 +7,13 @@
 #     #  THIS TEST STORMS ON PURPOSE (O-21): its 'pids' offender forks
 #     #  40 past an INNER cap of 4. The outer supervisor watches the
 #     #  same process group, so it says what it costs.
-#     caps { child_process_max_n: 128 }
+#     #  ITS MEMORY TOO: the storm is forty interpreters that stand at
+#     #  once (no 'fork' since 2027-01-01, so nothing is shared), beside
+#     #  the 64 MB of the memory offender. MEASURED 2027-01-02 on
+#     #  macos-latest, twice: the page itself "killed; memory cap
+#     #  exceeded" at the 512 MB a test has unsaid. A limit stops what
+#     #  would never end; it stands far above what the page needs.
+#     caps { child_process_max_n: 128, memory_mb: 8192 }
 # }
 #
 # ---------------------------------------------------------------------------
