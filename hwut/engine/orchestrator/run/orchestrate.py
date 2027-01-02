@@ -1462,11 +1462,15 @@ class CTreeRun:
         #  (spec/50 s.9; U-62, U-37).
         far_task = asyncio.ensure_future(self._far_parts_run())
         local = CLocalPart(self.owner, tree_plan, self.emit, self.book)
-        done_list = [await local.run(self.plan)]
-        done_list += await far_task
-        #  WHAT THE BOOK IS STILL OWED: a case that only a report has, of
-        #  those that this run was to run (intend/82 H-4c).
-        self.book.closed()
+        try:
+            done_list = [await local.run(self.plan)]
+            done_list += await far_task
+            #  WHAT THE BOOK IS STILL OWED: a case that only a report has, of
+            #  those that this run was to run (intend/82 H-4c).
+            self.book.closed()
+        finally:
+            #  Also where somebody struck Ctrl-C: what is in hand is booked.
+            self.book.written()
         self._left_said()
         self._ended(local, done_list)
         self.queue.put_nowait(None)

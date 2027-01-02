@@ -1,0 +1,7 @@
+another hwut, while it gathers: refused
+another hwut, after the last one: held
+another hwut: held
+    fault: the record of 'test-a.sh' from host 'github-1' was not booked: DirectoryBusy: test directory ...
+    fault: the record of 'test-b.sh' from host 'github-1' was not booked: DirectoryBusy: test directory ...
+    one: 0  two: 2
+<hwut-end>

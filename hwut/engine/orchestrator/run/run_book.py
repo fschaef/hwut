@@ -55,6 +55,9 @@ class CRunBook:
         self._fold       = getattr(tree_plan, "report_fold", None)
         self._booked_set = set()
         self.red_n       = 0
+        self._book_db    = {}          # directory -> the Bookkeeper by which
+                                       # the cases of other hosts are booked
+        self._owed_db    = self._owed_of_reports()
 
     def heard(self, host, directory, record, bookkeeper=None,
               output_tuple=()):
@@ -147,8 +150,49 @@ class CRunBook:
         """RETURN: None. The run has ended: every case of the fold that is
         not booked yet -- one that this run was to run and did not -- is
         booked, as the reports have it."""
-        if self._fold is None: return
-        for key in self._fold.case_tuple(): self._fold_booked(key)
+        if self._fold is not None:
+            for key in self._fold.case_tuple(): self._fold_booked(key)
+        self.written()
+
+    def _owed_of_reports(self):
+        """RETURN: dict, directory -> int, how many cases the reports of the
+        other hosts hold of it: of the directories of which this run runs none
+        itself. THEIR BOOK IS WRITTEN ONCE, when the last one is in
+        (spec/88 3.15): the records stand in the reports, and what is lost
+        with this process is read again."""
+        if self._fold is None: return {}
+        own_set = {directory for directory, _ in self._fold.own_set}
+        owed_db = {}
+        for directory, _, _ in self._fold.case_tuple():
+            if directory not in own_set:
+                owed_db[directory] = owed_db.get(directory, 0) + 1
+        return owed_db
+
+    def _bookkeeper_of(self, path, entry):
+        """RETURN: Bookkeeper, the one of the directory 'entry' at 'path' for
+        the cases of other hosts; it gathers, where more than one is owed.
+        Raises what 'gather' raises."""
+        found = self._book_db.get(entry.directory)
+        if found is None:
+            found = bookkeeper_of(path, entry)
+            if self._owed_db.get(entry.directory, 0) > 1: found.gather()
+            self._book_db[entry.directory] = found
+        return found
+
+    def written(self, directory=None):
+        """RETURN: None. What was gathered of 'directory' -- None: of every
+        one -- stands in its book. Where it cannot be written, it is said:
+        none of its cases is booked."""
+        for name in [directory] if directory is not None \
+                    else list(self._book_db):
+            book = self._book_db.get(name)
+            if book is None or not book.gathering_f(): continue
+            try:
+                book.written()
+            except Exception as error:                  # noqa: BLE001
+                self._emit("fault", directory=name,
+                           text="the records of '%s' were not booked: %s: %s"
+                                % (name, type(error).__name__, error))
 
     def _fold_booked(self, key):
         """RETURN: None. The case 'key' of the fold is in the book, once;
@@ -158,6 +202,9 @@ class CRunBook:
         self._booked_set.add(key)
         booked, host_tuple = self._fold.folded_of(key)
         self._booked_as_is(host_tuple[0], key[0], booked)
+        if key[0] in self._owed_db:
+            self._owed_db[key[0]] -= 1
+            if not self._owed_db[key[0]]: self.written(key[0])
         again = self._fold.again_of(key)
         if again is None: return
         report = outcome_of(booked).result.report.value
@@ -203,7 +250,7 @@ class CRunBook:
                                  message.get("directory")))
             return None
         path = os.path.normpath(os.path.join(tree_plan.root, entry.directory))
-        return lambda: _booking(bookkeeper_of(path, entry), outcome,
+        return lambda: _booking(self._bookkeeper_of(path, entry), outcome,
                                 message.get("test"), message.get("choice"))
 
     def _host_failed(self, host, text):

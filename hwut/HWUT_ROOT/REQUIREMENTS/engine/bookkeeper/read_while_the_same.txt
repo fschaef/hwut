@@ -1,0 +1,2 @@
+The register and the verdict file of a directory are read again only when one of them is another file, or changed, since they were read last, or when another revision or other variants are asked for; else the answer comes from memory, as a copy that who asked may change. What another process has written is seen at the next question.
+spec/88 3.15 (Frank-Rene, 2027-01-02, 07:15: "we can keep the stuff in memory"; "yes", 07:29).

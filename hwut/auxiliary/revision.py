@@ -45,6 +45,7 @@ from dataclasses import dataclass
 
 from .         import hwucon_facade as hwucon
 from .         import command as command_line
+from .file_state import file_state
 from .no_entry import ROOT_CONF_NAME
 
 #  'revision' stands in a cell of a verdict's line ('BOOK/hwut-verdicts.csv'):
@@ -208,14 +209,25 @@ def command_of(value):
         return None
 
 
+_HAND_NAMED_DB = {}            # path of a 'setup.conf' -> (its state, answer)
+
+
 def hand_named_f(root):
     """RETURN: bool, True where the root's 'get_data.revision' is FIXED --
     a revision NAMED BY HAND (V-22): it binds a name, not a state; False
     where a command answers it, or it cannot be read."""
+    #  ASKED FOR EVERY CASE THAT IS BOOKED, and the file is parsed for it
+    #  (measured 2027-01-02: 5 ms): once, while it is the same file.
+    path  = os.path.join(root, ROOT_CONF_NAME)
+    state = file_state(path)
+    known = _HAND_NAMED_DB.get(path)
+    if known is not None and known[0] == state: return known[1]
     try:
-        return command_of(_get_data_db(root)["revision"]) is None
+        named_f = command_of(_get_data_db(root)["revision"]) is None
     except RevisionRefused:
-        return False
+        named_f = False
+    _HAND_NAMED_DB[path] = (state, named_f)
+    return named_f
 
 
 def _get_data_db(root):

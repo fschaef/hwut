@@ -58,6 +58,7 @@ from .configuration import E_TestVerdict, NamingConfig
 from .test_id_db import FILE_NAME as _REGISTER_FILE_NAME
 from .test_id_db import TestIdDb
 from hwut.auxiliary.shown_path import shown_path
+from ...auxiliary.file_state import file_state
 from ...auxiliary.no_entry import (OUT_DIRECTORY_NAME,
                                     TRANSIENT_DIRECTORY_NAME)
 
@@ -747,6 +748,58 @@ def _file_rows_booked(choice_db, choice_name, result):
             "verdict": E_TestVerdict.of_bool(good_f),
             "report":  "ok" if good_f else "not-equivalent-with-nominal"}
 
+
+
+class _CBookKnown:
+    """What 'Bookkeeper.book()' read last: 'state_tuple', of what; 'content',
+    the model, which nobody else holds; 'header_line_list', its '#' block."""
+    __slots__ = ("state_tuple", "content", "header_line_list")
+
+    def __init__(self, state_tuple, content, header_line_list):
+        self.state_tuple      = state_tuple
+        self.content          = content
+        self.header_line_list = header_line_list
+
+
+class _CGathered:
+    """The book of a directory while its records are gathered: 'lock', entered;
+    'content', the model; 'header_line_list', its '#' block; 'changed_f', True
+    once something was recorded."""
+    __slots__ = ("lock", "content", "header_line_list", "changed_f")
+
+    def __init__(self, lock, content, header_line_list):
+        self.lock             = lock
+        self.content          = content
+        self.header_line_list = header_line_list
+        self.changed_f        = False
+
+    def taken(self, content, header_line_list):
+        """RETURN: None. The book is 'content' now, and its '#' block
+        'header_line_list'; None: as before."""
+        self.content, self.changed_f = content, True
+        if header_line_list is not None:
+            self.header_line_list = header_line_list
+
+
+def _model_copied(content):
+    """RETURN: dict, the model 'content' once more: a change of one is none of
+    the other. What a choice says is a text, a number or a stain."""
+    return {test: {**test_book,
+                   "choices": {key: {name: dict(value)
+                                     if isinstance(value, dict) else value
+                                     for name, value in book.items()}
+                               for key, book
+                               in test_book.get("choices", {}).items()}}
+            for test, test_book in content.items()}
+
+
+def _ran_here_f(env):
+    """RETURN: bool, True where a case of 'env', '<toolbox>,<host>', or several
+    joined by '+', ran on this machine; where nothing is said, it did."""
+    return env is None \
+           or any(each.rpartition(",")[2] == "local" for each in env.split("+"))
+
+
 def revision_record_now():
     """RETURN: str, this instant as a record's 'time' (UTC)."""
     from .revision_record import now_text
@@ -991,6 +1044,10 @@ class Bookkeeper:
         """
         self.directory = Path(directory)
         self.naming    = naming if naming is not None else NamingConfig()
+        self._book_known   = None      # a _CBookKnown: what was read last
+        self._record_known = None      # (where and which, CRecord), as well
+        self._gathered     = None      # a _CGathered, between 'gather' and
+                                       # 'written'
 
     # -- THE LOCK: the bookkeeper is the locking proxy (B-9) -----------
     @contextmanager
@@ -1051,6 +1108,44 @@ class Bookkeeper:
         finally:
             lock.__exit__(None, None, None)
 
+    # -- MANY RECORDS AT ONCE (spec/88 3.15) -----------------------------
+    def gather(self):
+        """
+        RETURN: None. From now on what is recorded here stands in memory
+                alone, and every question is answered from there, until
+                'written()'. The directory is locked for so long.
+
+        FOR WHO HAS THE RECORDS ON THE DISK ALREADY, in the reports of
+        other hosts: what is lost with this process is read again. A run
+        that runs its cases writes each as it ends.
+
+        Raises DirectoryBusy where another live process holds the
+        directory, RegisterFault where its register is none: then nothing
+        is gathered.
+        """
+        lock = self.held()
+        lock.__enter__()
+        try:
+            self._gathered = _CGathered(lock, self.book(),
+                                        self._standing_header_line_list())
+        except BaseException:
+            lock.__exit__(None, None, None)
+            raise
+
+    def gathering_f(self):
+        """RETURN: bool, True between 'gather()' and 'written()'."""
+        return self._gathered is not None
+
+    def written(self):
+        """RETURN: None. What was gathered stands in the files, each written
+        once; nothing is gathered any more, and the directory is free."""
+        gathered, self._gathered = self._gathered, None
+        try:
+            if gathered.changed_f:
+                self._write_book(gathered.content, gathered.header_line_list)
+        finally:
+            gathered.lock.__exit__(None, None, None)
+
     # -- THE REGISTER, read and written through this door only (B-9) --
     def _register(self):
         """
@@ -1083,8 +1178,14 @@ class Bookkeeper:
                 An empty list, where it carries none -- a book from
                 before B-13, which grows one at its first register write.
         """
+        if self._gathered is not None:
+            return list(self._gathered.header_line_list)
         path = self._readable_book_path()
         if path is None or path.suffix != ".csv": return []
+        known = self._book_known
+        if known is not None and known.state_tuple[:2] == (str(path),
+                                                           file_state(path)):
+            return list(known.header_line_list)
         try:
             with open(path, "r", encoding="utf-8") as fh:
                 return [each.rstrip("\n") for each in fh
@@ -1468,9 +1569,22 @@ class Bookkeeper:
         matter: 'RegisterFault' (B-44). A book written
         before B-6 ('result_db.json') is read where no '.csv' stands,
         its configuration dropped on the way in.
+
+        READ ONCE, WHILE THE FILES ARE THE SAME (spec/88 3.15): what they
+        said is remembered, and given out again as a copy, for whoever asks
+        changes it. Another hwut that has written them makes them others.
         """
+        if self._gathered is not None:
+            self._book_header_line_list = \
+                list(self._gathered.header_line_list)
+            return _model_copied(self._gathered.content)
         path = self._readable_book_path()
         if path is None: return {}
+        state_tuple = self._state_tuple(path)
+        known       = self._book_known
+        if known is not None and known.state_tuple == state_tuple:
+            self._book_header_line_list = list(known.header_line_list)
+            return _model_copied(known.content)
         if path.suffix == ".json":
             try:
                 with open(path, "r", encoding="utf-8") as fh:
@@ -1513,7 +1627,17 @@ class Bookkeeper:
                                     content)
         if fault is not None: raise fault
         self._overlay_record(content)
+        self._book_known = _CBookKnown(state_tuple, _model_copied(content),
+                                       tuple(self._book_header_line_list))
         return content
+
+    def _state_tuple(self, path):
+        """RETURN: tuple, all that the answer of 'book()' hangs on: the
+        register 'path' and the verdict file, each by its state; the revision
+        and the variants asked for."""
+        place = self.record_place()
+        return (str(path), file_state(path), place, file_state(place.path),
+                _variant_text())
 
     # -- THE VERDICT FILE (intend/75, spec/75 S-1, S-2) ------------------
     def record_place(self):
@@ -1550,7 +1674,11 @@ class Bookkeeper:
                 per process on stderr; those lines count for nobody.
         """
         from . import revision_record
+        which = (place.path, place.dir_name, file_state(place.path))
+        if self._record_known is not None and self._record_known[0] == which:
+            return self._record_known[1]
         record = revision_record.read(place.path, place.dir_name)
+        self._record_known = (which, record)
         if record.broken_n:
             _record_broken_said(place.path, record.broken_n,
                                 len(record.line_list))
@@ -1741,6 +1869,9 @@ class Bookkeeper:
         #  disk, KEEPS the one on disk: this write is about the caller's
         #  facts, never about forgetting the register's.
         content = self._with_register_columns(content)
+        if self._gathered is not None:
+            self._gathered.taken(content, header_line_list)
+            return
         #  RED AND GREEN ON ONE CLEAN REVISION IS A STAIN (intend/76 FS-3).
         self._flips_stained(content)
         #  THE '#' BLOCK IS CARRIED OVER TOO, for the same reason: a
@@ -1855,7 +1986,8 @@ class Bookkeeper:
         #  WHAT THIS MACHINE MERELY OBSERVED goes to the local database
         #  (E-22), not here: a run can make it again. The book keeps the
         #  decisions.
-        self._note_observation(result, operation, choice_name, records)
+        self._note_observation(result, operation, choice_name, records,
+                               _ran_here_f(env))
 
         content    = self.book()
         test_book  = content.setdefault(result.name, {})
@@ -1895,7 +2027,8 @@ class Bookkeeper:
             choice_book.pop("platform", None)      # P-4: never booked
             self._write_book(content)
 
-    def _note_observation(self, result, operation, choice_name, records):
+    def _note_observation(self, result, operation, choice_name, records,
+                          here_f):
         """
         RETURN: None. The run's telemetry written to the LOCAL
                 observation database, under '(test, choice, operation)'
@@ -1921,6 +2054,10 @@ class Bookkeeper:
                   file=sys.stderr)
         #  THE TRAVELLING HALF (B-11): what a run COST, per machine
         #  class, beside the tests. Silent on failure by construction.
+        #  OF THIS MACHINE'S CLASS ONLY WHAT RAN HERE ('here_f'). MEASURED
+        #  2027-01-02: 'hwut.report.timings' gave the times of GitHub's
+        #  machines for those of the desk.
+        if not here_f: return
         TraceDb(self.directory).note(
             result.name, choice_name, operation,
             duration_ms    = observation.duration_ms,

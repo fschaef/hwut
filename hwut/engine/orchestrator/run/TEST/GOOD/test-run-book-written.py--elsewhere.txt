@@ -1,0 +1,3 @@
+booked: 2
+traces: ['test-on-local.sh']
+<hwut-end>
