@@ -1,0 +1,2 @@
+'hwut.gate' is refused, exit 2, where another living hwut holds one of the TEST directories that it judges, before it reads or after it, and where the register or the verdict file of one of them is another one after the reading than before it; the directory is named, and the process. It takes no lock: the run is not disturbed. A run in a directory that is not judged, and the lock of a process that has died, do not matter.
+spec/88 3.16 (Frank-Rene, 2027-01-02, 07:23: "should hwut.report and hwut.gate not refuse to operate, if another hwut is running"; "yes", 07:29).

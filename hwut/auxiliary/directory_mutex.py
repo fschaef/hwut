@@ -174,6 +174,19 @@ def holder_text(pid):
     return "" if not isinstance(pid, int) else ", pid %i" % pid
 
 
+def living_holder(directory):
+    """
+    RETURN: int, the id of the living process that holds 'directory';
+            None, where none does, or it cannot be asked. The lock is not
+            touched: who asks neither takes it nor breaks it.
+    """
+    mutex  = MkdirMutex(directory)
+    holder = mutex.holder()
+    if holder is None or not liveness_can_be_asked() \
+       or mutex._holder_is_gone(holder): return None
+    return holder["pid"]
+
+
 class DirectoryBusy(RuntimeError):
     """Another LIVE process holds this directory. Raised rather than
     waited out: a caller that wants to queue can decide that for

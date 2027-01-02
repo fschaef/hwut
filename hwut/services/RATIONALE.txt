@@ -10035,3 +10035,22 @@ COST      A package run from its source has no version: 'unversioned' stands
           in the digest. Debian has no 'python3-hwucon'; the deb names it, and
           apt refuses the deb by that name until somebody provides it.
 PINNED    'adm/packaging/TEST/test-one-list.py digest', 'requirements'.
+
+E-278  WHO JUDGES REFUSES BESIDE A RUN, WHO SHOWS SAYS SO, WHO READS TAKES NO LOCK
+       (2027-01-02)
+----------------------------------------------------------------------------
+PROBLEM   MEASURED: 'hwut.gate' said GO while a run was at work in the
+          directory; a case green in the book could just then turn red.
+DECISION  Frank-Rene, 2027-01-02, 07:23: "should hwut.report and hwut.gate not
+          refuse to operate, if another hwut is running and vice versa?
+          hwut's may run at the same time on different directories, though."
+          So agreed (07:29): 'hwut.gate' refuses, exit 2, and looks at the
+          locks and at the files before it reads and after it;
+          'hwut.report' goes on with a NOTE. The run is not refused.
+          'services/lib/at_work.py', 'directory_mutex.living_holder'.
+COST      A run that has not yet come to a directory is not seen by a gate
+          that judges that one alone.
+GRAVEYARD - readers that take the lock: a run of 20 minutes would be refused
+          because somebody prints a report, and two reports would shut each
+          other out.
+PINNED    'services/TEST/test-at-work.py'; HWUT-2725, HWUT-2726.

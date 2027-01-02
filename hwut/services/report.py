@@ -110,6 +110,7 @@ from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP, REVISION_USAGE_T
                                                              with_targets)
 from   ._exit                                        import E_ExitCode
 from   ._target                                      import entered
+from .lib.at_work import worker_note, worker_tuple
 from .lib.cmdline import (face_parser, usage_of,
                                         parse_or_refuse, did_you_mean)
 from .lib.face import Refused, Fault, FaceError
@@ -1322,6 +1323,7 @@ def main(argv=None, write=None):
     color_f    = color_wanted_f(plain_f, out_name, sys.stdout, color_said_f)
     request    = request_of(wish, directory)
     entry_list = []
+    place_list = []                 # the directories that were shown
     stream_f   = (out_name is None and format_name == "traditional")
     tty_f      = out_name is None and is_terminal(sys.stdout)
     writer     = _block_writer(format_name, width_of(width, tty_f), color_f,
@@ -1332,6 +1334,7 @@ def main(argv=None, write=None):
         row_list = CRowList(_crow_of(row) for row in block.row_tuple)
         row_list.when_tuple = block.when_tuple
         entry = (block.directory, block.title, row_list)
+        place_list.append(os.path.join(directory, block.directory))
         if writer is not None: writer(entry)
         else:                  entry_list.append(entry)
     try:
@@ -1373,6 +1376,9 @@ def main(argv=None, write=None):
         for line in line_list: write(line)
         #  WHICH REVISION'S VERDICTS WERE READ (intend/53 V-6).
         for line in revision.note_line_list(): write(line)
+        #  WHO WORKS THERE NOW (spec/88 3.16).
+        note = worker_note(worker_tuple(place_list))
+        if note is not None: write(note)
     def warn():
         """RETURN: None. THE SWALLOWED GLOB (E-21), under the
         wallflowers' own rule: never inside a machine format on stdout."""

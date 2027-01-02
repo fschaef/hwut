@@ -1,0 +1,22 @@
+a run in 'one':   [exit 0]
+            test-a.py ......................................................[OK]
+            test-a.py ......................................................[OK]
+                         1    [OK]     one/TEST
+                         1    [OK]     two/TEST
+    RESULTS: 2 ok, 0 fail
+    NOTE: verdicts for revision=r1
+    NOTE: a run is at work in 'one/TEST', pid <n>; the verdicts there may still change
+'two' is shown:   [exit 0]
+            test-a.py ......................................................[OK]
+                         1    [OK]     two/TEST
+    RESULTS: 1 ok, 0 fail
+    NOTE: verdicts for revision=r1
+as data:   [exit 0]
+the run has ended:   [exit 0]
+            test-a.py ......................................................[OK]
+            test-a.py ......................................................[OK]
+                         1    [OK]     one/TEST
+                         1    [OK]     two/TEST
+    RESULTS: 2 ok, 0 fail
+    NOTE: verdicts for revision=r1
+<hwut-end>
