@@ -61,7 +61,7 @@ _WORD_RE   = re.compile(r"""("[^"]*"?|'[^']*'?|\S)+""")
 _MARKER_RE = re.compile(r"@hwut\s*\{")
 _NAME_RE   = re.compile(r"[A-Za-z0-9_.\-]+")
 HEAD_LINE_N = 8          # 'auxiliary/hwucon_head.HEAD_LINE_N'
-STANDARD_LABEL_TUPLE = ("all", "meta")   # 'plan/label.py': universe, standard
+UNIVERSE_TUPLE = ("all",)               # 'plan/label.py': the universe
 
 
 def main(argv, table_db=None):
@@ -318,10 +318,10 @@ def _root_directory():
 def _labels(word):
     """
     RETURN: list[str], the labels that stand in the tree's
-            'HWUT_ROOT/labels.txt' -- and 'all', 'meta' -- that start with
+            'HWUT_ROOT/labels.txt' -- and 'all' -- that start with
             'word'.
     """
-    name_set = set(STANDARD_LABEL_TUPLE)
+    name_set = set(UNIVERSE_TUPLE)
     root = _root_directory()
     if root is not None:
         path = os.path.join(root, "HWUT_ROOT/labels.txt")

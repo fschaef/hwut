@@ -807,3 +807,55 @@ DECISION  'determine._output_exclusion_sets': an exclusion set per extra output
           file that two cases or more write.
 COST      Such cases ran at once before, and do not now.
 PINNED    'plan/TEST/test-determine.py one-file'.
+
+
+P-39 'x/<name>': A LABEL THAT RUNS ONLY WHERE IT IS NAMED; 'meta' GOES (2027-01-02)
+     (intend/70; requirements 'services.wish.label_silence',
+     'services.lib.labels.reserved_names_refused')
+----------------------------------------------------------------------------
+PROBLEM   'meta' was ONE name with a behaviour built in: a wish that asks no
+          label passed by what it labels. The same need returns under other
+          names -- tests at a board, those of a release, those that destroy --
+          and each would have wanted a built-in word. ANY label named lifted
+          the silence, and 'all' held what nobody had asked for by name.
+DECISION  Ruled 2026-12-23: 'x/<name>' is an EXCLUSIVE label, a case with one
+          runs only where the expression names that label; 'meta' is abolished.
+          The seven open points as filled in on 2027-01-02:
+
+              all, NOT x/board, another label    name no exclusive label
+              x/board and x/release on one case  each must be named
+              a derived label                    names itself alone; it may
+                                                 itself be 'x/<name>'
+              the file named literally           asks for it, a glob does not
+              'meta', wherever it stands         refused: write 'x/meta'
+              the numbers                        'meta_n' left the protocol; a
+                                                 case hidden so is one the wish
+                                                 did not want, 'skip_n'
+
+          ONE FUNCTION SAYS IT: 'label.selects_f(tree, label_set)' -- the run
+          answers the expression, and the expression asks for every exclusive
+          label of the run ('asked_exclusive_set'). The selection and the
+          question whether a toolbox is needed below a directory both ask it.
+          hwut knows no label of its own any more. 'x/' and 'rq/' are the only
+          prefixes; no other label holds a '/'.
+          IN THIS TREE the five cases of 'adm/packaging/TEST/test-install.sh'
+          are 'x/release', and 'publish.yml' runs them by '--label x/release',
+          in a run of their own whose exit stops the release. MEASURED before
+          (main c6ba62bb): no workflow ran them, and three had no GOOD file.
+          THE FIRST RUN FOR WEEKS (2027-01-02, a runner of GitHub): the page
+          held the version and the count of the faces as numbers and would
+          have stopped the next release at its own number; the file cap broke
+          the pull of an image; what pip says on stderr made every case red.
+          Mended in the page. 'wheel' and 'pipx' are green. 'deb-debian',
+          'deb-ubuntu' and 'image' HAVE NO GOOD FILE, FOR THEY FAIL: apt finds
+          no 'python3-hwucon' (services E-277). They stop a release until the
+          package finds its parser -- a GOOD file recorded over that would say
+          it is well.
+COST      'hwut.labels.remove x/board --label x/board' does not reach a case
+          that carries 'x/release' beside it: name both, or the file.
+          'hwut.gate' asks no label: it does not see an exclusive case.
+GRAVEYARD '!<name>': an interactive bash expands it. 'meta<x>': every shell
+          redirects it. 'all' as everything, exclusive ones included: the one
+          word that runs what nobody asked for by name.
+PINNED    'services/lib/labels/TEST/test-query.sh silence', 'doors';
+          'test-add.sh exclusive'; 'engine/display/TEST/test-run.sh labels'.

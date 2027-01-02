@@ -218,14 +218,14 @@ labels)
     #  One set, both directions: what a bare wishlist prints is what
     #  a bare run takes -- the silence lives in the wish they share.
     fixture
-    python3 -m hwut.services.lib.labels.add meta \
+    python3 -m hwut.services.lib.labels.create x/slow \
         --glob "tree/messaging/*/TEST/test-a.sh one" > /dev/null
     echo "--- bare: the silenced runs are not printed"
     face --directory=tree
-    echo "--- '--label meta': the silence lifted, the two alone"
-    face --directory=tree --label meta
-    echo "--- '--label all AND NOT meta' spells the bare wish"
-    face --directory=tree --label "all AND NOT meta"
+    echo "--- '--label x/slow': named, the two alone"
+    face --directory=tree --label x/slow
+    echo "--- '--label all' spells the bare wish (intend/70)"
+    face --directory=tree --label all
     echo "--- a LITERAL target overrides the silence"
     face --directory=tree messaging/net/TEST/test-a.sh one
     echo "--- a GLOB does not; wholly swallowed, it warns"

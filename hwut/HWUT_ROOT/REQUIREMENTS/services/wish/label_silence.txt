@@ -1,2 +1,2 @@
-Without a label expression the standard label 'meta' is silent: a glob whose every match it silences earns a warning naming the remedy, and a literally named target overrides the silence.
-RATIONALE E-20, E-21; '--help' SELECTION (-l).
+A case that carries an exclusive label, 'x/<name>', is selected only where the label expression names it -- each of them, where it carries several --, or where a literal target names the case. No label asked, another label, 'all' and 'NOT x/<name>' name none; a derived label names itself alone. A glob whose every match an exclusive label silences earns a warning that names the label. A case hidden so is no result: 'tree-done' counts it in 'skip_n'.
+Frank-Rene, 2026-12-23 (intend/70): "ginge 'x/meta', 'x/release', etc."; "(a) und meta abschaffen". RATIONALE E-20, E-21; '--help' SELECTION (-l).

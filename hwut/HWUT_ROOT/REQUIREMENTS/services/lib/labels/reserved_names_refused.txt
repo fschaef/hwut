@@ -1,2 +1,2 @@
-A grammar keyword, the universe 'all' and the standard label 'meta' are refused as the name of a label to create; 'all' is refused as a label to add to.
-The helps' EXIT STATUS: 'is reserved', 'is no label'.
+A grammar keyword, the universe 'all' and the abolished label 'meta' are refused as a label, 'meta' wherever it stands -- in an expression, a labels file, a face's word -- with the remedy "write 'x/meta'". 'x/' and 'rq/' are the only prefixes of a label.
+The helps' EXIT STATUS: 'is reserved', 'is no label'; intend/70.

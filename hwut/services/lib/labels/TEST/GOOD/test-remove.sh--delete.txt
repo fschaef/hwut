@@ -30,14 +30,14 @@ THE FILE {
     #
     #   Any comment above the first '#__...' line is also maintained
     #______________________________________________________________________________
-    ./tree/storage/TEST/test-a.sh one : meta
+    ./tree/storage/TEST/test-a.sh one : x/board
 }
 --- the last label goes; the file goes with it
 STATUS: 0
 STDOUT {
-    meta: 1 removed, 0 untouched
+    x/board: 1 removed, 0 untouched
         - ./tree/storage/TEST/test-a.sh one
-    meta: no member left -- the label is deleted
+    x/board: no member left -- the label is deleted
 }
 THE FILE: absent -- no label exists
 <hwut-end>

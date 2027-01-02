@@ -160,7 +160,7 @@ labels)
     #  failure this feature exists to prevent, arriving from the
     #  other side.
     fixture
-    python3 -m hwut.services.lib.labels.add meta \
+    python3 -m hwut.services.lib.labels.create x/slow \
         --glob "test-two.sh a" --directory=tree > /dev/null
     echo "== a BARE accept passes the silenced run by =="
     face --directory=tree/suite/TEST --force
@@ -171,9 +171,7 @@ labels)
     echo "GOOD holds:"
     good | sed 's/^/    /'
     echo "== a GLOB wholly swallowed warns instead =="
-    fixture
-    python3 -m hwut.services.lib.labels.add meta \
-        --glob "test-two.sh a" --directory=tree > /dev/null
+    fixture                         # the label stands on beside 'tree/'
     face --directory=tree/suite/TEST --force "test-two.s?" a
     echo "GOOD holds:"
     good | sed 's/^/    /'

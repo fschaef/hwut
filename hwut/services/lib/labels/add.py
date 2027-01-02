@@ -9,8 +9,7 @@ PURPOSE: THE 'hwut.labels.add' COMMAND LINE -- grow a STANDING label
 DOES NOT CREATE a label that does not stand: it refuses, and names
 'hwut.labels.create'. Same argument that separated the two faces --
 'add cocnern --wishlist list.txt' would otherwise make a set nobody
-asked for, silently. The STANDARD label 'meta' always stands and
-needs no create.
+asked for, silently.
 
 THE EXPANSION IS REPORTED RUN BY RUN: '+' enrolled, '=' already
 carrying. A glob is SPENT here, at write time, never stored -- a test
@@ -31,8 +30,7 @@ ______________________________________________________________________________
 """
 import sys
 
-from ....engine.orchestrator.plan.label import (STANDARD_LABEL,
-                                                     reserved_reason)
+from ....engine.orchestrator.plan.label import reserved_reason
 from ....engine.orchestrator.plan.wish import (HELP as WISH_HELP,
                                                      USAGE_TOKEN_TUPLE)
 from   ..._core                               import usage_line
@@ -72,7 +70,7 @@ def main(argv=None, write=None):
         return E_ExitCode.REFUSED
     label  = rest_list[0]
     reason = reserved_reason(label)
-    if reason is not None and label != STANDARD_LABEL:
+    if reason is not None:
         write("REFUSED: %s" % reason)
         return E_ExitCode.REFUSED
     if wish.states_nothing_f():
@@ -86,8 +84,7 @@ def main(argv=None, write=None):
     open_labels = _editing.opened(directory, write)
     if open_labels.status is not None: return open_labels.status
 
-    if label != STANDARD_LABEL \
-       and not _editing.stands_f(open_labels, label):
+    if not _editing.stands_f(open_labels, label):
         write("REFUSED: no label '%s' stands -- 'hwut.labels.create' "
               "makes a new one; this face only grows, so a typo "
               "cannot silently make a set nobody asked for" % label)

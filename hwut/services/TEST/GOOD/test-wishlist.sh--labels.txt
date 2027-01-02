@@ -9,13 +9,13 @@ STDOUT {
     ./tree/storage/TEST/test-a.sh two
     ./tree/storage/TEST/test-b.sh
 }
---- '--label meta': the silence lifted, the two alone
+--- '--label x/slow': named, the two alone
 STATUS: 0
 STDOUT {
     ./tree/messaging/net/TEST/test-a.sh one
     ./tree/messaging/queue/TEST/test-a.sh one
 }
---- '--label all AND NOT meta' spells the bare wish
+--- '--label all' spells the bare wish (intend/70)
 STATUS: 0
 STDOUT {
     ./tree/messaging/net/TEST/test-a.sh two
@@ -36,7 +36,7 @@ STATUS: 3
 STDOUT {
 }
 STDERR {
-    WARNING: the glob 'test-a.s? one' met only runs the standard label silences -- a literal target reaches one, '--label meta' all of them
+    WARNING: the glob 'test-a.s? one' met only runs that an exclusive label silences -- a literal target reaches one, '--label x/slow' all of them
 }
 --- a label that does not stand, refused by name
 STATUS: 2

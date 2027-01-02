@@ -29,13 +29,16 @@ green:
     census   on ubuntu-24.04, Python 3.13 and the packages of the lock
              ('adm/lock.py --check' first), the tools of 'dev' in the dev
              image:
-               1. hwut.run, every case, once;
+               1. hwut.run, every case, once; then 'hwut.run --label
+                  x/release', what only a release asks: each form of
+                  hwut installed from nothing ('TEST/test-install.sh');
                2. every TEST directory's 'BOOK/hwut-verdicts.csv'
                   written, each line naming the commit, the hwut that
                   judged and a check (intend/75);
                3. 'hwut.verify --revision=<commit>';
                4. 'evidence-<version>.tar' attached to the release,
-                  whatever the outcome: the run's output and JSON
+                  whatever the outcome: the run's output ('census.txt', and
+                  'release.txt' of the second) and JSON
                   ('census.json' the structure alone, its talk in
                   'census.talk.txt'), 'hwut.about', 'hwut.verify',
                   'hwut.gate' ('gate.txt': go or no-go as the gate

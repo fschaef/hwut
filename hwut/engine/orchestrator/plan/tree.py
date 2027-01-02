@@ -103,7 +103,6 @@ class CTreePlanEntry:
     on_exit:       str | None
     report_tuple:  tuple
     fault_tuple:   tuple
-    meta_hidden_n: int = 0       # cases 'meta' hid from a label-less wish
     wish_skipped_n: int = 0      # cases the wish did not want
     system_skipped_n: int = 0    # of those: '@OS.<SYSTEM> { skip }' (N-26)
     refused_tuple: tuple = ()   # (name, reason): not run, and said so
@@ -175,12 +174,6 @@ class CTreePlan:
         yield from self.entry_tuple
 
     @property
-    def meta_hidden_n(self):
-        """RETURN: int, cases the standard label 'meta' hid across the
-                   whole tree -- excluded, and said so at the end."""
-        return sum(entry.meta_hidden_n for entry in self.entry_tuple)
-
-    @property
     def wish_skipped_n(self):
         """RETURN: int, cases the wish did not want, tree-wide -- the
                    SKIPPED of the run's last line."""
@@ -219,6 +212,7 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
     entry_list  = []
     met_set     = set()
     visible_set = set()
+    hiding_set  = set()
     for directory, result in tree_exploration:
         bookkeeper = None
         if wish.asks_base_f():
@@ -257,9 +251,10 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
                 place_of=place_of)
         refused_list = list(result.refused_tuple) + refused_list
         if label_view is not None and wish.glob_tuple:
-            met, visible = task_list.glob_reach(result.app_set)
+            met, visible, hiding = task_list.glob_reach(result.app_set)
             met_set.update(met)
             visible_set.update(visible)
+            hiding_set.update(hiding)
         spec               = result.app_set.directory_spec
         #  A FILE LEFT OUT IS NOT ASKED FOR (D-136): its header's fault is
         #  not the run's.
@@ -270,7 +265,6 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
         entry_list.append(CTreePlanEntry(
             directory    = directory,
             plan         = plan,
-            meta_hidden_n = task_list.meta_hidden_n,
             wish_skipped_n = task_list.wish_skipped_n,
             system_skipped_n = getattr(task_list, "system_skipped_n", 0),
             app_set      = result.app_set,
@@ -289,7 +283,8 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
         fault_tuple   = tuple(tree_exploration.fault_tuple),
         #  THE INNER ROOTS THE WALK STOPPED AT (RQ-1): one NOTE each.
         warning_tuple = tuple(getattr(tree_exploration, "note_tuple", ()))
-                        + swallowed_warning_tuple(met_set, visible_set))
+                        + swallowed_warning_tuple(met_set, visible_set,
+                                                  hiding_set))
 
 
 def print_tree_plan(tree_plan, write=None):

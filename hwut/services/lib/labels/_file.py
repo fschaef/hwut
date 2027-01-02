@@ -10,8 +10,8 @@ which is not an error.
 
     #  HWUT_ROOT/labels.txt -- the sets of this tree.
     ./engine/bookkeeper/TEST/test-group_table.py : concern
-    :/: groups                                   : meta
-    :/test-stream_store.py                       : meta
+    :/: groups                                   : x/board
+    :/test-stream_store.py                       : x/board
 
     <target> : <label> [<label>...]
 
@@ -49,7 +49,7 @@ the file, below the entries:
 
     [derived]
     needs-outside = needs-container OR needs-network OR needs-pwsh
-    sandbox       = meta AND NOT needs-outside
+    sandbox       = x/board AND NOT needs-outside
 
     <label> = <label expression>
 
@@ -69,10 +69,11 @@ import re
 import os
 
 from ....engine.orchestrator.plan.label import (KEYWORD_TUPLE,
+                                                  LABEL_FORM_STR,
                                                   LABEL_NAME_REGEX,
-                                                  STANDARD_LABEL,
                                                   UNIVERSE_NAME,
-                                                  CLabelView)
+                                                  CLabelView,
+                                                  gone_reason)
 from ....engine.orchestrator.plan.wish import (ElisionError,
                                                   expanded_target)
 from   hwut.engine.orchestrator.exploration.tree_explorer \
@@ -407,10 +408,9 @@ def write_entry_db(boundary, entry_db):
 def defined_label_set(entry_db):
     """
     RETURN: frozenset[str], every label that stands -- the assigned
-            ones, and the standard label always: 'meta' needs no
-            'create' and is never undefined.
+            ones.
     """
-    found = set((STANDARD_LABEL,))
+    found = set()
     for label_set in entry_db.values():
         found.update(label_set)
     return frozenset(found)
@@ -545,8 +545,8 @@ def _label_tuple(path, number, label_part):
             may be.
 
     Raises LabelFileError for an empty label half, a keyword, the
-    universe, or a word outside the label alphabet. The STANDARD label
-    is a label and passes.
+    universe, the abolished label 'meta', or a word outside the label
+    alphabet.
     """
     word_tuple = tuple(label_part.split())
     if not word_tuple:
@@ -557,8 +557,10 @@ def _label_tuple(path, number, label_part):
             raise LabelFileError(
                 "%s:%d: '%s' is reserved and never assigned"
                 % (path, number, word))
+        if gone_reason(word) is not None:
+            raise LabelFileError("%s:%d: %s" % (shown_path(path), number,
+                                                gone_reason(word)))
         if LABEL_NAME_REGEX.match(word) is None:
-            raise LabelFileError(
-                "%s:%d: a label is ASCII letters, digits, '_', '-', '.' -- "
-                "'%s' is not" % (path, number, word))
+            raise LabelFileError("%s:%d: %s -- '%s' is not"
+                                 % (path, number, LABEL_FORM_STR, word))
     return word_tuple

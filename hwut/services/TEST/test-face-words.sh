@@ -79,7 +79,7 @@
 #                   'hwut.sanitize.propose' went on and proposed (G-13).
 # language_unknown  '--language=cobol' (E-26, exploration R-75): the
 #                   same law, the same three faces (G-13).
-# glob_silenced     a glob whose every match the standard label 'meta'
+# glob_silenced     a glob whose every match an exclusive label ('x/slow')
 #                   silences (E-21): a WARNING naming the remedy in
 #                   every face. 'hwut.report', 'hwut.plan' and
 #                   'hwut.run.stability' said nothing (G-14). A LITERAL
@@ -168,12 +168,12 @@ answered() {            # <launcher name> <argument>...
            "$(grep -m1 "$PATTERN" out.txt | shown | cut -c1-76)"
 }
 
-labelled() {            # two tests accepted; 'test-m.sh' labelled 'meta'
+labelled() {            # two tests accepted; 'test-m.sh' labelled 'x/slow'
     page test-a.sh '#     title:   "a"\n#     choices: ["one", "two"]\n' 'echo "a $1"'
     page test-m.sh '#     title:   "m"\n' 'echo "m"'
-    face hwut.labels.add meta --glob "test-m.sh" > /dev/null
-    face hwut.play --all < /dev/null --plain > /dev/null 2>&1; face hwut.accept --whole --label all < /dev/null > /dev/null 2>&1
-    face hwut.run --label all --silent < /dev/null > /dev/null 2>&1
+    face hwut.labels.create x/slow --glob "test-m.sh" > /dev/null
+    face hwut.play --all < /dev/null --plain > /dev/null 2>&1; face hwut.accept --whole --label "all OR x/slow" < /dev/null > /dev/null 2>&1
+    face hwut.run --label "all OR x/slow" --silent < /dev/null > /dev/null 2>&1
 }
 
 WISH_FACES="hwut.run hwut.accept hwut.plan hwut.report hwut.report.list

@@ -1266,14 +1266,14 @@ class CPlainFlow(CRunReportReceiver):
                 in sorted(enumerate(self.fault_list),
                           key=lambda p: (rank.get(p[1][0], -1), p[0]))]
 
-    def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0,
+    def on_tree_done(self, when, good, fail_n, skip_n=0,
                      not_run_n=0, unrun_n=0, aborted_n=None, untested_n=0,
                      unread_n=0):
         """RETURN: None. The stream's own closing word, held for the
         tail; a line in the VERBOSE tier alone. 'untested_n' is what the
         run came to no result of -- the third closing number. 'skip_n',
-        what the wish did not want, and 'meta_n', what the standard label
-        hid, are no results and are not shown (ruled 2026-12-28)."""
+        what the wish did not want, is no result and is not shown (ruled
+        2026-12-28)."""
         self.good_f = good
         self.fail_n = fail_n
         #  An absent optional arrives as None (receiver.py); zero is
@@ -2136,8 +2136,8 @@ def results_line_list(ok_n, fail_n, w, ink, untested_n=0,
     row, not here. It is said where it is not zero.
 
     NO NUMBER HERE FOR WHAT WAS NOT ASKED FOR: a case that the wish did not
-    want and a case that a label hid are no results ('skip_n' and 'meta_n'
-    of 'tree-done' say them to who asks). MEASURED before: "70 ok, 0 fail,
+    want is no result, one that an exclusive label hid among them ('skip_n'
+    of 'tree-done' says them to who asks). MEASURED before: "70 ok, 0 fail,
     512 skip" of a share that named eight pages of a directory.
 
     NOR FOR WHAT WAS REFUSED: a refusal is said of a file, in the flow
