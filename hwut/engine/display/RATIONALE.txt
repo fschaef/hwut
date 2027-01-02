@@ -1260,3 +1260,36 @@ DECISION  Of the two ways (E-203, stands since 2026-12-30, 23:02): the run does
 COST      None seen. Requirement HWUT-2538.
 PINNED    'services/TEST/test-gate.sh build-red-lenient'; 'services/TEST/
           test-toolbox-case.sh not-available'; 'display/TEST/test-plain.py'.
+
+
+D-53  NO RESULT HAS ONE MARK, '[UNTESTED]', AND THE WHY STANDS BEFORE IT
+                                                                 (2027-01-02)
+PROBLEM   The book's D-150. The line RESULTS, the reports, the gate and the
+          machine form say 'untested' since D-51; the flow and the roll-call of
+          'hwut.run' still said '[SKIP]' for a case and for a directory, and
+          '[REFUSED]' for what was refused: three words for one absence.
+DECISION  Ruled 2026-12-28, 10:01 (in its words: D-51). A result is OK, FAIL
+          or UNTESTED; everything else is the why, before the mark, as
+          'hwut.report' says it ('spec [UNTESTED]'):
+
+              END  test-x.sh ... no-tool [SKIP]  ->  no-tool [UNTESTED]
+              a/TEST ...          [SKIP] 0/2     ->  [UNTESTED] 0/2
+              DONE ...            [REFUSED]      ->  refused [UNTESTED]
+
+          'refused' is the why there: the reason is a sentence and stands in
+          the block 'REFUSED -- not run'. Where a case was told to stop or
+          its place was lost, no word stands before the mark; the NOTE after
+          RESULTS says why. The badge 'SKIP ' at the line's BEGINNING stays:
+          it says that the task never began (D-15). '[REFUSED]' of
+          'hwut.sanitize' stays: it marks an action, no test.
+          Exits, RESULTS and the words of the NOTEs did not move.
+          IN PLACE OF '[SKIP]' in D-52, run O-44, O-69, O-70, services E-276;
+          of '[REFUSED]' in D-46, whose ink the mark of a refusal keeps.
+COST      '[UNTESTED]' is one character wider than the roll-call's column:
+          it takes it from the dots, no other line moved.
+          FOUND (read in the code, and no page's run shows one): no run
+          reaches the line of a refusal any more -- every refusal is a
+          failure by name, a skipped case, or refuses the run before it
+          begins. The event stands in the protocol, so the display reads it;
+          only a scripted page shows it.
+PINNED    'engine/display/TEST/test-plain.py untested'.

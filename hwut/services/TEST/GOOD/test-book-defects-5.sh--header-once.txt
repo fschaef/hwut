@@ -1,4 +1,5 @@
 == the header no longer parses
+   TEST . . . . . . . . . . . . . . . . . . . . . . . . .  [UNTESTED]      0/1
 RESULTS: 0 ok, 0 fail, 1 untested, <t> [sec], <t> [sec] total
 NOTE: 1 test file(s) not taken as a test (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
 == hwut.report

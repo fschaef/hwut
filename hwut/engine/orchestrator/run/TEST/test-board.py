@@ -75,8 +75,8 @@
 # lost     the board drops out DURING the run (intend/56 o-1, ruled
 #          2026-12-16 (b2); run O-69): d1 green; d2's test takes the tty
 #          away and ends red -- the probe is asked BEFORE the case is booked
-#          and fails: d2 closed 'END ... [SKIP]', d3 never run, neither in the
-#          book, NOTE 'NOT FUNCTIONAL (active)', exit 4. The test application
+#          and fails: d2 closed 'END ... [UNTESTED]', d3 never run, neither in
+#          the book, NOTE 'NOT FUNCTIONAL (active)', exit 4. The test application
 #          said nothing about the board: it exited 1.
 # red      the same d2 ends red with the board STILL THERE: the probe
 #          answers -- red, booked false, d3 runs, exit 1.

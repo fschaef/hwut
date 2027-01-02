@@ -1,2 +1,2 @@
-A directory counts the cases that were another host's and that no host brought a word of, whatever the way by which they were lost: where no case of it came to a result, its line in the final tree is '[SKIP] 0/<n>'.
+A directory counts the cases that were another host's and that no host brought a word of, whatever the way by which they were lost: where no case of it came to a result, its line in the final tree is '[UNTESTED] 0/<n>'.
 The list of errors D-146, 2027-01-01.

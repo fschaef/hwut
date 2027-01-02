@@ -113,7 +113,7 @@ def colour_decision(environ, tty_f, force_f=False, veto_f=False):
 #  the DIR band's ground, and the name at the head of a HINTS block.
 #  ONE NOUN, ONE COLOUR. 256-colour 208; there is no orange in the base
 #  16, and red and green stay reserved for [FAIL] and [OK] -- and
-#  '[REFUSED]', which shares the red ground and is told apart by its
+#  the tag of what was refused, which shares the red ground and is told apart by its
 #  black brackets (D-46).
 #
 #  RED IS PINNED, NOT ASKED FOR BY NAME. The base-16 codes 31/41 name
@@ -200,7 +200,7 @@ class CInk:
 
     def tag_refused(self, text):
         """
-        RETURN: str, the '[REFUSED]' tag: the WORD bright white, its
+        RETURN: str, the tag of what was refused: the WORD bright white, its
                 BRACKETS black, both on the failure's red ground
                 (D-42) -- a block found as '[FAIL]' is found, and told
                 from it by the brackets. 'text' is the tag, brackets
