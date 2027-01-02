@@ -125,7 +125,7 @@ def _changed(root, change):
     """
     path = path_of(root)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a+", encoding="utf-8") as fh:
+    with open(path, "a+", encoding="utf-8", newline="\n") as fh:
         if fcntl is not None: fcntl.flock(fh, fcntl.LOCK_EX)
         fh.seek(0)
         old = _entry_set_of_text(fh.read())

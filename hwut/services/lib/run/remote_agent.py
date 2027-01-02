@@ -230,7 +230,8 @@ def _reported(asked, head, order, write):
     from .daemon import plan_run
     os.makedirs(asked.reports, exist_ok=True)
     count_db = {}
-    with open(asked.report_path(), "x", encoding="utf-8") as handle:
+    with open(asked.report_path(), "x", encoding="utf-8",
+              newline="\n") as handle:
         def send(message):
             """RETURN: None. One line of the report, whole, on the disk."""
             count_db[message["kind"]] = count_db.get(message["kind"], 0) + 1

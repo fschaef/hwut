@@ -186,7 +186,7 @@ def do(directory=".", table_f=False, recursive_f=False, out_path=None,
         for line in line_list: write(line)
         return E_ExitCode.OK
     try:
-        with open(out_path, "w", encoding="utf-8") as fh:
+        with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write("\n".join(line_list) + "\n")
     except OSError as error:
         write("REFUSED: '%s' cannot be written -- %s" % (out_path, error))

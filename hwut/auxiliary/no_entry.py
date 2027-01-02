@@ -84,7 +84,7 @@ def marked_no_entry(path):
     """
     marker = os.path.join(path, NO_ENTRY_MARKER_FILE)
     if not os.path.isfile(marker):
-        with open(marker, "w", encoding="utf-8"): pass
+        with open(marker, "w", encoding="utf-8", newline="\n"): pass
     return path
 
 

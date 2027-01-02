@@ -165,7 +165,7 @@ class Store:
             freshness["source_digest"] = source_digest
         if by is not None:
             freshness["by"] = by
-        with open(when_path, "w", encoding="utf-8") as fh:
+        with open(when_path, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(freshness, fh, sort_keys=True)
         return path
 
@@ -258,7 +258,7 @@ class Store:
         """
         path = self.timing_path(test, choice, subject)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
             json.dump({"unit": "second", "delta_list": list(delta_list)}, fh)
             fh.write("\n")
         return path

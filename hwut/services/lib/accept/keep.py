@@ -160,7 +160,7 @@ def store_tmp(directory, test, choice, options, page):
     path = os.path.join(directory, tmp_path(test, choice))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     label = test if choice is None else "%s %s" % (test, choice)
-    with io.open(path, "w", encoding="utf-8") as file_handle:
+    with io.open(path, "w", encoding="utf-8", newline="\n") as file_handle:
         file_handle.write(
             "# THE TOLERANCE TRIED for '%s' in the merge screen.\n"
             "# In the '@hwut { }' header -- or the choice, or an 'apps'\n"
@@ -206,7 +206,7 @@ def enter_into_source(path, choice, options, page):
                    fault_list[0].message if fault_list else "no header")
     if not _states_f(spec.root_parameters.tolerance, options, page):
         return "the header read back does not state what was meant"
-    with io.open(path, "w", encoding="utf-8") as file_handle:
+    with io.open(path, "w", encoding="utf-8", newline="\n") as file_handle:
         file_handle.write(new_text)
     return None
 

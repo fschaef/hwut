@@ -126,7 +126,7 @@ def prepared(output_directory, root):
     #  the tree it measured, 'TEST' directories and all.
     marked_no_entry(path)
     with open(os.path.join(path, MARKER_FILE), "w",
-              encoding="utf-8") as handle:
+              encoding="utf-8", newline="\n") as handle:
         handle.write("coverage data of 'hwut.cov.run'; removed at the "
                      "start of the next coverage run\n")
         handle.write("root: %s\n" % os.path.abspath(str(root)))

@@ -432,7 +432,7 @@ def optional_event_writer(event_path, event_sink, write_error):
         return
     from ..engine.protocol.line import line_of
     try:
-        handle = open(event_path, "w", encoding="utf-8")
+        handle = open(event_path, "w", encoding="utf-8", newline="\n")
     except OSError as error:
         write_error("FAULT: the event file '%s' cannot be written (%s); "
                     "the run goes on without it" % (event_path, error))
@@ -463,7 +463,7 @@ def optional_log_writer(log_path: str, write_error):
         yield None
         return
     try:
-        with open(log_path, "w", encoding="utf-8") as log_file:
+        with open(log_path, "w", encoding="utf-8", newline="\n") as log_file:
             yield lambda line: print(line, file=log_file)
     except OSError as error:
         write_error("FAULT: the log '%s' cannot be written (%s); "

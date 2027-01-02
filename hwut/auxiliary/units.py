@@ -147,7 +147,7 @@ def _definition_file():
                                "hwut cannot read its units"
                                % (pint.__version__, said))
     text += _DEFINITION_ADDED
-    with open(path, "w", encoding="utf-8") as fh: fh.write(text)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh: fh.write(text)
     return path
 
 

@@ -1,0 +1,2 @@
+Every place of hwut's own code that opens a file to write text names the line end; what hwut writes ends its lines with a line feed on every system.
+One text on every system (ruled 2027-01-01 for the path); measured 2027-01-02 on windows-latest; 'adm/TEST/test-line-end-written.py'.

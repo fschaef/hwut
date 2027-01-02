@@ -635,7 +635,7 @@ def _top_scope(text, container, name):
 
 def _write(path, text):
     """RETURN: None. 'text' is the file at 'path' now."""
-    with open(path, "w", encoding="utf-8") as fh:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
 
 

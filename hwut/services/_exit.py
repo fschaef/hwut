@@ -170,7 +170,7 @@ def unraisable_to_file(name):
                     unraisable.exc_type, unraisable.exc_value,
                     unraisable.exc_traceback))
             try:
-                with open(file_name, "a", encoding="utf-8") as fh:
+                with open(file_name, "a", encoding="utf-8", newline="\n") as fh:
                     fh.write("".join(text_list))
                 where = '=> "%s"' % shown_path(file_name)
             except OSError as error:

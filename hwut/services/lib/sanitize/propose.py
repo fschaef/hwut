@@ -363,7 +363,7 @@ def _delivered(text, output, write, err, status):
         write(text)
         return status
     try:
-        with open(output, "w", encoding="utf-8") as fh:
+        with open(output, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
     except OSError as error:
         err("REFUSED: cannot write '%s': %s" % (output, error))

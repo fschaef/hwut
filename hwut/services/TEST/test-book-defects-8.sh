@@ -242,11 +242,16 @@ case "$1" in
     living-chdir)
         mkdir -p "$WORK/odd dir/TEST"
         cd "$WORK/odd dir/TEST"
+        #  THE PLACE AS PYTHON TAKES IT: in Git Bash of Windows '$ROOT' is
+        #  '/d/a/...', no path to a Python there ('pwd -W' says 'D:/a/...';
+        #  measured 2027-01-02: the three cases failed at their import).
+        support=$(cd "$ROOT/hwut/support/test_writing/python" \
+                  && { pwd -W 2> /dev/null || pwd; })
         cat > test-live.py <<EOT
 #! /usr/bin/env python3
 # @hwut { title: "live", interactive: true, choices: ["after", "chdir", "where"] }
 import os, sys
-sys.path.insert(0, "$ROOT/hwut/support/test_writing/python")
+sys.path.insert(0, "$support")
 from hwut_runner import HwutRunner
 def after(): print("still here")
 def chdir(): os.chdir("/"); print("moved")

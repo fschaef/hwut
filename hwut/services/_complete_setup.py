@@ -54,7 +54,7 @@ def main(argv):
                                       face_list))
     table_db = {f: r for f, r in zip(face_list, row_list_list) if r}
     try:
-        with open(output, "w") as fh: fh.write(text_of(face_list, table_db))
+        with open(output, "w", newline="\n") as fh: fh.write(text_of(face_list, table_db))
         py_compile.compile(output, doraise=True)
     except (OSError, py_compile.PyCompileError) as error:
         sys.stderr.write("REFUSED: the completion table cannot be written: "

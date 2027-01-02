@@ -122,7 +122,7 @@ def note_started(directory, pid):
             if json.load(fh).get("pid") != os.getpid(): return
         started = _process_start_time(pid)
         if started is None: return
-        with open(path / _STARTED_FILE_NAME, "a") as fh:
+        with open(path / _STARTED_FILE_NAME, "a", newline="\n") as fh:
             fh.write("%i %r\n" % (pid, started))
     except Exception:                                   # noqa: BLE001
         return                    # no lock, or one mid-write: no claim
@@ -362,7 +362,7 @@ class MkdirMutex:
                     time.sleep(self.poll_sec)
                     continue
                 return False
-            with open(self.path / _HOLDER_FILE_NAME, "w") as fh:
+            with open(self.path / _HOLDER_FILE_NAME, "w", newline="\n") as fh:
                 json.dump({"pid":      os.getpid(),
                            "started":  _process_start_time(os.getpid()),
                            "acquired": time.time()}, fh)

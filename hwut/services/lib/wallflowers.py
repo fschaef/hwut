@@ -76,7 +76,7 @@ def wallflowers_writer(write_error):
                     if os.path.exists(path): os.remove(path)
                     continue
                 os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, "w", encoding="utf-8") as fh:
+                with open(path, "w", encoding="utf-8", newline="\n") as fh:
                     fh.write(HEADER + "".join("./../%s\n" % shown_name(name)
                                               for name in sorted(name_list)))
             except OSError as error:

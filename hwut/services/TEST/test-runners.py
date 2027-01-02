@@ -184,7 +184,7 @@ def test_told():
     """RETURN: None. See the head of this file."""
     tree_plan = tree_plan_of(runners(3))
     share = next(share for share in tree_plan.share_tuple
-                 if (os.path.join("four", "TEST", "test-g.sh"), None)
+                 if ("four/TEST/test-g.sh", None)  # a case's name: '/'
                     in share.case_tuple)
     text  = share_text(tree_plan, share)
     assert text.count('"toolless": true') == 1

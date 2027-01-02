@@ -123,7 +123,7 @@ def _memo_write(directory, memo):
     path = memo_path(directory)
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write("#  hwut-interview.dat -- '--hwut-info' answers, by file\n")
             fh.write("#  mtime:size; '-' = not a test application. Deletable.\n")
             for name in sorted(memo):

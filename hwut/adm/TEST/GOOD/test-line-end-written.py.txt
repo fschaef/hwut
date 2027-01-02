@@ -1,0 +1,2 @@
+places that write text and do not say how a line ends: none
+<hwut-end>

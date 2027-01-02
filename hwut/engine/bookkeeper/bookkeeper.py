@@ -542,7 +542,7 @@ def _remarked(path, placed_list):
                         + line_list
         else:
             line_list = line_list[:end_i] + head_list + line_list[end_i:]
-    path.write_text("\n".join(line_list), encoding="utf-8")
+    path.write_text("\n".join(line_list), encoding="utf-8", newline="\n")
     return True
 
 

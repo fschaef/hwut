@@ -60,7 +60,7 @@ def do(file_name:       Optional[str],
         else:
             script_path = Path(file_name)
 
-        script_path.write_text(content)
+        script_path.write_text(content, newline="\n")
         script_path.chmod(script_path.stat().st_mode | stat.S_IEXEC)
 
     except Exception:

@@ -553,7 +553,7 @@ def cut_written(cut, write):
                       if share.case_n and share.host == LOCAL_PLATFORM), None)
     try:
         os.makedirs(os.path.dirname(os.path.abspath(cut.path)), exist_ok=True)
-        with open(cut.path, "w", encoding="utf-8") as handle:
+        with open(cut.path, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(plan_file.text_of(host_list, here,
                                            cut.no_place_tuple,
                                            cut.refused_tuple,

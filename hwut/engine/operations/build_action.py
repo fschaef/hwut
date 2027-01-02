@@ -198,7 +198,7 @@ def _build_logged(configuration, build_configuration, record, said):
     try:
         path = os.path.join(str(configuration.test_directory), relative)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write("$ %s\n" % " ".join(make_argv(build_configuration)))
             fh.write("# containment %s, exit %s\n"
                      % (record.containment.name.lower().replace("_", "-"),

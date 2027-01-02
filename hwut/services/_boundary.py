@@ -346,7 +346,7 @@ def get_data_entered(directory):
     head, sep, tail = text.partition("hwut {\n")
     if not sep:
         raise ValueError("'%s' holds no 'hwut {' block" % ROOT_CONF_NAME)
-    with open(path, "w", encoding="utf-8") as handle:
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(head + sep + get_data_text(repository_above(directory))
                      + "\n" + tail)
     return path
@@ -421,6 +421,6 @@ def written(directory):
     """
     path = os.path.join(directory, ROOT_CONF_NAME)
     os.makedirs(os.path.dirname(path), exist_ok=True)               # E-235
-    with open(path, "w", encoding="utf-8") as file_handle:
+    with open(path, "w", encoding="utf-8", newline="\n") as file_handle:
         file_handle.write(root_conf_text(repository_above(directory)))
     return path

@@ -150,7 +150,7 @@ def do(path_list, ask_f=True, write=print, ask=input):
             write("Nothing written.")
             return E_ExitCode.REFUSED
     for conf_path, amended, _ in plan_list:
-        with open(conf_path, "w", encoding="utf-8") as fh:
+        with open(conf_path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(amended)
     return E_ExitCode.OK
 

@@ -195,16 +195,17 @@ jobs:
             case "$page" in *.sh) how=bash ;; *) how=python ;; esac
             (cd $directory && $T $how $page $choice > "$work/o.txt" 2> "$work/e.txt"; echo "exit $?"; tail -22 "$work/o.txt" | cut -c1-300; echo "-- stderr:"; tail -12 "$work/e.txt" | cut -c1-300)
           done << 'EOF_PAGES'
-          adm/TEST test-census-hosts.py red
-          auxiliary/TEST test-revision.py refused
-          services/TEST test-book-defects-8.sh living-chdir
-          services/TEST test-accept.sh stderr
+          services/TEST test-complete.py bash
           services/TEST test-report.sh run_agrees
-          services/TEST test-urgency.sh module-absent
-          services/TEST test-shares.py durations
-          services/TEST test-reports.py cut
+          services/TEST test-sanitize-scenarios.sh catalogue
+          services/TEST test-book-defects-8.sh living-chdir
+          services/TEST test-book-defects-3.sh demo-root
+          services/TEST test-accept.sh stderr
+          services/TEST test-urgency.sh no-python
           engine/operations/TEST test-diagnosis.py resolution
-          engine/procsitter/TEST test-reporting.sh multi
+          engine/procsitter/TEST test-reporting.sh caps
           EOF_PAGES
           echo "== the static analysis: what ruff names first"
-          $T python -m ruff check --select F --output-format concise . 2>&1 | head -12 | cut -c1-200
+          $T python -m ruff check --config adm/ruff.toml --output-format concise . 2>&1 | head -8 | cut -c1-200
+          echo "== the static analysis, as its page asks it"
+          (cd adm/TEST && $T bash test-static-analysis.sh 2>&1 | head -30 | cut -c1-200)

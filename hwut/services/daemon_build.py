@@ -70,7 +70,7 @@ def built(work):
                       "pyinstaller' and run '%s' again" % NAME)
     package = package_directory()
     entry   = os.path.join(work, "hwut_daemon_entry.py")
-    with open(entry, "w") as fh: fh.write(ENTRY)
+    with open(entry, "w", newline="\n") as fh: fh.write(ENTRY)
     name    = os.path.splitext(daemon_cache.program_name(
                   daemon_cache.this_system()))[0]
     #  THE IDENTITY READS engine/compare's SOURCES (identity.py): they
