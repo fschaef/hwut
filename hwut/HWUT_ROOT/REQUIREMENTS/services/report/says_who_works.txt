@@ -1,0 +1,2 @@
+'hwut.report' goes on where another living hwut holds a TEST directory that it shows, and says so in a NOTE under the numbers, with the directory and the process: the verdicts there may still change. None within a machine format on stdout.
+spec/88 3.16 (Frank-Rene, 2027-01-02, "yes", 07:29).

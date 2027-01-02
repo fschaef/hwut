@@ -1,0 +1,14 @@
+nobody works:   [exit 0]
+    GO: revision=r1 -- cases: 2, failed: 0, untested: 0, records not genuine: 0
+a run in 'one':   [exit 2]
+    REFUSED: a run is at work in 'one/TEST', pid <n>: its verdicts may still change => again, when it has ended
+a run in 'one', asked for 'two':   [exit 0]
+    GO: revision=r1 -- cases: 1, failed: 0, untested: 0, records not genuine: 0
+a run in both:   [exit 2]
+    REFUSED: a run is at work in 'one/TEST', pid <n>, and in 1 more: its verdicts may still change => again, when it has ended
+the run has ended:   [exit 0]
+    GO: revision=r1 -- cases: 2, failed: 0, untested: 0, records not genuine: 0
+its lock stands: True
+the run was killed:   [exit 0]
+    GO: revision=r1 -- cases: 2, failed: 0, untested: 0, records not genuine: 0
+<hwut-end>

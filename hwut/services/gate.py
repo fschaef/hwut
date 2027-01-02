@@ -24,6 +24,11 @@ the one '--revision=<R>' names:
     5. THE VERDICTS ARE OF ONE hwut: every line of R names the same
        (intend/75 R-8). A wheel and the tree it was built from are one.
 
+WHILE A RUN IS AT WORK in one of the directories it is refused: a case that is
+green in the book may just now turn red. So it is where the verdicts have
+changed while they were read. The run is not disturbed; runs in other
+directories do not matter.
+
 On stdout, one line per case or record that blocks the release, then
 the answer: 'GO: ...' or 'NO-GO: ...'. '--format json' writes the same
 as one document (intend/55 o-2..o-4).
@@ -33,7 +38,8 @@ EXIT STATUS:
     0  go: every record genuine, every case passed on R
     1  no-go: a record not genuine, the files not R, a case failed, or
        the verdicts of more than one hwut
-    2  refused: the command line, the root or its 'get_data'
+    2  refused: the command line, the root or its 'get_data'; a run is at
+       work on what is to be judged
     3  the directory holds no case
     4  no-go: nothing failed, and a case is untested on R
 ______________________________________________________________________________
@@ -44,7 +50,8 @@ import sys
 from dataclasses import dataclass, field
 
 from ._exit      import E_ExitCode
-from .lib.face   import Empty, FaceError, write_refusal
+from .lib.at_work import CBookWatch
+from .lib.face   import Empty, FaceError, Refused, write_refusal
 from .lib        import machine
 from .           import report as _report
 from .           import verify as _verify
@@ -192,12 +199,13 @@ def do(request):
     """
     RETURN: CAnswer, the blocking items of the revision read
             raises Refused, where the directory, the root or its
-                 'get_data' does not read; Empty, where the directory
+                 'get_data' does not read, or a run is at work there; Empty, where the directory
                  holds no case.
     """
     wish, _ = parse_wish(["--revision=%s" % request.revision]
                          if request.revision else [],
                          take_tuple=("--revision",), revision_f=True)
+    watch     = CBookWatch(request.directory)
     case_list = []
     def sink(block):
         """RETURN: None. A directory's rows, kept (step 3, 4)."""
@@ -221,6 +229,8 @@ def do(request):
         answer.blocking_list.append(
             _case_item(row, UNTESTED if _report._untested_f(row.verdict)
                        else FAIL))
+    fault = watch.fault()
+    if fault is not None: raise Refused("REFUSED: %s" % fault)
     return answer
 
 

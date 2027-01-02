@@ -1,0 +1,9 @@
+a run has come:   [exit 2]
+    REFUSED: a run is at work in 'two/TEST', pid <n>: its verdicts may still change => again, when it has ended
+a run has come and gone:   [exit 2]
+    REFUSED: the verdicts in 'two/TEST' have changed while they were read => again
+it was in 'two', asked for 'one':   [exit 0]
+    GO: revision=r1 -- cases: 1, failed: 0, untested: 0, records not genuine: 0
+again:   [exit 0]
+    GO: revision=r1 -- cases: 2, failed: 0, untested: 0, records not genuine: 0
+<hwut-end>
