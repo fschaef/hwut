@@ -126,6 +126,7 @@ import sys
 import config                                                # noqa: F401
 
 from hwut.auxiliary.remove_tree                  import remove_tree
+from hwut.engine.orchestrator.plan.duration      import CDurations, packed_of
 from hwut.services.lib                           import plan_file
 from hwut.services.plan                          import main as plan_main
 from hwut.services.run                           import main as run_main
@@ -226,6 +227,16 @@ def test_durations():
         said(root, plan_main, "ci.conf", "--json=plan.json",
              "--durations=%s.report" % name)
     said(root, plan_main, "--durations=whole.report")
+    #  WHAT A DESK SENT, and what it does not know by the report behind it: the
+    #  hundred seconds of 'test-a.sh x' are the desk's.
+    for name, text in (
+            ("desk.durations", packed_of(CDurations(
+                {("one/TEST/test-a.sh", "x"): 100000}))),
+            ("cut.durations", packed_of(CDurations(
+                {("one/TEST/test-a.sh", "x"): 100000}))[:-8])):
+        with open(os.path.join(root, name), "w") as handle: handle.write(text)
+        said(root, plan_main, "ci.conf", "--json=plan.json",
+             "--durations=%s" % name, "--durations=whole.report")
     remove_tree(root)
 
 

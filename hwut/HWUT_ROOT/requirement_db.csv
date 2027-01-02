@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2709
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2711
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2533,3 +2533,4 @@ HWUT-2705 ; engine.platforms.probe_name_looked_for_inside
 HWUT-2706 ; adm.relative_path_said_with_slash
 HWUT-2707 ; services.lines_end_in_a_line_feed
 HWUT-2708 ; engine.orchestrator.plan.share_divided
+HWUT-2710 ; services.run.indirect_durations

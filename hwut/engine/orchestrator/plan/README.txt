@@ -364,7 +364,9 @@ of which place its tools ('CNeed'), 'tie_db' per directory what ties its cases:
                           order of the list
 
 WEIGHED BY TIME (spec/88 3.11), where the run is told what the cases took in an
-earlier one ('hwut.plan --durations=<report>', 'CHosts.durations'): in the place
+earlier one ('hwut.plan --durations=<file>', 'CHosts.durations'; a report, or the
+one line of 'duration.packed_of', by which 'hwut.run.indirect' sends them along;
+of several files the first that knows a case): in the place
 of the number of cases stands the sum of their weights -- a case's duration, the
 mean for one that was not measured --, and the build of a test application once
 on every host that has a case of it. A UNIT WHOSE CASES TOOK LONGER THAN AN EVEN

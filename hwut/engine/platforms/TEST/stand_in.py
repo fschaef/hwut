@@ -75,6 +75,11 @@ class StandIn:
         for line in self._asked_list: print("    asked: %s" % self.masked(line))
         self._asked_list = []
 
+    def taken(self):
+        """RETURN: list of str, what it was asked since, as it came."""
+        found, self._asked_list = self._asked_list, []
+        return found
+
     def masked(self, text):
         """RETURN: str, 'text' without what differs from run to run."""
         text = str(text).replace(self.url, "<url>") \

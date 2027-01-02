@@ -99,6 +99,9 @@ pipeline {
                                                         // a line
     text(name: 'WISHLIST',          defaultValue: '')   // the text of a wishlist
                                                         // file; both empty: all
+    text(name: 'DURATIONS',         defaultValue: '')   // how long the tests took,
+                                                        // as your desk knows it;
+                                                        // packed by hwut
     string(name: 'START_WORD',      defaultValue: '')   // differs at each request:
                                                         // Jenkins makes ONE build
                                                         // of two equal ones
@@ -131,8 +134,14 @@ pipeline {
         }
         archiveArtifacts artifacts: 'durations.report', allowEmptyArchive: true
         sh '''
-          # Each line of $SELECTION becomes one argument; "$@" is all of them.
-          set --
+          # "$@" is the list of arguments for hwut.plan. First how long the tests
+          # took: what your desk knows, then the last build for the others.
+          set -- --durations="$WORKSPACE/durations.report"
+          if [ -n "$DURATIONS" ]; then
+              printf '%s\\n' "$DURATIONS" > "$WORKSPACE/desk.durations"
+              set -- --durations="$WORKSPACE/desk.durations" "$@"
+          fi
+          # Each line of $SELECTION becomes one argument more.
           while IFS= read -r WORD; do
               if [ -n "$WORD" ]; then set -- "$@" "$WORD"; fi
           done <<END
@@ -147,8 +156,7 @@ END
           # the others are run all the same.
           cd "$PROJECT"
           hwut.plan --runners="jenkins:$NUMBER_OF_HOSTS" \\
-                    --json="$WORKSPACE/plan.json" \\
-                    --durations="$WORKSPACE/durations.report" "$@" || [ $? = 4 ]
+                    --json="$WORKSPACE/plan.json" "$@" || [ $? = 4 ]
         '''
         LIST_OF_HOST_NAMES = sh(returnStdout: true, script: '''
           python3 -c "import json; print('\\n'.join(json.load(open('plan.json'))['hosts']))"

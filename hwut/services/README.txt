@@ -126,6 +126,9 @@ The faces:
                  makes ('engine/platforms/service_file.py'); this face
                  starts it, watches it ('engine/platforms/service.py') and
                  plays its whole report back ('lib/run/playback.py').
+                 HOW LONG THE TESTS TOOK goes along ('lib/run/
+                 desk_durations.py'), and the cut there weighs by it; what
+                 they took there is noted here, in 'TMP/hwut-traces.csv'.
                  NO PLAN IS MADE HERE. The words of the wish travel as
                  typed, a wishlist as its text; words that ask an earlier
                  verdict, a duration or a host are refused. So are, before

@@ -50,6 +50,10 @@ with its noise removed -- the clause from '@' on (a clock the model
 already implies), the vendor words, the punctuation -- cut at a token
 boundary. Same key, different thermals or background load, different
 milliseconds: A ROW IS A HINT, NOT A PROMISE.
+
+THE MACHINES OF A SERVICE are a class of their own, 'service-<name>-<os>',
+'service-github-linux' (spec/88 3.14): 'hwut.run.indirect' notes what the cases
+took there ('services/lib/run/desk_durations.py').
 ______________________________________________________________________________
 """
 import csv
@@ -217,15 +221,31 @@ class TraceDb:
                 replacing what stood. Nothing is raised: a trace that
                 cannot be written is not a fault of the run.
         """
-        key = (system_key(), test, choice or "", operation or "")
-        row_db = self.read()
-        row_db[key] = {"day":            date.today().isoformat(),
-                       "duration_ms":    "" if duration_ms is None
-                                         else str(int(duration_ms)),
-                       "cpu_time_ms":    "" if cpu_time_ms is None
-                                         else str(int(cpu_time_ms)),
-                       "peak_memory_mb": "" if peak_memory_mb is None
-                                         else str(peak_memory_mb)}
+        self._written_with({
+            (system_key(), test, choice or "", operation or ""): {
+                "day":            date.today().isoformat(),
+                "duration_ms":    "" if duration_ms is None
+                                  else str(int(duration_ms)),
+                "cpu_time_ms":    "" if cpu_time_ms is None
+                                  else str(int(cpu_time_ms)),
+                "peak_memory_mb": "" if peak_memory_mb is None
+                                  else str(peak_memory_mb)}})
+
+    def note_all(self, system, duration_db):
+        """
+        RETURN: None. As 'note', for the machine class 'system' and all that
+                'duration_db' holds, (test, choice, operation) ->
+                milliseconds, written at once: what ran elsewhere.
+        """
+        day = date.today().isoformat()
+        self._written_with({(system, *key): {"day":         day,
+                                             "duration_ms": str(int(took))}
+                            for key, took in duration_db.items()})
+
+    def _written_with(self, fresh_db):
+        """RETURN: None. The table holds the rows 'fresh_db' too, each in the
+        place of the one that stood under its key. Nothing is raised."""
+        row_db = {**self.read(), **fresh_db}
         try:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
             temporary = self.path + ".tmp"
