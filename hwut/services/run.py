@@ -281,7 +281,7 @@ EXECUTION
                         build, a deploy -- ends the run. hwut says so
                         where it happens and tries to stop every task
                         still running, with its processes; each closes
-                        'END ... [SKIP]'. What waited is not started.
+                        'END ... [UNTESTED]'. What waited is not started.
                         Neither is booked: they are counted as
                         'untested', one NOTE after RESULTS, exit 1. A
                         platform that was set up is still shut down. The

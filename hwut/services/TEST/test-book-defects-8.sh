@@ -262,7 +262,7 @@ EOT
         printf '#! /bin/sh\n# @hwut { title: "b" }\necho b\necho "<hwut-end>"\n' \
                > "test-a b.sh"
         chmod +x "test-a b.sh"
-        said hwut.run --plain | grep -E "^\\\$|ERROR|SKIP|REFUSED\]" ;;
+        said hwut.run --plain | grep -E "^\\\$|ERROR|SKIP|UNTESTED\]" ;;
     control-shown)
         page test-c.sh 'title: "c"' '*) cat ctl.txt;;'
         printf 'title\033]0;X\007 red \033[31mR\033[0m bell\a\ttab\n' > ctl.txt

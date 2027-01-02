@@ -1,20 +1,20 @@
 --- r1 fails at its bring-up and provides 'lab' alone   [exit 4]
     four/TEST    [OK]    1/1
-    one/TEST     [SKIP]  0/4
+    one/TEST     [UNTESTED] 0/4
     three/TEST   [OK]    1/1
-    two/TEST     [SKIP]  0/3
+    two/TEST     [UNTESTED] 0/3
     RESULTS: 2 ok, 0 fail, 8 untested
 --- r1 lacks the tool of its toolbox and provides it alone   [exit 4]
     four/TEST    [OK]    1/1
-    one/TEST     [SKIP]  0/4
+    one/TEST     [UNTESTED] 0/4
     three/TEST   [OK]    1/1
-    two/TEST     [SKIP]  0/3
+    two/TEST     [UNTESTED] 0/3
     RESULTS: 2 ok, 0 fail, 8 untested
 --- r1 and r2 fail: nobody is left   [exit 4]
     four/TEST    [OK]    1/1
-    one/TEST     [SKIP]  0/4
+    one/TEST     [UNTESTED] 0/4
     three/TEST   [OK]    1/1
-    two/TEST     [SKIP]  0/3
+    two/TEST     [UNTESTED] 0/3
     RESULTS: 2 ok, 0 fail, 8 untested
 --- r1 fails; r2 takes its cases over   [exit 0]
     four/TEST    [OK]    1/1

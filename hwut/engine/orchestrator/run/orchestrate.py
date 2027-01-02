@@ -575,7 +575,7 @@ class CDirectoryWork:
         begun, its START is closed."""
         emit, directory = self.emit, self.entry.directory
         #  A TASK STOPPED WHERE THE RUN ENDED AT ITS FIRST FAILURE
-        #  (run O-70): its START is closed 'END ... [SKIP]' (O-44).
+        #  (run O-70): its START is closed 'END ... [UNTESTED]' (O-44).
         if self.abort_f and node.kind is not E_TaskKind.FRAME \
            and node.name() in self.begun_set:
             emit("run-ended", directory=directory,
@@ -596,7 +596,7 @@ class CDirectoryWork:
         #  verdict, no booking, no line -- the platform's NOTE counts it.
         if node.kind is not E_TaskKind.FRAME and self.skip_f(node, cause):
             #  A CASE THAT RAN, its platform gone since: its START is
-            #  closed 'END ... [SKIP]' (O-44). So is that of a build.
+            #  closed 'END ... [UNTESTED]' (O-44). So is that of a build.
             if node.kind in (E_TaskKind.TEST, E_TaskKind.BUILD) \
                and state in (E_TaskState.ENDED_BAD, E_TaskState.ENDED_GOOD):
                 self.emit("run-ended", directory=self.entry.directory,
@@ -619,7 +619,7 @@ class CDirectoryWork:
             #  each under its own.
             if node.kind is not E_TaskKind.BUILD:
                 self.provision_note(node, report_said, record.detail)
-            #  ITS START IS CLOSED: 'END ... <its word> [SKIP]' (O-44).
+            #  ITS START IS CLOSED: 'END ... <its word> [UNTESTED]' (O-44).
             self.emit("run-ended", directory=self.entry.directory,
                       task=node.name(), task_kind=node.kind.name,
                       good=False, verdict="skipped", report=report_said,

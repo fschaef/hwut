@@ -30,7 +30,7 @@
 # running   '--jobs=3 --abort-on-first-fail', test-c.sh sleeping 60 s
 #           beside b, which fails after 1 s: the NOTE "trying to stop 1
 #           running task(s) and their processes", test-c.sh closed
-#           'END ... [SKIP]', not booked; the run ends well before the
+#           'END ... [UNTESTED]', not booked; the run ends well before the
 #           sleep would; the process of test-c.sh is gone; exit 1.
 # without   the 'waiting' tree with no switch: all three run, exit 1.
 import os

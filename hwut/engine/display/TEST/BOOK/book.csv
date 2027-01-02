@@ -1,4 +1,4 @@
-# vut-register 5 generation:41 apps:4 marks:0=11,1=17,2=4,3=1
+# vut-register 5 generation:42 apps:4 marks:0=12,1=17,2=4,3=1
 test;choice;stain;test_id;choice_id
 test-failure.py;brief;;2;0
 ;classes;;2;3
@@ -13,6 +13,7 @@ test-plain.py;allgreen;;0;0
 ;mixed;;0;4
 ;tiers;;0;5
 ;unknown;;0;6
+;untested;;0;11
 ;width;;0;8
 ;words;;0;7
 test-results-line.py;numbers;;3;0

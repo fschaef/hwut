@@ -8,7 +8,7 @@ $ hwut.run --plain --deterministic --jobs=1
 $ hwut.run --plain --deterministic --jobs=1 --toolbox box
     EXIT: 2
     ERROR test-x.sh:2:10: TYPE: 'tools': no 'nosuch' in the outer toolbox => one of: here, absent, box, bay
-       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [SKIP]      0/1
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . .  [UNTESTED]      0/1
     RESULTS: 0 ok, 0 fail, 1 untested
     NOTE: 1 test file(s) not taken as a test (ERROR above): untested, not booked -- its cases in 'BOOK/book.csv'; one run without a choice where that holds none. => set it right ('hwut.config.show <file>' reads it back)
 $ hwut.run --plain --deterministic --jobs=1 --exclude-toolbox box

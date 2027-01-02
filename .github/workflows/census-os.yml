@@ -9,6 +9,10 @@ name: census-os
 #  what is measured. ONE EXCEPTION, ruled 2026-12-31 (intend/59 N-38): a
 #  bash of 4 or newer on macOS.
 #
+#  WHAT THESE MACHINES CANNOT HAVE IS NOT ASKED FOR (Frank-Rene, 2027-01-02):
+#  'NOT_ASKED' names those toolboxes. What is UNTESTED all the same is an
+#  alarm: each is named, and why.
+#
 #  Started by hand, or by a push to 'census/63' whose commit message holds
 #  the word '[census-os]': a census of an hour is not run by every push.
 on:
@@ -24,6 +28,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[census-os]')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 240
+    env:
+      NOT_ASKED: >-
+        --exclude-toolbox dev --exclude-toolbox libvterm
+        --exclude-toolbox dpkg --exclude-toolbox tex
     strategy:
       fail-fast: false
       matrix:
@@ -106,7 +114,7 @@ jobs:
           OUT="$RUNNER_TEMP/census"; mkdir -p "$OUT"
           for round in 1 2 3 4 5; do
             set +e
-            bin/hwut.run --no-colour --plain > "$OUT/census.txt" 2>&1
+            bin/hwut.run --no-colour --plain $NOT_ASKED > "$OUT/census.txt" 2>&1
             echo "exit=$?" | tee "$OUT/exit.txt"
             set -e
             head -c 400 "$OUT/census.txt" | grep -q "^REFUSED: 'skip' in" || break
@@ -134,10 +142,18 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/census"
           bin/hwut.report.list --fail     > "$OUT/fail.txt"     2>&1 || true
-          bin/hwut.report.list --untested > "$OUT/untested.txt" 2>&1 || true
+          bin/hwut.report.list --untested $NOT_ASKED > "$OUT/untested.txt" 2>&1 || true
           echo "red: $(wc -l < "$OUT/fail.txt")  untested: $(wc -l < "$OUT/untested.txt")"
           echo "RED CASES:";      cat "$OUT/fail.txt"
           echo "UNTESTED CASES:"; cat "$OUT/untested.txt"
+          #  THE ALARM: the run's own count, and its words for the why -- the
+          #  word before the mark, the ERROR of a file, the NOTE of a tool.
+          count="$(grep '^RESULTS:' "$OUT/census.txt" | tail -1 | grep -oE '[0-9]+ untested' || true)"
+          if [ -n "$count" ]; then
+            echo "::warning title=untested on $RUNNER_OS::$count -- asked for and without a result, named in the log with the why"
+            echo "WHY:"
+            grep -E '\[UNTESTED\]|^ERROR|^NOTE: .*(NOT |not booked|untested)' "$OUT/census.txt" || true
+          fi
       - name: how each red case differs
         if: always()
         working-directory: hwut

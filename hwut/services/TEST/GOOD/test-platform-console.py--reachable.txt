@@ -1,7 +1,7 @@
 $ hwut.run --toolbox linux   [exit 4]
     DIRECTORIES  (counts: 0 ok, 0 fail)
        '---. linux
-           +--- TEST . . . . . . . . . . . . . . . . . . . . .     [SKIP]      0/1
-           '--- inner/TEST . . . . . . . . . . . . . . . . . .     [SKIP]      0/1
+           +--- TEST . . . . . . . . . . . . . . . . . . . . . [UNTESTED]      0/1
+           '--- inner/TEST . . . . . . . . . . . . . . . . . . [UNTESTED]      0/1
     RESULTS: 0 ok, 0 fail, 2 untested
 <hwut-end>

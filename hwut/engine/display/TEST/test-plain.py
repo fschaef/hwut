@@ -11,6 +11,7 @@
 #         frames   { requirements: ["engine.display.tiers"] }
 #         mixed    { requirements: ["engine.display.flow_line", "engine.display.flow_elision", "engine.display.two_modes", "engine.display.reason_word", "engine.display.directories_roll_call", "engine.display.hints_by_category"] }
 #         tiers    { requirements: ["engine.display.tiers"] }
+#         untested { requirements: ["engine.display.results_ok_fail_untested"] }
 #         unknown  { requirements: ["engine.display.stream_stability"] }
 #         width    { requirements: ["engine.display.report_width"] }
 #         words    { requirements: ["engine.display.phrase_table", "engine.display.reason_word", "engine.display.no_good_file_fails", "engine.display.stream_stability"] }
@@ -27,7 +28,7 @@ PURPOSE: THE TIER-1 RENDERER over SCRIPTED event streams -- lists of
          column is byte-exact and no wall clock enters a GOOD.
 
 CHOICES: allgreen, mixed, words, fault, empty, unknown, tiers, width,
-         frames, far-red;
+         frames, far-red, untested;
 
 DESCRIPTION:
 
@@ -53,6 +54,12 @@ far-red   a directory that ended well on this host, and one of its four
           DIRECTORY IS '[OK]' ONLY WHERE EVERY CASE COUNTED FOR IT IS OK
           (D-50). MEASURED before: '[OK] 3/4' under 'RESULTS: 3 ok, 1
           fail'.
+
+untested  NO RESULT HAS ONE MARK, THE WHY BEFORE IT (D-53): a case whose
+          tool is not to be had, one that was told to stop, and a case
+          refused; a directory none of whose cases came to a result.
+          MEASURED before (main c6ba62bb): 'no-tool [SKIP]', '[SKIP]',
+          '[REFUSED]', '[SKIP] 0/2'.
 
 empty     a wish that selects nothing: the note, a directory of zero
           nodes, the roll-call of zeros.
@@ -302,6 +309,36 @@ def test_far_red():
     show(stream)
 
 
+def test_untested():
+    """RETURN: None. Two cases end without a result, with and without a
+    word; a third, of another directory, is refused."""
+    d, e = "one/TEST", "two/TEST"
+    stream = [event("tree-begun", when(0), directory_list=[d, e]),
+              event("dir-begun",  when(0), directory=d, task_n=2)]
+    for name, field_db in (("test-a.sh", {"report": "tool-not-provided"}),
+                           ("test-b.sh", {})):
+        stream += [event("run-begun", when(1), directory=d, task=name,
+                         task_kind="TEST"),
+                   event("run-ended", when(2), directory=d, task=name,
+                         task_kind="TEST", good=False, verdict="skipped",
+                         skipped=True, **field_db)]
+    stream += [
+        event("dir-done",   when(3), directory=d, good=True, fail_db={}),
+        event("dir-begun",  when(3), directory=e, task_n=1),
+        event("refused",    when(3), directory=e, task="test-c.sh x",
+              text="nothing promises 'rig' => name it in 'toolbox.conf'"),
+        event("run-begun",  when(3), directory=e, task="test-d.sh",
+              task_kind="TEST"),
+        event("run-ended",  when(4), directory=e, task="test-d.sh",
+              task_kind="TEST", good=True, verdict="ok"),
+        event("dir-done",   when(4), directory=e, good=True, fail_db={}),
+        event("tree-done",  when(4), good=True, fail_n=0, untested_n=2),
+        None,
+    ]
+    banner("no result: one mark, the why before it")
+    show(stream)
+
+
 def test_empty():
     """RETURN: None. A wish that selects nothing."""
     d = "suite/TEST"
@@ -486,6 +523,7 @@ if __name__ == "__main__":
         "fault":    test_fault,
         "empty":    test_empty,
         "far-red":  test_far_red,
+        "untested": test_untested,
         "unknown":  test_unknown,
         "tiers":    test_tiers,
         "badge":    test_badge,

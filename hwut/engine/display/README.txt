@@ -111,6 +111,6 @@ in every tier but SILENT:
             :              <choice>
 
 Nothing is written where nothing was refused. A refused node is no node
-of the plan; its flow line reads 'DONE ... [REFUSED]', the word bright
-white and the brackets black on red ('run.tag-refused',
+of the plan; its flow line reads 'DONE ... refused [UNTESTED]' (D-53), the
+mark's word bright white and its brackets black on red ('run.tag-refused',
 'run.tag-refused-bracket'; D-46).

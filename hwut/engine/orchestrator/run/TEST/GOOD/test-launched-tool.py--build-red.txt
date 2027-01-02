@@ -1,6 +1,6 @@
 $ hwut.run --plain --jobs=1 --deterministic   [exit 4]
-    END   build[make test-d.sh] .............................. no-tool [SKIP]
-    END   build[make test-e.sh] .............................. no-tool [SKIP]
+    END   build[make test-d.sh] .......................... no-tool [UNTESTED]
+    END   build[make test-e.sh] .......................... no-tool [UNTESTED]
     END   test-n.sh .................................................... [OK]
     END   build[make test-u.sh] ............................. no-build [FAIL]
     RESULTS: 1 ok, 1 fail, 2 untested, <t>

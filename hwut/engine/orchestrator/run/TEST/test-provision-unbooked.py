@@ -16,7 +16,7 @@
 # PURPOSE: ruled 2026-12-08 (run RATIONALE O-43): an interpreter or
 # program the platform does not hold and a disk without room are the
 # PLATFORM's failures -- the case is skipped (its START closed by
-# 'END ... [SKIP]', ruled 2026-12-09), it leaves NO row in 'book.csv' (a
+# 'END ... [UNTESTED]', ruled 2026-12-09), it leaves NO row in 'book.csv' (a
 # row standing from before stays as it was), it is counted 'untested', one
 # NOTE per platform and cause after RESULTS, exit 4 (INCOMPLETE). A file
 # without its x bit is the TEST's: red and booked
@@ -56,7 +56,7 @@
 #              green and booked; then, while it runs, the free space falls
 #              from 10000 MB to 100, the floor stands at 1000. Nothing of
 #              it is the case's own. The supervisor ends the case: the
-#              HOST's -- 'no-disk [SKIP]', the row of before stays as it
+#              HOST's -- 'no-disk [UNTESTED]', the row of before stays as it
 #              was, the NOTE, exit 4. MEASURED before (main 1fe08ac7):
 #              'no-disk [FAIL]', booked 'false test-app-disk-low'.
 #              THE DISK IS THE PAGE'S OWN WORD: the run asks a file for the

@@ -88,7 +88,7 @@ run() {                 # -- the run: its exit, its count, its NOTE, its book
 }
 
 shown() {               # -- the lines that matter, without facts of the day
-    grep -E "^(NOTE|REFUSED|ERROR|RESULTS| +=> )|\[(FAIL|SKIP)\]|tool '|NO ANSWER|  ready|  a tool" "$WORK/out.txt" \
+    grep -E "^(NOTE|REFUSED|ERROR|RESULTS| +=> )|\[(FAIL|UNTESTED)\]|tool '|NO ANSWER|  ready|  a tool" "$WORK/out.txt" \
         | grep -v "^NOTE: verdicts for" \
         | sed -e 's/, [0-9.]* \[sec\].*//' -e 's/ *||[0-9]*$//' \
               -e "s#$WORK#<work>#g" -e 's/^/    /'
