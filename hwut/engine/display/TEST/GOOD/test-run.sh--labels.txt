@@ -1,4 +1,4 @@
---- bare: the standard label is silent (no test-two runs)
+--- bare: the exclusive label is silent (no test-two runs)
 STATUS: 0
 STDOUT {
     DIR  alpha/TEST                                                               
@@ -16,10 +16,10 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 3 ok, 0 fail, 0.11 [sec], 0.15 [sec] total
+    RESULTS: 3 ok, 0 fail, 0.10 [sec], 0.13 [sec] total
     |                                     ok                                     |
 }
---- '--label meta' lifts the silence (only test-two runs)
+--- '--label x/slow' names it (only test-two runs)
 STATUS: 0
 STDOUT {
     DIR  alpha/TEST                                                               
@@ -37,31 +37,28 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 3 ok, 0 fail, 0.11 [sec], 0.14 [sec] total
+    RESULTS: 3 ok, 0 fail, 0.10 [sec], 0.13 [sec] total
     |                                     ok                                     |
 }
---- '--label all' is the universe
+--- '--label all' names no exclusive label (intend/70)
 STATUS: 0
 STDOUT {
     DIR  alpha/TEST                                                               
     DONE  test-one.sh .................................................. [OK]  ||0
-          test-two.sh .................................................. [OK]  ||0
     DIR  beta/TEST                                                                
     DONE  test-one.sh .................................................. [OK]  ||0
-          test-two.sh .................................................. [OK]  ||0
     DIR  gamma/TEST                                                               
     DONE  test-one.sh .................................................. [OK]  ||0
-          test-two.sh .................................................. [OK]  ||0
     
     ==============================================================================
-    DIRECTORIES                                             6 ok, 0 fail, hh:mm:ss
+    DIRECTORIES                                             3 ok, 0 fail, hh:mm:ss
     ------------------------------------------------------------------------------
-       +--- alpha/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
-       +--- beta/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
-       '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
+       +--- alpha/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
+       +--- beta/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+       '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 6 ok, 0 fail, 0.14 [sec], 0.17 [sec] total
+    RESULTS: 3 ok, 0 fail, 0.10 [sec], 0.13 [sec] total
     |                                     ok                                     |
 }
 --- a label that does not stand, refused by name
@@ -83,7 +80,7 @@ STDOUT {
        tree/alpha/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 1 ok, 0 fail, 0.05 [sec], 0.08 [sec] total
+    RESULTS: 1 ok, 0 fail, 0.05 [sec], 0.07 [sec] total
     |                                     ok                                     |
 }
 --- a GLOB does not; wholly swallowed, it warns
@@ -100,7 +97,7 @@ STDOUT {
     RESULTS: 0 ok, 0 fail, 0.00 [sec], 0.03 [sec] total
 }
 STDERR {
-    WARNING: the glob 'test-tw*.sh' met only runs the standard label silences -- a literal target reaches one, '--label meta' all of them
+    WARNING: the glob 'test-tw*.sh' met only runs that an exclusive label silences -- a literal target reaches one, '--label x/slow' all of them
     NOTE  the selection is empty: no test case answers the wish
 }
 --- a broken labels file is a FAULT at the door

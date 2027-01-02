@@ -129,9 +129,10 @@ $ hwut.plan --help
                             id, an aggregate its subtree). It STANDS ALONE: beside
                             a target, a glob, a directory, a wishlist or a
                             history word it is refused -- combine sets in
-                            labels. Absent, 'meta' is silent -- which a
-                            LITERAL target overrides, and a glob does not
-                            (it warns instead)
+                            labels. What an EXCLUSIVE label 'x/<name>' names
+                            runs only where <expr> names that label, 'all'
+                            does not -- or where a LITERAL target names the
+                            run; a glob does not (it warns instead)
         --language=<name>   the runs of test applications of that language;
                             several are a union, narrowing against the rest
         --toolbox <path>    the runs that REQUIRE an element of the toolbox

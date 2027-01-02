@@ -1,9 +1,22 @@
---- 'meta' needs no create
+--- it does not stand before its create
+STATUS: 2
+STDOUT {
+}
+STDERR {
+    REFUSED: no label 'x/board' stands -- 'hwut.labels.create' makes a new one; this face only grows, so a typo cannot silently make a set nobody asked for
+}
+--- grown; a glob that meets what it labels alone warns
 STATUS: 0
 STDOUT {
-    meta: 2 added, 0 already carrying
-        + ./tree/storage/TEST/test-a.sh one
-        + ./tree/storage/TEST/test-a.sh two
+    x/board: 1 added, 0 already carrying
+        + ./tree/storage/TEST/test-b.sh
+}
+STATUS: 3
+STDOUT {
+}
+STDERR {
+    WARNING: the glob 'tree/storage/TEST/test-?.sh' met only runs that an exclusive label silences -- a literal target reaches one, '--label x/board' all of them
+    EMPTY: the wish selected nothing; nothing is written
 }
 --- labels accumulate: the choice's own entry adds to it
 THE FILE {
@@ -29,7 +42,15 @@ THE FILE {
     #
     #   Any comment above the first '#__...' line is also maintained
     #______________________________________________________________________________
-    ./tree/storage/TEST/test-a.sh one : concern meta
-    :/: two                           : meta
+    ./tree/storage/TEST/test-a.sh one : concern x/board
+    :/: two                           : x/board
+    :/test-b.sh                       : x/board
+}
+--- 'meta' in the file
+STATUS: 1
+STDOUT {
+}
+STDERR {
+    FAULT: HWUT_ROOT/labels.txt:23: the label 'meta' is gone => write 'x/meta'
 }
 <hwut-end>

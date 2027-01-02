@@ -6,7 +6,7 @@
 #     choices {
 #         doors    { requirements: ["services.lib.labels.reserved_names_refused", "services.lib.labels.stateless_wish_refused", "services.lib.labels.add_refuses_absent"] }
 #         grow     { requirements: ["services.lib.labels.add_grows"] }
-#         standard { requirements: ["services.lib.labels.standard_meta_stands", "services.lib.labels.accumulate"] }
+#         exclusive { requirements: ["services.lib.labels.add_refuses_absent", "services.lib.labels.accumulate"] }
 #     }
 # }
 #
@@ -17,9 +17,10 @@
 # grow        '+' enrolled, '=' already carrying: the report states
 #             which half of the selection was news; nothing rewritten
 #             where nothing was news.
-# standard    'meta' always stands and needs no create; labels
-#             ACCUMULATE -- an application's entry and a choice's own
-#             entry unite.
+# exclusive   'x/<name>' is a label as every other (intend/70): created,
+#             then grown. Labels ACCUMULATE -- an application's entry and
+#             a choice's own entry unite. 'meta' in the labels file is a
+#             FAULT that names 'x/meta'.
 # doors       refused by name: a label that does not stand (naming
 #             'create'), the universe, a wish that states nothing.
 # ---------------------------------------------------------------------------
@@ -79,13 +80,20 @@ grow)
     the_file
     ;;
 
-standard)
+exclusive)
     fixture
-    echo "--- 'meta' needs no create"
-    face "$ADD" meta --glob "tree/storage/TEST/test-a.sh"
+    echo "--- it does not stand before its create"
+    face "$ADD" x/board --glob "tree/storage/TEST/test-a.sh"
+    $CREATE x/board --glob "tree/storage/TEST/test-a.sh" > /dev/null
+    echo "--- grown; a glob that meets what it labels alone warns"
+    face "$ADD" x/board --glob "tree/storage/TEST/test-b.sh"
+    face "$ADD" x/board --glob "tree/storage/TEST/test-?.sh"
     echo "--- labels accumulate: the choice's own entry adds to it"
     $CREATE concern --glob "tree/storage/TEST/test-a.sh one" > /dev/null
     the_file
+    echo "--- 'meta' in the file"
+    sed 's#x/board#meta#' HWUT_ROOT/labels.txt > changed.txt && mv changed.txt HWUT_ROOT/labels.txt
+    face "$ADD" concern --glob "tree/storage/TEST/test-b.sh" | sed "s#$WORK/##g; s#$(pwd -P)/##g"
     ;;
 
 doors)

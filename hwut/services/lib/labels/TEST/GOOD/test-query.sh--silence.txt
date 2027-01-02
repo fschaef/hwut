@@ -1,28 +1,47 @@
---- naming 'meta' lifts the silence
-STATUS: 0
-STDOUT {
-    ./tree/messaging/net/TEST/test-a.sh one
-    ./tree/messaging/queue/TEST/test-a.sh one
-}
---- 'all' is the universe
-STATUS: 0
-STDOUT {
-    ./tree/messaging/net/TEST/test-a.sh one
+    ./tree/messaging/net/TEST/test-a.sh one   : x/board x/release
+    :/: two                                   : fast
+    :/test-b.sh                               : concern
+    ./tree/messaging/queue/TEST/test-a.sh one : fast x/board
+    :/: two                                   : fast
+    :/test-b.sh                               : concern
+    ./tree/storage/TEST/test-b.sh             : concern
+--- no label asked
     ./tree/messaging/net/TEST/test-a.sh two
     ./tree/messaging/net/TEST/test-b.sh
-    ./tree/messaging/queue/TEST/test-a.sh one
     ./tree/messaging/queue/TEST/test-a.sh two
     ./tree/messaging/queue/TEST/test-b.sh
     ./tree/storage/TEST/test-a.sh one
     ./tree/storage/TEST/test-a.sh two
     ./tree/storage/TEST/test-b.sh
-}
---- the grammar composes
-STATUS: 0
-STDOUT {
+--- x/board
+    ./tree/messaging/queue/TEST/test-a.sh one
+--- x/release
+--- x/board OR x/release
+    ./tree/messaging/net/TEST/test-a.sh one
+    ./tree/messaging/queue/TEST/test-a.sh one
+--- x/board AND x/release
+    ./tree/messaging/net/TEST/test-a.sh one
+--- fast
+    ./tree/messaging/net/TEST/test-a.sh two
+    ./tree/messaging/queue/TEST/test-a.sh two
+--- fast OR x/board
+    ./tree/messaging/net/TEST/test-a.sh two
+    ./tree/messaging/queue/TEST/test-a.sh one
+    ./tree/messaging/queue/TEST/test-a.sh two
+--- hardware
+--- hardware AND (x/board, x/release)
+    ./tree/messaging/queue/TEST/test-a.sh one
+--- all AND NOT concern
     ./tree/messaging/net/TEST/test-a.sh two
     ./tree/messaging/queue/TEST/test-a.sh two
     ./tree/storage/TEST/test-a.sh one
     ./tree/storage/TEST/test-a.sh two
-}
+--- NOT x/board
+    ./tree/messaging/net/TEST/test-a.sh two
+    ./tree/messaging/net/TEST/test-b.sh
+    ./tree/messaging/queue/TEST/test-a.sh two
+    ./tree/messaging/queue/TEST/test-b.sh
+    ./tree/storage/TEST/test-a.sh one
+    ./tree/storage/TEST/test-a.sh two
+    ./tree/storage/TEST/test-b.sh
 <hwut-end>

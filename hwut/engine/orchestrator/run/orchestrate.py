@@ -1651,7 +1651,6 @@ class CTreeRun:
         #  does not know the field never meets it unless the run had
         #  something to say.
         extra = local.extra_db()
-        if tree_plan.meta_hidden_n:  extra["meta_n"] = tree_plan.meta_hidden_n
         if skip_n:                   extra["skip_n"] = skip_n
         if untested_n:               extra["untested_n"] = untested_n
         if tree_plan.not_run_n:      extra["not_run_n"] = tree_plan.not_run_n

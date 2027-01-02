@@ -1,0 +1,4 @@
+The standard label 'meta' always stands: it is added to without a create.
+The help of 'hwut.labels.add'.
+
+retired: intend/70, 2027-01-02: 'meta' is abolished; an exclusive label 'x/<name>' is created as every other

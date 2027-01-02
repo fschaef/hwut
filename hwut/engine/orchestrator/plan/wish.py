@@ -104,10 +104,10 @@ short form can never mean what the long form cannot say.
                         operations ('hwut.labels.create', '[derived]').
                         '--no-bubbles' is a word about the walk and may
                         stand beside it.
-                        ABSENT, the standard label 'meta' is SILENT:
-                        a wish that asks no label does not want what
-                        'meta' labels. Naming a label lifts the
-                        silence.
+                        AN EXCLUSIVE LABEL, 'x/<name>', IS SILENT UNLESS
+                        NAMED: what it labels is wanted only where the
+                        expression names it -- 'all', another label and
+                        'NOT x/<name>' do not (intend/70).
     --faster-than=<seconds>
                         the runs THIS MACHINE last saw finish in less
                         than that: the 'Run' operation's duration, from
@@ -337,9 +337,10 @@ HELP = """SELECTION -- the wish; an absent keyword asks nothing
                         id, an aggregate its subtree). It STANDS ALONE: beside
                         a target, a glob, a directory, a wishlist or a
                         history word it is refused -- combine sets in
-                        labels. Absent, 'meta' is silent -- which a
-                        LITERAL target overrides, and a glob does not
-                        (it warns instead)
+                        labels. What an EXCLUSIVE label 'x/<name>' names
+                        runs only where <expr> names that label, 'all'
+                        does not -- or where a LITERAL target names the
+                        run; a glob does not (it warns instead)
     --language=<name>   the runs of test applications of that language;
                         several are a union, narrowing against the rest
 """ + PLACE_HELP + """

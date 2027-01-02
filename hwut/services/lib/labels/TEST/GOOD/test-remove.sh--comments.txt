@@ -31,14 +31,14 @@ THE FILE {
     # below the first entry
     # above the second entry
     ./tree/messaging/queue/TEST/test-b.sh : concern
-    ./tree/storage/TEST/test-a.sh one     : meta
+    ./tree/storage/TEST/test-a.sh one     : x/board
 }
 --- a label taken off an entry that is NOT the commented ones
 STATUS: 0
 STDOUT {
-    meta: 1 removed, 0 untouched
+    x/board: 1 removed, 0 untouched
         - ./tree/storage/TEST/test-a.sh one
-    meta: no member left -- the label is deleted
+    x/board: no member left -- the label is deleted
 }
 THE FILE {
     # my own note, above the rule

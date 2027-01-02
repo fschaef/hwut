@@ -34,7 +34,7 @@ STATUS: 3
 STDOUT {
 }
 STDERR {
-    WARNING: the glob 'test-two.s? a' met only runs the standard label silences -- a literal target reaches one, '--label meta' all of them
+    WARNING: the glob 'test-two.s? a' met only runs that an exclusive label silences -- a literal target reaches one, '--label x/slow' all of them
     NOTE: nothing to accept -- the selection holds no recorded candidate
 }
 GOOD holds:

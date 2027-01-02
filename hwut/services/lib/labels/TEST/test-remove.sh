@@ -85,12 +85,12 @@ take)
 delete)
     fixture
     $CREATE concern --glob "test-b.sh" > /dev/null
-    $ADD    meta    --glob "tree/storage/TEST/test-a.sh one" > /dev/null
+    $CREATE x/board --glob "tree/storage/TEST/test-a.sh one" > /dev/null
     echo "--- the whole set, asked for in words"
     face "$REMOVE" concern --label concern
     the_file
     echo "--- the last label goes; the file goes with it"
-    face "$REMOVE" meta --label meta
+    face "$REMOVE" x/board --label x/board
     the_file
     ;;
 
@@ -101,7 +101,7 @@ comments)
     #  dropped. The header is rewritten whole.
     fixture
     $CREATE concern --glob "tree/messaging/*/TEST/test-b.sh" > /dev/null
-    $ADD    meta    --glob "tree/storage/TEST/test-a.sh one" > /dev/null
+    $CREATE x/board --glob "tree/storage/TEST/test-a.sh one" > /dev/null
     python3 - <<'PY'
 import re
 text = open("HWUT_ROOT/labels.txt").read().splitlines()
@@ -124,7 +124,7 @@ PY
     echo "--- as edited by hand"
     the_file
     echo "--- a label taken off an entry that is NOT the commented ones"
-    face "$REMOVE" meta --label meta
+    face "$REMOVE" x/board --label x/board
     the_file
     echo "--- the first commented entry goes; its comments go with it"
     face "$REMOVE" concern --glob "tree/messaging/net/TEST/test-b.sh"

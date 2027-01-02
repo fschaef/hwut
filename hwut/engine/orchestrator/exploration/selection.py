@@ -174,6 +174,7 @@ def of_tree(root, wish, label_view=None, base_f=None):
     query_db      = {}
     met_set       = set()
     visible_set   = set()
+    hiding_set    = set()
     want_f        = wish.asks_base_f() if base_f is None else base_f
     for directory, result in exploration:
         result_db[directory] = result
@@ -186,8 +187,9 @@ def of_tree(root, wish, label_view=None, base_f=None):
                                    label_view=label_view)
         query_db[directory] = query
         if wish.glob_tuple:
-            met, visible = query.glob_reach(result.app_set)
+            met, visible, hiding = query.glob_reach(result.app_set)
             met_set.update(met)
+            hiding_set.update(hiding)
             #  THE SILENCE CAN ONLY SWALLOW where a view reaches: with
             #  none, everything met is visible.
             visible_set.update(met if label_view is None else visible)
@@ -199,7 +201,8 @@ def of_tree(root, wish, label_view=None, base_f=None):
         #  THE INNER ROOTS THE WALK STOPPED AT (RQ-1) decide nothing:
         #  said where the selection's other findings are said.
         warning_tuple = tuple(exploration.note_tuple)
-                        + swallowed_warning_tuple(met_set, visible_set),
+                        + swallowed_warning_tuple(met_set, visible_set,
+                                                  hiding_set),
         result_db     = result_db,
         bookkeeper_db = bookkeeper_db,
         query_db      = query_db,
@@ -208,21 +211,23 @@ def of_tree(root, wish, label_view=None, base_f=None):
 
 class CGlobReach:
     """WHAT THE GLOBS OF A STREAMED SELECTION MET, accumulated over the
-    walk: 'of_tree' holds the two sets as locals; a stream hands them
+    walk: 'of_tree' holds the sets as locals; a stream hands them
     to whoever asked."""
-    __slots__ = ("met_set", "visible_set", "note_list")
+    __slots__ = ("met_set", "visible_set", "hiding_set", "note_list")
 
     def __init__(self):
         self.met_set, self.visible_set = set(), set()
+        self.hiding_set = set()
         self.note_list = []              # the inner roots not walked (RQ-1)
 
     def warning_tuple(self):
         """RETURN: tuple[str], one NOTE per inner root the walk stopped at
                    (RQ-1), then one WARNING per glob whose every match
-                   the standard label silences; () where none is, or
+                   an exclusive label silences; () where none is, or
                    where the walk has not ended."""
         return tuple(self.note_list) \
-               + swallowed_warning_tuple(self.met_set, self.visible_set)
+               + swallowed_warning_tuple(self.met_set, self.visible_set,
+                                         self.hiding_set)
 
 
 def of_tree_stream(root, wish, label_view=None, base_f=None,
@@ -264,9 +269,10 @@ def of_tree_stream(root, wish, label_view=None, base_f=None,
                                    directory=directory, root=root,
                                    label_view=label_view)
         if wish.glob_tuple:
-            met, visible = query.glob_reach(result.app_set)
+            met, visible, hiding = query.glob_reach(result.app_set)
             if reach is not None:
                 reach.met_set.update(met)
+                reach.hiding_set.update(hiding)
                 #  THE SILENCE CAN ONLY SWALLOW where a view reaches.
                 reach.visible_set.update(met if label_view is None
                                          else visible)
@@ -349,8 +355,7 @@ def _met_set(query, wish, app_set):
     RETURN: frozenset[str], the globs that met at least one run here.
     """
     if not wish.glob_tuple: return frozenset()
-    met, _ = query.glob_reach(app_set)
-    return frozenset(met)
+    return query.glob_reach(app_set)[0]
 
 
 def _warning_tuple(query, wish, app_set):
@@ -360,8 +365,7 @@ def _warning_tuple(query, wish, app_set):
             it and the silence therefore cannot swallow anything.
     """
     if not wish.glob_tuple or query.label_view is None: return ()
-    met, visible = query.glob_reach(app_set)
-    return swallowed_warning_tuple(met, visible)
+    return swallowed_warning_tuple(*query.glob_reach(app_set))
 
 
 def naming_of(app_set):

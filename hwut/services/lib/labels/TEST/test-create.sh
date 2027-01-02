@@ -112,8 +112,10 @@ doors)
     face "$CREATE" AND --glob "test-b.sh"
     echo "--- the universe"
     face "$CREATE" all --glob "test-b.sh"
-    echo "--- the standard label"
+    echo "--- the label 'meta', gone (intend/70)"
     face "$CREATE" meta --glob "test-b.sh"
+    echo "--- a prefix that is none"
+    face "$CREATE" y/board --glob "test-b.sh"
     echo "--- a wish that states nothing"
     face "$CREATE" concern
     echo "--- two labels"

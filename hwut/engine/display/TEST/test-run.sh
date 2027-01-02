@@ -479,14 +479,14 @@ labels)
     #  choice of flow form, not the display's default; the layout's
     #  lengths are tolerated in this choice's header.
     fixture_tree
-    python3 -m hwut.services.lib.labels.add meta \
+    python3 -m hwut.services.lib.labels.create x/slow \
         --glob "tree/*/TEST/test-two.sh" > /dev/null
-    echo "--- bare: the standard label is silent (no test-two runs)"
+    echo "--- bare: the exclusive label is silent (no test-two runs)"
     face --plain --brief --deterministic --jobs=1 --no-store --directory=tree
-    echo "--- '--label meta' lifts the silence (only test-two runs)"
+    echo "--- '--label x/slow' names it (only test-two runs)"
     face --plain --brief --deterministic --jobs=1 --no-store --directory=tree \
-         --label meta
-    echo "--- '--label all' is the universe"
+         --label x/slow
+    echo "--- '--label all' names no exclusive label (intend/70)"
     face --plain --brief --deterministic --jobs=1 --no-store --directory=tree \
          --label all
     echo "--- a label that does not stand, refused by name"

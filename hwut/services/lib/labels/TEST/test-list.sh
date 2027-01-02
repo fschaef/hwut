@@ -67,7 +67,7 @@ case "$1" in
 counts)
     fixture
     $CREATE concern --glob "test-b.sh"                        > /dev/null
-    $ADD    meta    --glob "tree/storage/TEST/test-a.sh"      > /dev/null
+    $CREATE x/board --glob "tree/storage/TEST/test-a.sh"      > /dev/null
     $CREATE slow    --glob "tree/messaging/*/TEST/test-a.sh one" \
                                                               > /dev/null
     face "$LIST"

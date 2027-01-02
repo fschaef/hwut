@@ -12,7 +12,8 @@
 #         image      { requirements: ["delivery.image_runs", "delivery.image_owner", "delivery.demo_green", "delivery.one_version"] }
 #     }
 #     tolerance { eq_pattern: ["[0-9]+\\.[0-9]+ \\[sec\\]"] }
-#     caps { timeout_sec: 900 }
+#     #  the image of a distribution is written in one piece, some 50 to 150 MB
+#     caps { timeout_sec: 900, file_size_mb: 1024, disk_mb: 4096 }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -37,10 +38,20 @@
 #             the owner of what the run wrote there
 #
 # NOT IN THE CENSUS: it fetches the dependencies from PyPI, and the later
-# forms need a container engine. The page carries the label 'meta'
-# ('HWUT_ROOT/labels.txt'), silent unless a wish names a label:
+# forms need a container engine. The page carries the label 'x/release'
+# ('HWUT_ROOT/labels.txt'), exclusive: its cases run only where that label
+# is named (intend/70). The release names it ('publish.yml'):
 #
-#     hwut.run -l meta -k packaging
+#     hwut.run --label x/release
+#
+# WHAT MOVES WITH EVERY RELEASE IS HELD AGAINST THE TREE, not written as a
+# number: the version, the count of the faces ('against_tree'). The count of
+# the demonstration's cases is '<n>', and never 0. MEASURED 2027-01-02: the
+# GOOD files of 'wheel' and 'pipx' said 2.0.0 and 55 faces, 2.0.0a5 has 74;
+# nobody had run the page since, and the next release would have stopped at
+# its own number.
+# WHAT A BUILDER OR AN ENGINE TALKS goes into a file; where the step fails,
+# its last lines stand in the output ('step').
 #
 # A MISSING TOOL IS A MISSING PRECONDITION, said as one: the choice goes
 # red, never green unasked.
@@ -55,20 +66,41 @@ trap 'rm -rf "$WORK"' EXIT
 need() {                #  <program>: said and ended where it is absent
     command -v "$1" > /dev/null 2>&1 && return 0
     echo "MISSING PRECONDITION: '$1' is not on PATH"
-    echo "<hwut-end>"
     exit 0
 }
 
-wheel_built() {         #  the wheel's path, built into $WORK/dist
-    python3 "$HWUT/adm/packaging/build.py" wheel "$WORK/dist" \
-        | sed -n 's/^BUILT: //p'
+step() {                #  <name> <command...>: stdout passed on, its talk kept;
+                        #  where it fails: said, with its last lines
+    local name=$1 status; shift
+    "$@" 2> "$WORK/talk.txt"; status=$?
+    [ $status = 0 ] && return 0
+    echo "FAILED:       $name, status $status"
+    tail -5 "$WORK/talk.txt" | sed "s#$WORK#<work>#g; s/^/    /"
+    return $status
 }
 
-asked() {               #  what the book shows, by the faces on PATH
+built() {               #  <form>: what 'build.py' built into $WORK/dist
+    step "build $1" python3 "$HWUT/adm/packaging/build.py" "$1" "$WORK/dist" \
+         > "$WORK/built.txt" || { cat "$WORK/built.txt"; return 1; }
+    BUILT=$(sed -n 's/^BUILT: //p' "$WORK/built.txt")
+}
+
+against_tree() {        #  what moves with a release, held against the tree
+    local version faces
+    version=$(cd "$HWUT" && python3 -c 'from adm import version; print(version.string)')
+    faces=$(cd "$HWUT/adm/packaging" && python3 -c 'import build; print(len(build.face_module_db()))')
+    sed -e "s/${version//./\\.}/<version>/g" \
+        -e "s/^faces:        $faces /faces:        as many as the tree /" \
+        -e 's/^RESULTS: [1-9][0-9]* ok/RESULTS: <n> ok/' \
+        -e 's/hold [1-9][0-9]* case/hold <n> case/'
+}
+
+asked() {               #  what the book shows, by the faces on PATH --
+                        #  'hwut.pype.py' is none: a second name, for Windows
     echo "version:      $(hwut.about --version)"
-    echo "faces:        $(compgen -c hwut | grep -E '^hwut(\.|$)' | sort -u | wc -l) on PATH"
+    echo "faces:        $(compgen -c hwut | grep -E '^hwut(\.|$)' | grep -v '\.py$' | sort -u | wc -l) on PATH"
     echo "hwut.dev.*:   $(compgen -c hwut.dev. | wc -l) on PATH"
-    hwut.support python "$WORK/demo" > /dev/null
+    hwut.support python "$WORK/demo" > "$WORK/support.txt" 2>&1
     cd "$WORK/demo/TEST"
     hwut.help > "$WORK/help.txt" 2>&1
     echo "hwut.help:    status $?, $(head -1 "$WORK/help.txt")"
@@ -81,7 +113,9 @@ inside() {
     mkdir -p "$WORK"
     apt-get update -qq > /dev/null 2>&1
     apt-get install -y -qq "${HWUT_DEB:-/work/dist/hwut.deb}" > "$WORK/apt.txt" 2>&1
-    echo "installed:    status $?, hwut_<version>_all.deb"
+    status=$?
+    echo "installed:    status $status, hwut_<version>_all.deb"
+    if [ $status != 0 ]; then tail -8 "$WORK/apt.txt" | sed 's/^/    /'; return; fi
     (asked)
     apt-get remove -y -qq hwut > "$WORK/apt.txt" 2>&1
     echo "removed:      status $?"
@@ -94,9 +128,10 @@ inside() {
 in_container() {        #  <image>: the deb built, installed in a fresh <image>
     engine_answering
     mkdir -p "$WORK/dist"
-    DEB=$(python3 "$HWUT/adm/packaging/build.py" deb "$WORK/dist" \
-          | sed -n 's/^BUILT: //p')
-    mv "$DEB" "$WORK/dist/hwut.deb"
+    built deb || return
+    mv "$BUILT" "$WORK/dist/hwut.deb"
+    step "pull $1" sh -c '"$0" pull --quiet "$1" > /dev/null' "$ENGINE" "$1" \
+         || return
     { declare -f asked inside; echo inside; } > "$WORK/inside.sh"
     "$ENGINE" run --rm -v "$WORK":/work:Z "$1" bash /work/inside.sh
 }
@@ -105,16 +140,15 @@ engine_answering() {    #  the engine that answers, or the precondition said
     ENGINE=$(command -v podman || command -v docker)
     if [ -z "$ENGINE" ] || ! "$ENGINE" info > /dev/null 2>&1; then
         echo "MISSING PRECONDITION: no container engine answers (podman, docker)"
-        echo "<hwut-end>"
         exit 0
     fi
 }
 
 image_asked() {         #  the image from outside, the host holding no hwut
     engine_answering
-    TAG=$(python3 "$HWUT/adm/packaging/build.py" image "$WORK/context" \
-          | sed -n 's/^BUILT: //p')
-    echo "built:        $(echo "$TAG" | sed 's/:[0-9.]*$/:<version>/')"
+    built image || return
+    TAG=$BUILT
+    echo "built:        $TAG"
     #  THE CALLER OWNS WHAT THE RUN WRITES: podman maps the caller in,
     #  docker is told the caller.
     case "$ENGINE" in
@@ -124,19 +158,21 @@ image_asked() {         #  the image from outside, the host holding no hwut
     mkdir -p "$WORK/mounted"
     run() { "$ENGINE" run --rm "$AS" -v "$MOUNT" -w /work "$TAG" "$@"; }
     echo "version:      $(run hwut.about --version)"
-    echo "faces:        $(run bash -c 'compgen -c hwut | grep -E "^hwut(\.|$)" | sort -u | wc -l') in the image"
+    echo "faces:        $(run bash -c 'compgen -c hwut | grep -E "^hwut(\.|$)" | grep -v "\.py$" | sort -u | wc -l') in the image"
     run hwut.help > "$WORK/help.txt" 2>&1
     echo "hwut.help:    status $?, $(head -1 "$WORK/help.txt")"
-    run hwut.support python /work/demo > /dev/null
+    run hwut.support python /work/demo > "$WORK/support.txt" 2>&1
     run bash -c 'cd /work/demo/TEST && hwut --plain' 2>&1 | grep '^RESULTS'
     foreign=$(find "$WORK/mounted" ! -user "$(id -u)" | wc -l)
     echo "written:      $(find "$WORK/mounted" | wc -l | sed 's/[0-9]*/<n>/') entries, $foreign not the caller's"
 }
 
+one_form() {            #  <choice>
 case "$1" in
     wheel)
         need python3
-        WHEEL=$(wheel_built)
+        built wheel || exit 0
+        WHEEL=$BUILT
         python3 -m venv "$WORK/venv"
         "$WORK/venv/bin/pip" install --quiet "$WHEEL" > "$WORK/pip.txt" 2>&1
         echo "installed:    status $?, $(basename "$WHEEL")"
@@ -144,7 +180,8 @@ case "$1" in
     pipx)
         need python3
         need pipx
-        WHEEL=$(wheel_built)
+        built wheel || exit 0
+        WHEEL=$BUILT
         export PIPX_HOME="$WORK/pipx" PIPX_BIN_DIR="$WORK/pipx-bin"
         pipx install "$WHEEL" > "$WORK/pipx.txt" 2>&1
         echo "installed:    status $?, $(basename "$WHEEL")"
@@ -161,4 +198,7 @@ case "$1" in
     *)
         echo "choices: wheel, pipx, deb-debian, deb-ubuntu, image"; exit 1 ;;
 esac
+}
+
+one_form "$1" | against_tree
 echo "<hwut-end>"

@@ -1,5 +1,7 @@
-# vut-register 5 generation:13 apps:2 marks:0=7
+# vut-register 5 generation:16 apps:3 marks:0=7,2=2
 test;choice;stain;test_id;choice_id
+test-install.sh;pipx;;2;1
+;wheel;;2;0
 test-one-list.py;deb;;0;0
 ;digest;;0;6
 ;faces;;0;1

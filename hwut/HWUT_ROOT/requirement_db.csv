@@ -1857,7 +1857,6 @@ HWUT-1861 ; services.lib.labels.query_wishlist
 HWUT-1862 ; services.lib.labels.remove_refuses_absent
 HWUT-1863 ; services.lib.labels.remove_takes_off
 HWUT-1864 ; services.lib.labels.reserved_names_refused
-HWUT-1865 ; services.lib.labels.standard_meta_stands
 HWUT-1866 ; services.lib.labels.stateless_wish_refused
 HWUT-1867 ; services.lib.labels.unreadable_command_refused
 HWUT-1868 ; services.lib.support
