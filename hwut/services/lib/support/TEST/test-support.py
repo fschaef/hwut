@@ -10,31 +10,35 @@
 #     tolerance { eq_pattern: ["(?:export [A-Za-z_][A-Za-z0-9_]*=|\\$env:[A-Za-z_][A-Za-z0-9_]* = )[^\\n]*",
 #                              "(?:\\(cd \\S+ && npm install\\)|Push-Location \\S+; npm install; Pop-Location)",
 #                              "rustc --edition 2021 [^\\n]*lib\\.rs\"?"] }
+#     #  ALL THE TOOLS THAT THE WRITTEN DEMONSTRATION NEEDS, the compiler and what
+#     #  stands beside it (intend/91 V-14): one missing, and the case is
+#     #  untested, the tool named. What it states itself is in its 'hwut.conf'
+#     #  and in the heads of its tests.
 #     choices {
 #         faces      { requirements: ["services.lib.support.faces"] }
 #         refused    { requirements: ["services.lib.support.refused"] }
 #         python     { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         perl       { tools: ["dev.perl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         c          { tools: ["dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         cpp        { tools: ["dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         java       { tools: ["dev.java"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         csharp     { tools: ["dev.dotnet"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         rust       { tools: ["dev.rustc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         go         { tools: ["dev.go"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         c          { tools: ["dev.gcc", "dev.make"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         cpp        { tools: ["dev.gcc", "dev.make"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         java       { tools: ["dev.java", "dev.make", "dev.sh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         csharp     { tools: ["dev.dotnet", "dev.make", "dev.sh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         rust       { tools: ["dev.rustc", "dev.make", "dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         go         { tools: ["dev.go", "dev.make"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         node       { tools: ["dev.node"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         verilog_c_testbench { tools: ["dev.verilator"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         vhdl_c_testbench { tools: ["dev.ghdl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         bash       { requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         verilog_c_testbench { tools: ["dev.verilator", "dev.make"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         vhdl_c_testbench { tools: ["dev.ghdl", "dev.make", "dev.sh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         bash       { tools: ["dev.bash"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         powershell { tools: ["dev.pwsh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"]
 #                      caps { file_size_mb: 2097152 } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
-#         erlang     { tools: ["dev.erlang"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         erlang     { tools: ["dev.erlang", "dev.make", "dev.sh"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         guile      { tools: ["dev.guile"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         haskell    { tools: ["dev.ghc"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         haskell    { tools: ["dev.ghc", "dev.make"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
 #         prolog     { tools: ["dev.swipl"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         fortran    { tools: ["dev.gfortran"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
-#         python-vterm { requirements: ["services.lib.support.written"] }
-#         bash-vterm   { requirements: ["services.lib.support.written"] }
-#         c-vterm      { tools: ["dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written"] }
+#         fortran    { tools: ["dev.gfortran", "dev.make"], execute: $"{boxed}", requirements: ["services.lib.support.written", "services.lib.support.importable"] }
+#         python-vterm { tools: ["dev.libvterm"], execute: $"{boxed}", requirements: ["services.lib.support.written"] }
+#         bash-vterm   { tools: ["dev.bash", "dev.libvterm", "dev.make", "dev.gcc"], execute: $"{boxed}", requirements: ["services.lib.support.written"] }
+#         c-vterm      { tools: ["dev.gcc", "dev.make", "dev.libvterm"], execute: $"{boxed}", requirements: ["services.lib.support.written"] }
 #     }
 # }
 #
@@ -70,13 +74,17 @@ PURPOSE: 'hwut.support <language> <dir>' -- what it writes, what it says,
                 case is enough, for the line is marked at ONE place
                 (intend/91 V-12); (1) has run them all.
                 'cases: ((N))' is what hwut selects there, 'RESULTS: ((N))
-                ok' what passed or was not run on this system; a '##' line
-                names what was not run (intend/59 N-34).
+                ok' what ran and passed. A case that did not run is not
+                counted: the two numbers differ, and the page is red -- its
+                choice forgot to state a tool (intend/91 V-14, which amends
+                intend/59 N-34).
+                MEASURED before, 'c' without 'make': 27 cases, 27 ok, and
+                none had run.
                 THE WHOLE TEST RUNS WHERE THE LANGUAGE IS, in the container
                 ('boxed' above; ruled 2026-12-24, spec/63 E-2): the tree it
                 writes and the hwut that runs it find the language there as
                 on a person's machine. Where no toolbox has it, the choice
-                is skipped. Python and bash need nothing and run here.
+                is untested. Python needs nothing and runs here.
                 MEASURED before: with the tools of the host, three choices
                 red and six skipped on one machine, others on the next.
 ______________________________________________________________________________
@@ -102,8 +110,6 @@ EXPORT_RE = re.compile(r"\bexport\s+([A-Za-z_][A-Za-z0-9_]*)="
                        r"|\$env:([A-Za-z_][A-Za-z0-9_]*)\s*=")
 WINDOWS_F = os.name == "nt"   # the lines are PowerShell's there (N-18)
 RESULT_RE = re.compile(r"^RESULTS: (\d+) ok, (\d+) fail")
-NOT_PROVIDED_RE  = re.compile(r"NOT PROVIDED(?:.*? missing \()?(.*?)\)?; (\d+) case\(s\) skipped")
-NOT_ON_SYSTEM_RE = re.compile(r"(\d+) case\(s\) not run on this system")
 
 
 def shown(text, place):
@@ -160,15 +166,8 @@ def results(test_dir, prologue="", case=""):
         m = RESULT_RE.match(line)
         if not m: continue
         ok_n, fail_n = (int(x) for x in m.groups())
-        not_run_list = not_run(done.stdout)
-        #  NOT RUN HERE COUNTS WITH 'ok' (intend/59 N-34): the number is the
-        #  same on every system, the cases left out are named in a comment,
-        #  which the compare does not weigh (compare MANUAL, 'Comment').
-        text = "RESULTS: ((%i)) ok, %i fail" % (ok_n + sum(n for n, _ in not_run_list),
-                                                fail_n)
-        for n, reason in not_run_list:
-            text += "\n   ## not run here, %i: %s" % (n, reason)
-        if int(fail_n):
+        text = "RESULTS: ((%i)) ok, %i fail" % (ok_n, fail_n)
+        if fail_n:
             for line in failed(test_dir): text += "\n   ## " + line
         return text
     return "NO RESULTS -- %s" % (done.stdout + done.stderr).strip()[-400:]
@@ -213,22 +212,6 @@ def failed(test_dir):
     return result + ["    " + shown(line, os.path.dirname(test_dir))
                      for line in (done.stdout + done.stderr).splitlines()
                                  [:20]]
-
-
-def not_run(stdout):
-    """
-    RETURN: list of (int, str), per NOTE of a run's 'stdout' that says cases
-            were not run on this system -- a tool not provided, a section
-            '@OS.<SYSTEM> { skip }' -- their number and the reason it gives;
-            empty where every case ran.
-    """
-    result = []
-    for line in stdout.splitlines():
-        m = NOT_PROVIDED_RE.search(line)
-        if m: result.append((int(m.group(2)), m.group(1)))
-        m = NOT_ON_SYSTEM_RE.search(line)
-        if m: result.append((int(m.group(1)), "'@OS { skip }' in hwut.conf"))
-    return result
 
 
 def declared(test_dir):
