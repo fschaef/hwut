@@ -391,9 +391,10 @@ class Procsitter:
         cancelled     = False
         try:
             # Completes when (a) process exited AND both output pipes hit
-            # EOF, or (b) a pump raised (harness fault in a handler).
-            await asyncio.wait({exit_task, out_task, err_task},
-                               return_when=asyncio.FIRST_EXCEPTION)
+            # EOF, or (b) a pump raised (harness fault in a handler), or
+            # (c) the process exited and what held its output was ended.
+            await self._ended_with_output(process, state, exit_task,
+                                          (out_task, err_task))
         except asyncio.CancelledError:
             cancelled = True          # interrupt: still clean up below
         finally:
@@ -1001,6 +1002,71 @@ class Procsitter:
             return True
         except (ProcessLookupError, PermissionError, OSError):
             return False
+
+    async def _ended_with_output(self, process, state, exit_task,
+                                 pump_tuple):
+        """
+        RETURN: None, when the call has ended and its output is read to
+                the end -- or a pump raised, or the output was still held
+                after everything that could hold it was ended (the pumps
+                are then pending, and the caller cancels them).
+
+        WHAT ESCAPED IS ENDED FIRST, THEN THE OUTPUT IS READ. A program
+        that the call started in a session of its own ('setsid') is no
+        member of the call's group, and it holds the call's output: no
+        kill of the group reaches it, and the output never ends while it
+        lives. MEASURED before (the list of errors D-151, 2027-01-02):
+        limit 2 s, 'setsid sleep 43 & sleep 44' -- the run ended after
+        43.5 s; 'setsid sleep 47 &' and the test ends -- 47.5 s, '[OK]'.
+        The output was awaited to its end BEFORE the sweep.
+
+        A call that a cap ended owes nobody a grace; one that ended by
+        itself gets '_STRAGGLER_GRACE_SEC' for its output, as its group
+        does from the watchdog.
+        """
+        pending = {exit_task, *pump_tuple}
+        while exit_task in pending:
+            done, pending = await asyncio.wait(
+                pending, return_when=asyncio.FIRST_COMPLETED)
+            if self._raised_f(done): return
+        if not pending: return
+        if state.cause is None:
+            done, pending = await asyncio.wait(
+                pending, timeout=_STRAGGLER_GRACE_SEC,
+                return_when=asyncio.FIRST_EXCEPTION)
+            if not pending or self._raised_f(done): return
+        self._signal_group(process, _SIGKILL)
+        self._sweep(state)
+        self._marked_ended()
+        await asyncio.wait(pending, timeout=_KILL_GRACE_SEC,
+                           return_when=asyncio.FIRST_EXCEPTION)
+
+    @staticmethod
+    def _raised_f(task_set):
+        """
+        RETURN: True,  one of the finished tasks ended by an exception.
+                False, else.
+        """
+        return any(not task.cancelled() and task.exception() is not None
+                   for task in task_set)
+
+    def _marked_ended(self):
+        """
+        RETURN: None. Ends every process that carries the word of THIS
+                call in its environment ('HWUT_CALL', auxiliary/
+                call_mark) -- what the call started and the watchdog
+                never saw below it: a program that left the group before
+                the first sample, while the call itself ended at once.
+                Nothing is done without psutil or without the word.
+        """
+        from ...auxiliary.call_mark import ENV_NAME
+        word = (self.config.env or {}).get(ENV_NAME)
+        if psutil is None or not word: return
+        own = os.getpid()
+        for proc in psutil.process_iter():
+            with suppress(Exception):
+                if proc.pid != own and proc.environ().get(ENV_NAME) == word:
+                    proc.kill()
 
     def _sweep(self, state):
         """

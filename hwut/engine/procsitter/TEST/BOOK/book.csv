@@ -1,4 +1,4 @@
-# vut-register 5 generation:35 apps:4 marks:0=6,1=19,2=2,3=4
+# vut-register 5 generation:36 apps:4 marks:0=6,1=20,2=2,3=4
 test;choice;stain;test_id;choice_id
 test-capability.py;board;;3;0
 ;platform;;3;1
@@ -20,6 +20,7 @@ test-procsitter_limits.py;cancelled_run;;1;0
 ;disk_own;;1;15
 ;disk_space_low;;1;5
 ;disk_usage;;1;6
+;escaped;;1;19
 ;file_size;;1;7
 ;memory;;1;8
 ;no_psutil;;1;9

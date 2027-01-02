@@ -22,6 +22,7 @@
 #         wall_clock       { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
 #         child_holds_output { requirements: ["engine.procsitter.no_child_left_behind"] }
 #         created_files    { requirements: ["engine.procsitter.created_files_listed"] }
+#         escaped          { requirements: ["engine.procsitter.limit_ends_what_escaped_before_output_is_read"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true
@@ -105,6 +106,7 @@ AUTHOR: Frank-Rene Schaefer
 """
 
 import asyncio
+import contextlib
 import os
 import re
 import logging
@@ -299,6 +301,62 @@ async def test_child_holds_output():
         (alive_n() == 0,  "ended without a process group: none is left"),
     ]) and ok
     _verdict(ok, "what holds a call's output goes with the call.")
+
+
+async def test_escaped():
+    """A PROGRAM THAT LEFT THE CALL'S GROUP (a session of its own, 'setsid')
+    and holds the call's output. The run is over when the output has ended:
+    the escaped program is ended FIRST, then the output is read.
+
+    MEASURED before (the list of errors D-151, 2027-01-02, main c6ba62bb;
+    bash tests, limit 2 s): 'setsid sleep 43 & sleep 44' -- 'hwut.run'
+    ended after 43.5 s; 'setsid sleep 47 &' and the test ends -- 47.5 s,
+    '[OK]'. With a program that never ends: never. Root: the output was
+    read to its end before what had escaped was ended, and the escaped
+    program held it.
+
+    Two parts: the call sleeps past its limit; the call ends at once. The
+    second's escaped program is never seen below the call -- it is found
+    by the word of the call in its environment ('HWUT_CALL')."""
+    import time
+    import psutil
+    from hwut.auxiliary.call_mark import ENV_NAME
+    ok = True
+    for part, rest, cause in (
+            ("the call sleeps past its limit", "time.sleep(40)",
+             E_Containment.FAIL_WALL_CLOCK_EXCEEDED),
+            ("the call ends at once", "pass", E_Containment.OK_COMPLETED)):
+        mark    = "hwut_escaped_%d_%d" % (os.getpid(), len(rest))
+        escaped = "import time; time.sleep(40)  # %s" % mark
+        app     = ("import subprocess, sys, time\n"
+                   "subprocess.Popen([sys.executable, '-c', %r],"
+                   " start_new_session=True)\n"
+                   "print('started', flush=True)\n"
+                   "%s\n" % (escaped, rest))
+        def alive_n(mark=mark):
+            """RETURN: int, the number of processes that bear the mark."""
+            return sum(1 for proc in psutil.process_iter(attrs=("cmdline",))
+                       if any(mark in word
+                              for word in (proc.info["cmdline"] or ())))
+        config = ProcsitterConfig(max_wall_clock_sec=1.0,
+                                  env={ENV_NAME: mark})
+        t0     = time.monotonic()
+        result = await _run(config, app)
+        took   = time.monotonic() - t0
+        await asyncio.sleep(0.5)
+        left   = alive_n()
+        for proc in psutil.process_iter(attrs=("cmdline",)):    # no litter
+            if any(mark in word for word in (proc.info["cmdline"] or ())):
+                with contextlib.suppress(Exception): proc.kill()
+        print(f"{part}:")
+        print(f"INSPECT: containment = {result.containment.name}")
+        ok = _check([
+            (result.containment is cause, "containment is %s" % cause.name),
+            (took < 15.0,
+             "the run ended with the call, not with what escaped (40 s)"),
+            (left == 0, "what escaped and held the output is gone"),
+        ]) and ok
+    _verdict(ok, "what escaped is ended first, then the output is read.")
 
 
 async def test_output_gap():
@@ -909,6 +967,7 @@ if __name__ == "__main__":
             "stderr_tail_cap":  test_stderr_tail_cap,
             "command_guard":    test_command_guard,
             "created_files":    test_created_files,
+            "escaped":          test_escaped,
         },
         happy      = "SUCCESS.*",
     ).run()

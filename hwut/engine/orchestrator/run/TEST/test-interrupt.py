@@ -7,6 +7,8 @@
 #         twice    { requirements: ["engine.orchestrator.run.broken_off_leaves_nothing"] }
 #         teardown { requirements: ["engine.orchestrator.run.broken_off_leaves_nothing"] }
 #         sigterm  { requirements: ["engine.orchestrator.run.broken_off_leaves_nothing"] }
+#         typed-starting { requirements: ["engine.platforms.step_of_a_tool_has_a_session_of_its_own"] }
+#         typed-twice    { requirements: ["engine.platforms.step_of_a_tool_has_a_session_of_its_own"] }
 #     }
 #     caps { timeout_sec: 120 }
 # }
@@ -43,6 +45,21 @@ sent to the group.
                'teardown' never ran, the image tag of the run stayed.
     sigterm    SIGTERM to hwut alone: the same way out.
 
+A PROGRAM THAT ANSWERS Ctrl-C WHATEVER IT INHERITED, as podman does (the
+list of errors D-142, D-143; measured 2027-01-01 with podman 4.9.3 on
+'4f659e0b': a Ctrl-C that is TYPED left the container, 6 of 6 and 3 of 3).
+hwut has the signal ignored while it ends its tools and what it starts
+inherits that -- a shell script keeps it so, podman does not. With the file
+'heard' in the tree the rig's 'launch' and 'shutdown' set the signal back
+to what ends them:
+
+    typed-starting   Ctrl-C while such a 'launch' runs. BEFORE: the launch
+               was ended by the signal half-way; what it had begun stayed.
+    typed-twice      a second Ctrl-C while such a 'shutdown' runs. BEFORE:
+               it ended the shutdown; the container stayed.
+    NOW: a step of a tool runs in a session of its own. A signal typed on
+    the terminal goes to the foreground group, and the step is not in it.
+
 In each: hwut's exit status (130 for Ctrl-C, 143 for SIGTERM), what the rig
 was told, in order, and what is left.
 ______________________________________________________________________________
@@ -66,12 +83,15 @@ cd "$(dirname "$0")"
 word=$1; run=$2
 case $word in
     setup)    echo "setup" >> rig.log; : > "image-$run" ;;
-    launch)   trap '' INT
-              echo "launch" >> rig.log
+    launch)   echo "launch" >> rig.log
+              #  'begun': what podman has made when it is struck half-way.
+              test -e heard && { : > "up-$run"; exec python3 heard.py 1; }
+              trap '' INT
               sleep 1
               : > "up-$run" ;;
     shutdown) echo "shutdown" >> rig.log
-              sleep 0.5
+              test -e heard && { python3 heard.py 0.5 || exit 1; }
+              test -e heard || sleep 0.5
               rm -f "up-$run" ;;
     teardown) echo "teardown" >> rig.log; rm -f "image-$run" ;;
     alive)    test -e "up-$run" ;;
@@ -92,24 +112,33 @@ rig    { doc:      "A container, played."
          toolbox { nap { probe: "sh", call: $"{in}" } } }
 }
 """
+#  heard.py <seconds>: sleeps, and Ctrl-C ends it whatever it inherited.
+_HEARD = """import signal, sys, time
+signal.signal(signal.SIGINT, signal.SIG_DFL)
+time.sleep(float(sys.argv[1]))
+"""
 WAIT_SEC = 60
 
 
-def tree():
+def tree(heard_f=False):
     """RETURN: str, the root of a new tree: the rig, and one test whose case
-    naps in it for a minute."""
+    naps in it for a minute. 'heard_f': the rig's 'launch' and 'shutdown'
+    answer Ctrl-C whatever they inherited."""
     root = tempfile.mkdtemp(prefix="hwut_interrupt_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"),
                        "hwut {\n    language-setup { sh { extensions: [\".sh\"]\n"
                        "        interpreter: \"$( sh )\" } }\n}\n")
     for name, text in (("HWUT_ROOT/toolbox.conf", _TOOLS), ("rig.sh", _RIG),
+                       ("heard.py", _HEARD),
                        ("a/TEST/test-nap.sh",
                         '# @hwut { title: "naps", execute: "%( rig.nap )" }\n'),
                        ("a/TEST/GOOD/test-nap.sh.txt", "<hwut-end>\n")):
         path = os.path.join(root, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as fh: fh.write(text)
+    if heard_f:
+        with open(os.path.join(root, "heard"), "w") as fh: fh.write("")
     return root
 
 
@@ -130,7 +159,7 @@ def told(root):
     with open(path) as fh: return fh.read().split()
 
 
-def broken_off(when, signal_list, group_f=True):
+def broken_off(when, signal_list, group_f=True, heard_f=False):
     """
     RETURN: None. 'hwut.run' started in a new tree, in a process group of
             its own; once 'when(root)' holds, the signals of 'signal_list'
@@ -138,7 +167,7 @@ def broken_off(when, signal_list, group_f=True):
             ('group_f') or to hwut alone. Printed: its exit status, what the
             rig was told, what is left a second after hwut has ended.
     """
-    root = tree()
+    root = tree(heard_f)
     try:
         process = subprocess.Popen(
             face_argv("hwut.run") + ["--plain", "--jobs=1"],
@@ -191,6 +220,12 @@ CHOICE_DB = {
     "teardown": lambda: broken_off(napping, [(0, signal.SIGINT)]),
     "sigterm":  lambda: broken_off(napping, [(0, signal.SIGTERM)],
                                    group_f=False),
+    "typed-starting": lambda: broken_off(
+                          lambda root: "launch" in told(root),
+                          [(0.2, signal.SIGINT)], heard_f=True),
+    "typed-twice":    lambda: broken_off(
+                          napping, [(0, signal.SIGINT), (0.3, signal.SIGINT)],
+                          heard_f=True),
 }
 
 if __name__ == "__main__":

@@ -303,7 +303,7 @@ def argv(line, cwd, env=None, call_db=None, values=None):
 
 
 def run(line, cwd, env=None, call_db=None, timeout=None, input=None,
-        values=None):
+        values=None, own_session_f=False):
     """
     RETURN: CompletedProcess, the command line 'line' run to its end in
                  'cwd', no shell between: 'returncode', 'stdout',
@@ -311,10 +311,13 @@ def run(line, cwd, env=None, call_db=None, timeout=None, input=None,
             raises CommandRefused, as 'argv';
                    subprocess.TimeoutExpired, past 'timeout' seconds;
                    OSError, where the system refuses the start.
+
+    'own_session_f': the program runs in a session of its own, outside
+    the group that a signal typed on the terminal goes to.
     """
     return subprocess.run(argv(line, cwd, env, call_db, values), cwd=cwd,
                           capture_output=True, text=True, input=input,
-                          timeout=timeout)
+                          timeout=timeout, start_new_session=own_session_f)
 
 
 def _env_fault(position, text):

@@ -651,3 +651,34 @@ Windows 11 -> (2027-01-02): A WORD IN THE SYSTEM'S SPELLING IS A PATH
     memory at the unsaid 512 MB. Root: its storm is forty interpreters
     since it lost 'fork' (2027-01-01), nothing shared. The page now says
     'memory_mb: 8192' (a limit stands far above the need).
+
+THE LIST OF ERRORS D-151, D-142, D-143 (2027-01-02, on main 975ee43a)
+D-151     AT THE LIMIT, WHAT ESCAPED IS ENDED FIRST, THEN THE OUTPUT IS READ.
+          Root, proven: 'Procsitter.run' awaited the process AND both
+          pumps before the sweep; a program in a session of its own
+          ('setsid') holds the output and is in no group that is killed.
+          Now 'procsitter._ended_with_output': once the call has ended,
+          the group is killed, what was seen below it is swept, and what
+          carries the call's word in its environment ('HWUT_CALL') is
+          ended -- at once where a cap ended the call, after the
+          stragglers' grace (1 s) where it ended by itself; then the
+          output gets 2 s more and is left.
+          Measured through 'hwut.run', limit 2 s (before -> now):
+            sleep 41 & sleep 42                      2.5 -> 3.8 s
+            setsid sleep 43 & sleep 44              43.5 -> 2.4 s
+            setsid sleep 45 >/dev/null 2>&1 & ...    2.5 -> 2.7 s
+            setsid sleep 47 &, the test ends        47.5 -> 1.6 s, [OK]
+          nothing left in any. Page 'test-procsitter_limits.py escaped',
+          red before in both parts.
+          COST: a test that starts a server in a session of its own and
+          ends finds the server ended with it, also where it held no
+          output. Without psutil nothing escaped is found; the output is
+          then left after the 2 s and the program lives on.
+D-142/143 A STEP OF A TOOL RUNS IN A SESSION OF ITS OWN ('LocalHost.ran').
+          Page 'test-interrupt.py typed-starting', 'typed-twice': a rig
+          that sets SIGINT back, as podman does; red before with the
+          words of the list ("NOT TERMINABLE ... exited 1: no output").
+          Not measured with a real podman here.
+          OPEN: a step that speaks as it runs ('_ran_aloud') and is
+          broken off in the main thread is not ended by hwut; it runs to
+          its own end. The message still shows '%{run}' unfilled.

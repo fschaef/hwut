@@ -1,4 +1,4 @@
-# vut-register 5 generation:224 apps:27 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=12,9=18,11=6,14=8,15=3,16=1,17=13,18=5,19=2,20=4,21=4,22=3,23=8,24=4,25=5,26=5
+# vut-register 5 generation:226 apps:27 marks:0=7,1=5,2=4,3=4,4=7,5=17,6=5,8=12,9=18,11=6,14=8,15=3,16=1,17=13,18=5,19=2,20=4,21=4,22=3,23=8,24=6,25=5,26=5
 test;choice;stain;test_id;choice_id
 test-abort-first-fail.py;running;;15;2
 ;waiting;;15;1
@@ -68,6 +68,8 @@ test-interrupt.py;sigterm;;24;0
 ;starting;;24;1
 ;teardown;;24;2
 ;twice;;24;3
+;typed-starting;;24;4
+;typed-twice;;24;5
 test-launched-tool.py;build;;17;0
 ;build-red;;17;12
 ;by-hand;;17;10

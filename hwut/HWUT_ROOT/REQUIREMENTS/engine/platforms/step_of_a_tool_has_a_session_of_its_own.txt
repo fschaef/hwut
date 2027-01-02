@@ -1,0 +1,2 @@
+A step of a tool (probe, setup, launch, alive, shutdown, teardown) that hwut starts on this host runs in a session of its own: a Ctrl-C typed on the terminal reaches hwut and not the step, so a launch runs to its end and a shutdown is not ended by a second Ctrl-C.
+The list of errors D-142, D-143 (2027-01-01, podman 4.9.3); 'platforms/local_host.LocalHost.ran'.

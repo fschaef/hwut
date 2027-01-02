@@ -1,0 +1,2 @@
+A run ends with its call: a program that the call started in a session of its own and that holds the call's output is ended before the output is read to its end -- at the limit where a cap ended the call, after the stragglers' grace where the call ended by itself.
+The list of errors D-151 (2027-01-02): limit 2 s, the run ended after 43.5 s and 47.5 s; 'procsitter._ended_with_output'.

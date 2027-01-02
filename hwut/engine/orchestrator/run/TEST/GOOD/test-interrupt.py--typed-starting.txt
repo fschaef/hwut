@@ -1,0 +1,5 @@
+hwut's exit status: 130
+    hwut.run ended forcefully.
+the rig was told:   setup launch shutdown teardown
+left after it:      nothing
+<hwut-end>

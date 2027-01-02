@@ -96,6 +96,15 @@ class LocalHost:
 
         'values' (CValues) fills the '%{...}' of the line; 'said', where
         given, takes every line of the output as it comes.
+
+        IN A SESSION OF ITS OWN. A Ctrl-C that is typed goes to every
+        process of the terminal's foreground group; a step of a tool
+        started in hwut's group is struck itself, whatever hwut has
+        ignored -- podman sets the signal back. MEASURED before (the list
+        of errors D-142, D-143, 2027-01-01, podman 4.9.3): 'podman run'
+        struck 0.05 s in, the container stayed, 6 of 6; a second Ctrl-C
+        ended 'podman rm -f', container and program stayed, 3 of 3.
+        hwut answers the signal; the step runs to its end or its limit.
         """
         cwd = self.root or None
         try:
@@ -104,7 +113,7 @@ class LocalHost:
                                                values=values),
                                   cwd, timeout, said)
             done = command.run(line, cwd or ".", timeout=timeout,
-                               values=values)
+                               values=values, own_session_f=True)
         except command.CommandRefused as refusal:
             return 255, str(refusal)
         except subprocess.TimeoutExpired:
@@ -137,7 +146,7 @@ def _ran_aloud(argv, cwd, timeout, said):
     process   = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL,
                                  stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True,
-                                 errors="replace")
+                                 errors="replace", start_new_session=True)
 
     def read():
         """RETURN: None. Every line, until the output closes."""

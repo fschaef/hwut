@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2727
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2729
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2541,3 +2541,5 @@ HWUT-2723 ; engine.bookkeeper.read_while_the_same
 HWUT-2724 ; engine.bookkeeper.traces_of_this_machine
 HWUT-2725 ; services.gate.refused_while_a_run_works
 HWUT-2726 ; services.report.says_who_works
+HWUT-2727 ; engine.procsitter.limit_ends_what_escaped_before_output_is_read
+HWUT-2728 ; engine.platforms.step_of_a_tool_has_a_session_of_its_own

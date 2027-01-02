@@ -1,0 +1,12 @@
+the call sleeps past its limit:
+INSPECT: containment = FAIL_WALL_CLOCK_EXCEEDED
+  OK  : containment is FAIL_WALL_CLOCK_EXCEEDED
+  OK  : the run ended with the call, not with what escaped (40 s)
+  OK  : what escaped and held the output is gone
+the call ends at once:
+INSPECT: containment = OK_COMPLETED
+  OK  : containment is OK_COMPLETED
+  OK  : the run ended with the call, not with what escaped (40 s)
+  OK  : what escaped and held the output is gone
+SUCCESS: what escaped is ended first, then the output is read.
+<hwut-end>
