@@ -5,8 +5,10 @@ HOWTO-INSTALL -- getting hwut onto a machine
 THE SAME SOFTWARE IN EVERY FORM; they differ in where it lands.
 
     pipx install hwut                  isolated, every face on PATH
-    sudo apt install ./hwut_<version>_all.deb
-                                       system-wide; the modules from the
+    sudo apt install ./hwut_<version>_all.deb ./python3-hwucon_<version>_all.deb
+                                       system-wide; the second file from
+                                       github.com/fschaef/hwucon/releases,
+                                       the other modules from the
                                        distribution (Debian 13, Ubuntu
                                        24.04 or newer); 'apt remove hwut'
                                        takes every file of it, and bash

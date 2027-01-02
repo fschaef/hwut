@@ -75,9 +75,9 @@ python   pint>=0.26.2            census  python3-pint                    quantit
 #        RQ-7, measured with 0.26.2 only; Debian's numbering not measured
 python   hwucon==0.1.0a3         census  pip:hwucon                      the language of every configuration; the parsers 'hwut.support' writes
 #        ONE VERSION, not the oldest (ruled 2026-12-31): a configuration read
-#        otherwise is another hwut. Debian has no package of it (measured
-#        2026-12-31): the deb of hwut names 'python3-hwucon' all the same, so
-#        apt refuses it by that name instead of installing what cannot start.
+#        otherwise is another hwut. No distribution has a package of it: ours,
+#        'python3-hwucon', hangs at its release on GitHub (2027-01-02), and the
+#        deb of hwut requires it in this one version.
 
 library  vterm           census@linux,macos,bsd,qnx  libvterm0  testing terminal programs ('hwut_vterm')
 #        read by 'support/test_writing/python/hwut_vterm.py'; red without it:

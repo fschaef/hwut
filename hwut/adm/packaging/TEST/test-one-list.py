@@ -125,9 +125,14 @@ def census_python_rows():
         for line in fh:
             m = re.match(r"^python\s+(\S+)\s+census\s+(\S+)", line)
             if m is None: continue
-            #  WHAT ONLY pip HAS is named as Debian would name it.
+            #  WHAT ONLY pip HAS is a package of our own, in the version the
+            #  row pins, as Debian orders it: '0.1.0~a3'.
             pip_word, debian_word = m.groups()
-            result.append((pip_word, re.sub(r"^pip:", "python3-", debian_word)))
+            if debian_word.startswith("pip:"):
+                debian_word = "python3-%s=%s" % (
+                    debian_word[len("pip:"):],
+                    pip_word.split("==")[1].replace("a", "~a"))
+            result.append((pip_word, debian_word))
     return result
 
 
@@ -273,7 +278,7 @@ def test_requirements():
         from hwut.services.lib import requirements
         depends = requirements.debian_depends()
         for each in depends.split(", "): print("    " + each)
-        stated = [re.sub(r">=(.*)", r" (>= \1)", d) for _, d in row_list]
+        stated = [re.sub(r"(>?=)(.*)", r" (\1 \2)", d) for _, d in row_list]
         print("    every census module there:  %s"
               % all(s in depends.split(", ") for s in stated))
     finally:
@@ -368,14 +373,20 @@ def test_deb():
             python_least = re.search(r"^program\s+python3\s+census\s+python3>=(\S+)",
                                      fh.read(), re.M).group(1)
         stated_depends = ["python3 (>= %s)" % python_least] + \
-                         [re.sub(r">=(.*)", r" (>= \1)", d)
+                         [re.sub(r"(>?=)(.*)", r" (\1 \2)", d)
                           for _, d in census_python_rows()]
         info = subprocess.run(["dpkg-deb", "-I", path], check=True,
                               capture_output=True, text=True).stdout
         banner("the control file")
-        print("    file:          %s" % deb.replace(stated, "<version>"))
-        print("    Version:       the same as adm/version.py: %s"
-              % (field_db.get("Version") == stated))
+        print("    file:          %s" % deb.replace(field_db["Version"], "<version>"))
+        print("    Version:       the same as adm/version.py, but for '~': %s"
+              % (field_db["Version"].replace("~", "") == stated))
+        #  '2.0.0a5' stands AFTER '2.0.0' for Debian, '2.0.0~a5' before it.
+        final = re.match(r"[\d.]*\d", stated).group()
+        print("    a pre-release stands before its final version: %s"
+              % (final == stated or subprocess.run(
+                     ["dpkg", "--compare-versions", field_db["Version"], "lt",
+                      final]).returncode == 0))
         print("    Architecture:  %s" % field_db.get("Architecture"))
         print("    Depends:       the list's census rows: %s"
               % (field_db.get("Depends", "").split(", ") == stated_depends))

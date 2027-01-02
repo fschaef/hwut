@@ -28,8 +28,9 @@
 #             the system's alone
 #     deb-debian, deb-ubuntu
 #             a fresh container of Debian stable ('debian:13') or Ubuntu
-#             LTS ('ubuntu:24.04'): 'apt-get install ./hwut_<v>_all.deb',
-#             the requirements from the distribution; asked; then 'apt-get
+#             LTS ('ubuntu:24.04'): 'apt-get install ./hwut_<v>_all.deb
+#             ./python3-hwucon.deb', the latter from the release of
+#             hwucon, the other requirements from the distribution; asked; then 'apt-get
 #             remove hwut', and every file named '*hwut*' left counted.
 #             Podman, or docker; the distribution's mirrors reached.
 #     image   'build.py image': the runtime image, then everything from
@@ -112,7 +113,7 @@ inside() {
     export DEBIAN_FRONTEND=noninteractive WORK=/tmp/asked
     mkdir -p "$WORK"
     apt-get update -qq > /dev/null 2>&1
-    apt-get install -y -qq "${HWUT_DEB:-/work/dist/hwut.deb}" > "$WORK/apt.txt" 2>&1
+    apt-get install -y -qq /work/dist/hwut.deb /work/dist/python3-hwucon.deb > "$WORK/apt.txt" 2>&1
     status=$?
     echo "installed:    status $status, hwut_<version>_all.deb"
     if [ $status != 0 ]; then tail -8 "$WORK/apt.txt" | sed 's/^/    /'; return; fi
@@ -130,6 +131,8 @@ in_container() {        #  <image>: the deb built, installed in a fresh <image>
     mkdir -p "$WORK/dist"
     built deb || return
     mv "$BUILT" "$WORK/dist/hwut.deb"
+    step "fetch python3-hwucon" python3 "$HWUT/adm/packaging/build.py" hwucon-deb \
+         "$WORK/dist" > "$WORK/fetched.txt" || { cat "$WORK/fetched.txt"; return; }
     step "pull $1" sh -c '"$0" pull --quiet "$1" > /dev/null' "$ENGINE" "$1" \
          || return
     { declare -f asked inside; echo inside; } > "$WORK/inside.sh"

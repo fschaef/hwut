@@ -10054,3 +10054,30 @@ GRAVEYARD - readers that take the lock: a run of 20 minutes would be refused
           because somebody prints a report, and two reports would shut each
           other out.
 PINNED    'services/TEST/test-at-work.py'; HWUT-2725, HWUT-2726.
+
+
+E-279  THE DEBIAN PACKAGE FINDS 'python3-hwucon', AND SORTS BEFORE ITS FINAL
+       VERSION                                                    (2027-01-02)
+       (closes the COST of E-277; plan P-39)
+----------------------------------------------------------------------------
+PROBLEM   MEASURED on GitHub, 2027-01-02: apt refused the deb on Debian 13 and
+          on Ubuntu 24.04, and the image could not be built: no distribution
+          holds 'python3-hwucon'. And 'hwut_2.0.0a5_all.deb' stood AFTER 2.0.0
+          for Debian: apt would have upgraded nobody to the final version.
+DECISION  Ruled 2027-01-02: hwucon gets a package of its own, attached to its
+          release; nothing of it is packed into hwut's.
+          - 'requirements.debian_depends' reads the pinned version off the
+            list: 'python3-hwucon (= 0.1.0~a3)'. No second number stands.
+          - 'requirements.debian_version' writes '~' before 'a', 'b', 'rc',
+            'dev'; the deb is 'hwut_2.0.0~a5_all.deb'. hwut itself, the wheel
+            and the tag of the image say 2.0.0a5 as before.
+          - 'build.py hwucon-deb <dir>' fetches the package and asks it for its
+            name and version; the image takes it from there.
+COST      A user of the deb names two files to apt. A hwut with another hwucon
+          wants the release of that hwucon first, its Debian package on it.
+GRAVEYARD - hwucon inside the deb of hwut: two owners of one package.
+          - the address of the file asked of GitHub's interface: without a
+            login it answers 60 questions an hour, and a runner shares its
+            address with others.
+PINNED    'adm/packaging/TEST/test-install.sh deb-debian', 'deb-ubuntu',
+          'image'; 'test-one-list.py deb', 'requirements'.

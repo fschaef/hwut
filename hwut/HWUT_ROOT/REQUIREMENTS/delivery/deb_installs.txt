@@ -1,1 +1,1 @@
-'apt install ./hwut_<version>_all.deb' on a fresh Debian stable or Ubuntu LTS installs hwut system-wide, its requirements from the distribution.
+'apt install ./hwut_<version>_all.deb ./python3-hwucon_<version>_all.deb' on a fresh Debian stable or Ubuntu LTS installs hwut system-wide, its other requirements from the distribution.

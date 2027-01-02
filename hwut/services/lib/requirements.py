@@ -139,19 +139,44 @@ def python_least(path=LIST_PATH):
     return None
 
 
+def debian_version(version):
+    """
+    RETURN: str, Python's 'version' as Debian orders it: '2.0.0a5' ->
+            '2.0.0~a5'; a final one as it stands. Without the '~' a
+            pre-release stands AFTER the final version, and apt would
+            upgrade nobody to it.
+    """
+    return re.sub(r"\.?(a|b|rc|dev)(?=\d)", r"~\1", version)
+
+
 def debian_depends(path=LIST_PATH):
     """
     RETURN: str, the Debian package's 'Depends' line, its versions in
             Debian's numbering: 'python3 (>= 3.11), python3-bidict (>=
-            0.22.1), ..., libvterm0'. A module that only pip has is named as
-            Debian would name it, 'python3-hwucon': apt then refuses by that
-            name, it does not install a hwut that cannot start.
+            0.22.1), ..., python3-hwucon (= 0.1.0~a3)'. What a row takes
+            from pip alone is a package of our own, 'python3-<name>', in the
+            version that the row pins.
     """
-    return ", ".join("%s (>= %s)" % (r.debian, r.debian_least)
-                     if r.debian_least
-                     else "python3-%s" % r.debian[len("pip:"):]
-                          if r.debian.startswith("pip:") else r.debian
-                     for r in user_rows(path) if r.holds_on("linux"))
+    def depend(row):
+        """RETURN: str, what the line says of 'row'."""
+        if row.debian.startswith("pip:"):
+            name = "python3-%s" % row.debian[len("pip:"):]
+            return "%s (%s %s)" % (name, "=" if row.exact_f else ">=",
+                                   debian_version(row.least)) \
+                   if row.least else name
+        return "%s (>= %s)" % (row.debian, row.debian_least) \
+               if row.debian_least else row.debian
+    return ", ".join(depend(r) for r in user_rows(path) if r.holds_on("linux"))
+
+
+def pinned_version(name, path=LIST_PATH):
+    """
+    RETURN: str, the one version of the Python module 'name' that the list
+                 takes ('hwucon==0.1.0a3' -> '0.1.0a3');
+            None, where it pins none.
+    """
+    return next((r.least for r in rows(path)
+                 if r.kind == "python" and r.name == name and r.exact_f), None)
 
 
 def debian_recommends(path=LIST_PATH):

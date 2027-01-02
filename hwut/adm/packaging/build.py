@@ -7,7 +7,12 @@ PURPOSE: BUILDING THE INSTALLATION PACKAGES (adm/WORK/spec/24). The SAME
 
     python3 adm/packaging/build.py stage <dir>     the stage alone
     python3 adm/packaging/build.py wheel <dir>     hwut-<version>-py3-none-any.whl
-    python3 adm/packaging/build.py deb <dir>       hwut_<version>_all.deb
+    python3 adm/packaging/build.py deb <dir>       hwut_<version>_all.deb,
+                                                   the version as Debian
+                                                   orders it, '2.0.0~a5'
+    python3 adm/packaging/build.py hwucon-deb <dir>  python3-hwucon.deb, the
+                                                   package it requires,
+                                                   FETCHED from its release
     python3 adm/packaging/build.py daemon <dir>    hwut_daemon-<version>-py3-none-<tag>.whl
                                                    for THIS machine's system:
                                                    the packed daemon of a
@@ -49,6 +54,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 
 HWUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
            __file__)), "..", ".."))
@@ -303,7 +310,7 @@ def control_text(installed_kb):
     """
     return "\n".join([
         "Package: hwut",
-        "Version: %s" % version(),
+        "Version: %s" % requirements.debian_version(version()),
         "Architecture: all",
         "Maintainer: %s" % MAINTAINER,
         "Installed-Size: %i" % installed_kb,
@@ -361,9 +368,44 @@ def deb(out_directory):
             path = os.path.join(debian, name)
             with open(path, "w") as fh: fh.write(text)
             os.chmod(path, 0o755)
-        path = os.path.join(out_directory, "hwut_%s_all.deb" % version())
+        path = os.path.join(out_directory, "hwut_%s_all.deb"
+                            % requirements.debian_version(version()))
         subprocess.run(["dpkg-deb", "--root-owner-group", "-Zxz", "--build",
                         root, path], check=True, stdout=subprocess.DEVNULL)
+    return path
+
+
+#  THE ONE PACKAGE THAT NO DISTRIBUTION HOLDS: 'python3-hwucon', made by the
+#  repository 'fschaef/hwucon' and attached to its release. GitHub writes '.'
+#  for the '~' in the name of an attached file.
+HWUCON_DEB = "https://github.com/fschaef/hwucon/releases/download/" \
+             "hwucon-%s/python3-hwucon_%s_all.deb"
+
+
+def hwucon_deb(out_directory):
+    """
+    RETURN: str, the path of 'python3-hwucon.deb' in 'out_directory': the
+            Debian package of the hwucon that 'adm/requirement-list.txt' pins,
+            fetched from its release.
+    Raises OSError where it cannot be fetched, or is another package or
+    version than asked; subprocess.CalledProcessError where it is none.
+    """
+    pinned  = requirements.pinned_version("hwucon")
+    debian  = requirements.debian_version(pinned)
+    address = HWUCON_DEB % (pinned, debian.replace("~", "."))
+    path    = os.path.join(out_directory, "python3-hwucon.deb")
+    os.makedirs(out_directory, exist_ok=True)
+    try:
+        with urllib.request.urlopen(address, timeout=60) as answer, \
+             open(path, "wb") as fh:
+            shutil.copyfileobj(answer, fh)
+    except urllib.error.HTTPError as error:
+        raise OSError("%s: %s" % (address, error)) from error
+    found = subprocess.run(["dpkg-deb", "-f", path, "Package", "Version"],
+                           check=True, capture_output=True, text=True).stdout
+    if found != "Package: python3-hwucon\nVersion: %s\n" % debian:
+        raise OSError("%s is not python3-hwucon %s but: %s"
+                      % (address, debian, " ".join(found.split())))
     return path
 
 
@@ -398,6 +440,7 @@ def image(context_directory):
     os.makedirs(context_directory, exist_ok=True)
     shutil.move(deb(context_directory),
                 os.path.join(context_directory, "hwut.deb"))
+    hwucon_deb(context_directory)
     shutil.copy2(os.path.join(HWUT, "adm", "packaging", "Containerfile"),
                  os.path.join(context_directory, "Containerfile"))
     tag = "%s:%s" % (IMAGE, version())
@@ -416,8 +459,9 @@ def main(argv):
             1, the build failed (said on stderr).
     """
     if len(argv) != 2 or argv[0] not in ("stage", "wheel", "deb", "image",
-                                         "daemon"):
-        sys.stderr.write("usage: build.py stage|wheel|deb|image|daemon "
+                                         "daemon", "hwucon-deb"):
+        sys.stderr.write("usage: build.py stage|wheel|deb|image|daemon|"
+                         "hwucon-deb "
                          "<dir>\n")
         return 2
     command, directory = argv
@@ -434,6 +478,8 @@ def main(argv):
             print("BUILT: %s" % wheel(directory))
         elif command == "deb":
             print("BUILT: %s" % deb(directory))
+        elif command == "hwucon-deb":
+            print("FETCHED: %s" % hwucon_deb(directory))
         else:
             print("BUILT: %s" % image(directory))
     except (OSError, subprocess.CalledProcessError) as error:

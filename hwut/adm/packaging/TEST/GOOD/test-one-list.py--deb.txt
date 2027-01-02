@@ -1,7 +1,8 @@
 
 --- the control file ---
     file:          hwut_<version>_all.deb
-    Version:       the same as adm/version.py: True
+    Version:       the same as adm/version.py, but for '~': True
+    a pre-release stands before its final version: True
     Architecture:  all
     Depends:       the list's census rows: True
     Recommends:    libvterm0
