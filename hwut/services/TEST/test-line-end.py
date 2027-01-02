@@ -49,6 +49,31 @@ ok_f = True
 for name, buffer in (("stdout", out_bytes), ("stderr", err_bytes)):
     print("%s: %r" % (name, buffer.getvalue()))
     ok_f = ok_f and buffer.getvalue() == b"a line\n"
+
+#  A FACE STARTED AS A MODULE ('python -m hwut.services...') passes no
+#  launcher: its guard sets the streams. MEASURED before (2027-01-02,
+#  windows-latest): such a face wrote '\r\n' to stdout and '\n' into the
+#  file of its '-o' ('test-sanitize.sh propose').
+from hwut.services._exit import guarded   # noqa: E402
+
+
+def face():
+    """RETURN: int, 0. A face's 'main' that says one line."""
+    print("a line")
+    return 0
+
+
+module_bytes = io.BytesIO()
+module_stream = io.TextIOWrapper(module_bytes, encoding="cp1252",
+                                 newline="\r\n")
+sys.stdout = module_stream
+try:
+    guarded("hwut.some-face", face)
+    sys.stdout.flush()
+finally:
+    sys.stdout = real[0]
+print("stdout of a face started as a module: %r" % module_bytes.getvalue())
+ok_f = ok_f and module_bytes.getvalue() == b"a line\n"
 print("%s: a line of a face ends in a line feed, whatever the system's way."
       % ("SUCCESS" if ok_f else "FAILURE"))
 print("<hwut-end>")

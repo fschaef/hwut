@@ -614,3 +614,18 @@ OPEN      AGAINST N-16: 'script_argv' (built 2027-01-01 for the interview
           A lock's holder is "the same" within 1.0 s of its start: on
           Windows a pid given again within that second reads as the
           holder alive.
+
+Windows 14 (2027-01-02): WHAT HWUT WRITES ENDS ITS LINES WITH A LINE FEED
+    Every text file hwut writes names its line end ('newline="\n"');
+    'adm/TEST/test-line-end-written.py' finds a writer that does not (49
+    before, none after; requirement adm.written_text_names_its_line_end).
+    A face started as a module ('python -m hwut.services...') passes no
+    launcher: 'services/_exit.guarded' sets the streams too (measured:
+    '\r\n' on stdout beside '\n' in the file of '-o'; page
+    'services/TEST/test-line-end.py', third line, red before).
+    Pages: 'test-complete.py bash' says the sourced script's path with
+    '/'; 'test-static-analysis.sh' leaves the pages out by the directory's
+    name in its own call ('--exclude' on the line takes the place of the
+    file's list); the tool 'zsh' stands in HWUT_ROOT/toolbox.conf and
+    'test-complete.py zsh' asks for it (untested where zsh is absent).
+    Left red, each a page's or unread: see the report of the cut.

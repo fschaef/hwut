@@ -258,6 +258,13 @@ def guarded(name, main_f, *argument_tuple, **argument_db):
         previous = signal.signal(signal.SIGTERM, stop)
     except (ValueError, OSError, AttributeError):
         pass                       # not the main thread, or no SIGTERM
+    #  HOWEVER THE FACE WAS STARTED -- by its launcher or as a module
+    #  ('python -m hwut.services...') -- it writes UTF-8 and ends a line
+    #  with a line feed (MEASURED 2027-01-02 on windows-latest: a module
+    #  wrote '\r\n' to stdout and '\n' into the file of its '-o';
+    #  'test-sanitize.sh propose').
+    from ._launch import utf8_streams
+    utf8_streams()
     try:
         code = main_f(*argument_tuple, **argument_db)
         #  WHAT IS STILL TO BE WRITTEN, HERE: a reader that hung up is met

@@ -368,7 +368,11 @@ def test_setup():
 def test_bash():
     root = tempfile.mkdtemp()
     try:
-        script = os.path.join(HWUT, "services", "shell", "hwut.bash")
+        #  WITH '/': the path is written into a line that bash reads, and
+        #  bash takes a backslash for itself (measured on Windows:
+        #  "D:ahwut...hwut.bash: No such file or directory").
+        script = os.path.join(HWUT, "services", "shell",
+                              "hwut.bash").replace(os.sep, "/")
         program = """
             source %s
             complete -p hwut.play hwut
