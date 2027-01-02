@@ -41,8 +41,12 @@
 #           for on this machine, where it is.
 # no-shell  a place without 'sh': the name cannot be looked for; the NOTE says
 #           so, and what to write.
-# library   'library:<x>' in a place: looked for on this machine, and the NOTE
-#           says so -- the form that 'hwut.support <language>-vterm' writes.
+# library   'library:<x>' likewise (ruled 2027-01-02): what runs in a container
+#           takes its library from there. Inside, and not here: found -- FAIL.
+#           Here, and not inside: missing. Here is 'HWUT_LIBSCOPE', inside a
+#           loader's list ('ldconfig -p') that has it or not. Last, a place whose
+#           door is 'env', the form that 'hwut.support <language>-vterm'
+#           writes: inside is this machine.
 # asked     'hwut.tools.probe' looks for the names too.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -132,7 +136,22 @@ case "$1" in
         bench '"scope-ctl"'
         run ;;
     library)
+        ln -s "$(command -v grep)" "$WORK/inside/grep"
+        printf '#! /bin/sh\nexit 1\n' > "$WORK/inside/printenv"
+        chmod +x "$WORK/inside/printenv"
         bench '"library:scope"'
+        program inside ldconfig 'echo "libscope.so.0 => /lib/libscope.so.0"'
+        echo "-- inside, and not here"
+        run
+        rm -r a/TEST/BOOK
+        program inside ldconfig 'echo "libother.so.0 => /lib/libother.so.0"'
+        export HWUT_LIBSCOPE=/lib/libscope.so.0
+        echo "-- here, and not inside"
+        run
+        rm -r a
+        ENTER=env
+        bench '"library:scope"'
+        echo "-- the door is 'env': inside is this machine, and it is here"
         run ;;
     asked)
         program inside scope-id 'echo 7'

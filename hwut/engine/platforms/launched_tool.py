@@ -59,6 +59,20 @@ SAY_SEC = 2.0
 _LOOK_LINE = "sh -c 'for each in \"$@\"; do command -v \"$each\" > /dev/null " \
              "2>&1 || echo \"$each\"; done' sh"
 
+#  HOW A SHARED LIBRARY IS: $1 its name, $2 the variable that may name it
+#  ('local_host.py', LIBRARY_MARK). The loader's own list; where there is none
+#  (macOS, Alpine) Python's search, and then the files. Found: 0.
+_LIBRARY_GONE = 3
+_LIBRARY_LINE = "sh -c 'PATH=$PATH:/sbin:/usr/sbin; " \
+    "printenv \"$2\" > /dev/null && exit 0; " \
+    "if ldconfig -p > /dev/null 2>&1; then " \
+    "ldconfig -p | grep \"lib$1[.]so\" > /dev/null && exit 0; else " \
+    "python3 -c \"import ctypes.util, sys; " \
+    "sys.exit(not ctypes.util.find_library(sys.argv[1]))\" \"$1\" " \
+    "2> /dev/null && exit 0; " \
+    "find /lib/ /usr/lib/ /usr/local/lib/ -name \"lib$1.so*\" 2> /dev/null " \
+    "| grep . > /dev/null && exit 0; fi; exit %i' sh" % _LIBRARY_GONE
+
 #  WHAT '%{run}' STANDS FOR: one word per process that runs cases.
 _RUN_WORD_DB = {}
 
@@ -143,8 +157,8 @@ class LaunchedTool(Platform):
         ('CTool.start_call'): its programs are looked for there, by that
         word. THE START WORD ITSELF IS THE DOOR: this machine starts it, and
         its programs are looked for here; so are those of every tool in a
-        place without one. A LIBRARY is looked for here as well: no call says
-        whether the loader inside finds one.
+        place without one. A LIBRARY is looked for as a program is: what runs
+        in a container takes its library from there (ruled 2027-01-02).
         MEASURED before (the list of errors D-147): a probe of names was
         taken to answer, and the case was booked red for a program that
         nobody has.
@@ -162,10 +176,27 @@ class LaunchedTool(Platform):
                               if each.startswith(LIBRARY_MARK))
         program_tuple = tuple(each for each in held.program_tuple
                               if each not in library_tuple)
-        return tuple("%s: looked for on this machine; inside '%s' => probe: "
-                     "\"$( ... )\"" % (each, self.name)
-                     for each in library_tuple if not self.host.found(each)) \
+        return tuple(text for each in library_tuple
+                     for text in self._library_lacking_inside(door, each)) \
                + self._lacking_inside(door, program_tuple)
+
+    def _library_lacking_inside(self, door, library):
+        """RETURN: tuple of str, empty where this place has the shared library
+        'library' ('library:<x>'), asked by its start word 'door' (CText);
+        else the library, or that it cannot be looked for."""
+        name = library[len(LIBRARY_MARK):]
+        code, _ = self._script_ran(
+            " ".join([door.raw, _LIBRARY_LINE, shlex.quote(name),
+                      shlex.quote("HWUT_LIB" + name.upper())]), 120)
+        if code == 0:             return ()
+        if code == _LIBRARY_GONE: return (library,)
+        return (self._unasked_text(library),)
+
+    def _unasked_text(self, what):
+        """RETURN: str, that 'what' cannot be looked for inside this place,
+        and what to write in its stead."""
+        return "%s: cannot be looked for inside '%s', its 'execute' starts " \
+               "no 'sh' => probe: \"$( ... )\"" % (what, self.name)
 
     def _lacking_inside(self, door, program_tuple):
         """RETURN: tuple of str, the programs of 'program_tuple' that are not
@@ -177,9 +208,7 @@ class LaunchedTool(Platform):
                      + [shlex.quote(each) for each in program_tuple]),
             120)
         if code != 0:
-            return ("%s: cannot be looked for inside '%s', its 'execute' "
-                    "starts no 'sh' => probe: \"$( ... )\""
-                    % (", ".join(program_tuple), self.name),)
+            return (self._unasked_text(", ".join(program_tuple)),)
         said = {line.strip() for line in output.splitlines()}
         return tuple(program for program in program_tuple if program in said)
 
