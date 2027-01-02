@@ -122,11 +122,13 @@ echo "total tolerated: $TOTAL"
 #  empty is a set people learn to ignore.
 echo
 echo "MUST STAND AT ZERO {"
-#  BY THE DIRECTORY'S NAME TOO: what is said here takes the place of the
-#  file's list, and on Windows the pattern with '/' left every page in
-#  (measured 2027-01-02: F401 35, of pages).
+#  THE PAGES ARE LEFT OUT BY THE FILE ('exclude' in adm/ruff.toml), and
+#  no pattern stands on this line: measured 2027-01-02 on Windows, a
+#  '*/TEST/*' here reached ruff as the list of the files it names, and a
+#  file that is named is checked whatever it is ('adm\TEST\hwut.conf:1:6:
+#  invalid-syntax'; F401 35, then 8).
 ZERO=$(ruff check --config "$CONFIG" --select F,B011,B020,S110 \
-       --exclude "*/TEST/*" --exclude TEST . --statistics 2>/dev/null \
+       . --statistics 2>/dev/null \
        | grep -E '^ *[0-9]+\s+[A-Z]+[0-9]+' \
        | sed -E 's/^ *([0-9]+)[[:space:]]+([A-Z]+[0-9]+).*/    \2 \1/')
 if [ -z "$ZERO" ]; then

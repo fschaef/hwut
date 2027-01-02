@@ -1,0 +1,1 @@
+A word that names a test with its directory is read as a path in the system's own spelling too ('old\TEST\test-far.sh' on Windows), not as a bare test name.
