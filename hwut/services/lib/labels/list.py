@@ -9,7 +9,7 @@ PURPOSE: THE 'hwut.labels.list' COMMAND LINE -- every label that
 prints
 
     concern   14
-    meta       7
+    x/board    7
 
 THE NUMBER IS A COUNT, NEVER A HANDLE. Numbering for reference invites
 '--label 3', and a number that shifts when a label is added is a

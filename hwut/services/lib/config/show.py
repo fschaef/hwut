@@ -42,7 +42,7 @@ from ....engine.orchestrator.exploration.hwut_parse import (text_of_directory,
 from   hwut.engine.orchestrator.exploration.tree_explorer \
                                                       import (RootConfMissing,
                                                               root_conf_directory)
-from ....engine.orchestrator.plan.label import STANDARD_LABEL
+from ....engine.orchestrator.plan.label import exclusive_set
 from ..labels import _file
 from hwut.auxiliary.shown_path import shown_path
 from ....auxiliary.command import (variants_selected, variants_idle_note,
@@ -186,8 +186,12 @@ def labels_line_tuple(directory, name):
     for target, label_set in shown:
         line = "%-*s : %s" % (width, target,
                               " ".join(sorted(label_set)))
-        if STANDARD_LABEL in label_set:
-            line += "   -- SILENT: a bare wish passes this by"
+        exclusive = sorted(exclusive_set(label_set))
+        if exclusive:
+            line += "   -- EXCLUSIVE: runs only where %s named" \
+                    % ("'%s' is" % exclusive[0] if len(exclusive) == 1
+                       else "%s are" % " and ".join("'%s'" % name
+                                                     for name in exclusive))
         line_list.append(line)
     return tuple(line_list), None
 

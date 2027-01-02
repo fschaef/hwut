@@ -30,7 +30,7 @@ the run's temp directory; 'setup' asks the real faces.
     values    an option's words ('enum'), '--opt=value', directories
     apps      the short form: applications here, then the choices of
               one -- 'choices = [...]' and a 'choices { }' block
-    labels    'HWUT_ROOT/labels.txt' at the boundary, plus 'all', 'meta'
+    labels    'HWUT_ROOT/labels.txt' at the boundary, plus 'all'
     targets   the targets the current directory's 'hwut.conf' binds
     silent    a broken line, a missing table, an unreadable file: no
               candidate, nothing on stderr, status 0

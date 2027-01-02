@@ -1,5 +1,5 @@
 THE FILE {
-    ./tree/suite/TEST/test-app.sh one : concern meta
+    ./tree/suite/TEST/test-app.sh one : concern x/slow
     :/: two                           : concern
 }
 --- the whole test renamed: every entry follows
@@ -8,14 +8,14 @@ STATUS: 0
         book entry: re-keyed
         labels: re-keyed (2 entries)
 THE FILE {
-    ./tree/suite/TEST/test-fresh.sh one : concern meta
+    ./tree/suite/TEST/test-fresh.sh one : concern x/slow
     :/: two                             : concern
 }
 --- one choice renamed: its one entry follows
 STATUS: 0
         labels: re-keyed (1 entry)
 THE FILE {
-    ./tree/suite/TEST/test-fresh.sh first : concern meta
+    ./tree/suite/TEST/test-fresh.sh first : concern x/slow
     :/: two                               : concern
 }
 --- a fresh name that stands in the STORE: the face's own door
@@ -25,7 +25,7 @@ STATUS: 2
 STATUS: 1
         FAULT: labels -- './tree/suite/TEST/test-fresh.sh stale' already stands; the old entries keep their name for 'hwut.sanitize.propose --orphans'
 THE FILE {
-    ./tree/suite/TEST/test-fresh.sh first : concern meta
+    ./tree/suite/TEST/test-fresh.sh first : concern x/slow
     :/: two                               : concern
     ./tree/suite/TEST/test-fresh.sh stale : concern
 }

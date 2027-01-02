@@ -22,4 +22,28 @@ STDERR {
                             [--revision=<R>] [--directory=<path>]
                             [--format=text|json]
 }
+--- the label 'meta', gone (intend/70): the remedy names the new one
+STATUS: 2
+STDOUT {
+}
+STDERR {
+    REFUSED: '--label meta' cannot be read -- the label 'meta' is gone => write 'x/meta'
+}
+--- no other label holds a '/'
+STATUS: 2
+STDOUT {
+}
+STDERR {
+    REFUSED: '--label y/board' cannot be read -- a label is ASCII letters, digits, '_', '-', '.', an exclusive one 'x/' and such a name -- 'y/board' is not
+    usage: hwut.report.list [--fail] [--untested] [--pass] [--since=<point>]
+                            [--until=<point>] [--glob <target>]...
+                            [--exclude <target>]... [--dir <glob>]...
+                            [--exclude-dir <glob>]... [--wishlist <file>]...
+                            [-l|--label <expr>] [--language=<name>]...
+                            [--toolbox <path>]... [--exclude-toolbox <path>]...
+                            [--host <name>]... [--exclude-host <name>]...
+                            [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                            [--revision=<R>] [--directory=<path>]
+                            [--format=text|json]
+}
 <hwut-end>

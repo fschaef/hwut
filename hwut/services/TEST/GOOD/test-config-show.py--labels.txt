@@ -38,7 +38,7 @@ $ hwut.config.show --no-default
     }
 
     ==[ LABELS ]==================================================================
-    test-a.py one : meta   -- SILENT: a bare wish passes this by
+    test-a.py one : x/board   -- EXCLUSIVE: runs only where 'x/board' is named
     test-b.py     : concern
     [status 0]
 

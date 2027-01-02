@@ -276,11 +276,11 @@ failed test, 2 the command line cannot be read, 3 it asks for nothing.
 | `hwut.cov.conv.to_json` | lossless JSON of everything the directory holds |
 | `hwut.cov.conv.to_tex`, `hwut.cov.conv.to_pdf` | a LaTeX document, and that document compiled |
 
-**Labels** — named sets of runs, kept in `hwut-root.labels`
+**Labels** — named sets of runs, kept in `HWUT_ROOT/labels.txt`
 
 | Command | What it does |
 |---|---|
-| `hwut.labels.create` | a new label from a wish; refuses one that exists |
+| `hwut.labels.create` | a new label from a wish; refuses one that exists. What `x/<name>` labels runs only where `--label` names it |
 | `hwut.labels.add`, `hwut.labels.remove` | grow or shrink a label by what a wish selects |
 | `hwut.labels.list`, `hwut.labels.query` | every label with its size; the runs a label expression names |
 

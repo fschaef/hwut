@@ -32,9 +32,9 @@ from ....auxiliary import clock
 from datetime import datetime, timezone
 
 from ..plan.wish    import cutoff_instant
-from ..plan.label   import (STANDARD_LABEL, evaluate_f, feature_label_f,
+from ..plan.label   import (exclusive_set, feature_label_f,
                             label_name_tuple, literal_target_f,
-                            parse_expression)
+                            parse_expression, selects_f)
 from .configuration_tree import CTestCaseSequence
 from .task_list     import (CTestTaskList, CTestTaskListAll,
                             SelectionError)
@@ -190,8 +190,8 @@ class CTestTaskListQuery(CTestTaskList):
                       plan/label.py), built by the file's reader and
                       handed down. Required where the wish asks a
                       LABEL question; where handed at all, the query
-                      SILENCES the standard label: a wish that asks no
-                      label does not want what 'meta' labels (disc-8).
+                      SILENCES the exclusive labels: a wish that asks no
+                      label does not want what an 'x/<name>' labels.
                       'None' means NO LABEL KNOWLEDGE REACHES HERE --
                       no silence, and a '--label' wish is REFUSED
                       rather than answered by guessing.
@@ -212,7 +212,6 @@ class CTestTaskListQuery(CTestTaskList):
         self.directory  = directory
         self.root       = root
         self.label_view = label_view
-        self.meta_hidden_n  = 0      # cases the standard label hid
         self.wish_skipped_n = 0      # cases the wish did not want
         #  NOT RUN ON THIS SYSTEM (intend/59 N-26): the directory's own
         #  '@OS.<SYSTEM> { skip }' -- counted in 'wish_skipped_n' as well,
@@ -236,8 +235,8 @@ class CTestTaskListQuery(CTestTaskList):
         self._settle_place(app_set)
         every = self._system_kept(app_set,
                                   CTestTaskListAll().get_test_cases(app_set))
-        #  A wish stating nothing takes ALL AVAILABLE -- unless a
-        #  standard label stands somewhere, for then 'available' is
+        #  A wish stating nothing takes ALL AVAILABLE -- unless an
+        #  exclusive label stands somewhere, for then 'available' is
         #  itself the question. An empty or silence-free view is NO
         #  VIEW for this purpose, so a tree that labels nothing walks
         #  the very path it walked before labels existed.
@@ -307,18 +306,12 @@ class CTestTaskListQuery(CTestTaskList):
                 wish asks.
 
         COUNTED, NOT FORGOTTEN. A case the wish does not want is
-        SKIPPED -- 'wish_skipped_n' -- and the run's last line draws
-        how many. One exception is named apart: a case the standard
-        label 'meta' hides from a wish that named NO label is EXCLUDED
-        -- 'meta_hidden_n' -- stated in the numbers, drawn nowhere.
-        Silence about the framework's own tests is the wish's; the
-        number is the reader's.
+        SKIPPED -- 'wish_skipped_n', the 'skip_n' of 'tree-done' --, one
+        that an exclusive label hides among them (intend/70 o-5). It is
+        no result and stands in no closing number.
         """
-        if self._label_hidden_f(case):
-            if self.label_tree is None: self.meta_hidden_n  += 1
-            else:                       self.wish_skipped_n += 1
-            return False
-        wanted = self._wanted_by_wish_f(case)
+        wanted = not self._label_hidden_f(case) \
+                 and self._wanted_by_wish_f(case)
         if not wanted: self.wish_skipped_n += 1
         return wanted
 
@@ -582,33 +575,41 @@ class CTestTaskListQuery(CTestTaskList):
     def _label_hidden_f(self, case):
         """
         RETURN: bool, True where the labels hide the case: the wish's
-                label expression does not name it -- or, where the
-                wish asks NO label, the standard label 'meta' does.
+                label expression does not select it ('label.selects_f')
+                -- or, where the wish asks NO label, the case carries an
+                exclusive one.
                 False where no label view reaches this query: no
                 knowledge, no silence.
 
         THE SILENCE IS THE WISH'S, not one face's: a wish that asks no
-        label does not want what 'meta' labels, and every face that
+        label does not want what 'x/<name>' labels, and every face that
         selects through a wish is silent alike -- else 'hwut.report.list'
         and 'hwut.run --wishlist' would select different sets and the
         disc-5 round trip would no longer close.
         """
         if self.label_view is None: return False
-        where = os.path.normpath(os.path.join(
-                    self.root, self.directory, case.source_file))
-        extra = frozenset(name for name, case_set
-                          in self.feature_label_db.items()
-                          if (where, case.choice) in case_set)
-        label_set = self.label_view.label_set_of(where, case.choice, extra)
+        label_set = self._label_set_of(case)
         if self.label_tree is not None:
-            return not evaluate_f(self.label_tree, label_set)
-        if STANDARD_LABEL not in label_set:      return False
+            return not selects_f(self.label_tree, label_set)
+        if not exclusive_set(label_set):         return False
         #  AN EXPLICIT TARGET DOMINATES THE SILENCE (disc-8): the
         #  silence is what a wish carries when it asks NOTHING, and a
         #  named run is not nothing. A face that names a run and then
         #  passes it by is the silent failure this whole feature
         #  exists to prevent, arriving from the other side.
         return not self._named_literally_f(case)
+
+    def _label_set_of(self, case):
+        """
+        RETURN: frozenset[str], the labels the case carries: assigned,
+                derived, and the requirement labels asked for.
+        """
+        where = os.path.normpath(os.path.join(
+                    self.root, self.directory, case.source_file))
+        extra = frozenset(name for name, case_set
+                          in self.feature_label_db.items()
+                          if (where, case.choice) in case_set)
+        return self.label_view.label_set_of(where, case.choice, extra)
 
     def _now(self):
         """
@@ -705,6 +706,8 @@ class CTestTaskListQuery(CTestTaskList):
                     least one case here, the labels disregarded.
                 [1] frozenset[str], those of them that met at least
                     one case the labels leave VISIBLE.
+                [2] frozenset[(str, str)], '(glob, label)' per exclusive
+                    label of a case that the glob met and the labels hide.
 
         A caller unions both over the whole walk before it judges: a
         glob silenced in one directory may stand plainly in the next,
@@ -712,12 +715,17 @@ class CTestTaskListQuery(CTestTaskList):
         """
         met     = set()
         visible = set()
+        hiding  = set()
         for case in CTestTaskListAll().get_test_cases(app_set):
             for text in self.wish.glob_tuple:
                 if not self._target_hit_f(case, text): continue
                 met.add(text)
-                if not self._label_hidden_f(case): visible.add(text)
-        return frozenset(met), frozenset(visible)
+                if not self._label_hidden_f(case):
+                    visible.add(text)
+                else:
+                    hiding.update((text, label) for label
+                                  in exclusive_set(self._label_set_of(case)))
+        return frozenset(met), frozenset(visible), frozenset(hiding)
 
     def _target_hit_f(self, case, text):
         """

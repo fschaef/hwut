@@ -11,8 +11,15 @@ PURPOSE: THE LABEL EXPRESSION -- what '--label' (and 'hwut.report.list -l')
 form '--label mine,yours' and the spoken form '--label "mine OR
 yours"' are ONE grammar, parsed in one place. Keywords are UPPER CASE
 and RESERVED; 'all' denotes the UNIVERSE of runs and is a keyword,
-never an assigned label; 'meta' is the STANDARD label that a bare wish
-silences.
+never an assigned label.
+
+'x/<name>' IS AN EXCLUSIVE LABEL (intend/70, ruled 2026-12-23): a case that
+carries one runs only where the expression NAMES it -- each of them, where
+it carries several --, or where the wish names its file literally. 'all',
+another label and 'NOT x/<name>' name none. Besides, it is a label as every
+other: created, assigned, removed by the label faces. 'x/' and 'rq/' are the
+only prefixes; no other label holds a '/'. The former standard label 'meta'
+is refused, naming 'x/meta'.
 
 No globs on label names, no counts, no arithmetic. A grammar that
 grows is a language nobody documents.
@@ -48,15 +55,20 @@ from hwut.auxiliary.requirement_spelling import (refusal_text,
 
 
 #  THE RESERVED WORDS. 'AND', 'OR', 'NOT' are the grammar's; 'all' is
-#  the universe and never stands on a line; 'meta' is the standard
-#  label -- assignable, never 'create'd, silenced by a bare wish.
+#  the universe and never stands on a line.
 KEYWORD_TUPLE  = ("AND", "OR", "NOT")
 UNIVERSE_NAME  = "all"
-STANDARD_LABEL = "meta"
+
+#  THE EXCLUSIVE LABEL (intend/70): 'x' as in exclusive.
+EXCLUSIVE_PREFIX = "x/"
+#  ITS FORERUNNER, the one label that was exclusive: refused, naming the new.
+OLD_EXCLUSIVE_LABEL = "meta"
 
 #  What a customer label may look like. Case-sensitive throughout, so
 #  'and' in lower case is a legal label without ambiguity.
-LABEL_NAME_REGEX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]*\Z")
+LABEL_NAME_REGEX = re.compile(r"(?:x/)?[A-Za-z0-9_][A-Za-z0-9_.\-]*\Z")
+LABEL_FORM_STR   = "a label is ASCII letters, digits, '_', '-', '.', an " \
+                   "exclusive one 'x/' and such a name"
 
 #  THE FEATURE LABEL: 'rq/' and one id or glob of 'HWUT_ROOT/requirement_db.csv'
 #  (spec/47 2.2).
@@ -72,6 +84,26 @@ def feature_label_f(name):
             never assigned in 'HWUT_ROOT/labels.txt'.
     """
     return name.startswith(FEATURE_PREFIX)
+
+
+def exclusive_set(label_set):
+    """
+    RETURN: frozenset[str], the exclusive labels ('x/<name>') among
+            'label_set'.
+    """
+    return frozenset(name for name in label_set
+                     if name.startswith(EXCLUSIVE_PREFIX))
+
+
+def gone_reason(name):
+    """
+    RETURN: str, the refusal of the abolished label 'meta', naming what
+                 takes its place;
+            None, where 'name' is another word.
+    """
+    if name != OLD_EXCLUSIVE_LABEL: return None
+    return "the label '%s' is gone => write '%s%s'" \
+           % (name, EXCLUSIVE_PREFIX, name)
 
 
 class LabelExprError(Exception):
@@ -90,17 +122,15 @@ def reserved_reason(name):
     if name == UNIVERSE_NAME:
         return "'%s' is the universe of runs -- a keyword, never " \
                "assigned" % UNIVERSE_NAME
-    if name == STANDARD_LABEL:
-        return "'%s' is the standard label; it always stands and " \
-               "'hwut.labels.add' grows it" % STANDARD_LABEL
+    if name == OLD_EXCLUSIVE_LABEL:
+        return gone_reason(name)
     if name.startswith(OLD_FEATURE_PREFIX):
         return refusal_text(OLD_FEATURE_PREFIX, name)
     if feature_label_f(name):
         return "'%s' names a requirement: 'rq/' labels are the requirement " \
                "relation's, live, never assigned" % name
     if LABEL_NAME_REGEX.match(name) is None:
-        return "a label is ASCII letters, digits, '_', '-', '.' -- '%s' " \
-               "is not" % name
+        return "%s -- '%s' is not" % (LABEL_FORM_STR, name)
     return None
 
 
@@ -120,8 +150,7 @@ def parse_expression(text):
 def label_name_tuple(tree):
     """
     RETURN: tuple[str], every label the tree names, sorted, each once
-            -- 'all' excluded, being a keyword, 'meta' included, being
-            a label.
+            -- 'all' excluded, being a keyword.
     """
     found = set()
     _collect(tree, found)
@@ -144,6 +173,32 @@ def evaluate_f(tree, label_set):
     raise AssertionError("an expression tree holds no '%s'" % kind)
 
 
+def asked_exclusive_set(tree, asked_f=True):
+    """
+    RETURN: frozenset[str], the exclusive labels the expression ASKS FOR:
+            each it names, except under 'NOT' -- 'NOT x/board' asks for
+            nothing exclusive (intend/70 o-2).
+    """
+    kind = tree[0]
+    if kind == "label":
+        return exclusive_set((tree[1],)) if asked_f else frozenset()
+    if kind == "not": return asked_exclusive_set(tree[1], not asked_f)
+    if kind in ("and", "or"):
+        return asked_exclusive_set(tree[1], asked_f) \
+             | asked_exclusive_set(tree[2], asked_f)
+    return frozenset()
+
+
+def selects_f(tree, label_set):
+    """
+    RETURN: bool, True where the wish '--label <tree>' takes a run carrying
+            exactly 'label_set': the run answers the expression, and the
+            expression asks for EVERY exclusive label the run carries.
+    """
+    return evaluate_f(tree, label_set) \
+           and exclusive_set(label_set) <= asked_exclusive_set(tree)
+
+
 @dataclass(frozen=True, slots=True)
 class CLabelView:
     """What the engine sees of 'HWUT_ROOT/labels.txt': WHERE the file's
@@ -155,11 +210,10 @@ class CLabelView:
     'boundary', '/'-separated, no './' -- to a frozenset of labels.
     The choice-less entry '(<file>, None)' labels EVERY choice of the
     application; a choice's own entry ADDS to it (labels accumulate).
-    'defined' holds every label that stands, the standard one always
-    among them."""
+    'defined' holds every label that stands."""
     boundary: str            # absolute, the directory of the file
     entry_db: dict           # (file, choice|None) -> frozenset
-    defined:  frozenset      # every label that stands, 'meta' included
+    defined:  frozenset      # every label that stands
     #  THE DERIVED LABELS (D-56): '(label, tree)' in an order where every
     #  derived label a tree names comes BEFORE it -- the file's reader
     #  sorts them so and refuses a circle. Each holds for a run whose
@@ -186,16 +240,16 @@ class CLabelView:
 
     def silences_f(self):
         """
-        RETURN: bool, True where any entry carries the STANDARD label
+        RETURN: bool, True where any entry carries an EXCLUSIVE label
                 -- the one condition under which a wish that asks no
                 label does not simply take everything. A tree that
                 labels nothing, or labels only its own concerns,
                 imposes no silence, and a selection over it must
                 behave byte for byte as one with no view at all.
         """
-        return any(STANDARD_LABEL in label_set
+        return any(exclusive_set(label_set)
                    for label_set in self.entry_db.values()) \
-               or any(label == STANDARD_LABEL for label, _ in self.derived) \
+               or bool(exclusive_set(label for label, _ in self.derived)) \
                or any(view.silences_f() for view in self.inner_tuple)
 
     def label_set_of(self, absolute_path, choice, extra=frozenset()):
@@ -260,7 +314,7 @@ def selects_below_f(view, tree, directory, run_tuple=None):
                                 frozenset())):
         return True
     candidate_set.update(run_tuple or ())
-    return any(evaluate_f(tree, view.label_set_of(path, choice))
+    return any(selects_f(tree, view.label_set_of(path, choice))
                for path, choice in candidate_set)
 
 
@@ -293,7 +347,7 @@ def literal_target_f(text):
 
     THE LINE THE FRAMEWORK DRAWS TWICE: 'HWUT_ROOT/labels.txt' holds
     literal targets only for the same reason a literal target lifts
-    the standard label's silence (disc-8). A literal names ONE run
+    the silence of an exclusive label (disc-8). A literal names ONE run
     and is spent as certainty; a glob names a set nobody has seen
     yet, and 'test-*.sh' is how a person writes 'this directory',
     not 'I have considered each of these runs'.
@@ -301,24 +355,35 @@ def literal_target_f(text):
     return not any(mark in text for mark in GLOB_MARK_TUPLE)
 
 
-def swallowed_warning_tuple(met_set, visible_set):
+def swallowed_warning_tuple(met_set, visible_set, hiding_set):
     """
     RETURN: tuple[str], one warning per glob that MET runs and had
             every one of them silenced -- sorted, the glob named, the
-            remedy named.
+            remedy named. 'hiding_set' holds '(glob, label)' per exclusive
+            label that silenced a run the glob met.
 
     A selection may never QUIETLY answer nothing where a person
     stated a target: either it takes what was named, or it says why
-    not and how ('--label meta'). The status does not move -- a glob
+    not and how ('--label x/board'). The status does not move -- a glob
     is a fact about the tree this morning, and a wish is allowed to
     select nothing (P-9).
     """
     #  '--label' STANDS ALONE (intend/three-worlds): the way to them is a
     #  literal target, one by one, or the label itself, all of them.
-    return tuple("WARNING: the glob '%s' met only runs the standard "
+    return tuple("WARNING: the glob '%s' met only runs that an exclusive "
                  "label silences -- a literal target reaches one, "
-                 "'--label %s' all of them" % (text, STANDARD_LABEL)
+                 "'--label %s' all of them"
+                 % (text, _all_of(label for glob, label in hiding_set
+                                  if glob == text))
                  for text in sorted(met_set - visible_set))
+
+
+def _all_of(label_iterable):
+    """RETURN: str, the word behind '--label' that names every label of
+    'label_iterable': 'x/board'; '"x/board OR x/release"'."""
+    name_list = sorted(set(label_iterable))
+    return name_list[0] if len(name_list) == 1 \
+           else '"%s"' % " OR ".join(name_list)
 
 
 def empty_view(boundary):
@@ -329,7 +394,7 @@ def empty_view(boundary):
     """
     return CLabelView(boundary = boundary,
                       entry_db = {},
-                      defined  = frozenset((STANDARD_LABEL,)))
+                      defined  = frozenset())
 
 
 def _token_list(text):
@@ -474,9 +539,10 @@ def _label_atom(token):
         raise LabelExprError("',' stands where a label must stand")
     if token.startswith(OLD_FEATURE_PREFIX):
         raise LabelExprError(refusal_text(OLD_FEATURE_PREFIX, token))
+    if token == OLD_EXCLUSIVE_LABEL:
+        raise LabelExprError(gone_reason(token))
     if LABEL_NAME_REGEX.match(token) is None:
-        raise LabelExprError("a label is ASCII letters, digits, '_', '-', "
-                             "'.' -- '%s' is not" % token)
+        raise LabelExprError("%s -- '%s' is not" % (LABEL_FORM_STR, token))
     return ("label", token)
 
 

@@ -65,10 +65,16 @@ jobs:
           out="$RUNNER_TEMP/evidence"; mkdir -p "$out"
           version=$(python3 -c 'from hwut.adm import version; print(version.string)')
           cd hwut
-          run=0; verify=0; gate=0; records=0
+          run=0; release=0; verify=0; gate=0; records=0
           #  ONCE, EVERY CASE. A second pass over 'test-*' ran 2419 of these
           #  2954 cases again, 22 minutes, and no other (measured 2027-01-01).
           bin/hwut.run --plain > "$out/census.txt" 2>&1 || run=$?
+          #  WHAT ONLY A RELEASE ASKS (intend/70): the cases labelled
+          #  'x/release' -- each form of hwut installed from nothing
+          #  ('adm/packaging/TEST/test-install.sh'). The run above leaves
+          #  them out, as every run that does not name the label; so does
+          #  'hwut.gate': THIS run's exit stops the release.
+          bin/hwut.run --plain --label x/release > "$out/release.txt" 2>&1 || release=$?
           #  THE STRUCTURE ALONE ON STDOUT (intend/55 o-1, E-250): the talk
           #  -- NOTE lines, a refusal -- goes into a file of its own.
           bin/hwut.report --format=json > "$out/census.json" \
@@ -95,9 +101,16 @@ jobs:
           #  not everybody can fetch.
           echo "== census"; grep "^RESULTS" "$out/census.txt" || true
           grep -E "\[FAIL\]|untested|^ERROR|^NOTE|^REFUSED" "$out/census.txt" | head -60 || true
+          echo "== x/release"; grep -E "^END|^DONE|^SKIP|^ERROR|^NOTE|^REFUSED|^RESULTS" "$out/release.txt" || true
+          bin/hwut.report.list --fail --label x/release > "$out/release-fail.txt" 2>&1 || true
+          while read -r path choice; do
+            [ -f "$path" ] || continue
+            echo "=== $path $choice"
+            ( cd "$(dirname "$path")" && "$GITHUB_WORKSPACE/hwut/bin/hwut.diff" "$(basename "$path")" $choice ) 2>&1 | head -60 || true
+          done < "$out/release-fail.txt"
           for f in verify gate gate.talk records; do echo "== $f"; tail -15 "$out/$f.txt"; done
-          echo "census: exit $run; verify: exit $verify; gate: exit $gate; records: exit $records"
-          [ $run = 0 ] && [ $verify = 0 ] && [ $gate = 0 ] \
+          echo "census: exit $run; x/release: exit $release; verify: exit $verify; gate: exit $gate; records: exit $records"
+          [ $run = 0 ] && [ $release = 0 ] && [ $verify = 0 ] && [ $gate = 0 ] \
               && [ $records = 0 ] || exit 1
       - name: the evidence of a trial
         if: always() && github.event_name == 'workflow_dispatch'

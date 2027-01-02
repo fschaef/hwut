@@ -7,9 +7,9 @@ PURPOSE: WHAT THE FIVE LABEL FACES SHARE -- the '--directory' option,
 
 THE SELECTION IS THE WISH, the same wish every face takes, evaluated
 by the same 'CTestTaskListQuery' -- with the label view handed down,
-so '--label' works HERE already, and the standard label's silence
-holds here as everywhere: a wish that asks no label does not want what
-'meta' labels. The report makes it visible -- expansion is stated RUN
+so '--label' works HERE already, and the silence of an exclusive label
+('x/<name>') holds here as everywhere: what it labels is wanted only
+where the wish names it. The report makes it visible -- expansion is stated RUN
 BY RUN, which is what makes write-time expansion honest rather than
 merely convenient.
 ______________________________________________________________________________
@@ -94,7 +94,7 @@ def selected_key_tuple(directory, wish, view):
                 as entry keys of the labels file -- the file RELATIVE
                 TO THE BOUNDARY, and the choice -- in walk order.
             [1] tuple[str], the findings: a glob that met NOTHING, and
-                one wholly swallowed by the standard label's silence.
+                one wholly swallowed by the silence of an exclusive label.
                 Neither is a refusal.
             [2] tuple[Fault], the walk's own faults.
 

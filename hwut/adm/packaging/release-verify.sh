@@ -98,8 +98,11 @@ status=0
 
 #  4. WHAT THE CENSUS SAID.
 echo
-for pass in normal meta; do
-    line=$(grep '^RESULTS' "$work/evidence/census-$pass.txt" 2> /dev/null || true)
-    echo "census $pass:  ${line:-(no RESULTS line)}"
+#     every case ('census.txt'), then those that a release alone asks for
+#     ('release.txt', the label 'x/release'). An older evidence holds the
+#     first as 'census-normal.txt' and no second.
+for pass in census release; do
+    line=$(cat "$work/evidence/$pass.txt" "$work/evidence/$pass-normal.txt" 2> /dev/null | grep '^RESULTS' || true)
+    printf '%-9s %s\n' "$pass:" "${line:-(no RESULTS line)}"
 done
 exit $status

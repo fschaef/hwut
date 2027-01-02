@@ -5,7 +5,7 @@
 #     title:      "hwut.report.list -l: the runs a label expression names."
 #     choices {
 #         doors    { requirements: ["services.lib.labels.query_unknown_label_refused", "services.lib.labels.unreadable_command_refused"] }
-#         silence  { requirements: ["services.lib.labels.query_expression"] }
+#         silence  { requirements: ["services.lib.labels.query_expression", "services.wish.label_silence"] }
 #         wishlist { requirements: ["services.lib.labels.query_wishlist"] }
 #         gone     { requirements: ["services.lib.labels.query_gone"] }
 #     }
@@ -19,10 +19,15 @@
 #
 # wishlist    the runs, one per line, sorted -- and it PIPES BACK into
 #             '--wishlist', so the round trip closes.
-# silence     naming 'meta' lifts the silence; 'all' is the universe;
-#             the grammar composes ('AND', 'NOT', ',').
+# silence     WHAT AN EXCLUSIVE LABEL NAMES RUNS ONLY WHERE IT IS NAMED
+#             (intend/70): 'x/board' stands on one case, 'x/board' and
+#             'x/release' on another. Naming another label, 'all' or 'NOT
+#             x/board' lifts nothing; of two, each must be named; a
+#             derived label names itself alone. MEASURED before (main
+#             c6ba62bb): any label lifted the silence of 'meta', 'all' held
+#             what it labelled.
 # doors       refused by name: a label that does not stand, an
-#             expression that cannot be read.
+#             expression that cannot be read, 'meta', another prefix.
 # gone        'hwut.labels.query' refuses and names the one way.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -63,7 +68,7 @@ fixture() {
         chmod +x "tree/$where/TEST/"*.sh
     done
     $CREATE concern --glob "test-b.sh"                   > /dev/null
-    $ADD    meta    --glob "tree/messaging/*/TEST/test-a.sh one" \
+    $CREATE x/board --glob "tree/messaging/*/TEST/test-a.sh one" \
                                                          > /dev/null
 }
 
@@ -75,26 +80,44 @@ wishlist)
     echo "--- sorted, ready to be read back"
     face "$LIST" -l concern
     echo "--- and it PIPES BACK: the round trip closes"
-    $LIST -l "concern OR meta" > list.txt
+    $LIST -l "concern OR x/board" > list.txt
     face "$CREATE" mixed --wishlist list.txt
     ;;
 
 silence)
     fixture
-    echo "--- naming 'meta' lifts the silence"
-    face "$LIST" -l meta
-    echo "--- 'all' is the universe"
-    face "$LIST" -l all
-    echo "--- the grammar composes"
-    face "$LIST" -l "all AND NOT (concern, meta)"
+    $CREATE x/release --glob "tree/messaging/net/TEST/test-a.sh one" \
+                                                         > /dev/null
+    $CREATE fast    --glob "tree/messaging/*/TEST/test-a.sh" \
+                    --glob "tree/messaging/queue/TEST/test-a.sh one" \
+                                                         > /dev/null
+    printf '\n[derived]\nhardware = x/board AND fast\n' >> HWUT_ROOT/labels.txt
+    asked() { echo "--- $1"; $LIST ${1:+-l "$1"} 2>&1 | sed 's/^/    /'; }
+    grep "^\./\|^:" HWUT_ROOT/labels.txt | sed 's/^/    /'
+    echo "--- no label asked"
+    $LIST | sed 's/^/    /'
+    asked "x/board"
+    asked "x/release"
+    asked "x/board OR x/release"
+    asked "x/board AND x/release"
+    asked "fast"
+    asked "fast OR x/board"
+    asked "hardware"
+    asked "hardware AND (x/board, x/release)"
+    asked "all AND NOT concern"
+    asked "NOT x/board"
     ;;
 
 doors)
     fixture
     echo "--- a label that does not stand"
-    face "$LIST" -l "concren AND meta"
+    face "$LIST" -l "concren AND x/board"
     echo "--- an expression that cannot be read"
     face "$LIST" -l "concern AND"
+    echo "--- the label 'meta', gone (intend/70): the remedy names the new one"
+    face "$LIST" -l meta
+    echo "--- no other label holds a '/'"
+    face "$LIST" -l y/board
     ;;
 
 gone)

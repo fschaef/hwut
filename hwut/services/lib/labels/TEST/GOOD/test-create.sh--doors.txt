@@ -12,12 +12,19 @@ STDOUT {
 STDERR {
     REFUSED: 'all' is the universe of runs -- a keyword, never assigned
 }
---- the standard label
+--- the label 'meta', gone (intend/70)
 STATUS: 2
 STDOUT {
 }
 STDERR {
-    REFUSED: 'meta' is the standard label; it always stands and 'hwut.labels.add' grows it
+    REFUSED: the label 'meta' is gone => write 'x/meta'
+}
+--- a prefix that is none
+STATUS: 2
+STDOUT {
+}
+STDERR {
+    REFUSED: a label is ASCII letters, digits, '_', '-', '.', an exclusive one 'x/' and such a name -- 'y/board' is not
 }
 --- a wish that states nothing
 STATUS: 2

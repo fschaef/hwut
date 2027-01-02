@@ -71,8 +71,7 @@ KIND_DB = {
     #  its 'dir-done' is this host's word and knows its own cases alone.
     #  Said when every host has ended; absent where there are none.
     "dir-left":   ({"directory": str, "skipped_n": int}, {}),
-    "tree-done":  ({"good": bool, "fail_n": int}, {"meta_n": int,
-                                                     "skip_n": int,
+    "tree-done":  ({"good": bool, "fail_n": int}, {"skip_n": int,
                                                      "untested_n": int,
                                                      "not_run_n": int,
                                                      #  cases NOT EXECUTED:
@@ -213,10 +212,6 @@ _FIELD_TEXT_DB = {
     "not_run_n":      "how many test directories no platform took -- "
                       "not run, said once in the closing numbers "
                       "(intend/45 R-6)",
-    "meta_n":         "how many cases the standard label 'meta' hid from "
-                      "a wish that named no label -- excluded, not run, "
-                      "not refused; no result, and in no closing number "
-                      "(ruled 2026-12-28)",
     "platform":       "the platform that measured it (spec/42); absent "
                       "for 'local'; on 'not-run': the platform both "
                       "specified and required, '' where none is",

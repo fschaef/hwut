@@ -20,9 +20,9 @@
 #
 #   Any comment above the first '#__...' line is also maintained
 #______________________________________________________________________________
-./adm/packaging/TEST/test-install.sh deb-debian : meta needs-container needs-network
-:/: deb-ubuntu                                  : meta needs-container needs-network
-:/: image                                       : meta needs-container needs-network
-:/: pipx                                        : meta needs-network
-:/: wheel                                       : meta needs-network
+./adm/packaging/TEST/test-install.sh deb-debian : needs-container needs-network x/release
+:/: deb-ubuntu                                  : needs-container needs-network x/release
+:/: image                                       : needs-container needs-network x/release
+:/: pipx                                        : needs-network x/release
+:/: wheel                                       : needs-network x/release
 ./services/TEST/test-complete.py powershell     : needs-pwsh

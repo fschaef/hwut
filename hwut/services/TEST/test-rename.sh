@@ -183,7 +183,7 @@ labels)
     fixture
     python3 -m hwut.services.lib.labels.create concern \
         --glob "test-app.sh" --directory=tree > /dev/null
-    python3 -m hwut.services.lib.labels.add meta \
+    python3 -m hwut.services.lib.labels.create x/slow \
         --glob "test-app.sh one" --directory=tree > /dev/null
     the_file
     echo "--- the whole test renamed: every entry follows"

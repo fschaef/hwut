@@ -225,7 +225,7 @@ def test_refused():
 def test_labels():
     """RETURN: None. The section, the mark, the fault, the absence."""
     labels = ("#  HWUT_ROOT/labels.txt\n"
-              "./test-a.py one : meta\n"
+              "./test-a.py one : x/board\n"
               "./test-b.py     : concern\n")
     directory = build_directory({"HWUT_ROOT/setup.conf":   "hwut {\n}\n",
                                  "HWUT_ROOT/labels.txt": labels})

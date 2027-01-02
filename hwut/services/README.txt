@@ -842,7 +842,9 @@ reaches the records at the tree's boundary; the rename and removal
 faces call it last. 'labels/' is the first dotted family:
 'hwut.labels.create', '.add', '.remove', '.list' and '.query' -- five
 acts on 'HWUT_ROOT/labels.txt', the file of the tree's SETS OF RUNS, in the
-'HWUT_ROOT/' at the boundary. 'good/' is the second:
+'HWUT_ROOT/' at the boundary. What a label 'x/<name>' names is EXCLUSIVE:
+it runs only where '--label' names that label, or its file is named
+literally (plan P-39). 'good/' is the second:
 'hwut.good.link', '.link.show', '.isolate' and '.rebase' -- the acts on
 LINKED NOMINALS, a '.link' in GOOD/ in place of a case's '.txt'
 (bookkeeper B-32, E-209). 'remove.py' (and its choice form) faces the Bookkeeper
