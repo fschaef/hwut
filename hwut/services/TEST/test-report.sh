@@ -349,7 +349,8 @@ rows = d['case_list'] if 'case_list' in d \
        else [c for r in d['directory_list'] for c in r['case_list']]
 for name in sorted(c['name'] for c in rows
                    if json.dumps(c['verdict']) == sys.argv[2]): print(name)
-" "$1" "$2"
+" "$1" "$2" | tr -d '\r'    # the page's own python ends a line the system's
+                            # way; the list beside it comes through 'sed'
     }
     grep -E '^[A-Z ]{5} ' run.txt | grep '\[FAIL\]' \
         | sed -E 's/^.{6}//; s/ *\.{3,}.*//; s/  +/ /g' | sort > run-fail.txt

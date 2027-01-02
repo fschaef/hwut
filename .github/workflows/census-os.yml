@@ -9,10 +9,6 @@ name: census-os
 #  what is measured. ONE EXCEPTION, ruled 2026-12-31 (intend/59 N-38): a
 #  bash of 4 or newer on macOS.
 #
-#  WHAT THESE MACHINES CANNOT HAVE IS NOT ASKED FOR (Frank-Rene, 2027-01-02):
-#  'NOT_ASKED' names those toolboxes. What is UNTESTED all the same is an
-#  alarm: each is named, and why.
-#
 #  Started by hand, or by a push to 'census/63' whose commit message holds
 #  the word '[census-os]': a census of an hour is not run by every push.
 on:
@@ -28,10 +24,6 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[census-os]')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 240
-    env:
-      NOT_ASKED: >-
-        --exclude-toolbox dev --exclude-toolbox libvterm
-        --exclude-toolbox dpkg --exclude-toolbox tex
     strategy:
       fail-fast: false
       matrix:
@@ -114,7 +106,12 @@ jobs:
           OUT="$RUNNER_TEMP/census"; mkdir -p "$OUT"
           for round in 1 2 3 4 5; do
             set +e
-            bin/hwut.run --no-colour --plain $NOT_ASKED > "$OUT/census.txt" 2>&1
+            #  WHAT THESE MACHINES CANNOT HAVE IS NOT ASKED FOR (ruled
+            #  2027-01-02): what is untested beside that is an alarm.
+            bin/hwut.run --no-colour --plain \
+                --exclude-toolbox dev --exclude-toolbox libvterm \
+                --exclude-toolbox dpkg --exclude-toolbox tex \
+                > "$OUT/census.txt" 2>&1
             echo "exit=$?" | tee "$OUT/exit.txt"
             set -e
             head -c 400 "$OUT/census.txt" | grep -q "^REFUSED: 'skip' in" || break
@@ -142,18 +139,29 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/census"
           bin/hwut.report.list --fail     > "$OUT/fail.txt"     2>&1 || true
-          bin/hwut.report.list --untested $NOT_ASKED > "$OUT/untested.txt" 2>&1 || true
+          bin/hwut.report.list --untested \
+              --exclude-toolbox dev --exclude-toolbox libvterm \
+              --exclude-toolbox dpkg --exclude-toolbox tex \
+              > "$OUT/untested.txt" 2>&1 || true
           echo "red: $(wc -l < "$OUT/fail.txt")  untested: $(wc -l < "$OUT/untested.txt")"
           echo "RED CASES:";      cat "$OUT/fail.txt"
-          echo "UNTESTED CASES:"; cat "$OUT/untested.txt"
-          #  THE ALARM: the run's own count, and its words for the why -- the
-          #  word before the mark, the ERROR of a file, the NOTE of a tool.
-          count="$(grep '^RESULTS:' "$OUT/census.txt" | tail -1 | grep -oE '[0-9]+ untested' || true)"
-          if [ -n "$count" ]; then
-            echo "::warning title=untested on $RUNNER_OS::$count -- asked for and without a result, named in the log with the why"
-            echo "WHY:"
-            grep -E '\[UNTESTED\]|^ERROR|^NOTE: .*(NOT |not booked|untested)' "$OUT/census.txt" || true
-          fi
+          #  UNTESTED IS AN ALARM HERE: each one by name, and why. The why is
+          #  either a 'skip' of its directory's 'hwut.conf' for this system
+          #  (the line that names the page, its reason above it) or what the
+          #  run said at its end of a tool that is not to be had.
+          n=$(tr -d '\r' < "$OUT/untested.txt" | grep -c . || true)
+          echo "UNTESTED, AN ALARM: $n"
+          [ "$n" = 0 ] || echo "::warning::census-os on ${{ runner.os }}: $n case(s) untested beside the excluded toolboxes"
+          while read -r file choice; do
+            [ -n "$file" ] || continue
+            directory=$(dirname "$file"); page=$(basename "$file")
+            why=$(grep -n -F "\"$page${choice:+ $choice}\"" "$directory/hwut.conf" 2>/dev/null | head -1 | cut -d: -f1)
+            [ -n "$why" ] || why=$(grep -n -F "\"$page\"" "$directory/hwut.conf" 2>/dev/null | head -1 | cut -d: -f1)
+            if [ -n "$why" ]; then echo "  $directory $page $choice -- skip, $directory/hwut.conf line $why"
+            else                   echo "  $directory $page $choice -- no skip names it: see what the run said"; fi
+          done < <(tr -d '\r' < "$OUT/untested.txt")
+          echo "WHAT THE RUN SAID OF WHAT IT LEFT:"
+          grep -E "^NOTE: .*(skipped|NOT PROVIDED|NOT AVAILABLE)" "$OUT/census.txt" | cut -c1-400 || true
       - name: how each red case differs
         if: always()
         working-directory: hwut
@@ -211,6 +219,15 @@ jobs:
              && printf 'x\n<hwut-end>\n' > old/TEST/GOOD/test-far.sh.txt \
              && git add -A && git -c user.name=a -c user.email=a@b commit -q -m one \
              && $T python -m hwut.services.move old/TEST/test-far.sh new/TEST --dont-ask 2>&1 | cut -c1-300; echo "exit $?"; find . -name 'test-far*' -not -path './.git/*')
+          echo "== a move with whole paths, as 'hwut.sanitize.apply' hands them"
+          (m="$work/move2"; rm -rf "$m"; mkdir -p "$m/HWUT_ROOT" "$m/old/TEST/GOOD" "$m/new/TEST" && cd "$m" && git init -q . \
+             && printf 'hwut { }\n' | python -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf \
+             && printf '#! /bin/sh\n# @hwut { title: "far" }\necho x\necho "<hwut-end>"\n' > new/TEST/test-far.sh \
+             && printf 'x\n<hwut-end>\n' > old/TEST/GOOD/test-far.sh.txt \
+             && git add -A && git -c user.name=a -c user.email=a@b commit -q -m one \
+             && $T python -c "import os, sys; from hwut.services import move; said = []; code = move.main([os.path.join(os.path.abspath('old/TEST'), 'test-far.sh'), os.path.abspath('new/TEST'), '--dont-ask'], write=said.append); print(code); print(chr(10).join(said))" 2>&1 | cut -c1-300; find . -name 'test-far*' -not -path './.git/*')
+          echo "== the static analysis: what must stand at zero, by name"
+          $T python -m ruff check --config adm/ruff.toml --select F,B011,B020,S110 --exclude "*/TEST/*" --exclude TEST --output-format concise . 2>&1 | head -16 | cut -c1-200
           echo "== the static analysis: what ruff names first"
           $T python -m ruff check --config adm/ruff.toml --output-format concise . 2>&1 | head -8 | cut -c1-200
           echo "== the static analysis, as its page asks it"
