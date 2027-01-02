@@ -6,7 +6,7 @@ $ ci.conf --json=plan.json --durations=whole.report   [exit 4]
         r4           no case
         local        1 case(s), in no share: this host runs them
     NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
-    NOTE: cut by the durations of 8 of 9 case(s); 'two/TEST/test-d.sh' alone is 59 s of work, a share 24 s on average: a test stays on one host
+    NOTE: cut by the durations of 8 of 9 case(s), a share 24 s on average; 'two/TEST/test-d.sh', 59 s, on one host: one case
     the plan of r2: test-a.sh z, test-a.sh y, test-a.sh x, test-c.sh q, test-c.sh p, test-b.sh, test-e.sh
 $ ci.conf --json=plan.json --durations=absent.report   [exit 4]
     NOTE: '--durations': 'absent.report' does not stand; the cut goes by the number of cases

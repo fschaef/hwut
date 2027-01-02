@@ -5,7 +5,7 @@ PURPOSE: WHAT THE CASES OF AN EARLIER RUN TOOK, for the cut of the next one
          (spec/88 3.11) and for the order in which a host runs its share.
 
     durations = durations_of(report.message_tuple)
-    durations.weight_db(cases)        case -> milliseconds, for the cut
+    durations.weights(cases)          CWeights, for the cut
     durations.name_db(directory)      'test-a.sh x' -> milliseconds, for the
                                       order ('run_plan.py')
 
@@ -14,9 +14,10 @@ THE SOURCE is the whole report of a run, or the report of one host
 'run-ended' -- what it kept a place of the host busy, its comparison too. Of a
 case that is said twice, the last. A case that was skipped has none.
 
-THE WEIGHT OF A CASE is its duration, and with it its part of the build of its
-test application. A CASE THAT WAS NOT MEASURED weighs the mean of those that
-were. Where none was, each weighs the same: the number of cases decides.
+CASES WEIGH their durations, and with them the builds of their test
+applications, each once on the host that has one of its cases. A CASE THAT WAS
+NOT MEASURED weighs the mean of those that were. Where none was there are no
+weights: the number of cases decides.
 
 A DURATION IS A HINT: it says nothing of a verdict, and another one makes
 another cut of the same cases.
@@ -37,23 +38,18 @@ class CDurations:
     case_db:  dict = field(default_factory=dict)
     build_db: dict = field(default_factory=dict)
 
-    def weight_db(self, case_iterable):
+    def weights(self, case_iterable):
         """
-        RETURN: dict, every case of 'case_iterable' -> int, its weight in a
-                cut: what it took and its part of its build, at least 1;
-                where no case of them was measured, 1 for each.
+        RETURN: CWeights, what the cases 'case_iterable' weigh in a cut;
+                None, where none of them was measured.
         """
         case_list  = list(case_iterable)
         known_list = [self.case_db[case] for case in case_list
                       if case in self.case_db]
-        if not known_list: return dict.fromkeys(case_list, 1)
-        mean, count_db = sum(known_list) // len(known_list), {}
-        for test, _choice in case_list:
-            count_db[test] = count_db.get(test, 0) + 1
-        return {case: max(1, self.case_db.get(case, mean)
-                             + self.build_db.get(case[0], 0)
-                               // count_db[case[0]])
-                for case in case_list}
+        if not known_list: return None
+        mean = sum(known_list) // len(known_list)
+        return CWeights({case: max(1, self.case_db.get(case, mean))
+                         for case in case_list}, self.build_db)
 
     def name_db(self, directory):
         """RETURN: dict, per measured case of 'directory' (below the root) the
@@ -64,6 +60,30 @@ class CDurations:
                     float(duration)
                 for (test, choice), duration in self.case_db.items()
                 if (os.path.dirname(test) or ".") == directory}
+
+
+@dataclass(frozen=True)
+class CWeights:
+    """What the cases of a cut weigh, in milliseconds: 'case_db', per case, at
+    least 1; 'build_db', per test application that has one, its build."""
+    case_db:  dict
+    build_db: dict = field(default_factory=dict)
+
+    def of(self, case_iterable, standing_iterable=()):
+        """RETURN: int, what the cases 'case_iterable' weigh on one host: each,
+        and the build of each of their tests once -- none for a test of which
+        the host has a case already, in 'standing_iterable'."""
+        case_list = list(case_iterable)
+        build_set = {test for test, _ in case_list if test in self.build_db}
+        if build_set:
+            build_set -= {test for test, _ in standing_iterable}
+        return self.of_cases(case_list) \
+               + sum(map(self.build_db.__getitem__, build_set))
+
+    def of_cases(self, case_iterable):
+        """RETURN: int, what the cases 'case_iterable' weigh without any
+        build: what a cut can divide."""
+        return sum(map(self.case_db.__getitem__, case_iterable))
 
 
 def durations_of(message_iterable):

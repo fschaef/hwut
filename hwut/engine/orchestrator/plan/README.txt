@@ -344,15 +344,15 @@ ______________________________________________________________________________
 12  THE SHARES OF THE HOSTS  (share.py, duration.py)
 ______________________________________________________________________________
 
-    share_tuple_of(need_db, tie_db, order, weight_db=None)
+    share_tuple_of(need_db, tie_db, order, weights=None)
         -> (CShare(host, toolbox_tuple, case_tuple), ...)
     share_tuple_read(cut, need_db)      the cut that was written, for this run
     durations_of(message_tuple)         what an earlier run took: CDurations
 
 THE CUT OF A RUN AMONG ITS HOSTS (spec/63 D-43), where several provide what a
 case needs. 'need_db' says per case of another host which hosts those are and
-of which place its tools ('CNeed'), 'tie_db' per directory what 'dependency'
-ties; both are filled by the gate of the run ('run/case_place.py'), so
+of which place its tools ('CNeed'), 'tie_db' per directory what ties its cases:
+'dependency', and a test to itself that is 'interactive'; both are filled by the gate of the run ('run/case_place.py'), so
 'hwut.plan' and 'hwut.run' cut the same. 'order' is that of the hosts file.
 
     WHO MAY TAKE A CASE   a host that provides EVERY tool it needs
@@ -365,9 +365,11 @@ ties; both are filled by the gate of the run ('run/case_place.py'), so
 
 WEIGHED BY TIME (spec/88 3.11), where the run is told what the cases took in an
 earlier one ('hwut.plan --durations=<report>', 'CHosts.durations'): in the place
-of the number of cases stands the sum of their weights -- a case's duration and
-its part of the build of its test application; the mean for a case that was not
-measured. The load of a host is not asked. The same tree, hosts, selection and
+of the number of cases stands the sum of their weights -- a case's duration, the
+mean for one that was not measured --, and the build of a test application once
+on every host that has a case of it. A UNIT WHOSE CASES TOOK LONGER THAN AN EVEN
+SHARE IS DIVIDED (spec/88 3.13), as far as 'tie_db' lets it: a build ties
+nothing. The load of a host is not asked. The same tree, hosts, selection and
 durations give the same shares, in whatever order the cases are asked. A host
 that provides nothing the run needs is not in the cut; one that gets no case
 is, with none. A case that no host may take is in no share; who writes the

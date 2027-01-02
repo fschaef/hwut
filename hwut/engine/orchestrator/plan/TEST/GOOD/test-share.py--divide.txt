@@ -1,0 +1,57 @@
+--- 'heavy' 60, 'light' 6: a share is 22
+    r1  lab        5  d/heavy x2  d/light x3
+    r2  lab        2  d/heavy x2
+    r3  lab        2  d/heavy x2
+    weighs: r1 26, r2 20, r3 20
+    r1 heavy: c0 c3
+    r2 heavy: c1 c4
+    r3 heavy: c2 c5
+--- no durations
+    r1  lab        6  d/heavy x6
+    r2  lab        3  d/light x3
+    r3  -          0  
+    weighs: r1 60, r2 6, r3 0
+    r1 heavy: c0 c1 c2 c3 c4 c5
+    r2 heavy: -
+    r3 heavy: -
+--- one process serves all of 'heavy'
+    r1  lab        6  d/heavy x6
+    r2  lab        3  d/light x3
+    r3  -          0  
+    weighs: r1 60, r2 6, r3 0
+    r1 heavy: c0 c1 c2 c3 c4 c5
+    r2 heavy: -
+    r3 heavy: -
+--- 'c5' after 'c0', 'c0' after 'c3'
+    r1  lab        3  d/heavy x3
+    r2  lab        2  d/heavy x2
+    r3  lab        4  d/heavy x1  d/light x3
+    weighs: r1 30, r2 20, r3 16
+    r1 heavy: c0 c3 c5
+    r2 heavy: c1 c4
+    r3 heavy: c2
+--- 'light c1' after every choice of 'heavy'
+    r1  lab        7  d/heavy x6  d/light x1
+    r2  lab        1  d/light x1
+    r3  lab        1  d/light x1
+    weighs: r1 62, r2 2, r3 2
+    r1 heavy: c0 c1 c2 c3 c4 c5
+    r2 heavy: -
+    r3 heavy: -
+--- 'heavy' has a build of 15
+    r1  lab        5  d/heavy x2  d/light x3
+    r2  lab        2  d/heavy x2
+    r3  lab        2  d/heavy x2
+    weighs: r1 41, r2 35, r3 35
+    r1 heavy: c0 c3
+    r2 heavy: c1 c4
+    r3 heavy: c2 c5
+--- 'heavy' has a build of 300
+    r1  lab        6  d/heavy x6
+    r2  lab        3  d/light x3
+    r3  -          0  
+    weighs: r1 360, r2 6, r3 0
+    r1 heavy: c0 c1 c2 c3 c4 c5
+    r2 heavy: -
+    r3 heavy: -
+<hwut-end>

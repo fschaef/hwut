@@ -752,6 +752,14 @@ COST      The cut counts cases, not their time: two shares of 75 cases took
           7 min 43 s and 38 s. A cut by measured time is intend/83's.
 PINNED    'plan/TEST/test-share.py'; 'services/TEST/test-shares.py cut, alike';
           'services/TEST/test-cut-wired.py cut, local'.
+AMENDED   2027-01-02 (spec/88 3.11, 3.13): where the cut is told durations it
+          weighs by them, and A UNIT HEAVIER THAN AN EVEN SHARE IS DIVIDED as
+          far as nothing ties its choices -- 'dependency', or one process that
+          serves them all. "One build" ties nothing: the build is made again
+          and weighs again. MEASURED: 'test-support.py', 786 s in 23 choices,
+          a share 247 s: its runner took 194 s, the others 51 to 100 s.
+          Without durations the rule above stands, and the same checkout gives
+          the same cut.
 
 
 P-36 THE PLAN AS DATA AND BACK; ONE PLAN PER HOST                 (2026-12-27)

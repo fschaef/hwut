@@ -62,8 +62,11 @@ $ hwut.plan --help
                             beside '--json': THE CUT WEIGHS BY TIME. <file> is the
                             whole report of an earlier run ('hwut.run
                             --whole-report'): a case weighs what it took there,
-                            with its part of its build; one that was not measured,
-                            the mean of the others. Without it, and where the file
+                            one that was not measured the mean of the others, and
+                            a build weighs on every host that makes it. A test
+                            heavier than an even share is divided among its
+                            choices, where nothing ties them ('dependency',
+                            'interactive'). Without it, and where the file
                             does not stand or does not read, which a NOTE says,
                             the number of cases decides. No verdict hangs on it
 
