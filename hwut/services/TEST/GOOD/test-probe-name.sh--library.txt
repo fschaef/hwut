@@ -1,8 +1,25 @@
+-- inside, and not here
+$ hwut.run
+    EXIT: 1
+    END   test-x.sh ........................................... stderr [FAIL]
+    NOTE  REGISTERED test-x.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/1
+    RESULTS: 0 ok, 1 fail
+    BOOK: 1
+-- here, and not inside
 $ hwut.run
     EXIT: 4
     END   test-x.sh ...................................... no-tool [UNTESTED]
        a/TEST . . . . . . . . . . . . . . . . . . . . . . . .  [UNTESTED]      0/1
     RESULTS: 0 ok, 0 fail, 1 untested
-    NOTE: toolbox 'bench' NOT PROVIDED (provide): a tool that is not to be had ('bench' lacks the tool 'bench.scope' (library:scope: looked for on this machine; inside 'bench' => probe: "$( ... )")); 1 case(s) skipped, not booked.
+    NOTE: toolbox 'bench' NOT PROVIDED (provide): a tool that is not to be had ('bench' lacks the tool 'bench.scope' (library:scope)); 1 case(s) skipped, not booked.
     BOOK: 0
+-- the door is 'env': inside is this machine, and it is here
+$ hwut.run
+    EXIT: 1
+    END   test-x.sh ........................................... stderr [FAIL]
+    NOTE  REGISTERED test-x.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
+       a/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/1
+    RESULTS: 0 ok, 1 fail
+    BOOK: 1
 <hwut-end>
