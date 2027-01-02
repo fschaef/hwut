@@ -196,15 +196,21 @@ jobs:
             (cd $directory && $T $how $page $choice > "$work/o.txt" 2> "$work/e.txt"; echo "exit $?"; tail -22 "$work/o.txt" | cut -c1-300; echo "-- stderr:"; tail -12 "$work/e.txt" | cut -c1-300)
           done << 'EOF_PAGES'
           services/TEST test-complete.py bash
-          services/TEST test-report.sh run_agrees
-          services/TEST test-sanitize-scenarios.sh catalogue
-          services/TEST test-book-defects-8.sh living-chdir
-          services/TEST test-book-defects-3.sh demo-root
-          services/TEST test-accept.sh stderr
-          services/TEST test-urgency.sh no-python
-          engine/operations/TEST test-diagnosis.py resolution
+          services/TEST test-probe-name.sh nearest
+          services/TEST test-sanitize.sh propose
           engine/procsitter/TEST test-reporting.sh caps
           EOF_PAGES
+          echo "== test-report.sh run_agrees: the run's lines and both lists"
+          (cd services/TEST && $T bash test-report.sh run_agrees > "$work/o.txt" 2>&1; grep -n -B3 -A14 "^RUN FAILS" "$work/o.txt" | cut -c1-200)
+          echo "== test-sanitize-scenarios.sh catalogue: the three orphans, as applied"
+          (cd services/TEST && $T bash test-sanitize-scenarios.sh catalogue > "$work/o.txt" 2>&1; grep -n -B14 -A8 "s13: the nominal left" "$work/o.txt" | cut -c1-260)
+          echo "== a move by itself: what 'hwut.move' says, and where the nominal stands after"
+          (m="$work/move"; rm -rf "$m"; mkdir -p "$m/HWUT_ROOT" "$m/old/TEST/GOOD" "$m/new/TEST" && cd "$m" && git init -q . \
+             && printf 'hwut { }\n' | python -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf \
+             && printf '#! /bin/sh\n# @hwut { title: "far" }\necho x\necho "<hwut-end>"\n' > new/TEST/test-far.sh \
+             && printf 'x\n<hwut-end>\n' > old/TEST/GOOD/test-far.sh.txt \
+             && git add -A && git -c user.name=a -c user.email=a@b commit -q -m one \
+             && $T python -m hwut.services.move old/TEST/test-far.sh new/TEST --dont-ask 2>&1 | cut -c1-300; echo "exit $?"; find . -name 'test-far*' -not -path './.git/*')
           echo "== the static analysis: what ruff names first"
           $T python -m ruff check --config adm/ruff.toml --output-format concise . 2>&1 | head -8 | cut -c1-200
           echo "== the static analysis, as its page asks it"
