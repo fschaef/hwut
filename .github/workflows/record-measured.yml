@@ -1,0 +1,13 @@
+name: record-measured
+on: { push: { branches: ["census/88"] } }
+permissions: { contents: read }
+jobs:
+  anon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python3 -m pip install -q -r hwut/adm/requirements.lock pyserial
+      - run: time hwut/bin/hwut.dev.podman.pull; podman images
