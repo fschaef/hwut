@@ -52,10 +52,10 @@
 # not-available  A DIRECTORY WHOSE TOOLBOX IS NOT TO BE HAD IS NOT GREEN (the
 #            list of errors, D-106, second half; ruled 2026-12-30, 23:02):
 #            the holder's program is not on PATH (no podman), three cases
-#            need a tool of it -- 'b/TEST [SKIP] 0/3', beside the NOTE
+#            need a tool of it -- 'b/TEST [UNTESTED] 0/3', beside the NOTE
 #            'NOT AVAILABLE ... 3 case(s) skipped' and exit 4.
 #            MEASURED before (main 5fe2b6ce): 'b/TEST [OK] 0/0'. The first
-#            half counted the cases that END with a line '[SKIP]'; these
+#            half counted the cases that END with a line '[UNTESTED]'; these
 #            end without one.
 # undefined  A TOOL PATH WHOSE FIRST NAME NOBODY DEFINES, in an empty
 #            'toolbox.conf' (D-138): the refusal names the remedy.
@@ -166,7 +166,7 @@ face() {                # <module> <args...> -- status, the lines that matter
     echo "\$ hwut.${module##*.} $*"
     python3 -m "hwut.services.$module" "$@" > "$WORK/out.txt" 2>&1
     echo "    EXIT: $?"
-    grep -E "^(NOTE|REFUSED|ERROR|RESULTS|EMPTY|RECORDED|nothing played| +=> | +CONFIGURATION:|NO PLACE| +[a-z]/TEST/[^ ]+: .*( are of two places| has no '))|\[(OK|FAIL|SKIP)\]|  on [a-z]+\$" "$WORK/out.txt" \
+    grep -E "^(NOTE|REFUSED|ERROR|RESULTS|EMPTY|RECORDED|nothing played| +=> | +CONFIGURATION:|NO PLACE| +[a-z]/TEST/[^ ]+: .*( are of two places| has no '))|\[(OK|FAIL|UNTESTED)\]|  on [a-z]+\$" "$WORK/out.txt" \
         | grep -v -e "^NOTE  REGISTERED" -e "^NOTE: verdicts for" \
         | sed -e 's/, [0-9.]* \[sec\].*//' -e 's/(digest: [^)]*)/(digest)/' \
               -e 's/ *||[0-9]*$//' -e "s#$WORK#<root>#g" \

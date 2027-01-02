@@ -41,8 +41,8 @@
 #                  ONE TEST RUN WITHOUT A CHOICE, UNTESTED (ruled
 #                  2026-12-28, 19:26; spec/63 D-81, D-84): the fault and
 #                  one NOTE after RESULTS; no '[REFUSED]', no block, the
-#                  directory '[OK] 0/0'. MEASURED before (main 0c6bb8b7):
-#                  as above.
+#                  directory '[UNTESTED] 0/1' (display D-53). MEASURED before
+#                  (main 0c6bb8b7): as above.
 # table-sep        'sep=' of a table is the GOOD file's: an output that
 #                  opens '##! table' with no 'sep', or another one, is
 #                  split by the nominal's.

@@ -6,7 +6,7 @@ $ hwut.run   [exit 0]
     book: test-fill.sh true ok
 $ hwut.run   [exit 4]
     START test-fill.sh
-    END   test-fill.sh ....................................... no-disk [SKIP]
+    END   test-fill.sh ................................... no-disk [UNTESTED]
     RESULTS: 0 ok, 0 fail, 1 untested
     NOTE: host 'local' NOT PROVIDED (provide): the disk fell below its floor under a case (floor <n> MB free); 1 case(s) skipped, not booked.
     book: test-fill.sh true ok

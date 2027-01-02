@@ -1,5 +1,5 @@
 $ hwut.run --plain --jobs=1 --deterministic   [exit 4]
-    END   test-g.sh .................................................. [SKIP]
+    END   test-g.sh .............................................. [UNTESTED]
     END   test-n.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, 2 untested, <t>
     NOTE: toolbox 'rig' NOT FUNCTIONAL (active): its alive 'sh %{root}/rig.sh alive %{run}' exited 1: the rig is gone; 2 case(s) skipped, not booked; take it out: '--exclude-toolbox rig'.

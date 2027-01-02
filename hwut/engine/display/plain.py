@@ -198,10 +198,10 @@ REMEDY_MARK = " => "
 #  reads as a figure rather than as more lines of report; the tag
 #  right-aligned in its own width, the count beyond it in its own.
 TREE_INDENT = "   "
-#  WIDE ENOUGH FOR THE WIDEST TAG, so every '[...]' ends in ONE
-#  column: '[OK]', '[FAIL]', '[NO GOOD]', '[REFUSED]'. The flow's
-#  tags right-align by construction (the dotted fill is measured to
-#  'width'); this is the closing block's padding, which is not.
+#  EVERY '[...]' ENDS IN ONE COLUMN: the tag is padded to this width, and
+#  '[UNTESTED]', one wider, takes its column from the dots before it ('fill'
+#  is what the right side leaves). The flow's tags right-align by
+#  construction (the dotted fill is measured to 'width').
 TAG_WIDTH   = 9
 COUNT_WIDTH = 9
 
@@ -215,9 +215,14 @@ def _dot_space_fill(width):
     return (". " * (width // 2 + 1))[:width]
 
 
-#  The badge of a directory none of whose cases came to a result, cases of
-#  it having been skipped (D-106).
-TAG_SKIP = "[SKIP]"
+#  NO RESULT (ruled 2026-12-28: a result is OK, FAIL or UNTESTED, everything
+#  else is the why, and it stands before the mark; D-53): a case that came to
+#  none, a directory none of whose cases came to one (D-106), and what was
+#  refused.
+TAG_UNTESTED = "[UNTESTED]"
+
+#  The why of what was refused; its reason stands in the block 'REFUSED'.
+WORD_REFUSED = "refused"
 
 
 def _connector(junction_f, branch_f, last_f):
@@ -1053,8 +1058,8 @@ class CPlainFlow(CRunReportReceiver):
         """
         RETURN: None. The START of a case its platform left (run O-43)
                 closed: 'END' with the reason word, where one is
-                given, and '[SKIP]' -- no verdict, no count of ok or fail;
-                the platform's NOTE after RESULTS counts it.
+                given, and '[UNTESTED]' -- no verdict, no count of ok or
+                fail; the platform's NOTE after RESULTS counts it.
         """
         began_f = key in self.began_set
         try:
@@ -1065,7 +1070,7 @@ class CPlainFlow(CRunReportReceiver):
             if not announced_f: return
             body, body_ink = self._run_body(directory, node)
             word = self.vocabulary.reason_word(report) if report else None
-            tag  = "[SKIP]"
+            tag  = TAG_UNTESTED
             self._line(when, "END  ", "END  ", body, body_ink,
                        tag if word is None else "%s %s" % (word, tag),
                        self.ink.warn(tag) if word is None
@@ -1186,8 +1191,8 @@ class CPlainFlow(CRunReportReceiver):
 
     def on_refused(self, when, directory, task, text):
         """RETURN: None. Not run, by name and reason: a line IN THE FLOW
-        where it happened, and the closing REFUSED block which names
-        the reason. Both stand in every tier but SILENT -- a refusal is
+        where it happened, 'refused [UNTESTED]', and the closing REFUSED
+        block which names the reason. Both stand in every tier but SILENT -- a refusal is
         never marginalia, and a flow that showed nothing where a case
         was passed over read as though the case had never been asked
         for (B-17). An aspirant is no refusal: it FAILS 'unaccepted'
@@ -1198,10 +1203,11 @@ class CPlainFlow(CRunReportReceiver):
         #  directory's first run does, and without the band it stood
         #  under the directory above.
         self._band(when, directory)
-        tag        = "[REFUSED]"
-        ink_tag    = self.ink.tag_refused(tag)
+        ink_tag        = self.ink.tag_refused(TAG_UNTESTED)
         body, body_ink = self._run_body(directory, task)
-        self._line(when, "DONE ", "DONE ", body, body_ink, tag, ink_tag)
+        self._line(when, "DONE ", "DONE ", body, body_ink,
+                   "%s %s" % (WORD_REFUSED, TAG_UNTESTED),
+                   "%s %s" % (WORD_REFUSED, ink_tag))
 
     def on_silent(self, when, directory, task):
         """RETURN: None. A candidate no carrier speaks for: held for the
@@ -1364,14 +1370,14 @@ class CPlainFlow(CRunReportReceiver):
         A DIRECTORY WHOSE CASES WERE ALL SKIPPED IS NOT GREEN (the list of
         errors, D-106): where no case of it came to a result and cases of
         it were skipped -- a tool that is not to be had --, the badge is
-        TAG_SKIP and the count '0/<skipped>'. MEASURED before (main
+        TAG_UNTESTED and the count '0/<skipped>'. MEASURED before (main
         62441451): '[OK] 0/0' beside the NOTE '1 case(s) skipped' and
         exit 4.
         """
         ok_n, total_n = self._count(directory)
         skipped_n     = self.skipped_db.get(directory, 0)
         if total_n == 0 and skipped_n:
-            return False, TAG_SKIP, "0/%d" % skipped_n
+            return False, TAG_UNTESTED, "0/%d" % skipped_n
         good = self._directory_good_f(directory)
         return (good, self.vocabulary.directory_tag(good, ok_n, total_n),
                 "%d/%d" % (ok_n, total_n))
@@ -2134,8 +2140,8 @@ def results_line_list(ok_n, fail_n, w, ink, untested_n=0,
     of 'tree-done' say them to who asks). MEASURED before: "70 ok, 0 fail,
     512 skip" of a share that named eight pages of a directory.
 
-    NOR FOR WHAT WAS REFUSED: a refusal is said of a file, in the flow and
-    in the closing block that names its reason; it is no result of a case.
+    NOR FOR WHAT WAS REFUSED: a refusal is said of a file, in the flow
+    ('refused [UNTESTED]') and in the closing block that names its reason.
 
     THE PREFIX IS THE ANCHOR. A test whose subject is the FLOW and not
     its arithmetic tolerates this line with one eq-pattern,

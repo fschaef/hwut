@@ -78,7 +78,7 @@ build-red A BUILD THAT ENDS RED IS ASKED AS A CASE IS (intend/80 F-4, o-5;
           tests DECLARE rig.ghdl, and the rig holds none -- the way of the first
           build is asked: the rig's 'alive' (it stands), make (it answers),
           ghdl (no answer): the root is the tool. That build is closed
-          '[SKIP]', its case skipped; THE SECOND BUILD IS NOT RUN, its case
+          '[UNTESTED]', its case skipped; THE SECOND BUILD IS NOT RUN, its case
           skipped; one NOTE counts both, nothing is booked. 'und/TEST': a
           test declares nothing, the same make fails: every tool on its
           way answers -- THE FAILURE IS THE TEST'S, build and case '[FAIL]'.

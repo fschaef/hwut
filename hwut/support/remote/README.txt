@@ -536,7 +536,7 @@ KEYS -- closed; an unknown key is refused
         it does not    the board is gone: this case and the rest of the
                        board's cases skipped, not booked, exit 4
 
-        END   test-d2.sh ................................... [SKIP]
+        END   test-d2.sh ............................... [UNTESTED]
         RESULTS: 2 ok, 0 fail, 2 untested
         NOTE: host 'local' NOT FUNCTIONAL (active): 'emu' -- its probe
               'test -e .../tty' exited 1: no output; 2 case(s) skipped, not
