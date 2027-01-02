@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2711
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2725
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2532,5 +2532,8 @@ HWUT-2704 ; engine.orchestrator.run.cases_left_by_hosts_counted
 HWUT-2705 ; engine.platforms.probe_name_looked_for_inside
 HWUT-2706 ; adm.relative_path_said_with_slash
 HWUT-2707 ; services.lines_end_in_a_line_feed
-HWUT-2708 ; engine.orchestrator.plan.share_divided
-HWUT-2710 ; services.run.indirect_durations
+HWUT-2720 ; engine.orchestrator.plan.share_divided
+HWUT-2721 ; services.run.indirect_durations
+HWUT-2722 ; engine.orchestrator.run.reports_booked_at_once
+HWUT-2723 ; engine.bookkeeper.read_while_the_same
+HWUT-2724 ; engine.bookkeeper.traces_of_this_machine

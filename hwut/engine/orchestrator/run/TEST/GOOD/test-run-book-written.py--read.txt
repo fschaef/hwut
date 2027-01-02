@@ -1,0 +1,5 @@
+asked 5 times, read: 1
+what was given is changed; the next one gets: {'test-a.sh': 1}
+read: 1
+another one has written: ['test-a.sh', 'test-b.sh'], read: 1
+<hwut-end>

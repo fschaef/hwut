@@ -1319,3 +1319,25 @@ COST      An id that one branch had RETIRED above the highest that stands
           again. The merged block cannot say it; only the two blocks
           could have.
 PINNED    'TEST/test-test_id_db.py merged'.
+
+B-49  READ ONCE WHILE THE FILES ARE THE SAME; A RUN THAT ONLY READS REPORTS WRITES
+      A DIRECTORY ONCE                                               (2027-01-02)
+PROBLEM   Each case booked read the register and the verdict file about six
+          times, whole, and wrote both. In a run nobody notices; the last job
+          of a spread census does nothing else. MEASURED, 2972 records of 19
+          hosts: 62 s.
+DECISION  Frank-Rene, 2027-01-02, 07:15: "we can keep the stuff in memory. and no
+          other hwut should actually work on the same files if we locked them."
+          READING hangs on no lock: what was read is good while both files are
+          the same ('file_state': number, time, size); a file that hwut writes
+          is another one each time. WRITING: 'gather' ... 'written', by
+          'run_book.CRunBook' alone, for the directories of which only reports
+          speak; the lock is held in between. Measured since: 10 s, the files
+          equal line by line.
+COST      'hwut.report' sees the verdicts of such a directory when its last
+          case is in. A process that is killed loses what it gathered: the
+          reports still stand.
+GRAVEYARD - trusting the lock for the reading: 'hwut.accept' of the same
+          process, and a system without process times, write beside it.
+          - waiting for a lock: nobody does, so nobody can block another.
+PINNED    'engine/orchestrator/run/TEST/test-run-book-written.py'.

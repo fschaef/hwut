@@ -1,0 +1,23 @@
+== only reports
+    after one/test-a.sh      one: 0  two: 0
+    after two/test-a.sh      one: 0  two: 0
+    after one/test-b.sh      one: 0  two: 0
+    after two/test-b.sh      one: 0  two: 0
+    after one/test-c.sh      one: 3  two: 0
+    after two/test-c.sh      one: 3  two: 3
+    at the end               one: 3  two: 3
+== the run has a case of its own in 'two'
+    after one/test-a.sh      one: 0  two: 0
+    after two/test-a.sh      one: 0  two: 1
+    after one/test-b.sh      one: 0  two: 1
+    after two/test-b.sh      one: 0  two: 2
+    after one/test-c.sh      one: 3  two: 2
+    after two/test-c.sh      one: 3  two: 3
+    at the end               one: 3  two: 3
+== broken off after four
+    after one/test-a.sh      one: 0  two: 0
+    after two/test-a.sh      one: 0  two: 0
+    after one/test-b.sh      one: 0  two: 0
+    after two/test-b.sh      one: 0  two: 0
+    at the end               one: 2  two: 2
+<hwut-end>

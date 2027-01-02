@@ -1,0 +1,41 @@
+-- run 1, one by one
+-- run 1, gathered
+the same files: True
+    book.csv:
+      # vut-register 5 generation:7 apps:4 marks:0=2,1=0,2=1,3=0
+      test;choice;stain;test_id;choice_id
+      test-a.sh;x;;0;0
+      ;y;;0;1
+      test-b.sh;;;1
+      test-c.sh;f;;2;0
+      test-d.sh;;stderr-untolerated;3
+    hwut-verdicts.csv:
+      test;choice;variant;verdict;revision;hwut;env;report;time;check
+      test-a.sh;x;;true;r1;<hwut>;local,github-1;ok;<time>;<check>
+      test-a.sh;y;;false;r1;<hwut>;local,github-1;not-equivalent-with-nominal;<time>;<check>
+      test-b.sh;;;true;r1;<hwut>;local,github-1;ok;<time>;<check>
+      test-c.sh;f;;true;r1;<hwut>;local,github-1;ok;<time>;<check>
+      test-c.sh;f//r.json;;true;r1;<hwut>;local,github-1;ok;<time>;<check>
+      test-d.sh;;;false;r1;<hwut>;local,github-1;unexpected-stderr;<time>;<check>
+-- run 2, one by one
+-- run 2, gathered
+the same files: True
+    book.csv:
+      # vut-register 5 generation:8 apps:5 marks:0=2,1=0,2=1,3=0,4=0
+      test;choice;stain;test_id;choice_id
+      test-a.sh;x;2 repeat;0;0
+      ;y;2 repeat;0;1
+      test-b.sh;;;1
+      test-c.sh;f;2 repeat;2;0
+      test-d.sh;;2 repeat;3
+      test-new.sh;;;4
+    hwut-verdicts.csv:
+      test;choice;variant;verdict;revision;hwut;env;report;time;check
+      test-a.sh;x;;false;r1;<hwut>;local,github-1;not-equivalent-with-nominal;<time>;<check>
+      test-a.sh;y;;true;r1;<hwut>;local,github-1;ok;<time>;<check>
+      test-b.sh;;;true;r1;<hwut>;local,github-1;ok;<time>;<check>
+      test-c.sh;f;;false;r1;<hwut>;local,github-1;not-equivalent-with-nominal;<time>;<check>
+      test-c.sh;f//r.json;;false;r1;<hwut>;local,github-1;not-equivalent-with-nominal;<time>;<check>
+      test-d.sh;;;true;r1;<hwut>;local,github-1;ok;<time>;<check>
+      test-new.sh;;;true;r1;<hwut>;local,github-1;ok;<time>;<check>
+<hwut-end>

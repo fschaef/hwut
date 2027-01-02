@@ -152,6 +152,13 @@ cell means the one above (B-12); an empty 'choice' means a test that
 has none. The machines of a service are a class of their own,
 'service-github-linux'. 'TMP/store/observations.bin' keeps what does NOT travel.
 
+READ WHILE THE SAME, WRITTEN WHEN IT MATTERS (spec/88 3.15). A Bookkeeper
+remembers what it read last and answers from there, as a copy, while both files
+are the same ones, by number, time and size ('auxiliary/file_state.py'): what
+another hwut writes is seen. Each record is written as it comes. 'gather()' ...
+'written()' is for who has the records on the disk already, in the reports of
+other hosts: in between all stands in memory and the directory is locked.
+
 2  THE ONE SENTENCE
 ------------------------------------------------------------------------------
 

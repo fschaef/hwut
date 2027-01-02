@@ -289,7 +289,9 @@ booked ONCE: false beats true, the booked record is the loudest reason,
 THE ONE WHOSE EVENTS THE STREAM SHOWS HAS SPOKEN -- this run's own record of
 a case that it runs itself, here or over a wire; of a case that only reports
 speak of, the record of the report that is booked --, and what is still
-owed when the run closes, then ('closed'). The run shows one host's events
+owed when the run closes, then ('closed'). THE BOOK OF A DIRECTORY of which only
+reports speak is written once, when its last case is in ('written'; spec/88
+3.15; TEST: 'test-run-book-written.py'). The run shows one host's events
 of a case. WHAT IS BOOKED IS SHOWN: where the run ran a case green itself
 and a report has it red, the book says red, and the bookkeeper's side says
 the case again right there, as it is booked, with a NOTE; RESULTS counts
