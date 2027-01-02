@@ -598,14 +598,18 @@ DECISION  A place is a unit of the run, whatever its probes are
           Where the place has no 'sh', the name cannot be looked for: the case
           is untested, and the NOTE says to write a '$( )'. TO BOOK IT RED
           WOULD SAY WHAT NOBODY KNOWS.
-          'library:<x>' is looked for on this machine, in a place too: no call
-          says whether the loader inside finds one. Where it is not here, the
-          NOTE says where it was looked for, and to write a '$( )'.
+          'library:<x>' LIKEWISE. RULED 2027-01-02: what a container builds or
+          runs is executed by the container, so the library must come from it.
+          Asked inside: the loader's list ('ldconfig -p'); where there is none
+          (macOS, Alpine), Python's search, then the files. 'HWUT_LIB<X>'
+          counts as it stands inside.
 COST      One call per tool and red case, as for a '$( )'. Who writes the
           caller as the probe of a tool inside -- 'gcc { probe: "podman" }' --
           has it looked for inside, where it is not: the NOTE names it.
 GRAVEYARD Looked for on this machine always: a container has other programs
           than its host; found here says nothing of there.
+          'library:<x>' looked for on this machine, in a place too: struck by
+          the ruling; the library of the host is not the one that is loaded.
           'library:<x>' REFUSED in a place with a start word: MEASURED in the
           census of this cut -- every project that 'hwut.support
           <language>-vterm' wrote has one, in a place whose start word is

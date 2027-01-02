@@ -29,8 +29,8 @@ A name in a probe is a PROGRAM, found as a call of it would be found, or
 'library:<x>', a shared library. IT IS LOOKED FOR WHERE THE TOOL RUNS (the
 list of errors D-147): for a tool in a place that has the start word 'execute',
 inside it, by that word -- of the nearest place around it that has one --; for
-every other, and for 'execute' itself, the door, on this machine. So is a
-library always: no call says whether the loader inside a place finds one.
+every other, and for 'execute' itself, the door, on this machine. A library as
+a program: what runs in a container takes its library from there.
 
 The variables of hwut in 'call', a probe's "$( )" and the scripts are kept as
 written ('CText'); they are put in where they are used.
