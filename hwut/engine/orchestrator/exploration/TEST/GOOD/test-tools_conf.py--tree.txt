@@ -1,6 +1,7 @@
     dev        podman                             -
         dev.execute    asked and called through 'podman'
         dev.sh         asked and called through 'podman'
+        dev.bash       asked and called through 'podman'
         dev.make       asked and called through 'podman'
         dev.python     asked and called through 'podman'
         dev.gcc        asked and called through 'podman'
