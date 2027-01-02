@@ -14,7 +14,7 @@
 #         entry    { requirements: ["services.complete.tab_fast", "services.complete.silent"] }
 #         setup    { requirements: ["services.complete.setup"] }
 #         bash     { requirements: ["services.complete.bash_script"] }
-#         zsh      { requirements: ["services.complete.zsh_script"] }
+#         zsh      { tools: ["zsh"], requirements: ["services.complete.zsh_script"] }
 #         powershell { requirements: ["services.complete.powershell_script"] }
 #     }
 # }

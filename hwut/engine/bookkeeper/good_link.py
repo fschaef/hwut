@@ -214,7 +214,8 @@ def write_link(link_path, target):
     fault = boundary_fault(link.parent, Path(target).parent)
     if fault: raise LinkFault("'%s' -> '%s': %s"
                               % (_said(link), _said(target), fault))
-    link.write_text(link_text(link.parent, target), encoding="utf-8")
+    link.write_text(link_text(link.parent, target), encoding="utf-8",
+                    newline="\n")
 
 
 def _outermost_root_of(directory):

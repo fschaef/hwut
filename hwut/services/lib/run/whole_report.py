@@ -47,7 +47,7 @@ def refusal_of(path):
                    "another name" % path
     try:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        with open(path, "a", encoding="utf-8"): pass
+        with open(path, "a", encoding="utf-8", newline="\n"): pass
     except OSError as error:
         return "'--whole-report': '%s' cannot be written: %s" \
                % (path, error.strerror)
@@ -60,7 +60,7 @@ class CWholeReport:
 
     def __init__(self, path, revision):
         self._path   = path
-        self._handle = open(path, "w", encoding="utf-8")
+        self._handle = open(path, "w", encoding="utf-8", newline="\n")
         self._line(report.head_of(LOCAL, (), revision))
 
     def event(self, item):

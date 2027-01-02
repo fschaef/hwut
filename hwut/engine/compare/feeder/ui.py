@@ -288,7 +288,7 @@ if __name__ == "__main__":
     print("Protocol Hash: ", ph)
     repo_root_dir = os.path.dirname(__file__) + "/../../.."
     if "-w" in sys.argv:
-        with open(repo_root_dir + "/adm/SIGNATURE_UI_PROTOCOL.txt", "w") as fh:
+        with open(repo_root_dir + "/adm/SIGNATURE_UI_PROTOCOL.txt", "w", newline="\n") as fh:
             fh.write(ph)
 # END: DO NOT REMOVE THIS!
 

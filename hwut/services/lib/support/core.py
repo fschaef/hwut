@@ -333,7 +333,7 @@ def _marked_line_set(test_dir, language, replacement):
                 continue
             copy = _set_for_copy(text, literal, replacement)
             if copy == text: continue
-            with open(path, "w", encoding="utf-8") as fh: fh.write(copy)
+            with open(path, "w", encoding="utf-8", newline="\n") as fh: fh.write(copy)
             count += 1
     return count
 
@@ -365,7 +365,7 @@ def _demo_features_written(language, target):
         text = text[:cut] + block + text[cut:]
     else:
         text += "hwut {\n" + block + "}\n"
-    with open(conf, "w", encoding="utf-8") as fh:
+    with open(conf, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
     return 0
 
@@ -505,7 +505,7 @@ def _tools_written(record_directory, target):
                  "#  says how one sees that a tool is there, 'call' how it",
                  "#  is started ('%( <tool> <argument>... )').", ""]
     with open(os.path.join(record_directory, "toolbox.conf"), "w",
-              encoding="utf-8") as fh:
+              encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(line_list + _toolbox_line_list(found)) + "\n")
     return len(found)
 

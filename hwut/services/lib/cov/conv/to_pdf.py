@@ -76,7 +76,7 @@ def _build(write):
             if os.path.isfile(style):
                 shutil.copyfile(style, os.path.join(build_dir, style_name + ".sty"))
         with open(os.path.join(build_dir, "coverage.tex"), "w",
-                  encoding="utf-8") as handle:
+                  encoding="utf-8", newline="\n") as handle:
             handle.write(tex_of(root, summary_list, style_name))
         for argv in argv_list:
             done = subprocess.run(argv, cwd=build_dir, stdout=subprocess.PIPE,

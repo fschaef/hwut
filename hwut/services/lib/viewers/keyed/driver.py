@@ -649,7 +649,7 @@ class KeyedDisplay(DisplayAdapter):
 
         descriptor, path = tempfile.mkstemp(suffix=suffix, text=True)
         try:
-            with io.open(descriptor, "w", encoding="utf-8") as file_handle:
+            with io.open(descriptor, "w", encoding="utf-8", newline="\n") as file_handle:
                 file_handle.write(text)
             try:
                 process = await asyncio.create_subprocess_exec(*argv, path)

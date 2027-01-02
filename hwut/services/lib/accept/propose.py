@@ -232,7 +232,7 @@ def main(argv=None, write=None):
             if talk_f(line): write(line)
             else:            answer_list.append(line)
     try:
-        with open(file_name, "w", encoding="utf-8") as handle:
+        with open(file_name, "w", encoding="utf-8", newline="\n") as handle:
             def put(text):
                 """RETURN: None. One line into the proposal file."""
                 handle.write(text + "\n")

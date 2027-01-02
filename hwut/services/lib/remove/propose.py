@@ -196,7 +196,7 @@ def main(argv=None, write=None):
     where_db = application_home_db(found)
     said_n = 0
     try:
-        with open(file_name, "w", encoding="utf-8") as handle:
+        with open(file_name, "w", encoding="utf-8", newline="\n") as handle:
             def put(text):
                 """RETURN: None. One line into the proposal file."""
                 handle.write(text + "\n")

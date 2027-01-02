@@ -548,7 +548,7 @@ class CContext:
         after = link_removed(before, link)
         if after == before:
             return CDone(E_Done.NOTHING, "the header names no '%s'" % link)
-        with open(path, "w", encoding="utf-8") as handle:
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(after)
         self._touch_set.add(os.path.dirname(path))
         return CDone(E_Done.DONE)

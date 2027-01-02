@@ -295,7 +295,7 @@ def _build(root, summary_list, found, out_dir):
     for relative, text in page_db.items():
         path = os.path.join(out_dir, *relative.split("/"))
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as handle: handle.write(text)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle: handle.write(text)
     return "COVERAGE PAGES: %s -- %i source file(s)" % (
         shown_path(os.path.join(out_dir, "index.html")), len(summary_list))
 

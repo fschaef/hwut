@@ -27,5 +27,6 @@
     make       make                               make
     bash       $( ... )                           -
     tex        $( ... )                           -
+    zsh        zsh                                -
     dpkg       dpkg-deb                           -
 <hwut-end>

@@ -120,7 +120,8 @@ case "$1" in
 from hwut.services._core import EXAMPLE_DB
 for name in sorted(EXAMPLE_DB):
     for line in EXAMPLE_DB[name].split("\n"):
-        print("%s\t%s" % (name, line.split("   ")[0].strip()))' > "$WORK/lines.txt"
+        print("%s\t%s" % (name, line.split("   ")[0].strip()))' \
+            | tr -d '\r' > "$WORK/lines.txt"   # Windows: a Python ends a line CR LF
         last=""
         while IFS=$'\t' read -r name line; do
             if [ "$name" != "$last" ]; then

@@ -421,7 +421,7 @@ def do(request):
     if request.json_path:
         text = json_text(view, root)
         try:
-            with open(request.json_path, "w", encoding="utf-8") as handle:
+            with open(request.json_path, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
         except OSError as error:
             raise Refused("REFUSED: '%s' cannot be written (%s)"

@@ -67,7 +67,7 @@ def python_program(directory, name, source):
         _written(path, "#! %s\n%s" % (sys.executable, source))
         return path
     script = os.path.join(directory, name + ".py")
-    with open(script, "w", encoding="utf-8") as fh: fh.write(source)
+    with open(script, "w", encoding="utf-8", newline="\n") as fh: fh.write(source)
     path = os.path.join(directory, name + WINDOWS_EXTENSION)
     #  '@' BEFORE BOTH LINES: cmd prints a line it runs unless told not to
     #  (MEASURED on Windows: '<dir>>exit /b 0' stood in the program's

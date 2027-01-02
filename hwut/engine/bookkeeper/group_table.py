@@ -296,6 +296,7 @@ class GroupDb(GroupTable):
             os.chmod(path, stat.S_IRUSR | stat.S_IWUSR
                            | stat.S_IRGRP | stat.S_IROTH)
         temporary = path.with_suffix(".dat.tmp")
-        temporary.write_text(self.format(), encoding="utf-8")
+        temporary.write_text(self.format(), encoding="utf-8",
+                             newline="\n")
         os.replace(temporary, path)
         os.chmod(path, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)

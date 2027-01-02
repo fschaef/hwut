@@ -299,7 +299,7 @@ def plan_written(plan):
         full = os.path.join(plan.top, path)
         mode = os.stat(full).st_mode if os.path.exists(full) else None
         temporary = full + ".tmp-%d" % os.getpid()
-        with open(temporary, "w", encoding="utf-8") as handle:
+        with open(temporary, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(plan.write_db[path])
         os.replace(temporary, full)
         if mode is not None: os.chmod(full, mode)

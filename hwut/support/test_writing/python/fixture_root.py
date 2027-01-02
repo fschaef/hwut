@@ -107,7 +107,7 @@ def write(path, text="hwut {\n}\n"):
     """
     directory = os.path.dirname(path)
     if directory: os.makedirs(directory, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text_of(text))
     return path
 

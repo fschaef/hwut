@@ -1402,7 +1402,7 @@ def main(argv=None, write=None):
         else:
             line_list = list(line_tuple)
             try:
-                with open(out_name, "w", encoding="utf-8") as file_handle:
+                with open(out_name, "w", encoding="utf-8", newline="\n") as file_handle:
                     file_handle.write("\n".join(line_list) + "\n")
             except OSError as error:
                 write("FAULT: '%s' cannot be written -- %s" % (out_name, error))
