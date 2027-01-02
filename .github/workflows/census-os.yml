@@ -195,19 +195,19 @@ jobs:
         run: |
           set +e +o pipefail
           export PYTHONPATH="$(cd ../../../.. && pwd)"
-          for round in 1 2 3; do
-            echo "== test-reporting.sh caps, by itself, round $round"
-            HWUT_KEEP_WORK=1 bash test-reporting.sh caps 2>&1 | head -26 | cut -c1-200
-          done
+          echo "== test-reporting.sh caps, by itself"
+          bash test-reporting.sh caps 2>&1 | head -12 | cut -c1-200
           echo "== the offender by itself under 'hwut.run': its flow and its hint"
-          w=$(mktemp -d); cd "$w"; git init -q .; mkdir -p HWUT_ROOT s/TEST
+          w=$(mktemp -d); cd "$w"; git init -q .; mkdir -p HWUT_ROOT s/TEST/GOOD
+          printf 'x\n<hwut-end>\n' > s/TEST/GOOD/test-pids.sh.txt
           printf 'hwut { }\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
           printf 'import subprocess, sys, time\nfor _ in range(40):\n    subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"])\ntime.sleep(5)\n' > storm.py
           printf '#! /bin/sh\n# @hwut { title: "pids", caps { child_process_max_n: 4 } }\nexec python3 "%s/storm.py"\n' "$w" > s/TEST/test-pids.sh
           chmod +x s/TEST/test-pids.sh
           git add -A; git -c user.name=a -c user.email=a@b commit -q -m one
-          "$GITHUB_WORKSPACE/hwut/bin/hwut.run" --plain 2>&1 | tail -16 | cut -c1-220
+          "$GITHUB_WORKSPACE/hwut/bin/hwut.run" --plain 2>&1 | tail -22 | cut -c1-260
           "$GITHUB_WORKSPACE/hwut/bin/hwut.help" 2>&1 | sed -n 6,16p | cut -c1-200
+          echo "-- what the offender said:"; head -c 600 s/TEST/OUT/test-pids.sh.txt; echo "-- stderr:"; head -c 900 s/TEST/OUT/test-pids.sh.err
       - name: "measured: what is still unread on Windows"
         if: always() && runner.os == 'Windows'
         working-directory: hwut
