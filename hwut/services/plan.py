@@ -159,8 +159,11 @@ HELP = """hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
                         beside '--json': THE CUT WEIGHS BY TIME. <file> is the
                         whole report of an earlier run ('hwut.run
                         --whole-report'): a case weighs what it took there,
-                        with its part of its build; one that was not measured,
-                        the mean of the others. Without it, and where the file
+                        one that was not measured the mean of the others, and
+                        a build weighs on every host that makes it. A test
+                        heavier than an even share is divided among its
+                        choices, where nothing ties them ('dependency',
+                        'interactive'). Without it, and where the file
                         does not stand or does not read, which a NOTE says,
                         the number of cases decides. No verdict hangs on it
 
@@ -290,13 +293,13 @@ class Cut:
 class CWeight:
     """What the cut by durations expects, in milliseconds: 'host_db', per host
     the sum of its share; 'known_n', how many of the 'case_n' cases were
-    measured; 'test' and 'test_ms', the test application that takes longest
-    and what it takes: it stays on one host."""
-    host_db: dict
-    known_n: int
-    case_n:  int
-    test:    str
-    test_ms: int
+    measured; 'heavy_tuple', the test applications that take longer than the
+    hosts do on average, each (its path, what it takes, among how many
+    hosts it is divided, or why it is not)."""
+    host_db:     dict
+    known_n:     int
+    case_n:      int
+    heavy_tuple: tuple
 
 
 def request_of(wish, directory, deterministic_f=False, json=None):
@@ -497,14 +500,28 @@ def _weight_of(share_tuple, durations):
     known_n   = 0 if durations is None \
                 else sum(case in durations.case_db for case in case_list)
     if not known_n: return None
-    weight_db, test_db = durations.weight_db(case_list), {}
-    for case in case_list:
-        test_db[case[0]] = test_db.get(case[0], 0) + weight_db[case]
-    test = max(sorted(test_db), key=test_db.__getitem__)
-    return CWeight({share.host: sum(weight_db[case]
-                                    for case in share.case_tuple)
-                    for share in share_tuple},
-                   known_n, len(case_list), test, test_db[test])
+    weights, test_db = durations.weights(case_list), {}
+    for case in case_list: test_db.setdefault(case[0], []).append(case)
+    host_db = {share.host: weights.of(share.case_tuple)
+               for share in share_tuple}
+    mean    = sum(host_db.values()) / len(host_db)
+    return CWeight(host_db, known_n, len(case_list), tuple(
+        (test, weights.of(own_list), _division_said(
+             sum(any(case[0] == test for case in share.case_tuple)
+                 for share in share_tuple),
+             len(own_list), weights.of_cases(own_list) > mean))
+        for test, own_list in sorted(test_db.items())
+        if weights.of(own_list) > mean))
+
+
+def _division_said(host_n, case_n, cases_heavy_f):
+    """RETURN: str, among how many hosts, 'host_n', a test of 'case_n' cases is
+    divided; where it is one, why: 'cases_heavy_f', its cases alone are more
+    than a share."""
+    if host_n > 1: return "divided among %i hosts" % host_n
+    return "on one host: %s" % ("one case" if case_n == 1 else
+                                "its choices are tied" if cases_heavy_f else
+                                "its build is what weighs")
 
 
 def _case_of(directory, name):
@@ -575,15 +592,17 @@ def _seconds_said(weight, host):
 
 def _weight_said(weight):
     """RETURN: str, the NOTE of a cut by durations: how many cases were
-    measured, and the test that no cut divides, where it alone takes longer
-    than the shares do on average."""
+    measured, and the tests that take longer than the shares do on average:
+    among how many hosts each is divided, or that nothing divides it."""
     said = "NOTE: cut by the durations of %i of %i case(s)" \
            % (weight.known_n, weight.case_n)
-    mean = sum(weight.host_db.values()) / max(1, len(weight.host_db))
-    if weight.test_ms <= mean or len(weight.host_db) < 2: return said
-    return "%s; '%s' alone is %.0f s of work, a share %.0f s on average: " \
-           "a test stays on one host" \
-           % (said, weight.test, weight.test_ms / 1000.0, mean / 1000.0)
+    if not weight.heavy_tuple or len(weight.host_db) < 2: return said
+    return "%s, a share %.0f s on average; %s" \
+           % (said, sum(weight.host_db.values()) / len(weight.host_db)
+                    / 1000.0,
+              "; ".join("'%s', %.0f s, %s"
+                        % (test, took / 1000.0, division)
+                        for test, took, division in weight.heavy_tuple))
 
 
 def _where(directory, text):

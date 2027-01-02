@@ -107,7 +107,8 @@ The faces:
                  "refused" those that run nowhere, each with its reason.
                  The rule is 'engine/orchestrator/plan/share.py''s;
                  '--durations=<file>', the whole report of an earlier
-                 run, has it weigh by time (spec/88 3.11). Exit
+                 run, has it weigh by time (spec/88 3.11), and divide
+                 a test that is heavier than an even share (3.13). Exit
                  4 where a case has no place, 3 where no case is another
                  host's. WITH '--runners=<name>:<n>' in the place of the
                  hosts file (spec/88 3.1): n hosts, all alike, every

@@ -23,6 +23,7 @@ from dataclasses import replace
 
 from hwut.auxiliary.shown_path   import shown_path
 
+from ..exploration.configuration_tree import Target
 from ..exploration.tools_conf    import HERE, tool_db_of
 from ..plan.bubble               import (CONFIGURATION_OPENER,
                                          outside_wish_text, owner_of)
@@ -97,7 +98,7 @@ class CCasePlaces:
         self.host_need_db = {}         # such a case -> CNeed: what a cut
                                        # among several hosts asks
         self.host_tie_db  = {}         # the directory of such a case, below
-                                       # 'root' -> its 'dependency'
+                                       # 'root' -> what ties its cases
         self._place_db    = {}         # (directory, test, choice) -> CPlace
         self._handler_fault_db = {}    # directory -> 'handler_fault_of'
         self._preparing_db = {}        # directory -> 'preparing_tuple'
@@ -234,8 +235,9 @@ class CCasePlaces:
                     self.host_part_db.setdefault(
                         place.host, set()).add((name, choice))
                     self.host_need_db[(name, choice)] = need
-                    self.host_tie_db[os.path.dirname(name)] = getattr(
-                        app_set.directory_spec, "dependency", None) or {}
+                    self.host_tie_db.setdefault(
+                        os.path.dirname(name), {}).update(
+                            _tie_db_of(app_set, test))
                     return OUTSIDE_WISH
             elif place.host != self.here \
                  or place.reason not in (None, E_NoPlace.PROMISE_BROKEN):
@@ -356,3 +358,15 @@ def unit_of(name, tool_db, asked_iterable, root, toolbox=None):
     return platforms.LaunchedTool(tool_db[name], root,
                                   asked_tuple=tuple(asked_iterable),
                                   toolbox=toolbox)
+
+
+def _tie_db_of(app_set, test):
+    """RETURN: dict, Target -> tuple of Target, what ties the cases of a
+    directory on one host: its 'dependency', and 'test' to itself where one
+    process serves all its choices ('interactive')."""
+    app    = app_set.app_db.get(test)
+    tie_db = dict(getattr(app_set.directory_spec, "dependency", None) or {})
+    if app is not None and app.root is not None and app.root.interactive:
+        whole         = Target(test)
+        tie_db[whole] = (*tie_db.get(whole, ()), whole)
+    return tie_db

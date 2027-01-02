@@ -2463,7 +2463,7 @@ def _cut(places, hosts):
                    places.host_need_db, places.host_tie_db,
                    [name for name, _ in hosts.provide_tuple],
                    None if hosts.durations is None
-                   else hosts.durations.weight_db(places.host_need_db))
+                   else hosts.durations.weights(places.host_need_db))
     share_tuple, left_tuple = share_tuple_read(hosts.cut, places.host_need_db)
     if left_tuple:
         test, choice = left_tuple[0]

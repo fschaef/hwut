@@ -20,9 +20,10 @@ read    FROM 'run-begun' TO 'run-ended' of a test and of a build, over
         skipped, that never ended, that ended without having begun, whose
         instant does not read; a line that is no event is passed over. The
         names of one directory, as the order of a plan asks for them.
-weight  A CASE WEIGHS WHAT IT TOOK, and its part of the build of its test
+weight  A CASE WEIGHS WHAT IT TOOK, and the build of its test
         application; one that was not measured the mean of the others; none
-        measured: 1 each; never less than 1.
+        measured: no weights; never less than 1. TOGETHER, and beside a case
+        that stands already: a build weighs once on a host.
 ______________________________________________________________________________
 """
 import sys
@@ -77,17 +78,25 @@ def test_read():
 def test_weight():
     """RETURN: None. See the head of this file."""
     def shown(title, durations, *case_tuple):
-        """RETURN: None. What each of the cases weighs."""
+        """RETURN: None. What each of the cases weighs, with its build; all
+        together; and the last where the first stands already."""
         print("--- %s" % title)
-        for (test, choice), weight in durations.weight_db(case_tuple).items():
-            print("    %-8s %-4s %6i" % (test, choice, weight))
+        weights = durations.weights(case_tuple)
+        if weights is None:
+            print("    no weights")
+            return
+        for case in case_tuple:
+            print("    %-8s %-4s %6i" % (*case, weights.of((case,))))
+        print("    together      %6i" % weights.of(case_tuple))
+        print("    the last, beside the first %6i"
+              % weights.of(case_tuple[-1:], case_tuple[:1]))
 
     durations = CDurations({("d/a", "x"): 100, ("d/a", "y"): 300,
                             ("d/c", "x"): 200, ("d/c", "y"): 200},
                            {"d/c": 1000})
     shown("measured, all of them; 'd/c' has a build of 1000", durations,
           ("d/a", "x"), ("d/a", "y"), ("d/c", "x"), ("d/c", "y"))
-    shown("one of 'd/c' asked for: the whole build is its", durations,
+    shown("one of 'd/c' asked for: the build is its", durations,
           ("d/c", "x"))
     shown("'d/new' was not measured: the mean of 100 and 300", durations,
           ("d/a", "x"), ("d/a", "y"), ("d/new", None))

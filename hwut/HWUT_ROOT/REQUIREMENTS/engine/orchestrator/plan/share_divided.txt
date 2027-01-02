@@ -1,0 +1,2 @@
+Where a cut knows durations, a test application whose cases took longer than an even share -- all the work, divided by the number of hosts -- is divided among its choices. What something ties stays on one host: choices that 'dependency' orders, directly or over others, and all choices that one process serves ('interactive'). A build ties nothing: each host that gets a part builds, and there it weighs. Without durations no application is divided.
+spec/88 3.13 (Frank-Rene, 2027-01-01, 23:37), S-10b (go 2027-01-02, 05:52); before: spec/63 D-43, an application stays whole.

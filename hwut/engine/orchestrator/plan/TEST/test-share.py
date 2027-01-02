@@ -7,6 +7,7 @@
 #         unit  { requirements: ["engine.orchestrator.plan.share_cut"] }
 #         hosts { requirements: ["engine.orchestrator.plan.share_cut"] }
 #         weight { requirements: ["engine.orchestrator.plan.share_weight"] }
+#         divide { requirements: ["engine.orchestrator.plan.share_divided"] }
 #         read  { requirements: ["services.run.cut_read"] }
 #     }
 # }
@@ -16,7 +17,7 @@ ______________________________________________________________________________
 
 PURPOSE: 'share.py' (spec/63 section 15, D-43), asked directly.
 
-CHOICES: rule, unit, hosts, weight, read;
+CHOICES: rule, unit, hosts, weight, divide, read;
 
 rule    THE LARGEST UNIT FIRST, TO THE HOST WITH THE FEWEST: seven
         applications of 5, 3, 3, 2, 1, 1, 1 cases over three hosts. Equal
@@ -36,6 +37,14 @@ weight  EACH CASE WEIGHS WHAT THE CUT IS TOLD (spec/88 3.11): five cases of 1
         tied weighs together.
         MEASURED before (census-hosts of 2027-01-01): 153 cases each, 18
         runners took 49 to 107 s, one 376 s.
+divide  A TEST HEAVIER THAN AN EVEN SHARE (spec/88 3.13), over three hosts:
+        divided among its choices; without durations whole; whole, where
+        every choice is tied to the others; two choices that 'dependency'
+        names stay together, the others do not; a test that is no heavier
+        than a share stays whole; a build weighs on each host that gets a
+        part; where the build is what weighs, nothing is divided.
+        MEASURED before (census-hosts of 2027-01-02): one test of 786 s in
+        23 choices, a share 247 s: its host took 194 s, the others 51 to 100.
 read    THE CUT AS IT WAS WRITTEN, HELD TO A RUN ('share_tuple_read'; spec/63
         o-24 (a), D-87): a run that reads the cut and asks for all of it,
         for less, and for a case that no share holds.
@@ -46,6 +55,7 @@ import sys
 import config                                              # noqa: F401
 
 from hwut.engine.orchestrator.exploration.configuration_tree import Target
+from hwut.engine.orchestrator.plan.duration                  import CWeights
 from hwut.engine.orchestrator.plan.share                     import (CNeed,
                                                                 share_tuple_of,
                                                                 share_tuple_read)
@@ -133,17 +143,50 @@ def test_weight():
     need_db.update(cases("d", "five", 5))
     need_db.update(cases("d", "slow-a", 0))
     need_db.update(cases("d", "slow-b", 0))
-    weight_db = {case: 9 if "slow" in case[0] else 1 for case in need_db}
+    weights = CWeights({case: 9 if "slow" in case[0] else 1
+                        for case in need_db})
     shown("by the number", share_tuple_of(need_db, {}, ORDER))
-    first = share_tuple_of(need_db, {}, ORDER, weight_db)
+    first = share_tuple_of(need_db, {}, ORDER, weights)
     shown("'slow-a' and 'slow-b' weigh 9, the others 1", first)
-    print("one each says what the number says: %s"
-          % (share_tuple_of(need_db, {}, ORDER, dict.fromkeys(need_db, 1))
-             == share_tuple_of(need_db, {}, ORDER)))
     shown("'slow-b' after 'slow-a': one unit of 18",
           share_tuple_of(need_db, {"d/TEST": {Target("slow-b"):
                                               (Target("slow-a"),)}},
-                         ORDER, weight_db))
+                         ORDER, weights))
+
+
+def test_divide():
+    """RETURN: None. See the head of this file."""
+    three   = ("r1", "r2", "r3")
+    need_db = {}
+    need_db.update(cases("d", "heavy", 6, three))
+    need_db.update(cases("d", "light", 3, three))
+    case_db = {case: 10 if "heavy" in case[0] else 2 for case in need_db}
+    def divided(title, tie_db, weights):
+        """RETURN: None. The shares, and what each weighs."""
+        share_tuple = share_tuple_of(need_db, {"d/TEST": tie_db}, ORDER,
+                                     weights)
+        shown(title, share_tuple)
+        print("    weighs: %s" % ", ".join(
+            "%s %i" % (share.host, (weights or CWeights(case_db))
+                                   .of(share.case_tuple))
+            for share in share_tuple))
+        for share in share_tuple:
+            print("    %s heavy: %s" % (share.host, " ".join(
+                choice for test, choice in share.case_tuple
+                if "heavy" in test) or "-"))
+    weights, whole = CWeights(case_db), Target("heavy")
+    divided("'heavy' 60, 'light' 6: a share is 22", {}, weights)
+    divided("no durations", {}, None)
+    divided("one process serves all of 'heavy'", {whole: (whole,)}, weights)
+    divided("'c5' after 'c0', 'c0' after 'c3'",
+            {Target("heavy", "c5"): (Target("heavy", "c0"),),
+             Target("heavy", "c0"): (Target("heavy", "c3"),)}, weights)
+    divided("'light c1' after every choice of 'heavy'",
+            {Target("light", "c1"): (whole,)}, weights)
+    divided("'heavy' has a build of 15", {},
+            CWeights(case_db, {"d/TEST/heavy": 15}))
+    divided("'heavy' has a build of 300", {},
+            CWeights(case_db, {"d/TEST/heavy": 300}))
 
 
 def test_read():
@@ -173,6 +216,6 @@ def test_read():
 
 
 {"rule": test_rule, "unit": test_unit, "hosts": test_hosts,
- "weight": test_weight,
+ "weight": test_weight, "divide": test_divide,
  "read": test_read}[sys.argv[1]]()
 print("<hwut-end>")

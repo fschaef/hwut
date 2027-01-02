@@ -7,6 +7,7 @@
 #         alike         { requirements: ["engine.orchestrator.plan.share_cut"] }
 #         wish          { requirements: ["services.plan.plan_file_written"] }
 #         durations     { requirements: ["services.plan.cut_by_durations"] }
+#         divided       { requirements: ["services.plan.cut_by_durations", "engine.orchestrator.plan.share_divided"] }
 #         refused       { requirements: ["services.plan.plan_file_written"] }
 #         nowhere       { requirements: ["services.plan.runs_nowhere_needs_no_host"] }
 #         tree          { requirements: ["services.plan.page"] }
@@ -45,7 +46,7 @@ THE PROJECT   the place 'lab' has the tool 'far', 'rig' the tool 'deep';
          (D-44, R-2; spec/88 3.8): the host takes what stands under its
          name, operates that plan and REPORTS; it writes no verdict.
 
-CHOICES: cut, alike, wish, durations, refused, nowhere, tree, report, absent, agent-refused,
+CHOICES: cut, alike, wish, durations, divided, refused, nowhere, tree, report, absent, agent-refused,
          no-share, caps, lacking;
 
 cut       what the face says, and what the file holds. The unit of four
@@ -72,6 +73,10 @@ durations '--durations=<file>', the whole report of an earlier run (spec/88
           that does not stand, one that is no report, and a report in which
           no case ran: a NOTE, and the cut 'cut' shows. Without '--json': a
           refusal.
+divided   Four runners; 'test-many.sh' took 80 s in four choices, and so
+          it is divided among them (spec/88 3.13). 'test-live.sh' took 60 s:
+          one process serves its choices ('interactive'), it stays whole.
+          Without durations both stay whole.
 refused   '--json' without the hosts of a run; over a file that is no plan
           file, which stays as it is; two hosts files; the words that are
           gone, '--shares' and '--format'. Each before anything is read.
@@ -171,22 +176,31 @@ def test_wish():
     remove_tree(root)
 
 
+def line(**message):
+    """RETURN: str, 'message' as a line of a report."""
+    return json.dumps(message) + "\n"
+
+
+HEAD = line(kind="report.head", host="local", toolboxes=[], revision="r",
+            version="v", compare="c", record=plan_file.RECORD_FORM)
+DONE = line(kind="plan.done", exit=0)
+
+
+def ran(directory, task, seconds):
+    """RETURN: str, the two lines of a test of 'directory' that took
+    'seconds'."""
+    return "".join(line(kind="run.event", event=dict(
+                       kind=kind, directory=directory + "/TEST", task=task,
+                       task_kind="TEST",
+                       when="2027-01-01T10:00:%02i+00:00" % second))
+                   for kind, second in (("run-begun", 0),
+                                        ("run-ended", seconds)))
+
+
 def test_durations():
     """RETURN: None. See the head of this file."""
     root = project()
-    def line(**message): return json.dumps(message) + "\n"
-    head = line(kind="report.head", host="local", toolboxes=[], revision="r",
-                version="v", compare="c", record=plan_file.RECORD_FORM)
-    done = line(kind="plan.done", exit=0)
-    def ran(directory, task, seconds):
-        """RETURN: str, the two lines of a test of 'directory' that took
-        'seconds'."""
-        return "".join(line(kind="run.event", event=dict(
-                           kind=kind, directory=directory + "/TEST", task=task,
-                           task_kind="TEST",
-                           when="2027-01-01T10:00:%02i+00:00" % second))
-                       for kind, second in (("run-begun", 0),
-                                            ("run-ended", seconds)))
+    head, done = HEAD, DONE
     for name, text in (
             ("whole.report", head + ran("two", "test-d.sh", 59)
                              + ran("two", "test-c.sh p", 1)
@@ -212,6 +226,39 @@ def test_durations():
         said(root, plan_main, "ci.conf", "--json=plan.json",
              "--durations=%s.report" % name)
     said(root, plan_main, "--durations=whole.report")
+    remove_tree(root)
+
+
+def test_divided():
+    """RETURN: None. See the head of this file."""
+    four = ("1", "2", "3", "4")
+    root = project(test_tuple=(("one", "test-a.sh", (), None),
+                               ("one", "test-b.sh", (), None),
+                               ("two", "test-many.sh", four, None),
+                               ("two", "test-few.sh", ("1", "2"), None),
+                               ("three", "test-live.sh", four, None)))
+    live = os.path.join(root, "three", "TEST", "test-live.sh")
+    with open(live) as handle: text = handle.read()
+    with open(live, "w") as handle:
+        handle.write(text.replace("@hwut {", "@hwut { interactive: true,"))
+    with open(os.path.join(root, "whole.report"), "w") as handle:
+        handle.write(HEAD + ran("one", "test-a.sh", 2)
+                     + ran("one", "test-b.sh", 1)
+                     + "".join(ran("two", "test-many.sh " + choice, 20)
+                               + ran("three", "test-live.sh " + choice, 15)
+                               for choice in four)
+                     + ran("two", "test-few.sh 1", 3)
+                     + ran("two", "test-few.sh 2", 3) + DONE)
+    for word_tuple in ((), ("--durations=whole.report",)):
+        said(root, plan_main, "--runners=ci:4", "--json=plan.json",
+             *word_tuple)
+        with open(os.path.join(root, "plan.json")) as handle:
+            host_db = json.load(handle)["hosts"]
+        for host in host_db:
+            print("    %s: %s" % (host, ", ".join(
+                " ".join(filter(None, (node["file"], node["choice"])))
+                for node in share_of(root, host)["plan"]["nodes"]
+                if node["kind"] == "TEST")))
     remove_tree(root)
 
 
@@ -402,7 +449,7 @@ def test_caps():
 {"cut": test_cut, "alike": test_alike, "wish": test_wish,
  "refused": test_refused, "report": test_report, "absent": test_absent,
  "agent-refused": test_agent_refused, "nowhere": test_nowhere,
- "tree": test_tree, "durations": test_durations,
+ "tree": test_tree, "durations": test_durations, "divided": test_divided,
  "no-share": test_no_share,
  "lacking": test_lacking, "caps": test_caps}[sys.argv[1]]()
 print("<hwut-end>")

@@ -1,0 +1,22 @@
+$ --runners=ci:4 --json=plan.json   [exit 0]
+    PLAN: 12 case(s) for 4 host(s) => plan.json
+        ci-1         4 case(s)
+        ci-2         4 case(s)
+        ci-3         2 case(s)
+        ci-4         2 case(s)
+    ci-1: test-live.sh 1, test-live.sh 2, test-live.sh 3, test-live.sh 4
+    ci-2: test-many.sh 1, test-many.sh 2, test-many.sh 3, test-many.sh 4
+    ci-3: test-a.sh, test-b.sh
+    ci-4: test-few.sh 1, test-few.sh 2
+$ --runners=ci:4 --json=plan.json --durations=whole.report   [exit 0]
+    PLAN: 12 case(s) for 4 host(s) => plan.json
+        ci-1         4 case(s), 60 s of work
+        ci-2         2 case(s), 40 s of work
+        ci-3         3 case(s), 26 s of work
+        ci-4         3 case(s), 23 s of work
+    NOTE: cut by the durations of 12 of 12 case(s), a share 37 s on average; 'three/TEST/test-live.sh', 60 s, on one host: its choices are tied; 'two/TEST/test-many.sh', 80 s, divided among 3 hosts
+    ci-1: test-live.sh 1, test-live.sh 2, test-live.sh 3, test-live.sh 4
+    ci-2: test-many.sh 1, test-many.sh 4
+    ci-3: test-few.sh 1, test-few.sh 2, test-many.sh 2
+    ci-4: test-a.sh, test-b.sh, test-many.sh 3
+<hwut-end>
