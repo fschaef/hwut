@@ -59,7 +59,7 @@ def split_words(word_list, directory="."):
     for word in word_list:
         if not path_f(word):
             out.append(word); continue
-        where, name = os.path.split(word)
+        where, name = os.path.split(slashed(word))
         if not os.path.isabs(where):
             where = os.path.join(directory, where)
         where = os.path.normpath(where)
@@ -80,12 +80,31 @@ def split_words(word_list, directory="."):
     return found, out
 
 
+#  THE SYSTEM'S OWN SEPARATOR: read when a word is read, so that a page can
+#  say a word the way another system spells it.
+SEP = os.sep
+
+
+def slashed(word):
+    """
+    RETURN: str, 'word' with the system's separator written as '/': the
+            one spelling in which a word is asked whether it is a path.
+
+    MEASURED before (2027-01-02, windows-latest): 'hwut.sanitize.apply'
+    handed 'hwut.move' the word 'D:\\a\\old\\TEST\\test-far.sh'; it carries
+    no '/', so it was read as a bare test name in '.', nothing moved, and
+    the line said '[DONE]' ('test-sanitize-scenarios.sh catalogue', s13).
+    """
+    return word if SEP == "/" else word.replace(SEP, "/")
+
+
 def path_f(word):
     """
     RETURN: True,  'word' is a path: it carries '/' and its directory
                    part holds no glob metacharacter.
             False, otherwise -- a bare name, or a wish glob.
     """
+    word = slashed(word)
     if "/" not in word: return False
     where = word.rsplit("/", 1)[0]
     return not any(c in where for c in GLOB_METACHARACTER_TUPLE)

@@ -1,0 +1,12 @@
+separator '/', word 'old/TEST/test-far.sh'
+    a path: yes; directory 'old/TEST', test 'test-far.sh'
+separator '\\', word 'old\\TEST\\test-far.sh'
+    a path: yes; directory 'old/TEST', test 'test-far.sh'
+separator '\\', word 'old/TEST\\test-far.sh'
+    a path: yes; directory 'old/TEST', test 'test-far.sh'
+separator '\\', word 'test-far.sh'
+    a path: no; directory '.', test 'test-far.sh'
+separator '/', word 'test-far.sh'
+    a path: no; directory '.', test 'test-far.sh'
+SUCCESS: a word is a path in the system's spelling and in hwut's.
+<hwut-end>

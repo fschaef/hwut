@@ -629,3 +629,23 @@ Windows 14 (2027-01-02): WHAT HWUT WRITES ENDS ITS LINES WITH A LINE FEED
     file's list); the tool 'zsh' stands in HWUT_ROOT/toolbox.conf and
     'test-complete.py zsh' asks for it (untested where zsh is absent).
     Left red, each a page's or unread: see the report of the cut.
+
+Windows 11 -> (2027-01-02): A WORD IN THE SYSTEM'S SPELLING IS A PATH
+    HWUT'S OWN: 'services/_target.path_f' asked for '/' alone. On Windows
+    'hwut.sanitize.apply' hands 'hwut.move' a word spelt with '\': it was
+    a bare test name in '.', nothing moved, the line said '[DONE]'
+    (s13 of 'test-sanitize-scenarios.sh catalogue'). Now 'slashed()' in
+    one place; page 'services/TEST/test-target-system-path.py', red
+    before; requirement services.word_in_the_systems_spelling_is_a_path.
+    OPEN: 'hwut.move' of a test that stands under neither name ends 0,
+    and 'hwut.sanitize.apply' says '[DONE]' for it. Not mended.
+    census-os: the run and the list of the untested leave out 'dev',
+    'libvterm', 'dpkg', 'tex' (ruled 2027-01-02); what is untested beside
+    is named with its reason, and a warning stands on the run.
+    'test-static-analysis.sh': no pattern on ruff's command line (on
+    Windows '*/TEST/*' reached ruff as named files: 'hwut.conf' checked
+    as Python). 'test-report.sh run_agrees': the page's python list
+    without the system's line end. 'test-probe-name.sh nearest': skipped
+    on Windows (its tool is a '#! /bin/sh' file; N-16).
+    macOS, once: 'test-reporting.sh caps' red, 'test-pids.sh' with no
+    reason for its kill (process cap); green in the three runs before.

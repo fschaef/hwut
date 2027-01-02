@@ -145,6 +145,7 @@ jobs:
               > "$OUT/untested.txt" 2>&1 || true
           echo "red: $(wc -l < "$OUT/fail.txt")  untested: $(wc -l < "$OUT/untested.txt")"
           echo "RED CASES:";      cat "$OUT/fail.txt"
+          set +e +o pipefail     # a 'grep' that finds nothing ends nothing here
           #  UNTESTED IS AN ALARM HERE: each one by name, and why. The why is
           #  either a 'skip' of its directory's 'hwut.conf' for this system
           #  (the line that names the page, its reason above it) or what the
@@ -155,8 +156,8 @@ jobs:
           while read -r file choice; do
             [ -n "$file" ] || continue
             directory=$(dirname "$file"); page=$(basename "$file")
-            why=$(grep -n -F "\"$page${choice:+ $choice}\"" "$directory/hwut.conf" 2>/dev/null | head -1 | cut -d: -f1)
-            [ -n "$why" ] || why=$(grep -n -F "\"$page\"" "$directory/hwut.conf" 2>/dev/null | head -1 | cut -d: -f1)
+            why=$(grep -n -F "\"$page${choice:+ $choice}\"" "$directory/hwut.conf" 2>/dev/null | head -1 | cut -d: -f1 || true)
+            [ -n "$why" ] || why=$(grep -n -F "\"$page\"" "$directory/hwut.conf" 2>/dev/null | head -1 | cut -d: -f1 || true)
             if [ -n "$why" ]; then echo "  $directory $page $choice -- skip, $directory/hwut.conf line $why"
             else                   echo "  $directory $page $choice -- no skip names it: see what the run said"; fi
           done < <(tr -d '\r' < "$OUT/untested.txt")
