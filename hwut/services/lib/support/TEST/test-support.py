@@ -66,8 +66,8 @@ PURPOSE: 'hwut.support <language> <dir>' -- what it writes, what it says,
                 THE ONE IS 'garage.* sizes' ('screen.* open' of a terminal
                 demonstration): in most languages no other program of the
                 demonstration uses the runner, and without the lines it is
-                red -- but for Python's, which hwut itself brings along, and
-                the terminal one in bash, which takes nothing. One case is enough, for the line is marked at ONE place
+                red -- but for Python's, which hwut itself brings along. One
+                case is enough, for the line is marked at ONE place
                 (intend/91 V-12); (1) has run them all.
                 'cases: ((N))' is what hwut selects there, 'RESULTS: ((N))
                 ok' what passed or was not run on this system; a '##' line
