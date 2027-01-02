@@ -14,7 +14,7 @@ $ hwut.plan --help
                   [--host <name>]... [--exclude-host <name>]...
                   [--faster-than=<sec>] [<file-glob> [choice-glob]...]
                   [--directory=<path>] [--deterministic] [--runners=<name>:<n>]
-                  [--json=<path>] [--durations=<path>] [--tree[=json]]
+                  [--json=<path>] [--durations <path>]... [--tree[=json]]
 
     DESCRIPTION
         hwut.plan           the plan of everything the tree below the
@@ -68,7 +68,10 @@ $ hwut.plan --help
                             choices, where nothing ties them ('dependency',
                             'interactive'). Without it, and where the file
                             does not stand or does not read, which a NOTE says,
-                            the number of cases decides. No verdict hangs on it
+                            the number of cases decides. No verdict hangs on it.
+                            NAMED MORE THAN ONCE: of a case that several files
+                            know, the first one says what it took. What
+                            'hwut.run.indirect' sends along is read as well
 
     SELECTION -- the wish; an absent keyword asks nothing
         --fail              the last recorded run's verdict was negative

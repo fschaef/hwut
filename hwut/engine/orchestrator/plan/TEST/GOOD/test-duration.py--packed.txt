@@ -1,0 +1,14 @@
+one line, of these signs alone: True
+back: CDurations(case_db={('d/a', 'x'): 12000, ('d/a', 'y z'): 7, ('d/b', None): 1000}, build_db={'d/c': 1000})
+none, back: CDurations(case_db={}, build_db={})
+    cut                  None
+    changed              None
+    another head         None
+    nothing              None
+    no JSON              None
+    a list               None
+    no number            None
+    a name of two lines  None
+    a flood              None
+filled: CDurations(case_db={('d/a', 'x'): 12345, ('d/new', None): 2, ('d/a', 'y z'): 7, ('d/b', None): 999}, build_db={'d/new': 3, 'd/c': 1050})
+<hwut-end>

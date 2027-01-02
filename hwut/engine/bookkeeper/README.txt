@@ -149,7 +149,8 @@ choice, operation)', replaced where the key stands, local to the
 machine, and deletable without loss. EVERY TRACE STANDS UNDER 'TMP/':
 beside the tests it is a file nobody lists and nobody misses. The rows are SORTED, and an empty 'system' or 'test'
 cell means the one above (B-12); an empty 'choice' means a test that
-has none. 'TMP/store/observations.bin' keeps what does NOT travel.
+has none. The machines of a service are a class of their own,
+'service-github-linux'. 'TMP/store/observations.bin' keeps what does NOT travel.
 
 2  THE ONE SENTENCE
 ------------------------------------------------------------------------------

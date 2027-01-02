@@ -23,7 +23,8 @@
 #           puts a file into the STORE ('upload-artifact'), another one takes it
 #           out ('download-artifact').
 #   CACHE   another place for files, which a later run sees, too. It holds how long
-#           the tests took last time; the plan is made by it.
+#           the tests took last time; the plan is made by it, as far as your desk
+#           did not send along what it knows itself.
 #
 # WHO SENDS WHAT TO WHOM, from top to bottom:
 #
@@ -100,6 +101,8 @@ on:
                                               #   them, one word on a line
       WISHLIST:  { default: "" }              #   the text of a wishlist file
                                               #   both empty: all tests
+      DURATIONS: { default: "" }              #   how long the tests took, as your
+                                              #   desk knows it; packed by hwut
   push:                                       # "... by a push to one of these"
     branches: ["main", "rel/*"]
   schedule:                                   # "... by the clock": minute, hour,
@@ -160,9 +163,17 @@ jobs:
 
       - name: Make the plan, return the host names
         id: STEP_PLAN                         # the name of this step, used below
+        env:
+          DURATIONS: ${{ inputs.DURATIONS }}  # a variable of this step alone
         run: |
-          # Each line of $SELECTION becomes one argument; "$@" is all of them.
-          set --
+          # "$@" is the list of arguments for hwut.plan. First how long the tests
+          # took: what your desk knows, then the file of the CACHE for the others.
+          set -- --durations="$RUNNER_TEMP/result.report"
+          if [ -n "$DURATIONS" ]; then
+              printf '%s\n' "$DURATIONS" > "$RUNNER_TEMP/desk.durations"
+              set -- --durations="$RUNNER_TEMP/desk.durations" "$@"
+          fi
+          # Each line of $SELECTION becomes one argument more.
           while IFS= read -r WORD; do
               if [ -n "$WORD" ]; then set -- "$@" "$WORD"; fi
           done <<< "$SELECTION"
@@ -174,8 +185,7 @@ jobs:
           # It ends with 4 where no host can run some of the tests, and names them;
           # the others are run all the same.
           hwut.plan --runners="github:$NUMBER_OF_HOSTS" \
-                    --json="$RUNNER_TEMP/plan.json" \
-                    --durations="$RUNNER_TEMP/result.report" "$@" || [ $? = 4 ]
+                    --json="$RUNNER_TEMP/plan.json" "$@" || [ $? = 4 ]
           # 'jq' reads JSON files: here it prints the names below "hosts", as a list.
           # A step returns a value by writing '<name>=<value>' into the file that
           # GitHub names in $GITHUB_OUTPUT. GitHub reads it after the step.

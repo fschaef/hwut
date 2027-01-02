@@ -31,6 +31,11 @@ THE FILE BY WHICH THE SERVICE RUNS hwut, '.github/workflows/hwut.yml' or
 'Jenkinsfile.hwut', is made of the configuration. Where it does not stand as it
 should, it is written and the run is refused: commit it, push it.
 
+HOW LONG THE TESTS TOOK goes along, where it is known here, and the cut among
+the machines weighs by it: what a test took on a service, else what it took on this
+machine ('TEST/TMP/hwut-traces.csv'). What is not known here, the last run there
+says. It is a hint: no verdict hangs on it.
+
 WHILE IT RUNS the number of the run, its address and how many runners are done
 are said on stderr. At its end stands what 'hwut.run' shows. What a red case
 printed stands in 'TEST/OUT': 'hwut.diff' works.
@@ -53,8 +58,9 @@ import sys
 import tempfile
 import time
 from contextlib  import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+from .           import desk_durations
 from .playback   import played
 from ..          import hosts_word
 from ..cmdline   import face_parser, parse_or_refuse, usage_of
@@ -76,9 +82,11 @@ from ....engine.orchestrator.exploration.tree_explorer import (
                                                         RootConfMissing,
                                                         ascended_spec,
                                                         root_conf_directory)
+from ....engine.orchestrator.plan.duration import durations_of, packed_of
 from ....engine.orchestrator.plan.wish import (HELP as WISH_HELP,
                                                USAGE_TOKEN_TUPLE, WishError,
                                                parse_wish)
+from ....engine.platforms.report          import report_read
 from ....engine.platforms.service         import E_ServiceFault, E_ServiceStage
 from ....engine.platforms.service_file    import (E_FileState, brought,
                                                   place_of, text_of)
@@ -88,6 +96,8 @@ from ....engine.platforms.service_jenkins import ServiceJenkins
 NAME            = "hwut.run.indirect"
 SYSTEM_DEFAULT  = "linux"
 SELECTION_MAX   = 65000        # characters; GitHub takes 65,535 of all inputs
+#  A variable of the shell on Windows holds 32,767 characters.
+DURATIONS_MAX_DB = {"windows": 32000}
 SILENCE_SEC     = 300          # so long a service may give no answer
 CANCEL_SEC      = 1            # between two looks at a run that is to end
 REPORT_NAME     = "whole.report"
@@ -158,7 +168,9 @@ class CAsked:
     """What the command line asks. 'dialect', 'runner_n', 'system'; 'rendering',
     how the result is shown; 'directory', where the run walks; 'project', the
     one that it stands in; 'selection', the words that select, one a line, and
-    'wishlist', the text of the wishlists: as the service hands them on."""
+    'wishlist', the text of the wishlists: as the service hands them on;
+    'durations', what the tests took, packed ('plan/duration.py'), "": not
+    known."""
     dialect:   str
     runner_n:  int
     system:    str
@@ -167,6 +179,7 @@ class CAsked:
     project:   str
     selection: str
     wishlist:  str
+    durations: str = ""
 
     def field_db(self):
         """RETURN: dict, str -> str, what the start of the run carries."""
@@ -174,6 +187,7 @@ class CAsked:
                  "SELECTION":       self.selection,
                  "WISHLIST":        self.wishlist}
         if DIALECT_DB[self.dialect].system_f: found["SYSTEM"] = self.system
+        if self.durations: found["DURATIONS"] = self.durations
         return found
 
 
@@ -495,6 +509,31 @@ def file_held(asked, service):
     return place.shown
 
 
+def with_durations(asked, talk):
+    """RETURN: CAsked, 'asked' with what its tests took, as far as this desk
+    knows. Too long for a start beside the selection: without, and 'talk' is
+    told."""
+    durations = desk_durations.known(asked.project, asked.directory)
+    if not durations.case_db: return asked
+    text  = packed_of(durations)
+    room  = min(SELECTION_MAX - len(asked.selection) - len(asked.wishlist),
+                DURATIONS_MAX_DB.get(asked.system, SELECTION_MAX))
+    if len(text) <= room: return replace(asked, durations=text)
+    talk.said("NOTE: how long the tests took does not go along: %i "
+              "characters, %i are free; the last run there says it, if there "
+              "was one" % (len(text), room))
+    return asked
+
+
+def durations_kept(asked, path):
+    """RETURN: None. What the tests took there, by the report 'path', is known
+    to this desk."""
+    report = report_read(path)
+    if report is None or report.fault is not None: return
+    desk_durations.kept(asked.directory, durations_of(report.message_tuple),
+                        asked.dialect, asked.system)
+
+
 def started(service, asked, commit, shown, strikes):
     """
     RETURN: CServiceRun, which has begun on 'commit'.
@@ -659,6 +698,7 @@ def ran_there(asked, environ, path, talk):
     service, conf = service_of(asked, environ)
     commit        = commit_of(asked.project)
     shown         = file_held(asked, conf)
+    asked         = with_durations(asked, talk)
     with _Strikes().held() as strikes:
         watched = None
         try:
@@ -717,6 +757,7 @@ def _indirect(asked, write, write_error, captured_f, environ):
             flow  = flow_of(asked.rendering, write, write_error, captured_f,
                             write_log, asked.directory, started_at)
             found = played(path, asked.directory, commit, flow)
+        durations_kept(asked, path)
     if flow.tier is not E_Tier.SILENT:
         for line in link_error_line_list(asked.directory): write(line)
         for line in found.note_tuple:                      write(line)

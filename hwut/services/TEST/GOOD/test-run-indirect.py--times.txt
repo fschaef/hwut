@@ -1,0 +1,38 @@
+== nothing is known
+    no field
+== this machine has run two of them; another machine does not count
+    one/TEST/test-a.sh   x     5 s
+    one/TEST/test-only-here.sh None  6 s
+== after that run: what it took there, and here the one that did not run there
+    one/TEST/test-a.sh   x     known
+    one/TEST/test-a.sh   y     known
+    one/TEST/test-a.sh   z     known
+    one/TEST/test-b.sh   None  known
+    one/TEST/test-only-here.sh None  6 s
+    two/TEST/test-c.sh   p     known
+    two/TEST/test-c.sh   q     known
+    two/TEST/test-d.sh   None  known
+    two/TEST/test-e.sh   None  known
+== of several services the last day
+    one/TEST/test-a.sh   x     8 s
+    one/TEST/test-a.sh   y     known
+    one/TEST/test-a.sh   z     known
+    one/TEST/test-b.sh   None  known
+    one/TEST/test-only-here.sh None  6 s
+    two/TEST/test-c.sh   p     known
+    two/TEST/test-c.sh   q     known
+    two/TEST/test-d.sh   None  known
+    two/TEST/test-e.sh   None  known
+== a directory alone
+    TEST/test-a.sh       x     8 s
+    TEST/test-a.sh       y     known
+    TEST/test-a.sh       z     known
+    TEST/test-b.sh       None  known
+    TEST/test-only-here.sh None  6 s
+== no room
+$ hwut.run.indirect github --system=windows   [exit 4]
+    meanwhile | NOTE: how long the tests took does not go along: <n> characters, 40 are free; the last run there says it, if there was one
+    meanwhile | RUN 77: https://github.com/me/shop/actions/runs/77, 2 runner(s)
+    result    | FAULT: run 77 left no result; why is said there: https://github.com/me/shop/actions/runs/77
+    a field: False
+<hwut-end>

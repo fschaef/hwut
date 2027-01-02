@@ -8,6 +8,8 @@ PURPOSE: WHAT THE CASES OF AN EARLIER RUN TOOK, for the cut of the next one
     durations.weights(cases)          CWeights, for the cut
     durations.name_db(directory)      'test-a.sh x' -> milliseconds, for the
                                       order ('run_plan.py')
+    packed_of(durations)              one line of text, by which they travel
+    unpacked(text)                    CDurations again (spec/88 3.14)
 
 THE SOURCE is the whole report of a run, or the report of one host
 ('engine/platforms/report.py'): from the 'run-begun' of a task to its
@@ -19,15 +21,25 @@ applications, each once on the host that has one of its cases. A CASE THAT WAS
 NOT MEASURED weighs the mean of those that were. Where none was there are no
 weights: the number of cases decides.
 
+PACKED they are one line, 'hwut-durations-1:' and letters, digits, '+/=': it
+passes through a field of a service as it is. TWO DIGITS of each are kept, which
+is enough to weigh by and halves the text. It comes from elsewhere: what does
+not read as this file says is none, and nothing of it is executed.
+
 A DURATION IS A HINT: it says nothing of a verdict, and another one makes
 another cut of the same cases.
 ______________________________________________________________________________
 """
+import base64
+import json
 import os
+import zlib
 from dataclasses import dataclass, field
 from datetime    import datetime
 
-EVENT_KIND = "run.event"
+EVENT_KIND   = "run.event"
+PACKED_HEAD  = "hwut-durations-1:"
+UNPACKED_MAX = 1 << 26         # bytes; what unpacks to more is not read
 
 
 @dataclass(frozen=True)
@@ -60,6 +72,12 @@ class CDurations:
                     float(duration)
                 for (test, choice), duration in self.case_db.items()
                 if (os.path.dirname(test) or ".") == directory}
+
+    def filled_by(self, other):
+        """RETURN: CDurations, these, and of what they do not know what the
+        CDurations 'other' says."""
+        return CDurations({**other.case_db,  **self.case_db},
+                          {**other.build_db, **self.build_db})
 
 
 @dataclass(frozen=True)
@@ -107,6 +125,67 @@ def durations_of(message_iterable):
             if build_f: build_db[test]          = took
             else:       case_db[(test, choice)] = took
     return CDurations(case_db, build_db)
+
+
+def packed_of(durations):
+    """RETURN: str, the CDurations 'durations' as one line of text, for
+    'unpacked'. The same durations give the same line."""
+    test_db = {}
+    for (test, choice), took in durations.case_db.items():
+        test_db.setdefault(test, {})[choice or ""] = _two_digits(took)
+    text = json.dumps({"cases":  test_db,
+                       "builds": {test: _two_digits(took) for test, took
+                                  in durations.build_db.items()}},
+                      sort_keys=True, separators=(",", ":"))
+    return PACKED_HEAD + base64.b64encode(
+               zlib.compress(text.encode("utf-8"), 9)).decode("ascii")
+
+
+def _two_digits(took):
+    """RETURN: int, 'took', of which the first two digits are kept: 12345 is
+    12000."""
+    return int(float("%.1e" % took))
+
+
+def packed_f(text):
+    """RETURN: bool, True where 'text' begins as 'packed_of' begins."""
+    return text.startswith(PACKED_HEAD)
+
+
+def unpacked(text):
+    """RETURN: CDurations, what 'packed_of' made the line 'text' of; None, where
+    it made it of none: cut, changed, or nothing of hwut's."""
+    text = text.strip()
+    if not packed_f(text): return None
+    try:
+        reader = zlib.decompressobj()
+        content = reader.decompress(
+                      base64.b64decode(text[len(PACKED_HEAD):], validate=True),
+                      UNPACKED_MAX)
+        if not reader.eof: return None
+        data = json.loads(content)
+        return CDurations(
+            {(_name(test), _name(choice) or None): _milliseconds(took)
+             for test, choice_db in data["cases"].items()
+             for choice, took in choice_db.items()},
+            {_name(test): _milliseconds(took)
+             for test, took in data["builds"].items()})
+    except (ValueError, zlib.error, KeyError, TypeError, AttributeError,
+            RecursionError):
+        return None
+
+
+def _name(text):
+    """RETURN: str, 'text', the name of a test or of a choice. Raises
+    ValueError, where it is none."""
+    if not text.isprintable(): raise ValueError(text)
+    return text
+
+
+def _milliseconds(number):
+    """RETURN: int, 'number'. Raises ValueError, where it is no duration."""
+    if type(number) is not int or number < 0: raise ValueError(number)
+    return number
 
 
 def _task_of(event):

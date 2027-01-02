@@ -37,4 +37,23 @@ $ ci.conf --json=plan.json --durations=empty.report   [exit 4]
     NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
 $ --durations=whole.report   [exit 2]
     REFUSED: '--durations' stands with '--json': it weighs a cut among hosts => --json=<file>
+$ ci.conf --json=plan.json --durations=desk.durations --durations=whole.report   [exit 4]
+    PLAN: 9 case(s) for 3 host(s) => plan.json
+        r1           4 case(s), 110 s of work, lab
+        r2           4 case(s), 90 s of work, lab
+        r3           1 case(s), 5 s of work, rig
+        r4           no case
+        local        1 case(s), in no share: this host runs them
+    NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
+    NOTE: cut by the durations of 8 of 9 case(s), a share 51 s on average; 'one/TEST/test-a.sh', 107 s, on one host: its choices are tied; 'two/TEST/test-d.sh', 59 s, on one host: one case
+$ ci.conf --json=plan.json --durations=cut.durations --durations=whole.report   [exit 4]
+    NOTE: '--durations': 'cut.durations' is not whole
+    PLAN: 9 case(s) for 3 host(s) => plan.json
+        r1           1 case(s), 59 s of work, lab
+        r2           7 case(s), 30 s of work, lab
+        r3           1 case(s), 5 s of work, rig
+        r4           no case
+        local        1 case(s), in no share: this host runs them
+    NOTE: 1 case(s) have no place: 'four/TEST/test-h.sh' -- 'lost' is not here (not on PATH: hwut-lost; HWUT_ROOT/toolbox.conf probe)
+    NOTE: cut by the durations of 8 of 9 case(s), a share 24 s on average; 'two/TEST/test-d.sh', 59 s, on one host: one case
 <hwut-end>

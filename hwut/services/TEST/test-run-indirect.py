@@ -5,6 +5,7 @@
 #     choices {
 #         github    { requirements: ["services.run.indirect"] }
 #         jenkins   { requirements: ["services.run.indirect"] }
+#         times     { requirements: ["services.run.indirect_durations"] }
 #         selection { requirements: ["services.run.indirect_selection"] }
 #         words     { requirements: ["services.run.indirect_selection", "services.run.indirect_refused"] }
 #         before    { requirements: ["services.run.indirect_refused"] }
@@ -24,7 +25,7 @@ THE PROJECT   'red_project' of 'spread.py', twice: THERE it ran, 'hwut.run
               its cases are THERE alone.
 THE SERVICE   'engine/platforms/TEST/stand_in.py'; what it was asked is shown.
 
-CHOICES: github, jenkins, selection, words, before, lost, once, twice;
+CHOICES: github, jenkins, times, selection, words, before, lost, once, twice;
 
 github     Started, watched, fetched: what is shown equals what the run there
            showed, but for the times; the book equals the book there; what the
@@ -32,6 +33,11 @@ github     Started, watched, fetched: what is shown equals what the run there
            is said while it runs goes another way than the result. '--silent'.
 jenkins    The same: first in the queue, without a number. No system is handed
            on.
+times      HOW LONG THE TESTS TOOK goes along, as the field DURATIONS, where it is
+           known here. Nothing is known: no field. What this machine took itself;
+           after a run there, what it took there, and this machine's word for the
+           others; the newer one of two services; of a directory, its tests
+           alone. Too long: a NOTE, and the run begins without.
 selection  What a command line hands on: words as typed, one a line; the
            directory in which it is called; the text of wishlists, a line
            './...' said from where the run walks, also of a list outside the
@@ -55,13 +61,16 @@ twice      The second Ctrl-C leaves at once; the line that cancels the run is
            said; exit 130.
 ______________________________________________________________________________
 """
+import datetime
 import io
 import json
 import os
+import re
 import shutil
 import signal
 import sys
 import threading
+import types
 import zipfile
 
 import config                                                     # noqa F401
@@ -72,6 +81,8 @@ sys.path.insert(0, os.path.join(config.HWUT_DIRECTORY, "engine", "platforms",
 from hwut.auxiliary                import revision
 from hwut.auxiliary.remove_tree    import remove_tree
 from hwut.services.lib.face        import FaceError
+from hwut.engine.bookkeeper        import roster, traces
+from hwut.engine.orchestrator.plan.duration import unpacked
 from hwut.services.lib.run         import indirect
 
 from spread   import (book_of, out_shown, red_project, timeless, told,
@@ -140,6 +151,7 @@ def call(root, line, environ=ENVIRON, quiet_f=False, service=None,
 def shown(text, root, service=None):
     """RETURN: str, 'text' without what differs from run to run."""
     text = text if service is None else service.masked(text)
+    text = re.sub(r": \d+ characters, ", ": <n> characters, ", text)
     return timeless(text.replace(os.path.realpath(root), "<here>")
                         .replace(root, "<here>"))
 
@@ -258,6 +270,66 @@ def test_jenkins(service):
                            service=service)
     service.shown()
     came_home(there, here, ran, out_list)
+    remove_tree(there)
+    remove_tree(here)
+
+
+def test_times(service):
+    """RETURN: None. See the head of this file."""
+    there, report, _ran = ran_there()
+    here = project_here(service)
+    done = ("completed", "failure", 2)
+
+    def sent(title, line="github", **key_db):
+        """RETURN: None. 'line' is called for; the times that went along are
+        printed: the seconds where they were laid down here, of a case that
+        ran only that it is known."""
+        print("== %s" % title)
+        github_laid(service, done, **key_db)
+        _code, _out = call(here, line, quiet_f=True)
+        for asked in service.taken():
+            if "/dispatches" not in asked: continue
+            field_db = json.loads(asked.split("\n", 1)[1])["inputs"]
+            text     = field_db.get("DURATIONS")
+            if text is None:
+                print("    no field")
+                continue
+            for (test, choice), took in sorted(
+                    unpacked(text).case_db.items(), key=str):
+                print("    %-20s %-5s %s" % (test, choice, "%i s" % (took // 1000)
+                                             if took in range(5000, 10000, 1000)
+                                             else "known"))
+
+    def noted(system, day, name, choice, took):
+        """RETURN: None. In 'one' it is noted that 'name' 'choice' took 'took'
+        milliseconds on 'system', on 'day'."""
+        before, traces.date = traces.date, types.SimpleNamespace(
+            today=lambda: datetime.date.fromisoformat(day))
+        traces.TraceDb(os.path.join(here, "one", "TEST")).note_all(
+            system, {(name, choice, "Run"): took})
+        traces.date = before
+    sent("nothing is known")
+    #  A tree in which something ran has its directories in the roster.
+    for place in ("one", "two"):
+        roster.registered(os.path.join(here, place, "TEST"), True)
+    mine = traces.system_key()
+    noted(mine, "2027-01-01", "test-a.sh", "x", 5000)
+    noted(mine, "2027-01-01", "test-only-here.sh", "", 6000)
+    noted("another-machine", "2027-01-01", "test-a.sh", "y", 7000)
+    sent("this machine has run two of them; another machine does not count",
+         report=report)
+    sent("after that run: what it took there, and here the one that did not run "
+         "there")
+    noted("service-jenkins-linux", "2099-01-01", "test-a.sh", "x", 8000)
+    noted("service-github-windows", "2020-01-01", "test-a.sh", "x", 9000)
+    sent("of several services the last day")
+    sent("a directory alone", "github --directory=one")
+    print("== no room")
+    indirect.DURATIONS_MAX_DB = {"windows": 40}
+    github_laid(service, done)
+    call(here, "github --system=windows", service=service)
+    print("    a field: %s" % any("DURATIONS" in asked
+                                  for asked in service.taken()))
     remove_tree(there)
     remove_tree(here)
 
@@ -512,6 +584,7 @@ import base64
 with StandIn(TOKEN, base64.b64encode(("me:" + TOKEN).encode()).decode()) \
      as the_service:
     {"github": test_github, "jenkins": test_jenkins,
+     "times": test_times,
      "selection": test_selection, "words": test_words, "before": test_before,
      "lost": test_lost, "once": test_once,
      "twice": test_twice}[sys.argv[1]](the_service)

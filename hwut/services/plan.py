@@ -35,7 +35,8 @@ PURPOSE: THE 'hwut.plan' COMMAND LINE -- what the framework INTENDS. It
                                 do ('lib/plan_file.py'). Nothing is started.
     --durations=<file>          with '--json': the whole report of an earlier
                                 run; the cut weighs by what its cases took
-                                (spec/88 3.11)
+                                (spec/88 3.11). More than once: the first that
+                                knows a case says it (3.14)
     --tree, --tree=json         the tree, drawn or as data; without either
                                 it is drawn
     <the wish>                  which cases are wanted; the keywords
@@ -101,6 +102,7 @@ PARSER.add_argument("--json", default=None, metavar="file",
                     help="write the plan of every host into this file; draw "
                          "nothing")
 PARSER.add_argument("--durations", default=None, metavar="file",
+                    action="append",
                     help="the whole report of an earlier run: the cut "
                          "weighs by what its cases took")
 #  '--tree[=json]': its value stands behind '=' alone and is read before the
@@ -165,7 +167,10 @@ HELP = """hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
                         choices, where nothing ties them ('dependency',
                         'interactive'). Without it, and where the file
                         does not stand or does not read, which a NOTE says,
-                        the number of cases decides. No verdict hangs on it
+                        the number of cases decides. No verdict hangs on it.
+                        NAMED MORE THAN ONCE: of a case that several files
+                        know, the first one says what it took. What
+                        'hwut.run.indirect' sends along is read as well
 
 """ + WISH_HELP + """
 
@@ -882,8 +887,9 @@ def _request_said(arguments, wish, write):
             wish = replace(wish, hosts=hosts_word.runners_said(
                                            arguments.runners, directory))
         if arguments.durations is not None:
-            durations, note = hosts_word.durations_read(arguments.durations)
-            if note is not None: write(note)
+            durations, note_tuple = hosts_word.durations_read(
+                                        arguments.durations)
+            for note in note_tuple: write(note)
             wish = replace(wish, hosts=replace(wish.hosts,
                                                durations=durations))
     except (HostsRefused, RootConfMissing) as refusal:
