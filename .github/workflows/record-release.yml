@@ -1,0 +1,23 @@
+name: record-release
+#  THROWAWAY: records 'test-install.sh' where a container and a network are.
+on:
+  push:
+    branches: ["census/150"]
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python3 -m pip install -r hwut/adm/requirements.lock pyserial
+      - working-directory: hwut/adm/packaging/TEST
+        run: |
+          set +e
+          echo "=== PLAY"; ../../../bin/hwut.play test-install.sh image --plain 2>&1 | tail -30
+          ls -la OUT TMP 2>&1 | head -40
+          echo "=== BARE"; time bash test-install.sh image; echo "exit $?"
+          podman system df; podman images; df -h / /tmp
+          echo "=== HELP"; ../../../bin/hwut.help test-install.sh image 2>&1 | head -40
+          echo "=== TAREND"
